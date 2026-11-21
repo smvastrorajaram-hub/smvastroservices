@@ -12,6 +12,10 @@ test('Tamil Bhava keeps ல and English Bhava shows As in South and alternate la
   assert.match(charts, /mark\.textContent=ta\?'ல':'As'/);
   assert.match(charts, /const expectedMarker=ta\?'ல':'As'/);
   assert.match(charts, /textContent\.trim\(\)===expectedMarker/);
+  assert.match(charts, /const languageKey=ta\?'ta':'en'/);
+  assert.match(charts, /dataset\.smvChartLang===languageKey/);
+  assert.match(charts, /roots\(\)\.forEach\(root=>apply\(root,choice\)\)/);
+  assert.match(horoscope, /new CustomEvent\('smv-language',\{detail:\{language:lang\}\}\)/);
 });
 
 test('North Bhava shows only Bhava-I Madhya Rasi as one Devanagari number', () => {
@@ -20,6 +24,9 @@ test('North Bhava shows only Bhava-I Madhya Rasi as one Devanagari number', () =
   assert.match(charts, /label\.textContent=DEVANAGARI_SIGNS\[sign-1\]/);
   assert.match(charts, /if\(style==='north'&&kind==='bhava'\)addNorthBhavaLagnaSignNumber\(chart\)/);
   assert.doesNotMatch(charts, /\['d1','d9','transit','bhava'\]\.includes\(kind\)\)addNorthSignNumbers/);
+  assert.match(charts, /const SHORT_EN=\{'சூரியன்':'Sun','சந்திரன்':'Moon'/);
+  assert.match(charts, /bhavaPlanetsBySign\[sign\]\.push\(\.\.\.\(bhavaRows\[house\]\?\.planets\|\|\[\]\)\)/);
+  assert.match(charts, /title\.textContent=kind==='d9'\?\(ta\?'நவாம்சம்':'Navamsa'\):kind==='bhava'\?\(ta\?'பாவம்':'Bhava'\):kind==='transit'\?\(ta\?'கோச்சாரம்':'Transit'\):\(ta\?'ராசி':'Rasi'\)/);
 });
 
 test('Bhava Table removes only the dedicated Rasi column in Tamil and English', () => {
