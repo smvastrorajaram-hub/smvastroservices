@@ -176,8 +176,10 @@ try{
       window.dispatchEvent(new Event('smv-language'));
     });
     const recovered=await page.evaluate(()=>[...document.querySelectorAll('#tamilHoroscopeResult #bhavaChart .bhava-house-no')].map(el=>el.textContent.trim()));
-    assert.deepEqual([...recovered].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
-      'Tamil South Bhava restores Roman I–XII synchronously after the application language-refresh event at '+width+'px.');
+    assert.equal(recovered.length,expectedLabelCount,
+      'Tamil South Bhava retains one Roman label for every Arambha–Antya interval coverage after language refresh at '+width+'px.');
+    assert.deepEqual([...new Set(recovered)].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
+      'Tamil South Bhava restores all distinct Roman house labels I–XII after the application language-refresh event at '+width+'px.');
 
     const screenshot=join(outputDir,'perambalur-sripati-bhava-'+width+'.png');
     await page.screenshot({path:screenshot,fullPage:true});
