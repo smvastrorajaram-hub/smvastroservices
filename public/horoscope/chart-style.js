@@ -119,6 +119,21 @@
   for(let si=0;si<12;si++)if(arr.out[si]?.querySelector('.lagna'))return si;
   return -1;
  }
+ function addNorthBhavaLagnaSignNumber(chart){
+  // North Bhava: show only Bhava-I Madhya Rasi, in Devanagari, in house I.
+  const first=chart.querySelector(':scope > .smv-v342-cell[data-house="1"]');
+  if(!first)return;
+  const sign=Number(first.dataset.sign);
+  if(!Number.isInteger(sign)||sign<1||sign>12)return;
+  const label=document.createElement('span');
+  label.className='smv-v342-rasi-number smv-v342-bhava-lagna-rasi-number';
+  label.dataset.house='1';label.dataset.signs=String(sign);
+  label.textContent=DEVANAGARI_SIGNS[sign-1];
+  label.setAttribute('aria-label','Bhava I Madhya Rasi '+sign);
+  label.setAttribute('aria-hidden','true');
+  const planets=first.querySelector(':scope > .smv-v342-planets');
+  first.insertBefore(label,planets||first.firstChild);
+ }
  function addNorthSignNumbers(chart,kind){
   // Devanagari sign labels occupy a reserved in-flow row in each compartment.
   // D1, D9 and Transit cells show the calculated Rasi index for each compartment.
@@ -150,7 +165,7 @@
   // Other chart types retain their existing language-specific Lagna marker.
   if((kind==='bhava'&&house===1)||(kind!=='bhava'&&house===1&&kind!=='transit')){
    const mark=document.createElement('span');mark.className='smv-v342-asc';
-   mark.textContent=kind==='bhava'?'ல':(ta?'ல':'As');cell.append(mark);
+   mark.textContent=ta?'ல':'As';cell.append(mark);
   }
   const contents=document.createElement('span');contents.className='smv-v342-planets';
   const items=planetEntries??[...source.out[sign].querySelectorAll('.planet-line')];
@@ -178,12 +193,18 @@
   if(rows.length!==12)return null;
   const byHouse=Array(13).fill(null);
   for(const row of rows){
-   const td=row.querySelectorAll('td');if(td.length<6)return null;
+   const td=row.querySelectorAll('td');if(td.length<5)return null;
    const h=houseNumber(td[0].textContent);if(!h||byHouse[h])return null;
-   const text=td[4].textContent.trim(),z=ZODIAC_TA.findIndex(s=>text.includes(s));
-   const sign=z>=0?z:ZODIAC_EN.findIndex(s=>text.toLowerCase().includes(s.toLowerCase()));
-   if(sign<0)return null;
-   const names=td[5].textContent.split(/[,;،]/).map(s=>s.trim()).filter(s=>s&&s!=='—'&&s!=='-');
+   // New reports omit the dedicated Rasi column. Keep compatibility with
+   // legacy six-column saved reports while reading planets from the new fifth cell.
+   const hasRasiColumn=td.length>=6;
+   const text=hasRasiColumn?td[4].textContent.trim():'';
+   const z=ZODIAC_TA.findIndex(s=>text.includes(s));
+   const legacySign=hasRasiColumn?(z>=0?z:ZODIAC_EN.findIndex(s=>text.toLowerCase().includes(s.toLowerCase()))):-1;
+   const rowSign=Number(row.dataset.bhavaMadhyaRasiIndex);
+   const sign=Number.isInteger(rowSign)&&rowSign>=0&&rowSign<12?rowSign:legacySign;
+   if((hasRasiColumn||row.dataset.bhavaMadhyaRasiIndex!=null)&&sign<0)return null;
+   const names=td[hasRasiColumn?5:4].textContent.split(/[,;،]/).map(s=>s.trim()).filter(s=>s&&s!=='—'&&s!=='-');
    const planets=names.map(name=>{
     const line=document.createElement('span');line.className='planet-line';
     const glyph=document.createElement('span');glyph.className='planet-glyph';
@@ -199,8 +220,10 @@
   if(chart?.id!=='bhavaChart')return;
   // Resolve Bhava-I Madhya before removing legacy labels from saved reports.
   const source=sourceNode(chart),mapped=source?southCells(source):null;
-  const rows=readBhavaTable(chart,isTa());
-  const lagnaSign=Number.isInteger(rows?.[1]?.sign)?rows[1].sign:mapped?.bhavaSignByHouse?.[1];
+  const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
+  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
+  const rows=readBhavaTable(chart,ta);
+  const lagnaSign=Number.isInteger(rows?.[1]?.sign)&&rows[1].sign>=0?rows[1].sign:mapped?.bhavaSignByHouse?.[1];
   chart.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number').forEach(node=>node.remove());
   if(!Number.isInteger(lagnaSign)||lagnaSign<0||lagnaSign>11){
    chart.querySelectorAll('.south-rasi-cell .lagna').forEach(node=>node.remove());
@@ -213,7 +236,7 @@
   const existing=[...chart.querySelectorAll('.south-rasi-cell .lagna')];
   if(existing.length===1&&existing[0].parentElement===cell&&existing[0].textContent.trim()==='ல')return;
   existing.forEach(node=>node.remove());
-  const marker=document.createElement('div');marker.className='lagna';marker.textContent='ல';
+  const marker=document.createElement('div');marker.className='lagna';marker.textContent=ta?'ல':'As';
   cell.insertBefore(marker,cell.querySelector('.planet-line')||cell.firstChild);
  }
  function render(chart,style){
@@ -232,7 +255,9 @@
   const src=sourceNode(chart);if(!src)return;
   const from=southCells(src);if(!from)return;
   const kind=chart.id==='bhavaChart'?'bhava':chart.id==='navamsaChart'?'d9':chart.id==='rasiChart'?'d1':'transit';
-  const bhavaRows=kind==='bhava'?readBhavaTable(chart,isTa()):null;
+  const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
+  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
+  const bhavaRows=kind==='bhava'?readBhavaTable(chart,ta):null;
   // Bhava house placement comes from Bhava Table / cusp mappings, never from
   // Lagna. Requiring a Lagna here made North/East silently remain South.
   const lagna=kind==='bhava'?-1:ascSign(chart,from);
@@ -268,7 +293,7 @@
    if(bhavaRows){
     for(let house=1;house<=12;house++){
      const row=bhavaRows[house];
-     if(bhavaSignByHouse[house]===-1){
+     if(bhavaSignByHouse[house]===-1&&row.sign>=0){
       bhavaSignByHouse[house]=row.sign;
       if(!bhavaHousesBySign[row.sign].includes(house))bhavaHousesBySign[row.sign].push(house);
      }
@@ -283,7 +308,7 @@
    }
   }
   const table=document.createElement('template');table.className='smv-v342-south-original';table.innerHTML=src.innerHTML;
-  const ta=isTa(),frame=document.createElement('div');frame.innerHTML=createSvg(style);
+  const frame=document.createElement('div');frame.innerHTML=createSvg(style);
   chart.replaceChildren(table,frame.firstElementChild);
   chart.classList.remove('smv-v342-north','smv-v342-east');chart.classList.add('smv-v342-'+style);
   chart.dataset.smvChartStyle=style;
@@ -318,6 +343,7 @@
     chart.append(cell);
    }
   }
+  if(style==='north'&&kind==='bhava')addNorthBhavaLagnaSignNumber(chart);
   if(style==='north'&&['d1','d9','transit'].includes(kind))addNorthSignNumbers(chart,kind);
   if(style==='east'){
    const title=document.createElement('div');title.className='smv-v342-east-center';
