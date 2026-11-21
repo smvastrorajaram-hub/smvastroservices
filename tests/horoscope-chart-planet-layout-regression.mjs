@@ -42,8 +42,13 @@ assert.match(transitRenderer, /transitPlanetCount>=3/);
 assert.match(transitRenderer, /data-chart-planet-count="\$\{transitPlanetCount\}"/);
 assert.ok(transitRenderer.includes('planet-line transit-lagna-line'),'Transit Lagna is emitted inside the same planet-flow as the scaled planet rows.');
 assert.ok(transitRenderer.includes('data-transit-lagna="true"'),'Transit Lagna is rendered as a normal planet-short label instead of a fixed-size standalone node.');
+assert.ok(chartStyleJs.includes("label.className='smv-v342-rasi-number';"),'North sign numbers are rendered inside each house cell.');
+assert.ok(chartStyleJs.includes('cell.insertBefore(label,planets||cell.firstChild);'),'North Rasi digits reserve an in-flow row before planets.');
+assert.ok(!chartStyleJs.includes('smv-v342-sign-number-overlay'),'Absolute chart-level sign number overlays are removed.');
+assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell .smv-v342-rasi-number{')&&chartStyleCss.includes('position:static;'),'North Rasi number labels use normal flow.');
+assert.ok(horoscopeJs.includes('const signsForBhavaInterval=(b,fallback)=>{')&&horoscopeJs.includes('b.arambhaLongitude')&&horoscopeJs.includes('b.antyaLongitude'),'Bhava chart labels come from the full Arambha–Antya interval.');
 assert.ok(chartStyleJs.includes("const DEVANAGARI_SIGNS=['१','२','३','४','५','६','७','८','९','१०','११','१२'];"),'North Indian charts use a complete Devanagari 1–12 sign sequence.');
-assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit','bhava'].includes(kind))"),'North Indian Rasi, Navamsa, Transit and Bhava display Rasi-based Devanagari sign numbers.');
+assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit','bhava'].includes(kind))addNorthSignNumbers(chart,kind);"),'All four North chart types render Devanagari sign numbers inside house cells.');
 assert.ok(chartStyleJs.includes("if(!chart.closest('#tamilHoroscopeResult'))return;"),'Only the Tamil South Bhava result normalizes legacy house labels; English remains untouched.');
 assert.ok(chartStyleJs.includes("if(house===1&&kind!=='transit')"),'Alternate layouts must not add a second Lagna outside the source Transit planet-flow.');
 
@@ -61,8 +66,8 @@ assert.ok(chartStyleJs.includes("const explicitSign=Number(label.dataset.bhavaSi
 assert.ok(chartStyleJs.includes("const bhavaLabel=kind==='bhava'?bhavaHousesBySign[sign].map(romanHouse).join(' / '):'';"),'Every East Bhava house label is grouped by its Sphuta Rasi.');
 assert.ok(chartStyleJs.includes("const mapped=new Set(from.cusp.flat())"),'North Bhava validates complete source house coverage rather than requiring one cusp per Rasi.');
 assert.ok(chartStyleJs.includes("line.hasAttribute('data-bhava-house')"),'North Bhava fallback preserves each source planet’s already-calculated Bhava assignment.');
-assert.ok(horoscopeJs.includes('data-bhava-house="${n}" data-bhava-sign="${si+1}"'),'Bhava rendering preserves its already-calculated house and Sphuta Rasi as display metadata only.');
-assert.match(chartStyleJs,/kind==='bhava'\s*\?\s*signByBhavaHouse\.get\(house\)/,'North Bhava sign numbers come from the calculated Sphuta Rasi in each house cell, not from Lagna-relative numbering.');
+assert.ok(horoscopeJs.includes('data-bhava-house="${n}" data-bhava-sign="${bhavaSignByHouse[n]+1}" data-bhava-signs="${bhavaSignsByHouse[n].map(sign=>sign+1).join(\',\')}"'),'Bhava rendering preserves Madhya and full sign interval metadata as display-only data.');
+assert.ok(chartStyleJs.includes("const raw=kind==='bhava'?(cell.dataset.signs||cell.dataset.sign):cell.dataset.sign;"),'North Bhava displays every Rasi crossed by the full Arambha–Antya interval.');
 assert.ok(chartStyleJs.includes("roots().forEach(r=>{")&&chartStyleJs.includes("apply(r,choice);")&&chartStyleJs.includes("observeTamilBhavaLabels(r);"),'Existing saved result markup is presented and Tamil Bhava Roman protection is installed when the chart module starts.');
 assert.ok(/render\(d\);[\s\S]{0,500}?window\.SMVChartPresentationV342\?\.apply\(resultBox\);/.test(horoscopeJs),'Every core/basic horoscope render immediately applies chart presentation; comments between the render and apply calls do not weaken this requirement.');
 assert.ok(chartStyleJs.includes("chart.classList.contains('transit-chart')"),'Transit detection also covers production charts without a fixture ID.');
@@ -96,12 +101,12 @@ assert.ok(chartStyleCss.includes('color:#6f4d2c!important;'), 'Bhava Roman label
 assert.ok(chartStyleJs.includes("const lagna=kind==='bhava'?-1:ascSign(chart,from);"), 'Bhava alternate layouts do not depend on a Lagna lookup to render.');
 assert.ok(chartStyleJs.includes("const sign=kind==='bhava'?(bhavaSignByHouse[house]>=0?bhavaSignByHouse[house]:(bhava?.sign??-1)):(lagna+house-1)%12;"), 'North Bhava maps all twelve house slots through the already-calculated Sphuta Rasi metadata.');
 assert.ok(chartStyleJs.includes("const explicit=from.bhavaSignByHouse?.[house];"), 'North/East layout prioritizes the source Bhava-house-to-Rasi mapping.');
-assert.ok(chartStyleJs.includes("const bhavaSignByHouse=Array(13).fill(-1);"), 'The mapping retains one explicit destination sign for every Bhava house.');
+assert.ok(chartStyleJs.includes("const bhavaSignByHouse=Array(13).fill(-1);")&&chartStyleJs.includes("const bhavaSignsByHouse=Array.from({length:13}"), 'The mapping keeps Madhya for planet assignment and full interval signs for chart labels.');
 assert.ok(chartStyleJs.includes("const house=kind==='bhava'?0:(sign-lagna+12)%12+1;"), 'East Bhava positioning is independent of Lagna.');
 assert.ok(!chartStyleJs.includes("if(kind!=='bhava'&&style!=='east')cell.append(number);"), 'North/East Rasi, Navamsa and Transit do not render numeric sign labels.');
 assert.ok(chartStyleJs.includes("const bhavaRows=kind==='bhava'?readBhavaTable(chart,isTa()):null;"), 'North and East both read the same authoritative Bhava Table mapping.');
 assert.ok(chartStyleJs.includes('const bhavaHousesBySign=Array.from({length:12},()=>[]);'));
-assert.ok(chartStyleJs.includes('bhavaHousesBySign[mapped].push(house);'), 'Each Bhava Roman numeral is placed in its mapped Sphuta Rasi cell.');
+assert.ok(chartStyleJs.includes('if(!bhavaHousesBySign[sign].includes(house))bhavaHousesBySign[sign].push(house);'), 'Each Bhava Roman numeral is placed in every Rasi crossed by Arambha–Antya.');
 assert.ok(!chartStyleJs.includes("h.textContent=house>=1&&house<=12?String(house):'';"), 'East Rasi, Navamsa and Transit do not render numeric house labels.');
 
 const horoscopeCountRules = horoscopeCss.split('\n').filter(line=>/^#tamilHoroscopeResult \.south-rasi-cell\[data-chart-planet-count="\d+"\],#englishHoroscopeResult \.south-rasi-cell\[data-chart-planet-count="\d+"\]\{/.test(line.trim()));
@@ -159,4 +164,11 @@ assert.ok(inCellBhavaLabels.includes('position:static!important;transform:none!i
 assert.ok(inCellBhavaLabels.includes('color:#6f4d2c!important;background:#fffdf7!important;'),
   'Roman labels keep high contrast and a readable background inside the Bhava cell.');
 assert.ok(inCellBhavaLabels.includes('font-weight:900!important;line-height:1.05!important;'));
+
+assert.ok(horoscopeJs.includes("ta?'பாவகக் கட்டம்':'Bhava Chart'"),'Bhava chart heading follows the selected report language.');
+assert.ok(horoscopeJs.includes("ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'"),'Bhava table heading follows the selected report language.');
+assert.ok(horoscopeJs.includes("cuspLabel(b.arambhaLongitude,b.arambha)")&&horoscopeJs.includes("cuspLabel(b.antyaLongitude,b.antya)"),'Bhava boundaries display the sign belonging to each full cusp longitude, preventing same-degree ambiguity across adjacent signs.');
+assert.ok(horoscopeJs.includes("ta?'ஆரம்பம்':'Start'")&&horoscopeJs.includes("ta?'கிரகங்கள்':'Planets'"),'Bhava table column headings follow the selected report language.');
+assert.ok(chartStyleCss.includes('V348: keep dense North-Indian Bhava labels and grahas in separate, bounded rows.'),'North Bhava dense-cell collision fix is present.');
+
 console.log('Horoscope four-chart, three-plus planet sizing and empty-cell regression: PASS');

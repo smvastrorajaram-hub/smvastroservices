@@ -36,16 +36,11 @@
  }
  function observeTamilBhavaLabels(root){
   if(!root||root.__smvBhavaRomanObserver||typeof MutationObserver!=='function')return;
-  const observer=new MutationObserver(records=>{
-   const changed=records.some(record=>{
-    const target=record.target?.nodeType===1?record.target:record.target?.parentElement;
-    if(target?.closest?.('#bhavaChart'))return true;
-    return [...(record.addedNodes||[])].some(node=>node.nodeType===1&&(
-     node.matches?.('#bhavaChart,.bhava-house-no')||
-     node.querySelector?.('#bhavaChart .bhava-house-no,.bhava-house-no')
-    ));
-   });
-   if(!changed)return;
+  // Observe the whole rendered report: a later restore, language switch, or
+  // saved-report hydration may replace the Bhava subtree or only its text.
+  // Normalize after every mutation; the no-op check in the normalizer prevents
+  // observer loops once every label is Roman I–XII.
+  const observer=new MutationObserver(()=>{
    const chart=root.querySelector('#bhavaChart');
    if(chart)normalizeSouthBhavaHouseLabels(chart);
   });
@@ -83,6 +78,7 @@
   const cells=[...d.children].filter(e=>e.classList.contains('south-rasi-cell'));
   if(cells.length!==12)return null;
   const out=Array(12),houses=Array(12),cusp=Array(12),bhavaSignByHouse=Array(13).fill(-1);
+  const bhavaSignsByHouse=Array.from({length:13},()=>[]);
   let i=0;
   for(const si of ORDER){if(si==null)continue;const el=cells[i++];out[si]=el;
    houses[si]=el.querySelector('.dynamic-rasi-number')?.textContent?.trim()||'';
@@ -91,10 +87,17 @@
    for(const label of labels){
     const house=houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent);
     const explicitSign=Number(label.dataset.bhavaSign);
-    if(house)bhavaSignByHouse[house]=Number.isInteger(explicitSign)&&explicitSign>=1&&explicitSign<=12?explicitSign-1:si;
+    const madhyaSign=Number.isInteger(explicitSign)&&explicitSign>=1&&explicitSign<=12?explicitSign-1:si;
+    const intervalSigns=String(label.dataset.bhavaSigns||'').split(',').map(Number)
+     .filter(sign=>Number.isInteger(sign)&&sign>=1&&sign<=12).map(sign=>sign-1);
+    if(house){
+     bhavaSignByHouse[house]=madhyaSign;
+     for(const sign of (intervalSigns.length?intervalSigns:[si]))
+      if(!bhavaSignsByHouse[house].includes(sign))bhavaSignsByHouse[house].push(sign);
+    }
    }
   }
-  return {out,houses,cusp,bhavaSignByHouse};
+  return {out,houses,cusp,bhavaSignByHouse,bhavaSignsByHouse};
  }
 
  function ascSign(chart,arr){
@@ -115,30 +118,25 @@
   for(let si=0;si<12;si++)if(arr.out[si]?.querySelector('.lagna'))return si;
   return -1;
  }
- function addNorthSignNumbers(chart,lagna,kind){
-  // For Bhava, the North compartment stays in its Bhava house position, but
-  // its Devanagari digit comes from the calculated Sphuta Rasi of that house.
-  // For D1/D9/Transit, retain the existing Lagna-relative sign sequence.
-  const signByBhavaHouse=kind==='bhava'
-   ?new Map([...chart.querySelectorAll(':scope > .smv-v342-cell[data-house][data-sign]')]
-      .map(cell=>[Number(cell.dataset.house),Number(cell.dataset.sign)-1]))
-   :null;
-  // Keep these labels separate from the planet stack; do not move or cover grahas.
-  for(let house=1;house<=12;house++){
-   const sign=kind==='bhava'
-    ?signByBhavaHouse.get(house)
-    :(lagna+house-1)%12;
-   if(!Number.isInteger(sign)||sign<0||sign>11){
-    throw new Error('North chart is missing the calculated Rasi for compartment '+house);
-   }
+ function addNorthSignNumbers(chart,kind){
+  // Devanagari sign labels occupy a reserved in-flow row in each compartment.
+  // Bhava cells show every sign crossed by Arambha–Antya; other charts show one.
+  const cells=[...chart.querySelectorAll(':scope > .smv-v342-cell[data-house][data-sign]')];
+  for(const cell of cells){
+   const house=Number(cell.dataset.house);
+   const raw=kind==='bhava'?(cell.dataset.signs||cell.dataset.sign):cell.dataset.sign;
+   const signs=[...new Set(String(raw||'').split(',').map(Number)
+    .filter(sign=>Number.isInteger(sign)&&sign>=1&&sign<=12))];
+   if(!signs.length)throw new Error('North chart is missing the calculated Rasi for compartment '+house);
    const label=document.createElement('span');
-   label.className='smv-v342-sign-number-overlay';
+   label.className='smv-v342-rasi-number';
    label.dataset.house=String(house);
-   label.dataset.sign=String(sign+1);
-   label.textContent=DEVANAGARI_SIGNS[sign]||'';
-   label.setAttribute('aria-label','Rasi '+String(sign+1));
+   label.dataset.signs=signs.join(',');
+   label.textContent=signs.map(sign=>DEVANAGARI_SIGNS[sign-1]).join(' / ');
+   label.setAttribute('aria-label','Rasi '+signs.join(', '));
    label.setAttribute('aria-hidden','true');
-   chart.append(label);
+   const planets=cell.querySelector(':scope > .smv-v342-planets');
+   cell.insertBefore(label,planets||cell.firstChild);
   }
  }
  function pointCell(x,y,sign,house,source,style,kind,ta,planetEntries=null,bhavaHouseLabel=''){
@@ -235,6 +233,7 @@
   const bhavaHousesBySign=Array.from({length:12},()=>[]);
   const bhavaPlanetsBySign=Array.from({length:12},()=>[]);
   const bhavaSignByHouse=Array(13).fill(-1);
+  const bhavaSignsByHouse=Array.from({length:13},(_,house)=>[...(from.bhavaSignsByHouse?.[house]||[])]);
   if(kind==='bhava'){
    // Use the calculated Bhava-to-Sphuta-Rasi metadata carried by the original
    // source labels. The Bhava Table fills only missing values in older snapshots.
@@ -242,10 +241,9 @@
     for(const house of from.cusp[sign]||[]){
      const explicit=from.bhavaSignByHouse?.[house];
      const mapped=Number.isInteger(explicit)&&explicit>=0&&explicit<12?explicit:sign;
-     if(bhavaSignByHouse[house]===-1){
-      bhavaSignByHouse[house]=mapped;
-      bhavaHousesBySign[mapped].push(house);
-     }
+     if(!bhavaHousesBySign[sign].includes(house))bhavaHousesBySign[sign].push(house);
+     if(bhavaSignByHouse[house]===-1)bhavaSignByHouse[house]=mapped;
+     if(!bhavaSignsByHouse[house].includes(sign))bhavaSignsByHouse[house].push(sign);
     }
     bhavaPlanetsBySign[sign]=[...(from.out[sign]?.querySelectorAll('.planet-line')||[])];
    }
@@ -254,12 +252,14 @@
      const row=bhavaRows[house];
      if(bhavaSignByHouse[house]===-1){
       bhavaSignByHouse[house]=row.sign;
-      bhavaHousesBySign[row.sign].push(house);
+      if(!bhavaHousesBySign[row.sign].includes(house))bhavaHousesBySign[row.sign].push(house);
      }
+     if(!bhavaSignsByHouse[house].length&&bhavaSignByHouse[house]>=0)
+      bhavaSignsByHouse[house].push(bhavaSignByHouse[house]);
     }
     for(let sign=0;sign<12;sign++){
      if(!bhavaPlanetsBySign[sign].length&&bhavaHousesBySign[sign].length){
-      bhavaPlanetsBySign[sign]=bhavaHousesBySign[sign].flatMap(house=>bhavaRows[house]?.planets||[]);
+      bhavaPlanetsBySign[sign]=bhavaHousesBySign[sign].filter(house=>bhavaSignByHouse[house]===sign).flatMap(house=>bhavaRows[house]?.planets||[]);
      }
     }
    }
@@ -292,10 +292,15 @@
       :(bhava?.planets||((from.cusp[sign]?.length===1)?sourceLines:[]));
     }
     const [x,y]=NORTH[house];
-    chart.append(pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,kind==='bhava'?romanHouse(house):''));
+    const cell=pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,kind==='bhava'?romanHouse(house):'');
+    if(kind==='bhava'){
+     const signs=bhavaSignsByHouse[house].length?bhavaSignsByHouse[house]:[sign];
+     cell.dataset.signs=signs.map(value=>String(value+1)).join(',');
+    }
+    chart.append(cell);
    }
   }
-  if(style==='north'&&['d1','d9','transit','bhava'].includes(kind))addNorthSignNumbers(chart,lagna,kind);
+  if(style==='north'&&['d1','d9','transit','bhava'].includes(kind))addNorthSignNumbers(chart,kind);
   if(style==='east'){
    const title=document.createElement('div');title.className='smv-v342-east-center';
    title.textContent=kind==='d9'?(ta?'நவாம்சம்':'Navamsa'):kind==='bhava'?(ta?'பாவம்':'Bhava'):kind==='transit'?(ta?'கோச்சாரம்':'Transit'):(ta?'ராசி':'Rasi');
