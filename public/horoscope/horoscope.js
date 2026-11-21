@@ -3017,11 +3017,11 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
   }
   window.__smvTakePreparedFullHoroscope=smvTakePreparedFull;
   window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull;
-  window.__smvScheduleFullHoroscopePrecompute=(language='ta')=>{
+  window.__smvScheduleFullHoroscopePrecompute=(language='ta',formLanguage=language)=>{
     if(smvPrecomputeTimer)clearTimeout(smvPrecomputeTimer);
     smvPrecomputeTimer=setTimeout(async()=>{
       if(window.__smvHoroscopeGenerating)return;
-      const lang=language==='en'?'en':'ta',prefix=lang==='en'?'english':'tamil';
+      const lang=language==='en'?'en':'ta',prefix=formLanguage==='en'?'english':'tamil';
       const value=id=>String(document.getElementById(id)?.value||'').trim();
       const date=value(prefix+'Dob'),rawTime=value(prefix+'Tob'),place=value(prefix+'BirthPlace'),lat=value(prefix+'Lat'),lon=value(prefix+'Lon');
       if(!date||!rawTime||!place||lat===''||lon===''||Number(date.slice(0,4))<1800||Number(date.slice(0,4))>2399)return;
@@ -3038,7 +3038,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
         const tz=await import('./offline/places/timezone.mjs');
         if(!zone)zone=await tz.approximateTimezoneAt(lat,lon);
         const offset=tz.offsetMinutesAt(zone,date,normalizedTime);
-        const body={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:offset,houseSystem:'S',language:lang,name:value(prefix+'AstroName'),birthPlace:place,currentWork:value(prefix+'CurrentWork')||value('tamilCurrentWork'),maritalStatus:value(prefix+'MaritalStatus')||value('tamilMaritalStatus'),currentResidence:value(prefix+'CurrentResidence')||value('tamilCurrentResidence'),timezone:zone};
+        const body={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:offset,houseSystem:'S',language:lang,name:value(prefix+'AstroName'),birthPlace:place,currentWork:prefix==='english'?'':value('tamilCurrentWork'),maritalStatus:prefix==='english'?'':value('tamilMaritalStatus'),currentResidence:prefix==='english'?'':value('tamilCurrentResidence'),timezone:zone};
         if(!Number.isFinite(body.lat)||!Number.isFinite(body.lon)||!Number.isFinite(body.utcOffsetMinutes))return;
         const policy=await window.__smvFeatureState?.('advanced_analysis');
         if(policy?.fullAllowed!==true||window.__smvHoroscopeGenerating)return;
@@ -3055,7 +3055,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const field=document.getElementById(id);
     if(!field||field.dataset.smvFullPrecomputeBound==='1')continue;
     field.dataset.smvFullPrecomputeBound='1';
-    const schedule=()=>window.__smvScheduleFullHoroscopePrecompute(lang);
+    const schedule=()=>window.__smvScheduleFullHoroscopePrecompute(getHoroscopeLang(),lang);
     field.addEventListener('input',schedule,{passive:true});
     field.addEventListener('change',schedule,{passive:true});
     field.addEventListener('blur',schedule,{passive:true});
