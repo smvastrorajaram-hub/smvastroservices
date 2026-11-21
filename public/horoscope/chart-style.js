@@ -233,10 +233,11 @@
   const cells=[...chart.querySelectorAll(':scope > .south-rasi-cell')];
   const index=signs.indexOf(lagnaSign),cell=cells[index];
   if(!cell)return;
+  const expectedMarker=ta?'ல':'As';
   const existing=[...chart.querySelectorAll('.south-rasi-cell .lagna')];
-  if(existing.length===1&&existing[0].parentElement===cell&&existing[0].textContent.trim()==='ல')return;
+  if(existing.length===1&&existing[0].parentElement===cell&&existing[0].textContent.trim()===expectedMarker)return;
   existing.forEach(node=>node.remove());
-  const marker=document.createElement('div');marker.className='lagna';marker.textContent=ta?'ல':'As';
+  const marker=document.createElement('div');marker.className='lagna';marker.textContent=expectedMarker;
   cell.insertBefore(marker,cell.querySelector('.planet-line')||cell.firstChild);
  }
  function render(chart,style){
