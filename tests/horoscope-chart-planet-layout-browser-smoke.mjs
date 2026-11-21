@@ -34,14 +34,22 @@ const compartmentPolygons = {
 const shortNames = ['சூ','சந்','செ','பு','கு','சு','ச','ரா'];
 const fullNames = ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு'];
 
-const bhavaHouseSigns = [0,0,2,3,4,5,6,6,8,9,10,11];
-const bhavaPlanetCounts = [2,0,3,4,5,0,0,0,0,0,0,0];
+const bhavaHouseSigns = [0,0,2,3,4,5,6,6,8,9,10,11]; // Bhava Madhya Rasi (0-based).
+const bhavaSignsByHouse = bhavaHouseSigns.map((sign,index)=>{
+  if(index===1)return [sign,1]; // Bhava II crosses Aries -> Taurus.
+  if(index===2)return [sign,3]; // Bhava III crosses Gemini -> Cancer.
+  return [sign];
+});
 const bhavaHousesBySign = Array.from({length:12},()=>[]);
+const bhavaPlanetCounts = [2,0,3,4,5,0,0,0,0,0,0,0];
 const bhavaPlanetCountsBySign = Array(12).fill(0);
+bhavaSignsByHouse.forEach((signs,index)=>{
+  for(const sign of signs)bhavaHousesBySign[sign].push(index+1);
+});
 bhavaHouseSigns.forEach((sign,index)=>{
-  bhavaHousesBySign[sign].push(index+1);
   bhavaPlanetCountsBySign[sign] += bhavaPlanetCounts[index];
 });
+const expectedBhavaLabelCount=bhavaSignsByHouse.reduce((sum,signs)=>sum+signs.length,0);
 function countForSign(sign) {
   // Put the five-planet fixture in Lagna so the Transit "ல" marker is
   // exercised against the exact same five-plus cell font scale.
@@ -72,9 +80,13 @@ function cell(sign, kind, rootId) {
   if (transit && count >= 3) classes.push('south-rasi-cell-compact');
   let label = '';
   if (bhava) {
-    label = bhavaHousesBySign[sign].map(house=>
-      '<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="' + house + '">' + (rootId === 'tamilHoroscopeResult' ? String(house) : roman[house-1]) + '</span></div>'
-    ).join('');
+    label = bhavaHousesBySign[sign].map(house=>{
+      const signs=bhavaSignsByHouse[house-1];
+      return '<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="' + house +
+        '" data-bhava-sign="' + (bhavaHouseSigns[house-1]+1) +
+        '" data-bhava-signs="' + signs.map(value=>value+1).join(',') + '">' +
+        (rootId === 'tamilHoroscopeResult' ? String(house) : roman[house-1]) + '</span></div>';
+    }).join('');
   } else {
     label = '<div class="dynamic-rasi-number">' + (sign === 0 ? '' : String(sign + 1)) + '</div>';
   }
@@ -83,7 +95,7 @@ function cell(sign, kind, rootId) {
     ? '<div class="planet-line transit-lagna-line"><span class="planet-glyph"><span class="planet-short" data-transit-lagna="true">ல</span></span></div>'
     : '';
   const rows = bhava
-    ? bhavaHousesBySign[sign].reduce((items,house,index)=>{
+    ? bhavaHousesBySign[sign].filter(house=>bhavaHouseSigns[house-1]===sign).reduce((items,house,index)=>{
         const planetCount=bhavaPlanetCounts[house-1];
         items.push(...Array.from({length:planetCount},(_,i)=>planetRow(i,false,house)));
         return items;
@@ -176,7 +188,7 @@ try {
                   const cross=(x2-x1)*(point[1]-y1)-(y2-y1)*(point[0]-x1);
                   return orientation>0?cross>=-0.8:cross<=0.8;
                 });
-                const watched=[...cell.querySelectorAll('.planet-line,.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
+                const watched=[...cell.querySelectorAll('.planet-line,.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.smv-v342-rasi-number,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
                 return watched.flatMap(element=>{
                   const rect=element.getBoundingClientRect();
                   if(!rect.width||!rect.height)return [];
@@ -187,28 +199,6 @@ try {
                 });
               });
 
-              if(style==='north'){
-                const overlayOutside=[...chart.querySelectorAll(':scope > .smv-v342-sign-number-overlay')].flatMap(element=>{
-                  const house=Number(element.dataset.house||0),polygon=compartmentPolygons.north?.[house];
-                  if(!polygon)return [{compartment:house,reason:'missing North overlay polygon'}];
-                  const area=polygon.reduce((sum,[x1,y1],index)=>{
-                    const [x2,y2]=polygon[(index+1)%polygon.length];return sum+x1*y2-x2*y1;
-                  },0);
-                  const orientation=Math.sign(area)||1;
-                  const inside=point=>polygon.every(([x1,y1],index)=>{
-                    const [x2,y2]=polygon[(index+1)%polygon.length];
-                    const cross=(x2-x1)*(point[1]-y1)-(y2-y1)*(point[0]-x1);
-                    return orientation>0?cross>=-0.8:cross<=0.8;
-                  });
-                  const rect=element.getBoundingClientRect();
-                  if(!rect.width||!rect.height)return [{compartment:house,reason:'North overlay has no visible box'}];
-                  const corners=[[rect.left,rect.top],[rect.right,rect.top],[rect.left,rect.bottom],[rect.right,rect.bottom]]
-                    .map(([x,y])=>[(x-chartRect.left)/chartRect.width*100,(y-chartRect.top)/chartRect.height*100]);
-                  const outside=corners.filter(point=>!inside(point));
-                  return outside.length?[{compartment:house,tag:element.tagName,text:element.textContent.trim(),outsideCorners:outside.map(p=>p.map(v=>Math.round(v*10)/10))}]:[];
-                });
-                compartmentOutside=compartmentOutside.concat(overlayOutside);
-              }
 
               const cellCount = node => Number(node.getAttribute('data-chart-planet-count') || 0);
               const picked = {};
@@ -220,13 +210,13 @@ try {
                 }
                 const line = cell.querySelector(style === 'south' ? '.planet-line' : '.smv-v342-planets .planet-line');
                 const glyph = cell.querySelector(style === 'south' ? '.planet-glyph' : '.smv-v342-planets .planet-glyph');
-                const number = kind==='transit' ? cell.querySelector('[data-transit-lagna]') : style==='north' ? chart.querySelector('.smv-v342-sign-number-overlay[data-house="'+(cell.dataset.house||'')+'"]') : (cell.querySelector('.lagna,.smv-v342-asc') || cell.querySelector('.dynamic-rasi-number,.bhava-house-no'));
+                const number = kind==='transit' ? cell.querySelector('[data-transit-lagna]') : style==='north' ? cell.querySelector('.smv-v342-rasi-number') : (cell.querySelector('.lagna,.smv-v342-asc') || cell.querySelector('.dynamic-rasi-number,.bhava-house-no'));
                 const degree = cell.querySelector('.planet-degree,.rasi-degree,.transit-degree');
                 const marker = cell.querySelector('.status-combust,.rasi-status-marker.status-c,.status-c');
                 const retroMarker = cell.querySelector('.status-retro,.rasi-status-marker.status-r,.status-r');
                 const px = element => element ? parseFloat(getComputedStyle(element).fontSize) : null;
                 const cellRect = cell.getBoundingClientRect();
-                const watched = [...cell.querySelectorAll('.planet-line,.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.dynamic-rasi-number,.bhava-house-no,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
+                const watched = [...cell.querySelectorAll('.planet-line,.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.dynamic-rasi-number,.bhava-house-no,.smv-v342-rasi-number,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
                 const outside = watched.filter(element=>{
                   const rect = element.getBoundingClientRect();
                   return rect.width > 0 && (rect.left < cellRect.left - 1 || rect.right > cellRect.right + 1);
@@ -297,17 +287,25 @@ try {
               });
               const emptyCells = cells.filter(cell=>cellCount(cell) === 0);
               const emptyDash = emptyCells.some(cell=>!!cell.querySelector('.smv-v342-empty'));
-              const numericLabels = style==='north'&&kind!=='bhava' ? chart.querySelectorAll(':scope > .smv-v342-sign-number-overlay').length : cells.reduce((count,cell)=>count+cell.querySelectorAll('.smv-v342-sign-number,.smv-v342-house-number').length,0);
-              const signNumberLabels = style==='north' ? [...chart.querySelectorAll(':scope > .smv-v342-sign-number-overlay')].map(el=>{
-                const house=Number(el.dataset.house||0),cell=chart.querySelector('.smv-v342-cell[data-house="'+house+'"]');
-                const rect=el.getBoundingClientRect(),chartRect=chart.getBoundingClientRect();
+              const numericLabels = style==='north' ? chart.querySelectorAll(':scope > .smv-v342-cell .smv-v342-rasi-number').length : cells.reduce((count,cell)=>count+cell.querySelectorAll('.smv-v342-sign-number,.smv-v342-house-number').length,0);
+              const signNumberLabels = style==='north' ? [...chart.querySelectorAll(':scope > .smv-v342-cell .smv-v342-rasi-number')].map(el=>{
+                const cell=el.closest('.smv-v342-cell'),house=Number(cell?.dataset.house||0);
+                const rect=el.getBoundingClientRect(),chartRect=chart.getBoundingClientRect(),cellRect=cell?.getBoundingClientRect();
                 const overlapsPlanet=[...(cell?.querySelectorAll('.smv-v342-planets .planet-glyph')||[])].some(glyph=>{
                   const other=glyph.getBoundingClientRect();
                   return rect.width>0&&rect.height>0&&other.width>0&&other.height>0&&rect.left<other.right-0.5&&rect.right>other.left+0.5&&rect.top<other.bottom-0.5&&rect.bottom>other.top+0.5;
                 });
                 const computed=getComputedStyle(el);
                 const bounds=r=>({left:Math.round(r.left*10)/10,top:Math.round(r.top*10)/10,right:Math.round(r.right*10)/10,bottom:Math.round(r.bottom*10)/10,width:Math.round(r.width*10)/10,height:Math.round(r.height*10)/10});
-                return {sign:Number(el.dataset.sign||0),house,text:el.textContent.trim(),fontSize:parseFloat(computed.fontSize),visible:rect.width>0&&rect.height>0&&computed.display!=='none'&&computed.visibility!=='hidden'&&Number(computed.opacity)>0,insideChart:rect.left>=chartRect.left-1&&rect.right<=chartRect.right+1&&rect.top>=chartRect.top-1&&rect.bottom<=chartRect.bottom+1,overlapsPlanet,labelBounds:bounds(rect),planetBounds:[...(cell?.querySelectorAll('.smv-v342-planets .planet-glyph')||[])].map(g=>bounds(g.getBoundingClientRect()))};
+                return {
+                  sign:Number(cell?.dataset.sign||0),signs:String(el.dataset.signs||cell?.dataset.sign||'').split(',').map(Number),
+                  house,text:el.textContent.trim(),fontSize:parseFloat(computed.fontSize),
+                  visible:rect.width>0&&rect.height>0&&computed.display!=='none'&&computed.visibility!=='hidden'&&Number(computed.opacity)>0,
+                  insideChart:rect.left>=chartRect.left-1&&rect.right<=chartRect.right+1&&rect.top>=chartRect.top-1&&rect.bottom<=chartRect.bottom+1,
+                  insideCell:!!cellRect&&rect.left>=cellRect.left-1&&rect.right<=cellRect.right+1&&rect.top>=cellRect.top-1&&rect.bottom<=cellRect.bottom+1,
+                  position:computed.position,overlapsPlanet,labelBounds:bounds(rect),
+                  planetBounds:[...(cell?.querySelectorAll('.smv-v342-planets .planet-glyph')||[])].map(g=>bounds(g.getBoundingClientRect()))
+                };
               }) : [];
               const describeBhavaLabel=(el,sign,house=0)=>{
                 if(!el)return {sign,house,labels:[],labelDetails:[]};
@@ -459,8 +457,10 @@ try {
           if(item.kind==='bhava'){
             const labels=item.bhavaHouseLabels;
             const allLabels=labels.flatMap(entry=>entry.labels);
-            assert.deepEqual([...allLabels].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
-              item.rootId+' '+style+' Bhava must display every house I–XII exactly once.');
+            assert.deepEqual([...new Set(allLabels)].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
+              item.rootId+' '+style+' Bhava retains all distinct labels I–XII.');
+            assert.equal(allLabels.length,style==='north'?12:expectedBhavaLabelCount,
+              item.rootId+' '+style+' Bhava shows each house in every Rasi touched by its Arambha–Antya interval.');
             for(const entry of labels){
               assert.ok(entry.labelDetails.length>0||entry.labels.length===0,item.rootId+' '+style+' Bhava label nodes exist for every mapped cell.');
               for(const detail of entry.labelDetails){
