@@ -435,7 +435,7 @@ try {
             assert.equal(item.signNumberLabels.length,12,item.rootId+' '+item.kind+': every sign has one Devanagari label.');
             const sortedSignLabels=[...item.signNumberLabels].sort((a,b)=>a.sign-b.sign);
             assert.deepEqual(sortedSignLabels.map(label=>label.text),devanagari,item.rootId+' '+item.kind+': sign digits follow the actual Rasi numbers 1–12.');
-            const badSignLabels=sortedSignLabels.filter(label=>label.missing||!label.visible||!label.insideChart||label.overlapsPlanet);
+            const badSignLabels=sortedSignLabels.filter(label=>label.missing||!label.visible||!label.insideChart||!label.insideCell||label.position!=='static'||label.overlapsPlanet);
             assert.equal(badSignLabels.length,0,item.rootId+' '+item.kind+': sign numbers remain visible in their chart compartments and clear of all planet names: '+JSON.stringify(badSignLabels));
             const sizes=sortedSignLabels.map(label=>label.fontSize);
             assert.ok(Math.max(...sizes)-Math.min(...sizes)<0.6,item.rootId+' '+item.kind+': all twelve Hindi sign numbers use one consistent font size.');
@@ -444,13 +444,14 @@ try {
             assert.equal(item.signNumberLabels.length,12,item.rootId+' North Bhava: every Bhava compartment has its Sphuta Rasi Devanagari digit.');
             const byHouse=[...item.signNumberLabels].sort((a,b)=>a.house-b.house);
             assert.deepEqual(byHouse.map(label=>label.sign),bhavaHouseSigns.map(sign=>sign+1),item.rootId+' North Bhava: sign digits follow the actual Bhava Madhya Rasi assigned to each house.');
-            assert.deepEqual(byHouse.map(label=>label.text),bhavaHouseSigns.map(sign=>devanagari[sign]),item.rootId+' North Bhava: repeated Sphuta Rasis repeat the same Hindi sign digit; empty Rasis do not receive fabricated digits.');
-            const bad=byHouse.filter(label=>!label.visible||!label.insideChart||label.overlapsPlanet);
+            assert.deepEqual(byHouse.map(label=>label.signs),bhavaSignsByHouse.map(signs=>signs.map(sign=>sign+1)),item.rootId+' North Bhava: each house compartment preserves its complete Arambha–Antya Rasi interval.');
+            assert.deepEqual(byHouse.map(label=>label.text),bhavaSignsByHouse.map(signs=>signs.map(sign=>devanagari[sign]).join(' / ')),item.rootId+' North Bhava: all crossed Devanagari sign digits appear within their house compartment.');
+            const bad=byHouse.filter(label=>!label.visible||!label.insideChart||!label.insideCell||label.position!=='static'||label.overlapsPlanet);
             assert.equal(bad.length,0,item.rootId+' North Bhava: every Rasi digit is visible, inside its own compartment and clear of planet text: '+JSON.stringify(bad));
-            assert.equal(byHouse.filter(label=>label.sign===1).length,2,item.rootId+' North Bhava: Aries digit is shown in the I and II house compartments.');
-            assert.equal(byHouse.filter(label=>label.sign===2).length,0,item.rootId+' North Bhava: no Taurus digit is invented when no Bhava Madhya falls in Taurus.');
-            assert.equal(byHouse.filter(label=>label.sign===7).length,2,item.rootId+' North Bhava: Libra digit is shown in the VII and VIII house compartments.');
-            assert.equal(byHouse.filter(label=>label.sign===8).length,0,item.rootId+' North Bhava: no Scorpio digit is invented when no Bhava Madhya falls in Scorpio.');
+            assert.deepEqual(byHouse[1].signs,[1,2],item.rootId+' North Bhava: house II shows Aries and Taurus because its interval crosses the sign boundary.');
+            assert.deepEqual(byHouse[2].signs,[3,4],item.rootId+' North Bhava: house III shows Gemini and Cancer because its interval crosses the sign boundary.');
+            assert.equal(byHouse.filter(label=>label.signs.includes(7)).length,2,item.rootId+' North Bhava: Libra is retained in both VII and VIII intervals.');
+            assert.equal(byHouse.filter(label=>label.signs.includes(8)).length,0,item.rootId+' North Bhava: no interval crosses Scorpio.');
           }
             if(['rasi','navamsa','transit'].includes(item.kind))assert.equal(item.numericLabels,style==='north'?12:0,item.rootId+' '+item.kind+' '+style+': North has exactly twelve sign labels and East has none.');
           }
@@ -495,10 +496,12 @@ try {
                 item.rootId+' '+style+' Bhava groups two distinct cusp houses in one sign only when the Bhava Table maps both there.');
               assert.deepEqual(labels.find(entry=>entry.sign===6)?.labels,['VII','VIII'],
                 item.rootId+' '+style+' Bhava keeps both VII and VIII in Libra when both Madhyas map there.');
-              assert.deepEqual(labels.find(entry=>entry.sign===1)?.labels,[],
-                item.rootId+' '+style+' Bhava leaves Taurus empty when no Madhya maps there.');
+              assert.deepEqual(labels.find(entry=>entry.sign===1)?.labels,['II'],
+                item.rootId+' '+style+' Bhava shows II in Taurus because Bhava II interval crosses Aries into Taurus.');
+              assert.deepEqual(labels.find(entry=>entry.sign===3)?.labels,['III','IV'],
+                item.rootId+' '+style+' Bhava shows III in Cancer because Bhava III interval crosses Gemini into Cancer.');
               assert.deepEqual(labels.find(entry=>entry.sign===7)?.labels,[],
-                item.rootId+' '+style+' Bhava leaves Scorpio empty when no Madhya maps there.');
+                item.rootId+' '+style+' Bhava leaves Scorpio empty when no interval crosses Scorpio.');
             }
           }
 
