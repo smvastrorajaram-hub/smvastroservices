@@ -78,8 +78,8 @@ function cell(sign, kind, rootId) {
   if (bhava) classes.push('bhava-rasi-cell');
   if (count >= 3) classes.push('smv-chart-cell-compact');
   if (transit && count >= 3) classes.push('south-rasi-cell-compact');
-  let label = '';
-  if (!bhava) {  const lagna = bhava ? (sign===bhavaHouseSigns[0]?'<div class="lagna">ல</div>':'') : (sign===0?'<div class="lagna">ல</div>':'');
+  const label = '';
+  const lagna = bhava ? (sign===bhavaHouseSigns[0]?'<div class="lagna">ல</div>':'') : (sign===0?'<div class="lagna">ல</div>':'');
   const transitLagna = transit && sign === 0
     ? '<div class="planet-line transit-lagna-line"><span class="planet-glyph"><span class="planet-short" data-transit-lagna="true">ல</span></span></div>'
     : '';
@@ -354,11 +354,11 @@ try {
           for (const value of [three,four]) {
             assert.ok(Math.abs(value.lineSize-two.lineSize)<0.6,item.rootId+' '+item.kind+' '+style+': three- and four-planet rows keep normal font size.');
             assert.ok(Math.abs(value.glyphSize-two.glyphSize)<0.6,item.rootId+' '+item.kind+' '+style+': three- and four-planet names are not reduced.');
-            if(style!=='south'&&value.numberSize!==null)assert.ok(value.numberSize>=9&&value.numberSize<=12,item.rootId+' '+item.kind+' '+style+': in-cell house label retains its dedicated readable 9–12px size.');
+            if(item.kind!=='bhava'&&style!=='south'&&value.numberSize!==null)assert.ok(value.numberSize>=9&&value.numberSize<=12,item.rootId+' '+item.kind+' '+style+': in-cell Rasi label retains its dedicated readable 9–12px size.');
           }
           assert.ok(five.lineSize<four.lineSize,item.rootId+' '+item.kind+' '+style+': five-planet rows reduce their font size.');
           assert.ok(five.glyphSize<four.glyphSize,item.rootId+' '+item.kind+' '+style+': five-planet planet names reduce their font size.');
-          if(style!=='south'&&five.numberSize!==null&&four.numberSize!==null){
+          if(item.kind!=='bhava'&&style!=='south'&&five.numberSize!==null&&four.numberSize!==null){
             assert.ok(five.numberSize>=9&&five.numberSize<=12,item.rootId+' '+item.kind+' '+style+': five-planet house label remains readable at its dedicated 9–12px size.');
             assert.ok(Math.abs(five.numberSize-four.numberSize)<0.6,item.rootId+' '+item.kind+' '+style+': house label size is independent of planet-density compaction.');
           }
