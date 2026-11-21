@@ -2943,7 +2943,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
   const smvWorkerRequests=new Map();
   let smvPrecomputeWorker=null,smvPrecomputeWorkerFailed=false,smvWorkerRequestId=0,smvPrecomputeTimer=null;
   function smvFullCacheKey(body){
-    return JSON.stringify(['SMV-FULL-PRECOMPUTE-1',body?.language==='en'?'en':'ta',String(body?.date||''),String(body?.time||''),Number(body?.lat),Number(body?.lon),Number(body?.utcOffsetMinutes??330),String(body?.timezone||body?.timeZone||''),String(body?.name||''),String(body?.birthPlace||''),String(body?.currentWork||''),String(body?.maritalStatus||''),String(body?.currentResidence||''),String(body?.houseSystem||'S')]);
+    return JSON.stringify(['SMV-FULL-PRECOMPUTE-1',body?.language==='en'?'en':'ta',String(body?.date||''),String(body?.time||''),Number(body?.lat),Number(body?.lon),Number(body?.utcOffsetMinutes??330),String(body?.timezone||body?.timeZone||''),String(body?.name||''),String(body?.birthPlace||''),String(body?.currentWork||''),String(body?.maritalStatus||''),String(body?.currentResidence||''),String(body?.houseSystem||'S'),new Date().getFullYear()]);
   }
   function smvGetPrecomputeWorker(){
     if(smvPrecomputeWorkerFailed||typeof Worker!=='function')return null;
@@ -3001,6 +3001,12 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     }
     return copy;
   }
+  function smvTakePreparedChart(body){
+    const key=smvFullCacheKey(body),entry=smvPreparedFullCache.get(key);
+    if(!entry)return null;
+    if(Date.now()-entry.createdAt>20*60*1000){smvPreparedFullCache.delete(key);return null;}
+    return entry.full?.chart||null;
+  }
   function smvTakePreparedFull(body,dailyDate,dailyTime){
     const key=smvFullCacheKey(body),entry=smvPreparedFullCache.get(key);
     if(!entry)return null;
@@ -3008,14 +3014,14 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     return smvRefreshPreparedDaily(entry.full,entry.body,dailyDate,dailyTime);
   }
   async function smvPrepareAuthorizedFull(body,dailyDate,dailyTime){
-    const key=smvFullCacheKey(body);
+    if(window.__smvFullHoroscopeAccessGranted!==true)return null;
     let ready=smvTakePreparedFull(body,dailyDate,dailyTime);
     if(ready)return ready;
     const full=await smvRunFullWorker({...body,dailyDate,dailyTime,tajakaYear:new Date().getFullYear()});
     ready=smvRefreshPreparedDaily(full,body,dailyDate,dailyTime);
     return ready;
   }
-  window.__smvTakePreparedFullHoroscope=smvTakePreparedFull;
+  window.__smvTakePreparedChartHoroscope=smvTakePreparedChart;
   window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull;
   window.__smvScheduleFullHoroscopePrecompute=(language='ta',formLanguage=language)=>{
     if(smvPrecomputeTimer)clearTimeout(smvPrecomputeTimer);
@@ -3128,8 +3134,8 @@ if(lat===''||lon===''){
       await window.SMVEngineReady;
       const calculationBody={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:getHoroscopeLang(),name:($('tamilAstroName')?.value||'').trim(),birthPlace:placeValue,currentWork,maritalStatus,currentResidence,timezone:zone};
       const dailyNow=new Date(),dailyPad=n=>String(n).padStart(2,'0'),dailyDate=dailyNow.getFullYear()+'-'+dailyPad(dailyNow.getMonth()+1)+'-'+dailyPad(dailyNow.getDate()),dailyTime=dailyPad(dailyNow.getHours())+':'+dailyPad(dailyNow.getMinutes());
-      const preparedFull=window.__smvTakePreparedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;
-      const core=preparedFull?{ok:true,chart:preparedFull.chart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
+      const preparedChart=window.__smvTakePreparedChartHoroscope?.(calculationBody)||null;
+      const core=preparedChart?{ok:true,chart:preparedChart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
       const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
       // Render the core horoscope into the hidden result container first.
       render(d);
@@ -3143,7 +3149,9 @@ if(lat===''||lon===''){
           resultBox?.classList.add('hidden');
           resultBox?.setAttribute('aria-busy','true');
           advRoot.innerHTML='';
-          const readyFull=preparedFull||await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;
+          window.__smvFullHoroscopeAccessGranted=true;
+          let readyFull=null;
+          try{readyFull=await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;}finally{window.__smvFullHoroscopeAccessGranted=false;}
           await window.__smvLoadAdvancedAstrology({date,time:normalizedTime,lat,lon,lang:getHoroscopeLang(),rootId:'tamilAdvancedAstrology',name:($('tamilAstroName')?.value||'').trim(),chart:d,generationId,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,cachedFull:readyFull,cachedBasic:{referenceDate:dailyDate,referenceTime:dailyTime}});
           resultBox?.classList.remove('hidden');
           resultBox?.setAttribute('aria-busy','false');
