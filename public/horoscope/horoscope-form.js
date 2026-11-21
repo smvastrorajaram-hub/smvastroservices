@@ -163,8 +163,8 @@ if(lat===''||lon===''){
     if(btn)btn.disabled=true;
     let englishProgress=null;
     try{
-      // Start painting the progress indicator before waiting on startup assets or
-      // beginning synchronous chart/advanced work on the main thread.
+      // Wait for startup assets first. A loading indicator is added only when no
+      // complete authorized Full report is already prepared in the worker.
       phase='engine-ready';
       try{await window.SMVEngineReady;}catch{throw new Error(text('Offline engine could not start. Reopen with internet to download the app files.','இணையமில்லா கணிப்பு இயங்கவில்லை. கோப்புகளைப் பதிவிறக்க இணைய இணைப்புடன் மீண்டும் திறக்கவும்.'));}
       phase='birth-details';
