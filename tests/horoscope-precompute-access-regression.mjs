@@ -42,7 +42,7 @@ yes(policy.includes("mode==='off_free_full_no_export'"),'Admin OFF + Rs.0 no-exp
 
 // The worker invokes the same complete offline engine; it does not create a
 // Basic-only substitute or change the astronomical calculation engine.
-yes(worker.includes("import {full} from './offline-engine.mjs"),'worker imports the canonical offline engine');
+yes(worker.includes("import './offline-engine.mjs")&&worker.includes('globalThis.SMVOfflineEngine?.full'),'worker imports and reads the canonical offline engine global export');
 yes(worker.includes('result?.meta?.complete===true'),'worker returns only complete Full reports');
 no(worker.includes('basicOnly:true'),'worker never downgrades a Full request to Basic');
 yes(engine.includes('findTajakaAnnualChart(body,targetYear)'),'the existing Tajaka calculation remains in the Full engine');
