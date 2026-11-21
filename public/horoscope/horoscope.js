@@ -3125,7 +3125,12 @@ if(lat===''||lon===''){
       window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,language:getHoroscopeLang(),gender:birthGender,name:String($('tamilAstroName')?.value||'').trim(),village:String($('tamilBirthVillage')?.value||'').trim(),motherName:String($('tamilMotherName')?.value||'').trim(),fatherName:String($('tamilFatherName')?.value||'').trim(),placeName:String(tamilPlace?.dataset?.name||''),district:String(tamilPlace?.dataset?.admin2||''),state:String(tamilPlace?.dataset?.admin1||''),country:String(tamilPlace?.dataset?.country||''),timezone:zone});
       // Core pass needs only the natal chart. Advanced/Tajaka/Panchang/Transit/Dasa
       // are calculated once later, after access/gating is resolved.
-      await window.SMVEngineReady;const core=await window.SMVOffline.full({date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:'ta',name:($('tamilAstroName')?.value||'').trim(),basicOnly:true});const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
+      await window.SMVEngineReady;
+      const calculationBody={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:getHoroscopeLang(),name:($('tamilAstroName')?.value||'').trim(),birthPlace:placeValue,currentWork,maritalStatus,currentResidence,timezone:zone};
+      const dailyNow=new Date(),dailyPad=n=>String(n).padStart(2,'0'),dailyDate=dailyNow.getFullYear()+'-'+dailyPad(dailyNow.getMonth()+1)+'-'+dailyPad(dailyNow.getDate()),dailyTime=dailyPad(dailyNow.getHours())+':'+dailyPad(dailyNow.getMinutes());
+      const preparedFull=window.__smvTakePreparedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;
+      const core=preparedFull?{ok:true,chart:preparedFull.chart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
+      const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
       // Render the core horoscope into the hidden result container first.
       render(d);
       // Apply the selected chart layout and Tamil Roman Bhava labels to every
@@ -3138,7 +3143,8 @@ if(lat===''||lon===''){
           resultBox?.classList.add('hidden');
           resultBox?.setAttribute('aria-busy','true');
           advRoot.innerHTML='';
-          await window.__smvLoadAdvancedAstrology({date,time:normalizedTime,lat,lon,lang:getHoroscopeLang(),rootId:'tamilAdvancedAstrology',name:($('tamilAstroName')?.value||'').trim(),chart:d,generationId,birthPlace:placeValue,currentWork,maritalStatus,currentResidence});
+          const readyFull=preparedFull||await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;
+          await window.__smvLoadAdvancedAstrology({date,time:normalizedTime,lat,lon,lang:getHoroscopeLang(),rootId:'tamilAdvancedAstrology',name:($('tamilAstroName')?.value||'').trim(),chart:d,generationId,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,cachedFull:readyFull,cachedBasic:{referenceDate:dailyDate,referenceTime:dailyTime}});
           resultBox?.classList.remove('hidden');
           resultBox?.setAttribute('aria-busy','false');
           window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{
