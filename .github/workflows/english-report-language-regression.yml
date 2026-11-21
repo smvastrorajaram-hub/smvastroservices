@@ -1,0 +1,55 @@
+name: English Horoscope Benefits Language Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/horoscope-judgement-engine.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/horoscope-life-engine.js'
+      - 'public/horoscope/integrated.js'
+      - 'public/horoscope/d1-time-reading.js'
+      - 'public/horoscope/prediction-synthesis.js'
+      - 'public/horoscope/offline/**'
+      - 'Report/english-report-no-tamil-regression.mjs'
+      - 'tests/helpers/naelos-node-fetch-bridge.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/english-report-language-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/horoscope-judgement-engine.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/horoscope-life-engine.js'
+      - 'public/horoscope/integrated.js'
+      - 'public/horoscope/d1-time-reading.js'
+      - 'public/horoscope/prediction-synthesis.js'
+      - 'public/horoscope/offline/**'
+      - 'Report/english-report-no-tamil-regression.mjs'
+      - 'tests/helpers/naelos-node-fetch-bridge.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/english-report-language-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  english-report-language:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install pinned repository dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Syntax-check the report language regression
+        run: node --check Report/english-report-no-tamil-regression.mjs
+      - name: Render twelve real English Horoscope reports and reject Tamil script
+        env:
+          CHARTS: '12'
+        run: node Report/english-report-no-tamil-regression.mjs
