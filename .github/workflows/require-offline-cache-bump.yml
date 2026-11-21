@@ -50,7 +50,10 @@ jobs:
             git fetch origin "$EVENT_BEFORE" --depth=1
             base_ref="$EVENT_BEFORE"
           else
-            git fetch origin "$BASE_BRANCH" --depth=1
+            # Populate the remote-tracking ref with full ancestry. The release
+            # scripts compare BASE...HEAD and also read BASE:path, so fetching
+            # only FETCH_HEAD with depth=1 leaves origin/BASE missing/shallow.
+            git fetch --no-tags --prune origin "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
             base_ref="origin/$BASE_BRANCH"
           fi
           echo "ref=$base_ref" >> "$GITHUB_OUTPUT"
