@@ -1954,7 +1954,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     // Render the entire horoscope as one server-side batch. The browser does
     // not reveal any section until core chart + advanced astrology + birth
     // panchang + daily panchang + transit + special dasha are all complete.
-    const response=cachedFull?Promise.resolve({...cachedFull,advanced:(await import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')).advanced(cachedFull.chart,lang)}):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:(chart&&Array.isArray(chart.planets)&&chart.lagna)?chart:undefined,__smvPrecomputedBasic:cachedBasic||undefined});
+    const response=cachedFull?(cachedFull.__smvPrecomputedLanguage===lang?Promise.resolve(cachedFull):import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2').then(mod=>({...cachedFull,advanced:mod.advanced(cachedFull.chart,lang)}))):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:(chart&&Array.isArray(chart.planets)&&chart.lagna)?chart:undefined,__smvPrecomputedBasic:cachedBasic||undefined});
     return response.then(async (full)=>{
       if(full?.ok!==true || full?.meta?.complete!==true) throw new Error(full?.error||'Full horoscope calculation was not completed.');
       window.__smvLastFullReport=full;
@@ -2935,6 +2935,131 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 })();
   window.__smvLoadAdvancedAstrology=loadAdvancedAstrology;
 
+
+  // Full-report precomputation is an in-memory, access-aware optimization.
+  // It never renders a report, writes storage, or changes the canonical access gate.
+  const smvPreparedFullCache=new Map();
+  const smvPreparedFullPending=new Map();
+  const smvWorkerRequests=new Map();
+  let smvPrecomputeWorker=null,smvPrecomputeWorkerFailed=false,smvWorkerRequestId=0,smvPrecomputeTimer=null;
+  function smvFullCacheKey(body){
+    return JSON.stringify(['SMV-FULL-PRECOMPUTE-1',body?.language==='en'?'en':'ta',String(body?.date||''),String(body?.time||''),Number(body?.lat),Number(body?.lon),Number(body?.utcOffsetMinutes??330),String(body?.timezone||body?.timeZone||''),String(body?.name||''),String(body?.birthPlace||''),String(body?.currentWork||''),String(body?.maritalStatus||''),String(body?.currentResidence||''),String(body?.houseSystem||'S')]);
+  }
+  function smvGetPrecomputeWorker(){
+    if(smvPrecomputeWorkerFailed||typeof Worker!=='function')return null;
+    if(smvPrecomputeWorker)return smvPrecomputeWorker;
+    try{
+      const url=new URL('./offline/horoscope-precompute.worker.mjs?v=20261122-full-precompute-v1',document.baseURI);
+      smvPrecomputeWorker=new Worker(url,{type:'module',name:'smv-horoscope-full-precompute'});
+      smvPrecomputeWorker.onmessage=event=>{
+        const data=event?.data||{},pending=smvWorkerRequests.get(Number(data.id));
+        if(!pending)return;
+        smvWorkerRequests.delete(Number(data.id));
+        if(data.ok===true&&data.result?.ok===true&&data.result?.meta?.complete===true)pending.resolve(data.result);
+        else pending.resolve(null);
+      };
+      smvPrecomputeWorker.onerror=()=>{
+        smvPrecomputeWorkerFailed=true;
+        for(const pending of smvWorkerRequests.values())pending.resolve(null);
+        smvWorkerRequests.clear();
+        try{smvPrecomputeWorker?.terminate()}catch(_){}
+        smvPrecomputeWorker=null;
+      };
+    }catch(_){smvPrecomputeWorkerFailed=true;smvPrecomputeWorker=null;}
+    return smvPrecomputeWorker;
+  }
+  function smvRunFullWorker(body){
+    const key=smvFullCacheKey(body),existing=smvPreparedFullPending.get(key);
+    if(existing)return existing;
+    const worker=smvGetPrecomputeWorker();
+    if(!worker)return Promise.resolve(null);
+    const id=++smvWorkerRequestId;
+    const task=new Promise(resolve=>{
+      smvWorkerRequests.set(id,{resolve});
+      try{worker.postMessage({id,body})}catch(_){smvWorkerRequests.delete(id);resolve(null);}
+    }).then(full=>{
+      if(full?.ok===true&&full?.meta?.complete===true){
+        full.__smvPrecomputedLanguage=body.language==='en'?'en':'ta';
+        smvPreparedFullCache.set(key,{full,body,createdAt:Date.now()});
+        while(smvPreparedFullCache.size>3)smvPreparedFullCache.delete(smvPreparedFullCache.keys().next().value);
+        return full;
+      }
+      return null;
+    }).catch(()=>null).finally(()=>smvPreparedFullPending.delete(key));
+    smvPreparedFullPending.set(key,task);
+    return task;
+  }
+  function smvRefreshPreparedDaily(full,body,dailyDate,dailyTime){
+    if(!full)return null;
+    const copy={...full};
+    if(dailyDate&&dailyTime&&window.SMVOffline?.panchang&&window.SMVOffline?.transit){
+      try{
+        const dailyBody={...body,date:String(dailyDate),time:String(dailyTime)};
+        copy.dailyPanchang=window.SMVOffline.panchang(dailyBody);
+        copy.transit=window.SMVOffline.transit(dailyBody);
+      }catch(_){return null;}
+    }
+    return copy;
+  }
+  function smvTakePreparedFull(body,dailyDate,dailyTime){
+    const key=smvFullCacheKey(body),entry=smvPreparedFullCache.get(key);
+    if(!entry)return null;
+    if(Date.now()-entry.createdAt>20*60*1000){smvPreparedFullCache.delete(key);return null;}
+    return smvRefreshPreparedDaily(entry.full,entry.body,dailyDate,dailyTime);
+  }
+  async function smvPrepareAuthorizedFull(body,dailyDate,dailyTime){
+    const key=smvFullCacheKey(body);
+    let ready=smvTakePreparedFull(body,dailyDate,dailyTime);
+    if(ready)return ready;
+    const full=await smvRunFullWorker({...body,dailyDate,dailyTime,tajakaYear:new Date().getFullYear()});
+    ready=smvRefreshPreparedDaily(full,body,dailyDate,dailyTime);
+    return ready;
+  }
+  window.__smvTakePreparedFullHoroscope=smvTakePreparedFull;
+  window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull;
+  window.__smvScheduleFullHoroscopePrecompute=(language='ta')=>{
+    if(smvPrecomputeTimer)clearTimeout(smvPrecomputeTimer);
+    smvPrecomputeTimer=setTimeout(async()=>{
+      if(window.__smvHoroscopeGenerating)return;
+      const lang=language==='en'?'en':'ta',prefix=lang==='en'?'english':'tamil';
+      const value=id=>String(document.getElementById(id)?.value||'').trim();
+      const date=value(prefix+'Dob'),rawTime=value(prefix+'Tob'),place=value(prefix+'BirthPlace'),lat=value(prefix+'Lat'),lon=value(prefix+'Lon');
+      if(!date||!rawTime||!place||lat===''||lon===''||Number(date.slice(0,4))<1800||Number(date.slice(0,4))>2399)return;
+      const tm=rawTime.match(/^(\d{1,2}):([0-5]\d)$/);
+      const ap=rawTime.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
+      let normalizedTime='';
+      if(tm&&Number(tm[1])<=23)normalizedTime=String(Number(tm[1])).padStart(2,'0')+':'+tm[2];
+      else if(ap){let h=Number(ap[1]);if(h>=1&&h<=12){h=ap[3].toUpperCase()==='AM'?(h===12?0:h):(h===12?12:h+12);normalizedTime=String(h).padStart(2,'0')+':'+ap[2];}}
+      if(!normalizedTime)return;
+      const placeField=document.getElementById(prefix+'BirthPlace'),zoneField=document.getElementById(prefix+'BirthTimezone');
+      let zone=String(zoneField?.value||placeField?.dataset?.timezone||'').trim();
+      if(!zone&&placeField?.dataset?.timezoneSource==='unverified')return;
+      try{
+        const tz=await import('./offline/places/timezone.mjs');
+        if(!zone)zone=await tz.approximateTimezoneAt(lat,lon);
+        const offset=tz.offsetMinutesAt(zone,date,normalizedTime);
+        const body={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:offset,houseSystem:'S',language:lang,name:value(prefix+'AstroName'),birthPlace:place,currentWork:value(prefix+'CurrentWork')||value('tamilCurrentWork'),maritalStatus:value(prefix+'MaritalStatus')||value('tamilMaritalStatus'),currentResidence:value(prefix+'CurrentResidence')||value('tamilCurrentResidence'),timezone:zone};
+        if(!Number.isFinite(body.lat)||!Number.isFinite(body.lon)||!Number.isFinite(body.utcOffsetMinutes))return;
+        const policy=await window.__smvFeatureState?.('advanced_analysis');
+        if(policy?.fullAllowed!==true||window.__smvHoroscopeGenerating)return;
+        const now=new Date(),pad=n=>String(n).padStart(2,'0'),dailyDate=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),dailyTime=pad(now.getHours())+':'+pad(now.getMinutes());
+        void smvRunFullWorker({...body,dailyDate,dailyTime,tajakaYear:now.getFullYear()});
+      }catch(_){}
+    },700);
+  };
+  const smvPrecomputeFields=[
+    ['tamilDob','ta'],['tamilTob','ta'],['tamilBirthPlace','ta'],['tamilLat','ta'],['tamilLon','ta'],['tamilBirthTimezone','ta'],['tamilAstroName','ta'],['tamilCurrentWork','ta'],['tamilMaritalStatus','ta'],['tamilCurrentResidence','ta'],
+    ['englishDob','en'],['englishTob','en'],['englishBirthPlace','en'],['englishLat','en'],['englishLon','en'],['englishBirthTimezone','en'],['englishAstroName','en']
+  ];
+  for(const [id,lang] of smvPrecomputeFields){
+    const field=document.getElementById(id);
+    if(!field||field.dataset.smvFullPrecomputeBound==='1')continue;
+    field.dataset.smvFullPrecomputeBound='1';
+    const schedule=()=>window.__smvScheduleFullHoroscopePrecompute(lang);
+    field.addEventListener('input',schedule,{passive:true});
+    field.addEventListener('change',schedule,{passive:true});
+    field.addEventListener('blur',schedule,{passive:true});
+  }
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const date=$('tamilDob')?.value||'', time=$('tamilTob')?.value||'';
