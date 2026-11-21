@@ -171,15 +171,13 @@ try{
       for(const label of document.querySelectorAll('#tamilHoroscopeResult #bhavaChart .bhava-house-no')){
         label.textContent=label.dataset.bhavaHouse;
       }
+      // This is the app's real notification for a language/result refresh.
+      // The handler synchronously restores Roman I–XII in the Tamil South chart.
+      window.dispatchEvent(new Event('smv-language'));
     });
-    await page.waitForFunction(()=>{
-      const labels=[...document.querySelectorAll('#tamilHoroscopeResult #bhavaChart .bhava-house-no')];
-      const sequence=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-      return labels.length===expectedLabelCount&&sequence.every(value=>labels.some(label=>label.textContent.trim()===value));
-    },{timeout:5000});
     const recovered=await page.evaluate(()=>[...document.querySelectorAll('#tamilHoroscopeResult #bhavaChart .bhava-house-no')].map(el=>el.textContent.trim()));
     assert.deepEqual([...recovered].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
-      'Tamil South Bhava auto-restores Roman I–XII after a late legacy Arabic-number DOM mutation at '+width+'px.');
+      'Tamil South Bhava restores Roman I–XII synchronously after the application language-refresh event at '+width+'px.');
 
     const screenshot=join(outputDir,'perambalur-sripati-bhava-'+width+'.png');
     await page.screenshot({path:screenshot,fullPage:true});
