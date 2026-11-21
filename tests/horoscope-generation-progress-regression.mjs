@@ -6,7 +6,7 @@ const timeline=readFileSync(new URL('../public/horoscope/d1-15-year-reading.mjs'
 let checks=0;
 const yes=(v,m)=>{assert.ok(v,m);checks++;};
 const no=(v,m)=>{assert.equal(v,false,m);checks++;};
-yes(form.includes('const core=preparedFull?{ok:true,chart:preparedFull.chart}:await window.SMVOffline.full({...calculationBody,language:\'ta\',basicOnly:true});'),'English generation reuses a ready Full chart or falls back to the unchanged Basic-only path');
+yes(form.includes('const core=preparedChart?{ok:true,chart:preparedChart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});'),'English generation reuses a ready Full chart or falls back to the unchanged Basic-only path');
 yes(form.includes("name:String($('englishAstroName')?.value||'').trim(),birthPlace:place")&&form.includes('window.__smvPrepareAuthorizedFullHoroscope'),'English full precompute is keyed to the actual birth context and only consumed after access');
 no(form.includes('window.__smvGenerateHoroscopeEngine(false)'),'no nested Tamil generator / second spinner lifecycle');
 const englishProgressAt=form.indexOf("let englishProgress=$('englishHoroscopeProgress')");
