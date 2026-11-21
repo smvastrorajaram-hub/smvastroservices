@@ -220,8 +220,8 @@ assert.equal(nativeMaandi.rasi,'ரிஷபம்','Perambalur 1992-07-31 22:05
 const nativeMaandiDegree=nativeMaandi.longitude%30;
 assert.ok(nativeMaandiDegree>=2&&nativeMaandiDegree<=4,
   'Perambalur 1992-07-31 Maandi remains near its historical Taurus 2–4° position: '+nativeMaandi.longitude);
-assert.equal(nativeMaandi.method,'Gulika at Saturn-part start; Maandi at its midpoint');
-assert.equal(offlineMaandi.method,nativeMaandi.method,'Native/offline Maandi conventions match.');
+assert.equal(nativeMaandiChart.upagrahas.method,'Gulika at Saturn-part start; Maandi at its midpoint');
+assert.equal(offlineMaandiChart.upagrahas.method,nativeMaandiChart.upagrahas.method,'Native/offline Maandi conventions match.');
 assert.equal(offlineMaandi.localTime,nativeMaandi.localTime,'Native/offline Maandi instants match.');
 const maandiEngineDelta=Math.min(
   ((nativeMaandi.longitude-offlineMaandi.longitude)%360+360)%360,
