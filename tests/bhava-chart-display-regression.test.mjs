@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const horoscope = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const charts = readFileSync(new URL('../public/horoscope/chart-style.js', import.meta.url), 'utf8');
+const horoscopeCss = readFileSync(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
 const publicIndex = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const rootIndex = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -28,6 +29,9 @@ test('North Bhava shows only Bhava-I Madhya Rasi as one Devanagari number', () =
   assert.match(charts, /const SHORT_TA=\{'சூரியன்':'சூ'.*Sun:'சூ',Moon:'சந்'/);
   assert.match(charts, /bhavaPlanetsBySign\[sign\]\.push\(\.\.\.\(bhavaRows\[house\]\?\.planets\|\|\[\]\)\)/);
   assert.match(charts, /title\.textContent=kind==='d9'\?\(ta\?'நவாம்சம்':'Navamsa'\):kind==='bhava'\?\(ta\?'பாவம்':'Bhava'\):kind==='transit'\?\(ta\?'கோச்சாரம்':'Transit'\):\(ta\?'ராசி':'Rasi'\)/);
+  assert.match(horoscopeCss, /#bhavaChart\.smv-v342-north \.smv-v342-bhava-lagna-rasi-number/);
+  assert.match(horoscopeCss, /font-size:clamp\(12px,1\.8vw,14px\)!important/);
+  assert.doesNotMatch(horoscopeCss, /#bhavaChart\.smv-v342-north \.smv-v342-bhava-cell[^{}]*\.planet-line/);
 });
 
 test('Bhava Table removes only the dedicated Rasi column in Tamil and English', () => {
