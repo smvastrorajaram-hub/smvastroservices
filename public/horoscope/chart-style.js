@@ -206,7 +206,7 @@
    if((hasRasiColumn||row.dataset.bhavaMadhyaRasiIndex!=null)&&sign<0)return null;
    const names=td[hasRasiColumn?5:4].textContent.split(/[,;،]/).map(s=>s.trim()).filter(s=>s&&s!=='—'&&s!=='-');
    const planets=names.map(name=>{
-    const line=document.createElement('span');line.className='planet-line';
+    const line=document.createElement('span');line.className='planet-line';line.dataset.bhavaHouse=String(h);
     const glyph=document.createElement('span');glyph.className='planet-glyph';
     glyph.textContent=(ta?SHORT_TA[name]:SHORT_EN[name])||name;
     line.append(glyph);return line;
