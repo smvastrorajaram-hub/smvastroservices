@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-1bf1fec46238e7eb' : 'smv-254c80f40d05205d';;
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261122-bhava-lang-east-pd1' : 'smv-20261122-bhava-lang-east-prod1';;
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
