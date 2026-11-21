@@ -50,9 +50,20 @@ assert.ok(!chartStyleJs.includes('smv-v342-sign-number-overlay'),'Absolute chart
 assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell .smv-v342-rasi-number{')&&chartStyleCss.includes('position:static;'),'North Rasi number labels use normal flow.');
 assert.ok(horoscopeJs.includes('si===bhavaSignByHouse[1]'),'Bhava Chart marks only the Madhya Rasi of Bhava I.');
 assert.ok(chartStyleJs.includes("const DEVANAGARI_SIGNS=['१','२','३','४','५','६','७','८','९','१०','११','१२'];"),'North Indian charts use a complete Devanagari 1–12 sign sequence.');
-assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit'].includes(kind))addNorthSignNumbers(chart,kind);"),'North Bhava omits numeric labels while other chart types retain their sign labels.');
+assert.ok(chartStyleJs.includes("if(style==='north'&&kind==='bhava')addNorthBhavaLagnaSignNumber(chart);"),'North Bhava shows only its Bhava-I Madhya Rasi digit.');
+assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit'].includes(kind))addNorthSignNumbers(chart,kind);"),'North Rasi, Navamsa and Transit retain their existing sign labels.');
 assert.ok(chartStyleJs.includes("if(!chart.closest('#tamilHoroscopeResult'))return;"),'Only the Tamil South Bhava result normalizes legacy house labels; English remains untouched.');
 assert.ok(chartStyleJs.includes("if((kind==='bhava'&&house===1)||(kind!=='bhava'&&house===1&&kind!=='transit'))"),'Bhava alternate layouts show Lagna only in Bhava-I Madhya; other charts retain their existing Lagna rule.');
+assert.ok(horoscopeJs.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'"),'South Bhava marker language follows the actual Tamil/English report root.');
+assert.ok(chartStyleJs.includes("mark.textContent=ta?'ல':'As'")&&chartStyleJs.includes("marker.textContent=ta?'ல':'As'"),'South, North and East Bhava markers use ல in Tamil and As in English.');
+assert.ok(chartStyleJs.includes('function addNorthBhavaLagnaSignNumber(chart)'),'North Bhava has a dedicated Bhava-I Madhya sign-number renderer.');
+assert.ok(chartStyleJs.includes("label.textContent=DEVANAGARI_SIGNS[sign-1]"),'The Bhava-I Madhya sign number is rendered in Devanagari.');
+assert.ok(horoscopeJs.includes('data-bhava-madhya-rasi-index="${madhyaRasiIndex}"'),'Bhava Madhya mapping is preserved as non-visible row metadata.');
+assert.ok(chartStyleJs.includes("const hasRasiColumn=td.length>=6")&&chartStyleJs.includes("td[hasRasiColumn?5:4]"),'Bhava table parsing supports both legacy six-column and current five-column rows.');
+assert.doesNotMatch(horoscopeJs, /<th>\$\{ta\?'ராசி':'Sign'\}<\/th>/,'The dedicated Rasi column is absent from Tamil and English Bhava tables.');
+assert.doesNotMatch(horoscopeJs, /<td>\$\{esc\(b\.rasi\|\|'—'\)\}<\/td>/,'The dedicated Rasi data cell is absent from Tamil and English Bhava tables.');
+assert.ok(horoscopeJs.includes("<th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th>"),'Bhava table keeps End and Planets columns.');
+
 
 assert.ok(chartStyleJs.includes("const kind=chart.id==='bhavaChart'?'bhava':chart.id==='navamsaChart'?'d9':chart.id==='rasiChart'?'d1':'transit';"));
 assert.ok(chartStyleJs.includes("const houseNumber=value=>"),'Bhava house parsing accepts both 1–12 and I–XII source labels.');
@@ -106,7 +117,7 @@ assert.ok(chartStyleJs.includes("const explicit=from.bhavaSignByHouse?.[house];"
 assert.ok(chartStyleJs.includes("const bhavaSignByHouse=Array(13).fill(-1);")&&chartStyleJs.includes("const bhavaSignsByHouse=Array.from({length:13}"), 'Legacy per-house sign metadata remains available for saved chart compatibility.');
 assert.ok(chartStyleJs.includes("const house=kind==='bhava'?(sign===bhavaSignByHouse[1]?1:0):(sign-lagna+12)%12+1;"), 'East Bhava positions the Lagna marker by Bhava-I Madhya Rasi.');
 assert.ok(!chartStyleJs.includes("if(kind!=='bhava'&&style!=='east')cell.append(number);"), 'North/East Rasi, Navamsa and Transit do not render numeric sign labels.');
-assert.ok(chartStyleJs.includes("const bhavaRows=kind==='bhava'?readBhavaTable(chart,isTa()):null;"), 'North and East both read the same authoritative Bhava Table mapping.');
+assert.ok(chartStyleJs.includes("const bhavaRows=kind==='bhava'?readBhavaTable(chart,ta):null;"), 'North and East read the Bhava Table using the chart root language.');
 assert.ok(chartStyleJs.includes('const bhavaHousesBySign=Array.from({length:12},()=>[]);'));
 assert.ok(chartStyleJs.includes('if(!bhavaHousesBySign[sign].includes(house))bhavaHousesBySign[sign].push(house);'), 'Alternate layouts retain a Bhava Table house-to-Madhya-Rasi mapping for planet placement.');
 assert.ok(!chartStyleJs.includes("h.textContent=house>=1&&house<=12?String(house):'';"), 'East Rasi, Navamsa and Transit do not render numeric house labels.');
