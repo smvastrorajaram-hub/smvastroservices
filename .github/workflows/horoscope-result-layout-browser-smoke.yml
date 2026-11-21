@@ -8,6 +8,8 @@ on:
       - 'tests/v358-result-layout-browser-smoke.mjs'
       - 'tests/v359-symmetric-gutters-browser-smoke.mjs'
       - 'tests/horoscope-page-chrome-removal-regression.mjs'
+      - 'tests/horoscope-full-precompute-worker-browser-smoke.mjs'
+      - 'public/horoscope/offline/horoscope-precompute.worker.mjs'
       - '.github/workflows/horoscope-result-layout-browser-smoke.yml'
       - '!public/horoscope/calendar/**'
       - '!public/horoscope/calendar-rasi-palan.css'
@@ -44,6 +46,8 @@ jobs:
         run: node tests/horoscope-page-chrome-removal-regression.mjs
       - name: V358 responsive result borders and layer geometry
         run: node tests/v358-result-layout-browser-smoke.mjs
+      - name: Tamil and English Full Horoscope module-worker runtime smoke
+        run: node tests/horoscope-full-precompute-worker-browser-smoke.mjs
       - name: Preserve V358 mobile and desktop screenshots
         if: always()
         uses: actions/upload-artifact@v4
