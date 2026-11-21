@@ -203,6 +203,22 @@
   return byHouse.slice(1).every(Boolean)?byHouse:null;
  }
  
+ function cleanSouthBhavaDisplay(chart){
+  if(chart?.id!=='bhavaChart')return;
+  // Resolve Bhava-I Madhya before removing legacy labels from saved reports.
+  const source=sourceNode(chart),mapped=source?southCells(source):null;
+  const rows=readBhavaTable(chart,isTa());
+  const lagnaSign=Number.isInteger(rows?.[1]?.sign)?rows[1].sign:mapped?.bhavaSignByHouse?.[1];
+  chart.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number').forEach(node=>node.remove());
+  chart.querySelectorAll('.south-rasi-cell .lagna').forEach(node=>node.remove());
+  if(!Number.isInteger(lagnaSign)||lagnaSign<0||lagnaSign>11)return;
+  const signs=ORDER.filter(sign=>sign!==null);
+  const cells=[...chart.querySelectorAll(':scope > .south-rasi-cell')];
+  const index=signs.indexOf(lagnaSign),cell=cells[index];
+  if(!cell)return;
+  const marker=document.createElement('div');marker.className='lagna';marker.textContent='ல';
+  cell.insertBefore(marker,cell.querySelector('.planet-line')||cell.firstChild);
+ }
  function render(chart,style){
   if(style==='south'){
    const src=chart.querySelector(':scope > template.smv-v342-south-original');
@@ -210,6 +226,7 @@
    // Apply the Roman display labels even on the first/default South render,
    // when no alternate-layout source template has been created yet.
    normalizeSouthBhavaHouseLabels(chart);
+   cleanSouthBhavaDisplay(chart);
    chart.classList.remove('smv-v342-north','smv-v342-east');
    chart.dataset.smvChartStyle='south';
    return;
