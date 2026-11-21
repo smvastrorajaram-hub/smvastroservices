@@ -691,13 +691,9 @@
       // Bhava Chalit: keep the 12 sidereal Rasi boxes fixed and place each
       // planet in its calculated Bhava Madhya Rasi. Only Bhava I Madhya carries
       // the Lagna marker; no Bhava house numbers are drawn in these boxes.
-      // Do NOT append the Bhava number to the planet name: e.g. Rahu in the
-      // 3rd Bhava must render as "III" + "Ra" inside the Scorpio box, not "Ra III"
-      // inside the 2nd-house/Rasi box.
+      // Planet placement remains driven by the calculated Bhava assignment
+      // and each Bhava's Madhya Rasi; only the display labels are simplified.
       const bhavas=d.bhavas||[];
-      // Display-only Rasi coverage: every sign with positive overlap of the
-      // Bhava Arambha–Antya arc receives that Bhava number. Madhya remains the
-      // authoritative sign for the calculated house and planet assignment.
       // Bhava Madhya Rasi is the sole source for the first-house Lagna marker.
       // Arambha–Antya coverage does not create display labels in the Bhava Chart.
       const bhavaSignByHouse=Array(13).fill(-1);
