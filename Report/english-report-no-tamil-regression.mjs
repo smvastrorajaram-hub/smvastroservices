@@ -1,4 +1,4 @@
-import './helpers/naelos-node-fetch-bridge.mjs';
+import '../tests/helpers/naelos-node-fetch-bridge.mjs';
 /**
  * Regression: the ENGLISH life-prediction report must contain no Tamil script.
  * Real chart path: offline-engine.full() -> D1 life engines -> 15-year Dasha/Transit
