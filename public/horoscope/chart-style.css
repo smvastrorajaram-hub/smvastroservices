@@ -258,7 +258,7 @@
  margin:0 0 2px;padding:0 2px;border-radius:2px;
  background:#fffdf7;color:#853323;
  font-family:'Noto Sans Devanagari','Noto Sans',sans-serif;
- font-size:clamp(8px,1.35vw,11px);
+ font-size:clamp(9px,1.35vw,11px);
  font-weight:900;line-height:1;text-align:center;white-space:nowrap;
  pointer-events:none;z-index:auto;
 }
