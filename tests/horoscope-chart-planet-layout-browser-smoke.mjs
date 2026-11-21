@@ -106,8 +106,8 @@ function bhavaTable() {
     const sign = bhavaHouseSigns[i];
     const count = bhavaPlanetCounts[i];
     const names = fullNames.slice(0,count).join(',');
-    return '<tr><td>' + (i+1) + '</td><td>—</td><td>—</td><td>—</td><td>' +
-      zodiac[sign] + '</td><td>' + (names || '—') + '</td></tr>';
+    return '<tr data-bhava-madhya-rasi-index="' + sign + '"><td>' + (i+1) + '</td><td>—</td><td>—</td><td>—</td><td>' +
+      (names || '—') + '</td></tr>';
   }).join('');
   return '<table class="bhava-table"><tbody>' + rows + '</tbody></table>';
 }
@@ -414,15 +414,22 @@ try {
             assert.ok(Math.max(...sizes)-Math.min(...sizes)<0.6,item.rootId+' '+item.kind+': all twelve Hindi sign numbers use one consistent font size.');
           }
           if(style==='north'&&item.kind==='bhava'){
-            assert.equal(item.signNumberLabels.length,0,item.rootId+' North Bhava: no numeric sign labels are displayed.');
+            assert.equal(item.signNumberLabels.length,1,item.rootId+' North Bhava: only Bhava I has a Devanagari Madhya-Rasi number.');
+            const first=item.signNumberLabels[0];
+            assert.equal(first.house,1,item.rootId+' North Bhava: the sole sign number belongs to Bhava I.');
+            assert.equal(first.sign,bhavaHouseSigns[0]+1,item.rootId+' North Bhava: the number follows Bhava-I Madhya Rasi.');
+            assert.deepEqual(first.signs,[bhavaHouseSigns[0]+1],item.rootId+' North Bhava: only the Bhava-I midpoint sign is displayed.');
+            assert.equal(first.text,devanagari[bhavaHouseSigns[0]],item.rootId+' North Bhava: the Madhya-Rasi number uses Devanagari digits.');
+            assert.ok(first.visible&&first.insideChart&&first.insideCell&&first.position==='static'&&!first.overlapsPlanet,
+              item.rootId+' North Bhava: the single number stays inside Bhava I and clear of planet text.');
           }
             if(['rasi','navamsa','transit'].includes(item.kind))assert.equal(item.numericLabels,style==='north'?12:0,item.rootId+' '+item.kind+' '+style+': North has exactly twelve sign labels and East has none.');
           }
           if(item.kind==='bhava'){
             const labels=item.bhavaHouseLabels.flatMap(entry=>entry.labels);
             assert.equal(labels.length,0,item.rootId+' '+style+' Bhava chart must not display any house-number labels.');
-            assert.equal(item.numericLabels,0,item.rootId+' '+style+' Bhava chart must not display sign-number labels.');
-            assert.deepEqual(item.bhavaLagnaMarkers,[{text:'ல',sign:bhavaHouseSigns[0]}],item.rootId+' '+style+' Bhava chart shows one Tamil Lagna marker only in Bhava-I Madhya Rasi.');
+            assert.equal(item.numericLabels,style==='north'?1:0,item.rootId+' '+style+' Bhava chart shows a sign number only in North Bhava I.');
+            assert.deepEqual(item.bhavaLagnaMarkers,[{text:item.rootId==='tamilHoroscopeResult'?'ல':'As',sign:bhavaHouseSigns[0]}],item.rootId+' '+style+' Bhava chart uses the correct Tamil/English Lagna marker only in Bhava-I Madhya Rasi.');
           }
 
         }
