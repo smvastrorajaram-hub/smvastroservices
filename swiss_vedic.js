@@ -662,7 +662,8 @@ const UPAGRAHA_NIGHT = {
 const TA_TO_ID = {Sun:C.SE_SUN,Moon:C.SE_MOON,Mars:C.SE_MARS,Mercury:C.SE_MERCURY,Jupiter:C.SE_JUPITER,Venus:C.SE_VENUS,Saturn:C.SE_SATURN};
 function upgUtcJd(date,time,offsetMinutes){
   const [y,mo,d]=String(date).split('-').map(Number), m=String(time).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if(!m)return null; const local=Number(m[1])*60+Number(m[2])+Number(m[3]||0); const utcTotal=local-offsetMinutes;
+  // Convert seconds into fractional minutes; raw seconds must not be added as minutes.
+  if(!m)return null; const local=Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60; const utcTotal=local-offsetMinutes;
   const shift=Math.floor(utcTotal/1440), mins=((utcTotal%1440)+1440)%1440; const base=new Date(Date.UTC(y,mo-1,d)); base.setUTCDate(base.getUTCDate()+shift);
   const yy=base.getUTCFullYear(), mm=base.getUTCMonth()+1, dd=base.getUTCDate(), hh=Math.floor(mins/60), mi=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60;
   const r=swe.utc_to_jd(yy,mm,dd,hh,mi,sec,C.SE_GREG_CAL); return r&&r.data?[r.data[1],r.data[0]]:null;
@@ -693,9 +694,10 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
   const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
   const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  const gul=make('Gulika',0.5), maa=make('Maandi',0);
+  // Gulika is the Ascendant at the start of Saturn's part; Maandi is its midpoint.
+  const gul=make('Gulika',0), maa=make('Maandi',0.5);
   const fmt=x=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part};};
-  return {gulika:fmt(gul),maandi:fmt(maa),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,method:''};
+  return {gulika:fmt(gul),maandi:fmt(maa),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,method:'Gulika at Saturn-part start; Maandi at its midpoint'};
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
