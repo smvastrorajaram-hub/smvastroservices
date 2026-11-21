@@ -186,7 +186,7 @@
  const ZODIAC_TA=['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
  const ZODIAC_EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
  const SHORT_TA={'சூரியன்':'சூ','சந்திரன்':'சந்','செவ்வாய்':'செ','புதன்':'பு','குரு':'கு','சுக்கிரன்':'சு','சனி':'ச','ராகு':'ரா','கேது':'கே','மாந்தி':'மா'};
- const SHORT_EN={'சூரியன்':'Su','சந்திரன்':'Mo','செவ்வாய்':'Ma','புதன்':'Me','குரு':'Ju','சுக்கிரன்':'Ve','சனி':'Sa','ராகு':'Ra','கேது':'Ke','மாந்தி':'Md',Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke',Maandi:'Md'};
+ const SHORT_EN={'சூரியன்':'Sun','சந்திரன்':'Moon','செவ்வாய்':'Mars','புதன்':'Mercury','குரு':'Jupiter','சுக்கிரன்':'Venus','சனி':'Saturn','ராகு':'Rahu','கேது':'Ketu','மாந்தி':'Maandi',Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn',Rahu:'Rahu',Ketu:'Ketu',Maandi:'Maandi'};
  function readBhavaTable(chart,ta){
   const root=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult,#printReport');
   const rows=[...(root?.querySelectorAll('.bhava-table tbody tr')||[])];
@@ -241,6 +241,9 @@
   cell.insertBefore(marker,cell.querySelector('.planet-line')||cell.firstChild);
  }
  function render(chart,style){
+  const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
+  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
+  const languageKey=ta?'ta':'en';
   if(style==='south'){
    const src=chart.querySelector(':scope > template.smv-v342-south-original');
    if(src)chart.innerHTML=src.innerHTML;
@@ -250,14 +253,13 @@
    cleanSouthBhavaDisplay(chart);
    chart.classList.remove('smv-v342-north','smv-v342-east');
    chart.dataset.smvChartStyle='south';
+   chart.dataset.smvChartLang=languageKey;
    return;
   }
-  if(chart.dataset.smvChartStyle===style&&chart.querySelector(':scope > template.smv-v342-south-original')&&chart.querySelector(':scope > .smv-v342-geometry'))return;
+  if(chart.dataset.smvChartStyle===style&&chart.dataset.smvChartLang===languageKey&&chart.querySelector(':scope > template.smv-v342-south-original')&&chart.querySelector(':scope > .smv-v342-geometry'))return;
   const src=sourceNode(chart);if(!src)return;
   const from=southCells(src);if(!from)return;
   const kind=chart.id==='bhavaChart'?'bhava':chart.id==='navamsaChart'?'d9':chart.id==='rasiChart'?'d1':'transit';
-  const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
-  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
   const bhavaRows=kind==='bhava'?readBhavaTable(chart,ta):null;
   // Bhava house placement comes from Bhava Table / cusp mappings, never from
   // Lagna. Requiring a Lagna here made North/East silently remain South.
@@ -301,10 +303,13 @@
      if(!bhavaSignsByHouse[house].length&&bhavaSignByHouse[house]>=0)
       bhavaSignsByHouse[house].push(bhavaSignByHouse[house]);
     }
-    for(let sign=0;sign<12;sign++){
-     if(!bhavaPlanetsBySign[sign].length&&bhavaHousesBySign[sign].length){
-      bhavaPlanetsBySign[sign]=bhavaHousesBySign[sign].filter(house=>bhavaSignByHouse[house]===sign).flatMap(house=>bhavaRows[house]?.planets||[]);
-     }
+    // The Bhava Table is the language-aware source for Bhava graha labels.
+    // Rebuild these display lists on each language render; never reuse stale
+    // Tamil source glyphs in an English North/East Bhava chart.
+    for(let sign=0;sign<12;sign++)bhavaPlanetsBySign[sign]=[];
+    for(let house=1;house<=12;house++){
+     const sign=bhavaSignByHouse[house];
+     if(sign>=0&&sign<12)bhavaPlanetsBySign[sign].push(...(bhavaRows[house]?.planets||[]));
     }
    }
   }
@@ -313,6 +318,7 @@
   chart.replaceChildren(table,frame.firstElementChild);
   chart.classList.remove('smv-v342-north','smv-v342-east');chart.classList.add('smv-v342-'+style);
   chart.dataset.smvChartStyle=style;
+  chart.dataset.smvChartLang=languageKey;
   chart.setAttribute('aria-label',`${kind.toUpperCase()} — ${style==='north'?'North Indian':'East Indian'} chart`);
   if(style==='east'){
    for(let sign=0;sign<12;sign++){
@@ -331,9 +337,11 @@
     if(kind==='bhava'){
      const sourceLines=[...(from.out[sign]?.querySelectorAll('.planet-line')||[])];
      const hasHouseAssignments=sourceLines.some(line=>line.hasAttribute('data-bhava-house'));
-     planetEntries=hasHouseAssignments
-      ?sourceLines.filter(line=>houseNumber(line.dataset.bhavaHouse)===house)
-      :(bhava?.planets||((from.cusp[sign]?.length===1)?sourceLines:[]));
+     planetEntries=bhava
+      ?bhava.planets
+      :(hasHouseAssignments
+        ?sourceLines.filter(line=>houseNumber(line.dataset.bhavaHouse)===house)
+        :((from.cusp[sign]?.length===1)?sourceLines:[]));
     }
     const [x,y]=NORTH[house];
     const cell=pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,'');
@@ -385,7 +393,7 @@
   window.addEventListener('smv:report-ready',e=>{if(e.detail?.feature==='advanced_analysis')apply(e.detail?.root,choice);});
   window.addEventListener('smv-language',()=>{
    forms().forEach(x=>x.value=choice);
-   roots().forEach(restoreRomanBhavaLabels);
+   roots().forEach(root=>apply(root,choice));
   });
   // Apply chosen layout to saved V342 snapshots as well; source chart HTML
   // is preserved inside the template, and Bhava uses the printed Bhava Table.
