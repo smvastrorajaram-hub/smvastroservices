@@ -722,7 +722,7 @@
       let h='';
       bhOrder.forEach((si,pos)=>{
         if(si===null){ if(pos===5) h+=`<div class="south-chart-center">Bhava</div>`; return; }
-        const chartLang=result.id==='englishHoroscopeResult'?'en':'ta';
+        const chartLang=getHoroscopeLang();
         const lagnaMark=si===bhavaSignByHouse[1]?'<div class="lagna">'+(chartLang==='en'?'As':'ல')+'</div>':'';
         const ps=planetsByBhavaSign[si].map(p=>`<div class="planet-line" data-bhava-house="${Number(p.bhava)}"><span class="planet-glyph">${esc(shortPlanetName(p.name,chartLang))}</span></div>`).join('');
         const bhavaPlanetCount=planetsByBhavaSign[si].length;
