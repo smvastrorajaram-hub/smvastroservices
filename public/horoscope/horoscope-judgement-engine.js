@@ -1115,6 +1115,7 @@ function summary(s,lang){if(!s?.main)return [];
  * is computed in Judgement and consumed here; birth calculations stay untouched.
  * Each matter has a distinct human outcome, not a relabelled chart-position line.
  */
+const SIGN_NAME_EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const SIGN_GENERAL_TA=[
  ['மேஷம்','முயற்சியைத் தொடங்குவதில் தயங்காத தன்மை இவ்வகை லக்னத்தின் பாரம்பரியக் குணமாகக் கூறப்படுகிறது. வேலை தொடங்கிய பின்னரே அதன் சவாலை முழுமையாகப் புரிந்து கொள்வது இவர்களிடம் காணப்படும் அணுகுமுறை. உடனடியாகக் கிடைக்கும் வெற்றியைவிடத் தனியாக முடிவெடுக்க முடிவதையே முக்கியமாகக் கருதலாம்.'],
  ['ரிஷபம்','வாழ்க்கையில் நிலையான அடித்தளத்தை உருவாக்கி அதன்மேல் முன்னேற விரும்பும் இயல்பு முன்வைக்கப்படுகிறது. சாப்பாடு, இருப்பிடம், பொருளாதாரப் பாதுகாப்பு போன்ற நடைமுறை தேவைகளுக்கு முன்னுரிமை கொடுக்கும் மனப்போக்கு இருக்கலாம். பழகிய சூழலை உடனடியாக மாற்றுவதற்கு முன் அதன் நன்மைகளைச் சீர்தூக்கிப் பார்க்க விரும்புவர்.'],
@@ -1406,8 +1407,8 @@ function matterSupport(c,karaka){
  if(k<=-.2||l<=-.45)return 'strain';
  return c.conclusion==='support'?'support':c.conclusion==='strain'?'strain':'mixed';
 }
-function matterEvidenceClause(c,entry,star,lang){
- const ta=lang!=='en',planet=entry[0],focus=entry[1],kar=(c.all||[]).find(x=>x.relation==='karaka'&&x.planet===planet),lordHouse=c.location;
+function matterEvidenceClause(c,entry,star,lang,idx){
+ const ta=lang!=='en',planet=entry[0],focus=ta?entry[1]:((MATTER_EN[c.house-1]||[])[idx]||'this area of life'),kar=(c.all||[]).find(x=>x.relation==='karaka'&&x.planet===planet),lordHouse=c.location;
  const karStatus=Number(kar?.delta)>=.2?'support':Number(kar?.delta)<=-.2?'pressure':'mixed';
  const starRuler=star?.planets?.[planet],channel=starRuler?.rulerHouse||null;
  const uniqueChannel=Number.isInteger(channel)&&channel!==c.house&&channel!==lordHouse?channel:null;
@@ -1434,7 +1435,7 @@ function paragraphNoCalc(c,entry,idx,lang,star){
  // never one positive claim arbitrarily selected by paragraph index.
  const scenario=state==='support'?alternatives[0]:state==='strain'?alternatives[1]:
   hasDual?`${alternatives[0]} ${alternatives[1]}`:(c.relativeScore>=0?alternatives[0]:alternatives[1]);
- const evidence=matterEvidenceClause(c,entry,star,lang);
+ const evidence=matterEvidenceClause(c,entry,star,lang,idx);
  return [scenario,evidence].filter(Boolean).join(' ');
 }
 
@@ -1585,11 +1586,11 @@ const NAK_GENERAL_MORE_TA=[
 ];
 function introTraits(star,lang){if(!star)return [];const ta=lang!=='en',lag=star.lagnaSign,moon=star.moonSign,birth=star.planets?.Moon?.star,txt=[];
  if(Number.isInteger(lag)&&SIGN_GENERAL_TA[lag]){
-  txt.push(ta?`லக்னத்தின் பொதுக் குணநலன் — ${SIGN_GENERAL_TA[lag][0]}: ${SIGN_GENERAL_TA[lag][1]}`:`Ascendant sign — ${SIGN_GENERAL_TA[lag][0]}: a traditional sign-only temperament portrait.`);
+  txt.push(ta?`லக்னத்தின் பொதுக் குணநலன் — ${SIGN_GENERAL_TA[lag][0]}: ${SIGN_GENERAL_TA[lag][1]}`:`Ascendant sign — ${SIGN_NAME_EN[lag]}: a traditional sign-only temperament portrait.`);
   if(ta)txt.push(...ASC_GENERAL_MORE_TA[lag]);
  }
  if(Number.isInteger(moon)&&MOON_GENERAL_TA[moon]){
-  txt.push(ta?`சந்திர ராசியின் பொதுக் குணநலன் — ${SIGN_GENERAL_TA[moon][0]}: ${MOON_GENERAL_TA[moon]}`:`Moon sign — ${SIGN_GENERAL_TA[moon][0]}: the sign-only outlook of the mind.`);
+  txt.push(ta?`சந்திர ராசியின் பொதுக் குணநலன் — ${SIGN_GENERAL_TA[moon][0]}: ${MOON_GENERAL_TA[moon]}`:`Moon sign — ${SIGN_NAME_EN[moon]}: the sign-only outlook of the mind.`);
   if(ta)txt.push(...MOON_GENERAL_MORE_TA[moon]);
  }
  if(birth?.index!==undefined){
