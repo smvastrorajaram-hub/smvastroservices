@@ -26,7 +26,7 @@ assert.doesNotMatch(productionBhavaRenderer,/bhava-house-no|bhava-cusp|romanHous
 const zodiac=['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
 const shortNames={Sun:'சூ',Moon:'சந்',Mars:'செ',Mercury:'பு',Jupiter:'கு',Venus:'சு',Saturn:'ச',Rahu:'ரா',Ketu:'கே'};
 const tamilNames={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
-const goldenData={bhavas:golden.bhavas,planets:golden.planets.map(p=>({...p,name:tamilNames[p.name]||p.name}))};
+const goldenData={bhavas:golden.bhavas,planets:golden.planets.map(p=>({...p,bhava:Number(p.bhava??p.house),name:tamilNames[p.name]||p.name}))};
 const bhavaNode={innerHTML:''};
 const fakeResult={querySelector(selector){assert.equal(selector,'#bhavaChart');return bhavaNode;}};
 new Function('d','result','rasiIndex','getHoroscopeLang','shortPlanetName','esc',productionBhavaRenderer)(
@@ -68,7 +68,7 @@ try{
   const report={input:golden.input,utc:golden.utc,checks:[]};
   const expectedSign=Number(golden.bhavas[0].rasiIndex);
   const tableBefore=bhavaRows;
-  const expectedPlanets=goldenData.planets.map(p=>({name:shortNames[Object.keys(tamilNames).find(key=>tamilNames[key]===p.name)]||p.name,house:Number(p.bhava),sign:Number(golden.bhavas.find(b=>Number(b.house)===Number(p.bhava)).rasiIndex)})).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
+  const expectedPlanets=goldenData.planets.map(p=>({name:shortNames[Object.keys(tamilNames).find(key=>tamilNames[key]===p.name)]||p.name,house:Number(p.bhava??p.house),sign:Number(golden.bhavas.find(b=>Number(b.house)===Number(p.bhava??p.house)).rasiIndex)})).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
   for(const width of [390,768,1280]){
     const page=await browser.newPage();
     await page.setViewport({width,height:1000,deviceScaleFactor:1});
