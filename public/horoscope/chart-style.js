@@ -42,7 +42,7 @@
   // observer loops once every label is Roman I–XII.
   const observer=new MutationObserver(()=>{
    const chart=root.querySelector('#bhavaChart');
-   if(chart)normalizeSouthBhavaHouseLabels(chart);
+   if(chart){normalizeSouthBhavaHouseLabels(chart);cleanSouthBhavaDisplay(chart);}
   });
   observer.observe(root,{subtree:true,childList:true,characterData:true});
   root.__smvBhavaRomanObserver=observer;
@@ -55,6 +55,7 @@
   for(const label of chart.querySelectorAll('.smv-v342-house-number[data-bhava-roman]')){
    label.textContent=label.dataset.bhavaRoman;
   }
+  cleanSouthBhavaDisplay(chart);
  }
  let choice='south';
  try{choice=safe(sessionStorage.getItem(STYLE_KEY));}catch(_){choice='south';}
@@ -120,7 +121,7 @@
  }
  function addNorthSignNumbers(chart,kind){
   // Devanagari sign labels occupy a reserved in-flow row in each compartment.
-  // Bhava cells show every sign crossed by Arambha–Antya; other charts show one.
+  // D1, D9 and Transit cells show the calculated Rasi index for each compartment.
   const cells=[...chart.querySelectorAll(':scope > .smv-v342-cell[data-house][data-sign]')];
   for(const cell of cells){
    const house=Number(cell.dataset.house);
@@ -210,12 +211,17 @@
   const rows=readBhavaTable(chart,isTa());
   const lagnaSign=Number.isInteger(rows?.[1]?.sign)?rows[1].sign:mapped?.bhavaSignByHouse?.[1];
   chart.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number').forEach(node=>node.remove());
-  chart.querySelectorAll('.south-rasi-cell .lagna').forEach(node=>node.remove());
-  if(!Number.isInteger(lagnaSign)||lagnaSign<0||lagnaSign>11)return;
+  if(!Number.isInteger(lagnaSign)||lagnaSign<0||lagnaSign>11){
+   chart.querySelectorAll('.south-rasi-cell .lagna').forEach(node=>node.remove());
+   return;
+  }
   const signs=ORDER.filter(sign=>sign!==null);
   const cells=[...chart.querySelectorAll(':scope > .south-rasi-cell')];
   const index=signs.indexOf(lagnaSign),cell=cells[index];
   if(!cell)return;
+  const existing=[...chart.querySelectorAll('.south-rasi-cell .lagna')];
+  if(existing.length===1&&existing[0].parentElement===cell&&existing[0].textContent.trim()==='ல')return;
+  existing.forEach(node=>node.remove());
   const marker=document.createElement('div');marker.className='lagna';marker.textContent='ல';
   cell.insertBefore(marker,cell.querySelector('.planet-line')||cell.firstChild);
  }
