@@ -197,12 +197,18 @@ if(lat===''||lon===''){
       phase='core-calculation';
       // Direct core calculation avoids the nested Tamil generator's own spinner,
       // reveal and cleanup. The same D1 chart is then reused by the full engine.
-      const core=await window.SMVOffline.full({
+      const calculationBody={
         date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,
         utcOffsetMinutes:Number($('birthUtcOffset')?.value??5.5)*60,
-        houseSystem:'S',language:'ta',
-        name:String($('englishAstroName')?.value||'').trim(),basicOnly:true
-      });
+        houseSystem:'S',language:generationLanguage,
+        name:String($('englishAstroName')?.value||'').trim(),birthPlace:place,
+        currentWork,maritalStatus,currentResidence,timezone:birthZone
+      };
+      const preparedNow=new Date(),preparedPad=n=>String(n).padStart(2,'0');
+      const preparedDate=preparedNow.getFullYear()+'-'+preparedPad(preparedNow.getMonth()+1)+'-'+preparedPad(preparedNow.getDate());
+      const preparedTime=preparedPad(preparedNow.getHours())+':'+preparedPad(preparedNow.getMinutes());
+      const preparedFull=window.__smvTakePreparedFullHoroscope?.(calculationBody,preparedDate,preparedTime)||null;
+      const core=preparedFull?{ok:true,chart:preparedFull.chart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
       const generated=core?.chart;
       if(core?.ok!==true||!generated||!Array.isArray(generated.planets))
         throw new Error(core?.error||'Birth chart did not finish: no valid D1 planet data was returned.');
@@ -287,7 +293,8 @@ if(lat===''||lon===''){
             englishAdvancedRoot.classList.remove('hidden');
             englishAdvancedRoot.innerHTML='';
             phase='full-advanced-calculation';
-            await window.__smvLoadAdvancedAstrology({date,time:normalizedTime,lat,lon,lang,rootId:'englishAdvancedAstrology',name:($('englishAstroName')?.value||'').trim(),chart:generated||null,generationId,cachedBasic:basicSnapshot,birthPlace:place,currentWork,maritalStatus,currentResidence});
+            const readyFull=window.__smvTakePreparedFullHoroscope?.(calculationBody,basicSnapshot?.referenceDate||preparedDate,basicSnapshot?.referenceTime||preparedTime)||await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,basicSnapshot?.referenceDate||preparedDate,basicSnapshot?.referenceTime||preparedTime)||null;
+            await window.__smvLoadAdvancedAstrology({date,time:normalizedTime,lat,lon,lang,rootId:'englishAdvancedAstrology',name:($('englishAstroName')?.value||'').trim(),chart:generated||null,generationId,cachedBasic:basicSnapshot,cachedFull:readyFull,birthPlace:place,currentWork,maritalStatus,currentResidence});
             if(generationLanguage==='en')window.__smvApplyEnglishToHoroscope?.(target);
             // The 15-year refinement continues inside Section X instead of
             // blocking the whole report. Section X shows a pending state and the
