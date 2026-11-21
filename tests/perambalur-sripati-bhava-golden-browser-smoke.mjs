@@ -20,6 +20,10 @@ assert.ok(start>=0&&end>start,'The production Horoscope render(d) Bhava Chart bl
 const productionBhavaRenderer=horoscopeSource.slice(start,end).trim();
 assert.ok(productionBhavaRenderer.includes('si===bhavaSignByHouse[1]'),
   'The actual production renderer marks only Bhava-I Madhya Rasi.');
+assert.ok(productionBhavaRenderer.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'")&&productionBhavaRenderer.includes("chartLang==='en'?'As':'ல'"),
+  'The production renderer keeps Tamil ல and uses As for English.');
+assert.ok(horoscopeSource.includes('data-bhava-madhya-rasi-index="${madhyaRasiIndex}"'),
+  'The Bhava table retains Madhya-Rasi mapping as hidden row metadata.');
 assert.doesNotMatch(productionBhavaRenderer,/bhava-house-no|bhava-cusp|romanHouse|houseLabels/,
   'The actual production renderer must not create Bhava house-number labels.');
 
@@ -46,7 +50,7 @@ for(const planet of goldenData.planets){
 
 const bhavaRows=golden.bhavas.map(b=>{
   const names=goldenData.planets.filter(p=>Number(p.bhava)===Number(b.house)).map(p=>p.name).join(', ');
-  return '<tr><td>'+b.house+'</td><td>'+b.arambha+'</td><td>'+b.madhya+'</td><td>'+b.antya+'</td><td>'+b.rasi+'</td><td>'+(names||'—')+'</td></tr>';
+  return '<tr data-bhava-madhya-rasi-index="'+Number(b.rasiIndex)+'"><td>'+b.house+'</td><td>'+b.arambha+'</td><td>'+b.madhya+'</td><td>'+b.antya+'</td><td>'+(names||'—')+'</td></tr>';
 }).join('');
 const outputDir=fileURLToPath(new URL('../perambalur-sripati-golden-output/',import.meta.url));
 const fixture=new URL('../public/horoscope/__perambalur_sripati_golden_fixture.html',import.meta.url);
@@ -58,7 +62,7 @@ const html=[
   '<script defer src="chart-style.js"></script></head><body class="smv-v12-theme"><main>',
   '<section id="tamilHoroscopeResult"><h3>Bhava Chart</h3>',
   '<div id="bhavaChart" class="south-indian-chart bhava-chart">'+bhavaNode.innerHTML+'</div>',
-  '<table class="data-table bhava-table"><thead><tr><th>பாவம்</th><th>ஆரம்பம்</th><th>மத்தியம்</th><th>முடிவு</th><th>ராசி</th><th>கிரகங்கள்</th></tr></thead><tbody>'+bhavaRows+'</tbody></table>',
+  '<table class="data-table bhava-table"><thead><tr><th>பாவம்</th><th>ஆரம்பம்</th><th>மத்தியம்</th><th>முடிவு</th><th>கிரகங்கள்</th></tr></thead><tbody>'+bhavaRows+'</tbody></table>',
   '</section></main></body></html>'
 ].join('');
 await writeFile(fixture,html,'utf8');
@@ -67,6 +71,7 @@ const browser=await puppeteer.launch({args:chromium.args,executablePath:await ch
 try{
   const report={input:golden.input,utc:golden.utc,checks:[]};
   const expectedSign=Number(golden.bhavas[0].rasiIndex);
+  const devanagari=['१','२','३','४','५','६','७','८','९','१०','११','१२'];
   const tableBefore=bhavaRows;
   const expectedPlanets=goldenData.planets.map(p=>({name:shortNames[Object.keys(tamilNames).find(key=>tamilNames[key]===p.name)]||p.name,house:Number(p.bhava??p.house),sign:Number(golden.bhavas.find(b=>Number(b.house)===Number(p.bhava??p.house)).rasiIndex)})).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
   for(const width of [390,768,1280]){
@@ -85,6 +90,7 @@ try{
           return {text:node.textContent.trim(),sign:style==='south'?[11,0,1,2,10,3,9,4,8,7,6,5][cells.indexOf(cell)]:Number(cell.dataset.sign)-1};
         });
         const numeric=chart.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number,.smv-v342-rasi-number,.smv-v342-sign-number,.dynamic-rasi-number').length;
+        const rasiNumbers=[...chart.querySelectorAll('.smv-v342-rasi-number')].map(node=>{const cell=node.closest('.smv-v342-cell');return {text:node.textContent.trim(),house:Number(cell.dataset.house),sign:Number(cell.dataset.sign)};});
         const planets=cells.flatMap(cell=>{
           const sign=style==='south'?[11,0,1,2,10,3,9,4,8,7,6,5][cells.indexOf(cell)]:Number(cell.dataset.sign)-1;
           return [...cell.querySelectorAll('.planet-line[data-bhava-house]')].map(line=>({
@@ -92,14 +98,15 @@ try{
             house:Number(line.dataset.bhavaHouse),sign
           }));
         }).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
-        return {cellCount:cells.length,markers,numeric,planets,table:document.querySelector('.bhava-table tbody').innerHTML};
+        return {cellCount:cells.length,markers,numeric,rasiNumbers,planets,table:document.querySelector('.bhava-table tbody').innerHTML};
       },style);
       assert.equal(state.cellCount,12,style+' '+width+'px retains all twelve Rasi compartments.');
       assert.deepEqual(state.markers,[{text:'ல',sign:expectedSign}],style+' '+width+'px shows exactly one Lagna marker in Bhava-I Madhya Rasi.');
-      assert.equal(state.numeric,0,style+' '+width+'px has no Bhava house or sign numbers.');
+      assert.equal(state.numeric,style==='north'?1:0,style+' '+width+'px shows only the Bhava-I Madhya sign number in North.');
+      assert.deepEqual(state.rasiNumbers,style==='north'?[{text:devanagari[expectedSign],house:1,sign:expectedSign+1}]:[],style+' '+width+'px shows no Bhava sign number except Bhava-I Madhya in North.');
       assert.deepEqual(state.planets,expectedPlanets,style+' '+width+'px preserves every planet and its calculated Bhava/Madhya-Rasi placement.');
       assert.equal(state.table,tableBefore,style+' '+width+'px does not alter the Bhava Table.');
-      report.checks.push({viewport:width,style,oneLagna:true,noBhavaNumbers:true,planetAssignmentsPreserved:true,bhavaTableUnchanged:true});
+      report.checks.push({viewport:width,style,oneLagna:true,northBhavaFirstMadhyaDigit:style==='north',noOtherBhavaNumbers:true,planetAssignmentsPreserved:true,bhavaTableUnchanged:true});
       await page.screenshot({path:join(outputDir,'perambalur-bhava-'+style+'-'+width+'.png'),fullPage:true});
     }
     await page.close();
