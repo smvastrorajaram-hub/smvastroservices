@@ -254,7 +254,10 @@
  }
  function render(chart,style){
   const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
-  const ta=reportRoot?(reportRoot.id!=='englishHoroscopeResult'&&!reportRoot.classList.contains('english-horoscope')):isTa();
+  const selectedTa=reportRoot?(reportRoot.id!=='englishHoroscopeResult'&&!reportRoot.classList.contains('english-horoscope')):isTa();
+  // Selector-driven Bhava language is intentionally scoped to Bhava only.
+  // Other charts retain their existing language/marker handling.
+  const ta=chart.id==='bhavaChart'?selectedTa:(reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa());
   const languageKey=ta?'ta':'en';
   if(style==='south'){
    const src=chart.querySelector(':scope > template.smv-v342-south-original');
@@ -368,10 +371,21 @@
   if(style==='north'&&['d1','d9','transit'].includes(kind))addNorthSignNumbers(chart,kind);
   if(style==='east'){
    const title=document.createElement('div');title.className='smv-v342-east-center';
-   title.textContent=kind==='d9'?(ta?'நவாம்சம்':'Navamsa'):kind==='bhava'?(ta?'பாவம்':'Bhava'):kind==='transit'?(ta?'கோச்சாரம்':'Transit'):(ta?'ராசி':'Rasi');
+   title.textContent=kind==='d9'?(selectedTa?'நவாம்சம்':'Navamsa'):kind==='bhava'?(selectedTa?'பாவம்':'Bhava'):kind==='transit'?(selectedTa?'கோச்சாரம்':'Transit'):(selectedTa?'ராசி':'Rasi');
    chart.append(title);
   }
   markBlackPlanetText(chart,style,kind);
+ }
+ function updateEastCenterTitles(root,ta){
+  if(!root)return;
+  const charts=[...root.querySelectorAll('#rasiChart,#navamsaChart,#bhavaChart,.south-indian-chart.transit-chart')];
+  for(const chart of charts){
+   if(!chart.classList.contains('smv-v342-east'))continue;
+   const title=chart.querySelector(':scope > .smv-v342-east-center');
+   if(!title)continue;
+   const kind=chart.id==='navamsaChart'?'d9':chart.id==='bhavaChart'?'bhava':chart.id==='rasiChart'?'d1':'transit';
+   title.textContent=kind==='d9'?(ta?'நவாம்சம்':'Navamsa'):kind==='bhava'?(ta?'பாவம்':'Bhava'):kind==='transit'?(ta?'கோச்சாரம்':'Transit'):(ta?'ராசி':'Rasi');
+  }
  }
  function markBlackPlanetText(chart,style,kind){
   if(!['north','east'].includes(style)||!['d1','d9','bhava'].includes(kind))return;
@@ -405,7 +419,13 @@
   window.addEventListener('smv:report-ready',e=>{if(e.detail?.feature==='advanced_analysis')apply(e.detail?.root,choice);});
   window.addEventListener('smv-language',()=>{
    forms().forEach(x=>x.value=choice);
-   roots().forEach(root=>apply(root,choice));
+   roots().forEach(root=>{
+    const ta=root.id!=='englishHoroscopeResult'&&!root.classList.contains('english-horoscope');
+    const bhava=root.querySelector('#bhavaChart');
+    if(bhava)render(bhava,choice);
+    // The four East-center words follow the selector; other chart content is untouched.
+    updateEastCenterTitles(root,ta);
+   });
   });
   // Apply chosen layout to saved V342 snapshots as well; source chart HTML
   // is preserved inside the template, and Bhava uses the printed Bhava Table.
