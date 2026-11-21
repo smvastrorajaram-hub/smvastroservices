@@ -21,6 +21,12 @@ yes(horoscope.includes("const policy=await window.__smvFeatureState?.('advanced_
 yes(horoscope.includes('policy?.fullAllowed!==true||window.__smvHoroscopeGenerating')||horoscope.includes('policy?.fullAllowed!==true'),'precompute is skipped unless Full access is currently allowed');
 yes(horoscope.includes("new Worker(url,{type:'module',name:'smv-horoscope-full-precompute'})"),'full calculations are delegated to a module worker');
 yes(horoscope.includes('window.__smvTakePreparedChartHoroscope=smvTakePreparedChart'),'pre-access reuse exposes only the public natal chart, never cached Advanced data');
+yes(horoscope.includes('return entry.full?.chart||null;'),'pre-access cache API returns only the public D1 chart');
+no(horoscope.includes('window.__smvTakePreparedFullHoroscope'),'no global API exposes the cached paid Full report before access');
+const fullGuardAt=horoscope.indexOf('async function smvPrepareAuthorizedFull');
+const fullCacheReadAt=horoscope.indexOf('let ready=smvTakePreparedFull',fullGuardAt);
+yes(fullGuardAt>=0&&fullCacheReadAt>fullGuardAt&&horoscope.slice(fullGuardAt,fullCacheReadAt).includes('window.__smvFullHoroscopeAccessGranted!==true'),'Full cache lookup is guarded by the access-approved callback flag');
+yes(horoscope.includes("String(body?.date||'')")&&horoscope.includes('new Date().getFullYear()'),'cache identity includes natal birth data and Tajaka target year');
 yes(horoscope.includes('window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull')&&horoscope.includes('window.__smvFullHoroscopeAccessGranted!==true'),'cached Advanced data is returned only inside an access-approved callback');
 yes(horoscope.includes('copy.dailyPanchang=window.SMVOffline.panchang(dailyBody)')&&horoscope.includes('copy.transit=window.SMVOffline.transit(dailyBody)'),'daily Panchang and Transit are refreshed at Generate time');
 
