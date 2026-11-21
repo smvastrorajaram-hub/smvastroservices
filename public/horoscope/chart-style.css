@@ -283,6 +283,10 @@
   min-width:0!important;max-width:100%!important;line-height:1.05!important;overflow:hidden!important;
   font-size:clamp(7px,1.25vw,9px)!important;white-space:nowrap!important;
 }
+/* Dense five-graha North Bhava cells use a smaller row font than four-graha cells. */
+.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell[data-chart-planet-count="5"] .smv-v342-planets .planet-line{
+  font-size:clamp(6px,1.1vw,8px)!important;
+}
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{
   display:inline-flex!important;max-width:100%!important;font-size:inherit!important;white-space:nowrap!important;
 }
