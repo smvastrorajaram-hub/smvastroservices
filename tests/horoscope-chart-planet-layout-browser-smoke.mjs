@@ -188,7 +188,7 @@ try {
                   const cross=(x2-x1)*(point[1]-y1)-(y2-y1)*(point[0]-x1);
                   return orientation>0?cross>=-0.8:cross<=0.8;
                 });
-                const watched=[...cell.querySelectorAll('.planet-line,.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.smv-v342-rasi-number,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
+                const watched=[...cell.querySelectorAll('.planet-glyph,.rasi-status-marker,.planet-degree,.rasi-degree,.transit-degree,.smv-v342-rasi-number,.smv-v342-sign-number,.smv-v342-house-number,.smv-v342-asc')];
                 return watched.flatMap(element=>{
                   const rect=element.getBoundingClientRect();
                   if(!rect.width||!rect.height)return [];
