@@ -20,7 +20,7 @@ assert.ok(start>=0&&end>start,'The production Horoscope render(d) Bhava Chart bl
 const productionBhavaRenderer=horoscopeSource.slice(start,end).trim();
 assert.ok(productionBhavaRenderer.includes('si===bhavaSignByHouse[1]'),
   'The actual production renderer marks only Bhava-I Madhya Rasi.');
-assert.ok(productionBhavaRenderer.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'")&&productionBhavaRenderer.includes("chartLang==='en'?'As':'ல'"),
+assert.ok(productionBhavaRenderer.includes('const chartLang=getHoroscopeLang()')&&productionBhavaRenderer.includes("chartLang==='en'?'As':'ல'"),
   'The production renderer keeps Tamil ல and uses As for English.');
 assert.ok(horoscopeSource.includes('data-bhava-madhya-rasi-index="${madhyaRasiIndex}"'),
   'The Bhava table retains Madhya-Rasi mapping as hidden row metadata.');
@@ -106,6 +106,39 @@ try{
       assert.deepEqual(state.rasiNumbers,style==='north'?[{text:devanagari[expectedSign],house:1,sign:expectedSign+1}]:[],style+' '+width+'px shows no Bhava sign number except Bhava-I Madhya in North.');
       assert.deepEqual(state.planets,expectedPlanets,style+' '+width+'px preserves every planet and its calculated Bhava/Madhya-Rasi placement.');
       assert.equal(state.table,tableBefore,style+' '+width+'px does not alter the Bhava Table.');
+      await page.evaluate(()=>{
+        const root=document.querySelector('#tamilHoroscopeResult');
+        root.classList.add('english-horoscope');
+        window.dispatchEvent(new CustomEvent('smv-language',{detail:{language:'en'}}));
+      });
+      const englishState=await page.evaluate(style=>{
+        const chart=document.querySelector('#bhavaChart');
+        const markers=[...chart.querySelectorAll(style==='south'?'.south-rasi-cell .lagna':'.smv-v342-cell .smv-v342-asc')].map(node=>node.textContent.trim());
+        const cells=[...chart.querySelectorAll(style==='south'?':scope > .south-rasi-cell':':scope > .smv-v342-cell')];
+        const planets=cells.flatMap(cell=>[...cell.querySelectorAll('.planet-line[data-bhava-house]')].map(line=>({
+          name:line.querySelector('.planet-glyph')?.textContent.trim()||'',
+          house:Number(line.dataset.bhavaHouse)
+        }))).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
+        return {markers,planets,center:chart.querySelector('.smv-v342-east-center')?.textContent.trim()||''};
+      },style);
+      assert.deepEqual(englishState.markers,['As'],style+' '+width+'px shows As only for the English selector.');
+      const englishNameMap={சூரியன்:'Sun',சந்திரன்:'Moon',செவ்வாய்:'Mars',புதன்:'Mercury',குரு:'Jupiter',சுக்கிரன்:'Venus',சனி:'Saturn',ராகு:'Rahu',கேது:'Ketu',மாந்தி:'Maandi'};
+      const expectedEnglish=goldenData.planets.map(p=>({name:englishNameMap[p.name]||p.name,house:Number(p.bhava??p.house)})).sort((a,b)=>a.house-b.house||a.name.localeCompare(b.name));
+      assert.deepEqual(englishState.planets,expectedEnglish,style+' '+width+'px renders English planet names without changing Bhava assignments.');
+      assert.equal(englishState.center,style==='east'?'Bhava':'',style+' '+width+'px keeps the East-center label in English.');
+      await page.evaluate(()=>{
+        const root=document.querySelector('#tamilHoroscopeResult');
+        root.classList.remove('english-horoscope');
+        window.dispatchEvent(new CustomEvent('smv-language',{detail:{language:'ta'}}));
+      });
+      const tamilState=await page.evaluate(style=>{
+        const chart=document.querySelector('#bhavaChart');
+        const markers=[...chart.querySelectorAll(style==='south'?'.south-rasi-cell .lagna':'.smv-v342-cell .smv-v342-asc')].map(node=>node.textContent.trim());
+        const center=chart.querySelector('.smv-v342-east-center')?.textContent.trim()||'';
+        return {markers,center};
+      },style);
+      assert.deepEqual(tamilState.markers,['ல'],style+' '+width+'px restores ல for the Tamil selector.');
+      assert.equal(tamilState.center,style==='east'?'பாவம்':'',style+' '+width+'px restores the East-center Tamil label.');
       report.checks.push({viewport:width,style,oneLagna:true,northBhavaFirstMadhyaDigit:style==='north',noOtherBhavaNumbers:true,planetAssignmentsPreserved:true,bhavaTableUnchanged:true});
       await page.screenshot({path:join(outputDir,'perambalur-bhava-'+style+'-'+width+'.png'),fullPage:true});
     }

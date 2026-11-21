@@ -54,7 +54,7 @@ assert.ok(chartStyleJs.includes("if(style==='north'&&kind==='bhava')addNorthBhav
 assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit'].includes(kind))addNorthSignNumbers(chart,kind);"),'North Rasi, Navamsa and Transit retain their existing sign labels.');
 assert.ok(chartStyleJs.includes("if(!chart.closest('#tamilHoroscopeResult'))return;"),'Only the Tamil South Bhava result normalizes legacy house labels; English remains untouched.');
 assert.ok(chartStyleJs.includes("if((kind==='bhava'&&house===1)||(kind!=='bhava'&&house===1&&kind!=='transit'))"),'Bhava alternate layouts show Lagna only in Bhava-I Madhya; other charts retain their existing Lagna rule.');
-assert.ok(horoscopeJs.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'"),'South Bhava marker language follows the actual Tamil/English report root.');
+assert.ok(horoscopeJs.includes('const chartLang=getHoroscopeLang()'),'South Bhava marker language follows the active Tamil/English selector.');
 assert.ok(chartStyleJs.includes("mark.textContent=ta?'ல':'As'")&&chartStyleJs.includes("const expectedMarker=ta?'ல':'As'"),'South, North and East Bhava markers use ல in Tamil and As in English.');
 assert.ok(chartStyleJs.includes("const expectedMarker=ta?'ல':'As'")&&chartStyleJs.includes('textContent.trim()===expectedMarker'),'Legacy South Bhava markers are corrected to the selected report language, including saved English reports.');
 assert.ok(chartStyleJs.includes('function addNorthBhavaLagnaSignNumber(chart)'),'North Bhava has a dedicated Bhava-I Madhya sign-number renderer.');
@@ -89,9 +89,9 @@ assert.ok(chartStyleJs.includes("arr.out[si]?.querySelector('[data-transit-lagna
 assert.ok(chartStyleJs.includes("const planetCount=kind==='transit'?items.filter(item=>!item.querySelector('[data-transit-lagna]')).length:items.length;"),'Transit Lagna is excluded from the graha count used for density thresholds.');
 assert.ok(chartStyleJs.includes("const triangleCell=style==='north'?[2,3,5,6,8,9,11,12].includes(house):style==='east'?[2,3,5,6,8,9,11,12].includes(sign+1):false;"));
 assert.ok(chartStyleJs.includes("if(triangleCell)cell.classList.add('smv-v342-triangle-cell');"));
-assert.ok(horoscopeCss.includes('#tamilHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-cell > .smv-v342-planets > .planet-line')&&horoscopeCss.includes('#englishHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-cell > .smv-v342-planets > .planet-line'),'North Bhava planet-name size is increased in both Tamil and English reports.');
-assert.ok(horoscopeCss.includes('font-size:clamp(13px,2.8vw,16px)!important;'),'North Bhava planet names use a readable responsive font size.');
-assert.doesNotMatch(horoscopeCss,/\.south-indian-chart\.smv-v342-east[^{}]*\.planet-line\s*\{[^}]*font-size:clamp\(13px,2\.8vw,16px\)/s,'The North Bhava font adjustment does not change East or other chart layouts.');
+assert.ok(horoscopeCss.includes('#tamilHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-lagna-rasi-number')&&horoscopeCss.includes('#englishHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-lagna-rasi-number'),'Only the North Bhava-I Hindi Rasi number is enlarged in Tamil and English reports.');
+assert.ok(horoscopeCss.includes('font-size:clamp(12px,1.8vw,14px)!important;'),'North Bhava-I Hindi Rasi number uses a slightly larger responsive size.');
+assert.doesNotMatch(horoscopeCss,/\.smv-v342-bhava-cell[^{}]*\.planet-line\s*\{[^}]*font-size:clamp\(13px,2\.8vw,16px\)/s,'Bhava planet-name font sizes are not changed by this request.');
 
 assert.ok(chartStyleJs.includes("if(!['north','east'].includes(style)||!['d1','d9','bhava'].includes(kind))return;"));
 assert.ok(chartStyleJs.includes("if(isBlack(getComputedStyle(glyph).color))glyph.classList.add('smv-v342-black-planet-text');"));
@@ -110,7 +110,7 @@ assert.ok(chartStyleJs.includes("if(kind==='bhava')cell.classList.add('smv-v342-
 assert.ok(chartStyleJs.includes('function cleanSouthBhavaDisplay(chart){'),'Legacy saved South Bhava labels are removed before display.');
 assert.ok(!chartStyleJs.includes("label.className='smv-v342-house-number';"), 'Alternate Bhava chart layouts cannot create house-number labels.');
 assert.ok(chartStyleJs.includes("if(label.dataset.bhavaRoman!==roman)label.dataset.bhavaRoman=roman;"), 'Legacy Roman label metadata is preserved only for old saved reports.');
-assert.ok(chartStyleJs.includes('roots().forEach(restoreRomanBhavaLabels);'), 'Original Roman labels are restored after a result-language toggle.');
+assert.ok(chartStyleJs.includes('if(bhava)render(bhava,choice);')&&chartStyleJs.includes('updateEastCenterTitles(root,ta);'), 'Only Bhava is re-rendered and East-center words are updated after a language toggle.');
 assert.ok(chartStyleJs.includes('function restoreRomanBhavaLabels(root){'), 'Live and saved Bhava labels have a dedicated language-safe restore path.');
 assert.ok(chartStyleJs.includes("const bhavaLabel='';"), 'East Bhava does not render any house-number labels.');
 assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-house-number{'));
