@@ -25,6 +25,7 @@ test('North Bhava shows only Bhava-I Madhya Rasi as one Devanagari number', () =
   assert.match(charts, /if\(style==='north'&&kind==='bhava'\)addNorthBhavaLagnaSignNumber\(chart\)/);
   assert.doesNotMatch(charts, /\['d1','d9','transit','bhava'\]\.includes\(kind\)\)addNorthSignNumbers/);
   assert.match(charts, /const SHORT_EN=\{'சூரியன்':'Sun','சந்திரன்':'Moon'/);
+  assert.match(charts, /const SHORT_TA=\{'சூரியன்':'சூ'.*Sun:'சூ',Moon:'சந்'/);
   assert.match(charts, /bhavaPlanetsBySign\[sign\]\.push\(\.\.\.\(bhavaRows\[house\]\?\.planets\|\|\[\]\)\)/);
   assert.match(charts, /title\.textContent=kind==='d9'\?\(ta\?'நவாம்சம்':'Navamsa'\):kind==='bhava'\?\(ta\?'பாவம்':'Bhava'\):kind==='transit'\?\(ta\?'கோச்சாரம்':'Transit'\):\(ta\?'ராசி':'Rasi'\)/);
 });
