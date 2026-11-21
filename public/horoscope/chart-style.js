@@ -140,21 +140,12 @@
    cell.insertBefore(label,planets||cell.firstChild);
   }
  }
- function pointCell(x,y,sign,house,source,style,kind,ta,planetEntries=null,bhavaHouseLabel=''){
+ function pointCell(x,y,sign,house,source,style,kind,ta,planetEntries=null){
   const cell=document.createElement('div');cell.className='smv-v342-cell';cell.dataset.sign=String(sign+1);
   const triangleCell=style==='north'?[2,3,5,6,8,9,11,12].includes(house):style==='east'?[2,3,5,6,8,9,11,12].includes(sign+1):false;
   if(triangleCell)cell.classList.add('smv-v342-triangle-cell');
   if(kind==='bhava')cell.classList.add('smv-v342-bhava-cell');
   if(house>=1&&house<=12)cell.dataset.house=String(house);
-  // House labels are a normal first row inside the Bhava cell, never a
-  // chart-level overlay. This reserves space and prevents labels covering grahas.
-  if(kind==='bhava'&&String(bhavaHouseLabel||'').trim()){
-   const label=document.createElement('span');label.className='smv-v342-house-number';
-   label.textContent=String(bhavaHouseLabel).trim();
-   label.dataset.bhavaRoman=label.textContent;
-   label.setAttribute('aria-label','Bhava '+label.textContent);
-   cell.append(label);
-  }
   // Bhava I is identified only by the Tamil Lagna marker in its Madhya Rasi.
   // Other chart types retain their existing language-specific Lagna marker.
   if((kind==='bhava'&&house===1)||(kind!=='bhava'&&house===1&&kind!=='transit')){
