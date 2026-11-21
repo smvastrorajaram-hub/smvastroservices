@@ -20,16 +20,16 @@ yes(horoscope.includes('const smvPreparedFullCache=new Map()'),'prepared Full re
 yes(horoscope.includes("const policy=await window.__smvFeatureState?.('advanced_analysis')"),'background precompute reads the canonical Advanced Analysis access state');
 yes(horoscope.includes('policy?.fullAllowed!==true||window.__smvHoroscopeGenerating')||horoscope.includes('policy?.fullAllowed!==true'),'precompute is skipped unless Full access is currently allowed');
 yes(horoscope.includes("new Worker(url,{type:'module',name:'smv-horoscope-full-precompute'})"),'full calculations are delegated to a module worker');
-yes(horoscope.includes('window.__smvTakePreparedFullHoroscope=smvTakePreparedFull'),'both report languages can reuse a prepared Full result');
-yes(horoscope.includes('window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull'),'the post-access callback can finish/reuse the worker calculation');
+yes(horoscope.includes('window.__smvTakePreparedChartHoroscope=smvTakePreparedChart'),'pre-access reuse exposes only the public natal chart, never cached Advanced data');
+yes(horoscope.includes('window.__smvPrepareAuthorizedFullHoroscope=smvPrepareAuthorizedFull')&&horoscope.includes('window.__smvFullHoroscopeAccessGranted!==true'),'cached Advanced data is returned only inside an access-approved callback');
 yes(horoscope.includes('copy.dailyPanchang=window.SMVOffline.panchang(dailyBody)')&&horoscope.includes('copy.transit=window.SMVOffline.transit(dailyBody)'),'daily Panchang and Transit are refreshed at Generate time');
 
 // Both generators retain the canonical gate; cached Full data is consumed only
 // inside the callback supplied to that gate or the verified payment unlock.
 yes(horoscope.includes("window.__smvRequireHoroscopeFeatureAccess('advanced_analysis',advRoot,runAdvancedAfterAccess)"),'Tamil report still passes through the canonical access guard');
-yes(horoscope.includes('const readyFull=preparedFull||await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;'),'Tamil Full cache is consumed inside its access-approved callback');
+yes(horoscope.includes('try{readyFull=await window.__smvPrepareAuthorizedFullHoroscope?.(calculationBody,dailyDate,dailyTime)||null;}finally{window.__smvFullHoroscopeAccessGranted=false;}'),'Tamil Full cache is consumed only while the canonical access callback is active');
 yes(form.includes("window.__smvRequireHoroscopeFeatureAccess('advanced_analysis',englishAdvancedRoot,runEnglishAdvanced)"),'English report still passes through the canonical access guard');
-yes(form.includes('cachedFull:readyFull'),'English Full cache is passed only to the gated advanced loader');
+yes(form.includes('cachedFull:readyFull')&&form.includes('window.__smvFullHoroscopeAccessGranted=true'),'English Full cache is passed only after the canonical access callback grants it');
 yes(form.includes('verifyCompleteAdvanced();'),'English complete-report validation remains active');
 
 // Preserve Admin ON/OFF and paid/free policy semantics verbatim.
