@@ -3038,7 +3038,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
       else if(ap){let h=Number(ap[1]);if(h>=1&&h<=12){h=ap[3].toUpperCase()==='AM'?(h===12?0:h):(h===12?12:h+12);normalizedTime=String(h).padStart(2,'0')+':'+ap[2];}}
       if(!normalizedTime)return;
       const placeField=document.getElementById(prefix+'BirthPlace'),zoneField=document.getElementById(prefix+'BirthTimezone');
-      let zone=String(zoneField?.value||placeField?.dataset?.timezone||'').trim();
+      let zone=String(zoneField?.value||(prefix==='tamil'?placeField?.dataset?.timezone:'')||'').trim();
       if(!zone&&placeField?.dataset?.timezoneSource==='unverified')return;
       try{
         const tz=await import('./offline/places/timezone.mjs');
