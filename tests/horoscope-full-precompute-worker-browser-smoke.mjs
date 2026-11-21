@@ -40,7 +40,7 @@ try{
     try{
       const ta=await run(1,'ta');
       const en=await run(2,'en');
-      return {ta:{ok:ta?.ok,complete:ta?.meta?.complete,language:ta?.__smvPrecomputedLanguage,advanced:Object.keys(ta?.advanced||{})},en:{ok:en?.ok,complete:en?.meta?.complete,language:en?.__smvPrecomputedLanguage,advanced:Object.keys(en?.advanced||{})}};
+      return {ta:{ok:ta?.ok,complete:ta?.meta?.complete,language:ta?.__smvPrecomputedLanguage,planetCount:ta?.chart?.planets?.length,lagna:ta?.chart?.lagna?.longitude,phase4:!!ta?.phase4,advanced:Object.keys(ta?.advanced||{})},en:{ok:en?.ok,complete:en?.meta?.complete,language:en?.__smvPrecomputedLanguage,planetCount:en?.chart?.planets?.length,lagna:en?.chart?.lagna?.longitude,phase4:!!en?.phase4,advanced:Object.keys(en?.advanced||{})}};
     }finally{worker.terminate();}
   },{workerUrl:origin+'/horoscope/offline/horoscope-precompute.worker.mjs?v=20261122-full-precompute-v1'});
   const required=['ashtakavarga','vargas','avastha','avakhada','kota','sudarshana','sarvatobhadra','planetRelations','remedies','phase2','tajaka'];
@@ -49,6 +49,9 @@ try{
     assert.equal(row.ok,true,lang+' worker returned ok');
     assert.equal(row.complete,true,lang+' worker returned a complete Full Horoscope');
     assert.equal(row.language,lang,lang+' worker preserved report language');
+    assert.equal(row.planetCount,9,lang+' Full Horoscope includes all nine grahas');
+    assert.ok(Number.isFinite(row.lagna),lang+' Full Horoscope includes a numeric Lagna');
+    assert.equal(row.phase4,true,lang+' Full Horoscope includes the complete Dasa payload');
     for(const key of required)assert.ok(row.advanced.includes(key),lang+' Full Horoscope contains '+key);
   }
   console.log(JSON.stringify({pass:true,languages:['ta','en'],fullAdvancedSections:required,worker:'module Web Worker + canonical offline engine'}));
