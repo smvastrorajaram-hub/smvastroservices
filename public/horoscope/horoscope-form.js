@@ -160,14 +160,13 @@ if(lat===''||lon===''){
     window.__smvHoroscopeGenerating=true;
     window.__smvLastFullReport=null; // New user-triggered calculation must not inherit an older full report.
     const btn=$('generateEnglishHoroscope');
-    if(btn){btn.disabled=true;btn.textContent=text('⏳ Creating Horoscope…','⏳ ஜாதகம் உருவாகிறது…');}
-    let englishProgress=$('englishHoroscopeProgress'); if(!englishProgress&&btn){englishProgress=document.createElement('div');englishProgress.id='englishHoroscopeProgress';englishProgress.className='smv-horoscope-progress';englishProgress.innerHTML='<span class="spin"></span><span>'+text('Creating Horoscope… Preparing all calculations and features…','ஜாதகம் உருவாகிறது… அனைத்துக் கணக்கீடுகளும் தயாராகின்றன…')+'</span>';btn.insertAdjacentElement('afterend',englishProgress);}
+    if(btn)btn.disabled=true;
+    let englishProgress=null;
     try{
       // Start painting the progress indicator before waiting on startup assets or
       // beginning synchronous chart/advanced work on the main thread.
       phase='engine-ready';
       try{await window.SMVEngineReady;}catch{throw new Error(text('Offline engine could not start. Reopen with internet to download the app files.','இணையமில்லா கணிப்பு இயங்கவில்லை. கோப்புகளைப் பதிவிறக்க இணைய இணைப்புடன் மீண்டும் திறக்கவும்.'));}
-      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       phase='birth-details';
       const normalizeHoroscopeTime=value=>{
         const s=String(value||'').trim();
@@ -208,6 +207,11 @@ if(lat===''||lon===''){
       const preparedDate=preparedNow.getFullYear()+'-'+preparedPad(preparedNow.getMonth()+1)+'-'+preparedPad(preparedNow.getDate());
       const preparedTime=preparedPad(preparedNow.getHours())+':'+preparedPad(preparedNow.getMinutes());
       const preparedChart=window.__smvTakePreparedChartHoroscope?.(calculationBody)||null;
+      if(!preparedChart){
+        if(btn)btn.textContent=text('⏳ Creating Horoscope…','⏳ ஜாதகம் உருவாகிறது…');
+        englishProgress=$('englishHoroscopeProgress');if(!englishProgress&&btn){englishProgress=document.createElement('div');englishProgress.id='englishHoroscopeProgress';englishProgress.className='smv-horoscope-progress';englishProgress.innerHTML='<span class="spin"></span><span>'+text('Creating Horoscope… Preparing all calculations and features…','ஜாதகம் உருவாகிறது… அனைத்துக் கணக்கீடுகளும் தயாராகின்றன…')+'</span>';btn.insertAdjacentElement('afterend',englishProgress);}
+        await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      }else if(btn)btn.textContent=window.__smvAdminPaidQuickMode?text('Calculate Basic Horoscope','அடிப்படை ஜாதகம் கணிக்க'):text('Create Horoscope','ஜாதகம் உருவாக்குக');
       const core=preparedChart?{ok:true,chart:preparedChart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
       const generated=core?.chart;
       if(core?.ok!==true||!generated||!Array.isArray(generated.planets))
