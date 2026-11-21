@@ -556,6 +556,7 @@
     });
   }
   function render(d){
+    const ta=getHoroscopeLang()!=='en';
     const result=$('tamilHoroscopeResult');
     const name=($('tamilAstroName')?.value||'அன்பார்ந்தவர்').trim()||'அன்பார்ந்தவர்';
     const created=new Date().toLocaleDateString('ta-IN',{day:'2-digit',month:'long',year:'numeric'});
