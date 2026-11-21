@@ -36,16 +36,11 @@
  }
  function observeTamilBhavaLabels(root){
   if(!root||root.__smvBhavaRomanObserver||typeof MutationObserver!=='function')return;
-  const observer=new MutationObserver(records=>{
-   const changed=records.some(record=>{
-    const target=record.target?.nodeType===1?record.target:record.target?.parentElement;
-    if(target?.closest?.('#bhavaChart'))return true;
-    return [...(record.addedNodes||[])].some(node=>node.nodeType===1&&(
-     node.matches?.('#bhavaChart,.bhava-house-no')||
-     node.querySelector?.('#bhavaChart .bhava-house-no,.bhava-house-no')
-    ));
-   });
-   if(!changed)return;
+  // Observe the whole rendered report: a later restore, language switch, or
+  // saved-report hydration may replace the Bhava subtree or only its text.
+  // Normalize after every mutation; the no-op check in the normalizer prevents
+  // observer loops once every label is Roman I–XII.
+  const observer=new MutationObserver(()=>{
    const chart=root.querySelector('#bhavaChart');
    if(chart)normalizeSouthBhavaHouseLabels(chart);
   });
