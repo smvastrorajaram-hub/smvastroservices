@@ -10,7 +10,8 @@ const rootIndex = readFileSync(new URL('../index.html', import.meta.url), 'utf8'
 test('Tamil Bhava keeps ல and English Bhava shows As in South and alternate layouts', () => {
   assert.match(horoscope, /chartLang==='en'\?'As':'ல'/);
   assert.match(charts, /mark\.textContent=ta\?'ல':'As'/);
-  assert.match(charts, /marker\.textContent=ta\?'ல':'As'/);
+  assert.match(charts, /const expectedMarker=ta\?'ல':'As'/);
+  assert.match(charts, /textContent\.trim\(\)===expectedMarker/);
 });
 
 test('North Bhava shows only Bhava-I Madhya Rasi as one Devanagari number', () => {
