@@ -110,7 +110,7 @@ assert.ok(chartStyleJs.includes("if(kind==='bhava')cell.classList.add('smv-v342-
 assert.ok(chartStyleJs.includes('function cleanSouthBhavaDisplay(chart){'),'Legacy saved South Bhava labels are removed before display.');
 assert.ok(!chartStyleJs.includes("label.className='smv-v342-house-number';"), 'Alternate Bhava chart layouts cannot create house-number labels.');
 assert.ok(chartStyleJs.includes("if(label.dataset.bhavaRoman!==roman)label.dataset.bhavaRoman=roman;"), 'Legacy Roman label metadata is preserved only for old saved reports.');
-assert.ok(chartStyleJs.includes('roots().forEach(restoreRomanBhavaLabels);'), 'Original Roman labels are restored after a result-language toggle.');
+assert.ok(chartStyleJs.includes('roots().forEach(root=>apply(root,choice));'), 'Bhava markers and East-center labels are re-rendered after a result-language toggle.');
 assert.ok(chartStyleJs.includes('function restoreRomanBhavaLabels(root){'), 'Live and saved Bhava labels have a dedicated language-safe restore path.');
 assert.ok(chartStyleJs.includes("const bhavaLabel='';"), 'East Bhava does not render any house-number labels.');
 assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-house-number{'));
