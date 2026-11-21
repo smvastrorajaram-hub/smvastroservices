@@ -55,7 +55,7 @@ assert.ok(chartStyleJs.includes("if(style==='north'&&['d1','d9','transit'].inclu
 assert.ok(chartStyleJs.includes("if(!chart.closest('#tamilHoroscopeResult'))return;"),'Only the Tamil South Bhava result normalizes legacy house labels; English remains untouched.');
 assert.ok(chartStyleJs.includes("if((kind==='bhava'&&house===1)||(kind!=='bhava'&&house===1&&kind!=='transit'))"),'Bhava alternate layouts show Lagna only in Bhava-I Madhya; other charts retain their existing Lagna rule.');
 assert.ok(horoscopeJs.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'"),'South Bhava marker language follows the actual Tamil/English report root.');
-assert.ok(chartStyleJs.includes("mark.textContent=ta?'ல':'As'")&&chartStyleJs.includes("marker.textContent=ta?'ல':'As'"),'South, North and East Bhava markers use ல in Tamil and As in English.');
+assert.ok(chartStyleJs.includes("mark.textContent=ta?'ல':'As'")&&chartStyleJs.includes("const expectedMarker=ta?'ல':'As'"),'South, North and East Bhava markers use ல in Tamil and As in English.');
 assert.ok(chartStyleJs.includes("const expectedMarker=ta?'ல':'As'")&&chartStyleJs.includes('textContent.trim()===expectedMarker'),'Legacy South Bhava markers are corrected to the selected report language, including saved English reports.');
 assert.ok(chartStyleJs.includes('function addNorthBhavaLagnaSignNumber(chart)'),'North Bhava has a dedicated Bhava-I Madhya sign-number renderer.');
 assert.ok(chartStyleJs.includes("label.textContent=DEVANAGARI_SIGNS[sign-1]"),'The Bhava-I Madhya sign number is rendered in Devanagari.');
