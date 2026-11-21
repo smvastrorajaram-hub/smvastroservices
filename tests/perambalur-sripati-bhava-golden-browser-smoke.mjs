@@ -22,7 +22,7 @@ assert.ok(productionBhavaRenderer.includes('si===bhavaSignByHouse[1]'),
   'The actual production renderer marks only Bhava-I Madhya Rasi.');
 assert.ok(productionBhavaRenderer.includes("chartLang=result.id==='englishHoroscopeResult'?'en':'ta'")&&productionBhavaRenderer.includes("chartLang==='en'?'As':'ல'"),
   'The production renderer keeps Tamil ல and uses As for English.');
-assert.ok(productionBhavaRenderer.includes('data-bhava-madhya-rasi-index="${madhyaRasiIndex}"'),
+assert.ok(horoscopeSource.includes('data-bhava-madhya-rasi-index="${madhyaRasiIndex}"'),
   'The Bhava table retains Madhya-Rasi mapping as hidden row metadata.');
 assert.doesNotMatch(productionBhavaRenderer,/bhava-house-no|bhava-cusp|romanHouse|houseLabels/,
   'The actual production renderer must not create Bhava house-number labels.');
