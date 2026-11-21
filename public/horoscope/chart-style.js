@@ -221,8 +221,20 @@
   // Resolve Bhava-I Madhya before removing legacy labels from saved reports.
   const source=sourceNode(chart),mapped=source?southCells(source):null;
   const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
-  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
+  const ta=reportRoot?(reportRoot.id!=='englishHoroscopeResult'&&!reportRoot.classList.contains('english-horoscope')):isTa();
   const rows=readBhavaTable(chart,ta);
+  // South Bhava restores its original source template on layout/language changes.
+  // Reapply the selected language's table-derived graha labels to those restored rows.
+  if(rows){
+   const nextPlanetByHouse=Array(13).fill(0);
+   for(const line of chart.querySelectorAll('.south-rasi-cell .planet-line[data-bhava-house]')){
+    const house=houseNumber(line.dataset.bhavaHouse);
+    const index=house>=1&&house<=12?nextPlanetByHouse[house]++:-1;
+    const label=index>=0?rows[house]?.planets[index]?.querySelector('.planet-glyph')?.textContent:null;
+    const glyph=line.querySelector('.planet-glyph');
+    if(glyph&&label)glyph.textContent=label;
+   }
+  }
   const lagnaSign=Number.isInteger(rows?.[1]?.sign)&&rows[1].sign>=0?rows[1].sign:mapped?.bhavaSignByHouse?.[1];
   chart.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number').forEach(node=>node.remove());
   if(!Number.isInteger(lagnaSign)||lagnaSign<0||lagnaSign>11){
@@ -242,7 +254,7 @@
  }
  function render(chart,style){
   const reportRoot=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult');
-  const ta=reportRoot?reportRoot.id==='tamilHoroscopeResult':isTa();
+  const ta=reportRoot?(reportRoot.id!=='englishHoroscopeResult'&&!reportRoot.classList.contains('english-horoscope')):isTa();
   const languageKey=ta?'ta':'en';
   if(style==='south'){
    const src=chart.querySelector(':scope > template.smv-v342-south-original');
