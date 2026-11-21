@@ -20,7 +20,7 @@ import {getSwe} from '../public/horoscope/offline/wasm-provider.mjs';
 import * as offlineSwiss from '../public/horoscope/offline/swiss_vedic.browser.mjs';
 const require=createRequire(import.meta.url);
 const swe=require('sweph');
-const {calculateSwiss:unused,__test:nativeSwiss}=require('../swiss_vedic.js');
+const {calculateSwiss,__test:nativeSwiss}=require('../swiss_vedic.js');
 const offlineGeometry=offlineSwiss.__test;
 const C=swe.constants;
 const TOTAL=20000, INDIA_COUNT=10000, WORLD_COUNT=9000, HIGH_LAT_COUNT=1000;
@@ -201,6 +201,33 @@ swe.set_ephe_path(process.env.SWISSEPH_EPHE_PATH||'/sweph');
 swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
 const wasm=await getSwe();
 wasm.setSiderealLahiri();
+
+// Historical Perambalur regression: Maandi is the Ascendant at Saturn-part
+// midpoint; Gulika is the Ascendant at the beginning of Saturn's portion.
+const MAANDI_GOLDEN_INPUT=Object.freeze({
+  date:'1992-07-31',time:'22:05',lat:11.23,lon:78.88,
+  timezone:'Asia/Kolkata',utcOffsetMinutes:330
+});
+const nativeMaandiChart=calculateSwiss(MAANDI_GOLDEN_INPUT);
+const offlineMaandiChart=await offlineSwiss.calculateSwiss(MAANDI_GOLDEN_INPUT);
+const nativeMaandi=nativeMaandiChart?.upagrahas?.maandi;
+const nativeGulika=nativeMaandiChart?.upagrahas?.gulika;
+const offlineMaandi=offlineMaandiChart?.upagrahas?.maandi;
+assert.ok(nativeMaandi&&offlineMaandi&&nativeGulika,'Perambalur 1992-07-31 Maandi/Gulika are calculated by both engines.');
+assert.equal(nativeMaandi.localTime,'01:03','Maandi is sampled at the midpoint of Saturn’s night portion.');
+assert.equal(nativeGulika.localTime,'00:20','Gulika remains sampled at the beginning of Saturn’s portion.');
+assert.equal(nativeMaandi.rasi,'ரிஷபம்','Perambalur 1992-07-31 22:05 Maandi returns to Taurus.');
+const nativeMaandiDegree=nativeMaandi.longitude%30;
+assert.ok(nativeMaandiDegree>=2&&nativeMaandiDegree<=4,
+  'Perambalur 1992-07-31 Maandi remains near its historical Taurus 2–4° position: '+nativeMaandi.longitude);
+assert.equal(nativeMaandi.method,'Gulika at Saturn-part start; Maandi at its midpoint');
+assert.equal(offlineMaandi.method,nativeMaandi.method,'Native/offline Maandi conventions match.');
+assert.equal(offlineMaandi.localTime,nativeMaandi.localTime,'Native/offline Maandi instants match.');
+const maandiEngineDelta=Math.min(
+  ((nativeMaandi.longitude-offlineMaandi.longitude)%360+360)%360,
+  ((offlineMaandi.longitude-nativeMaandi.longitude)%360+360)%360
+);
+assert.ok(maandiEngineDelta<=0.0001,'Native/offline Perambalur Maandi longitudes match within 0.0001°: '+maandiEngineDelta);
 const summary={
   pass:true,totalCases:TOTAL,indiaCases:INDIA_COUNT,worldCases:WORLD_COUNT,
   highLatitudeCases:HIGH_LAT_COUNT,seed:'0x5a17c0de',
@@ -217,6 +244,12 @@ const summary={
 const PERAMBALUR_GOLDEN={
   date:'2026-11-20',time:'17:49',offsetMinutes:330,latitude:11.23,longitude:78.88,
   expectedMadhyaRasiIndices:[1,2,2,3,4,6,7,8,8,9,10,0]
+};
+summary.maandiGolden={
+  input:MAANDI_GOLDEN_INPUT,
+  native:{longitude:nativeMaandi.longitude,rasi:nativeMaandi.rasi,localTime:nativeMaandi.localTime},
+  offline:{longitude:offlineMaandi.longitude,rasi:offlineMaandi.rasi,localTime:offlineMaandi.localTime},
+  angularDifferenceDegrees:Number(maandiEngineDelta.toFixed(8))
 };
 const [goldenYear,goldenMonth,goldenDay]=PERAMBALUR_GOLDEN.date.split('-').map(Number);
 const goldenLocalMs=Date.UTC(goldenYear,goldenMonth-1,goldenDay,17,49,0);
