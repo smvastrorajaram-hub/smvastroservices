@@ -694,14 +694,38 @@
       // 3rd Bhava must render as "III" + "Ra" inside the Scorpio box, not "Ra III"
       // inside the 2nd-house/Rasi box.
       const bhavas=d.bhavas||[];
+      // Display-only Rasi coverage: every sign with positive overlap of the
+      // Bhava Arambha–Antya arc receives that Bhava number. Madhya remains the
+      // authoritative sign for the calculated house and planet assignment.
+      const signsForBhavaInterval=(b,fallback)=>{
+        if(b.arambhaLongitude==null||b.antyaLongitude==null)return fallback>=0?[fallback]:[];
+        const start=((Number(b.arambhaLongitude)%360)+360)%360;
+        const end=((Number(b.antyaLongitude)%360)+360)%360;
+        if(!Number.isFinite(start)||!Number.isFinite(end))return fallback>=0?[fallback]:[];
+        const span=(end-start+360)%360;
+        if(span<=1e-8)return fallback>=0?[fallback]:[];
+        const stop=start+span,signs=[];
+        for(let sign=0;sign<12;sign++){
+          for(let wrap=0;wrap<=1;wrap++){
+            const left=sign*30+wrap*360,right=left+30;
+            if(Math.min(stop,right)-Math.max(start,left)>1e-8){signs.push(sign);break;}
+          }
+        }
+        return signs.length?signs:(fallback>=0?[fallback]:[]);
+      };
       const bhavaHouseBySign=Array.from({length:12},()=>[]);
       const bhavaSignByHouse=Array(13).fill(-1);
+      const bhavaSignsByHouse=Array.from({length:13},()=>[]);
       bhavas.forEach(b=>{
         const house=Number(b.house);
-        const si=Number.isFinite(b.rasiIndex)?b.rasiIndex:rasiIndex(b.rasi);
-        if(house>=1 && house<=12 && si>=0){
-          bhavaHouseBySign[si].push(house);
-          bhavaSignByHouse[house]=si;
+        const midSign=Number.isInteger(b.rasiIndex)&&b.rasiIndex>=0&&b.rasiIndex<12?b.rasiIndex:rasiIndex(b.rasi);
+        if(house>=1&&house<=12&&midSign>=0&&midSign<12){
+          bhavaSignByHouse[house]=midSign;
+          const coveredSigns=signsForBhavaInterval(b,midSign);
+          bhavaSignsByHouse[house]=coveredSigns;
+          for(const sign of coveredSigns){
+            if(!bhavaHouseBySign[sign].includes(house))bhavaHouseBySign[sign].push(house);
+          }
         }
       });
       const planetsByBhavaSign=Array.from({length:12},()=>[]);
@@ -715,8 +739,8 @@
       (d.planets||[]).forEach(p=>{
         const house=Number(p.bhava);
         const bhava=bhavas.find(b=>Number(b.house)===house);
-        const si=bhava ? (Number.isFinite(Number(bhava.rasiIndex)) ? Number(bhava.rasiIndex) : rasiIndex(bhava.rasi)) : -1;
-        if(si>=0) planetsByBhavaSign[si].push(p);
+        const si=house>=1&&house<=12&&bhava?bhavaSignByHouse[house]:-1;
+        if(si>=0)planetsByBhavaSign[si].push(p);
       });
       const bhOrder=[11,0,1,2,10,null,null,3,9,null,null,4,8,7,6,5];
       const romanHouse=n=>['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(n)-1]||'—';
@@ -724,7 +748,7 @@
       bhOrder.forEach((si,pos)=>{
         if(si===null){ if(pos===5) h+=`<div class="south-chart-center">Bhava</div>`; return; }
         const chartLang=getHoroscopeLang();
-        const houseLabels=bhavaHouseBySign[si].map(n=>`<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="${n}" data-bhava-sign="${si+1}">${romanHouse(n)}</span></div>`).join('');
+        const houseLabels=bhavaHouseBySign[si].map(n=>`<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="${n}" data-bhava-sign="${bhavaSignByHouse[n]+1}" data-bhava-signs="${bhavaSignsByHouse[n].map(sign=>sign+1).join(',')}">${romanHouse(n)}</span></div>`).join('');
         const ps=planetsByBhavaSign[si].map(p=>`<div class="planet-line" data-bhava-house="${Number(p.bhava)}"><span class="planet-glyph">${esc(shortPlanetName(p.name,chartLang))}</span></div>`).join('');
         const bhavaPlanetCount=planetsByBhavaSign[si].length;
         const bhavaCompactClass=bhavaPlanetCount>=3?' smv-chart-cell-compact':'';
