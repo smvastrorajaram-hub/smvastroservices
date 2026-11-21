@@ -18,7 +18,9 @@ test('Tamil Bhava keeps ல and English Bhava shows As in South and alternate la
   assert.match(charts, /reportRoot\.classList\.contains\('english-horoscope'\)/);
   assert.match(charts, /nextPlanetByHouse\[house\]\+\+/);
   assert.match(horoscope, /const chartLang=getHoroscopeLang\(\)/);
-  assert.match(charts, /roots\(\)\.forEach\(root=>apply\(root,choice\)\)/);
+  assert.match(charts, /if\(bhava\)render\(bhava,choice\)/);
+  assert.match(charts, /updateEastCenterTitles\(root,ta\)/);
+  assert.doesNotMatch(charts, /roots\(\)\.forEach\(root=>apply\(root,choice\)\)/);
   assert.match(horoscope, /new CustomEvent\('smv-language',\{detail:\{language:lang\}\}\)/);
   assert.match(horoscope, /const chartLang=getHoroscopeLang\(\)/);
 });
