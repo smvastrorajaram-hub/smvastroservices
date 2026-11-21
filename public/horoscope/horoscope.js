@@ -3098,11 +3098,9 @@ if(lat===''||lon===''){
       resultBox.setAttribute('aria-busy','true');
       resultBox.innerHTML='';
     }
-    if(btn){btn.disabled=true;btn.textContent='⏳ ஜாதகம் உருவாக்கப்படுகிறது…';}
-    let progress=$('tamilHoroscopeProgress'); if(!progress&&btn){progress=document.createElement('div');progress.id='tamilHoroscopeProgress';progress.className='smv-horoscope-progress';progress.innerHTML='<span class="spin"></span><span>ஜாதகம் உருவாக்கப்படுகிறது…<br>அனைத்து கணக்கீடுகளும் தயார் செய்யப்படுகின்றன…</span>';btn.insertAdjacentElement('afterend',progress);}
+    if(btn)btn.disabled=true;
+    let progress=null;
     try{
-      // Let the browser paint the progress indicator before the calculation task.
-      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       // Native mobile time inputs normally return HH:mm (for example 22:05 for 10:05 PM).
       // Normalize common 12-hour text values too, so the API always receives HH:mm.
       function normalizeHoroscopeTime(value){
@@ -3135,6 +3133,11 @@ if(lat===''||lon===''){
       const calculationBody={date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:getHoroscopeLang(),name:($('tamilAstroName')?.value||'').trim(),birthPlace:placeValue,currentWork,maritalStatus,currentResidence,timezone:zone};
       const dailyNow=new Date(),dailyPad=n=>String(n).padStart(2,'0'),dailyDate=dailyNow.getFullYear()+'-'+dailyPad(dailyNow.getMonth()+1)+'-'+dailyPad(dailyNow.getDate()),dailyTime=dailyPad(dailyNow.getHours())+':'+dailyPad(dailyNow.getMinutes());
       const preparedChart=window.__smvTakePreparedChartHoroscope?.(calculationBody)||null;
+      if(!preparedChart){
+        if(btn)btn.textContent='⏳ ஜாதகம் உருவாக்கப்படுகிறது…';
+        progress=$('tamilHoroscopeProgress');if(!progress&&btn){progress=document.createElement('div');progress.id='tamilHoroscopeProgress';progress.className='smv-horoscope-progress';progress.innerHTML='<span class="spin"></span><span>ஜாதகம் உருவாக்கப்படுகிறது…<br>அனைத்து கணக்கீடுகளும் தயார் செய்யப்படுகின்றன…</span>';btn.insertAdjacentElement('afterend',progress);}
+        await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      }else if(btn)btn.textContent=window.__smvAdminPaidQuickMode?'அடிப்படை ஜாதகம் கணிக்க':'தமிழில் ஜாதகம் உருவாக்குக';
       const core=preparedChart?{ok:true,chart:preparedChart}:await window.SMVOffline.full({...calculationBody,language:'ta',basicOnly:true});
       const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
       // Render the core horoscope into the hidden result container first.
