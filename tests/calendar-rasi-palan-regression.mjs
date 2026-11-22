@@ -570,15 +570,11 @@ test('Calendar transit chart and positions table reuse traditional Tamil Maandi 
   assert.match(swissCalculationSource, /MAANDI_NIGHT_NAZHIGAI = \[10,6,2,26,22,18,14\]/);
   assert.match(transitPanchangSource, /maandi:chart\.upagrahas\?\.maandi/);
   assert.match(transitPanchangSource, /nazhigai:chart\.upagrahas\.maandi\.nazhigai/);
-  assert.match(horoscopeRendererSource, /பாரம்பரிய தமிழ் முறை \('/);
-  assert.match(horoscopeRendererSource, /Traditional Tamil method \('/);
+  assert.match(transitPanchangSource, /localTime:chart\.upagrahas\.maandi\.localTime/);
+  assert.doesNotMatch(horoscopeRendererSource, /பாரம்பரிய தமிழ் முறை|Traditional Tamil method|maandiTimeLabel|maandiTimeSuffix|maandi-time/);
   assert.match(transitPanchangSource, /'Maandi'.*'மாந்தி'/);
   assert.match(horoscopeRendererSource, /t\?\.maandi/);
   assert.match(horoscopeRendererSource, /Maandi:9/);
-  assert.match(horoscopeRendererSource, /maandiTimeSuffix/);
-  assert.match(horoscopeRendererSource, /hour<4\?'அதிகாலை'/);
-  assert.match(horoscopeResultSource, /function maandiTimeLabel/);
-  assert.match(horoscopeResultSource, /class="maandi-time"/);
 });
 test('Rasi Palan uses the lightweight local Swiss WASM transit path rather than the full natal-report engine', () => {
   assert.match(publicRasiPalanSource, /getSwe, C as SWE.*wasm-provider\.mjs/);
