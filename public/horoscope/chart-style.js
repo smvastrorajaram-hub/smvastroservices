@@ -82,7 +82,7 @@
   let i=0;
   for(const si of ORDER){if(si==null)continue;const el=cells[i++];out[si]=el;
    houses[si]=el.querySelector('.dynamic-rasi-number')?.textContent?.trim()||'';
-   const labels=[...el.querySelectorAll('.bhava-house-no')];
+   const labels=[...el.querySelectorAll('.bhava-house-meta')];
    cusp[si]=labels.map(label=>houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent)).filter(n=>n>0);
    for(const label of labels){
     const house=houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent);
