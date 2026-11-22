@@ -36,6 +36,8 @@ const horoscopeAuthSource = await readFile(new URL('../public/horoscope/horoscop
 const horoscopeAdminWorkbenchSource = await readFile(new URL('../public/horoscope/prediction-admin-workbench.mjs', import.meta.url), 'utf8');
 const horoscopeAdminSource = await readFile(new URL('../public/horoscope/prediction-admin.mjs', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+const scopedCalendarRasiPalanSource = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.mjs', import.meta.url), 'utf8');
+const scopedCalendarRasiPalanCss = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.css', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const swissCalculationSource = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
 const transitPanchangSource = await readFile(new URL('../public/horoscope/offline/transit_panchang.browser.mjs', import.meta.url), 'utf8');
@@ -442,6 +444,20 @@ test('Public Calendar does not expose prediction mode, editor/export, or the rem
   assert.doesNotMatch(publicRasiPalanSource, /தானியங்கி முறையில் உள்ளூர் Swiss Ephemeris நிரயண கிரக நிலைகளும்/);
   assert.doesNotMatch(dailyCalendarSource, /cal-engine-note|Calculation & prediction method|கணக்கீடு & பலன் முறை/);
   assert.doesNotMatch(publicRasiPalanSource, /rp-mode-chip|rp-manual-editor/);
+});
+test('Calendar Rasi Palan module and CSS are served inside the Calendar Service Worker scope', () => {
+  assert.ok(calendarIndexSource.includes("const candidates=[{module:'./calendar-rasi-palan.mjs',css:'./calendar-rasi-palan.css'}]"),
+    'The public Calendar loader must use only same-scope forecast assets, without a cross-host fallback.');
+  assert.ok(calendarWorkerSource.includes("'./calendar-rasi-palan.mjs','./calendar-rasi-palan.css'"),
+    'Both forecast source assets must be precached by the Calendar Service Worker.');
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/wasm-provider.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/transit_panchang.browser.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/places/timezone.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../calendar-data.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../calendar-rasi-palan-rules.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from './rasi-palan-periods.mjs"));
+  assert.ok(scopedCalendarRasiPalanCss.includes('#calRasiPalan'));
+  assert.ok(calendarWorkerSource.includes("'./calendar-rasi-palan.mjs','./calendar-rasi-palan.css'"));
 });
 test('Calendar manual predictions are managed inside the existing Horoscope Admin session', () => {
   assert.match(calendarIndexSource, /calendar-rasi-palan\.mjs/);
