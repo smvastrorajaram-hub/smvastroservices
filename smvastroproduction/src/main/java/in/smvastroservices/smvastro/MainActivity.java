@@ -429,11 +429,10 @@ public class MainActivity extends Activity {
             if (isSmvHost(host)) {
                 String siblingPackage = packageForHost(host);
                 if (siblingPackage != null && !siblingPackage.equals(getPackageName())) {
-                    if (launchSibling(siblingPackage, uri.toString())) return true;
-                    // Do not silently load a sibling app's URL in this app's WebView:
-                    // that host may resolve to a different product homepage.
-                    openExternal(uri);
-                    return true;
+                    // Horoscope and Calendar are embedded products inside SMV ASTRO.
+                    // Keep their URLs in this WebView regardless of whether their
+                    // standalone Android apps are installed.
+                    return false;
                 }
                 return false;
             }
