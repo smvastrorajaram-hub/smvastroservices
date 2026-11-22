@@ -513,7 +513,12 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
    assert.ok(calendarWorkerSource.includes('await preserveCachedIndiaPlaces(target)'), 'Previously cached India place shards must survive cache migration');
    assert.ok(calendarWorkerSource.includes('prefetchIndiaPlaceShards'), 'Calendar downloads the complete India offline location pack during first online install');
    assert.ok(calendarWorkerSource.includes("'../offline/places/india/'"), 'Calendar caches every India place shard from the shared static asset path');
-   assert.ok(calendarWorkerSource.includes('c.match(cacheKey)'));
+   const calendarCacheFirstNavigation = calendarWorkerSource.indexOf('const hit=await cache.match(cacheKey);');
+   const calendarNavigationNetworkFallback = calendarWorkerSource.indexOf("const response=await fetch(e.request,{cache:'no-store'});", calendarCacheFirstNavigation);
+   assert.ok(calendarCacheFirstNavigation >= 0 && calendarNavigationNetworkFallback > calendarCacheFirstNavigation,
+     'Calendar navigation must check the new release cache before requesting the slow network');
+   assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
+     'A cached Calendar page must schedule background refresh without blocking its response');
    assert.ok(calendarIndexSource.includes('20261024-admin-cache-v7'));
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
