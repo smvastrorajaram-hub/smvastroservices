@@ -155,16 +155,47 @@ function invalidateBirth(){
  updatePersonalControls();
  message('பிறந்த விவரம் மாற்றப்பட்டது. புதிய ஜாதகத்திற்கு Calculate மீண்டும் அழுத்தவும்.');
 }
-function placeSearch(){let timer,ctrl;
+function placeSearch(){
+ let timer,ctrl,sequence=0;
  const place=wb.querySelector('#wbPlace'),list=wb.querySelector('[data-wb-places]');
- place.addEventListener('input',()=>{clearTimeout(timer);ctrl?.abort();wb.querySelector('#wbLat').value='';wb.querySelector('#wbLon').value='';list.replaceChildren();let q=place.value.trim();if(q.length<2)return;
-  timer=setTimeout(async()=>{ctrl=new AbortController();try{
-   const search=window.__smvSearchPlacesOnlineOffline;
-   if(typeof search!=='function')throw Error('Shared online/offline location-search is not loaded');
-   const places=await search(q,15,ctrl.signal);if(place.value.trim()!==q)return;list.replaceChildren();
-   for(const x of places){const b=document.createElement('button');b.type='button';b.textContent=x.place;b.addEventListener('click',()=>{place.value=x.place;wb.querySelector('#wbLat').value=x.latitude;wb.querySelector('#wbLon').value=x.longitude;list.replaceChildren();invalidateBirth();});list.appendChild(b);}
-   if(!places.length)message('இடம் கிடைக்கவில்லை; சரியான Latitude / Longitude கைமுறையாக உள்ளிடலாம்.',true);
-  }catch(e){if(e?.name!=='AbortError')message('Place search unavailable — enter latitude and longitude manually.',true);}},450);
+ const render=places=>{
+  list.replaceChildren();
+  if(!places.length)return;
+  const fragment=document.createDocumentFragment();
+  for(const x of places){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=x.place;
+   button.addEventListener('click',()=>{
+    place.value=x.place;
+    wb.querySelector('#wbLat').value=String(x.latitude??x.lat??'');
+    wb.querySelector('#wbLon').value=String(x.longitude??x.lon??'');
+    list.replaceChildren();invalidateBirth();
+   });
+   fragment.append(button);
+  }
+  list.append(fragment);
+ };
+ place.addEventListener('input',()=>{
+  clearTimeout(timer);ctrl?.abort();
+  wb.querySelector('#wbLat').value='';wb.querySelector('#wbLon').value='';
+  list.replaceChildren();
+  const q=place.value.trim(),mine=++sequence;
+  if(q.length<2)return;
+  timer=setTimeout(async()=>{
+   ctrl=new AbortController();const active=ctrl;
+   try{
+    const search=window.__smvSearchPlacesOnlineOffline;
+    if(typeof search!=='function')throw Error('Shared online/offline location-search is not loaded');
+    const update=places=>{
+     if(mine===sequence&&!active.signal.aborted&&place.value.trim()===q)render(places);
+    };
+    const places=await search(q,70,active.signal,update);
+    update(places);
+    if(!places.length&&mine===sequence&&!active.signal.aborted)message('இடம் கிடைக்கவில்லை; சரியான Latitude / Longitude கைமுறையாக உள்ளிடலாம்.',true);
+   }catch(error){
+    if(error?.name!=='AbortError'&&mine===sequence&&!active.signal.aborted)message('Place search unavailable — enter latitude and longitude manually.',true);
+   }
+  },65);
  });
 }
 function collect(){
