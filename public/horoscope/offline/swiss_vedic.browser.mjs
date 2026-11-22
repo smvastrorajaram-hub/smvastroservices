@@ -758,17 +758,18 @@ function traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem='S')
   const m=String(time||'').match(/^(\d{1,2}):(\d{2})$/);
   if(!m)return null;
   const birthUtcMs=Date.parse(String(date)+'T00:00:00Z')+(Number(m[1])*60+Number(m[2]))*60000-Number(offsetMinutes)*60000;
-  const today=upgAccurateSolarEvents(date,lat,lon,offsetMinutes);
+  const safeSolarEvents=day=>{try{return upgAccurateSolarEvents(day,lat,lon,offsetMinutes);}catch(_error){return null;}};
+  const today=safeSolarEvents(date);
   if(!today||!Number.isFinite(birthUtcMs))return null;
   let start,end,solarDate,daytime;
   if(birthUtcMs<today.sunriseUtcMs){
     solarDate=upgAddDateDays(date,-1);
-    const previous=upgAccurateSolarEvents(solarDate,lat,lon,offsetMinutes);
+    const previous=safeSolarEvents(solarDate);
     if(!previous)return null;
     start=previous.sunsetUtcMs;end=today.sunriseUtcMs;daytime=false;
   }else if(birthUtcMs>=today.sunsetUtcMs){
     solarDate=String(date);
-    const next=upgAccurateSolarEvents(upgAddDateDays(date,1),lat,lon,offsetMinutes);
+    const next=safeSolarEvents(upgAddDateDays(date,1));
     if(!next)return null;
     start=today.sunsetUtcMs;end=next.sunriseUtcMs;daytime=false;
   }else{
