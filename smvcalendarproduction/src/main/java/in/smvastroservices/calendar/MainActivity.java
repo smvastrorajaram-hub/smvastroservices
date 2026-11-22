@@ -225,14 +225,9 @@ public class MainActivity extends Activity {
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = lower(uri.getHost());
             if (isSmvHost(host)) {
-                String siblingPackage = packageForHost(host);
-                if (siblingPackage != null && !siblingPackage.equals(getPackageName())) {
-                    if (launchSibling(siblingPackage, uri.toString())) return true;
-                    // Do not silently load a sibling app's URL in this app's WebView:
-                    // that host may resolve to a different product homepage.
-                    openExternal(uri);
-                    return true;
-                }
+                // All SMV products are embedded web experiences. Keep every SMV
+                // product URL in this app's existing WebView, regardless of which
+                // sibling APKs are installed on the device.
                 return false;
             }
             openExternal(uri);
@@ -249,19 +244,6 @@ public class MainActivity extends Activity {
 
         openExternal(uri);
         return true;
-    }
-
-    private boolean launchSibling(String packageName, String url) {
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launch == null) return false;
-            launch.putExtra(EXTRA_URL, url);
-            launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(launch);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
     }
 
     private void openExternal(Uri uri) {
@@ -298,12 +280,6 @@ public class MainActivity extends Activity {
                 || "calendar.smvastroservices.in".equals(host);
     }
 
-    private static String packageForHost(String host) {
-        if ("horoscope.smvastroservices.in".equals(host)) return "in.smvastroservices.horoscope";
-        if ("calendar.smvastroservices.in".equals(host)) return "in.smvastroservices.calendar";
-        if ("smvastroservices.in".equals(host) || "www.smvastroservices.in".equals(host)) return "in.smvastroservices.smvastro";
-        return null;
-    }
 
     private static String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
