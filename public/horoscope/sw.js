@@ -136,7 +136,7 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
     .catch(()=>{})
     .finally(()=>backgroundRefreshes.delete(key));
   backgroundRefreshes.add(key);
-  event.waitUntil(task);
+  try{event.waitUntil(task);}catch(_){}
 }
 async function preservePreviousHoroscopeShell(target){
   const retained=new Set([OFFLINE_CACHE,SHELL_CACHE,LOCATION_CACHE]);
