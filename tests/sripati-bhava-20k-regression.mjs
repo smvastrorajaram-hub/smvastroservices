@@ -223,7 +223,7 @@ assert.ok(nativeMaandiDegree>=10+58/60&&nativeMaandiDegree<11,
 assert.equal(nativeMaandi.rasi,'ரிஷபம்');
 assert.equal(nativeMaandi.nakshatra,'ரோகிணி');
 assert.equal(nativeMaandi.pada,1);
-assert.match(nativeMaandi.degree,/^10° 58′ \\d{2}″$/,'Maandi degree is rendered as degree-minute-second.');
+assert.match(nativeMaandi.degree,/^10° 58′ \d{2}″$/,'Maandi degree is rendered as degree-minute-second.');
 assert.equal(nativeMaandi.nazhigai,18);
 assert.equal(nativeMaandiChart.upagrahas.method,'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged');
 assert.equal(offlineMaandiChart.upagrahas.method,nativeMaandiChart.upagrahas.method,'Native/offline Maandi conventions match.');
