@@ -24,6 +24,7 @@ test('SMV ASTRO production APK rebuilds when its root UI cache or location searc
       'public/main-location-search.js',
       'public/question-place-search.mjs',
       'public/horoscope/offline/places/place-search.mjs',
+      'public/horoscope/offline/places/location-search.mjs',
       'public/horoscope/offline/places/india-manifest.json',
       'scripts/next-android-release-version.mjs',
       'test/android-release-version-resolution.test.mjs',
