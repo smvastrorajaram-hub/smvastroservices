@@ -1,6 +1,6 @@
 /* SMV ASTRO — fast shared online/offline place suggestions for homepage forms. */
 const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phase1-browser-staging.onrender.com","smv-astro-phase1-browser-isolated.onrender.com","fix-cloudflare-live-booking.smvastroservices.pages.dev"].includes(location.hostname)
-  ? "https://smv-astro-phase1-staging.onrender.com" : "https://smvastroservices.astroservices.workers.dev")).replace(/\\/+$/,"");
+  ? "https://smv-astro-phase1-staging.onrender.com" : "https://smvastroservices.astroservices.workers.dev")).replace(/\/+$/,'');
 (function(){
   'use strict';
   if(window.__SMV_MAIN_LOCATION_SEARCH_V187__)return;
