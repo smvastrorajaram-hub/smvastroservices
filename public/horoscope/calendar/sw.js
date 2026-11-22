@@ -59,6 +59,12 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheK
  backgroundRefreshes.add(identity);
  try{event.waitUntil(task);}catch(_){}
 }
+async function fetchWithTimeout(request,timeoutMs=1800){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
 async function preservePreviousCalendarAssets(target){
  const names=(await caches.keys()).filter(name=>name.startsWith('smv-calendar-')&&name!==CACHE);
  for(const name of names){
@@ -149,12 +155,18 @@ async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
 async function cacheCore(concurrency=6){
  const c=await caches.open(CACHE);let i=0;const failures=[];
  const job=async()=>{while(i<CORE.length){
-  const path=CORE[i++],url=cacheURL(path);
+  const path=CORE[i++],url=cacheURL(path),request=new Request(url,{cache:'reload'});
+  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
+  let saved=await target.match(url,{ignoreSearch:true})||await caches.match(url,{ignoreSearch:true});
+  if(saved?.ok)await target.put(url,fixed(url,saved));
   try{
-   const r=await fetch(new Request(url,{cache:'reload'}));
-   if(r.ok){const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);await target.put(url,fixed(url,r));}
-   else if(REQUIRED_CORE.has(path))failures.push(path+' (HTTP '+r.status+')');
-  }catch(error){if(REQUIRED_CORE.has(path))failures.push(path+' ('+String(error?.message||error)+')');}
+   const response=await fetchWithTimeout(request,1800);
+   if(response?.ok)await target.put(url,fixed(url,response));
+   else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+  }catch(error){
+   // Keep the complete cached shell/calculation set when online refresh is slow.
+   if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
+  }
  }};
  await Promise.all(Array.from({length:Math.min(concurrency,CORE.length)},job));
  if(failures.length)throw new Error('Required Calendar offline assets failed to cache: '+failures.join(', '));
