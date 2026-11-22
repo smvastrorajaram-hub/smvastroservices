@@ -107,6 +107,7 @@ try{
     const cell=marker?.closest('.smv-v342-cell');
     return {digits:chart.querySelectorAll('.smv-v342-rasi-number').length,digit:digit?.textContent.trim(),
      markers:chart.querySelectorAll('.smv-v342-bhava-lagna,.smv-v342-asc').length,
+     houseNumbers:chart.querySelectorAll('.smv-v342-house-number,.bhava-house-no').length,
      markerFont:marker?parseFloat(getComputedStyle(marker).fontSize):0,
      markerBaseFont:cell?parseFloat(getComputedStyle(cell).fontSize):0,
      markerColor:marker?getComputedStyle(marker).color:'',
