@@ -571,7 +571,7 @@ test('Calendar transit chart and positions table reuse traditional Tamil Maandi 
   assert.match(transitPanchangSource, /maandi:chart\.upagrahas\?\.maandi/);
   assert.match(transitPanchangSource, /nazhigai:chart\.upagrahas\.maandi\.nazhigai/);
   assert.match(horoscopeRendererSource, /பாரம்பரிய தமிழ் முறை \('/);
-  assert.match(horoscopeRendererSource, /Traditional Tamil method \('/;
+  assert.match(horoscopeRendererSource, /Traditional Tamil method \('/);
   assert.match(transitPanchangSource, /'Maandi'.*'மாந்தி'/);
   assert.match(horoscopeRendererSource, /t\?\.maandi/);
   assert.match(horoscopeRendererSource, /Maandi:9/);
