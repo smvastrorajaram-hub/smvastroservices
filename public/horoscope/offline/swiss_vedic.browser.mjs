@@ -6,7 +6,7 @@ import {uttaraKalamritaSixBala,uttaraKalamritaAyanaFromDeclination,uttaraKalamri
 import { bphsDrigBalaFromAspects } from './bphs-shadbala-rectification.browser.mjs';
 import { bphsSputaDrishtiVirupa } from './bphs-sputa-drishti.browser.mjs';
 import { cgRajanShadbalaForPlanet } from './cg-rajan-jathaka-kanitham-shadbala.browser.mjs';
-import { bphsSwissKalaContext, bphsApparentSolarHour } from './bphs-swiss-solar-cheshta.browser.mjs';
+import { bphsSwissKalaContext, bphsApparentSolarHour, bphsSwissSolarEvents } from './bphs-swiss-solar-cheshta.browser.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_MOSEPH:4,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
 async function ensureSwe(){
@@ -30,6 +30,7 @@ const nodeId = C.SE_MEAN_NODE;
 function norm360(x){ x%=360; return x<0?x+360:x; }
 function zodiac(lon){ const x=norm360(lon), i=Math.floor(x/30), d=x-i*30; return {index:i,sign:RASIS[i],degree:d}; }
 function degText(x){ const z=zodiac(x), d=Math.floor(z.degree), m=Math.floor((z.degree-d)*60); return `${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′`; }
+function degTextDms(x){ let v=((norm360(x)%30)+30)%30,total=Math.round(v*3600),d=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60; if(s>=60){s=0;m++;} if(m>=60){m=0;d++;} return `${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′ ${String(s).padStart(2,'0')}″`; }
 function nakshatra(lon){ const span=360/27, q=norm360(lon), i=Math.floor(q/span), within=q-i*span; return {index:i,name:NAKSHATRAS[i],pada:Math.floor(within/(span/4))+1,lord:NAK_LORDS[i%9]}; }
 function navamsa(lon){
   const q=norm360(lon), r=Math.floor(q/30), part=Math.min(8,Math.floor((q%30)/(30/9)));
@@ -733,6 +734,58 @@ function upgSolarRiseSet(date,lat,lon,offsetMinutes){
   const H=Math.acos(c)/rad, noon=720-4*Number(lon)-eq+Number(offsetMinutes), rise=noon-4*H, set=noon+4*H;
   return {sunrise:((rise%1440)+1440)%1440,sunset:((set%1440)+1440)%1440,approx:true};
 }
+
+const MAANDI_DAY_NAZHIGAI = [26,22,18,14,10,6,2];
+const MAANDI_NIGHT_NAZHIGAI = [10,6,2,26,22,18,14];
+const UPAGRAHA_SOLAR_EVENT_CACHE = new Map();
+function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
+  const key=[date,Number(lat).toFixed(6),Number(lon).toFixed(6),Number(offsetMinutes)].join('|');
+  if(UPAGRAHA_SOLAR_EVENT_CACHE.has(key))return UPAGRAHA_SOLAR_EVENT_CACHE.get(key);
+  const result=bphsSwissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes),swissSunEquatorialAtUtcMs);
+  UPAGRAHA_SOLAR_EVENT_CACHE.set(key,result);
+  if(UPAGRAHA_SOLAR_EVENT_CACHE.size>96)UPAGRAHA_SOLAR_EVENT_CACHE.delete(UPAGRAHA_SOLAR_EVENT_CACHE.keys().next().value);
+  return result;
+}
+function upgAddDateDays(date,days){
+  const d=new Date(String(date)+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(days));return d.toISOString().slice(0,10);
+}
+function upgLocalPartsFromUtcMs(utcMs,offsetMinutes){
+  const d=new Date(Number(utcMs)+Number(offsetMinutes)*60000);
+  return {date:d.toISOString().slice(0,10),
+    time:String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0')};
+}
+function traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem='S'){
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})$/);
+  if(!m)return null;
+  const birthUtcMs=Date.parse(String(date)+'T00:00:00Z')+(Number(m[1])*60+Number(m[2]))*60000-Number(offsetMinutes)*60000;
+  const today=upgAccurateSolarEvents(date,lat,lon,offsetMinutes);
+  if(!today||!Number.isFinite(birthUtcMs))return null;
+  let start,end,solarDate,daytime;
+  if(birthUtcMs<today.sunriseUtcMs){
+    solarDate=upgAddDateDays(date,-1);
+    const previous=upgAccurateSolarEvents(solarDate,lat,lon,offsetMinutes);
+    if(!previous)return null;
+    start=previous.sunsetUtcMs;end=today.sunriseUtcMs;daytime=false;
+  }else if(birthUtcMs>=today.sunsetUtcMs){
+    solarDate=String(date);
+    const next=upgAccurateSolarEvents(upgAddDateDays(date,1),lat,lon,offsetMinutes);
+    if(!next)return null;
+    start=today.sunsetUtcMs;end=next.sunriseUtcMs;daytime=false;
+  }else{
+    solarDate=String(date);start=today.sunriseUtcMs;end=today.sunsetUtcMs;daytime=true;
+  }
+  if(!(Number.isFinite(start)&&Number.isFinite(end)&&end>start))return null;
+  const weekday=new Date(solarDate+'T00:00:00Z').getUTCDay();
+  const nazhigai=(daytime?MAANDI_DAY_NAZHIGAI:MAANDI_NIGHT_NAZHIGAI)[weekday];
+  const instant=Math.round((start+(end-start)*nazhigai/30)/1000)*1000;
+  const local=upgLocalPartsFromUtcMs(instant,offsetMinutes),jd=upgUtcJd(local.date,local.time,offsetMinutes);
+  const ascLon=upgAscAtJd(jd,lat,lon,houseSystem);
+  if(!Number.isFinite(ascLon))return null;
+  return {longitude:ascLon,localTime:local.time,nazhigai,weekday,daytime,solarDate,
+    solarIntervalStartUtcMs:start,solarIntervalEndUtcMs:end,
+    method:'Traditional Tamil Maandi: weekday-specific '+nazhigai+'/30 of actual '+(daytime?'day':'night')+'; rising Lagna at that instant'};
+}
+
 function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
   if(!Array.isArray(jdUt))return null;
   const hs=houseSystem||'S'; const h=swe.houses_ex2(jdUt[0],C.SEFLG_SIDEREAL,Number(lat),Number(lon),hs); const pts=h?.data?.points||h?.data?.ascmc||{};
@@ -747,9 +800,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
   const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
   const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  const gul=make('Gulika',0.5), maa=make('Maandi',0);
-  const fmt=x=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part};};
-  return {gulika:fmt(gul),maandi:fmt(maa),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,method:''};
+  const gul=make('Gulika',0.5), maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
+  const fmt=(x,withSeconds=false)=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};};
+  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged'};
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
