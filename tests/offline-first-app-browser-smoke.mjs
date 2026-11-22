@@ -264,6 +264,17 @@ for (const app of apps) {
       uploadThroughput: 8 * 1024,
       connectionType: 'cellular3g'
     });
+    // Prove the throttling is active for this app's Service Worker scope.
+    // This unique uncached URL must go to the intentionally slow network.
+    const calibrationUrl = new URL('__smv-slow-network-calibration-' + Date.now() + '.json', app.url).href;
+    const slowNetworkCalibrationMs = await page.evaluate(async url => {
+      const started = performance.now();
+      const response = await fetch(url, { cache: 'no-store' });
+      return { elapsedMs: performance.now() - started, status: response.status };
+    }, calibrationUrl);
+    assert.ok(slowNetworkCalibrationMs.elapsedMs >= 1500,
+      app.name + ' slow-network simulation must delay an uncached request; got ' + Math.round(slowNetworkCalibrationMs.elapsedMs) + ' ms.');
+
     const slowNavigationStarted = Date.now();
     const slowNavigation = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
     const slowNavigationMs = Date.now() - slowNavigationStarted;
@@ -403,6 +414,7 @@ for (const app of apps) {
       cachedAssets: cacheState.found.length,
       offlineNavigation: 'PASS',
       offlineAsset: app.probeAsset,
+      slowNetworkCalibrationMs: Math.round(slowNetworkCalibrationMs.elapsedMs),
       slowInternetNavigationMs,
       slowInternetCalculationAssetMs: Math.round(slowCalculationAsset.elapsedMs),
       browserStorage: 'PRESERVED'
