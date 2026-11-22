@@ -83,6 +83,9 @@ test('Horoscope precaches its UI and required local calculation/WASM assets with
 });
 
 test('Calendar keeps its offline UI/WASM precache and India shard migration while bypassing online-only API routes', () => {
+  const horoscopeSw = read('public/horoscope/sw.js');
+  assert.ok(horoscopeSw.includes("'./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css'"),
+    'The /horoscope/ controller must cache the Calendar forecast assets because it may be the active controller for the Calendar route.');
   const sw = read('public/horoscope/calendar/sw.js');
   assert.ok(sw.includes("const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE"));
   assert.match(sw, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
