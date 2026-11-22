@@ -134,6 +134,8 @@ test('All three app Service Workers serve cached UI and calculation files before
     assert.ok(source.includes('backgroundRefreshes'), name + ' must coalesce duplicate background refreshes.');
     assert.ok(source.includes('event.waitUntil(task)'), name + ' must keep background cache refresh alive without blocking the response.');
     assert.ok(source.includes('cache.match'), name + ' must read previously downloaded assets from Cache Storage.');
+    assert.ok(source.includes('fetchWithTimeout(request,1800)'), name + ' install refresh must be time-bounded on a slow connection.');
+    assert.ok(source.includes('caches.match(request,{ignoreSearch:true})') || source.includes('caches.match(url,{ignoreSearch:true})'), name + ' must reuse a prior release asset rather than discard a working offline copy.');
   }
   assert.ok(astro.includes('await preservePreviousAppShell(current)'), 'ASTRO must migrate old cached website files before retiring its previous shell.');
   assert.ok(horoscope.includes('await preservePreviousHoroscopeShell(current)'), 'HOROSCOPE must migrate old cached website files before retiring its previous shell.');
