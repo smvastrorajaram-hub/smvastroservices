@@ -6,6 +6,7 @@ test('Horoscope custom host maps root and root-relative assets into /horoscope',
   assert.equal(resolveSmvPagesAssetPath('horoscope.smvastroservices.in', '/'), '/horoscope/');
   assert.equal(resolveSmvPagesAssetPath('HOROSCOPE.SMVASTROSERVICES.IN', '/horoscope.css'), '/horoscope/horoscope.css');
   assert.equal(resolveSmvPagesAssetPath('horoscope.smvastroservices.in', '/sw.js'), '/horoscope/sw.js');
+  assert.equal(resolveSmvPagesAssetPath('horoscope.smvastroservices.in', '/horoscope/assets/logo.webp'), '/horoscope/assets/logo.webp');
 });
 
 test('Calendar custom host maps its shell and root-scoped assets correctly', () => {
