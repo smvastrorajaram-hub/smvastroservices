@@ -200,7 +200,7 @@ has(horoscope,'class="planet-line transit-lagna-line"','Transit Lagna is emitted
 has(horoscope,'class="planet-short" data-transit-lagna="true"','Transit Lagna uses the same source label span as a planet short name');
 lacks(horoscope,'transit-chart-lagna','Transit Lagna does not use a fixed-size CSS-special label');
 const chartStyleSource=read('public/horoscope/chart-style.js');
-has(chartStyleSource,"if(house===1&&kind!=='transit')",'Alternate chart layouts do not add a second Transit Lagna marker outside the source planet row');
+has(chartStyleSource,"if(house===1&&kind!=='transit'&&kind!=='bhava')",'Rasi and Navamsa retain the Lagna marker; Transit remains in its source planet row and Bhava uses its dedicated marker');
 has(horoscope,'if(calendarPanchangSlot)calendarPanchangSlot.innerHTML=dailyTable;','Calendar Daily Panchang source remains populated');
 has(horoscope,'data-smv-screen-only="daily-hora"','Calendar Daily Hora markup remains available');
 has(horoscope,'window.__smvRenderBasicSnapshot=async','Language switches regenerate the statement in the selected language');
