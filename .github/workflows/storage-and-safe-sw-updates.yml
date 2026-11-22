@@ -47,6 +47,8 @@ jobs:
           node --check test/storage-and-safe-sw-updates.test.js
           node --check test/android-horoscope-calendar-production.test.mjs
           node --check test/smv-zip-brand-assets.test.mjs
+          node --check tests/location-search-performance-regression.mjs
+          node --check tests/location-search-performance-browser.mjs
           python3 -m py_compile .github/scripts/generate-brand-favicons-from-archive.py
       - name: Generate official app and website icon variants from original SMV.zip when archive is present
         # ICON/SMV.zip is intentionally absent; do not recreate or restore it.
@@ -58,6 +60,15 @@ jobs:
           "$RUNNER_TEMP/smv-icons/bin/python" .github/scripts/generate-brand-favicons-from-archive.py ICON/SMV.zip
       - name: Preserve browser state and verify synchronized three-app cache bumps
         run: node --test test/storage-and-safe-sw-updates.test.js test/android-horoscope-calendar-production.test.mjs test/smv-zip-brand-assets.test.mjs
+      - name: Verify every location search box uses the shared fast online/offline engine
+        if: ${{ hashFiles('tests/location-search-performance-regression.mjs') != '' }}
+        run: node tests/location-search-performance-regression.mjs
+      - name: Install Chromium dependencies for the two-second location search test
+        if: ${{ hashFiles('tests/location-search-performance-browser.mjs') != '' }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enforce the two-second cold Offline and merged Online + Offline search limit
+        if: ${{ hashFiles('tests/location-search-performance-browser.mjs') != '' }}
+        run: node tests/location-search-performance-browser.mjs
       - name: Commit only generated icon assets to this PR branch
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/active-only-auto-busy-brand-assets-20261105-v2'
         uses: actions/github-script@v7
