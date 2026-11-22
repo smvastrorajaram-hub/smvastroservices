@@ -89,6 +89,7 @@ jobs:
           node --check public/horoscope/calendar-rasi-palan-admin.mjs
           node --check public/horoscope/prediction-admin-workbench.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/calendar/calendar-rasi-palan.mjs
           node --check public/horoscope/calendar/calendar-admin.mjs
           node --check tests/calendar-rasi-palan-regression.mjs
           node --check tests/calendar-rasi-palan-browser-smoke.mjs
