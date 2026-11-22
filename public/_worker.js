@@ -1,4 +1,26 @@
 const PAGES_DEV_HOST = 'smvastroservices.pages.dev';
+const HOROSCOPE_HOST = 'horoscope.smvastroservices.in';
+const CALENDAR_HOST = 'calendar.smvastroservices.in';
+
+function mapEmbeddedProductPath(host, pathname) {
+  const path = String(pathname || '/');
+  if (host === HOROSCOPE_HOST) {
+    if (path === '/' || path === '/index.html') return '/horoscope/index.html';
+    return '/horoscope' + path;
+  }
+  if (host === CALENDAR_HOST) {
+    if (path === '/' || path === '/index.html') return '/horoscope/calendar/index.html';
+    if ([
+      '/admin.html', '/sw.js', '/calendar-pwa.mjs',
+      '/rasi-palan-periods.mjs', '/manifest-en.webmanifest',
+      '/manifest-ta.webmanifest'
+    ].includes(path)) return '/horoscope/calendar' + path;
+    if (path.startsWith('/assets/')) return '/horoscope' + path;
+    if (path.startsWith('/horoscope/')) return path;
+    return '/horoscope' + path;
+  }
+  return path;
+}
 
 const SITEMAP_PATHS = Object.freeze([
   '/',
@@ -72,6 +94,13 @@ function pagesSitemap() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const embeddedPath = mapEmbeddedProductPath(url.hostname, url.pathname);
+      if (embeddedPath !== url.pathname) {
+        const assetUrl = new URL(embeddedPath + url.search, url.origin);
+        return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      }
+    }
     if (url.hostname === PAGES_DEV_HOST &&
         (request.method === 'GET' || request.method === 'HEAD')) {
       let response = null;
