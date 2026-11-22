@@ -428,7 +428,11 @@ public class MainActivity extends Activity {
             String host = lower(uri.getHost());
             if (isSmvHost(host)) {
                 String siblingPackage = packageForHost(host);
-                if (siblingPackage != null && !siblingPackage.equals(getPackageName()) && launchSibling(siblingPackage, uri.toString())) {
+                if (siblingPackage != null && !siblingPackage.equals(getPackageName())) {
+                    if (launchSibling(siblingPackage, uri.toString())) return true;
+                    // Do not silently load a sibling app's URL in this app's WebView:
+                    // that host may resolve to a different product homepage.
+                    openExternal(uri);
                     return true;
                 }
                 return false;
