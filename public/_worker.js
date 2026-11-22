@@ -1,6 +1,31 @@
-import { resolveSmvPagesAssetPath } from './smv-pages-host-routing.mjs';
-
 const PAGES_DEV_HOST = 'smvastroservices.pages.dev';
+
+function resolveSmvPagesAssetPath(hostname, pathname) {
+  const host = String(hostname || '').toLowerCase();
+  const path = String(pathname || '/');
+
+  if (host === 'horoscope.smvastroservices.in') {
+    if (path.startsWith('/horoscope/')) return path;
+    return '/horoscope' + (path === '/' ? '/' : path);
+  }
+
+  if (host === 'calendar.smvastroservices.in') {
+    if (path === '/' || path === '/index.html') return '/horoscope/calendar/index.html';
+    if ([
+      '/admin.html',
+      '/sw.js',
+      '/calendar-pwa.mjs',
+      '/rasi-palan-periods.mjs',
+      '/manifest-en.webmanifest',
+      '/manifest-ta.webmanifest'
+    ].includes(path)) return '/horoscope/calendar' + path;
+    if (path.startsWith('/assets/')) return '/horoscope' + path;
+    if (path.startsWith('/horoscope/')) return path;
+    return '/horoscope' + path;
+  }
+
+  return null;
+}
 
 const SITEMAP_PATHS = Object.freeze([
   '/',
