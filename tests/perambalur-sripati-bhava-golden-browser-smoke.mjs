@@ -105,7 +105,7 @@ try{
    assert.equal(north.cells,12,language+' North Bhava retains twelve house compartments.');
    assert.equal(north.digits,1,language+' North Bhava shows only one Hindi Rasi number.');
    assert.equal(north.digit,devanagari[golden.bhavas[0].rasiIndex],language+' North Bhava Hindi number matches Bhava-I Madhya Rasi.');
-   assert.equal(north.markers,0,language+' North Bhava uses the Hindi Rasi number instead of an As/ல marker.');
+   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#bhavaChart .smv-v342-bhava-lagna')].map(x=>x.textContent.trim())),[isTamil?'ல':'As'],language+' North Bhava retains its single Lagna marker.');
    assert.equal(north.houseNumbers,0,language+' North Bhava displays no Bhava house numbers.');
    assert.ok(north.planetFont>north.cellFont,language+' North Bhava planet names are slightly larger than their cell baseline.');
 
