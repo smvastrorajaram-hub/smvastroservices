@@ -11,12 +11,12 @@ on:
       - 'public/horoscope/d1-time-reading.js'
       - 'public/horoscope/prediction-synthesis.js'
       - 'public/horoscope/offline/**'
+      - '!public/horoscope/offline/places/**'
       - 'Report/english-report-no-tamil-regression.mjs'
       - 'tests/helpers/naelos-node-fetch-bridge.mjs'
       - 'tests/horoscope-lazy-engine-load-regression.mjs'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/english-report-language-regression.yml'
   push:
     branches: [main]
     paths:
@@ -27,12 +27,12 @@ on:
       - 'public/horoscope/d1-time-reading.js'
       - 'public/horoscope/prediction-synthesis.js'
       - 'public/horoscope/offline/**'
+      - '!public/horoscope/offline/places/**'
       - 'Report/english-report-no-tamil-regression.mjs'
       - 'tests/helpers/naelos-node-fetch-bridge.mjs'
       - 'tests/horoscope-lazy-engine-load-regression.mjs'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/english-report-language-regression.yml'
 
 permissions:
   contents: read
