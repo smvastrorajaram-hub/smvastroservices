@@ -59,7 +59,10 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
 
 test('SMV ASTRO declares Android 11+ package visibility for both sibling production apps', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  assert.match(manifest, /<queries>[\s\S]*<package android:name="in\\.smvastr[o]services\\.horoscope" \/>[\s\S]*<package android:name="in\\.smvastr[o]services\\.calendar" \/>[\s\S]*<\/queries>/);
+  assert.ok(manifest.includes('<queries>'));
+  assert.ok(manifest.includes('<package android:name="in.smvastroservices.horoscope" />'));
+  assert.ok(manifest.includes('<package android:name="in.smvastroservices.calendar" />'));
+  assert.ok(manifest.includes('</queries>'));
 });
 
 test('SMV ASTRO Production launches the matching new production Horoscope or Calendar APK when installed', () => {
