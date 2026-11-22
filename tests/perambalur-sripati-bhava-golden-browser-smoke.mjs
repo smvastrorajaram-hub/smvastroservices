@@ -76,7 +76,12 @@ try{
    await page.waitForFunction(()=>!!window.SMVChartPresentationV342);
    const south=await page.evaluate(()=>{
     const chart=document.querySelector('#bhavaChart');
+    const marker=chart.querySelector('.bhava-lagna-marker');
+    const glyph=chart.querySelector('.planet-glyph');
     return {markers:[...chart.querySelectorAll('.bhava-lagna-marker')].map(x=>x.textContent.trim()),
+     markerFont:marker?parseFloat(getComputedStyle(marker).fontSize):0,
+     markerColor:marker?getComputedStyle(marker).color:'',
+     planetFont:glyph?parseFloat(getComputedStyle(glyph).fontSize):0,
      visibleNumbers:chart.querySelectorAll('.bhava-house-no,.bhava-cusp .bhava-house-number').length,
      metadata:chart.querySelectorAll('.bhava-house-meta').length,
      cells:chart.querySelectorAll(':scope > .south-rasi-cell').length,
@@ -85,6 +90,8 @@ try{
    });
    assert.equal(south.cells,12,language+' South Bhava retains twelve Rasi compartments.');
    assert.deepEqual(south.markers,[isTamil?'ல':'As'],language+' South Bhava shows only one first-Madhya marker.');
+   assert.equal(south.markerColor,'rgb(255, 20, 147)',language+' South Bhava Lagna marker is pink.');
+   assert.ok(south.markerFont>south.planetFont,language+' South Bhava Lagna marker is larger than the planet names.');
    assert.equal(south.visibleNumbers,0,language+' South Bhava displays no Bhava house numbers.');
    assert.ok(south.metadata>=12,language+' South Bhava retains hidden mapping metadata for all houses.');
    assert.equal(south.tableHead,5,language+' Bhava Table has five columns after removing Rasi.');
@@ -95,19 +102,30 @@ try{
    const north=await page.evaluate(()=>{
     const chart=document.querySelector('#bhavaChart'),cells=[...chart.querySelectorAll(':scope > .smv-v342-cell[data-house]')];
     const digit=chart.querySelector('.smv-v342-rasi-number'),glyph=chart.querySelector('.smv-v342-planets .planet-glyph');
-    const cell=glyph?.closest('.smv-v342-cell');
+    const marker=chart.querySelector('.smv-v342-bhava-lagna');
+    const line=glyph?.closest('.planet-line');
+    const cell=marker?.closest('.smv-v342-cell');
     return {digits:chart.querySelectorAll('.smv-v342-rasi-number').length,digit:digit?.textContent.trim(),
      markers:chart.querySelectorAll('.smv-v342-bhava-lagna,.smv-v342-asc').length,
-     houseNumbers:chart.querySelectorAll('.smv-v342-house-number').length,
-     cells:cells.length,planetFont:glyph?parseFloat(getComputedStyle(glyph).fontSize):0,
-     cellFont:cell?parseFloat(getComputedStyle(cell).fontSize):0};
+     markerFont:marker?parseFloat(getComputedStyle(marker).fontSize):0,
+     markerBaseFont:cell?parseFloat(getComputedStyle(cell).fontSize):0,
+     markerColor:marker?getComputedStyle(marker).color:'',
+     numberFont:digit?parseFloat(getComputedStyle(digit).fontSize):0,
+     numberColor:digit?getComputedStyle(digit).color:'',
+     planetFont:glyph?parseFloat(getComputedStyle(glyph).fontSize):0,
+     planetBaseFont:line?parseFloat(getComputedStyle(line).fontSize):0,
+     cells:cells.length};
    });
    assert.equal(north.cells,12,language+' North Bhava retains twelve house compartments.');
    assert.equal(north.digits,1,language+' North Bhava shows only one Hindi Rasi number.');
    assert.equal(north.digit,devanagari[golden.bhavas[0].rasiIndex],language+' North Bhava Hindi number matches Bhava-I Madhya Rasi.');
    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#bhavaChart .smv-v342-bhava-lagna')].map(x=>x.textContent.trim())),[isTamil?'ல':'As'],language+' North Bhava retains its single Lagna marker.');
    assert.equal(north.houseNumbers,0,language+' North Bhava displays no Bhava house numbers.');
-   assert.ok(north.planetFont>north.cellFont,language+' North Bhava planet names are slightly larger than their cell baseline.');
+   assert.ok(north.planetFont/north.planetBaseFont>1.1,language+' North Bhava planet names are enlarged without changing Rasi/Navamsa.');
+   assert.ok(north.markerFont/north.markerBaseFont>1.1,language+' North Bhava Lagna marker receives the same proportional enlargement.');
+   assert.equal(north.markerColor,'rgb(255, 20, 147)',language+' North Bhava Lagna marker is pink.');
+   assert.ok(north.numberFont>0,language+' North Bhava Madhya Rasi digit remains visible.');
+   assert.equal(north.numberColor,'rgb(0, 191, 255)',language+' North Bhava Hindi Rasi digit is bright sky blue.');
 
    await page.evaluate(()=>window.SMVChartPresentationV342.setStyle('east'));
    await page.waitForFunction(()=>document.querySelectorAll('#bhavaChart > .smv-v342-cell[data-sign]').length===12);
