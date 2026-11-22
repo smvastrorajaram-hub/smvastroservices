@@ -21,6 +21,7 @@ export function resolveSmvPagesAssetPath(hostname, pathname) {
   const path = String(pathname || '/');
 
   if (host === HOROSCOPE_HOST) {
+    if (path.startsWith('/horoscope/')) return path;
     return '/horoscope' + (path === '/' ? '/' : path);
   }
 
