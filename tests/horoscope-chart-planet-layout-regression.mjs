@@ -99,6 +99,8 @@ assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-c
 assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}'), 'Only North Bhava planet names receive a slight font increase.');
 assert.ok(chartStyleCss.includes('#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph,'));
 assert.ok(chartStyleCss.includes('font-size:1.18em!important;'), 'North Bhava planet names are enlarged without changing Rasi or Navamsa charts.');
+assert.ok(chartStyleCss.includes('font-size:clamp(9px,1.5vw,11px)!important;white-space:nowrap!important;'), 'Only North Bhava planet rows use the increased base font size.');
+assert.ok(chartStyleCss.includes('font-size:clamp(8px,1.35vw,10px)!important;'), 'Dense five-planet North Bhava rows also use the increased font size.');
 assert.ok(chartStyleCss.includes('#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna'));
 assert.ok(chartStyleCss.includes('color:rgb(255,20,147)!important;'), 'Tamil and English Bhava Lagna markers use pink.');
 assert.ok(chartStyleCss.includes('#00bfff!important;'), 'North Bhava first-Madhya Hindi Rasi number uses bright sky blue.');
