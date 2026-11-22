@@ -27,8 +27,8 @@ import android.widget.TextView;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://calendar.smvastroservices.in/?lang=en&source=android-production";
-    private static final String OWN_HOST = "calendar.smvastroservices.in";
+    private static final String HOME_URL = "https://smvastroservices.in/horoscope/calendar/?lang=en&source=android-production";
+    private static final String OWN_HOST = "smvastroservices.in";
     private static final String EXTRA_URL = "smv_open_url";
     private static final int FILE_CHOOSER_REQUEST = 6001;
     private static final int LOCATION_PERMISSION_REQUEST = 6002;
