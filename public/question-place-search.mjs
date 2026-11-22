@@ -1,33 +1,16 @@
-/* SMV shared online/offline place search for question forms.
-   Online: Cloudflare Worker GeoNames world-wide search proxy.
-   Offline/failure: the pre-cached 557,995-record India place-search database.
+/* SMV shared fast online/offline place search for question and consultation forms.
+   GeoNames worldwide + the pre-cached 557,995-record India pack run concurrently.
    This module performs no Firestore reads. */
+import {searchLocationSuggestions} from './horoscope/offline/places/location-search.mjs';
 const SMV_QUESTION_BACKEND = ["smv-astro-phase1-browser-staging.onrender.com","smv-astro-phase1-browser-isolated.onrender.com","fix-cloudflare-live-booking.smvastroservices.pages.dev"].includes(location.hostname)
   ? "https://smv-astro-phase1-staging.onrender.com" : "https://smvastroservices.astroservices.workers.dev";
-let offlineSearchPromise=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-async function offlineSearch(q,limit){
-  if(!offlineSearchPromise) offlineSearchPromise=import('./horoscope/offline/places/place-search.mjs').then(m=>m.searchPlaces);
-  const fn=await offlineSearchPromise;
-  return fn(q,limit);
-}
-async function onlineSearch(q,limit,signal){
-  const u=new URL('/api/locations/search',SMV_QUESTION_BACKEND);
-  u.searchParams.set('q',q);
-  u.searchParams.set('limit',String(Math.max(1,Math.min(70,Number(limit)||50))));
-  u.searchParams.set('lang',/^ta(?:-|$)/i.test(document.documentElement.lang||'')?'ta':'en');
-  const r=await fetch(u.toString(),{headers:{Accept:'application/json'},signal});
-  if(!r.ok)throw new Error('Worldwide location search unavailable');
-  const body=await r.json();
-  if(body?.ok!==true||!Array.isArray(body.rows))throw new Error('GeoNames location search unavailable');
-  return body.rows.filter(x=>x.place&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude)));
-}
-async function search(q,limit=50,signal){
-  q=String(q||'').trim();if(q.length<2)return[];
-  if(navigator.onLine){
-    try{const rows=await onlineSearch(q,limit,signal);if(rows.length)return rows;}catch(e){if(e?.name==='AbortError')throw e;}
-  }
-  return offlineSearch(q,limit);
+async function search(q,limit=70,signal,onUpdate){
+  return searchLocationSuggestions(q,{
+    limit:Math.max(1,Math.min(70,Number(limit)||70)),
+    signal,onUpdate,backend:SMV_QUESTION_BACKEND,
+    lang:/^ta(?:-|$)/i.test(document.documentElement.lang||'')?'ta':'en'
+  });
 }
 export function bindQuestionPlaceSearch(inputOrId,{latId='',lonId='',onSelect=null}={}){
   const input=typeof inputOrId==='string'?document.getElementById(inputOrId):inputOrId;
@@ -67,7 +50,7 @@ export function bindQuestionPlaceSearch(inputOrId,{latId='',lonId='',onSelect=nu
   input.addEventListener('input',()=>{
     input.dataset.locationSelected='0';delete input.dataset.latitude;delete input.dataset.longitude;delete input.dataset.timezone;delete input.dataset.timezoneSource;
     clearTimeout(timer);ctl?.abort();const q=input.value.trim();if(q.length<2){close();return;}
-    timer=setTimeout(async()=>{ctl=new AbortController();try{render(await search(q,50,ctl.signal));}catch(e){if(e?.name!=='AbortError')close();}},350);
+    timer=setTimeout(async()=>{ctl=new AbortController();const current=ctl;const update=rows=>{if(!current.signal.aborted&&input.value.trim()===q)render(rows);};try{await search(q,70,current.signal,update);}catch(e){if(e?.name!=='AbortError'&&input.value.trim()===q)close();}},65);
   });
   document.addEventListener('click',e=>{if(!parent.contains(e.target))close();});
 }
