@@ -4,7 +4,7 @@ const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../../pages-dev-host-independence.js','../../pages-dev-apk-pwa-icons.js']:[];
-const RASI_PALAN_PERIODS_ASSET=IS_PAGES_DEV_HOST?'./rasi-palan-periods.mjs':'./calendar/rasi-palan-periods.mjs';
+const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs';
 const CORE=[
  './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
