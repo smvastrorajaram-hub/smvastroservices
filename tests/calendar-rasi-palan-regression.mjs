@@ -464,8 +464,9 @@ test('Calendar Rasi Palan module and CSS are served inside the Calendar Service 
 test('Calendar manual predictions are managed inside the existing Horoscope Admin session', () => {
   assert.match(calendarIndexSource, /calendar-rasi-palan\.mjs/);
   assert.doesNotMatch(calendarIndexSource, /calendar-admin\.mjs/);
-  assert.ok(calendarIndexSource.includes('<a href="https://smvastroservices.in/" target="_blank" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services</a>'));
-  assert.ok(calendarIndexSource.includes('<a href="https://horoscope.smvastroservices.in/" target="_blank" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope</a>'));
+  assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services<\/a>/);
+  assert.match(calendarIndexSource, /<a href="https:\/\/horoscope\.smvastroservices\.in\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
+  assert.doesNotMatch(calendarIndexSource, /<a href="https:\/\/(?:smvastroservices\.in|horoscope\.smvastroservices\.in)\/?"[^>]*target="_blank"[^>]*data-(?:en|ta)="(?:Services|Horoscope|சேவைகள்|ஜாதகம்)"/);
   assert.ok(calendarIndexSource.includes('smv-calendar-header-language'));
   assert.ok(calendarIndexSource.includes('./calendar-rasi-palan.mjs'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan.mjs'));
@@ -510,8 +511,9 @@ test('Selected Rasi controls all forecast periods and is preserved across sectio
    assert.ok(publicRasiPalanSource.includes("document.getElementById('calRasi')"));
 });
 test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horoscope Admin and remains safely cached', () => {
-   assert.ok(calendarIndexSource.includes('<a href="https://smvastroservices.in/" target="_blank" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services</a>'));
-   assert.ok(calendarIndexSource.includes('<a href="https://horoscope.smvastroservices.in/" target="_blank" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope</a>'));
+   assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services<\/a>/);
+   assert.match(calendarIndexSource, /<a href="https:\/\/horoscope\.smvastroservices\.in\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
+   assert.doesNotMatch(calendarIndexSource, /<a href="https:\/\/(?:smvastroservices\.in|horoscope\.smvastroservices\.in)\/?"[^>]*target="_blank"[^>]*data-(?:en|ta)="(?:Services|Horoscope|சேவைகள்|ஜாதகம்)"/);
    assert.doesNotMatch(calendarIndexSource, /class="is-current" href="\.\/" aria-current="page">SMV CALENDAR/);
    assert.ok(!calendarIndexSource.includes('href="./admin.html"'));
    assert.ok(adminPageSource.includes('<title>SMV HOROSCOPE · Admin</title>'));

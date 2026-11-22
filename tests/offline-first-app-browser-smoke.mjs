@@ -96,6 +96,24 @@ const launchBrowser = async () => puppeteer.launch({
   protocolTimeout: 120000
 });
 
+async function evaluateAfterNavigation(page, fn, ...args) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      return await page.evaluate(fn, ...args);
+    } catch (error) {
+      const message = String(error?.message || error);
+      if (!/Execution context was destroyed|Cannot find context with specified id/i.test(message) || attempt === 7) throw error;
+      // A scoped Service Worker may issue its one-time clients.claim() reload
+      // immediately after the offline navigation. Wait for the replacement
+      // document and retry the short snapshot instead of treating that expected
+      // navigation as an offline-cache failure.
+      await page.waitForFunction(() => document.readyState === 'complete', { timeout: 15000 }).catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+  }
+  throw new Error('Page did not stabilize after Service Worker navigation.');
+}
+
 const results = [];
 const sharedOrigin = new URL(apps[0].url).origin;
 assert.ok(apps.every(app => new URL(app.url).origin === sharedOrigin),
@@ -310,7 +328,7 @@ for (const app of apps) {
     await page.setOfflineMode(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.ok(offlineResponse && offlineResponse.status() === 200, app.name + ' navigation must reload from the Service Worker cache while offline.');
-    const offlineState = await page.evaluate(async (probeAsset, locationMode) => {
+    const offlineState = await evaluateAfterNavigation(page, async (probeAsset, locationMode) => {
       let indexed = '';
       await new Promise((resolve, reject) => {
         const request = indexedDB.open('smv-offline-preservation-test', 1);
