@@ -296,11 +296,12 @@
       :(bhava?.planets||((from.cusp[sign]?.length===1)?sourceLines:[]));
     }
     const [x,y]=NORTH[house];
-    const bhavaMarker=kind==='bhava'&&style==='east'&&sign===bhavaSignByHouse[1]?(ta?'ல':'As'):'';
+    const bhavaMarker=kind==='bhava'&&(style==='east'||style==='north')&&sign===bhavaSignByHouse[1]?(ta?'ல':'As') :'';
     const cell=pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,bhavaMarker);
     if(kind==='bhava'){
-     const signs=bhavaSignsByHouse[house].length?bhavaSignsByHouse[house]:[sign];
-     cell.dataset.signs=signs.map(value=>String(value+1)).join(',');
+     // North Bhava displays only Bhava-I Madhya Rasi as a Hindi digit.
+     const signs=house===1?[bhavaSignByHouse[1]]:[];
+     cell.dataset.signs=signs.filter(value=>Number.isInteger(value)&&value>=0&&value<12).map(value=>String(value+1)).join(',');
     }
     chart.append(cell);
    }
