@@ -202,8 +202,8 @@ swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
 const wasm=await getSwe();
 wasm.setSiderealLahiri();
 
-// Historical Perambalur regression: Maandi is the Ascendant at Saturn-part
-// midpoint; Gulika is the Ascendant at the beginning of Saturn's portion.
+// Historical Perambalur regression: Friday-night Tamil Maandi is the rising
+// Lagna 18/30 into the actual sunset-to-next-sunrise interval; Gulika is unchanged.
 const MAANDI_GOLDEN_INPUT=Object.freeze({
   date:'1992-07-31',time:'22:05',lat:11.23,lon:78.88,
   timezone:'Asia/Kolkata',utcOffsetMinutes:330
@@ -214,13 +214,18 @@ const nativeMaandi=nativeMaandiChart?.upagrahas?.maandi;
 const nativeGulika=nativeMaandiChart?.upagrahas?.gulika;
 const offlineMaandi=offlineMaandiChart?.upagrahas?.maandi;
 assert.ok(nativeMaandi&&offlineMaandi&&nativeGulika,'Perambalur 1992-07-31 Maandi/Gulika are calculated by both engines.');
-assert.equal(nativeMaandi.localTime,'01:03','Maandi is sampled at the midpoint of Saturn’s night portion.');
+assert.equal(nativeMaandi.localTime,'01:29:13','Friday-night Maandi is sampled 18/30 into the actual night interval.');
 assert.equal(nativeGulika.localTime,'00:20','Gulika remains sampled at the beginning of Saturn’s portion.');
 assert.equal(nativeMaandi.rasi,'ரிஷபம்','Perambalur 1992-07-31 22:05 Maandi returns to Taurus.');
 const nativeMaandiDegree=nativeMaandi.longitude%30;
-assert.ok(nativeMaandiDegree>=2&&nativeMaandiDegree<=5,
-  'Perambalur 1992-07-31 Maandi remains near its historical Taurus 2–4° position: '+nativeMaandi.longitude);
-assert.equal(nativeMaandiChart.upagrahas.method,'Gulika at Saturn-part start; Maandi at its midpoint');
+assert.ok(nativeMaandiDegree>=10+58/60&&nativeMaandiDegree<11,
+  'Perambalur 1992-07-31 Friday-night Maandi must be Taurus 10°58′: '+nativeMaandi.longitude);
+assert.equal(nativeMaandi.rasi,'ரிஷபம்');
+assert.equal(nativeMaandi.nakshatra,'ரோகிணி');
+assert.equal(nativeMaandi.pada,1);
+assert.match(nativeMaandi.degree,/^10° 58′ \\d{2}″$/,'Maandi degree is rendered as degree-minute-second.');
+assert.equal(nativeMaandi.nazhigai,18);
+assert.equal(nativeMaandiChart.upagrahas.method,'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged');
 assert.equal(offlineMaandiChart.upagrahas.method,nativeMaandiChart.upagrahas.method,'Native/offline Maandi conventions match.');
 assert.equal(offlineMaandi.localTime,nativeMaandi.localTime,'Native/offline Maandi instants match.');
 const maandiEngineDelta=Math.min(
