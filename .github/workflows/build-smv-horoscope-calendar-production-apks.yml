@@ -51,6 +51,7 @@ on:
       - "public/question-place-search.mjs"
       - "public/horoscope/offline/places/place-search.mjs"
       - "public/horoscope/offline/places/location-search.mjs"
+      - "public/horoscope/offline/places/location-search.mjs"
       - "public/horoscope/offline/places/india-manifest.json"
   push:
     paths:
@@ -84,6 +85,7 @@ on:
       - "public/horoscope/location-search-online-offline.js"
       - "public/question-place-search.mjs"
       - "public/horoscope/offline/places/place-search.mjs"
+      - "public/horoscope/offline/places/location-search.mjs"
       - "public/horoscope/offline/places/india-manifest.json"
 
 permissions:
