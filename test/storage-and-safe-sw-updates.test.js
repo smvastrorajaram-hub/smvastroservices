@@ -125,6 +125,24 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes('if(!isStaticPresentationRequest(e.request,u))return;'));
 });
 
+test('All three app Service Workers serve cached UI and calculation files before slow-network revalidation', () => {
+  const astro = read('public/sw.js');
+  const horoscope = read('public/horoscope/sw.js');
+  const calendar = read('public/horoscope/calendar/sw.js');
+  for (const [name, source] of [['SMV ASTRO', astro], ['SMV HOROSCOPE', horoscope], ['SMV CALENDAR', calendar]]) {
+    assert.ok(source.includes('refreshCachedAssetInBackground'), name + ' must refresh cached files without delaying the response.');
+    assert.ok(source.includes('backgroundRefreshes'), name + ' must coalesce duplicate background refreshes.');
+    assert.ok(source.includes('event.waitUntil(task)'), name + ' must keep background cache refresh alive without blocking the response.');
+    assert.ok(source.includes('cache.match'), name + ' must read previously downloaded assets from Cache Storage.');
+  }
+  assert.ok(astro.includes('await preservePreviousAppShell(current)'), 'ASTRO must migrate old cached website files before retiring its previous shell.');
+  assert.ok(horoscope.includes('await preservePreviousHoroscopeShell(current)'), 'HOROSCOPE must migrate old cached website files before retiring its previous shell.');
+  assert.ok(calendar.includes('await preservePreviousCalendarAssets(target)'), 'CALENDAR must migrate old cached website files before retiring its previous shell.');
+  assert.ok(astro.includes('if(!isStaticPresentationRequest(req,url))return;'));
+  assert.ok(horoscope.includes('if(!isStaticPresentationRequest(req,url))return;'));
+  assert.ok(calendar.includes('if(!isStaticPresentationRequest(e.request,u))return;'));
+});
+
 test('Horoscope place search runs GeoNames and the offline India index concurrently', () => {
   const location = read('public/horoscope/location-search-online-offline.js');
   const engine = read('public/horoscope/offline/places/location-search.mjs');
