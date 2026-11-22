@@ -82,7 +82,7 @@
   let i=0;
   for(const si of ORDER){if(si==null)continue;const el=cells[i++];out[si]=el;
    houses[si]=el.querySelector('.dynamic-rasi-number')?.textContent?.trim()||'';
-   const labels=[...el.querySelectorAll('.bhava-house-no')];
+   const labels=[...el.querySelectorAll('.bhava-house-meta')];
    cusp[si]=labels.map(label=>houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent)).filter(n=>n>0);
    for(const label of labels){
     const house=houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent);
@@ -124,7 +124,9 @@
   const cells=[...chart.querySelectorAll(':scope > .smv-v342-cell[data-house][data-sign]')];
   for(const cell of cells){
    const house=Number(cell.dataset.house);
-   const raw=kind==='bhava'?(cell.dataset.signs||cell.dataset.sign):cell.dataset.sign;
+   // Bhava chart: retain only the Hindi Rasi digit for Bhava-I Madhya.
+   if(kind==='bhava'&&house!==1)continue;
+   const raw=cell.dataset.sign;
    const signs=[...new Set(String(raw||'').split(',').map(Number)
     .filter(sign=>Number.isInteger(sign)&&sign>=1&&sign<=12))];
    if(!signs.length)throw new Error('North chart is missing the calculated Rasi for compartment '+house);
@@ -148,14 +150,15 @@
   // House labels are a normal first row inside the Bhava cell, never a
   // chart-level overlay. This reserves space and prevents labels covering grahas.
   if(kind==='bhava'&&String(bhavaHouseLabel||'').trim()){
-   const label=document.createElement('span');label.className='smv-v342-house-number';
+   const label=document.createElement('span');label.className='smv-v342-bhava-lagna';
    label.textContent=String(bhavaHouseLabel).trim();
-   label.dataset.bhavaRoman=label.textContent;
-   label.setAttribute('aria-label','Bhava '+label.textContent);
+   label.setAttribute('aria-label','First Bhava Mid-point Rasi marker');
    cell.append(label);
   }
-  // The Lagna marker remains a separate display marker; no calculation changes.
-  if(house===1&&kind!=='transit'){const mark=document.createElement('span');mark.className='smv-v342-asc';mark.textContent=ta?'ல':'As';cell.append(mark);}
+  // The ordinary Lagna marker remains unchanged for Rasi and Navamsa charts.
+  // Bhava North uses its single Hindi Rasi digit instead; Bhava East uses the
+  // first-Madhya-sign marker supplied by the Bhava renderer.
+  if(house===1&&kind!=='transit'&&kind!=='bhava'){const mark=document.createElement('span');mark.className='smv-v342-asc';mark.textContent=ta?'ல':'As';cell.append(mark);}
   const contents=document.createElement('span');contents.className='smv-v342-planets';
   const items=planetEntries??[...source.out[sign].querySelectorAll('.planet-line')];
   const planetCount=kind==='transit'?items.filter(item=>!item.querySelector('[data-transit-lagna]')).length:items.length;
@@ -176,18 +179,19 @@
  const ZODIAC_EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
  const SHORT_TA={'சூரியன்':'சூ','சந்திரன்':'சந்','செவ்வாய்':'செ','புதன்':'பு','குரு':'கு','சுக்கிரன்':'சு','சனி':'ச','ராகு':'ரா','கேது':'கே','மாந்தி':'மா'};
  const SHORT_EN={'சூரியன்':'Su','சந்திரன்':'Mo','செவ்வாய்':'Ma','புதன்':'Me','குரு':'Ju','சுக்கிரன்':'Ve','சனி':'Sa','ராகு':'Ra','கேது':'Ke','மாந்தி':'Md',Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke',Maandi:'Md'};
- function readBhavaTable(chart,ta){
+ function readBhavaTable(chart,ta,sourceMap){
   const root=chart.closest('#englishHoroscopeResult,#tamilHoroscopeResult,#printReport');
   const rows=[...(root?.querySelectorAll('.bhava-table tbody tr')||[])];
   if(rows.length!==12)return null;
   const byHouse=Array(13).fill(null);
   for(const row of rows){
-   const td=row.querySelectorAll('td');if(td.length<6)return null;
+   const td=row.querySelectorAll('td');if(td.length<5)return null;
    const h=houseNumber(td[0].textContent);if(!h||byHouse[h])return null;
-   const text=td[4].textContent.trim(),z=ZODIAC_TA.findIndex(s=>text.includes(s));
-   const sign=z>=0?z:ZODIAC_EN.findIndex(s=>text.toLowerCase().includes(s.toLowerCase()));
-   if(sign<0)return null;
-   const names=td[5].textContent.split(/[,;،]/).map(s=>s.trim()).filter(s=>s&&s!=='—'&&s!=='-');
+   // The Rasi column is intentionally absent. Reuse the already-calculated
+   // Bhava Mid-point sign carried by the source chart's data attributes.
+   const sign=sourceMap?.bhavaSignByHouse?.[h];
+   if(!Number.isInteger(sign)||sign<0||sign>11)return null;
+   const names=td[4].textContent.split(/[,;،]/).map(s=>s.trim()).filter(s=>s&&s!=='—'&&s!=='-');
    const planets=names.map(name=>{
     const line=document.createElement('span');line.className='planet-line';
     const glyph=document.createElement('span');glyph.className='planet-glyph';
@@ -214,7 +218,7 @@
   const src=sourceNode(chart);if(!src)return;
   const from=southCells(src);if(!from)return;
   const kind=chart.id==='bhavaChart'?'bhava':chart.id==='navamsaChart'?'d9':chart.id==='rasiChart'?'d1':'transit';
-  const bhavaRows=kind==='bhava'?readBhavaTable(chart,isTa()):null;
+  const bhavaRows=kind==='bhava'?readBhavaTable(chart,isTa(),from):null;
   // Bhava house placement comes from Bhava Table / cusp mappings, never from
   // Lagna. Requiring a Lagna here made North/East silently remain South.
   const lagna=kind==='bhava'?-1:ascSign(chart,from);
@@ -275,7 +279,7 @@
     const house=kind==='bhava'?0:(sign-lagna+12)%12+1;
     const [x,y]=EAST[sign];
     const planets=kind==='bhava'?bhavaPlanetsBySign[sign]:null;
-    const bhavaLabel=kind==='bhava'?bhavaHousesBySign[sign].map(romanHouse).join(' / '):'';
+    const bhavaLabel=kind==='bhava'&&sign===bhavaSignByHouse[1]?(ta?'ல':'As'):'';
     chart.append(pointCell(x,y,sign,house,from,style,kind,ta,planets,bhavaLabel));
    }
   }else{
@@ -292,10 +296,12 @@
       :(bhava?.planets||((from.cusp[sign]?.length===1)?sourceLines:[]));
     }
     const [x,y]=NORTH[house];
-    const cell=pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,kind==='bhava'?romanHouse(house):'');
+    const bhavaMarker=kind==='bhava'&&((style==='north'&&house===1)||(style==='east'&&sign===bhavaSignByHouse[1]))?(ta?'ல':'As'):'';
+    const cell=pointCell(x,y,sign,house,from,style,kind,ta,planetEntries,bhavaMarker);
     if(kind==='bhava'){
-     const signs=bhavaSignsByHouse[house].length?bhavaSignsByHouse[house]:[sign];
-     cell.dataset.signs=signs.map(value=>String(value+1)).join(',');
+     // North Bhava displays only Bhava-I Madhya Rasi as a Hindi digit.
+     const signs=house===1?[bhavaSignByHouse[1]]:[];
+     cell.dataset.signs=signs.filter(value=>Number.isInteger(value)&&value>=0&&value<12).map(value=>String(value+1)).join(',');
     }
     chart.append(cell);
    }

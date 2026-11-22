@@ -3025,3 +3025,19 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   font-size:var(--smv-chart-compact-font-size,12px)!important;
   line-height:1.15!important;
 }
+
+
+/* Bhava table now has five columns: House, Start, Middle, End, Planets. */
+#tamilHoroscopeResult .bhava-table,#englishHoroscopeResult .bhava-table{min-width:0!important;width:100%!important;table-layout:fixed!important}
+#tamilHoroscopeResult .bhava-table th:nth-child(1),#tamilHoroscopeResult .bhava-table td:nth-child(1),#englishHoroscopeResult .bhava-table th:nth-child(1),#englishHoroscopeResult .bhava-table td:nth-child(1){width:8%!important}
+#tamilHoroscopeResult .bhava-table th:nth-child(2),#tamilHoroscopeResult .bhava-table td:nth-child(2),#englishHoroscopeResult .bhava-table th:nth-child(2),#englishHoroscopeResult .bhava-table td:nth-child(2){width:18%!important}
+#tamilHoroscopeResult .bhava-table th:nth-child(3),#tamilHoroscopeResult .bhava-table td:nth-child(3),#englishHoroscopeResult .bhava-table th:nth-child(3),#englishHoroscopeResult .bhava-table td:nth-child(3){width:22%!important}
+#tamilHoroscopeResult .bhava-table th:nth-child(4),#tamilHoroscopeResult .bhava-table td:nth-child(4),#englishHoroscopeResult .bhava-table th:nth-child(4),#englishHoroscopeResult .bhava-table td:nth-child(4){width:18%!important}
+#tamilHoroscopeResult .bhava-table th:nth-child(5),#tamilHoroscopeResult .bhava-table td:nth-child(5),#englishHoroscopeResult .bhava-table th:nth-child(5),#englishHoroscopeResult .bhava-table td:nth-child(5){width:34%!important}
+@media(max-width:700px){
+ #tamilHoroscopeResult .bhava-table th:nth-child(5)::after{content:"கிரகங்கள்";font-size:10px}
+ #tamilHoroscopeResult.english-horoscope .bhava-table th:nth-child(5)::after{content:"Planets";font-size:10px}
+ #englishHoroscopeResult .bhava-table th:nth-child(5)::after{content:"Planets";font-size:10px}
+ #tamilHoroscopeResult .bhava-table th:nth-child(6)::after,#tamilHoroscopeResult.english-horoscope .bhava-table th:nth-child(6)::after,#englishHoroscopeResult .bhava-table th:nth-child(6)::after{content:none!important}
+ #tamilHoroscopeResult .bhava-table th:nth-child(5),#englishHoroscopeResult .bhava-table th:nth-child(5){width:34%!important}
+}

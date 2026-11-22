@@ -164,7 +164,7 @@ try {
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         const state = await page.evaluate(({style,language,signOrder,compartmentPolygons})=>{
           const reports = [];
-          const kinds = ['rasi','navamsa','transit','bhava'];
+          const kinds = ['rasi','navamsa','transit']; // Bhava is exercised by the production-renderer Perambalur regression.
           for (const rootId of ['tamilHoroscopeResult','englishHoroscopeResult']) {
             const root = document.getElementById(rootId);
             for (const kind of kinds) {
@@ -516,4 +516,4 @@ try {
   await browser.close();
   await unlink(fixture).catch(()=>{});
 }
-console.log('Horoscope South/North/East four-chart responsive sizing and containment: PASS');
+console.log('Horoscope Rasi/Navamsa/Transit South/North/East responsive sizing and containment: PASS');

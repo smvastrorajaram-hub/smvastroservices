@@ -281,12 +281,56 @@
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-line{
   display:flex!important;flex:0 0 auto!important;justify-content:center!important;width:100%!important;
   min-width:0!important;max-width:100%!important;line-height:1.05!important;overflow:hidden!important;
-  font-size:clamp(7px,1.25vw,9px)!important;white-space:nowrap!important;
+  font-size:clamp(9px,1.5vw,11px)!important;white-space:nowrap!important;
 }
 /* Dense five-graha North Bhava cells use a smaller row font than four-graha cells. */
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell[data-chart-planet-count="5"] .smv-v342-planets .planet-line{
-  font-size:clamp(6px,1.1vw,8px)!important;
+  font-size:clamp(8px,1.35vw,10px)!important;
 }
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{
   display:inline-flex!important;max-width:100%!important;font-size:inherit!important;white-space:nowrap!important;
+}
+
+
+/* Requested Bhava display: one Lagna marker only; no Bhava house numerals. */
+.south-indian-chart .bhava-lagna-marker{display:inline-block;font-weight:900;color:#8b241b;line-height:1.05;padding:0 2px}
+.south-indian-chart.smv-v342-east .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna{display:block;position:static!important;transform:none!important;font-weight:900;color:#8b241b;line-height:1.05}
+.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}
+
+.south-indian-chart .bhava-house-meta{display:none!important}
+
+
+/* Requested final Bhava marker and Rasi emphasis; scoped to Bhava only. */
+/* South Indian Bhava: enlarge only the single Lagna marker, not its planets. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart:not(.smv-v342-north):not(.smv-v342-east) .bhava-lagna-marker,
+#englishHoroscopeResult #bhavaChart.south-indian-chart:not(.smv-v342-north):not(.smv-v342-east) .bhava-lagna-marker{
+  display:inline-block!important;
+  font-size:clamp(15px,1.8vw,18px)!important;
+  font-weight:900!important;
+  color:rgb(255,20,147)!important;
+  -webkit-text-fill-color:rgb(255,20,147)!important;
+}
+
+/* North Indian Bhava only: keep planet names and Lagna marker equally enlarged. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{
+  font-size:1.18em!important;
+}
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna{
+  display:block!important;
+  font-size:1.18em!important;
+  font-weight:900!important;
+  color:rgb(255,20,147)!important;
+  -webkit-text-fill-color:rgb(255,20,147)!important;
+  line-height:1.05!important;
+}
+
+/* Only the first Bhava Madhya Rasi digit is bright, bold sky blue and slightly larger. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-rasi-number,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-rasi-number{
+  font-size:clamp(10px,1.5vw,12px)!important;
+  font-weight:900!important;
+  color:#00bfff!important;
+  -webkit-text-fill-color:#00bfff!important;
 }
