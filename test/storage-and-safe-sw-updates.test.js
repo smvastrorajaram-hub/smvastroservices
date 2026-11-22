@@ -125,12 +125,36 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes('if(!isStaticPresentationRequest(e.request,u))return;'));
 });
 
-test('Horoscope place search retains online GeoNames lookup and offline India fallback', () => {
+test('All three app Service Workers serve cached UI and calculation files before slow-network revalidation', () => {
+  const astro = read('public/sw.js');
+  const horoscope = read('public/horoscope/sw.js');
+  const calendar = read('public/horoscope/calendar/sw.js');
+  for (const [name, source] of [['SMV ASTRO', astro], ['SMV HOROSCOPE', horoscope], ['SMV CALENDAR', calendar]]) {
+    assert.ok(source.includes('refreshCachedAssetInBackground'), name + ' must refresh cached files without delaying the response.');
+    assert.ok(source.includes('backgroundRefreshes'), name + ' must coalesce duplicate background refreshes.');
+    assert.ok(source.includes('event.waitUntil(task)'), name + ' must keep background cache refresh alive without blocking the response.');
+    assert.ok(source.includes('cache.match'), name + ' must read previously downloaded assets from Cache Storage.');
+    assert.ok(source.includes('fetchWithTimeout(request,1800)'), name + ' install refresh must be time-bounded on a slow connection.');
+    assert.ok(source.includes('caches.match(request,{ignoreSearch:true})') || source.includes('caches.match(url,{ignoreSearch:true})'), name + ' must reuse a prior release asset rather than discard a working offline copy.');
+  }
+  assert.ok(astro.includes('await preservePreviousAppShell(current)'), 'ASTRO must migrate old cached website files before retiring its previous shell.');
+  assert.ok(horoscope.includes('await preservePreviousHoroscopeShell(current)'), 'HOROSCOPE must migrate old cached website files before retiring its previous shell.');
+  assert.ok(calendar.includes('await preservePreviousCalendarAssets(target)'), 'CALENDAR must migrate old cached website files before retiring its previous shell.');
+  assert.ok(astro.includes('if(!isStaticPresentationRequest(req,url))return;'));
+  assert.ok(horoscope.includes('if(!isStaticPresentationRequest(req,url))return;'));
+  assert.ok(calendar.includes('if(!isStaticPresentationRequest(e.request,u))return;'));
+});
+
+test('Horoscope place search runs GeoNames and the offline India index concurrently', () => {
   const location = read('public/horoscope/location-search-online-offline.js');
-  assert.ok(location.includes("if(navigator.onLine!==false)"));
-  assert.ok(location.includes("'/api/locations/search'"));
-  assert.ok(location.includes('const module=await offline()'));
-  assert.ok(location.includes("'/api/locations/timezone'"));
+  const engine = read('public/horoscope/offline/places/location-search.mjs');
+  assert.ok(location.includes('module.searchLocationSuggestions(q,'), 'The browser adapter must call the shared search engine.');
+  assert.ok(location.includes('onUpdate'), 'The browser adapter must expose incremental result updates.');
+  assert.ok(engine.includes("new URL('/api/locations/search',backend)"), 'Worldwide GeoNames must remain available.');
+  assert.ok(engine.includes("globalThis.navigator?.onLine===false"), 'Online requests must be skipped when offline.');
+  assert.ok(engine.includes('searchOfflinePlaces(q,max)'), 'Offline India results must be searched independently of the online request.');
+  assert.ok(engine.includes('const onlineTask=' ) && engine.includes('const offlineTask='), 'Both providers must start independently.');
+  assert.ok(location.includes("api('/api/locations/timezone'"), 'Selected-place timezone verification must remain available.');
 });
 
 

@@ -30,8 +30,13 @@ includes(horoscopeSource,'\${subhaJananaHtml||');
 
 includes(file('public/horoscope/report-print.css'),'#printReport .hora-card{display:none!important}');
 includes(file('public/horoscope/offline/places/place-search.mjs'),'Math.min(70,Number(limit)||12)');
-includes(file('public/horoscope/location-search-online-offline.js'),"Math.min(70,Number(limit)||70)");
-includes(file('public/horoscope/location-search-online-offline.js'),"'/api/locations/search'");
-includes(file('public/horoscope/location-search-online-offline.js'),"'/api/locations/timezone'");
+const locationAdapter=file('public/horoscope/location-search-online-offline.js');
+const locationEngine=file('public/horoscope/offline/places/location-search.mjs');
+includes(locationAdapter,'searchLocationSuggestions(q,');
+includes(locationAdapter,"api('/api/locations/timezone'");
+includes(locationEngine,'Math.min(70,Math.trunc(Number(limit)||70))');
+includes(locationEngine,"new URL('/api/locations/search',backend)");
+includes(locationEngine,'const onlineTask=');
+includes(locationEngine,'const offlineTask=');
 assert.ok(!file('public/horoscope/location-search-online-offline.js').includes('nominatim.openstreetmap.org'),'Public Nominatim autocomplete must not be used');checks++;
 console.log(JSON.stringify({passed:true,assertions:checks}));

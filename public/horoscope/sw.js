@@ -1,10 +1,10 @@
 /* SMV HOROSCOPE service worker — offline-first UI + local calculation assets.
-   The last successful online UI/core download is retained for offline reopening.
+   Cached UI/core assets are served immediately; online refresh never blocks local calculations.
    Authentication, published Firestore refresh, account data and online services stay network-only.
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5ccaabd8971299b5' : 'smv-3ca3054a9dd25345';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-861d618c1b2fdbda' : 'smv-d6f5b1b76ded5bcd';
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -58,7 +58,7 @@ const CORE=[
   './offline/vendor/smv-swisseph-local.mjs',
   './offline/vendor/wasm/swisseph.mjs','./offline/vendor/wasm/swisseph.js',
   './offline/vendor/wasm/swisseph.wasm','./offline/vendor/wasm/swisseph.data',
-  './offline/places/place-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs',
+  './offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs',
   './offline/places/india-manifest.json'
 ];
 
@@ -93,7 +93,7 @@ const REQUIRED_CORE=new Set([
   './offline/saura-natal-five-cheshta.browser.mjs','./offline/uttara-kalamrita-ayurdaya.browser.mjs',
   './offline/uttara-kalamrita-shadbala.browser.mjs','./offline/uttara-kalamrita-six-bala.browser.mjs',
   './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs',
-  './location-search-online-offline.js','./offline/places/place-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs','./offline/places/india-manifest.json',
+  './location-search-online-offline.js','./offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs','./offline/places/india-manifest.json',
   './offline/vendor/smv-swisseph-local.mjs',
   './offline/vendor/wasm/swisseph.mjs','./offline/vendor/wasm/swisseph.wasm',
   './offline/vendor/wasm/swisseph.data'
@@ -126,6 +126,39 @@ function isStaticPresentationRequest(req,url){
 }
 
 const cacheURL=path=>new URL(path,self.registration.scope).href;
+const backgroundRefreshes=new Set();
+function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
+  const key=cacheName+'|'+url.pathname;
+  if(backgroundRefreshes.has(key))return;
+  const cacheKey=new Request(new URL(url.pathname,self.location.origin).href);
+  const task=fetch(request,{cache:'no-store'})
+    .then(async response=>{if(response?.ok)await cache.put(cacheKey,response.clone());})
+    .catch(()=>{})
+    .finally(()=>backgroundRefreshes.delete(key));
+  backgroundRefreshes.add(key);
+  try{event.waitUntil(task);}catch(_){}
+}
+async function fetchWithTimeout(request,timeoutMs=1800){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timer);}
+}
+async function preservePreviousHoroscopeShell(target){
+  const retained=new Set([OFFLINE_CACHE,SHELL_CACHE,LOCATION_CACHE]);
+  const names=(await caches.keys()).filter(name=>name.startsWith('smv-horoscope-')&&!retained.has(name));
+  for(const name of names){
+    const source=await caches.open(name);
+    for(const request of await source.keys()){
+      if(request.method!=='GET')continue;
+      const url=new URL(request.url);
+      if(!isStaticPresentationRequest(request,url)||isOfflineAsset(url))continue;
+      if(await target.match(request))continue;
+      const response=await source.match(request);
+      if(response?.ok)await target.put(request,response.clone());
+    }
+  }
+}
 
 function isIndiaPlaceAsset(url){return url.origin===self.location.origin&&url.pathname.includes('/offline/places/');}
 
@@ -177,18 +210,17 @@ async function cacheCore(concurrency=6){
   const failures=[];
   const jobs=Array.from({length:Math.min(concurrency,CORE.length)},async()=>{
     while(index<CORE.length){
-      const path=CORE[index++];
+      const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
+      const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
+      let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
+      if(saved?.ok)await target.put(request,saved.clone());
       try{
-        const request=new Request(cacheURL(path),{cache:'reload'});
-        const response=await fetch(request,{cache:'no-store'});
-        if(response&&response.ok){
-          const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
-          await target.put(request,response.clone());
-        }else if(REQUIRED_CORE.has(path)){
-          failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
-        }
+        const response=await fetchWithTimeout(request,1800);
+        if(response?.ok)await target.put(request,response.clone());
+        else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
-        if(REQUIRED_CORE.has(path))failures.push(path+' ('+String(error?.message||error)+')');
+        // Reuse already downloaded code/WASM if the online refresh is slow.
+        if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
       }
     }
   });
@@ -202,6 +234,10 @@ self.addEventListener('install',event=>{
 
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
+    const current=await caches.open(SHELL_CACHE);
+    // Retain lazy-loaded presentation assets across shell releases. The freshly
+    // installed release wins for assets it already downloaded.
+    await preservePreviousHoroscopeShell(current);
     const retained=new Set([OFFLINE_CACHE,SHELL_CACHE]);
     const keys=await caches.keys();
     await Promise.all(keys
@@ -218,42 +254,59 @@ self.addEventListener('fetch',event=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
 
+  // Local astronomy/WASM and place-index files are returned from their
+  // dedicated caches immediately. Versioned India shards stay exact-version.
   if(isOfflineAsset(url)){
     event.respondWith((async()=>{
-      const cache=await caches.open(isIndiaPlaceAsset(url)?LOCATION_CACHE:OFFLINE_CACHE);
+      const locationAsset=isIndiaPlaceAsset(url);
+      const cache=await caches.open(locationAsset?LOCATION_CACHE:OFFLINE_CACHE);
+      const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(url.pathname)&&url.searchParams.has('v');
+      const saved=await cache.match(req)||(!versionedShard?
+        await cache.match(req,{ignoreSearch:true})||await cache.match(url.pathname,{ignoreSearch:true}):null);
+      if(saved){
+        if(!versionedShard)refreshCachedAssetInBackground(event,req,cache,url,locationAsset?LOCATION_CACHE:OFFLINE_CACHE);
+        return saved;
+      }
       try{
         const network=await fetch(req,{cache:'no-store'});
-        if(network&&network.ok)await cache.put(req,network.clone());
-        return network;
+        if(network?.ok){
+          await cache.put(versionedShard?req:new Request(new URL(url.pathname,self.location.origin).href),network.clone());
+          return network;
+        }
+        return network||new Response('Offline calculation asset is unavailable.',{status:503});
       }catch(_){
-        const saved=await cache.match(req,{ignoreSearch:true})||await cache.match(url.pathname,{ignoreSearch:true});
-        if(saved)return saved;
         return new Response('Offline calculation asset is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
       }
     })());
     return;
   }
 
-  // Static screen files only. Same-origin API and user-specific requests are
-  // not intercepted or cached even when their HTTP method is GET.
+  // User-specific/authentication/account and finance requests stay network-only.
+  // Previously downloaded screen files are cache-first; refresh does not hold
+  // up navigation, JavaScript imports or offline calculation startup.
   if(!isStaticPresentationRequest(req,url))return;
   event.respondWith((async()=>{
     const cache=await caches.open(SHELL_CACHE);
+    const saved=await cache.match(req,{ignoreSearch:true})||
+      await cache.match(url.pathname,{ignoreSearch:true});
+    if(saved){
+      refreshCachedAssetInBackground(event,req,cache,url,SHELL_CACHE);
+      return saved;
+    }
     try{
       const network=await fetch(req,{cache:'no-store'});
-      if(network&&network.ok)await cache.put(req,network.clone());
-      return network;
-    }catch(_){
-      const saved=await cache.match(req,{ignoreSearch:true})||
-        await cache.match(url.pathname,{ignoreSearch:true});
-      if(saved)return saved;
-      if(req.mode==='navigate'){
-        const shell=await cache.match(cacheURL('./index.html'));
-        if(shell)return shell;
+      if(network?.ok){
+        await cache.put(new Request(new URL(url.pathname,self.location.origin).href),network.clone());
+        return network;
       }
-      return new Response('SMV HOROSCOPE offline screen asset is not cached. Reconnect once to complete the first load.',{
-        status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
-      });
+      if(network)return network;
+    }catch(_){}
+    if(req.mode==='navigate'){
+      const shell=await cache.match(cacheURL('./index.html'));
+      if(shell)return shell;
     }
+    return new Response('SMV HOROSCOPE offline screen asset is not cached. Reconnect once to complete the first load.',{
+      status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+    });
   })());
 });

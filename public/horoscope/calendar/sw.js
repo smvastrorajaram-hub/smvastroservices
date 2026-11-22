@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5ccaabd8971299b5' : 'smv-3ca3054a9dd25345';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-861d618c1b2fdbda' : 'smv-d6f5b1b76ded5bcd';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -21,7 +21,7 @@ const CORE=[
  '../offline/uttara-kalamrita-shadbala.browser.mjs',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
- '../offline/places/place-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
+ '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
 ];
 function fixed(url,r){const h=new Headers(r.headers),p=new URL(url,self.location.origin).pathname.toLowerCase();if(/\.m?js$/.test(p))h.set('Content-Type','text/javascript; charset=utf-8');if(/\.webmanifest$/.test(p))h.set('Content-Type','application/manifest+json; charset=utf-8');if(/\.json$/.test(p))h.set('Content-Type','application/json; charset=utf-8');if(/\.wasm$/.test(p))h.set('Content-Type','application/wasm');if(/\.data$/.test(p))h.set('Content-Type','application/octet-stream');return new Response(r.clone().body,{status:r.status,statusText:r.statusText,headers:h});}
 const REQUIRED_CORE = new Set([
@@ -41,12 +41,44 @@ const REQUIRED_CORE = new Set([
  '../offline/bphs-swiss-solar-cheshta.browser.mjs','../offline/saura-classical-mean-motion.browser.mjs',
  '../offline/bv-raman-ishta-kashta.browser.mjs','../offline/uttara-kalamrita-shadbala.browser.mjs',
  '../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs',
- '../offline/places/place-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
+ '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
  '../location-search-online-offline.js'
 ]);
 const cacheURL = path => new URL(path, self.registration.scope).href;
+const backgroundRefreshes=new Set();
+function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheKey){
+ const identity=cacheName+'|'+url.pathname;
+ if(backgroundRefreshes.has(identity))return;
+ const key=cacheKey||new Request(new URL(url.pathname,self.location.origin).href);
+ const task=fetch(request,{cache:'no-store'})
+  .then(async response=>{if(response?.ok)await cache.put(key,fixed(key.url,response));})
+  .catch(()=>{})
+  .finally(()=>backgroundRefreshes.delete(identity));
+ backgroundRefreshes.add(identity);
+ try{event.waitUntil(task);}catch(_){}
+}
+async function fetchWithTimeout(request,timeoutMs=1800){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
+async function preservePreviousCalendarAssets(target){
+ const names=(await caches.keys()).filter(name=>name.startsWith('smv-calendar-')&&name!==CACHE);
+ for(const name of names){
+  const source=await caches.open(name);
+  for(const request of await source.keys()){
+   if(request.method!=='GET')continue;
+   const url=new URL(request.url);
+   if(isSharedOfflineAsset(url)||!isStaticPresentationRequest(request,url))continue;
+   if(await target.match(request))continue;
+   const response=await source.match(request);
+   if(response?.ok)await target.put(request,response.clone());
+  }
+ }
+}
 const ONLINE_ONLY_ROOTS=new Set([
  'api','auth','wallet','payment','payments','razorpay','session','sessions',
  'booking','bookings','consultation','consultations','notification','notifications',
@@ -123,12 +155,18 @@ async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
 async function cacheCore(concurrency=6){
  const c=await caches.open(CACHE);let i=0;const failures=[];
  const job=async()=>{while(i<CORE.length){
-  const path=CORE[i++],url=cacheURL(path);
+  const path=CORE[i++],url=cacheURL(path),request=new Request(url,{cache:'reload'});
+  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
+  let saved=await target.match(url,{ignoreSearch:true})||await caches.match(url,{ignoreSearch:true});
+  if(saved?.ok)await target.put(url,fixed(url,saved));
   try{
-   const r=await fetch(new Request(url,{cache:'reload'}));
-   if(r.ok){const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);await target.put(url,fixed(url,r));}
-   else if(REQUIRED_CORE.has(path))failures.push(path+' (HTTP '+r.status+')');
-  }catch(error){if(REQUIRED_CORE.has(path))failures.push(path+' ('+String(error?.message||error)+')');}
+   const response=await fetchWithTimeout(request,1800);
+   if(response?.ok)await target.put(url,fixed(url,response));
+   else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+  }catch(error){
+   // Keep the complete cached shell/calculation set when online refresh is slow.
+   if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
+  }
  }};
  await Promise.all(Array.from({length:Math.min(concurrency,CORE.length)},job));
  if(failures.length)throw new Error('Required Calendar offline assets failed to cache: '+failures.join(', '));
@@ -150,8 +188,10 @@ async function preserveCachedIndiaPlaces(target){
 }
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const target=await caches.open(CACHE);
- // Keep any India location shards already downloaded for offline use; future
- // missing shards are cached lazily when the user searches for those places.
+ // Copy previously downloaded Calendar screens before retiring the old shell.
+ // Current release assets already in CACHE take precedence over migrated files.
+ await preservePreviousCalendarAssets(target);
+ // Keep India place shards in their dedicated shared cache across releases.
  await preserveCachedIndiaPlaces(target);
  for(const k of await caches.keys())if(k.startsWith('smv-calendar-')&&k!==CACHE)await caches.delete(k);
  await self.clients.claim();
@@ -160,61 +200,82 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const u=new URL(e.request.url);
  if(u.origin!==self.location.origin)return;
- // The forecast modules import the existing parent /offline engine. Cache that
- // shared path explicitly because it lies outside /horoscope/calendar/'s scope.
+ // Astronomy/WASM and shared place assets always use their dedicated cache
+ // before attempting any network refresh.
  if(isSharedOfflineAsset(u)){
   e.respondWith((async()=>{
-   const target=await caches.open(isIndiaPlaceAsset(u)?LOCATION_CACHE:OFFLINE_CACHE);
+   const placeAsset=isIndiaPlaceAsset(u);
+   const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+   const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
+   const hit=await target.match(e.request)||(!versionedShard?
+    await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
+   if(hit){
+    if(!versionedShard)refreshCachedAssetInBackground(e,e.request,target,u,placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+    return fixed(u.href,hit);
+   }
    try{
-    const r=await fetch(e.request,{cache:'no-store'});
-    if(r?.ok){await target.put(e.request,r.clone());return fixed(u.href,r);}
-   }catch(_){}
-   const hit=await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true});
-   return hit?fixed(u.href,hit):new Response('Shared SMV offline calculation asset is not cached. Reconnect once to complete the first download.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    const response=await fetch(e.request,{cache:'no-store'});
+    if(response?.ok){
+     await target.put(versionedShard?e.request:new Request(u.origin+u.pathname),fixed(u.href,response));
+     return fixed(u.href,response);
+    }
+    return response||new Response('Shared SMV offline calculation asset is not cached.',{status:503});
+   }catch(_){
+    return new Response('Shared SMV offline calculation asset is not cached. Reconnect once to complete the first download.',{
+     status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+    });
+   }
   })());
   return;
  }
- // Keep authenticated/admin data, payments, booking and consultation APIs online-only.
+ // Account, authentication, wallet, booking, consultation and payment APIs
+ // remain online-only and are never returned from a static offline cache.
  if(!isStaticPresentationRequest(e.request,u))return;
  if(e.request.mode==='navigate'){
   const scopePath=new URL(self.registration.scope).pathname;
   if(!u.pathname.startsWith(scopePath))return;
   const requestedPath=u.pathname.slice(scopePath.length).replace(/^\/+/, '');
-  // Cloudflare Pages may normalize /admin.html to /admin. Both URLs resolve
-  // to the same independently cached static Calendar Admin redirect document.
   const relativePath=!requestedPath?'index.html':
    (requestedPath==='admin'||requestedPath==='admin/'?'admin.html':
     (requestedPath==='index'||requestedPath==='index/'?'index.html':requestedPath));
   const cacheKey=cacheURL('./'+relativePath);
   e.respondWith((async()=>{
-   const c=await caches.open(CACHE);
+   const cache=await caches.open(CACHE);
+   const hit=await cache.match(cacheKey);
+   if(hit){
+    refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));
+    return fixed(u.href,hit);
+   }
    try{
-    const r=await fetch(e.request,{cache:'no-store'});
-    if(r?.ok){await c.put(cacheKey,fixed(u.href,r));return fixed(u.href,r);}
+    const response=await fetch(e.request,{cache:'no-store'});
+    if(response?.ok){await cache.put(cacheKey,fixed(u.href,response));return fixed(u.href,response);}
+    if(response)return response;
    }catch(_){}
-   const hit=await c.match(cacheKey);
-   return hit?fixed(u.href,hit):new Response(relativePath==='admin.html'?'SMV CALENDAR Admin page is not cached. Reconnect once to update Calendar offline files.':'SMV CALENDAR offline page is not cached.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
-  })());return;
+   return new Response(relativePath==='admin.html'?'SMV CALENDAR Admin page is not cached. Reconnect once to update Calendar offline files.':'SMV CALENDAR offline page is not cached.',{
+    status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+   });
+  })());
+  return;
  }
  e.respondWith((async()=>{
-  const c=await caches.open(CACHE);
-  const critical=/\/(?:calendar-pwa\.mjs|rasi-palan-periods\.mjs|calendar-rasi-palan\.mjs|calendar-rasi-palan\.css|calendar-rasi-palan-rules\.mjs|daily-calendar\.mjs|calendar-graha-periods-data\.mjs|daily-calendar\.css|calendar-theme\.css|location-search-online-offline\.js|manifest-(?:en|ta)\.webmanifest)$/.test(u.pathname);
-  if(critical){
-   try{
-    const r=await fetch(e.request,{cache:'no-store'});
-    if(r?.ok){await c.put(e.request,r.clone());return fixed(u.href,r);}
-   }catch(_){}
-  }
+  const cache=await caches.open(CACHE);
   const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
-  const hit=await c.match(e.request)||(!versionedShard?(await c.match(e.request,{ignoreSearch:true})||await caches.match(e.request,{ignoreSearch:true})):await caches.match(e.request));
+  const hit=await cache.match(e.request)||(!versionedShard?
+   await cache.match(e.request,{ignoreSearch:true})||await caches.match(e.request,{ignoreSearch:true}):await caches.match(e.request));
   if(hit){
-   if(!/\/offline\/places\/india\//.test(u.pathname))e.waitUntil(fetch(e.request,{cache:'no-cache'}).then(async r=>{if(r?.ok)await c.put(e.request,r.clone())}).catch(()=>{}));
+   if(!versionedShard)refreshCachedAssetInBackground(e,e.request,cache,u,CACHE);
    return fixed(u.href,hit);
   }
   try{
-   const r=await fetch(e.request,{cache:'no-store'});
-   if(r?.ok){await c.put(e.request,r.clone());return fixed(u.href,r);}
+   const response=await fetch(e.request,{cache:'no-store'});
+   if(response?.ok){
+    await cache.put(versionedShard?e.request:new Request(u.origin+u.pathname),fixed(u.href,response));
+    return fixed(u.href,response);
+   }
+   if(response)return response;
   }catch(_){}
-  return new Response('SMV CALENDAR offline asset is not cached.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  return new Response('SMV CALENDAR offline asset is not cached.',{
+   status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+  });
  })());
 });

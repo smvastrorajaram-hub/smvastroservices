@@ -1,0 +1,90 @@
+name: SMV Location Search 2s Performance QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/places/location-search.mjs'
+      - 'public/horoscope/offline/places/place-search.mjs'
+      - 'public/horoscope/location-search-online-offline.js'
+      - 'public/main-location-search.js'
+      - 'public/question-place-search.mjs'
+      - 'public/horoscope/horoscope-form.js'
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/prediction-admin-workbench.mjs'
+      - 'main-location-search.js'
+      - 'public/sw.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/calendar/sw.js'
+      - 'tests/location-search-performance-regression.mjs'
+      - 'tests/location-search-performance-browser.mjs'
+      - '.github/workflows/location-search-performance-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/places/location-search.mjs'
+      - 'public/horoscope/offline/places/place-search.mjs'
+      - 'public/horoscope/location-search-online-offline.js'
+      - 'public/main-location-search.js'
+      - 'public/question-place-search.mjs'
+      - 'public/horoscope/horoscope-form.js'
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/prediction-admin-workbench.mjs'
+      - 'main-location-search.js'
+      - 'public/sw.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/calendar/sw.js'
+      - 'tests/location-search-performance-regression.mjs'
+      - 'tests/location-search-performance-browser.mjs'
+      - '.github/workflows/location-search-performance-qa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: location-search-performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check shared search engine and every location input
+        run: |
+          set -euo pipefail
+          node --check public/horoscope/offline/places/location-search.mjs
+          node --check public/horoscope/offline/places/place-search.mjs
+          node --check public/horoscope/location-search-online-offline.js
+          node --check public/main-location-search.js
+          node --check public/question-place-search.mjs
+          node --check public/horoscope/horoscope-form.js
+          node --check public/horoscope/daily-calendar.mjs
+          node --check public/horoscope/prediction-admin-workbench.mjs
+          node --check main-location-search.js
+          node --check public/sw.js
+          node --check public/horoscope/sw.js
+          node --check public/horoscope/calendar/sw.js
+          node --check tests/location-search-performance-regression.mjs
+          node --check tests/location-search-performance-browser.mjs
+      - name: Verify all location boxes share concurrent Online + Offline search
+        run: node tests/location-search-performance-regression.mjs
+      - name: Verify offline state and synchronized cache safety
+        run: node --test test/storage-and-safe-sw-updates.test.js test/android-cache-release-build-triggers.test.mjs
+
+  browser-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the repository's Chromium browser-test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Measure cold Offline and merged Online + Offline results in Chromium
+        run: node tests/location-search-performance-browser.mjs

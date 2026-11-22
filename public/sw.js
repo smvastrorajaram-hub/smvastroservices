@@ -1,9 +1,9 @@
 /* SMV ASTRO main-site service worker — offline-capable static UI shell.
-   HTML/CSS/JS presentation is network-first and retained for offline reopening.
+   Cached HTML/CSS/JS is served first; current copies refresh in the background.
    Authentication, account data, APIs, payments and consultation operations stay network-only.
    Location search keeps its existing independent online/offline cache. */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5ccaabd8971299b5' : 'smv-3ca3054a9dd25345';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-861d618c1b2fdbda' : 'smv-d6f5b1b76ded5bcd';
 const SMV_LOCATION_CACHE='smv-shared-india-places';
 const APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE;
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['./pages-dev-host-independence.js','./pages-dev-apk-pwa-icons.js']:[];
@@ -23,7 +23,7 @@ const APP_SHELL_FILES=[
   ...PAGES_DEV_HELPER_FILES,
   ...WALLET_OFFER_SVG_ASSETS,
   './main-location-search.js','./question-place-search.mjs',
-  './horoscope/offline/places/place-search.mjs','./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/place-display.mjs','./horoscope/offline/places/tamil-transliteration.mjs',
+  './horoscope/offline/places/place-search.mjs','./horoscope/offline/places/location-search.mjs','./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/place-display.mjs','./horoscope/offline/places/tamil-transliteration.mjs',
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
   './assets/favicon-astro.png','./assets/favicon-astro.ico',
@@ -41,7 +41,7 @@ const REQUIRED_APP_SHELL=new Set([
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
   './assets/favicon-astro.png','./assets/favicon-astro.ico',
-  './assets/smv-home-logo.webp','./question-place-search.mjs'
+  './assets/smv-home-logo.webp','./question-place-search.mjs','./horoscope/offline/places/location-search.mjs'
 ]);
 const ONLINE_ONLY_ROOTS=new Set([
   'api','auth','wallet','payment','payments','razorpay','session','sessions',
@@ -71,6 +71,40 @@ function isStaticPresentationRequest(req,url){
 }
 
 const cacheURL=path=>new URL(path,self.registration.scope).href;
+const backgroundRefreshes=new Set();
+function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
+  const key=cacheName+'|'+url.pathname;
+  if(backgroundRefreshes.has(key))return;
+  const cacheKey=new Request(new URL(url.pathname,self.location.origin).href);
+  const task=fetch(request,{cache:'no-store'})
+    .then(async response=>{if(response?.ok)await cache.put(cacheKey,response.clone());})
+    .catch(()=>{})
+    .finally(()=>backgroundRefreshes.delete(key));
+  backgroundRefreshes.add(key);
+  try{event.waitUntil(task);}catch(_){}
+}
+async function fetchWithTimeout(request,timeoutMs=1800){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timer);}
+}
+async function preservePreviousAppShell(target){
+  const names=await caches.keys();
+  const oldNames=names.filter(name=>name!==SMV_LOCATION_CACHE&&name!==APP_SHELL_CACHE&&
+    (name.startsWith('smv-astro-')||name.startsWith('smvastro-')));
+  for(const name of oldNames){
+    const source=await caches.open(name);
+    for(const request of await source.keys()){
+      if(request.method!=='GET')continue;
+      const url=new URL(request.url);
+      if(!isStaticPresentationRequest(request,url)||isOfflinePlaceAsset(url))continue;
+      if(await target.match(request))continue;
+      const response=await source.match(request);
+      if(response?.ok)await target.put(request,response.clone());
+    }
+  }
+}
 async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   const manifestUrl=new URL(manifestPath,self.registration.scope).href;
   let response=await target.match(manifestUrl);
@@ -119,14 +153,17 @@ async function cacheAppShell(){
   const failures=[];
   await Promise.all(APP_SHELL_FILES.map(async path=>{
     const request=new Request(new URL(path,self.registration.scope).href,{cache:'reload'});
+    const target=isOfflinePlaceAsset(new URL(request.url))?await caches.open(SMV_LOCATION_CACHE):cache;
+    let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
+    if(saved?.ok)await target.put(request,saved.clone());
     try{
-      const response=await fetch(request,{cache:'no-store'});
-      if(response&&response.ok){
-        const target=isOfflinePlaceAsset(new URL(request.url))?await caches.open(SMV_LOCATION_CACHE):cache;
-        await target.put(request,response.clone());
-      }else if(REQUIRED_APP_SHELL.has(path))failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+      const response=await fetchWithTimeout(request,1800);
+      if(response?.ok)await target.put(request,response.clone());
+      else if(REQUIRED_APP_SHELL.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
     }catch(error){
-      if(REQUIRED_APP_SHELL.has(path))failures.push(path+' ('+String(error?.message||error)+')');
+      // A complete asset from the previous release is a safe fallback on a slow
+      // connection. Missing required new assets still prevent a broken install.
+      if(REQUIRED_APP_SHELL.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
     }
   }));
   if(failures.length)throw new Error('Required SMV ASTRO offline UI files failed to cache: '+failures.join(', '));
@@ -142,11 +179,15 @@ self.addEventListener('install',event=>{
 
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
+    const current=await caches.open(APP_SHELL_CACHE);
+    // Copy previously cached presentation files before deleting the old release.
+    // Newly downloaded release files win; lazy-loaded pages remain available on
+    // a slow connection while their current copies are refreshed in the background.
+    await preservePreviousAppShell(current);
     const keys=await caches.keys();
     await Promise.all(keys.filter(k=>k!==SMV_LOCATION_CACHE&&k!==APP_SHELL_CACHE&&(k.startsWith('smv-astro-')||k.startsWith('smvastro-'))).map(k=>caches.delete(k)));
     await self.clients.claim();
     // Do not force-reload open customer/admin/live-session windows during activation.
-    // The online-authoritative fetch handler serves current assets on their next request.
   })());
 });
 
@@ -241,44 +282,58 @@ self.addEventListener('fetch',event=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
 
-  // Keep the established online + offline India place-search behavior isolated.
+  // India place shards are immutable per manifest version. A cached copy is
+  // returned immediately; only non-versioned helper/manifest assets revalidate.
   if(isOfflinePlaceAsset(url)){
     event.respondWith((async()=>{
       const cache=await caches.open(SMV_LOCATION_CACHE);
+      const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(url.pathname)&&url.searchParams.has('v');
+      const saved=await cache.match(req)||(!versionedShard?
+        await cache.match(req,{ignoreSearch:true})||await cache.match(url.pathname,{ignoreSearch:true}):null);
+      if(saved){
+        if(!versionedShard)refreshCachedAssetInBackground(event,req,cache,url,SMV_LOCATION_CACHE);
+        return saved;
+      }
       try{
         const network=await fetch(req,{cache:'no-store'});
-        if(network&&network.ok)await cache.put(req,network.clone());
-        return network;
+        if(network?.ok){
+          await cache.put(versionedShard?req:new Request(new URL(url.pathname,self.location.origin).href),network.clone());
+          return network;
+        }
+        return network||new Response('Offline place-search data is unavailable.',{status:503});
       }catch(_){
-        const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(url.pathname)&&url.searchParams.has('v');
-        const saved=await cache.match(req)||(!versionedShard?(await cache.match(req,{ignoreSearch:true})||await cache.match(url.pathname,{ignoreSearch:true})):null);
-        if(saved)return saved;
         return new Response('Offline place-search data is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
       }
     })());
     return;
   }
 
-  // Only static presentation resources are eligible. API/account/financial and
-  // other online-only requests are left entirely to the browser/network stack.
+  // Authentication, account, financial and user-specific requests remain
+  // entirely online-only. Static presentation is cache-first so slow networks
+  // cannot delay a previously downloaded website screen or calculation module.
   if(!isStaticPresentationRequest(req,url))return;
   event.respondWith((async()=>{
     const cache=await caches.open(APP_SHELL_CACHE);
+    const saved=await cache.match(req,{ignoreSearch:true})||
+      await cache.match(new URL(url.pathname,self.location.origin).href,{ignoreSearch:true});
+    if(saved){
+      refreshCachedAssetInBackground(event,req,cache,url,APP_SHELL_CACHE);
+      return saved;
+    }
     try{
       const network=await fetch(req,{cache:'no-store'});
-      if(network&&network.ok)await cache.put(req,network.clone());
-      return network;
-    }catch(_){
-      const saved=await cache.match(req,{ignoreSearch:true})||
-        await cache.match(new URL(url.pathname,self.location.origin).href,{ignoreSearch:true});
-      if(saved)return saved;
-      if(req.mode==='navigate'){
-        const shell=await cache.match(new URL('./index.html',self.registration.scope).href);
-        if(shell)return shell;
+      if(network?.ok){
+        await cache.put(new Request(new URL(url.pathname,self.location.origin).href),network.clone());
+        return network;
       }
-      return new Response('SMV ASTRO offline UI asset is not cached. Reconnect once to load it.',{
-        status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
-      });
+      if(network)return network;
+    }catch(_){}
+    if(req.mode==='navigate'){
+      const shell=await cache.match(new URL('./index.html',self.registration.scope).href);
+      if(shell)return shell;
     }
+    return new Response('SMV ASTRO offline UI asset is not cached. Reconnect once to complete the first download.',{
+      status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+    });
   })());
 });

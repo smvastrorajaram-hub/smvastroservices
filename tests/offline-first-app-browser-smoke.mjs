@@ -252,7 +252,60 @@ for (const app of apps) {
       });
     });
 
-    process.stdout.write('INFO: ' + app.name + ' switching Chromium to offline mode\\n');
+    // The full offline UI/calculation cache must also remain usable when the
+    // device is technically online but the connection is extremely slow.
+    // A 2.4 s network RTT intentionally exceeds the 2 s acceptance threshold.
+    const slowNetwork = await page.createCDPSession();
+    await slowNetwork.send('Network.enable');
+    await slowNetwork.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 2400,
+      downloadThroughput: 24 * 1024,
+      uploadThroughput: 8 * 1024,
+      connectionType: 'cellular3g'
+    });
+    // Bypass the Service Worker and browser cache for calibration only. This
+    // proves the CDP network emulation is actually delaying a real origin fetch;
+    // the Service Worker is re-enabled before testing the app's cached UI.
+    await slowNetwork.send('Network.setBypassServiceWorker', { bypass: true });
+    await slowNetwork.send('Network.setCacheDisabled', { cacheDisabled: true });
+    const calibrationUrl = new URL('__smv-slow-network-calibration-' + Date.now() + '.json', app.url).href;
+    const slowNetworkCalibrationMs = await page.evaluate(async url => {
+      const started = performance.now();
+      const response = await fetch(url, { cache: 'no-store' });
+      return { elapsedMs: performance.now() - started, status: response.status };
+    }, calibrationUrl);
+    assert.ok(slowNetworkCalibrationMs.elapsedMs >= 1500,
+      app.name + ' slow-network simulation must delay an uncached origin request; got ' + Math.round(slowNetworkCalibrationMs.elapsedMs) + ' ms.');
+    await slowNetwork.send('Network.setBypassServiceWorker', { bypass: false });
+    await slowNetwork.send('Network.setCacheDisabled', { cacheDisabled: false });
+
+    const slowNavigationStarted = Date.now();
+    const slowNavigation = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    const slowNavigationMs = Date.now() - slowNavigationStarted;
+    assert.ok(slowNavigation && slowNavigation.status() === 200,
+      app.name + ' cached website must stay available on a slow internet connection.');
+    assert.ok(slowNavigationMs <= 2000,
+      app.name + ' cached website navigation must not wait for slow network; got ' + slowNavigationMs + ' ms.');
+    const slowCalculationAsset = await page.evaluate(async probeAsset => {
+      const url = new URL(probeAsset, location.href);
+      url.searchParams.set('smv-slow-network-cache-probe', String(Date.now()));
+      const started = performance.now();
+      const response = await fetch(url.href, { cache: 'no-store' });
+      return { ok: response.ok, status: response.status, elapsedMs: performance.now() - started };
+    }, app.probeAsset);
+    assert.equal(slowCalculationAsset.ok, true,
+      app.name + ' cached calculation/UI asset must load during slow internet (HTTP ' + slowCalculationAsset.status + ').');
+    assert.ok(slowCalculationAsset.elapsedMs <= 2000,
+      app.name + ' cached calculation/UI asset must not wait for slow network; got ' + Math.round(slowCalculationAsset.elapsedMs) + ' ms.');
+    await slowNetwork.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
+    });
+    await slowNetwork.detach();
+    process.stdout.write('PASS: ' + app.name + ' slow-internet cache-first navigation ' +
+      slowNavigationMs + ' ms; calculation asset ' + Math.round(slowCalculationAsset.elapsedMs) + ' ms\\\\n');
+
+    process.stdout.write('INFO: ' + app.name + ' switching Chromium to offline mode\\\\n');
     await page.setOfflineMode(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.ok(offlineResponse && offlineResponse.status() === 200, app.name + ' navigation must reload from the Service Worker cache while offline.');
@@ -366,6 +419,9 @@ for (const app of apps) {
       cachedAssets: cacheState.found.length,
       offlineNavigation: 'PASS',
       offlineAsset: app.probeAsset,
+      slowNetworkCalibrationMs: Math.round(slowNetworkCalibrationMs.elapsedMs),
+      slowInternetNavigationMs: slowNavigationMs,
+      slowInternetCalculationAssetMs: Math.round(slowCalculationAsset.elapsedMs),
       browserStorage: 'PRESERVED'
     });
     process.stdout.write('PASS: ' + app.name + ' offline navigation, asset fetch and storage preservation\\n');
