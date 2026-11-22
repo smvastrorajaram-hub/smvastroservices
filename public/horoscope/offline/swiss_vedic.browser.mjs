@@ -690,10 +690,9 @@ function bhavaDetails(arambhaCusps,madhyaCusps){
 }
 
 
-// Book-based Gulika / Maandi helpers. The supplied reference divides the
-// day/night into 8 equal parts, uses the weekday-specific rulers, takes Gulika
-// at the middle of Saturn's part and Maandi at the beginning of Saturn's part.
-// We calculate the ascendant at those exact instants with Swiss Ephemeris.
+// The legacy eight-part weekday ruler tables below are retained for the
+// existing Gulika calculation only. Traditional Tamil Maandi now uses its
+// weekday-specific 30-nazhigai fraction in traditionalTamilMaandi().
 const UPAGRAHA_DAY = {
   0:['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn',null],
   1:['Moon','Mars','Mercury','Jupiter','Venus','Saturn',null,'Sun'],
