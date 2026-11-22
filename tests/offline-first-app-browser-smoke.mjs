@@ -415,7 +415,7 @@ for (const app of apps) {
       offlineNavigation: 'PASS',
       offlineAsset: app.probeAsset,
       slowNetworkCalibrationMs: Math.round(slowNetworkCalibrationMs.elapsedMs),
-      slowInternetNavigationMs,
+      slowInternetNavigationMs: slowNavigationMs,
       slowInternetCalculationAssetMs: Math.round(slowCalculationAsset.elapsedMs),
       browserStorage: 'PRESERVED'
     });
