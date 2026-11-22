@@ -138,6 +138,12 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
   backgroundRefreshes.add(key);
   try{event.waitUntil(task);}catch(_){}
 }
+async function fetchWithTimeout(request,timeoutMs=1800){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timer);}
+}
 async function preservePreviousHoroscopeShell(target){
   const retained=new Set([OFFLINE_CACHE,SHELL_CACHE,LOCATION_CACHE]);
   const names=(await caches.keys()).filter(name=>name.startsWith('smv-horoscope-')&&!retained.has(name));
@@ -204,18 +210,17 @@ async function cacheCore(concurrency=6){
   const failures=[];
   const jobs=Array.from({length:Math.min(concurrency,CORE.length)},async()=>{
     while(index<CORE.length){
-      const path=CORE[index++];
+      const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
+      const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
+      let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
+      if(saved?.ok)await target.put(request,saved.clone());
       try{
-        const request=new Request(cacheURL(path),{cache:'reload'});
-        const response=await fetch(request,{cache:'no-store'});
-        if(response&&response.ok){
-          const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
-          await target.put(request,response.clone());
-        }else if(REQUIRED_CORE.has(path)){
-          failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
-        }
+        const response=await fetchWithTimeout(request,1800);
+        if(response?.ok)await target.put(request,response.clone());
+        else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
-        if(REQUIRED_CORE.has(path))failures.push(path+' ('+String(error?.message||error)+')');
+        // Reuse already downloaded code/WASM if the online refresh is slow.
+        if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
       }
     }
   });
