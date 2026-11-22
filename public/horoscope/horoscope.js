@@ -750,7 +750,7 @@
         if(si===null){ if(pos===5) h+=`<div class="south-chart-center">Bhava</div>`; return; }
         const chartLang=getHoroscopeLang();
         const houseMetadata=bhavaHouseBySign[si].map(n=>`<span class="bhava-house-meta" data-bhava-house="${n}" data-bhava-sign="${bhavaSignByHouse[n]+1}" data-bhava-signs="${bhavaSignsByHouse[n].map(sign=>sign+1).join(',')}"></span>`).join('');
-        const houseMarker=si===bhavaSignByHouse[1]?`<div class="bhava-cusp"><span class="bhava-lagna-marker">${document.documentElement.lang==='ta'?'ல':'As'}</span></div>`:'';
+        const houseMarker=si===bhavaSignByHouse[1]?`<div class="bhava-cusp"><span class="bhava-lagna-marker">${chartLang==='ta'?'ல':'As'}</span></div>`:'';
         const ps=planetsByBhavaSign[si].map(p=>`<div class="planet-line" data-bhava-house="${Number(p.bhava)}"><span class="planet-glyph">${esc(shortPlanetName(p.name,chartLang))}</span></div>`).join('');
         const bhavaPlanetCount=planetsByBhavaSign[si].length;
         const bhavaCompactClass=bhavaPlanetCount>=3?' smv-chart-cell-compact':'';
