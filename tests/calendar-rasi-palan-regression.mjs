@@ -465,7 +465,7 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.match(calendarIndexSource, /calendar-rasi-palan\.mjs/);
   assert.doesNotMatch(calendarIndexSource, /calendar-admin\.mjs/);
   assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services<\/a>/);
-  assert.match(calendarIndexSource, /<a href="https:\/\/horoscope\.smvastroservices\.in\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
+  assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/horoscope\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
   assert.doesNotMatch(calendarIndexSource, /<a href="https:\/\/(?:smvastroservices\.in|horoscope\.smvastroservices\.in)\/?"[^>]*target="_blank"[^>]*data-(?:en|ta)="(?:Services|Horoscope|சேவைகள்|ஜாதகம்)"/);
   assert.ok(calendarIndexSource.includes('smv-calendar-header-language'));
   assert.ok(calendarIndexSource.includes('./calendar-rasi-palan.mjs'));
@@ -512,7 +512,7 @@ test('Selected Rasi controls all forecast periods and is preserved across sectio
 });
 test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horoscope Admin and remains safely cached', () => {
    assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services<\/a>/);
-   assert.match(calendarIndexSource, /<a href="https:\/\/horoscope\.smvastroservices\.in\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
+   assert.match(calendarIndexSource, /<a href="https:\/\/smvastroservices\.in\/horoscope\/" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope<\/a>/);
    assert.doesNotMatch(calendarIndexSource, /<a href="https:\/\/(?:smvastroservices\.in|horoscope\.smvastroservices\.in)\/?"[^>]*target="_blank"[^>]*data-(?:en|ta)="(?:Services|Horoscope|சேவைகள்|ஜாதகம்)"/);
    assert.doesNotMatch(calendarIndexSource, /class="is-current" href="\.\/" aria-current="page">SMV CALENDAR/);
    assert.ok(!calendarIndexSource.includes('href="./admin.html"'));
