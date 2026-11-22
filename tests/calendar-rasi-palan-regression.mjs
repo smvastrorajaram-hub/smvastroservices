@@ -458,6 +458,8 @@ test('Calendar Rasi Palan module and CSS are served inside the Calendar Service 
   assert.ok(scopedCalendarRasiPalanSource.includes("from './rasi-palan-periods.mjs"));
   assert.ok(scopedCalendarRasiPalanCss.includes('#calRasiPalan'));
   assert.ok(calendarWorkerSource.includes("'./calendar-rasi-palan.mjs','./calendar-rasi-palan.css'"));
+  assert.ok(horoscopeServiceWorkerSource.includes("'./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css'"),
+    'The shared /horoscope/ worker must precache Calendar forecast files when it controls the Calendar page.');
 });
 test('Calendar manual predictions are managed inside the existing Horoscope Admin session', () => {
   assert.match(calendarIndexSource, /calendar-rasi-palan\.mjs/);
