@@ -113,10 +113,12 @@
         .map(x=>({...x,lat:Number(x.latitude),lon:Number(x.longitude)}));
     }catch{return [];}
   }
-  async function searchPlaces(q,limit){
+  let fastSearchModulePromise=null;
+  async function searchPlaces(q,limit,signal,onUpdate){
     if(String(q||'').trim().length<2)return [];
-    const online=await searchWorldwide(q,limit);
-    return online.length?online:offlineSearchPlaces(q,limit);
+    if(!fastSearchModulePromise)fastSearchModulePromise=import('./public/horoscope/offline/places/location-search.mjs');
+    const module=await fastSearchModulePromise;
+    return module.searchLocationSuggestions(q,{limit:Math.max(1,Math.min(70,Number(limit)||70)),signal,onUpdate,backend:'https://smvastroservices.astroservices.workers.dev',lang:/^ta(?:-|$)/i.test(document.documentElement.lang||'')?'ta':'en'});
   }
   
   function bind(inputId){
@@ -131,7 +133,7 @@
     box.id=inputId+'SearchResults';
     box.setAttribute('role','listbox');
     input.insertAdjacentElement('afterend',box);
-    let timer=0, seq=0;
+    let timer=0, seq=0, controller=null;
 
     const close=()=>{box.classList.remove('smv-open');box.innerHTML='';};
     const note=(msg,error)=>{box.innerHTML='<div class="smv-main-place-note'+(error?' smv-error':'')+'">'+esc(msg)+'</div>';box.classList.add('smv-open');};
@@ -169,22 +171,17 @@
     };
 
     input.addEventListener('input',()=>{
-      clearTimeout(timer);
+      controller?.abort();clearTimeout(timer);
       input.dataset.latitude='';input.dataset.longitude='';input.dataset.timezone='';
       const q=input.value.trim();
-      if(q.length<2){close();return;}
+      if(q.length<2){seq+=1;close();return;}
       const mine=++seq;
       timer=setTimeout(async()=>{
-        note('Searching location…',false);
-        try{
-          const rows=await searchPlaces(q,10);
-          if(mine!==seq) return;
-          render(rows,q);
-        }catch(err){
-          if(mine!==seq) return;
-          note('Location search data is unavailable right now. You can still type the place manually.',true);
-        }
-      },260);
+        note('Searching location…',false);controller=new AbortController();const active=controller;
+        const update=rows=>{if(mine===seq&&!active.signal.aborted&&input.value.trim()===q)render(rows,q);};
+        try{const rows=await searchPlaces(q,70,active.signal,update);update(rows);}
+        catch(err){if(mine===seq&&!active.signal.aborted)note('Location search data is unavailable right now. You can still type the place manually.',true);}
+      },65);
     });
     input.addEventListener('keydown',e=>{if(e.key==='Escape') close();});
     box.__smvClose=close;
