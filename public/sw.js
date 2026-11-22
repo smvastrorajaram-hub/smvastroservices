@@ -23,7 +23,7 @@ const APP_SHELL_FILES=[
   ...PAGES_DEV_HELPER_FILES,
   ...WALLET_OFFER_SVG_ASSETS,
   './main-location-search.js','./question-place-search.mjs',
-  './horoscope/offline/places/place-search.mjs','./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/place-display.mjs','./horoscope/offline/places/tamil-transliteration.mjs',
+  './horoscope/offline/places/place-search.mjs','./horoscope/offline/places/location-search.mjs','./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/place-display.mjs','./horoscope/offline/places/tamil-transliteration.mjs',
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
   './assets/favicon-astro.png','./assets/favicon-astro.ico',
@@ -41,7 +41,7 @@ const REQUIRED_APP_SHELL=new Set([
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
   './assets/favicon-astro.png','./assets/favicon-astro.ico',
-  './assets/smv-home-logo.webp','./question-place-search.mjs'
+  './assets/smv-home-logo.webp','./question-place-search.mjs','./horoscope/offline/places/location-search.mjs'
 ]);
 const ONLINE_ONLY_ROOTS=new Set([
   'api','auth','wallet','payment','payments','razorpay','session','sessions',
