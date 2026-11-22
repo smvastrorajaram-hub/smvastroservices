@@ -99,8 +99,8 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
     'Only India place-manifest/shard assets use the shared place cache; astronomy and timezone dependencies use the existing Horoscope offline cache.');
   assert.ok(sw.includes("url.pathname.endsWith('/offline/places/india-manifest.json')"),
     'The India place cache must be limited to the manifest and India shard data.');
-  assert.ok(sw.includes('RASI_PALAN_PERIODS_ASSET=IS_PAGES_DEV_HOST?\'./rasi-palan-periods.mjs\':\'./calendar/rasi-palan-periods.mjs\''),
-    'The same source dependency must resolve under the Pages.dev and custom-host deployment roots.');
+   assert.ok(sw.includes("const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs'"),
+     'The Rasi Palan periods module must resolve from inside the Calendar Service Worker scope.');
   for (const asset of [
     '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/transit_panchang.browser.mjs',
     '../offline/bv-raman-shadbala.browser.mjs','../offline/uttara-kalamrita-six-bala.browser.mjs',
