@@ -566,6 +566,9 @@ test('Calendar transit chart and positions table reuse traditional Tamil Maandi 
   assert.match(swissCalculationSource, /MAANDI_DAY_NAZHIGAI = \[26,22,18,14,10,6,2\]/);
   assert.match(swissCalculationSource, /MAANDI_NIGHT_NAZHIGAI = \[10,6,2,26,22,18,14\]/);
   assert.match(transitPanchangSource, /maandi:chart\.upagrahas\?\.maandi/);
+  assert.match(transitPanchangSource, /nazhigai:chart\.upagrahas\.maandi\.nazhigai/);
+  assert.match(horoscopeRendererSource, /பாரம்பரிய தமிழ் முறை \('/);
+  assert.match(horoscopeRendererSource, /Traditional Tamil method \('/;
   assert.match(transitPanchangSource, /'Maandi'.*'மாந்தி'/);
   assert.match(horoscopeRendererSource, /t\?\.maandi/);
   assert.match(horoscopeRendererSource, /Maandi:9/);
