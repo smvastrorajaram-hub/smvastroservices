@@ -682,7 +682,7 @@
         const ps=bySign[si].map(p=>`<div class="planet-line navamsa-planet-only"><span class="planet-glyph">${esc(shortPlanetName(p.name,chartLang))}</span></div>`).join('');
         const navamsaPlanetCount=bySign[si].length;
         const navamsaCompactClass=navamsaPlanetCount>=3?' smv-chart-cell-compact':'';
-        h+=`<div class="south-rasi-cell${navamsaCompactClass}" data-chart-planet-count="${navamsaPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(document.documentElement.lang==='ta'?'ல':'As')+'</div>':''}${ps}</div>`;
+        h+=`<div class="south-rasi-cell${navamsaCompactClass}" data-chart-planet-count="${navamsaPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${ps}</div>`;
       });
       navChart.innerHTML=h;
     }
