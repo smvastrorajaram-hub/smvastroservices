@@ -95,7 +95,7 @@ assert.ok(chartStyleJs.includes("label.className='smv-v342-bhava-lagna';"), 'The
 assert.ok(chartStyleJs.includes("if(kind==='bhava'&&house!==1)continue;"), 'Non-first Bhava house labels are suppressed in North Indian charts.');
 assert.ok(chartStyleJs.includes("const labels=[...el.querySelectorAll('.bhava-house-meta')];"), 'Hidden metadata preserves Bhava mappings without displaying Bhava numbers.');
 assert.ok(chartStyleJs.includes("const bhavaMarker=kind==='bhava'&&((style==='north'&&house===1)||(style==='east'&&sign===bhavaSignByHouse[1]))?(ta?'ல':'As'):'';"), 'North and East Bhava render one Lagna marker only.');
-assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-bhava-lagna'));
+assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna'), 'North Bhava Lagna marker is in the correct first-Madhya cell.');
 assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}'), 'Only North Bhava planet names receive a slight font increase.');
 assert.ok(chartStyleCss.includes('#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph,'));
 assert.ok(chartStyleCss.includes('font-size:1.18em!important;'), 'North Bhava planet names are enlarged without changing Rasi or Navamsa charts.');
