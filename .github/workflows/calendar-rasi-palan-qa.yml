@@ -4,6 +4,7 @@ on:
     branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118']
     paths:
       - 'public/horoscope/calendar/**'
+      - 'public/horoscope/sw.js'
       - 'public/_headers'
       - 'public/horoscope/calendar-rasi-palan.*'
       - 'public/horoscope/horoscope-language.js'
