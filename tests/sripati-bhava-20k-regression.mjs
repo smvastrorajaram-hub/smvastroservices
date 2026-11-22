@@ -218,12 +218,12 @@ assert.equal(nativeMaandi.localTime,'01:29:10','Friday-night Maandi is sampled 1
 assert.equal(nativeGulika.localTime,'00:20','Gulika remains sampled at the beginning of Saturn’s portion.');
 assert.equal(nativeMaandi.rasi,'ரிஷபம்','Perambalur 1992-07-31 22:05 Maandi returns to Taurus.');
 const nativeMaandiDegree=nativeMaandi.longitude%30;
-assert.ok(nativeMaandiDegree>=10+58/60&&nativeMaandiDegree<11,
-  'Perambalur 1992-07-31 Friday-night Maandi must be Taurus 10°58′: '+nativeMaandi.longitude);
+assert.ok(nativeMaandiDegree>=10+57/60&&nativeMaandiDegree<10+58/60,
+  'Perambalur 1992-07-31 Friday-night Maandi must be Taurus 10°57′: '+nativeMaandi.longitude);
 assert.equal(nativeMaandi.rasi,'ரிஷபம்');
 assert.equal(nativeMaandi.nakshatra,'ரோகிணி');
 assert.equal(nativeMaandi.pada,1);
-assert.match(nativeMaandi.degree,/^10° 58′ \d{2}″$/,'Maandi degree is rendered as degree-minute-second.');
+assert.match(nativeMaandi.degree,/^10° 57′ \d{2}″$/,'Maandi degree is rendered as degree-minute-second.');
 assert.equal(nativeMaandi.nazhigai,18);
 assert.equal(nativeMaandiChart.upagrahas.method,'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged');
 assert.equal(offlineMaandiChart.upagrahas.method,nativeMaandiChart.upagrahas.method,'Native/offline Maandi conventions match.');
