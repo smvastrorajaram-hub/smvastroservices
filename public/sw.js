@@ -1,5 +1,5 @@
 /* SMV ASTRO main-site service worker — offline-capable static UI shell.
-   HTML/CSS/JS presentation is network-first and retained for offline reopening.
+   Cached HTML/CSS/JS is served first; current copies refresh in the background.
    Authentication, account data, APIs, payments and consultation operations stay network-only.
    Location search keeps its existing independent online/offline cache. */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
