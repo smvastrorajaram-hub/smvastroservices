@@ -3025,9 +3025,3 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   font-size:var(--smv-chart-compact-font-size,12px)!important;
   line-height:1.15!important;
 }
-
-/* North Indian Bhava only: slightly enlarge its single Bhava-I Hindi Rasi digit. */
-#tamilHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-lagna-rasi-number,
-#englishHoroscopeResult #bhavaChart.smv-v342-north .smv-v342-bhava-lagna-rasi-number{
-  font-size:clamp(12px,1.8vw,14px)!important;
-}

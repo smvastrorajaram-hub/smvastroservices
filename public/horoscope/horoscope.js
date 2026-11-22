@@ -278,8 +278,6 @@
       if(lang==='en') applyEnglishToHoroscope(result);
       else result.classList.remove('english-horoscope');
     }
-    // Refresh presentation-only Bhava markers and East-center labels after language changes.
-    window.dispatchEvent(new CustomEvent('smv-language',{detail:{language:lang}}));
     window.__smvApplyHoroscopeLanguage=applyHoroscopeLanguage;
   }
   function degreeOnly(p){
@@ -610,7 +608,7 @@
       <h3 style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
       <div id="bhavaChart" class="south-indian-chart bhava-chart" aria-label="${ta?'பாவகக் கட்டம்':'Bhava Chart'}"></div>
       <h3 style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
-      <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=(longitude,fallback)=>{const value=Number(longitude);if(!Number.isFinite(value))return fallback||'—';const signs=ta?['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];const index=Math.floor((((value%360)+360)%360)/30);return signs[index]+' '+(fallback||'—');};const madhyaRasiIndex=Number.isInteger(b.rasiIndex)&&b.rasiIndex>=0&&b.rasiIndex<12?b.rasiIndex:rasiIndex(b.rasi);return `<tr data-bhava-madhya-rasi-index="${madhyaRasiIndex}"><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude,b.arambha))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude,b.madhya||b.degree))}</b></td><td>${esc(cuspLabel(b.antyaLongitude,b.antya))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
+      <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'ராசி':'Sign'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=(longitude,fallback)=>{const value=Number(longitude);if(!Number.isFinite(value))return fallback||'—';const signs=ta?['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];const index=Math.floor((((value%360)+360)%360)/30);return signs[index]+' '+(fallback||'—');};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude,b.arambha))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude,b.madhya||b.degree))}</b></td><td>${esc(cuspLabel(b.antyaLongitude,b.antya))}</td><td>${esc(b.rasi||'—')}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
       <h3 style="margin-top:22px">🪷 நவாம்ச நிலைகள்</h3>
       <div class="data-table-wrap"><table class="data-table navamsa-table"><thead><tr><th>கிரகம்</th><th>Rasi Chart</th><th>D9 நவாம்ச ராசி</th><th>நவாம்ச பாதம்</th><th>பாவம்</th></tr></thead><tbody>${(d.planets||[]).map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.rasi)}</td><td>${esc(p.navamsa?.rasi||'—')}</td><td>${p.navamsa?.pada||'—'}</td><td>${esc(bhavaPositionLabel(p))}</td></tr>`).join('')}</tbody></table></div>
       <h3 style="margin-top:22px">🪐 கிரக நிலைகள்</h3><p class="small">ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.</p>
@@ -690,19 +688,46 @@
     }
     const bhChart=result.querySelector('#bhavaChart');
     if(bhChart){
-      // Bhava Chalit: keep the 12 sidereal Rasi boxes fixed and place each
-      // planet in its calculated Bhava Madhya Rasi. Only Bhava I Madhya carries
-      // the Lagna marker; no Bhava house numbers are drawn in these boxes.
-      // Planet placement remains driven by the calculated Bhava assignment
-      // and each Bhava's Madhya Rasi; only the display labels are simplified.
+      // Bhava Chalit: keep the 12 sidereal Rasi boxes fixed, but place each
+      // planet in the Rasi/sign belonging to its calculated Bhava.  The
+      // Bhava number is shown separately as a Roman numeral (I-XII).
+      // Do NOT append the Bhava number to the planet name: e.g. Rahu in the
+      // 3rd Bhava must render as "III" + "Ra" inside the Scorpio box, not "Ra III"
+      // inside the 2nd-house/Rasi box.
       const bhavas=d.bhavas||[];
-      // Bhava Madhya Rasi is the sole source for the first-house Lagna marker.
-      // Arambha–Antya coverage does not create display labels in the Bhava Chart.
+      // Display-only Rasi coverage: every sign with positive overlap of the
+      // Bhava Arambha–Antya arc receives that Bhava number. Madhya remains the
+      // authoritative sign for the calculated house and planet assignment.
+      const signsForBhavaInterval=(b,fallback)=>{
+        if(b.arambhaLongitude==null||b.antyaLongitude==null)return fallback>=0?[fallback]:[];
+        const start=((Number(b.arambhaLongitude)%360)+360)%360;
+        const end=((Number(b.antyaLongitude)%360)+360)%360;
+        if(!Number.isFinite(start)||!Number.isFinite(end))return fallback>=0?[fallback]:[];
+        const span=(end-start+360)%360;
+        if(span<=1e-8)return fallback>=0?[fallback]:[];
+        const stop=start+span,signs=[];
+        for(let sign=0;sign<12;sign++){
+          for(let wrap=0;wrap<=1;wrap++){
+            const left=sign*30+wrap*360,right=left+30;
+            if(Math.min(stop,right)-Math.max(start,left)>1e-8){signs.push(sign);break;}
+          }
+        }
+        return signs.length?signs:(fallback>=0?[fallback]:[]);
+      };
+      const bhavaHouseBySign=Array.from({length:12},()=>[]);
       const bhavaSignByHouse=Array(13).fill(-1);
+      const bhavaSignsByHouse=Array.from({length:13},()=>[]);
       bhavas.forEach(b=>{
         const house=Number(b.house);
         const midSign=Number.isInteger(b.rasiIndex)&&b.rasiIndex>=0&&b.rasiIndex<12?b.rasiIndex:rasiIndex(b.rasi);
-        if(house>=1&&house<=12&&midSign>=0&&midSign<12)bhavaSignByHouse[house]=midSign;
+        if(house>=1&&house<=12&&midSign>=0&&midSign<12){
+          bhavaSignByHouse[house]=midSign;
+          const coveredSigns=signsForBhavaInterval(b,midSign);
+          bhavaSignsByHouse[house]=coveredSigns;
+          for(const sign of coveredSigns){
+            if(!bhavaHouseBySign[sign].includes(house))bhavaHouseBySign[sign].push(house);
+          }
+        }
       });
       const planetsByBhavaSign=Array.from({length:12},()=>[]);
       // IMPORTANT: Bhava Chart placement is driven by the Bhava Table.
@@ -719,15 +744,16 @@
         if(si>=0)planetsByBhavaSign[si].push(p);
       });
       const bhOrder=[11,0,1,2,10,null,null,3,9,null,null,4,8,7,6,5];
+      const romanHouse=n=>['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][Number(n)-1]||'—';
       let h='';
       bhOrder.forEach((si,pos)=>{
         if(si===null){ if(pos===5) h+=`<div class="south-chart-center">Bhava</div>`; return; }
         const chartLang=getHoroscopeLang();
-        const lagnaMark=si===bhavaSignByHouse[1]?'<div class="lagna">'+(chartLang==='en'?'As':'ல')+'</div>':'';
+        const houseLabels=bhavaHouseBySign[si].map(n=>`<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="${n}" data-bhava-sign="${bhavaSignByHouse[n]+1}" data-bhava-signs="${bhavaSignsByHouse[n].map(sign=>sign+1).join(',')}">${romanHouse(n)}</span></div>`).join('');
         const ps=planetsByBhavaSign[si].map(p=>`<div class="planet-line" data-bhava-house="${Number(p.bhava)}"><span class="planet-glyph">${esc(shortPlanetName(p.name,chartLang))}</span></div>`).join('');
         const bhavaPlanetCount=planetsByBhavaSign[si].length;
         const bhavaCompactClass=bhavaPlanetCount>=3?' smv-chart-cell-compact':'';
-        h+=`<div class="south-rasi-cell bhava-rasi-cell${bhavaCompactClass}" data-chart-planet-count="${bhavaPlanetCount}">${lagnaMark}${ps}</div>`;
+        h+=`<div class="south-rasi-cell bhava-rasi-cell${bhavaCompactClass}" data-chart-planet-count="${bhavaPlanetCount}">${houseLabels}${ps}</div>`;
       });
       bhChart.innerHTML=h;
     }
