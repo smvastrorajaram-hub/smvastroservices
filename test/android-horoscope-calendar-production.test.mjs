@@ -15,14 +15,14 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     {
       module: 'smvhoroscopeproduction',
       packageName: 'in.smvastroservices.horoscope',
-      host: 'horoscope.smvastroservices.in',
+      homeUrl: 'https://smvastroservices.in/horoscope/?lang=en&source=android-production',
       label: 'SMV HOROSCOPE',
       launcherPrefix: 'smv_horoscope'
     },
     {
       module: 'smvcalendarproduction',
       packageName: 'in.smvastroservices.calendar',
-      host: 'calendar.smvastroservices.in',
+      homeUrl: 'https://smvastroservices.in/horoscope/calendar/?lang=en&source=android-production',
       label: 'SMV CALENDAR',
       launcherPrefix: 'smv_calendar'
     }
@@ -48,7 +48,8 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.ok(manifest.includes('android:roundIcon="@mipmap/' + product.launcherPrefix + '_launcher_round"'));
     assert.match(manifest, /android:name=".MainActivity"/);
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
-    assert.ok(activity.includes('https://' + product.host + '/?lang=en&source=android-production'));
+    assert.ok(activity.includes(product.homeUrl));
+    assert.ok(activity.includes('private static final String OWN_HOST = "smvastroservices.in"'));
     assert.doesNotMatch(activity, /launchSibling|packageForHost|getLaunchIntentForPackage/);
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
@@ -84,6 +85,17 @@ test('Product links use embedded paths and do not force another browser window',
   for (const html of [astro, calendar]) {
     assert.doesNotMatch(html, /<a\b(?=[^>]*href="(?:https:\/\/)?(?:www\.)?(?:smvastroservices\.in|horoscope\.smvastroservices\.in|calendar\.smvastroservices\.in)[^"]*")[^>]*target="_blank"/i);
   }
+});
+
+test('Native product WebViews do not show PWA install prompts on their embedded main-domain routes', () => {
+  const horoscopeActivity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+  const calendarActivity = read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
+  const horoscopePwa = read('public/horoscope/pwa.js');
+  const calendarPwa = read('public/horoscope/calendar/calendar-pwa.mjs');
+  assert.ok(horoscopeActivity.includes('https://smvastroservices.in/horoscope/?lang=en&source=android-production'));
+  assert.ok(calendarActivity.includes('https://smvastroservices.in/horoscope/calendar/?lang=en&source=android-production'));
+  assert.match(horoscopePwa, /new URLSearchParams\(location\.search\)\.get\('source'\)!=='android-production'/);
+  assert.match(calendarPwa, /new URLSearchParams\(location\.search\)\.get\('source'\)!=='android-production'/);
 });
 
 test('Pages Worker maps Horoscope and Calendar product hosts to embedded asset directories', () => {
