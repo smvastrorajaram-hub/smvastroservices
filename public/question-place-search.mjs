@@ -2,8 +2,8 @@
    GeoNames worldwide + the pre-cached 557,995-record India pack run concurrently.
    This module performs no Firestore reads. */
 import {searchLocationSuggestions} from './horoscope/offline/places/location-search.mjs';
-const SMV_QUESTION_BACKEND = ["smv-astro-phase1-browser-staging.onrender.com","smv-astro-phase1-browser-isolated.onrender.com","fix-cloudflare-live-booking.smvastroservices.pages.dev"].includes(location.hostname)
-  ? "https://smv-astro-phase1-staging.onrender.com" : "https://smvastroservices.astroservices.workers.dev";
+const SMV_QUESTION_BACKEND = String(globalThis.SMV_LOCATION_BACKEND || (["smv-astro-phase1-browser-staging.onrender.com","smv-astro-phase1-browser-isolated.onrender.com","fix-cloudflare-live-booking.smvastroservices.pages.dev"].includes(location.hostname)
+  ? "https://smv-astro-phase1-staging.onrender.com" : "https://smvastroservices.astroservices.workers.dev")).replace(/\\/+$/,"");
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 async function search(q,limit=70,signal,onUpdate){
   return searchLocationSuggestions(q,{
