@@ -12,7 +12,7 @@ const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v286-naelos-bphs-effective-lahiri-
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
-  './','./index.html',
+  './','./index.html','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './horoscope.css','./chart-style.css','./marriage-basic-report.css',
   './horoscope-readings.css','./smv-ui.css',
   './v358-result-layout.css','./v359-symmetric-gutters.css',
@@ -64,7 +64,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js',
+  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
