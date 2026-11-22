@@ -264,8 +264,11 @@ for (const app of apps) {
       uploadThroughput: 8 * 1024,
       connectionType: 'cellular3g'
     });
-    // Prove the throttling is active for this app's Service Worker scope.
-    // This unique uncached URL must go to the intentionally slow network.
+    // Bypass the Service Worker and browser cache for calibration only. This
+    // proves the CDP network emulation is actually delaying a real origin fetch;
+    // the Service Worker is re-enabled before testing the app's cached UI.
+    await slowNetwork.send('Network.setBypassServiceWorker', { bypass: true });
+    await slowNetwork.send('Network.setCacheDisabled', { cacheDisabled: true });
     const calibrationUrl = new URL('__smv-slow-network-calibration-' + Date.now() + '.json', app.url).href;
     const slowNetworkCalibrationMs = await page.evaluate(async url => {
       const started = performance.now();
@@ -273,7 +276,9 @@ for (const app of apps) {
       return { elapsedMs: performance.now() - started, status: response.status };
     }, calibrationUrl);
     assert.ok(slowNetworkCalibrationMs.elapsedMs >= 1500,
-      app.name + ' slow-network simulation must delay an uncached request; got ' + Math.round(slowNetworkCalibrationMs.elapsedMs) + ' ms.');
+      app.name + ' slow-network simulation must delay an uncached origin request; got ' + Math.round(slowNetworkCalibrationMs.elapsedMs) + ' ms.');
+    await slowNetwork.send('Network.setBypassServiceWorker', { bypass: false });
+    await slowNetwork.send('Network.setCacheDisabled', { cacheDisabled: false });
 
     const slowNavigationStarted = Date.now();
     const slowNavigation = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
