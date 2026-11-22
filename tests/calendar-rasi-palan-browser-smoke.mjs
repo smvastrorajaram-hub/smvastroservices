@@ -1862,6 +1862,7 @@ try {
         tableHasFullJupiterName: rows.some(row => row.name.startsWith(language === 'ta' ? 'குரு' : 'Jupiter')),
         tablePlanetRows: grahaRows.length - 1,
         tableMaandiCount: maandiRows.length,
+        tableMaandiLabel: maandiRows[0]?.name || '',
         tableHeaders: headers,
         tableCellCounts: rows.map(row => row.cells),
         squareChart: Boolean(chart && Math.abs(chart.getBoundingClientRect().width-chart.getBoundingClientRect().height)<=2),
@@ -1969,6 +1970,7 @@ try {
       assert.equal(transitState.tableHasFullJupiterName, true, language + ' ' + date + ': Jupiter must use its full graha name: ' + JSON.stringify(transitState));
       assert.equal(transitState.tablePlanetRows, 9, language + ' ' + date + ': all nine grahas must be present in the positions table.');
       assert.equal(transitState.tableMaandiCount, 1, language + ' ' + date + ': the full Maandi name must be present separately in the positions table.');
+      assert.equal(transitState.tableMaandiLabel, language === 'ta' ? 'மாந்தி' : 'Maandi', language + ' ' + date + ': Maandi must not display the method, nazhigai, day/night or local-time note.');
       assert.deepEqual(transitState.tableHeaders, language === 'ta' ? ['கிரகங்கள்','ராசி','பாகை','நட்சத்திரம்','பாதம்'] : ['Planets','Rasi','Degree','Nakshatra','Pada'], language + ' ' + date + ': the positions table must have five columns and no Status.');
       assert.ok(transitState.tableCellCounts.every(count => count === 5), language + ' ' + date + ': every table row must have exactly five cells.');
       assert.equal(transitState.squareChart, true, language + ' ' + date + ': transit chart must retain its square proportions: ' + JSON.stringify(transitState));
