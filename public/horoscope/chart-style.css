@@ -290,3 +290,9 @@
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{
   display:inline-flex!important;max-width:100%!important;font-size:inherit!important;white-space:nowrap!important;
 }
+
+
+/* Requested Bhava display: one Lagna marker only; no Bhava house numerals. */
+.south-indian-chart .bhava-lagna-marker{display:inline-block;font-weight:900;color:#8b241b;line-height:1.05;padding:0 2px}
+.south-indian-chart.smv-v342-east .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna{display:block;position:static!important;transform:none!important;font-weight:900;color:#8b241b;line-height:1.05}
+.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}
