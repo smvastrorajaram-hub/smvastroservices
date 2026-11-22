@@ -427,13 +427,9 @@ public class MainActivity extends Activity {
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = lower(uri.getHost());
             if (isSmvHost(host)) {
-                String siblingPackage = packageForHost(host);
-                if (siblingPackage != null && !siblingPackage.equals(getPackageName())) {
-                    // Horoscope and Calendar are embedded products inside SMV ASTRO.
-                    // Keep their URLs in this WebView regardless of whether their
-                    // standalone Android apps are installed.
-                    return false;
-                }
+                // All SMV products are embedded web experiences. Keep every SMV
+                // product URL in this app's existing WebView, regardless of which
+                // sibling APKs are installed on the device.
                 return false;
             }
             openExternal(uri);
@@ -450,19 +446,6 @@ public class MainActivity extends Activity {
 
         openExternal(uri);
         return true;
-    }
-
-    private boolean launchSibling(String packageName, String url) {
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launch == null) return false;
-            launch.putExtra(EXTRA_URL, url);
-            launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(launch);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
     }
 
     private void openExternal(Uri uri) {
@@ -523,11 +506,6 @@ public class MainActivity extends Activity {
                 || "calendar.smvastroservices.in".equals(host);
     }
 
-    private static String packageForHost(String host) {
-        if ("horoscope.smvastroservices.in".equals(host)) return "in.smvastroservices.horoscope";
-        if ("calendar.smvastroservices.in".equals(host)) return "in.smvastroservices.calendar";
-        return null;
-    }
 
     private static String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
