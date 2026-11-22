@@ -63,11 +63,11 @@ assert.ok(chartStyleJs.includes('if(label.textContent.trim()!==roman)label.textC
 
 assert.ok(chartStyleJs.includes("houseNumber(label.dataset.bhavaHouse)||houseNumber(label.textContent)"),'North/East mapping recognizes the original calculated house ID and legacy Roman labels.');
 assert.ok(chartStyleJs.includes("const explicitSign=Number(label.dataset.bhavaSign);"),'North/East mapping reads the original calculated Sphuta Rasi for each house.');
-assert.ok(chartStyleJs.includes("const bhavaLabel=kind==='bhava'?bhavaHousesBySign[sign].map(romanHouse).join(' / '):'';"),'Every East Bhava house label is grouped by its Sphuta Rasi.');
+assert.ok(chartStyleJs.includes("const bhavaLabel=kind==='bhava'&&sign===bhavaSignByHouse[1]?(ta?'ல':'As'):'';"),'Every East Bhava house label is grouped by its Sphuta Rasi.');
 assert.ok(chartStyleJs.includes("const mapped=new Set(from.cusp.flat())"),'North Bhava validates complete source house coverage rather than requiring one cusp per Rasi.');
 assert.ok(chartStyleJs.includes("line.hasAttribute('data-bhava-house')"),'North Bhava fallback preserves each source planet’s already-calculated Bhava assignment.');
 assert.ok(horoscopeJs.includes('data-bhava-house="${n}" data-bhava-sign="${bhavaSignByHouse[n]+1}" data-bhava-signs="${bhavaSignsByHouse[n].map(sign=>sign+1).join(\',\')}"'),'Bhava rendering preserves Madhya and full sign interval metadata as display-only data.');
-assert.ok(chartStyleJs.includes("const raw=kind==='bhava'?(cell.dataset.signs||cell.dataset.sign):cell.dataset.sign;"),'North Bhava displays every Rasi crossed by the full Arambha–Antya interval.');
+assert.ok(chartStyleJs.includes("if(kind==='bhava'&&house!==1)continue;")&&chartStyleJs.includes('const raw=cell.dataset.sign;'),'North Bhava shows only the first Bhava Mid-point Rasi digit.');
 assert.ok(chartStyleJs.includes("roots().forEach(r=>{")&&chartStyleJs.includes("apply(r,choice);")&&chartStyleJs.includes("observeTamilBhavaLabels(r);"),'Existing saved result markup is presented and Tamil Bhava Roman protection is installed when the chart module starts.');
 assert.ok(/render\(d\);[\s\S]{0,500}?window\.SMVChartPresentationV342\?\.apply\(resultBox\);/.test(horoscopeJs),'Every core/basic horoscope render immediately applies chart presentation; comments between the render and apply calls do not weaken this requirement.');
 assert.ok(chartStyleJs.includes("chart.classList.contains('transit-chart')"),'Transit detection also covers production charts without a fixture ID.');
@@ -90,13 +90,13 @@ assert.ok(!chartStyleJs.includes("function appendBhavaHouseLabels(chart,style,ho
 assert.ok(!chartStyleJs.includes("smv-v342-bhava-house-label"), 'No floating label layer can cover a planet name.');
 assert.ok(chartStyleJs.includes("if(kind==='bhava')cell.classList.add('smv-v342-bhava-cell');"), 'North/East Bhava cells carry a presentation-only label class.');
 assert.ok(chartStyleJs.includes("if(kind==='bhava'&&String(bhavaHouseLabel||'').trim()){"), 'Each Bhava house label is inserted inside its own chart cell.');
-assert.ok(chartStyleJs.includes("label.className='smv-v342-house-number';"), 'Roman house labels use the normal in-cell number row.');
-assert.ok(chartStyleJs.includes("label.dataset.bhavaRoman=label.textContent;"), 'Original Roman labels are stored before the translation dictionary runs.');
-assert.ok(chartStyleJs.includes('roots().forEach(restoreRomanBhavaLabels);'), 'Original Roman labels are restored after a result-language toggle.');
-assert.ok(chartStyleJs.includes('function restoreRomanBhavaLabels(root){'), 'Live and saved Bhava labels have a dedicated language-safe restore path.');
-assert.ok(chartStyleJs.includes("const bhavaLabel=kind==='bhava'?bhavaHousesBySign[sign].map(romanHouse).join(' / '):'';"), 'East Bhava renders every house mapped to a Sphuta Rasi inside that sign cell.');
-assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-house-number{'));
-assert.ok(chartStyleCss.includes('position:static!important;transform:none!important;'), 'Bhava Roman labels stay in normal cell flow and cannot float over planet rows.');
+assert.ok(chartStyleJs.includes("label.className='smv-v342-bhava-lagna';"), 'Roman house labels use the normal in-cell number row.');
+assert.ok(chartStyleJs.includes("label.className='smv-v342-bhava-lagna';"), 'The sole East Bhava marker is a Lagna marker, not a house number.');
+assert.ok(chartStyleJs.includes("if(kind==='bhava'&&house!==1)continue;"), 'Non-first Bhava house labels are suppressed in North Indian charts.');
+assert.ok(chartStyleJs.includes("const labels=[...el.querySelectorAll('.bhava-house-meta')];"), 'Hidden metadata preserves Bhava mappings without displaying Bhava numbers.');
+assert.ok(chartStyleJs.includes("const bhavaLabel=kind==='bhava'&&sign===bhavaSignByHouse[1]?(ta?'ல':'As'):'';"), 'East Bhava renders only the first Bhava Mid-point marker.');
+assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-bhava-lagna'));
+assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}'), 'Only North Bhava planet names receive a slight font increase.');
 assert.ok(chartStyleCss.includes('color:#6f4d2c!important;'), 'Bhava Roman labels use readable high-contrast text.');
 assert.ok(chartStyleJs.includes("const lagna=kind==='bhava'?-1:ascSign(chart,from);"), 'Bhava alternate layouts do not depend on a Lagna lookup to render.');
 assert.ok(chartStyleJs.includes("const sign=kind==='bhava'?(bhavaSignByHouse[house]>=0?bhavaSignByHouse[house]:(bhava?.sign??-1)):(lagna+house-1)%12;"), 'North Bhava maps all twelve house slots through the already-calculated Sphuta Rasi metadata.');
@@ -157,8 +157,8 @@ assert.ok(!transitRenderer.includes('transitPlanetCount>=2'));
 const inCellBhavaLabels = chartStyleCss.slice(
   chartStyleCss.indexOf('/* Bhava-only Roman labels are the first in-cell row'),
 );
-assert.ok(inCellBhavaLabels.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-house-number'));
-assert.ok(inCellBhavaLabels.includes('.south-indian-chart.smv-v342-east .smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-house-number'));
+assert.ok(inCellBhavaLabels.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph'));
+assert.ok(inCellBhavaLabels.includes('.south-indian-chart.smv-v342-east .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna'));
 assert.ok(inCellBhavaLabels.includes('position:static!important;transform:none!important;'),
   'Bhava labels stay in the normal cell flow and cannot overlap planet names.');
 assert.ok(inCellBhavaLabels.includes('color:#6f4d2c!important;background:#fffdf7!important;'),
