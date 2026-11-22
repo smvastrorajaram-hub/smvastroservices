@@ -6,7 +6,7 @@ const LOCATION_CACHE='smv-shared-india-places';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../../pages-dev-host-independence.js','../../pages-dev-apk-pwa-icons.js']:[];
 const RASI_PALAN_PERIODS_ASSET=IS_PAGES_DEV_HOST?'./rasi-palan-periods.mjs':'./calendar/rasi-palan-periods.mjs';
 const CORE=[
- './','./index.html','./admin.html',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
+ './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
  '../assets/smv-calendar-website.webp',
  '../daily-calendar.mjs','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../daily-calendar.css','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css','../calendar-data.mjs','../calendar-worker.mjs','../horoscope.js','../horoscope.css','../location-search-online-offline.js',
@@ -25,7 +25,7 @@ const CORE=[
 ];
 function fixed(url,r){const h=new Headers(r.headers),p=new URL(url,self.location.origin).pathname.toLowerCase();if(/\.m?js$/.test(p))h.set('Content-Type','text/javascript; charset=utf-8');if(/\.webmanifest$/.test(p))h.set('Content-Type','application/manifest+json; charset=utf-8');if(/\.json$/.test(p))h.set('Content-Type','application/json; charset=utf-8');if(/\.wasm$/.test(p))h.set('Content-Type','application/wasm');if(/\.data$/.test(p))h.set('Content-Type','application/octet-stream');return new Response(r.clone().body,{status:r.status,statusText:r.statusText,headers:h});}
 const REQUIRED_CORE = new Set([
- ...PAGES_DEV_HELPER_FILES,'./index.html','./admin.html','./calendar-pwa.mjs',
+ ...PAGES_DEV_HELPER_FILES,'./index.html','./admin.html','./calendar-pwa.mjs','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
