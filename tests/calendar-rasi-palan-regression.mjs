@@ -202,9 +202,9 @@ test('Date Details displays three separate results and uses only the concise neg
   assert.match(dailyCalendarSource, /daily\.solarSignRasiMana/);
   assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /grid-template-columns:1fr/);
-  assert.match(calendarThemeCssSource, /#smvDailyCalendar #calDaily \.transit-chart \.planet-short\\{color:#ff1493!important/);
-  assert.match(calendarThemeCssSource, /\.planet-short\\[data-transit-lagna="true"\\]\\{color:#ff0000!important/);
-  assert.doesNotMatch(calendarThemeCssSource, /#tamilHoroscopeResult \.south-indian-chart \.planet-short\\{color:#ff1493/);
+  assert.match(calendarThemeCssSource, /#smvDailyCalendar #calDaily \.transit-chart \.planet-short\{color:#ff1493!important/);
+  assert.match(calendarThemeCssSource, /\.planet-short\[data-transit-lagna="true"\]\{color:#ff0000!important/);
+  assert.doesNotMatch(calendarThemeCssSource, /#tamilHoroscopeResult \.south-indian-chart \.planet-short\{color:#ff1493/);
 });
 test('The Horoscope Matching navigation label uses the requested concise Tamil wording', () => {
   assert.match(horoscopeLanguageSource, /'Matching':'பொருத்தம்'/);
