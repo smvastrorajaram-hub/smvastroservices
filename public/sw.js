@@ -81,7 +81,7 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
     .catch(()=>{})
     .finally(()=>backgroundRefreshes.delete(key));
   backgroundRefreshes.add(key);
-  event.waitUntil(task);
+  try{event.waitUntil(task);}catch(_){}
 }
 async function preservePreviousAppShell(target){
   const names=await caches.keys();
