@@ -561,7 +561,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!root) return;
     const table=root.querySelector('.bhava-table');
     if(table && table.tHead){
-      const names=['House','Start','Middle','End','Rasi','Planets'];
+      const names=['House','Start','Middle','End','Planets'];
       const cells=table.tHead.rows[0]?.cells||[];
       names.forEach((n,i)=>{
         if(cells[i] && cells[i].textContent !== n) cells[i].textContent=n;
