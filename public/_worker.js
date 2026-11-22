@@ -11,8 +11,9 @@ function mapEmbeddedProductPath(host, pathname) {
   if (host === CALENDAR_HOST) {
     if (path === '/' || path === '/index.html') return '/horoscope/calendar/index.html';
     if ([
-      '/admin.html', '/sw.js', '/calendar-pwa.mjs',
-      '/rasi-palan-periods.mjs', '/manifest-en.webmanifest',
+      '/admin.html', '/ads.txt', '/sw.js', '/calendar-admin.mjs',
+      '/calendar-pwa.mjs', '/calendar-rasi-palan.css',
+      '/calendar-rasi-palan.mjs', '/rasi-palan-periods.mjs', '/manifest-en.webmanifest',
       '/manifest-ta.webmanifest'
     ].includes(path)) return '/horoscope/calendar' + path;
     if (path.startsWith('/assets/')) return '/horoscope' + path;
