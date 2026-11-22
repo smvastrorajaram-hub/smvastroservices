@@ -57,7 +57,7 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheK
   .catch(()=>{})
   .finally(()=>backgroundRefreshes.delete(identity));
  backgroundRefreshes.add(identity);
- event.waitUntil(task);
+ try{event.waitUntil(task);}catch(_){}
 }
 async function preservePreviousCalendarAssets(target){
  const names=(await caches.keys()).filter(name=>name.startsWith('smv-calendar-')&&name!==CACHE);
