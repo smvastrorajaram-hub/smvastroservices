@@ -528,7 +528,11 @@ html body.calendar-only>header.calendar-topbar{
 }
 
 /* Transit label follows the same green heading theme as the rest of Calendar. */
-#smvDailyCalendar #calDaily .transit-chart .planet-short,#smvDailyCalendar #calDaily .transit-chart .south-chart-center{color:#15564e!important;-webkit-text-fill-color:#15564e!important}
+#smvDailyCalendar #calDaily .transit-chart .south-chart-center{color:#15564e!important;-webkit-text-fill-color:#15564e!important}
+
+/* Calendar transit chart only: bright pink for grahas and bright red for Lagna, in both languages. */
+#smvDailyCalendar #calDaily .transit-chart .planet-short{color:#ff1493!important;-webkit-text-fill-color:#ff1493!important;font-weight:900!important}
+#smvDailyCalendar #calDaily .transit-chart .planet-short[data-transit-lagna="true"]{color:#ff0000!important;-webkit-text-fill-color:#ff0000!important;font-weight:900!important}
 
 /* Shared compact heading scale: match the existing Calendar section headings. */
 #smvDailyCalendar #calDaily .cal-centered-heading,

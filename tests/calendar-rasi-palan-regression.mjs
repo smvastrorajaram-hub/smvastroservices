@@ -202,6 +202,9 @@ test('Date Details displays three separate results and uses only the concise neg
   assert.match(dailyCalendarSource, /daily\.solarSignRasiMana/);
   assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /grid-template-columns:1fr/);
+  assert.match(calendarThemeCssSource, /#smvDailyCalendar #calDaily \.transit-chart \.planet-short\{color:#ff1493!important/);
+  assert.match(calendarThemeCssSource, /\.planet-short\[data-transit-lagna="true"\]\{color:#ff0000!important/);
+  assert.doesNotMatch(calendarThemeCssSource, /#tamilHoroscopeResult \.south-indian-chart \.planet-short\{color:#ff1493/);
 });
 test('The Horoscope Matching navigation label uses the requested concise Tamil wording', () => {
   assert.match(horoscopeLanguageSource, /'Matching':'பொருத்தம்'/);
@@ -364,11 +367,11 @@ test('Calendar distinguishes Gazette government holidays from observances and do
   assert.match(dailyCalendarCssSource, /h3:not\(\.cal-date-details-title\):not\(\.cal-section-title\):not\(\.cal-centered-heading\)/,
     'Generic left-aligned flex decoration must not target Calendar centered headings.');
   assert.ok(horoscopeRendererSource.includes("calendarPresentation?'transit-card':'card transit-card'"), 'Only Calendar removes the Transit Chart card layer; Horoscope retains it.');
-  assert.ok(horoscopeRendererSource.includes("const fullPlanetTamil={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};"), 'Calendar Transit Planetary Positions maps full Tamil graha names instead of short glyph labels.');
+  assert.ok(horoscopeRendererSource.includes("const fullPlanetTamil={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது',Maandi:'மாந்தி'};"), 'Calendar Transit Planetary Positions maps full Tamil graha names instead of short glyph labels.');
   assert.ok(horoscopeRendererSource.includes("const combustionMarker=calendarPresentation&&isCombust?(ta?'(அ)':'(C)'):'';"), 'Combustion marker is appended to the graha name in the active language.');
   assert.ok(horoscopeRendererSource.includes('<div class="south-chart-center">${ta?\'கோச்சாரம்\':\'Transit\'}</div>'), 'Horoscope and Calendar transit chart centres use the concise localized கோச்சாரம் / Transit label.');
   assert.ok(horoscopeRendererSource.includes('<h3 class="cal-centered-heading">🪐 ${ta?\'Transit Chart\':\'Transit Chart\'}</h3>'), 'The outer Transit Chart heading keeps its pre-existing wording.');
-  assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar #calDaily .transit-chart .planet-short,#smvDailyCalendar #calDaily .transit-chart .south-chart-center{color:#15564e!important;-webkit-text-fill-color:#15564e!important}'), 'Only short planet names and the chart centre label receive the Calendar theme green.');
+  assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar #calDaily .transit-chart .south-chart-center{color:#15564e!important;-webkit-text-fill-color:#15564e!important}'), 'Only the transit chart centre label retains Calendar theme green.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar #calDaily .transit-chart .south-rasi-cell{'), 'Transit cell sizing is defined in the primary V211 source rules.');
   assert.ok(dailyCalendarCssSource.includes('justify-content:center!important;gap:2px!important;text-align:center!important;'), 'Transit Rasi cell content is horizontally and vertically centred.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar #calDaily .transit-chart .transit-cell-planets{'), 'The planet stack is vertically centred within its own Rasi cell.');
@@ -561,6 +564,21 @@ test('Panchang boundary searches use cached lightweight Sun/Moon calculations an
   assert.match(transitPanchangSource, /preCalculatedChart=null/);
   assert.match(calendarCalculationWorkerSource, /calculateSunMoon/);
   assert.match(calendarCalculationWorkerSource, /const chart=await calculateSwiss\(input\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
+});
+test('Calendar transit chart and positions table reuse traditional Tamil Maandi with seconds', () => {
+  assert.match(swissCalculationSource, /MAANDI_DAY_NAZHIGAI = \[26,22,18,14,10,6,2\]/);
+  assert.match(swissCalculationSource, /MAANDI_NIGHT_NAZHIGAI = \[10,6,2,26,22,18,14\]/);
+  assert.match(transitPanchangSource, /maandi:chart\.upagrahas\?\.maandi/);
+  assert.match(transitPanchangSource, /nazhigai:chart\.upagrahas\.maandi\.nazhigai/);
+  assert.match(horoscopeRendererSource, /பாரம்பரிய தமிழ் முறை \('/);
+  assert.match(horoscopeRendererSource, /Traditional Tamil method \('/);
+  assert.match(transitPanchangSource, /'Maandi'.*'மாந்தி'/);
+  assert.match(horoscopeRendererSource, /t\?\.maandi/);
+  assert.match(horoscopeRendererSource, /Maandi:9/);
+  assert.match(horoscopeRendererSource, /maandiTimeSuffix/);
+  assert.match(horoscopeRendererSource, /hour<4\?'அதிகாலை'/);
+  assert.match(horoscopeResultSource, /function maandiTimeLabel/);
+  assert.match(horoscopeResultSource, /class="maandi-time"/);
 });
 test('Rasi Palan uses the lightweight local Swiss WASM transit path rather than the full natal-report engine', () => {
   assert.match(publicRasiPalanSource, /getSwe, C as SWE.*wasm-provider\.mjs/);

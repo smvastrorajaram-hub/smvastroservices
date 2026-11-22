@@ -1705,14 +1705,20 @@ try {
     return page.evaluate(language => {
       const chart = document.querySelector('#calDaily .transit-chart');
       const cells = [...(chart?.querySelectorAll('.south-rasi-cell') || [])];
-      // The Transit Lagna marker is a chart reference, not one of the nine grahas.
+      // The Transit Lagna marker is separate from the nine grahas; Maandi is
+      // an additional traditional point and is tracked separately from the graha count.
       const transitLagnaElements = [...(chart?.querySelectorAll('.planet-short[data-transit-lagna]') || [])];
+      const maandiShortLabel = language === 'ta' ? 'மா' : 'Md';
+      const maandiElements = [...(chart?.querySelectorAll('.planet-short') || [])]
+        .filter(element => !element.hasAttribute('data-transit-lagna') && element.textContent.trim() === maandiShortLabel);
       const planetElements = [...(chart?.querySelectorAll('.planet-short') || [])]
-        .filter(element => !element.hasAttribute('data-transit-lagna'));
+        .filter(element => !element.hasAttribute('data-transit-lagna') && element.textContent.trim() !== maandiShortLabel);
       const rows = [...(document.querySelectorAll('#calDaily .transit-position-table tbody tr') || [])].map(row => ({
         name: row.querySelector('td:first-child')?.textContent.trim() || '',
         cells: row.querySelectorAll('td').length
       }));
+      const maandiRows = rows.filter(row => row.name.startsWith(language === 'ta' ? 'மாந்தி' : 'Maandi'));
+      const grahaRows = rows.filter(row => !row.name.startsWith(language === 'ta' ? 'மாந்தி' : 'Maandi'));
       const headers = [...(document.querySelectorAll('#calDaily .transit-position-table thead th') || [])].map(cell => cell.textContent.trim());
       const maxStack = Math.max(0, ...cells.map(cell => cell.querySelectorAll('.planet-line').length));
       const normalPlanetGlyphs = [...(chart?.querySelectorAll('.transit-cell-planets:not(.transit-cell-planets-compact) .planet-glyph') || [])];
@@ -1810,8 +1816,18 @@ try {
         chartCenterText: chartCenter?.textContent.trim() || '',
         chartCenterColor: chartCenter ? getComputedStyle(chartCenter).color : '',
         planetShortColor: planetElements[0] ? getComputedStyle(planetElements[0]).color : '',
+        transitLagnaColor: transitLagnaElements[0] ? getComputedStyle(transitLagnaElements[0]).color : '',
+        maandiShortLabel: maandiElements[0]?.textContent.trim() || '',
+        maandiShortColor: maandiElements[0] ? getComputedStyle(maandiElements[0]).color : '',
         chartHeadingText: chartHeading?.textContent.trim() || '',
         chartPlanetCount: planetElements.length,
+        maandiCount: maandiElements.length,
+        visibleMaandiCount: maandiElements.filter(el => {
+          const cell=el.closest('.south-rasi-cell'),line=el.closest('.planet-line');
+          const rect=el.getBoundingClientRect(),cellRect=cell?.getBoundingClientRect(),style=getComputedStyle(el);
+          return Boolean(cellRect&&line&&rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'&&
+            rect.top>=cellRect.top-1&&rect.bottom<=cellRect.bottom+1&&rect.left>=cellRect.left-1&&rect.right<=cellRect.right+1);
+        }).length,
         visiblePlanetCount: planetElements.filter(el => {
           const cell = el.closest('.south-rasi-cell');
           const line = el.closest('.planet-line');
@@ -1844,7 +1860,8 @@ try {
         })(),
         tableHasJupiter: rows.some(row => row.name.startsWith(language === 'ta' ? 'குரு' : 'Jupiter')),
         tableHasFullJupiterName: rows.some(row => row.name.startsWith(language === 'ta' ? 'குரு' : 'Jupiter')),
-        tablePlanetRows: rows.length - 1,
+        tablePlanetRows: grahaRows.length - 1,
+        tableMaandiCount: maandiRows.length,
         tableHeaders: headers,
         tableCellCounts: rows.map(row => row.cells),
         squareChart: Boolean(chart && Math.abs(chart.getBoundingClientRect().width-chart.getBoundingClientRect().height)<=2),
@@ -1936,16 +1953,22 @@ try {
       const transitState = await inspectTransitDate(date, language);
       assert.equal(transitState.chartPlanetCount, 9, language + ' ' + date + ': all nine grahas must be present in the Transit Chart: ' + JSON.stringify(transitState));
       assert.equal(transitState.visiblePlanetCount, 9, language + ' ' + date + ': all nine grahas must be visibly inside their Rasi cells, not only present in the DOM: ' + JSON.stringify(transitState));
+      assert.equal(transitState.maandiCount, 1, language + ' ' + date + ': Maandi must appear once in the transit chart.');
+      assert.equal(transitState.visibleMaandiCount, 1, language + ' ' + date + ': Maandi must remain visible in its Rasi cell.');
+      assert.equal(transitState.maandiShortLabel, language === 'ta' ? 'மா' : 'Md', language + ' ' + date + ': the Maandi chart glyph must localize.');
+      assert.equal(transitState.maandiShortColor, 'rgb(255, 20, 147)', language + ' ' + date + ': the Maandi glyph must be bright pink.');
       assert.equal(transitState.transitLagnaCount, 1, language + ' ' + date + ': the separate Transit Lagna reference marker must be present once.');
       assert.equal(transitState.visibleTransitLagnaCount, 1, language + ' ' + date + ': the Transit Lagna reference marker must remain visible in its Rasi cell.');
       assert.equal(transitState.chartHasJupiter, true, language + ' ' + date + ': Jupiter must be visible in the Transit Chart: ' + JSON.stringify(transitState));
       assert.equal(transitState.chartCenterText, language === 'ta' ? 'கோச்சாரம்' : 'Transit', language + ' ' + date + ': only the chart center label must use the concise transit wording.');
       assert.equal(transitState.chartCenterColor, 'rgb(21, 86, 78)', language + ' ' + date + ': the chart center label must use Calendar theme green.');
-      assert.equal(transitState.planetShortColor, 'rgb(21, 86, 78)', language + ' ' + date + ': short planet names inside the chart must use Calendar theme green.');
+      assert.equal(transitState.planetShortColor, 'rgb(255, 20, 147)', language + ' ' + date + ': graha names inside the Calendar chart must be bright pink.');
+      assert.equal(transitState.transitLagnaColor, 'rgb(255, 0, 0)', language + ' ' + date + ': the localized Lagna marker must be bright red.');
       assert.ok(transitState.chartHeadingText.endsWith(language === 'ta' ? 'கோச்சாரச் சக்கரம்' : 'Transit Chart'), language + ' ' + date + ': the outer Transit Chart heading must remain correctly localized.');
       assert.equal(transitState.tableHasJupiter, true, language + ' ' + date + ': Jupiter must be present in Transit Planetary Positions: ' + JSON.stringify(transitState));
       assert.equal(transitState.tableHasFullJupiterName, true, language + ' ' + date + ': Jupiter must use its full graha name: ' + JSON.stringify(transitState));
       assert.equal(transitState.tablePlanetRows, 9, language + ' ' + date + ': all nine grahas must be present in the positions table.');
+      assert.equal(transitState.tableMaandiCount, 1, language + ' ' + date + ': the full Maandi name must be present separately in the positions table.');
       assert.deepEqual(transitState.tableHeaders, language === 'ta' ? ['கிரகங்கள்','ராசி','பாகை','நட்சத்திரம்','பாதம்'] : ['Planets','Rasi','Degree','Nakshatra','Pada'], language + ' ' + date + ': the positions table must have five columns and no Status.');
       assert.ok(transitState.tableCellCounts.every(count => count === 5), language + ' ' + date + ': every table row must have exactly five cells.');
       assert.equal(transitState.squareChart, true, language + ' ' + date + ': transit chart must retain its square proportions: ' + JSON.stringify(transitState));
