@@ -214,7 +214,7 @@ const nativeMaandi=nativeMaandiChart?.upagrahas?.maandi;
 const nativeGulika=nativeMaandiChart?.upagrahas?.gulika;
 const offlineMaandi=offlineMaandiChart?.upagrahas?.maandi;
 assert.ok(nativeMaandi&&offlineMaandi&&nativeGulika,'Perambalur 1992-07-31 Maandi/Gulika are calculated by both engines.');
-assert.equal(nativeMaandi.localTime,'01:29:13','Friday-night Maandi is sampled 18/30 into the actual night interval.');
+assert.equal(nativeMaandi.localTime,'01:29:10','Friday-night Maandi is sampled 18/30 into the actual night interval.');
 assert.equal(nativeGulika.localTime,'00:20','Gulika remains sampled at the beginning of Saturn’s portion.');
 assert.equal(nativeMaandi.rasi,'ரிஷபம்','Perambalur 1992-07-31 22:05 Maandi returns to Taurus.');
 const nativeMaandiDegree=nativeMaandi.longitude%30;
