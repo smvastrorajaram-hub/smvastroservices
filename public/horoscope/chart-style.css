@@ -298,3 +298,39 @@
 .south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}
 
 .south-indian-chart .bhava-house-meta{display:none!important}
+
+
+/* Requested final Bhava marker and Rasi emphasis; scoped to Bhava only. */
+/* South Indian Bhava: enlarge only the single Lagna marker, not its planets. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart:not(.smv-v342-north):not(.smv-v342-east) .bhava-lagna-marker,
+#englishHoroscopeResult #bhavaChart.south-indian-chart:not(.smv-v342-north):not(.smv-v342-east) .bhava-lagna-marker{
+  display:inline-block!important;
+  font-size:clamp(15px,1.8vw,18px)!important;
+  font-weight:900!important;
+  color:rgb(255,20,147)!important;
+  -webkit-text-fill-color:rgb(255,20,147)!important;
+}
+
+/* North Indian Bhava only: keep planet names and Lagna marker equally enlarged. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{
+  font-size:1.18em!important;
+}
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna{
+  display:block!important;
+  font-size:1.18em!important;
+  font-weight:900!important;
+  color:rgb(255,20,147)!important;
+  -webkit-text-fill-color:rgb(255,20,147)!important;
+  line-height:1.05!important;
+}
+
+/* Only the first Bhava Madhya Rasi digit is bright, bold sky blue and slightly larger. */
+#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-rasi-number,
+#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-rasi-number{
+  font-size:clamp(10px,1.5vw,12px)!important;
+  font-weight:900!important;
+  color:#00bfff!important;
+  -webkit-text-fill-color:#00bfff!important;
+}
