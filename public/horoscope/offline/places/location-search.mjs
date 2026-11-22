@@ -134,7 +134,7 @@ export function searchLocationSuggestions(query,{
     };
     const finish=(source,rows)=>{
       if(source==='online')onlineRows=rows;
-      else offlineRows=rows;
+      else offlineRows=rows.map(row=>({...row,locationSource:'offline'}));
       settled+=1;
       publish(source);
     };
