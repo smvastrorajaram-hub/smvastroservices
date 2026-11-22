@@ -28,8 +28,8 @@ import android.widget.Toast;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://horoscope.smvastroservices.in/?lang=en&source=android-production";
-    private static final String OWN_HOST = "horoscope.smvastroservices.in";
+    private static final String HOME_URL = "https://smvastroservices.in/horoscope/?lang=en&source=android-production";
+    private static final String OWN_HOST = "smvastroservices.in";
     private static final String EXTRA_URL = "smv_open_url";
     private static final int FILE_CHOOSER_REQUEST = 6001;
 
