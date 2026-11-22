@@ -1,4 +1,4 @@
-import {calculateSwiss, calculateSwissSync,enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
 import {createTrueBphsShadbalaEngine} from './true-bphs-naelos-engine.browser.bundle.mjs';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
 const NAK_LORDS = ["கேது","சுக்கிரன்","சூரியன்","சந்திரன்","செவ்வாய்","ராகு","குரு","சனி","புதன்"];
@@ -395,12 +395,15 @@ async function findTajakaAnnualChart(input,targetYear){
   const birthDate=String(input?.date||'');
   const bm=birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!bm)return null;
   const y=Number(targetYear), month=Number(bm[2]), day=Number(bm[3]);
-  const natal=await calculateSwiss(input); const natalSun=natal.planets.find(p=>p.name==='சூரியன்')?.longitude; if(!Number.isFinite(natalSun))return null;
+  const natalSun=(await calculateSunMoon(input)).sunLongitude; if(!Number.isFinite(natalSun))return null;
   const offset=Number(input?.utcOffsetMinutes??330), base=new Date(Date.UTC(y,month-1,day,12,0,0));
-  const sample=[]; for(let h=-120;h<=120;h+=3){const d=new Date(base.getTime()+h*3600000);const local=new Date(d.getTime()+offset*60000);const ds=local.toISOString().slice(0,10),ts=local.toISOString().slice(11,16);try{const c=calculateSwissSync({...input,date:ds,time:ts});const sl=c.planets.find(p=>p.name==='சூரியன்')?.longitude;sample.push({t:d.getTime(),diff:circularLonDiff(sl,natalSun)});}catch{}}
+  // The solar-return search only compares the Sun's sidereal longitude. A full chart (houses,
+  // Shadbala, BPHS solar events) per probe was ~160 heavy calculations per report.
+  const sunCache=new Map();const sunAt=(ds,ts)=>{const k=ds+'T'+ts;let v=sunCache.get(k);if(v===undefined){v=calculateSunMoonSync({...input,date:ds,time:ts}).sunLongitude;sunCache.set(k,v);}return v;};
+  const sample=[]; for(let h=-120;h<=120;h+=3){const d=new Date(base.getTime()+h*3600000);const local=new Date(d.getTime()+offset*60000);const ds=local.toISOString().slice(0,10),ts=local.toISOString().slice(11,16);try{const sl=sunAt(ds,ts);sample.push({t:d.getTime(),diff:circularLonDiff(sl,natalSun)});}catch{}}
   let lo=null,hi=null; for(let i=1;i<sample.length;i++){if(sample[i-1].diff<=0&&sample[i].diff>=0){lo=sample[i-1].t;hi=sample[i].t;break;} if(sample[i-1].diff>=0&&sample[i].diff<=0){lo=sample[i].t;hi=sample[i-1].t;break;}}
   if(lo==null){sample.sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff));const best=sample[0];lo=best.t-6*3600000;hi=best.t+6*3600000;}
-  for(let i=0;i<42;i++){const mid=(lo+hi)/2;const d=new Date(mid),local=new Date(d.getTime()+offset*60000),ds=local.toISOString().slice(0,10),ts=local.toISOString().slice(11,16);const c=calculateSwissSync({...input,date:ds,time:ts});const sl=c.planets.find(p=>p.name==='சூரியன்')?.longitude;const diff=circularLonDiff(sl,natalSun);const dl=new Date(lo),ll=new Date(dl.getTime()+offset*60000),lds=ll.toISOString().slice(0,10),lts=ll.toISOString().slice(11,16);const cl=calculateSwissSync({...input,date:lds,time:lts});const ld=circularLonDiff(cl.planets.find(p=>p.name==='சூரியன்')?.longitude,natalSun);if((ld<=0&&diff>=0)||(ld>=0&&diff<=0))hi=mid;else lo=mid;}
+  for(let i=0;i<42;i++){const mid=(lo+hi)/2;const d=new Date(mid),local=new Date(d.getTime()+offset*60000),ds=local.toISOString().slice(0,10),ts=local.toISOString().slice(11,16);const sl=sunAt(ds,ts);const diff=circularLonDiff(sl,natalSun);const dl=new Date(lo),ll=new Date(dl.getTime()+offset*60000),lds=ll.toISOString().slice(0,10),lts=ll.toISOString().slice(11,16);const ld=circularLonDiff(sunAt(lds,lts),natalSun);if((ld<=0&&diff>=0)||(ld>=0&&diff<=0))hi=mid;else lo=mid;}
   const ret=new Date((lo+hi)/2), local=new Date(ret.getTime()+offset*60000), ds=local.toISOString().slice(0,10), ts=local.toISOString().slice(11,16);
   const annual=calculateSwissSync({...input,date:ds,time:ts});
   annual.tajakaReturn={targetYear:y,returnDate:ds,returnTime:ts,natalSunLongitude:natalSun};

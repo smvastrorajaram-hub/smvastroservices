@@ -1,6 +1,10 @@
 // Browser port of the exact V10.7 source logic.
 
+import * as SwissModule from './swiss_vedic.browser.mjs';
 import {calculateSwissSync, calculateSunMoonSync} from './swiss_vedic.browser.mjs';
+// Positions-only Swiss calculation (no birth-only Shadbala work) for transit sampling. Fall back to the
+// full calculation if an older cached swiss_vedic module without this export is ever served.
+const calculateSwissPositionsSync=SwissModule.calculateSwissPositionsSync||calculateSwissSync;
 const SwissVedic={calculateSwiss:calculateSwissSync};
 
 const RASIS_TA=['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
@@ -15,7 +19,7 @@ function norm360(x){x=Number(x)%360;return x<0?x+360:x;}
 function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm)-offset*60000);return {y,m,d,hh,mm,u};}
 function degText(x){x=norm360(x)%30;const d=Math.floor(x), min=Math.floor((x-d)*60), sec=Math.round((((x-d)*60)-min)*60);return `${String(d).padStart(2,'0')}°${String(min%60).padStart(2,'0')}'${String(sec%60).padStart(2,'0')}"`;}
 function transit(input, preCalculatedChart=null){
- const chart=preCalculatedChart || SwissVedic.calculateSwiss(input); const lang=input.language==='en'?'en':'ta';
+ const chart=preCalculatedChart || calculateSwissPositionsSync(input); const lang=input.language==='en'?'en':'ta';
  const pmap={சூரியன்:'Sun',சந்திரன்:'Moon',செவ்வாய்:'Mars',புதன்:'Mercury',குரு:'Jupiter',சுக்கிரன்:'Venus',சனி:'Saturn',ராகு:'Rahu',கேது:'Ketu'};
  const rmap=Object.fromEntries(RASIS_TA.map((x,i)=>[x,RASIS_EN[i]])); const nmap=Object.fromEntries(NAK.map((x,i)=>[x,NAK_EN[i]]));
  const out=v=>lang==='en'?(pmap[v]||rmap[v]||nmap[v]||String(v??'')):String(v??'');

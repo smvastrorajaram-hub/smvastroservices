@@ -691,7 +691,7 @@ function bhavaDetails(arambhaCusps,madhyaCusps){
 
 // Book-based Gulika / Maandi helpers. The supplied reference divides the
 // day/night into 8 equal parts, uses the weekday-specific rulers, takes Gulika
-// Gulika is at the beginning of Saturn's part; Maandi is at its midpoint.
+// at the middle of Saturn's part and Maandi at the beginning of Saturn's part.
 // We calculate the ascendant at those exact instants with Swiss Ephemeris.
 const UPAGRAHA_DAY = {
   0:['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn',null],
@@ -747,10 +747,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
   const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
   const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  // Gulika is the Ascendant at the start of Saturn's part; Maandi is its midpoint.
-  const gul=make('Gulika',0), maa=make('Maandi',0.5);
+  const gul=make('Gulika',0.5), maa=make('Maandi',0);
   const fmt=x=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part};};
-  return {gulika:fmt(gul),maandi:fmt(maa),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,method:'Gulika at Saturn-part start; Maandi at its midpoint'};
+  return {gulika:fmt(gul),maandi:fmt(maa),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,method:''};
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
@@ -780,7 +779,10 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
   return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(6)),approxSunrise:true};
 }
 
-function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330}){
+function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false}){
+  // positionsOnly: transit / return-search callers need planet positions, signs, speed and
+  // combustion only. Skip the birth-only Shadbala/BPHS solar-event search, book Upagrahas and
+  // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''); const ts=String(time||'');
   const m=ts.match(/^(\d{1,2}):(\d{2})$/);
@@ -846,14 +848,14 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const ascLon=Number.isFinite(asc)?norm360(asc):cusps[0];
   const ascZ=zodiac(ascLon), ascNk=nakshatra(ascLon);
   const bhavas=bhavaDetails(cusps,madhyaCusps);
-  const bookUpagraha=bookUpagrahas(date,time,latitude,longitude,offsetMinutes,hs);
-  const specialLagnaReference=specialLagnaSunriseReference(date,time,latitude,longitude,offsetMinutes,flags,moshierFlags,useSwissFiles);
+  const bookUpagraha=positionsOnly?null:bookUpagrahas(date,time,latitude,longitude,offsetMinutes,hs);
+  const specialLagnaReference=positionsOnly?null:specialLagnaSunriseReference(date,time,latitude,longitude,offsetMinutes,flags,moshierFlags,useSwissFiles);
   const enriched0=enrichPlanetaryStates(planets.map(p=>{
     const placement=housePlacementFromCusps(p.longitude,cusps);
     return {...p,bhava:placement.house,bhavaSandhi:placement.bhavaSandhi};
   }));
   const enriched2=enrichPhase2(enriched0,jdUt);
-  const enriched=enrichStrength6(enriched2,jdUt,jdEt,bhavas,longitude,flags,{date,time,lat:latitude,lon:longitude,utcOffsetMinutes:offsetMinutes,ascendantLongitude:ascLon,midheavenLongitude:Number.isFinite(mc)?norm360(mc):null});
+  const enriched=positionsOnly?enriched2:enrichStrength6(enriched2,jdUt,jdEt,bhavas,longitude,flags,{date,time,lat:latitude,lon:longitude,utcOffsetMinutes:offsetMinutes,ascendantLongitude:ascLon,midheavenLongitude:Number.isFinite(mc)?norm360(mc):null});
   const d9Lagna=navamsa(ascLon);
   const moon=enriched.find(p=>p.name==='சந்திரன்');
   return {
@@ -874,6 +876,8 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
 
 export async function calculateSwiss(input){ await ensureSwe(); return calculateSwissReady(input); }
 export function calculateSwissSync(input){ return calculateSwissReady(input); }
+// Light variant for transit sampling: same planet positions, no birth-only strength work.
+export function calculateSwissPositionsSync(input){ return calculateSwissReady({...input,positionsOnly:true}); }
 export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaDetails,midpointArc,bhavaSandhiToleranceDegrees:BHAVA_SANDHI_TOLERANCE_DEGREES});
 
 // Lightweight Lahiri epoch context for the Calendar's solar-ingress Rasi Mana.
