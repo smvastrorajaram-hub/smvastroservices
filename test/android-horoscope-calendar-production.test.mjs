@@ -65,13 +65,13 @@ test('SMV ASTRO declares Android 11+ package visibility for both sibling product
   assert.ok(manifest.includes('</queries>'));
 });
 
-test('SMV ASTRO Production launches the matching new production Horoscope or Calendar APK when installed', () => {
+test('SMV ASTRO keeps Horoscope and Calendar navigation inside its own WebView', () => {
   const astroMain = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  assert.ok(astroMain.includes('return "in.smvastroservices.horoscope";'));
-  assert.ok(astroMain.includes('return "in.smvastroservices.calendar";'));
-  assert.ok(astroMain.includes('getLaunchIntentForPackage(packageName)'));
-  assert.equal(astroMain.includes('in.smvastroservices.horoscope.test'), false);
-  assert.equal(astroMain.includes('in.smvastroservices.calendar.test'), false);
+  const navigation = astroMain.slice(astroMain.indexOf('private boolean handleNavigation'), astroMain.indexOf('private boolean launchSibling'));
+  assert.ok(navigation.includes('String siblingPackage = packageForHost(host);'));
+  assert.match(navigation, /if \(siblingPackage != null && !siblingPackage\.equals\(getPackageName\(\)\)\) \{[\s\S]*?return false;[\s\S]*?\}/);
+  assert.equal(navigation.includes('launchSibling('), false);
+  assert.equal(navigation.includes('openExternal(uri)'), true, 'Only non-SMV hosts should use the external browser.');
 });
 
 test('Existing Horoscope and Calendar QA APK modules remain test-only and keep their package IDs', () => {
