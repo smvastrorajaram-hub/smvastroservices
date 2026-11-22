@@ -465,7 +465,7 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.ok(calendarIndexSource.includes('<a href="https://smvastroservices.in/" target="_blank" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services</a>'));
   assert.ok(calendarIndexSource.includes('<a href="https://horoscope.smvastroservices.in/" target="_blank" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope</a>'));
   assert.ok(calendarIndexSource.includes('smv-calendar-header-language'));
-  assert.ok(calendarIndexSource.includes('https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.mjs'));
+  assert.ok(calendarIndexSource.includes('./calendar-rasi-palan.mjs'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan.mjs'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan.css'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan-admin.mjs'), 'Canonical Calendar Admin module needs an explicit cross-origin response rule');
@@ -992,7 +992,7 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
    assert.match(rasiPalanCss, /@media\(max-width:680px\)\{\s*#calRasiPalan \.rp-heading h2\{font-size:17px!important\}/, 'Rasi Palan heading uses the compact mobile size.');
    assert.ok(rasiPalanCss.includes('#calRasiPalan .rp-heading h2{color:#15564e!important'),
     'Rasi Palan heading must use the established green theme colour.');
-  assert.ok(calendarIndexSource.includes("const version='20261118-calendar-green-heading-v4'"),
+  assert.ok(calendarIndexSource.includes("const version='20261122-calendar-offline-scope-v1'"),
     'The dynamically loaded Rasi Palan CSS must use the new version marker.');
   assert.match(dailyCalendarSource, /hora-time smv-calendar-neutral-time/);
   assert.match(calendarThemeCssSource, /cal-name-yoga-label\{color:#426957;font-size:11px;font-weight:700\}/);
