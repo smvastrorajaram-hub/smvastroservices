@@ -49,7 +49,7 @@ bhavaSignsByHouse.forEach((signs,index)=>{
 bhavaHouseSigns.forEach((sign,index)=>{
   bhavaPlanetCountsBySign[sign] += bhavaPlanetCounts[index];
 });
-const expectedBhavaLabelCount=0;
+const expectedBhavaLabelCount=bhavaSignsByHouse.reduce((sum,signs)=>sum+signs.length,0);
 function countForSign(sign) {
   // Put the five-planet fixture in Lagna so the Transit "ல" marker is
   // exercised against the exact same five-plus cell font scale.
@@ -78,8 +78,19 @@ function cell(sign, kind, rootId) {
   if (bhava) classes.push('bhava-rasi-cell');
   if (count >= 3) classes.push('smv-chart-cell-compact');
   if (transit && count >= 3) classes.push('south-rasi-cell-compact');
-  const label = '';
-  const lagna = bhava ? (sign===bhavaHouseSigns[0]?'<div class="lagna">ல</div>':'') : (sign===0?'<div class="lagna">ல</div>':'');
+  let label = '';
+  if (bhava) {
+    label = bhavaHousesBySign[sign].map(house=>{
+      const signs=bhavaSignsByHouse[house-1];
+      return '<div class="bhava-cusp"><span class="bhava-house-no" data-bhava-house="' + house +
+        '" data-bhava-sign="' + (bhavaHouseSigns[house-1]+1) +
+        '" data-bhava-signs="' + signs.map(value=>value+1).join(',') + '">' +
+        (rootId === 'tamilHoroscopeResult' ? String(house) : roman[house-1]) + '</span></div>';
+    }).join('');
+  } else {
+    label = '<div class="dynamic-rasi-number">' + (sign === 0 ? '' : String(sign + 1)) + '</div>';
+  }
+  const lagna = !bhava && sign === 0 ? '<div class="lagna">ல</div>' : '';
   const transitLagna = transit && sign === 0
     ? '<div class="planet-line transit-lagna-line"><span class="planet-glyph"><span class="planet-short" data-transit-lagna="true">ல</span></span></div>'
     : '';
@@ -106,8 +117,8 @@ function bhavaTable() {
     const sign = bhavaHouseSigns[i];
     const count = bhavaPlanetCounts[i];
     const names = fullNames.slice(0,count).join(',');
-    return '<tr data-bhava-madhya-rasi-index="' + sign + '"><td>' + (i+1) + '</td><td>—</td><td>—</td><td>—</td><td>' +
-      (names || '—') + '</td></tr>';
+    return '<tr><td>' + (i+1) + '</td><td>—</td><td>—</td><td>—</td><td>' +
+      zodiac[sign] + '</td><td>' + (names || '—') + '</td></tr>';
   }).join('');
   return '<table class="bhava-table"><tbody>' + rows + '</tbody></table>';
 }
@@ -117,7 +128,7 @@ function resultRoot(id) {
     chart('navamsaChart','navamsa') +
     chart('transitChart','transit') +
     chart('bhavaChart','bhava') +
-    bhavaTable() +
+    (id === 'tamilHoroscopeResult' ? bhavaTable() : '') +
     '</section>';
 }
 const html = [
@@ -199,7 +210,7 @@ try {
                 }
                 const line = cell.querySelector(style === 'south' ? '.planet-line' : '.smv-v342-planets .planet-line');
                 const glyph = cell.querySelector(style === 'south' ? '.planet-glyph' : '.smv-v342-planets .planet-glyph');
-                const number = kind==='transit' ? cell.querySelector('[data-transit-lagna]') : kind==='bhava' ? cell.querySelector('.lagna,.smv-v342-asc') : style==='north' ? cell.querySelector('.smv-v342-rasi-number') : (cell.querySelector('.lagna,.smv-v342-asc') || cell.querySelector('.dynamic-rasi-number'));
+                const number = kind==='transit' ? cell.querySelector('[data-transit-lagna]') : style==='north' ? cell.querySelector('.smv-v342-rasi-number') : (cell.querySelector('.lagna,.smv-v342-asc') || cell.querySelector('.dynamic-rasi-number,.bhava-house-no'));
                 const degree = cell.querySelector('.planet-degree,.rasi-degree,.transit-degree');
                 const marker = cell.querySelector('.status-combust,.rasi-status-marker.status-c,.status-c');
                 const retroMarker = cell.querySelector('.status-retro,.rasi-status-marker.status-r,.status-r');
@@ -320,12 +331,22 @@ try {
                   }]
                 };
               };
-              const bhavaHouseLabels = kind!=='bhava'?[]:cells.map(cell=>({labels:[...cell.querySelectorAll('.bhava-house-no,.bhava-cusp,.smv-v342-house-number')].map(el=>el.textContent.trim())}));
-              const bhavaLagnaMarkers = kind!=='bhava'?[]:[...chart.querySelectorAll(style==='south'?'.south-rasi-cell .lagna':'.smv-v342-cell .smv-v342-asc')].map(node=>{
-                const cell=node.closest(style==='south'?'.south-rasi-cell':'.smv-v342-cell');
-                return {text:node.textContent.trim(),sign:style==='south'?signOrder[cells.indexOf(cell)]:Number(cell.dataset.sign||0)-1};
-              });
-              reports.push({rootId,kind,cells:cells.length,chartClass:chart.className,numericLabels,picked,emptyDash,bhavaHouseLabels,bhavaLagnaMarkers,cellBoundsOutside,compartmentOutside,triangleCells:cells.filter(cell=>cell.classList.contains('smv-v342-triangle-cell')).length,planetGlyphColors,crowdedTriangleNumbers,signNumberLabels});
+              const bhavaHouseLabels = kind!=='bhava'?[]:style==='south'
+                ? cells.map((cell,index)=>{
+                    const nodes=[...cell.querySelectorAll('.bhava-house-no')];
+                    const raw=nodes.map(el=>el.textContent.trim());
+                    return {
+                      sign:signOrder[index],house:0,
+                      labels:raw.flatMap(value=>value.split('/').map(label=>label.trim()).filter(Boolean)),
+                      labelDetails:nodes.flatMap(el=>describeBhavaLabel(el,signOrder[index]).labelDetails)
+                    };
+                  })
+                : cells.map(cell=>describeBhavaLabel(
+                    cell.querySelector('.smv-v342-house-number'),
+                    Number(cell.dataset.sign||0)-1,
+                    Number(cell.dataset.house||0)
+                  ));
+              reports.push({rootId,kind,cells:cells.length,chartClass:chart.className,numericLabels,picked,emptyDash,bhavaHouseLabels,cellBoundsOutside,compartmentOutside,triangleCells:cells.filter(cell=>cell.classList.contains('smv-v342-triangle-cell')).length,planetGlyphColors,crowdedTriangleNumbers,signNumberLabels});
 
             }
           }
@@ -354,11 +375,11 @@ try {
           for (const value of [three,four]) {
             assert.ok(Math.abs(value.lineSize-two.lineSize)<0.6,item.rootId+' '+item.kind+' '+style+': three- and four-planet rows keep normal font size.');
             assert.ok(Math.abs(value.glyphSize-two.glyphSize)<0.6,item.rootId+' '+item.kind+' '+style+': three- and four-planet names are not reduced.');
-            if(item.kind!=='bhava'&&style!=='south'&&value.numberSize!==null)assert.ok(value.numberSize>=9&&value.numberSize<=12,item.rootId+' '+item.kind+' '+style+': in-cell Rasi label retains its dedicated readable 9–12px size.');
+            if(style!=='south'&&value.numberSize!==null)assert.ok(value.numberSize>=9&&value.numberSize<=12,item.rootId+' '+item.kind+' '+style+': in-cell house label retains its dedicated readable 9–12px size.');
           }
           assert.ok(five.lineSize<four.lineSize,item.rootId+' '+item.kind+' '+style+': five-planet rows reduce their font size.');
           assert.ok(five.glyphSize<four.glyphSize,item.rootId+' '+item.kind+' '+style+': five-planet planet names reduce their font size.');
-          if(item.kind!=='bhava'&&style!=='south'&&five.numberSize!==null&&four.numberSize!==null){
+          if(style!=='south'&&five.numberSize!==null&&four.numberSize!==null){
             assert.ok(five.numberSize>=9&&five.numberSize<=12,item.rootId+' '+item.kind+' '+style+': five-planet house label remains readable at its dedicated 9–12px size.');
             assert.ok(Math.abs(five.numberSize-four.numberSize)<0.6,item.rootId+' '+item.kind+' '+style+': house label size is independent of planet-density compaction.');
           }
@@ -390,8 +411,14 @@ try {
               assert.ok(item.planetGlyphColors.every(glyph=>!glyph.marked),item.rootId+' '+item.kind+' '+style+': Transit is outside this colour change.');
             }
             assert.equal(item.triangleCells,8,item.rootId+' '+item.kind+' '+style+': exactly the eight corner compartments use triangle-aware layout.');
-          if(item.kind==='bhava'){
-            assert.equal(item.crowdedTriangleNumbers.length,0,item.rootId+' Bhava '+style+': no numeric labels are rendered.');
+          if(style!=='south'&&item.kind==='bhava'){
+            assert.ok(item.crowdedTriangleNumbers.length>0,item.rootId+' Bhava '+style+': crowded triangle fixtures include a Roman house label.');
+            for(const number of item.crowdedTriangleNumbers){
+              assert.equal(number.backgroundColor,'rgb(255, 253, 247)',item.rootId+' Bhava '+style+': crowded triangle label has an opaque chart-colour backing ('+number.text+').');
+              assert.equal(number.position,'static',item.rootId+' Bhava '+style+': Roman label is an in-cell row, not a floating overlay ('+number.text+').');
+              assert.equal(number.color,'rgb(111, 77, 44)',item.rootId+' Bhava '+style+': Roman label keeps high contrast ('+number.text+').');
+              assert.equal(number.overlapsPlanet,false,item.rootId+' Bhava '+style+': Roman label never covers a planet name ('+number.text+').');
+            }
           }else if(style!=='south'){
             assert.equal(item.crowdedTriangleNumbers.length,0,item.rootId+' '+item.kind+' '+style+': Rasi, Navamsa and Transit have no Bhava-house labels.');
           }
@@ -414,22 +441,68 @@ try {
             assert.ok(Math.max(...sizes)-Math.min(...sizes)<0.6,item.rootId+' '+item.kind+': all twelve Hindi sign numbers use one consistent font size.');
           }
           if(style==='north'&&item.kind==='bhava'){
-            assert.equal(item.signNumberLabels.length,1,item.rootId+' North Bhava: only Bhava I has a Devanagari Madhya-Rasi number.');
-            const first=item.signNumberLabels[0];
-            assert.equal(first.house,1,item.rootId+' North Bhava: the sole sign number belongs to Bhava I.');
-            assert.equal(first.sign,bhavaHouseSigns[0]+1,item.rootId+' North Bhava: the number follows Bhava-I Madhya Rasi.');
-            assert.deepEqual(first.signs,[bhavaHouseSigns[0]+1],item.rootId+' North Bhava: only the Bhava-I midpoint sign is displayed.');
-            assert.equal(first.text,devanagari[bhavaHouseSigns[0]],item.rootId+' North Bhava: the Madhya-Rasi number uses Devanagari digits.');
-            assert.ok(first.visible&&first.insideChart&&first.insideCell&&first.position==='static'&&!first.overlapsPlanet,
-              item.rootId+' North Bhava: the single number stays inside Bhava I and clear of planet text.');
+            assert.equal(item.signNumberLabels.length,12,item.rootId+' North Bhava: every Bhava compartment has its Sphuta Rasi Devanagari digit.');
+            const byHouse=[...item.signNumberLabels].sort((a,b)=>a.house-b.house);
+            assert.deepEqual(byHouse.map(label=>label.sign),bhavaHouseSigns.map(sign=>sign+1),item.rootId+' North Bhava: sign digits follow the actual Bhava Madhya Rasi assigned to each house.');
+            assert.deepEqual(byHouse.map(label=>label.signs),bhavaSignsByHouse.map(signs=>signs.map(sign=>sign+1)),item.rootId+' North Bhava: each house compartment preserves its complete Arambha–Antya Rasi interval.');
+            assert.deepEqual(byHouse.map(label=>label.text),bhavaSignsByHouse.map(signs=>signs.map(sign=>devanagari[sign]).join(' / ')),item.rootId+' North Bhava: all crossed Devanagari sign digits appear within their house compartment.');
+            const bad=byHouse.filter(label=>!label.visible||!label.insideChart||!label.insideCell||label.position!=='static'||label.overlapsPlanet);
+            assert.equal(bad.length,0,item.rootId+' North Bhava: every Rasi digit is visible, inside its own compartment and clear of planet text: '+JSON.stringify(bad));
+            assert.deepEqual(byHouse[1].signs,[1,2],item.rootId+' North Bhava: house II shows Aries and Taurus because its interval crosses the sign boundary.');
+            assert.deepEqual(byHouse[2].signs,[3,4],item.rootId+' North Bhava: house III shows Gemini and Cancer because its interval crosses the sign boundary.');
+            assert.equal(byHouse.filter(label=>label.signs.includes(7)).length,2,item.rootId+' North Bhava: Libra is retained in both VII and VIII intervals.');
+            assert.equal(byHouse.filter(label=>label.signs.includes(8)).length,0,item.rootId+' North Bhava: no interval crosses Scorpio.');
           }
             if(['rasi','navamsa','transit'].includes(item.kind))assert.equal(item.numericLabels,style==='north'?12:0,item.rootId+' '+item.kind+' '+style+': North has exactly twelve sign labels and East has none.');
           }
           if(item.kind==='bhava'){
-            const labels=item.bhavaHouseLabels.flatMap(entry=>entry.labels);
-            assert.equal(labels.length,0,item.rootId+' '+style+' Bhava chart must not display any house-number labels.');
-            assert.equal(item.numericLabels,style==='north'?1:0,item.rootId+' '+style+' Bhava chart shows a sign number only in North Bhava I.');
-            assert.deepEqual(item.bhavaLagnaMarkers,[{text:item.rootId==='tamilHoroscopeResult'?'ல':'As',sign:bhavaHouseSigns[0]}],item.rootId+' '+style+' Bhava chart uses the correct Tamil/English Lagna marker only in Bhava-I Madhya Rasi.');
+            const labels=item.bhavaHouseLabels;
+            const allLabels=labels.flatMap(entry=>entry.labels);
+            assert.deepEqual([...new Set(allLabels)].sort((a,b)=>roman.indexOf(a)-roman.indexOf(b)),roman,
+              item.rootId+' '+style+' Bhava retains all distinct labels I–XII.');
+            assert.equal(allLabels.length,style==='north'?12:expectedBhavaLabelCount,
+              item.rootId+' '+style+' Bhava shows each house in every Rasi touched by its Arambha–Antya interval.');
+            for(const entry of labels){
+              assert.ok(entry.labelDetails.length>0||entry.labels.length===0,item.rootId+' '+style+' Bhava label nodes exist for every mapped cell.');
+              for(const detail of entry.labelDetails){
+                assert.ok(detail.visible,item.rootId+' '+style+' Bhava Roman label '+detail.text+' has a visible, non-zero display box.');
+                if(style!=='south'){
+                  assert.equal(detail.color,'rgb(111, 77, 44)',item.rootId+' '+style+' Bhava Roman label '+detail.text+' uses the high-contrast house-label colour.');
+                  assert.equal(detail.backgroundColor,'rgb(255, 253, 247)',item.rootId+' '+style+' Bhava Roman label '+detail.text+' has an opaque backing.');
+                  assert.equal(detail.position,'static',item.rootId+' '+style+' Bhava Roman label '+detail.text+' remains in normal cell flow.');
+                  assert.equal(detail.overlapsPlanet,false,item.rootId+' '+style+' Bhava Roman label '+detail.text+' does not cover a planet short-name.');
+                  assert.ok(detail.insideChart,item.rootId+' '+style+' Bhava Roman label '+detail.text+' remains inside chart bounds.');
+                }
+              }
+            }
+            if(style==='south'){
+              for(const entry of labels){
+                const expected=bhavaHousesBySign[entry.sign].map(house=>roman[house-1]);
+                assert.deepEqual(entry.labels,expected,item.rootId+' South Bhava converts displayed 1–12 house values to Roman numerals without changing the Rasi mapping.');
+              }
+            }else if(style==='north'){
+              assert.equal(labels.length,12,item.rootId+' North Bhava keeps twelve in-cell Roman house labels.');
+              for(const entry of labels){
+                assert.ok(entry.house>=1&&entry.house<=12,item.rootId+' North Bhava cell must retain its actual house slot.');
+                assert.deepEqual(entry.labels,[roman[entry.house-1]],item.rootId+' North Bhava labels must follow the Bhava Table house number.');
+                assert.equal(entry.sign,bhavaHouseSigns[entry.house-1],item.rootId+' North Bhava sign placement must follow Bhava Sphuta Rasi.');
+              }
+            }else{
+              for(const entry of labels){
+                const expected=bhavaHousesBySign[entry.sign].map(house=>roman[house-1]);
+                assert.deepEqual(entry.labels,expected,item.rootId+' '+style+' Bhava house labels must follow the same sign mapping as the Bhava Table.');
+              }
+              assert.deepEqual(labels.find(entry=>entry.sign===0)?.labels,['I','II'],
+                item.rootId+' '+style+' Bhava groups two distinct cusp houses in one sign only when the Bhava Table maps both there.');
+              assert.deepEqual(labels.find(entry=>entry.sign===6)?.labels,['VII','VIII'],
+                item.rootId+' '+style+' Bhava keeps both VII and VIII in Libra when both Madhyas map there.');
+              assert.deepEqual(labels.find(entry=>entry.sign===1)?.labels,['II'],
+                item.rootId+' '+style+' Bhava shows II in Taurus because Bhava II interval crosses Aries into Taurus.');
+              assert.deepEqual(labels.find(entry=>entry.sign===3)?.labels,['III','IV'],
+                item.rootId+' '+style+' Bhava shows III in Cancer because Bhava III interval crosses Gemini into Cancer.');
+              assert.deepEqual(labels.find(entry=>entry.sign===7)?.labels,[],
+                item.rootId+' '+style+' Bhava leaves Scorpio empty when no interval crosses Scorpio.');
+            }
           }
 
         }
