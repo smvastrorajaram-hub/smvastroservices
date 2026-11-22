@@ -97,6 +97,15 @@ assert.ok(chartStyleJs.includes("const labels=[...el.querySelectorAll('.bhava-ho
 assert.ok(chartStyleJs.includes("const bhavaMarker=kind==='bhava'&&((style==='north'&&house===1)||(style==='east'&&sign===bhavaSignByHouse[1]))?(ta?'ல':'As'):'';"), 'North and East Bhava render one Lagna marker only.');
 assert.ok(chartStyleCss.includes('.smv-v342-cell.smv-v342-bhava-cell.smv-v342-triangle-cell .smv-v342-bhava-lagna'));
 assert.ok(chartStyleCss.includes('.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph{font-size:1.08em!important}'), 'Only North Bhava planet names receive a slight font increase.');
+assert.ok(chartStyleCss.includes('#tamilHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-planets .planet-glyph,'));
+assert.ok(chartStyleCss.includes('font-size:1.18em!important;'), 'North Bhava planet names are enlarged without changing Rasi or Navamsa charts.');
+assert.ok(chartStyleCss.includes('#englishHoroscopeResult #bhavaChart.south-indian-chart.smv-v342-north .smv-v342-cell.smv-v342-bhava-cell .smv-v342-bhava-lagna'));
+assert.ok(chartStyleCss.includes('color:rgb(255,20,147)!important;'), 'Tamil and English Bhava Lagna markers use pink.');
+assert.ok(chartStyleCss.includes('#00bfff!important;'), 'North Bhava first-Madhya Hindi Rasi number uses bright sky blue.');
+assert.ok(chartStyleCss.includes('font-size:clamp(10px,1.5vw,12px)!important;'), 'North Bhava first-Madhya Hindi Rasi number is slightly enlarged.');
+assert.ok(chartStyleCss.includes('#tamilHoroscopeResult #bhavaChart.south-indian-chart:not(.smv-v342-north):not(.smv-v342-east) .bhava-lagna-marker,'));
+assert.ok(chartStyleCss.includes('font-size:clamp(15px,1.8vw,18px)!important;'), 'South Bhava enlarges only its single Lagna marker, not the South chart planets.');
+
 assert.ok(chartStyleCss.includes('color:#6f4d2c!important;'), 'Bhava Roman labels use readable high-contrast text.');
 assert.ok(chartStyleJs.includes("const lagna=kind==='bhava'?-1:ascSign(chart,from);"), 'Bhava alternate layouts do not depend on a Lagna lookup to render.');
 assert.ok(chartStyleJs.includes("const sign=kind==='bhava'?(bhavaSignByHouse[house]>=0?bhavaSignByHouse[house]:(bhava?.sign??-1)):(lagna+house-1)%12;"), 'North Bhava maps all twelve house slots through the already-calculated Sphuta Rasi metadata.');
