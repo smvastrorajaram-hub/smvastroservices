@@ -126,17 +126,10 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <script type="module" id="smv-calendar-rasi-palan-loader">
 (async()=>{
   const host=location.hostname.toLowerCase();
-  const version='20261118-calendar-green-heading-v4';
-  const candidates=host==='calendar.smvastroservices.in'
-    ? [
-        // Prefer same-origin Calendar assets so this host's own Service Worker can
-        // cache the forecast module and its shared /offline dependency graph.
-        {module:'/calendar-rasi-palan.mjs',css:'/calendar-rasi-palan.css'},
-        {module:'/horoscope/calendar-rasi-palan.mjs',css:'/horoscope/calendar-rasi-palan.css'},
-        // Online-only compatibility fallback; this must never be the normal path.
-        {module:'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.mjs',css:'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.css'}
-      ]
-    : [{module:'../calendar-rasi-palan.mjs',css:'../calendar-rasi-palan.css'}];
+  const version='20261122-calendar-offline-scope-v1';
+  // Keep the loader, stylesheet, forecast module and all relative imports inside
+  // the Calendar PWA Service Worker scope so cached assets work offline.
+  const candidates=[{module:'./calendar-rasi-palan.mjs',css:'./calendar-rasi-palan.css'}];
   const diagnostics=[];
   let loaded=false;
   for(const candidate of candidates){

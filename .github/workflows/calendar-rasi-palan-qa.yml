@@ -4,6 +4,7 @@ on:
     branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118']
     paths:
       - 'public/horoscope/calendar/**'
+      - 'public/horoscope/sw.js'
       - 'public/_headers'
       - 'public/horoscope/calendar-rasi-palan.*'
       - 'public/horoscope/horoscope-language.js'
@@ -89,6 +90,7 @@ jobs:
           node --check public/horoscope/calendar-rasi-palan-admin.mjs
           node --check public/horoscope/prediction-admin-workbench.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/calendar/calendar-rasi-palan.mjs
           node --check public/horoscope/calendar/calendar-admin.mjs
           node --check tests/calendar-rasi-palan-regression.mjs
           node --check tests/calendar-rasi-palan-browser-smoke.mjs

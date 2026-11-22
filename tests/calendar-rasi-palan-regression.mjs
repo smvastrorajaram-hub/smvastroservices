@@ -36,6 +36,8 @@ const horoscopeAuthSource = await readFile(new URL('../public/horoscope/horoscop
 const horoscopeAdminWorkbenchSource = await readFile(new URL('../public/horoscope/prediction-admin-workbench.mjs', import.meta.url), 'utf8');
 const horoscopeAdminSource = await readFile(new URL('../public/horoscope/prediction-admin.mjs', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+const scopedCalendarRasiPalanSource = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.mjs', import.meta.url), 'utf8');
+const scopedCalendarRasiPalanCss = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.css', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const swissCalculationSource = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
 const transitPanchangSource = await readFile(new URL('../public/horoscope/offline/transit_panchang.browser.mjs', import.meta.url), 'utf8');
@@ -443,13 +445,29 @@ test('Public Calendar does not expose prediction mode, editor/export, or the rem
   assert.doesNotMatch(dailyCalendarSource, /cal-engine-note|Calculation & prediction method|கணக்கீடு & பலன் முறை/);
   assert.doesNotMatch(publicRasiPalanSource, /rp-mode-chip|rp-manual-editor/);
 });
+test('Calendar Rasi Palan module and CSS are served inside the Calendar Service Worker scope', () => {
+  assert.ok(calendarIndexSource.includes("const candidates=[{module:'./calendar-rasi-palan.mjs',css:'./calendar-rasi-palan.css'}]"),
+    'The public Calendar loader must use only same-scope forecast assets, without a cross-host fallback.');
+  assert.ok(calendarWorkerSource.includes("'./calendar-rasi-palan.mjs','./calendar-rasi-palan.css'"),
+    'Both forecast source assets must be precached by the Calendar Service Worker.');
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/wasm-provider.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/transit_panchang.browser.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../offline/places/timezone.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../calendar-data.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from '../calendar-rasi-palan-rules.mjs'"));
+  assert.ok(scopedCalendarRasiPalanSource.includes("from './rasi-palan-periods.mjs"));
+  assert.ok(scopedCalendarRasiPalanCss.includes('#calRasiPalan'));
+  assert.ok(calendarWorkerSource.includes("'./calendar-rasi-palan.mjs','./calendar-rasi-palan.css'"));
+  assert.ok(horoscopeServiceWorkerSource.includes("'./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css'"),
+    'The shared /horoscope/ worker must precache Calendar forecast files when it controls the Calendar page.');
+});
 test('Calendar manual predictions are managed inside the existing Horoscope Admin session', () => {
   assert.match(calendarIndexSource, /calendar-rasi-palan\.mjs/);
   assert.doesNotMatch(calendarIndexSource, /calendar-admin\.mjs/);
   assert.ok(calendarIndexSource.includes('<a href="https://smvastroservices.in/" target="_blank" rel="noopener" data-en="Services" data-ta="சேவைகள்">Services</a>'));
   assert.ok(calendarIndexSource.includes('<a href="https://horoscope.smvastroservices.in/" target="_blank" rel="noopener" data-en="Horoscope" data-ta="ஜாதகம்">Horoscope</a>'));
   assert.ok(calendarIndexSource.includes('smv-calendar-header-language'));
-  assert.ok(calendarIndexSource.includes('https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.mjs'));
+  assert.ok(calendarIndexSource.includes('./calendar-rasi-palan.mjs'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan.mjs'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan.css'));
   assert.ok(publicHeadersSource.includes('/horoscope/calendar-rasi-palan-admin.mjs'), 'Canonical Calendar Admin module needs an explicit cross-origin response rule');
@@ -976,7 +994,7 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
    assert.match(rasiPalanCss, /@media\(max-width:680px\)\{\s*#calRasiPalan \.rp-heading h2\{font-size:17px!important\}/, 'Rasi Palan heading uses the compact mobile size.');
    assert.ok(rasiPalanCss.includes('#calRasiPalan .rp-heading h2{color:#15564e!important'),
     'Rasi Palan heading must use the established green theme colour.');
-  assert.ok(calendarIndexSource.includes("const version='20261118-calendar-green-heading-v4'"),
+  assert.ok(calendarIndexSource.includes("const version='20261122-calendar-offline-scope-v1'"),
     'The dynamically loaded Rasi Palan CSS must use the new version marker.');
   assert.match(dailyCalendarSource, /hora-time smv-calendar-neutral-time/);
   assert.match(calendarThemeCssSource, /cal-name-yoga-label\{color:#426957;font-size:11px;font-weight:700\}/);

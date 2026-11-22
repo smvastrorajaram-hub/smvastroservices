@@ -68,7 +68,8 @@ const apps = [
       '/horoscope/offline/places/tz-boundary-lookup.mjs'
     ],
     requiredAssets: [
-      '/horoscope/calendar-rasi-palan.mjs',
+      '/horoscope/calendar/calendar-rasi-palan.mjs',
+      '/horoscope/calendar/calendar-rasi-palan.css',
       '/horoscope/calendar/rasi-palan-periods.mjs',
       '/horoscope/assets/pwa-calendar-192.svg',
       '/horoscope/assets/pwa-calendar-512.png',
@@ -78,7 +79,7 @@ const apps = [
       '/horoscope/assets/smv-calendar-website.webp',
       '/horoscope/assets/favicon-calendar.ico','/horoscope/assets/android-app-icon-calendar-source.png','/horoscope/android-apk-download.mjs','/horoscope/android-apk-icons.css'
     ],
-    probeAsset: '/horoscope/calendar-rasi-palan.mjs',
+    probeAsset: '/horoscope/calendar/calendar-rasi-palan.mjs',
     locationMode: 'shared'
   }
 ];

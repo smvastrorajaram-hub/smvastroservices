@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-861d618c1b2fdbda' : 'smv-d6f5b1b76ded5bcd';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-739bc8b90c4faef7' : 'smv-ac7feac631a38813';
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -12,7 +12,7 @@ const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v286-naelos-bphs-effective-lahiri-
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
-  './','./index.html',
+  './','./index.html','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './horoscope.css','./chart-style.css','./marriage-basic-report.css',
   './horoscope-readings.css','./smv-ui.css',
   './v358-result-layout.css','./v359-symmetric-gutters.css',
@@ -64,7 +64,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js',
+  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
