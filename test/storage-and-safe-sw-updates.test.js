@@ -125,12 +125,16 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes('if(!isStaticPresentationRequest(e.request,u))return;'));
 });
 
-test('Horoscope place search retains online GeoNames lookup and offline India fallback', () => {
+test('Horoscope place search runs GeoNames and the offline India index concurrently', () => {
   const location = read('public/horoscope/location-search-online-offline.js');
-  assert.ok(location.includes("if(navigator.onLine!==false)"));
-  assert.ok(location.includes("'/api/locations/search'"));
-  assert.ok(location.includes('const module=await offline()'));
-  assert.ok(location.includes("'/api/locations/timezone'"));
+  const engine = read('public/horoscope/offline/places/location-search.mjs');
+  assert.ok(location.includes('module.searchLocationSuggestions(q,'), 'The browser adapter must call the shared search engine.');
+  assert.ok(location.includes('onUpdate'), 'The browser adapter must expose incremental result updates.');
+  assert.ok(engine.includes("new URL('/api/locations/search',backend)"), 'Worldwide GeoNames must remain available.');
+  assert.ok(engine.includes("globalThis.navigator?.onLine===false"), 'Online requests must be skipped when offline.');
+  assert.ok(engine.includes('searchOfflinePlaces(q,max)'), 'Offline India results must be searched independently of the online request.');
+  assert.ok(engine.includes('const onlineTask=' ) && engine.includes('const offlineTask='), 'Both providers must start independently.');
+  assert.ok(location.includes("api('/api/locations/timezone'"), 'Selected-place timezone verification must remain available.');
 });
 
 
