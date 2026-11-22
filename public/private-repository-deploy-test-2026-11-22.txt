@@ -1,0 +1,4 @@
+SMV ASTRO Cloudflare Pages private-repository deployment verification.
+
+This file is only for the preview deployment on test/private-repository-deploy.
+It is not merged into main and does not change the production branch.
