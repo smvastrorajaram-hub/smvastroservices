@@ -42,7 +42,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: location-search-performance-\${{ github.event.pull_request.number || github.ref }}
+  group: location-search-performance-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
