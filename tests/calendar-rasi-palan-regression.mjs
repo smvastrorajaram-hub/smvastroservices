@@ -562,6 +562,18 @@ test('Panchang boundary searches use cached lightweight Sun/Moon calculations an
   assert.match(calendarCalculationWorkerSource, /calculateSunMoon/);
   assert.match(calendarCalculationWorkerSource, /const chart=await calculateSwiss\(input\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
 });
+test('Calendar transit chart and positions table reuse traditional Tamil Maandi with seconds', () => {
+  assert.match(swissCalculationSource, /MAANDI_DAY_NAZHIGAI = \\[26,22,18,14,10,6,2\\]/);
+  assert.match(swissCalculationSource, /MAANDI_NIGHT_NAZHIGAI = \\[10,6,2,26,22,18,14\\]/);
+  assert.match(transitPanchangSource, /maandi:chart\\.upagrahas\\?\\.maandi/);
+  assert.match(transitPanchangSource, /'Maandi'.*'மாந்தி'/);
+  assert.match(horoscopeRendererSource, /t\\?\\.maandi/);
+  assert.match(horoscopeRendererSource, /Maandi:9/);
+  assert.match(horoscopeRendererSource, /maandiTimeSuffix/);
+  assert.match(horoscopeRendererSource, /hour<4\\?'அதிகாலை'/);
+  assert.match(horoscopeResultSource, /function maandiTimeLabel/);
+  assert.match(horoscopeResultSource, /class="maandi-time"/);
+});
 test('Rasi Palan uses the lightweight local Swiss WASM transit path rather than the full natal-report engine', () => {
   assert.match(publicRasiPalanSource, /getSwe, C as SWE.*wasm-provider\.mjs/);
   assert.match(publicRasiPalanSource, /async function chartAtLocalTime\(date, time, cfg\)/);
