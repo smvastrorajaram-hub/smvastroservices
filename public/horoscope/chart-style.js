@@ -201,6 +201,7 @@
    byHouse[h]={sign,planets};
   }
   return byHouse.slice(1).every(Boolean)?byHouse:null;
+ }
  
  function render(chart,style){
   if(style==='south'){
