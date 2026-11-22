@@ -83,6 +83,12 @@ function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
   backgroundRefreshes.add(key);
   try{event.waitUntil(task);}catch(_){}
 }
+async function fetchWithTimeout(request,timeoutMs=1800){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(request,{cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timer);}
+}
 async function preservePreviousAppShell(target){
   const names=await caches.keys();
   const oldNames=names.filter(name=>name!==SMV_LOCATION_CACHE&&name!==APP_SHELL_CACHE&&
@@ -147,14 +153,17 @@ async function cacheAppShell(){
   const failures=[];
   await Promise.all(APP_SHELL_FILES.map(async path=>{
     const request=new Request(new URL(path,self.registration.scope).href,{cache:'reload'});
+    const target=isOfflinePlaceAsset(new URL(request.url))?await caches.open(SMV_LOCATION_CACHE):cache;
+    let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
+    if(saved?.ok)await target.put(request,saved.clone());
     try{
-      const response=await fetch(request,{cache:'no-store'});
-      if(response&&response.ok){
-        const target=isOfflinePlaceAsset(new URL(request.url))?await caches.open(SMV_LOCATION_CACHE):cache;
-        await target.put(request,response.clone());
-      }else if(REQUIRED_APP_SHELL.has(path))failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+      const response=await fetchWithTimeout(request,1800);
+      if(response?.ok)await target.put(request,response.clone());
+      else if(REQUIRED_APP_SHELL.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
     }catch(error){
-      if(REQUIRED_APP_SHELL.has(path))failures.push(path+' ('+String(error?.message||error)+')');
+      // A complete asset from the previous release is a safe fallback on a slow
+      // connection. Missing required new assets still prevent a broken install.
+      if(REQUIRED_APP_SHELL.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
     }
   }));
   if(failures.length)throw new Error('Required SMV ASTRO offline UI files failed to cache: '+failures.join(', '));
