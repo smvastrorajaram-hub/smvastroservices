@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       batch_number:
-        description: 'Batch number: 1, 2, 3 ... 32 (500 artifact records per batch)'
+        description: 'Batch number: 1, 2, 3 ... (500 artifact records per batch)'
         required: true
         type: number
         default: 1
@@ -60,7 +60,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  load_snapshot:
+  validate_later_batch:
     if: ${{ inputs.snapshot_run_id != '' }}
     runs-on: ubuntu-latest
     steps:
@@ -72,38 +72,33 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SNAPSHOT_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::snapshot_run_id must be numeric"; exit 1; }
-          [[ "$BATCH_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::batch_number must be positive"; exit 1; }
+          [[ "$BATCH_NUMBER" =~ ^[2-9][0-9]*$ ]] || { echo "::error::For later runs, batch_number must be 2 or higher"; exit 1; }
 
-      - name: Download the original one-time snapshot
+  delete_batch:
+    needs: [snapshot, validate_later_batch]
+    if: ${{ always() && ( (inputs.snapshot_run_id == '' && inputs.batch_number == 1 && needs.snapshot.result == 'success') || (inputs.snapshot_run_id != '' && needs.validate_later_batch.result == 'success') ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download the original snapshot manifest
         uses: actions/download-artifact@v4
         with:
           name: apk-artifact-id-snapshot
           path: snapshot
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.snapshot_run_id }}
+          run-id: ${{ inputs.snapshot_run_id || github.run_id }}
 
-  delete_batch:
-    needs: [snapshot, load_snapshot]
-    if: ${{ always() && ( (inputs.snapshot_run_id == '' && inputs.batch_number == 1 && needs.snapshot.result == 'success') || (inputs.snapshot_run_id != '' && needs.load_snapshot.result == 'success') ) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
       - name: Identify APKs in this 500-record batch, delete only those IDs, and verify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           BATCH_NUMBER: ${{ inputs.batch_number }}
-          SNAPSHOT_RUN_ID: ${{ inputs.snapshot_run_id }}
         run: |
           set -euo pipefail
           [[ "$BATCH_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Batch number must be positive"; exit 1; }
-          if [[ -z "$SNAPSHOT_RUN_ID" ]]; then
-            manifest="$RUNNER_TEMP/apk-manifest/manifest.tsv"
-          else
-            manifest="snapshot/manifest.tsv"
-          fi
+          manifest="snapshot/manifest.tsv"
           [[ -f "$manifest" ]] || { echo "::error::Snapshot manifest is missing"; exit 1; }
 
           total="$(wc -l < "$manifest" | tr -d ' ')"
