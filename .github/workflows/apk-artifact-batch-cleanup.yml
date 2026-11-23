@@ -1,15 +1,14 @@
-name: APK Artifact Cleanup - 500 Per Manual Run
+name: Delete APK Artifacts - 500 Per Run
 
 on:
   workflow_dispatch:
     inputs:
-      batch_number:
-        description: 'Batch number: 1, 2, 3 ... (500 artifact records per batch)'
-        required: true
-        type: number
-        default: 1
-      snapshot_run_id:
-        description: 'Leave blank for Batch 1. For Batch 2 onward, enter the Run ID that created the original snapshot in Batch 1.'
+      after_artifact_id:
+        description: 'Leave blank for the first run. For each next run, paste NEXT_CURSOR from the previous run.'
+        required: false
+        type: string
+      batch_label:
+        description: 'Optional label for your tracking (1 to 32)'
         required: false
         type: string
 
@@ -18,171 +17,145 @@ permissions:
   contents: read
 
 concurrency:
-  group: apk-artifact-cleanup-batch-${{ inputs.batch_number }}
+  group: apk-artifact-delete-500
   cancel-in-progress: false
 
 jobs:
-  snapshot:
-    if: ${{ inputs.snapshot_run_id == '' && inputs.batch_number == 1 }}
+  process-500:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - name: Snapshot all artifact IDs once
+      - name: Snapshot the next 500 artifact records only
+        id: snapshot
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
+          AFTER_ID: ${{ inputs.after_artifact_id }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/apk-manifest"
-          manifest="$RUNNER_TEMP/apk-manifest/manifest.tsv"
-          : > "$manifest"
+          [[ -z "$AFTER_ID" || "$AFTER_ID" =~ ^[0-9]+$ ]] || { echo "::error::after_artifact_id must be numeric"; exit 1; }
+          work="$RUNNER_TEMP/apk-500"
+          mkdir -p "$work"
+          batch="$work/batch.tsv"
+          : > "$batch"
           page=1
           while :; do
             response="$(gh api --method GET -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/artifacts" -F per_page=100 -F page="$page")"
             jq -e '.artifacts | type == "array"' >/dev/null <<< "$response"
             count="$(jq '.artifacts | length' <<< "$response")"
-            jq -r '.artifacts[] | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response" >> "$manifest"
-            echo "Snapshot page $page: $count records"
+            if [[ -z "$AFTER_ID" ]]; then
+              jq -r '.artifacts[] | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response" >> "$batch"
+            else
+              jq -r --argjson cursor "$AFTER_ID" '.artifacts[] | select(.id < $cursor) | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response" >> "$batch"
+            fi
+            current="$(wc -l < "$batch" | tr -d ' ')"
+            if (( current >= 500 )); then
+              head -n 500 "$batch" > "$work/batch-500.tsv"
+              mv "$work/batch-500.tsv" "$batch"
+              break
+            fi
             [[ "$count" -lt 100 ]] && break
             page=$((page + 1))
           done
-          total="$(wc -l < "$manifest" | tr -d ' ')"
-          batches=$(( (total + 499) / 500 ))
-          echo "Total artifacts snapshotted: $total"
-          echo "Total 500-record batches: $batches"
+          total="$(wc -l < "$batch" | tr -d ' ')"
+          if (( total == 0 )); then
+            echo "No more artifacts remain after cursor $AFTER_ID"
+            echo "NEXT_CURSOR=$AFTER_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          next_cursor="$(awk -F '\t' 'NR==1 {m=$1} $1<m {m=$1} END {print m}' "$batch")"
+          echo "NEXT_CURSOR=$next_cursor" >> "$GITHUB_OUTPUT"
+          echo "Artifacts snapshotted in this run: $total"
+          echo "Snapshot last artifact ID / next cursor: $next_cursor"
+          echo "Batch label: ${{ inputs.batch_label }}"
+          echo "Batch records:"
+          cut -f1,2 "$batch"
 
-      - name: Save the one-time snapshot for later manual runs
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk-artifact-id-snapshot
-          path: ${{ runner.temp }}/apk-manifest/manifest.tsv
-          if-no-files-found: error
-          retention-days: 30
-
-  validate_later_batch:
-    if: ${{ inputs.snapshot_run_id != '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Validate snapshot Run ID and batch number
-        shell: bash
-        env:
-          SNAPSHOT_RUN_ID: ${{ inputs.snapshot_run_id }}
-          BATCH_NUMBER: ${{ inputs.batch_number }}
-        run: |
-          set -euo pipefail
-          [[ "$SNAPSHOT_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::snapshot_run_id must be numeric"; exit 1; }
-          [[ "$BATCH_NUMBER" =~ ^[2-9][0-9]*$ ]] || { echo "::error::For later runs, batch_number must be 2 or higher"; exit 1; }
-
-  delete_batch:
-    needs: [snapshot, validate_later_batch]
-    if: ${{ always() && ( (inputs.snapshot_run_id == '' && inputs.batch_number == 1 && needs.snapshot.result == 'success') || (inputs.snapshot_run_id != '' && needs.validate_later_batch.result == 'success') ) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
-      - name: Download the original snapshot manifest
-        uses: actions/download-artifact@v4
-        with:
-          name: apk-artifact-id-snapshot
-          path: snapshot
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ inputs.snapshot_run_id || github.run_id }}
-
-      - name: Identify APKs in this 500-record batch, delete only those IDs, and verify
+      - name: Identify APK files in this batch only
+        id: identify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          BATCH_NUMBER: ${{ inputs.batch_number }}
+          AFTER_ID: ${{ inputs.after_artifact_id }}
         run: |
           set -euo pipefail
-          [[ "$BATCH_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Batch number must be positive"; exit 1; }
-          manifest="snapshot/manifest.tsv"
-          [[ -f "$manifest" ]] || { echo "::error::Snapshot manifest is missing"; exit 1; }
-
-          total="$(wc -l < "$manifest" | tr -d ' ')"
-          start=$(( (BATCH_NUMBER - 1) * 500 + 1 ))
-          end=$(( BATCH_NUMBER * 500 ))
-          if (( start > total )); then
-            echo "::error::Batch $BATCH_NUMBER starts after the end of snapshot ($total records)"
-            exit 1
-          fi
-          if (( end > total )); then end=$total; fi
-          batch="$RUNNER_TEMP/batch.tsv"
-          sed -n "${start},${end}p" "$manifest" > "$batch"
-          inspected="$(wc -l < "$batch" | tr -d ' ')"
-          echo "Original snapshot total: $total"
-          echo "Processing batch: $BATCH_NUMBER"
-          echo "Snapshot record range: $start-$end"
-          echo "Artifacts inspected in this batch: $inspected"
-
-          work="$RUNNER_TEMP/apk-inspect"
-          mkdir -p "$work"
-          targets="$work/apk-targets.tsv"
+          batch="$RUNNER_TEMP/apk-500/batch.tsv"
+          targets="$RUNNER_TEMP/apk-500/apk-targets.tsv"
           : > "$targets"
-
+          if [[ ! -s "$batch" ]]; then
+            echo "APK_COUNT=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           while IFS=$'\t' read -r artifact_id artifact_name expired archive_url; do
             [[ -n "$artifact_id" ]] || continue
             safe_name="$(printf '%s' "$artifact_name" | tr '\t\n' '  ')"
+            zip="$RUNNER_TEMP/apk-500/$artifact_id.zip"
             is_apk=false
-            zip="$work/$artifact_id.zip"
-
             if [[ "$expired" == "true" ]]; then
               if [[ "$artifact_name" =~ [Aa][Pp][Kk] ]]; then
                 is_apk=true
-                echo "Expired APK-named artifact: $artifact_id ($safe_name)"
+                echo "Expired APK-named artifact selected: $artifact_id ($safe_name)"
               else
-                echo "Skip expired/uninspectable non-APK-named artifact: $artifact_id ($safe_name)"
+                echo "Expired artifact cannot be inspected; leaving it untouched: $artifact_id ($safe_name)"
               fi
             else
-              if curl --fail --silent --show-error --location --retry 3 \
+              if ! curl --fail --silent --show-error --location --retry 3 \
                 -H "Authorization: Bearer $GH_TOKEN" \
                 -H 'Accept: application/vnd.github+json' \
                 "$archive_url" -o "$zip"; then
-                if unzip -Z1 "$zip" 2>/dev/null | grep -Eiq '(^|/)[^/]+\.apk$'; then
-                  is_apk=true
-                fi
-              else
-                echo "::error::Could not inspect artifact $artifact_id; refusing to delete any item in this batch"
+                echo "::error::Could not inspect artifact $artifact_id; aborting this batch without deleting anything"
                 exit 1
+              fi
+              if unzip -Z1 "$zip" 2>/dev/null | grep -Eiq '(^|/)[^/]+\.apk$'; then
+                is_apk=true
               fi
               rm -f "$zip"
             fi
-
             if [[ "$is_apk" == "true" ]]; then
               printf '%s\t%s\n' "$artifact_id" "$safe_name" >> "$targets"
               echo "APK identified: $artifact_id ($safe_name)"
             fi
           done < "$batch"
-
           selected="$(wc -l < "$targets" | tr -d ' ')"
-          echo "APK artifacts identified in batch: $selected"
+          echo "APK_COUNT=$selected" >> "$GITHUB_OUTPUT"
+          echo "APK artifacts identified in this batch: $selected"
+
+      - name: Delete only identified APK artifacts and verify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          targets="$RUNNER_TEMP/apk-500/apk-targets.tsv"
           deleted=0
           failed=0
-          while IFS=$'\t' read -r artifact_id artifact_name; do
-            [[ -n "$artifact_id" ]] || continue
-            if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null; then
-              deleted=$((deleted + 1))
-              echo "DELETED APK artifact $artifact_id ($artifact_name)"
-            else
-              failed=$((failed + 1))
-              echo "::error::Delete failed for APK artifact $artifact_id ($artifact_name)"
-            fi
-            sleep 0.15
-          done < "$targets"
-
+          if [[ -s "$targets" ]]; then
+            while IFS=$'\t' read -r artifact_id artifact_name; do
+              [[ -n "$artifact_id" ]] || continue
+              if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null; then
+                deleted=$((deleted + 1))
+                echo "DELETED APK artifact $artifact_id ($artifact_name)"
+              else
+                failed=$((failed + 1))
+                echo "::error::Delete failed for APK artifact $artifact_id ($artifact_name)"
+              fi
+              sleep 0.15
+            done < "$targets"
+          fi
           remaining=0
-          while IFS=$'\t' read -r artifact_id artifact_name; do
-            [[ -n "$artifact_id" ]] || continue
-            if gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1; then
-              remaining=$((remaining + 1))
-              echo "::error::Selected APK artifact still exists: $artifact_id ($artifact_name)"
-            fi
-          done < "$targets"
-
-          echo "Batch $BATCH_NUMBER APK artifacts deleted: $deleted"
+          if [[ -s "$targets" ]]; then
+            while IFS=$'\t' read -r artifact_id artifact_name; do
+              [[ -n "$artifact_id" ]] || continue
+              if gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1; then
+                remaining=$((remaining + 1))
+                echo "::error::Selected APK artifact still exists: $artifact_id ($artifact_name)"
+              fi
+            done < "$targets"
+          fi
+          echo "APK artifacts deleted in this run: $deleted"
           echo "Delete failures: $failed"
           echo "Selected APK artifacts still present: $remaining"
-          echo "Non-APK artifacts, source code, releases, secrets, branches and workflow runs were not deleted."
+          echo "Only identified APK artifact IDs were deleted. All non-APK artifacts, source code, releases, secrets, branches and workflow runs were left untouched."
           [[ "$failed" -eq 0 && "$remaining" -eq 0 ]]
