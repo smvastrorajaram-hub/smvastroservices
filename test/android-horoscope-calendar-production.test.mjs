@@ -57,13 +57,39 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
   }
 });
 
-test('SMV ASTRO Production launches the matching new production Horoscope or Calendar APK when installed', () => {
-  const astroMain = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  assert.ok(astroMain.includes('return "in.smvastroservices.horoscope";'));
-  assert.ok(astroMain.includes('return "in.smvastroservices.calendar";'));
-  assert.ok(astroMain.includes('getLaunchIntentForPackage(packageName)'));
-  assert.equal(astroMain.includes('in.smvastroservices.horoscope.test'), false);
-  assert.equal(astroMain.includes('in.smvastroservices.calendar.test'), false);
+test('All three production Android apps keep every first-party SMV destination inside the current WebView', () => {
+  const activities = [
+    read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'),
+    read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'),
+    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')
+  ];
+  const hosts = [
+    'smvastroservices.in',
+    'www.smvastroservices.in',
+    'horoscope.smvastroservices.in',
+    'calendar.smvastroservices.in'
+  ];
+
+  for (const activity of activities) {
+    assert.match(activity, /private boolean handleNavigation\\(Uri uri\\)/);
+    assert.match(activity, /if \\(isSmvHost\\(host\\)\\) \\{[\\s\\S]*?return false;/);
+    assert.match(activity, /private static boolean isSmvHost\\(String host\\)/);
+    for (const host of hosts) assert.ok(activity.includes("'" + host + "'"));
+    assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost/);
+    assert.match(activity, /private void openExternal\\(Uri uri\\)/);
+    assert.match(activity, /private String resolveStartUrl\\(Intent intent\\)/);
+    assert.match(activity, /&& isSmvHost\\(host\\)\\) return candidate;/);
+  }
+});
+
+test('SMV ASTRO and SMV CALENDAR navigation targets use canonical standalone product hosts', () => {
+  const astroHtml = read('public/index.html');
+  const calendarHtml = read('public/horoscope/calendar/index.html');
+  assert.ok(astroHtml.includes('href="https://calendar.smvastroservices.in/"'));
+  assert.ok(astroHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('class="calendar-product-nav"'));
 });
 
 test('Existing Horoscope and Calendar QA APK modules remain test-only and keep their package IDs', () => {
@@ -318,4 +344,15 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
     assert.doesNotMatch(activity, /setGeolocationEnabled|onGeolocationPermissionsShowPrompt/,
       'The Calendar geolocation bridge must not change ASTRO or HOROSCOPE.');
   }
+});
+
+
+test('Cloudflare Pages Worker maps each standalone product hostname to its own built Pages entry', () => {
+  const worker = read('public/_worker.js');
+  assert.ok(worker.includes("'horoscope.smvastroservices.in': '/horoscope/'"));
+  assert.ok(worker.includes("'calendar.smvastroservices.in': '/horoscope/calendar/'"));
+  assert.match(worker, /PRODUCT_HOST_ENTRY_PATHS\\[url\\.hostname\\.toLowerCase\\(\\)\\]/);
+  assert.match(worker, /request\\.method === 'GET' \\|\\| request\\.method === 'HEAD'/);
+  assert.match(worker, /target\\.search = url\\.search/);
+  assert.match(worker, /Response\\.redirect\\(target\\.toString\\(\\), 302\\)/);
 });
