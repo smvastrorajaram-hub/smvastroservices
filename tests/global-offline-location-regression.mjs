@@ -49,7 +49,10 @@ globalThis.fetch=async input=>{
 };
 try{
  const {searchGlobalPlaces,listGlobalCountries}=await import('../public/horoscope/offline/places/global-place-search.mjs?global-offline-test');
- const countryList=await listGlobalCountries(300);\n assert.equal(countryList.length,2,'Country picker returns the full compact country index.');\n assert.ok(countryList.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.selectable),'Country picker exposes selectable offline capital coordinates.');\n const paris=await searchGlobalPlaces('Par');
+ const countryList=await listGlobalCountries(300);
+ assert.equal(countryList.length,2,'Country picker returns the full compact country index.');
+ assert.ok(countryList.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.selectable),'Country picker exposes selectable offline capital coordinates.');
+ const paris=await searchGlobalPlaces('Par');
  assert.ok(paris.some(row=>row.name==='Paris'&&row.timezone==='Europe/Paris'),'City lookup returns offline coordinates and IANA timezone.');
  const australia=await searchGlobalPlaces('Aus');
  assert.ok(australia.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.timezone==='Australia/Sydney'),'Country-name lookup resolves the capital offline.');
