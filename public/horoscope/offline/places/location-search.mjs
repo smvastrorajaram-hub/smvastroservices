@@ -1,5 +1,4 @@
 import {searchPlaces as searchOfflinePlaces} from './place-search.mjs';
-import {searchGlobalPlaces} from './global-place-search.mjs';
 
 const DEFAULT_BACKEND='https://smvastroservices.astroservices.workers.dev';
 const STAGING_HOSTS=new Set([
@@ -41,10 +40,10 @@ function normalizeRows(rows){
   });
 }
 
-function mergeRows(online,offline,global,limit){
+function mergeRows(online,offline,limit){
   const seen=new Set();
   const combined=[];
-  for(const row of [...online,...offline,...global]){
+  for(const row of [...online,...offline]){
     const id=row.geonameId??row.geonameID??row.id;
     const name=norm(row.name||row.place);
     const key=id!=null&&id!==''?'id:'+id:
@@ -98,9 +97,11 @@ async function fetchOnline(query,limit,language,backend,signal){
 }
 
 /*
- * Start online GeoNames, the comprehensive India index and the compact worldwide
- * offline index together. Any provider can deliver first; later providers update
- * the same suggestion list. Online latency never blocks either offline source. Each source can contribute up to max unique suggestions.
+ * Start online GeoNames and the 557,995-record offline India search together.
+ * The first available provider is delivered immediately; the later provider
+ * triggers a second callback with the merged list. The returned Promise resolves
+ * on the first available result, so a slow GeoNames request never blocks India
+ * results. Each source can contribute up to max unique suggestions.
  */
 export function searchLocationSuggestions(query,{
   limit=70,
@@ -115,25 +116,24 @@ export function searchLocationSuggestions(query,{
   const language=lang==='ta'?'ta':'en';
 
   return new Promise(resolve=>{
-    let onlineRows=[],offlineRows=[],globalRows=[],settled=0,firstDelivered=false,lastSignature='';
+    let onlineRows=[],offlineRows=[],settled=0,firstDelivered=false,lastSignature='';
     const publish=(source)=>{
       if(signal?.aborted){
         if(!firstDelivered){firstDelivered=true;resolve([]);}
         return;
       }
-      const rows=mergeRows(onlineRows,offlineRows,globalRows,max);
-      if(!rows.length&&settled<3)return;
+      const rows=mergeRows(onlineRows,offlineRows,max);
+      if(!rows.length&&settled<2)return;
       const signature=rows.map(row=>row.geonameId||row.place).join('\u001f');
       if(signature!==lastSignature){
         lastSignature=signature;
-        try{onUpdate?.(rows,{source,onlineCount:onlineRows.length,offlineCount:offlineRows.length,globalCount:globalRows.length});}
+        try{onUpdate?.(rows,{source,onlineCount:onlineRows.length,offlineCount:offlineRows.length});}
         catch(error){console.error('Location search update callback failed:',error);}
       }
       if(!firstDelivered){firstDelivered=true;resolve(rows);}
     };
     const finish=(source,rows)=>{
       if(source==='online')onlineRows=rows;
-      else if(source==='global')globalRows=rows.map(row=>({...row,locationSource:'offline-global'}));
       else offlineRows=rows.map(row=>({...row,locationSource:'offline'}));
       settled+=1;
       publish(source);
@@ -152,11 +152,8 @@ export function searchLocationSuggestions(query,{
     const onlineTask=fetchOnline(q,max,language,backend,signal)
       .then(rows=>finish('online',rows))
       .catch(()=>finish('online',[]));
-    const globalTask=Promise.resolve().then(()=>searchGlobalPlaces(q,max))
-      .then(rows=>finish('global',normalizeRows(rows)))
-      .catch(()=>finish('global',[]));
 
-    Promise.allSettled([offlineTask,onlineTask,globalTask]).then(()=>{
+    Promise.allSettled([offlineTask,onlineTask]).then(()=>{
       signal?.removeEventListener('abort',onAbort);
     });
   });
