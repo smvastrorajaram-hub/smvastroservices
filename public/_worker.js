@@ -1,5 +1,12 @@
 const PAGES_DEV_HOST = 'smvastroservices.pages.dev';
 
+// Canonical entry paths for the standalone product hosts. Keep each product
+// on its own public hostname while serving its existing Pages subdirectory.
+const PRODUCT_HOST_ENTRY_PATHS = Object.freeze({
+  'horoscope.smvastroservices.in': '/horoscope/',
+  'calendar.smvastroservices.in': '/horoscope/calendar/'
+});
+
 const SITEMAP_PATHS = Object.freeze([
   '/',
   '/horoscope/',
@@ -72,6 +79,14 @@ function pagesSitemap() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const methodCanRedirect = request.method === 'GET' || request.method === 'HEAD';
+    const productEntryPath = PRODUCT_HOST_ENTRY_PATHS[url.hostname.toLowerCase()];
+    if (methodCanRedirect && productEntryPath && url.pathname === '/') {
+      const target = new URL(productEntryPath, url.origin);
+      target.search = url.search;
+      return Response.redirect(target.toString(), 302);
+    }
+
     if (url.hostname === PAGES_DEV_HOST &&
         (request.method === 'GET' || request.method === 'HEAD')) {
       let response = null;
