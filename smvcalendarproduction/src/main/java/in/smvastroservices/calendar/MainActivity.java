@@ -236,6 +236,19 @@ public class MainActivity extends Activity {
         if ("intent".equals(scheme)) {
             try {
                 Intent intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                Uri intentTarget = intent.getData();
+                if (isTrustedSmvWebUri(intentTarget)) {
+                    webView.loadUrl(intentTarget.toString());
+                    return true;
+                }
+                String fallbackUrl = intent.getStringExtra("browser_fallback_url");
+                if (fallbackUrl != null) {
+                    Uri fallbackTarget = Uri.parse(fallbackUrl);
+                    if (isTrustedSmvWebUri(fallbackTarget)) {
+                        webView.loadUrl(fallbackTarget.toString());
+                        return true;
+                    }
+                }
                 startActivity(intent);
             } catch (Exception ignored) {}
             return true;
@@ -272,6 +285,13 @@ public class MainActivity extends Activity {
         return "smvastroservices.in".equals(OWN_HOST) && "www.smvastroservices.in".equals(host);
     }
 
+    private static boolean isTrustedSmvWebUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = lower(uri.getScheme());
+        return ("http".equals(scheme) || "https".equals(scheme))
+                && isSmvHost(lower(uri.getHost()));
+    }
+
     private static boolean isSmvHost(String host) {
         // First-party SMV product hosts plus the SMV Shoopy store (Products) all open
         // inside this app's own WebView, never in an external browser or sibling app.
@@ -279,6 +299,7 @@ public class MainActivity extends Activity {
                 || "www.smvastroservices.in".equals(host)
                 || "horoscope.smvastroservices.in".equals(host)
                 || "calendar.smvastroservices.in".equals(host)
+                || "smvastroservices.pages.dev".equals(host)
                 || "smvastroservices.store.shoopy.in".equals(host);
     }
 
