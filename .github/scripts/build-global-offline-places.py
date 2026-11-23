@@ -73,8 +73,13 @@ def build(source_zip: Path, country_file: Path, output: Path):
         seen.add(code)
         record_ids.add(geoname_id)
         capital_norm = norm(countries.get(code, {}).get("capital", ""))
-        if capital_norm and (norm(name) == capital_norm or any(norm(alias) == capital_norm for alias in aliases)):
-            capital_lookup[(code, capital_norm)] = row
+        capital_key = (code, capital_norm)
+        if capital_norm and norm(name) == capital_norm:
+            # An exact primary-name match always wins over another city's alias.
+            capital_lookup[capital_key] = row
+        elif capital_norm and capital_key not in capital_lookup and any(norm(alias) == capital_norm for alias in aliases):
+            # Use an alias only as a fallback when the canonical city name is absent.
+            capital_lookup[capital_key] = row
     output.mkdir(parents=True, exist_ok=True)
     shard_dir = output / "global"; shard_dir.mkdir(parents=True, exist_ok=True)
     metadata, compressed_total = {}, 0

@@ -23,9 +23,11 @@ class GlobalOfflinePlacesBuilderTest(unittest.TestCase):
                 code = codes[i % len(codes)]
                 letter = chr(97 + (i % 26))
                 city_name = "Capital AA" if i == 0 else letter.upper() + " City " + str(i)
+                alternates = "東京" if i == 0 else ("Capital AA" if i == 1 else "")
+                latitude, longitude = ("10.25", "20.5") if i == 0 else (("30.5", "40.75") if i == 1 else ("10.25", "20.5"))
                 fields = [str(1000000 + i), city_name,
-                          city_name, "東京" if i == 0 else "",
-                          "10.25", "20.5", "P", "PPL", code, "", "Admin One", "Admin Two",
+                          city_name, alternates,
+                          latitude, longitude, "P", "PPL", code, "", "Admin One", "Admin Two",
                           "", "", "25000", "", "", "Etc/UTC", "2026-01-01"]
                 city_lines.append("\t".join(fields))
             with zipfile.ZipFile(city_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
