@@ -2,10 +2,11 @@ const PAGES_DEV_HOST = 'smvastroservices.pages.dev';
 const HOROSCOPE_HOST = 'horoscope.smvastroservices.in';
 const CALENDAR_HOST = 'calendar.smvastroservices.in';
 
-function mapEmbeddedProductPath(host, pathname) {
+export function mapEmbeddedProductPath(host, pathname) {
   const path = String(pathname || '/');
   if (host === HOROSCOPE_HOST) {
-    if (path === '/' || path === '/index.html') return '/horoscope/index.html';
+    if (path === '/' || path === '/index.html' || path === '/horoscope' || path === '/horoscope/') return '/horoscope/index.html';
+    if (path.startsWith('/horoscope/')) return path;
     return '/horoscope' + path;
   }
   if (host === CALENDAR_HOST) {
