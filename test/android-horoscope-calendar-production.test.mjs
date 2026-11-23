@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mapEmbeddedProductPath } from '../public/_worker.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -80,8 +81,10 @@ test('Product links use embedded paths and do not force another browser window',
   const calendar = read('public/horoscope/calendar/index.html');
   assert.ok(astro.includes('href="/horoscope/"'));
   assert.ok(astro.includes('href="/horoscope/calendar/"'));
-  assert.ok(calendar.includes('href="https://smvastroservices.in/"'));
-  assert.ok(calendar.includes('href="https://smvastroservices.in/horoscope/"'));
+  assert.ok(calendar.includes('href="https://smvastroservices.in/" target="_self"'));
+  assert.ok(calendar.includes('href="https://horoscope.smvastroservices.in/" target="_self"'));
+  const calendarActivity = read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
+  assert.ok(calendarActivity.includes('host.endsWith(".smvastroservices.in")'));
   for (const html of [astro, calendar]) {
     assert.doesNotMatch(html, /<a\b(?=[^>]*href="(?:https:\/\/)?(?:www\.)?(?:smvastroservices\.in|horoscope\.smvastroservices\.in|calendar\.smvastroservices\.in)[^"]*")[^>]*target="_blank"/i);
   }
@@ -103,6 +106,14 @@ test('Pages Worker maps Horoscope and Calendar product hosts to embedded asset d
   assert.ok(worker.includes("const HOROSCOPE_HOST = 'horoscope.smvastroservices.in'"));
   assert.ok(worker.includes("const CALENDAR_HOST = 'calendar.smvastroservices.in'"));
   assert.ok(worker.includes("return '/horoscope/index.html'"));
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/'), '/horoscope/index.html');
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/index.html'), '/horoscope/index.html');
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/horoscope'), '/horoscope/index.html');
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/horoscope/'), '/horoscope/index.html');
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/horoscope/index.html'), '/horoscope/index.html');
+  assert.equal(mapEmbeddedProductPath('horoscope.smvastroservices.in', '/horoscope/assets/logo.png'), '/horoscope/assets/logo.png');
+  assert.equal(mapEmbeddedProductPath('calendar.smvastroservices.in', '/'), '/horoscope/calendar/index.html');
+  assert.equal(mapEmbeddedProductPath('calendar.smvastroservices.in', '/horoscope/'), '/horoscope/');
   assert.ok(worker.includes("return '/horoscope/calendar/index.html'"));
   assert.ok(worker.includes("return '/horoscope' + path"));
   const horoscope = read('public/horoscope/index.html');
