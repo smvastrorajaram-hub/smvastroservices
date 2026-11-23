@@ -33,7 +33,7 @@ const SITEMAP_PATHS = Object.freeze([
 
 function pagesRobots() {
   return new Response(
-    'User-agent: *\\nAllow: /\\n\\nSitemap: https://' + PAGES_DEV_HOST + '/sitemap.xml\\n',
+    'User-agent: *\nAllow: /\n\nSitemap: https://' + PAGES_DEV_HOST + '/sitemap.xml\n',
     {
       status: 200,
       headers: {
@@ -46,7 +46,7 @@ function pagesRobots() {
 }
 
 function pagesAds() {
-  return new Response('google.com, pub-8603281557754018, DIRECT, f08c47fec0942fa0\\n', {
+  return new Response('google.com, pub-8603281557754018, DIRECT, f08c47fec0942fa0\n', {
     status: 200,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
@@ -60,11 +60,11 @@ function pagesSitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = SITEMAP_PATHS.map(path =>
     '  <url><loc>https://' + PAGES_DEV_HOST + path + '</loc><lastmod>' + lastmod + '</lastmod></url>'
-  ).join('\\n');
+  ).join('\n');
   return new Response(
-    '<?xml version="1.0" encoding="UTF-8"?>\\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n' +
-    urls + '\\n</urlset>\\n',
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls + '\n</urlset>\n',
     {
       status: 200,
       headers: {
@@ -94,7 +94,7 @@ export default {
       // Relative JS, CSS, images, manifests and Service Worker URLs in the
       // existing product page must resolve from its real Pages subdirectory,
       // even though the browser address remains at the public root.
-      if (request.method === 'HEAD' || response.status !== 200 || !/text\\/html/i.test(contentType)) {
+      if (request.method === 'HEAD' || response.status !== 200 || !contentType.toLowerCase().includes('text/html')) {
         return response;
       }
 
