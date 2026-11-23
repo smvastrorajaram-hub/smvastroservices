@@ -7,11 +7,6 @@ on:
         description: 'Type DELETE_APK_BATCH to permanently delete APK workflow artifacts in this batch only'
         required: true
         type: string
-      after_artifact_id:
-        description: 'Leave blank for first batch. For the next batch, paste NEXT_CURSOR from the previous successful run.'
-        required: false
-        default: '0'
-        type: string
 
 permissions:
   actions: write
@@ -31,12 +26,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          AFTER_ID: ${{ inputs.after_artifact_id }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$AFTER_ID" =~ ^[0-9]+$ ]] || { echo "::error::after_artifact_id must be a numeric artifact ID."; exit 1; }
-
           work="$RUNNER_TEMP/apk-artifact-cleanup"
           mkdir -p "$work"
           snapshot="$work/batch-snapshot.tsv"
@@ -44,8 +36,8 @@ jobs:
           : > "$snapshot"
           : > "$targets"
 
-          # GitHub lists artifacts newest first. Artifact IDs increase with
-          # creation time; the cursor excludes every record in earlier batches.
+          # Process only the first 500 artifact records returned by GitHub. This workflow
+          # intentionally performs one 500-record cleanup and has no continuation cursor.
           page=1
           while [[ "$(wc -l < "$snapshot" | tr -d ' ')" -lt 500 ]]; do
             response="$(gh api --method GET -H 'X-GitHub-Api-Version: 2022-11-28' \
@@ -54,9 +46,8 @@ jobs:
             count="$(jq '.artifacts | length' <<< "$response")"
             [[ "$count" -eq 0 ]] && break
 
-            jq -r --argjson cursor "$AFTER_ID" '
+            jq -r '
               .artifacts[]
-              | select($cursor == 0 or .id < $cursor)
               | [.id, .name, (.expired|tostring), .archive_download_url]
               | @tsv
             ' <<< "$response" >> "$work/page.tsv"
@@ -76,14 +67,9 @@ jobs:
           snap_count="$(wc -l < "$snapshot" | tr -d ' ')"
           echo "Artifacts snapshotted in this run: $snap_count"
           if [[ "$snap_count" -eq 0 ]]; then
-            echo "No more artifacts remain after cursor $AFTER_ID."
-            echo "NEXT_CURSOR=$AFTER_ID"
+            echo "No artifacts found in the repository."
             exit 0
           fi
-
-          next_cursor="$(awk -F '\t' 'NR==1 {m=$1} {if ($1<m) m=$1} END {print m}' "$snapshot")"
-          echo "Snapshot last artifact ID / next cursor: $next_cursor"
-          echo "NEXT_CURSOR=$next_cursor" >> "$GITHUB_OUTPUT"
 
           # Inspect only the 500-item snapshot. Missing/unreadable archives
           # are skipped safely; no unverified artifact is ever deleted.
