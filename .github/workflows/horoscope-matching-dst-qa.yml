@@ -186,6 +186,7 @@ jobs:
       - name: 20,000 Indian and worldwide Sripati Bhava native/offline regression
         run: node tests/sripati-bhava-20k-regression.mjs
       - name: Preserve 20,000-case Sripati Bhava evidence
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-SRIPATI-BHAVA-20K-AUDIT
@@ -210,6 +211,7 @@ jobs:
           node tests/timezone-boundary-audit.mjs | tee timezone-precision-audit.json
           echo 'Note: source-level tests do not certify Cloudflare live deployments, browser print, or location provider policy compliance.'
       - name: Preserve timezone precision audit
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-TIMEZONE-PRECISION-AUDIT

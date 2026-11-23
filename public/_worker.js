@@ -1,7 +1,7 @@
 const PAGES_DEV_HOST = 'smvastroservices.pages.dev';
 
-// Canonical entry paths for the standalone product hosts. Keep each product
-// on its own public hostname while serving its existing Pages subdirectory.
+// Canonical entry paths for the standalone product hosts. The Worker serves
+// the existing product folders while keeping the public root URL unchanged.
 const PRODUCT_HOST_ENTRY_PATHS = Object.freeze({
   'horoscope.smvastroservices.in': '/horoscope/',
   'calendar.smvastroservices.in': '/horoscope/calendar/'
@@ -79,12 +79,32 @@ function pagesSitemap() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const methodCanRedirect = request.method === 'GET' || request.method === 'HEAD';
+    const methodCanServe = request.method === 'GET' || request.method === 'HEAD';
     const productEntryPath = PRODUCT_HOST_ENTRY_PATHS[url.hostname.toLowerCase()];
-    if (methodCanRedirect && productEntryPath && url.pathname === '/') {
-      const target = new URL(productEntryPath, url.origin);
-      target.search = url.search;
-      return Response.redirect(target.toString(), 302);
+
+    // Internally serve each product's existing Pages folder at its own public
+    // root. Unlike an HTTP redirect, this keeps the browser at the canonical
+    // URL (e.g. https://horoscope.smvastroservices.in/).
+    if (methodCanServe && productEntryPath && url.pathname === '/') {
+      const assetUrl = new URL(request.url);
+      assetUrl.pathname = productEntryPath;
+      const response = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      const contentType = response.headers.get('Content-Type') || '';
+
+      // Relative JS, CSS, images, manifests and Service Worker URLs in the
+      // existing product page must resolve from its real Pages subdirectory,
+      // even though the browser address remains at the public root.
+      if (request.method === 'HEAD' || response.status !== 200 || !contentType.toLowerCase().includes('text/html')) {
+        return response;
+      }
+
+      return new HTMLRewriter()
+        .on('head', {
+          element(element) {
+            element.prepend('<base href="' + productEntryPath + '">', { html: true });
+          }
+        })
+        .transform(response);
     }
 
     if (url.hostname === PAGES_DEV_HOST &&

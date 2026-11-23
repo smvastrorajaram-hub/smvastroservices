@@ -254,7 +254,7 @@ jobs:
           SMV_OFFLINE_PREVIEW_ORIGIN: ${{ steps.preview-origin.outputs.origin }}
         run: node tests/offline-first-app-browser-smoke.mjs
       - name: Preserve Calendar preview screenshots
-        if: always()
+        if: ${{ (always()) && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-CALENDAR-RASI-PALAN-PREVIEW

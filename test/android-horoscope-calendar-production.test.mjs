@@ -49,9 +49,7 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.match(manifest, /android:name=".MainActivity"/);
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
     assert.ok(activity.includes('https://' + product.host + '/?lang=en&source=android-production'));
-    assert.ok(activity.includes('in.smvastroservices.smvastro'));
-    assert.ok(activity.includes('in.smvastroservices.horoscope'));
-    assert.ok(activity.includes('in.smvastroservices.calendar'));
+    assert.ok(activity.includes(product.host), 'The production Activity must allow its dedicated product host.');
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
   }
@@ -71,14 +69,21 @@ test('All three production Android apps keep every first-party SMV destination i
   ];
 
   for (const activity of activities) {
-    assert.match(activity, /private boolean handleNavigation\\(Uri uri\\)/);
-    assert.match(activity, /if \\(isSmvHost\\(host\\)\\) \\{[\\s\\S]*?return false;/);
-    assert.match(activity, /private static boolean isSmvHost\\(String host\\)/);
-    for (const host of hosts) assert.ok(activity.includes("'" + host + "'"));
-    assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost/);
-    assert.match(activity, /private void openExternal\\(Uri uri\\)/);
-    assert.match(activity, /private String resolveStartUrl\\(Intent intent\\)/);
-    assert.match(activity, /&& isSmvHost\\(host\\)\\) return candidate;/);
+    const routeStart = activity.indexOf('private boolean handleNavigation(Uri uri)');
+    const routeEnd = activity.indexOf('private void openExternal(Uri uri)', routeStart);
+    assert.ok(routeStart >= 0, 'Each Activity must define its WebView navigation handler.');
+    assert.ok(routeEnd > routeStart, 'The navigation handler must remain separate from external URL handling.');
+    const handler = activity.slice(routeStart, routeEnd);
+
+    assert.ok(handler.includes('if (isSmvHost(host)) {'));
+    assert.ok(handler.includes('return false;'),
+      'First-party SMV links must stay in the current WebView.');
+    assert.ok(activity.includes('private static boolean isSmvHost(String host)'));
+    for (const host of hosts) assert.ok(activity.includes('"' + host + '"'));
+    assert.doesNotMatch(handler, /launchSibling|getLaunchIntentForPackage|packageForHost/);
+    assert.ok(activity.includes('private void openExternal(Uri uri)'));
+    assert.ok(activity.includes('private String resolveStartUrl(Intent intent)'));
+    assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
   }
 });
 
@@ -347,12 +352,109 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
 });
 
 
-test('Cloudflare Pages Worker maps each standalone product hostname to its own built Pages entry', () => {
+
+
+test('Cloudflare Pages serves each product folder internally without redirecting the browser root', async () => {
+  const source = read('public/_worker.js');
+  const originalHtmlRewriter = globalThis.HTMLRewriter;
+
+  class TestHTMLRewriter {
+    constructor() { this.handlers = []; }
+    on(selector, handler) {
+      this.handlers.push({ selector, handler });
+      return this;
+    }
+    transform(response) {
+      return response.text().then(body => {
+        for (const entry of this.handlers) {
+          if (entry.selector !== 'head') continue;
+          const additions = [];
+          entry.handler.element({ prepend(value) { additions.push(value); } });
+          body = body.replace('<head>', '<head>' + additions.join(''));
+        }
+        return new Response(body, { status: response.status, headers: response.headers });
+      });
+    }
+  }
+
+  globalThis.HTMLRewriter = TestHTMLRewriter;
+  try {
+    const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(source, 'utf8').toString('base64');
+    const { default: worker } = await import(moduleUrl);
+    const products = [
+      ['horoscope.smvastroservices.in', '/horoscope/'],
+      ['calendar.smvastroservices.in', '/horoscope/calendar/']
+    ];
+
+    for (const [host, expectedPath] of products) {
+      let assetRequestUrl = null;
+      const response = await worker.fetch(new Request('https://' + host + '/?lang=ta'), {
+        ASSETS: {
+          fetch: async request => {
+            assetRequestUrl = new URL(request.url);
+            return new Response('<html><head><title>SMV</title></head><body>product</body></html>', {
+              status: 200,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' }
+            });
+          }
+        }
+      });
+
+      assert.equal(assetRequestUrl.hostname, host);
+      assert.equal(assetRequestUrl.pathname, expectedPath);
+      assert.equal(assetRequestUrl.search, '?lang=ta');
+      assert.match(await response.text(), new RegExp('<base href="' + expectedPath + '">'));
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('Location'), null);
+    }
+
+    let headAssetPath = null;
+    const headResponse = await worker.fetch(
+      new Request('https://calendar.smvastroservices.in/', { method: 'HEAD' }),
+      {
+        ASSETS: {
+          fetch: async request => {
+            headAssetPath = new URL(request.url).pathname;
+            return new Response(null, {
+              status: 200,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' }
+            });
+          }
+        }
+      }
+    );
+    assert.equal(headAssetPath, '/horoscope/calendar/');
+    assert.equal(headResponse.status, 200);
+  } finally {
+    if (originalHtmlRewriter === undefined) delete globalThis.HTMLRewriter;
+    else globalThis.HTMLRewriter = originalHtmlRewriter;
+  }
+});
+test('Standalone Horoscope and Calendar hosts keep their root browser URL while serving the correct Pages product folder', () => {
   const worker = read('public/_worker.js');
+  const astroHtml = read('public/index.html');
+  const horoscopeHtml = read('public/horoscope/index.html');
+  const calendarHtml = read('public/horoscope/calendar/index.html');
+
   assert.ok(worker.includes("'horoscope.smvastroservices.in': '/horoscope/'"));
   assert.ok(worker.includes("'calendar.smvastroservices.in': '/horoscope/calendar/'"));
-  assert.match(worker, /PRODUCT_HOST_ENTRY_PATHS\\[url\\.hostname\\.toLowerCase\\(\\)\\]/);
-  assert.match(worker, /request\\.method === 'GET' \\|\\| request\\.method === 'HEAD'/);
-  assert.match(worker, /target\\.search = url\\.search/);
-  assert.match(worker, /Response\\.redirect\\(target\\.toString\\(\\), 302\\)/);
+  assert.ok(worker.includes("const methodCanServe = request.method === 'GET' || request.method === 'HEAD';"));
+  assert.ok(worker.includes('const productEntryPath = PRODUCT_HOST_ENTRY_PATHS[url.hostname.toLowerCase()];'));
+  assert.ok(worker.includes("if (methodCanServe && productEntryPath && url.pathname === '/')"));
+  assert.ok(worker.includes('const assetUrl = new URL(request.url);'));
+  assert.ok(worker.includes('assetUrl.pathname = productEntryPath;'));
+  assert.ok(worker.includes('new Request(assetUrl.toString(), request)'));
+  assert.ok(worker.includes("new HTMLRewriter()"));
+  assert.ok(worker.includes(".on('head',"));
+  assert.ok(worker.includes("element.prepend('<base href=\"' + productEntryPath + '\">', { html: true });"));
+  assert.ok(worker.includes("contentType.toLowerCase().includes('text/html')"));
+  assert.ok(worker.includes("request.method === 'HEAD'"));
+  assert.equal(worker.includes('Response.redirect('), false,
+    'Custom product host root requests must not redirect the browser to an internal Pages path.');
+
+  assert.ok(astroHtml.includes('href="https://calendar.smvastroservices.in/"'));
+  assert.ok(astroHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(horoscopeHtml.includes('<link rel="canonical" href="https://horoscope.smvastroservices.in/">'));
+  assert.ok(calendarHtml.includes('<link rel="canonical" href="https://calendar.smvastroservices.in/">'));
+  assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
 });

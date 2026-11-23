@@ -160,6 +160,7 @@ jobs:
             openssl x509 -noout -fingerprint -sha256 > "$output_dir/certificate-sha256-fingerprint.txt"
 
       - name: Upload one-time encrypted keystore package
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-RELEASE-KEYSTORE-ONE-TIME
@@ -233,6 +234,7 @@ jobs:
         run: node --test test/android-launcher-icon.test.mjs
 
       - name: Upload generated Android launcher icon previews
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-ANDROID-LAUNCHER-ICON-PREVIEW
@@ -283,7 +285,7 @@ jobs:
         run: gradle --no-daemon :smvastroproduction:assembleDebug
 
       - name: Upload test-only Debug APK
-        if: ${{ env.SMV_FIREBASE_ANDROID_APP_ID != '' }}
+        if: ${{ (env.SMV_FIREBASE_ANDROID_APP_ID != '') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-PRODUCTION-DEBUG-TEST-APK
@@ -291,7 +293,7 @@ jobs:
           retention-days: 7
 
       - name: Upload unconfigured Debug APK (FCM not configured)
-        if: ${{ env.SMV_FIREBASE_ANDROID_APP_ID == '' }}
+        if: ${{ (env.SMV_FIREBASE_ANDROID_APP_ID == '') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-PRODUCTION-UNCONFIGURED-DEBUG-TEST-APK
@@ -369,7 +371,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
 
       - name: Upload permanent signed Release APK
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        if: ${{ (env.SMV_SIGNED_RELEASE == 'true') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-PERMANENT-RELEASE-APK

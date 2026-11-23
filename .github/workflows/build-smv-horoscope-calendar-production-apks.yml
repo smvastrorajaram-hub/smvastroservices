@@ -251,7 +251,7 @@ jobs:
             :smvcalendarproduction:assembleDebug
 
       - name: Upload debug test APKs
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ (github.event_name != 'workflow_dispatch') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-HOROSCOPE-CALENDAR-DEBUG-TEST-APKS
@@ -369,7 +369,7 @@ jobs:
           done
 
       - name: Upload signed SMV HOROSCOPE Production APK
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.horoscope == 'true' }}
+        if: ${{ (env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.horoscope == 'true') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-HOROSCOPE-PERMANENT-RELEASE-APK
@@ -378,7 +378,7 @@ jobs:
           retention-days: 30
 
       - name: Upload signed SMV CALENDAR Production APK
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.calendar == 'true' }}
+        if: ${{ (env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.calendar == 'true') && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-CALENDAR-PERMANENT-RELEASE-APK
