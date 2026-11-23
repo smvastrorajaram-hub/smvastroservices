@@ -87,6 +87,48 @@ test('All three production Android apps keep every first-party SMV destination i
   }
 });
 
+test('SMV ASTRO and SMV CALENDAR production APKs keep cross-product buttons inside their current WebView', () => {
+  const activities = [
+    ['SMV ASTRO', read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java')],
+    ['SMV CALENDAR', read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java')]
+  ];
+  const hosts = [
+    'smvastroservices.in',
+    'www.smvastroservices.in',
+    'horoscope.smvastroservices.in',
+    'calendar.smvastroservices.in'
+  ];
+
+  for (const [name, activity] of activities) {
+    assert.ok(activity.includes('keepSmvProductNavigationInCurrentWebView(view);'),
+      name + ' must install its Android-only product navigation guard after each page load.');
+    const start = activity.indexOf('private void keepSmvProductNavigationInCurrentWebView(WebView view)');
+    const end = activity.indexOf('private boolean handleNavigation(Uri uri)', start);
+    assert.ok(start >= 0 && end > start, name + ' must define a separate product navigation helper.');
+    const helper = activity.slice(start, end);
+    assert.match(helper, /document\.addEventListener\('click'/);
+    assert.match(helper, /new URL\(link\.href,window\.location\.href\)/);
+    assert.match(helper, /target\.protocol!=='https:'/);
+    assert.match(helper, /event\.preventDefault\(\)/);
+    assert.match(helper, /link\.removeAttribute\('target'\)/);
+    assert.match(helper, /window\.location\.assign\(target\.href\)/);
+    for (const host of hosts) {
+      assert.ok(helper.includes("'" + host + "'"), name + ' must allow ' + host + ' in its current WebView.');
+    }
+  }
+
+  const horoscopeActivity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+  assert.equal(horoscopeActivity.includes('keepSmvProductNavigationInCurrentWebView'), false,
+    'The requested in-app navigation change is limited to SMV ASTRO and SMV CALENDAR APKs.');
+
+  const astroHtml = read('public/index.html');
+  const calendarHtml = read('public/horoscope/calendar/index.html');
+  assert.ok(astroHtml.includes('href="https://calendar.smvastroservices.in/"'));
+  assert.ok(astroHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+});
+
 test('SMV ASTRO and SMV CALENDAR navigation targets use canonical standalone product hosts', () => {
   const astroHtml = read('public/index.html');
   const calendarHtml = read('public/horoscope/calendar/index.html');

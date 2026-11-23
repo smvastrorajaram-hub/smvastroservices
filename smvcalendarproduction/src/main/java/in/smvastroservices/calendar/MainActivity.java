@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 hidePwaInstallUi(view);
+                keepSmvProductNavigationInCurrentWebView(view);
             }
         });
 
@@ -215,6 +216,30 @@ public class MainActivity extends Activity {
                 "(document.head||document.documentElement).appendChild(s);" +
                 "}" +
                 "['smvInstallAppSection','smvHoroscopeInstallArea','smvCalendarInstallArea','smvHoroscopeAndroidApkSection','smvCalendarAndroidApkSection'].forEach(function(x){var e=document.getElementById(x);if(e){e.hidden=true;e.setAttribute('aria-hidden','true');}});" +
+                "}catch(e){}})();";
+        view.evaluateJavascript(script, null);
+    }
+
+
+    // Cross-product links stay in this APK's current WebView, including anchors
+    // that request a new browsing context (target="_blank"). This is Android-only.
+    private void keepSmvProductNavigationInCurrentWebView(WebView view) {
+        if (view == null) return;
+        String script = "(function(){try{" +
+                "if(window.__smvAndroidProductNavigationInstalled)return;" +
+                "window.__smvAndroidProductNavigationInstalled=true;" +
+                "var hosts=Object.create(null);" +
+                "['smvastroservices.in','www.smvastroservices.in','horoscope.smvastroservices.in','calendar.smvastroservices.in'].forEach(function(host){hosts[host]=true;});" +
+                "document.addEventListener('click',function(event){" +
+                "var node=event.target;if(node&&node.nodeType!==1)node=node.parentElement;" +
+                "var link=node&&node.closest?node.closest('a[href]'):null;if(!link)return;" +
+                "var target;try{target=new URL(link.href,window.location.href);}catch(_){return;}" +
+                "var host=target.hostname.toLowerCase();" +
+                "if(target.protocol!=='https:'||!hosts[host])return;" +
+                "var newContext=(link.getAttribute('target')||'').toLowerCase()==='_blank';" +
+                "if(host===window.location.hostname.toLowerCase()&&!newContext)return;" +
+                "event.preventDefault();link.removeAttribute('target');window.location.assign(target.href);" +
+                "},true);" +
                 "}catch(e){}})();";
         view.evaluateJavascript(script, null);
     }
