@@ -64,6 +64,8 @@ const apps = [
       '/horoscope/offline/vendor/wasm/swisseph.js',
       '/horoscope/offline/vendor/wasm/swisseph.wasm',
       '/horoscope/offline/vendor/wasm/swisseph.data',
+    ],
+    placeAssets: [
       '/horoscope/offline/places/timezone.mjs',
       '/horoscope/offline/places/tz-boundary-lookup.mjs'
     ],
@@ -192,7 +194,7 @@ for (const app of apps) {
       scriptURL: activationState.scriptURL
     };
 
-    const cacheState = await page.evaluate(async (cacheName, requiredAssets, placeCacheName, offlineCacheName, offlineAssets) => {
+    const cacheState = await page.evaluate(async (cacheName, requiredAssets, placeCacheName, offlineCacheName, offlineAssets, placeAssets) => {
       const names = await caches.keys();
       const exists = names.includes(cacheName);
       const cache = exists ? await caches.open(cacheName) : null;
@@ -218,9 +220,13 @@ for (const app of apps) {
           offlineFound.push({ path, ok: Boolean(response?.ok), status: response?.status || 0 });
         }
       }
-      let placeManifest = null, placeShards = null;
+      let placeManifest = null, placeShards = null, placeAssetFound = [];
       if (placeCacheName) {
         const places = await caches.open(placeCacheName);
+        for (const path of placeAssets || []) {
+          const response = await places.match(new URL(path, location.origin).href);
+          placeAssetFound.push({ path, ok: Boolean(response?.ok), status: response?.status || 0 });
+        }
         const manifestUrl = new URL('/horoscope/offline/places/india-manifest.json', location.origin).href;
         const response = await places.match(manifestUrl);
         placeManifest = { ok: Boolean(response?.ok), status: response?.status || 0 };
@@ -236,14 +242,17 @@ for (const app of apps) {
           placeShards = { expected: entries.length, found: entries.length - missing.length, missing, records: manifest.records };
         }
       }
-      return { exists, found, offlineFound, onlineOnlyCached, placeManifest, placeShards, cacheNames: names };
-    }, app.cacheName, app.requiredAssets, app.placeCacheName || null, app.offlineCacheName || null, app.offlineAssets || []);
+      return { exists, found, offlineFound, placeAssetFound, onlineOnlyCached, placeManifest, placeShards, cacheNames: names };
+    }, app.cacheName, app.requiredAssets, app.placeCacheName || null, app.offlineCacheName || null, app.offlineAssets || [], app.placeAssets || []);
     assert.ok(cacheState.exists, app.name + ' release cache must exist: ' + app.cacheName);
     for (const asset of cacheState.found) {
       assert.equal(asset.ok, true, app.name + ' required UI asset must be cached: ' + asset.path + ' (HTTP ' + asset.status + ')');
     }
     for (const asset of cacheState.offlineFound) {
       assert.equal(asset.ok, true, app.name + ' required calculation asset must be cached in its separate offline cache: ' + asset.path + ' (HTTP ' + asset.status + ')');
+    }
+    for (const asset of cacheState.placeAssetFound) {
+      assert.equal(asset.ok, true, app.name + ' required location/time-zone asset must be cached in the shared offline location cache: ' + asset.path + ' (HTTP ' + asset.status + ')');
     }
     assert.deepEqual(cacheState.onlineOnlyCached, [], app.name + ' must not cache online account or financial API routes.');
     if (app.placeCacheName) {
