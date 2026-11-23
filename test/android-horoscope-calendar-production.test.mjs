@@ -357,13 +357,13 @@ test('Standalone Horoscope and Calendar hosts keep their root browser URL while 
   assert.ok(worker.includes("'calendar.smvastroservices.in': '/horoscope/calendar/'"));
   assert.ok(worker.includes("const methodCanServe = request.method === 'GET' || request.method === 'HEAD';"));
   assert.ok(worker.includes('const productEntryPath = PRODUCT_HOST_ENTRY_PATHS[url.hostname.toLowerCase()];'));
-  assert.ok(worker.includes('if (methodCanServe && productEntryPath && url.pathname === \'/\')'));
+  assert.ok(worker.includes("if (methodCanServe && productEntryPath && url.pathname === '/')"));
   assert.ok(worker.includes('const assetUrl = new URL(request.url);'));
   assert.ok(worker.includes('assetUrl.pathname = productEntryPath;'));
   assert.ok(worker.includes('new Request(assetUrl.toString(), request)'));
   assert.ok(worker.includes("new HTMLRewriter()"));
   assert.ok(worker.includes(".on('head',"));
-  assert.ok(worker.includes("element.prepend('<base href="' + productEntryPath + '">', { html: true });"));
+  assert.ok(worker.includes("element.prepend('<base href=\"' + productEntryPath + '\">', { html: true });"));
   assert.ok(worker.includes("contentType.toLowerCase().includes('text/html')"));
   assert.ok(worker.includes("request.method === 'HEAD'"));
   assert.equal(worker.includes('Response.redirect('), false,
