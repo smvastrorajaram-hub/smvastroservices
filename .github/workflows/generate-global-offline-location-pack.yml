@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   generate:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -55,12 +54,15 @@ jobs:
       - name: Commit generated data to the selected branch
         shell: bash
         env:
-          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || inputs.ref || github.ref_name }}
+          TARGET_BRANCH: ${{ inputs.ref || github.ref_name }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main"
           git add public/horoscope/offline/places/global-manifest.json public/horoscope/offline/places/global-countries.json public/horoscope/offline/places/global/
+          node scripts/sync-offline-cache-release.mjs origin/main
+          git add public/sw.js public/horoscope/sw.js public/horoscope/calendar/sw.js
           if git diff --cached --quiet; then
             echo "Worldwide offline location pack is already current."
             exit 0
