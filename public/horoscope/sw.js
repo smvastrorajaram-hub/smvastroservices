@@ -266,7 +266,7 @@ async function cacheCore(concurrency=6){
 }
 
 self.addEventListener('install',event=>{
-  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/global-manifest.json','./offline/places/global/','./offline/places/global-countries.json')).then(()=>self.skipWaiting()));
+  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(async()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/global-manifest.json','./offline/places/global/','./offline/places/global-countries.json')).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{

@@ -209,7 +209,7 @@ async function cacheCore(concurrency=6){
  await Promise.all(Array.from({length:Math.min(concurrency,CORE.length)},job));
  if(failures.length)throw new Error('Required Calendar offline assets failed to cache: '+failures.join(', '));
 }
-self.addEventListener('install',e=>e.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/india-manifest.json','../offline/places/india/')).then(()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/global-manifest.json','../offline/places/global/','../offline/places/global-countries.json')).then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/india-manifest.json','../offline/places/india/')).then(async()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/global-manifest.json','../offline/places/global/','../offline/places/global-countries.json')).then(()=>self.skipWaiting())));
 async function preserveCachedIndiaPlaces(target){
  const locationTarget=await caches.open(LOCATION_CACHE);
  const oldNames=(await caches.keys()).filter(name=>name.startsWith('smv-calendar-')&&name!==CACHE);
