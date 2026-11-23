@@ -82,7 +82,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 let installPrompt=window.__smvCalendarInstallPrompt||null;
 const params=new URLSearchParams(location.search);
 const installArea=document.getElementById('smvCalendarInstallArea');
-const installUiEnabled=location.hostname!=='calendar.smvastroservices.in'&&new URLSearchParams(location.search).get('source')!=='android-production';
+const installUiEnabled=location.hostname!=='calendar.smvastroservices.in';
 const installButton=document.getElementById('calInstall');
 const installStatus=document.getElementById('calInstallStatus');
 const manifest=document.getElementById('calendarManifest');

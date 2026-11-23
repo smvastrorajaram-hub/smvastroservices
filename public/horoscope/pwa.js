@@ -73,7 +73,7 @@ const status=document.getElementById('installStatus');
 const manifest=document.getElementById('appManifest');
 let deferred=window.__smvHoroscopeInstallPrompt||null;
 const installedKey='smv-horoscope-pwa-installed-v1';
-const installUiEnabled=location.hostname!=='horoscope.smvastroservices.in'&&new URLSearchParams(location.search).get('source')!=='android-production';
+const installUiEnabled=location.hostname!=='horoscope.smvastroservices.in';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const setStatus=t=>{if(status)status.textContent=t||''};
 const hide=()=>{if(area)area.hidden=true;};

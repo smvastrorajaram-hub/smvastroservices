@@ -15,14 +15,14 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     {
       module: 'smvhoroscopeproduction',
       packageName: 'in.smvastroservices.horoscope',
-      homeUrl: 'https://smvastroservices.in/horoscope/?lang=en&source=android-production',
+      host: 'horoscope.smvastroservices.in',
       label: 'SMV HOROSCOPE',
       launcherPrefix: 'smv_horoscope'
     },
     {
       module: 'smvcalendarproduction',
       packageName: 'in.smvastroservices.calendar',
-      homeUrl: 'https://smvastroservices.in/horoscope/calendar/?lang=en&source=android-production',
+      host: 'calendar.smvastroservices.in',
       label: 'SMV CALENDAR',
       launcherPrefix: 'smv_calendar'
     }
@@ -48,69 +48,49 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.ok(manifest.includes('android:roundIcon="@mipmap/' + product.launcherPrefix + '_launcher_round"'));
     assert.match(manifest, /android:name=".MainActivity"/);
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
-    assert.ok(activity.includes(product.homeUrl));
-    assert.ok(activity.includes('private static final String OWN_HOST = "smvastroservices.in"'));
-    assert.doesNotMatch(activity, /launchSibling|packageForHost|getLaunchIntentForPackage/);
+    assert.ok(activity.includes('https://' + product.host + '/?lang=en&source=android-production'));
+    assert.ok(activity.includes('in.smvastroservices.smvastro'));
+    assert.ok(activity.includes('in.smvastroservices.horoscope'));
+    assert.ok(activity.includes('in.smvastroservices.calendar'));
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
   }
 });
 
-test('All three production apps keep every SMV product URL inside their own WebView', () => {
+test('All three production Android apps keep every first-party SMV destination inside the current WebView', () => {
   const activities = [
-    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java',
-    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java',
-    'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
+    read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'),
+    read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'),
+    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')
   ];
-  for (const file of activities) {
-    const source = read(file);
-    const start = source.indexOf('private boolean handleNavigation');
-    const end = source.indexOf('private void openExternal', start);
-    const navigation = source.slice(start, end);
-    assert.match(navigation, /if \(isSmvHost\(host\)\) \{[\s\S]*?return false;/, file);
-    assert.doesNotMatch(navigation, /launchSibling|packageForHost|getLaunchIntentForPackage/, file);
-    assert.doesNotMatch(source, /launchSibling|packageForHost|getLaunchIntentForPackage/, file);
-  }
-  const astroManifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  assert.doesNotMatch(astroManifest, /<queries>|in\.smvastroservices\.(?:horoscope|calendar)/);
-});
+  const hosts = [
+    'smvastroservices.in',
+    'www.smvastroservices.in',
+    'horoscope.smvastroservices.in',
+    'calendar.smvastroservices.in'
+  ];
 
-test('Product links use embedded paths and do not force another browser window', () => {
-  const astro = read('public/index.html');
-  const calendar = read('public/horoscope/calendar/index.html');
-  assert.ok(astro.includes('href="/horoscope/"'));
-  assert.ok(astro.includes('href="/horoscope/calendar/"'));
-  assert.ok(calendar.includes('href="https://smvastroservices.in/"'));
-  assert.ok(calendar.includes('href="https://smvastroservices.in/horoscope/"'));
-  for (const html of [astro, calendar]) {
-    assert.doesNotMatch(html, /<a\b(?=[^>]*href="(?:https:\/\/)?(?:www\.)?(?:smvastroservices\.in|horoscope\.smvastroservices\.in|calendar\.smvastroservices\.in)[^"]*")[^>]*target="_blank"/i);
+  for (const activity of activities) {
+    assert.match(activity, /private boolean handleNavigation\\(Uri uri\\)/);
+    assert.match(activity, /if \\(isSmvHost\\(host\\)\\) \\{[\\s\\S]*?return false;/);
+    assert.match(activity, /private static boolean isSmvHost\\(String host\\)/);
+    for (const host of hosts) assert.ok(activity.includes("'" + host + "'"));
+    assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost/);
+    assert.match(activity, /private void openExternal\\(Uri uri\\)/);
+    assert.match(activity, /private String resolveStartUrl\\(Intent intent\\)/);
+    assert.match(activity, /&& isSmvHost\\(host\\)\\) return candidate;/);
   }
 });
 
-test('Native product WebViews do not show PWA install prompts on their embedded main-domain routes', () => {
-  const horoscopeActivity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
-  const calendarActivity = read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
-  const horoscopePwa = read('public/horoscope/pwa.js');
-  const calendarPwa = read('public/horoscope/calendar/calendar-pwa.mjs');
-  assert.ok(horoscopeActivity.includes('https://smvastroservices.in/horoscope/?lang=en&source=android-production'));
-  assert.ok(calendarActivity.includes('https://smvastroservices.in/horoscope/calendar/?lang=en&source=android-production'));
-  assert.match(horoscopePwa, /new URLSearchParams\(location\.search\)\.get\('source'\)!=='android-production'/);
-  assert.match(calendarPwa, /new URLSearchParams\(location\.search\)\.get\('source'\)!=='android-production'/);
+test('SMV ASTRO and SMV CALENDAR navigation targets use canonical standalone product hosts', () => {
+  const astroHtml = read('public/index.html');
+  const calendarHtml = read('public/horoscope/calendar/index.html');
+  assert.ok(astroHtml.includes('href="https://calendar.smvastroservices.in/"'));
+  assert.ok(astroHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(calendarHtml.includes('class="calendar-product-nav"'));
 });
-
-test('Pages Worker maps Horoscope and Calendar product hosts to embedded asset directories', () => {
-  const worker = read('public/_worker.js');
-  assert.ok(worker.includes("const HOROSCOPE_HOST = 'horoscope.smvastroservices.in'"));
-  assert.ok(worker.includes("const CALENDAR_HOST = 'calendar.smvastroservices.in'"));
-  assert.ok(worker.includes("return '/horoscope/index.html'"));
-  assert.ok(worker.includes("return '/horoscope/calendar/index.html'"));
-  assert.ok(worker.includes("return '/horoscope' + path"));
-  const horoscope = read('public/horoscope/index.html');
-  const calendar = read('public/horoscope/calendar/index.html');
-  assert.doesNotMatch(horoscope, /location\.replace\('https:\/\/horoscope\.smvastroservices\.in/);
-  assert.doesNotMatch(calendar, /location\.replace\('https:\/\/calendar\.smvastroservices\.in/);
-});
-
 
 test('Existing Horoscope and Calendar QA APK modules remain test-only and keep their package IDs', () => {
   assert.match(read('smvhoroscope/build.gradle'), /applicationId "in\.smvastr[o]services\.horoscope\.test"/);
@@ -364,4 +344,15 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
     assert.doesNotMatch(activity, /setGeolocationEnabled|onGeolocationPermissionsShowPrompt/,
       'The Calendar geolocation bridge must not change ASTRO or HOROSCOPE.');
   }
+});
+
+
+test('Cloudflare Pages Worker maps each standalone product hostname to its own built Pages entry', () => {
+  const worker = read('public/_worker.js');
+  assert.ok(worker.includes("'horoscope.smvastroservices.in': '/horoscope/'"));
+  assert.ok(worker.includes("'calendar.smvastroservices.in': '/horoscope/calendar/'"));
+  assert.match(worker, /PRODUCT_HOST_ENTRY_PATHS\\[url\\.hostname\\.toLowerCase\\(\\)\\]/);
+  assert.match(worker, /request\\.method === 'GET' \\|\\| request\\.method === 'HEAD'/);
+  assert.match(worker, /target\\.search = url\\.search/);
+  assert.match(worker, /Response\\.redirect\\(target\\.toString\\(\\), 302\\)/);
 });

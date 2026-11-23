@@ -28,8 +28,8 @@ import android.widget.Toast;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://smvastroservices.in/horoscope/?lang=en&source=android-production";
-    private static final String OWN_HOST = "smvastroservices.in";
+    private static final String HOME_URL = "https://horoscope.smvastroservices.in/?lang=en&source=android-production";
+    private static final String OWN_HOST = "horoscope.smvastroservices.in";
     private static final String EXTRA_URL = "smv_open_url";
     private static final int FILE_CHOOSER_REQUEST = 6001;
 
@@ -259,9 +259,8 @@ public class MainActivity extends Activity {
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = lower(uri.getHost());
             if (isSmvHost(host)) {
-                // All SMV products are embedded web experiences. Keep every SMV
-                // product URL in this app's existing WebView, regardless of which
-                // sibling APKs are installed on the device.
+                // Keep all first-party SMV product destinations inside this app's current WebView.
+                // Installed sibling apps must never capture these in-app navigation taps.
                 return false;
             }
             openExternal(uri);
@@ -295,7 +294,7 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(candidate);
                 String scheme = lower(uri.getScheme());
                 String host = lower(uri.getHost());
-                if (("https".equals(scheme) || "http".equals(scheme)) && ownsHost(host)) return candidate;
+                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) return candidate;
             } catch (Exception ignored) {}
         }
         return HOME_URL;
@@ -313,7 +312,6 @@ public class MainActivity extends Activity {
                 || "horoscope.smvastroservices.in".equals(host)
                 || "calendar.smvastroservices.in".equals(host);
     }
-
 
     private static String lower(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
