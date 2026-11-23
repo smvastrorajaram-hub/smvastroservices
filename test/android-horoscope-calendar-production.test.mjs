@@ -347,6 +347,84 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
 });
 
 
+
+
+test('Cloudflare Pages serves each product folder internally without redirecting the browser root', async () => {
+  const source = read('public/_worker.js');
+  const originalHtmlRewriter = globalThis.HTMLRewriter;
+
+  class TestHTMLRewriter {
+    constructor() { this.handlers = []; }
+    on(selector, handler) {
+      this.handlers.push({ selector, handler });
+      return this;
+    }
+    transform(response) {
+      return response.text().then(body => {
+        for (const entry of this.handlers) {
+          if (entry.selector !== 'head') continue;
+          const additions = [];
+          entry.handler.element({ prepend(value) { additions.push(value); } });
+          body = body.replace('<head>', '<head>' + additions.join(''));
+        }
+        return new Response(body, { status: response.status, headers: response.headers });
+      });
+    }
+  }
+
+  globalThis.HTMLRewriter = TestHTMLRewriter;
+  try {
+    const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(source, 'utf8').toString('base64');
+    const { default: worker } = await import(moduleUrl);
+    const products = [
+      ['horoscope.smvastroservices.in', '/horoscope/'],
+      ['calendar.smvastroservices.in', '/horoscope/calendar/']
+    ];
+
+    for (const [host, expectedPath] of products) {
+      let assetRequestUrl = null;
+      const response = await worker.fetch(new Request('https://' + host + '/?lang=ta'), {
+        ASSETS: {
+          fetch: async request => {
+            assetRequestUrl = new URL(request.url);
+            return new Response('<html><head><title>SMV</title></head><body>product</body></html>', {
+              status: 200,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' }
+            });
+          }
+        }
+      });
+
+      assert.equal(assetRequestUrl.hostname, host);
+      assert.equal(assetRequestUrl.pathname, expectedPath);
+      assert.equal(assetRequestUrl.search, '?lang=ta');
+      assert.match(await response.text(), new RegExp('<base href="' + expectedPath + '">'));
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('Location'), null);
+    }
+
+    let headAssetPath = null;
+    const headResponse = await worker.fetch(
+      new Request('https://calendar.smvastroservices.in/', { method: 'HEAD' }),
+      {
+        ASSETS: {
+          fetch: async request => {
+            headAssetPath = new URL(request.url).pathname;
+            return new Response(null, {
+              status: 200,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' }
+            });
+          }
+        }
+      }
+    );
+    assert.equal(headAssetPath, '/horoscope/calendar/');
+    assert.equal(headResponse.status, 200);
+  } finally {
+    if (originalHtmlRewriter === undefined) delete globalThis.HTMLRewriter;
+    else globalThis.HTMLRewriter = originalHtmlRewriter;
+  }
+});
 test('Standalone Horoscope and Calendar hosts keep their root browser URL while serving the correct Pages product folder', () => {
   const worker = read('public/_worker.js');
   const astroHtml = read('public/index.html');
