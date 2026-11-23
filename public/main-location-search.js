@@ -8,11 +8,11 @@ const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phas
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let locationSearchModulePromise=null;
   async function searchPlaces(q,limit,signal,onUpdate){
-    if(String(q||'').trim().length<2)return [];
+    if(String(q||'').trim().length===1)return [];
     if(!locationSearchModulePromise)locationSearchModulePromise=import('./horoscope/offline/places/location-search.mjs');
     const module=await locationSearchModulePromise;
     return module.searchLocationSuggestions(q,{
-      limit:Math.max(1,Math.min(70,Number(limit)||70)),signal,onUpdate,
+      limit:Math.max(1,Math.min(String(q||'').trim()?70:300,Number(limit)||(String(q||'').trim()?70:300))),signal,onUpdate,
       backend:SMV_BACKEND_BASE,
       lang:/^ta(?:-|$)/i.test(document.documentElement.lang||'')?'ta':'en'
     });
@@ -47,6 +47,7 @@ const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phas
         button.setAttribute('role','option');
         button.dataset.index=String(index);
         button.textContent=x.place||query;
+        if(x.selectable===false)button.disabled=true;
         button.addEventListener('click',()=>{
           const selected=rows[Number(button.dataset.index)]||{};
           const lat=selected.latitude??selected.lat;
@@ -86,7 +87,7 @@ const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phas
       input.dataset.longitude='';
       input.dataset.timezone='';
       const query=input.value.trim();
-      if(query.length<2){seq+=1;close();return;}
+      if(query.length===1){seq+=1;close();return;}
       const mine=++seq;
       timer=setTimeout(async()=>{
         note('Searching location…',false);
@@ -103,6 +104,7 @@ const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phas
         }
       },65);
     });
+    input.addEventListener('focus',()=>{if(!input.value.trim())input.dispatchEvent(new Event('input'));});
     input.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
     box.__smvClose=close;
     input.__smvPlaceBox=box;

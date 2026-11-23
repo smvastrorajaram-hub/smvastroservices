@@ -33,6 +33,20 @@ async function shard(key){
  flights.set(key,task);
  try{return await task;}finally{flights.delete(key);}
 }
+export async function listGlobalCountries(limit=300){
+ const rows=await loadCountries(),max=Math.max(1,Math.min(300,Math.trunc(Number(limit)||300)));
+ return rows.slice(0,max).map(row=>{
+  const latitude=Number.isFinite(Number(row[3]))?Number(row[3]):null;
+  const longitude=Number.isFinite(Number(row[4]))?Number(row[4]):null;
+  const timezone=String(row[5]||'');
+  const selectable=latitude!==null&&longitude!==null&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180&&Boolean(timezone);
+  const capital=String(row[2]||'').trim(),country=String(row[1]||'').trim();
+  return {place:capital?capital+', '+country:country,name:capital||country,country,latitude,longitude,
+   timezone,population:0,geonameId:'country:'+String(row[0]),countryCode:String(row[0]),
+   timezoneSource:timezone?'geonames-offline-country':'unavailable',locationSource:'offline-global-country',
+   selectable};
+ });
+}
 export async function searchGlobalPlaces(query,limit=70){
  const q=norm(query);if(q.length<2)return[];
  const max=Math.max(1,Math.min(70,Number(limit)||70));

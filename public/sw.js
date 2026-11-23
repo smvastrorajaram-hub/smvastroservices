@@ -3,7 +3,7 @@
    Authentication, account data, APIs, payments and consultation operations stay network-only.
    Location search keeps its existing independent online/offline cache. */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-6050642767e67aef' : 'smv-6c9a2d7ed8735ed9';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261123-world-country-picker-v1' : 'smv-20261123-world-country-picker-v1';
 const SMV_LOCATION_CACHE='smv-shared-india-places';
 const APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE;
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['./pages-dev-host-independence.js','./pages-dev-apk-pwa-icons.js']:[];
@@ -107,40 +107,23 @@ async function preservePreviousAppShell(target){
 }
 async function prefetchGlobalPlaceShards(target,manifestPath,shardDirectory,countriesPath){
  const manifestUrl=new URL(manifestPath,self.registration.scope).href;
- let response=null,freshManifest=false;
- try{const fresh=await fetch(new Request(manifestUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){response=fresh;freshManifest=true;}}catch(_){}
- if(!response)response=await target.match(manifestUrl);
- if(!response?.ok)throw new Error('Global offline location manifest could not be downloaded or restored.');
- const manifest=await response.clone().json(),entries=Object.entries(manifest?.shards||{});
+ let manifestResponse=null;
+ try{const fresh=await fetch(new Request(manifestUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok)manifestResponse=fresh;}catch(_){}
+ if(!manifestResponse)manifestResponse=await target.match(manifestUrl);
+ if(!manifestResponse?.ok)throw new Error('Global offline location manifest could not be downloaded or restored.');
+ const manifest=await manifestResponse.clone().json();
+ const entries=Object.entries(manifest?.shards||{});
  if(entries.length<20||Number(manifest.records)<10000||Number(manifest.countries)<200)throw new Error('Global offline location manifest is incomplete.');
- const version=encodeURIComponent(String(manifest.version||''));
- let next=0;const failures=[];
- async function worker(){
-  while(next<entries.length){
-   const [key,metadata]=entries[next++],file=String(metadata?.file||'');
-   if(!/^[a-z]+\.json$/.test(file)){failures.push(String(key)+': invalid global shard filename');continue;}
-   const url=new URL(shardDirectory+encodeURIComponent(file)+'?v='+version,self.registration.scope).href;
-   const request=new Request(url,{cache:'reload'}),current=await target.match(request).catch(()=>null);
-   if(current?.ok)continue;
-   let saved=false,lastError=null;
-   for(let attempt=0;attempt<2&&!saved;attempt++){
-    try{const result=await fetch(request,{cache:'no-store'});if(!result?.ok)throw new Error('HTTP '+(result?.status||'unavailable'));
-     await target.put(request,result.clone());if(!(await target.match(request))?.ok)throw new Error('Cache Storage verification failed');saved=true;
-    }catch(error){lastError=error;}
-   }
-   if(!saved)failures.push(file+' ('+String(lastError?.message||lastError||'download failed')+')');
-  }
- }
- await Promise.all([worker(),worker()]);
  const countriesUrl=new URL(countriesPath,self.registration.scope).href;
- let countriesResponse=null,freshCountries=false;
- try{const fresh=await fetch(new Request(countriesUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){countriesResponse=fresh;freshCountries=true;}}catch(_){}
+ let countriesResponse=null;
+ try{const fresh=await fetch(new Request(countriesUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok)countriesResponse=fresh;}catch(_){}
  if(!countriesResponse)countriesResponse=await target.match(countriesUrl);
- if(!countriesResponse?.ok)failures.push('global-countries.json');
- if(failures.length)throw new Error('Global offline location pack incomplete: '+failures.length+' assets failed: '+failures.slice(0,8).join(', '));
- if(freshManifest)await target.put(manifestUrl,response.clone());
- if(freshCountries)await target.put(countriesUrl,countriesResponse.clone());
- console.info('SMV global offline place pack verified:',manifest.records,'places across',manifest.countries,'countries; compressed bytes:',manifest.compressedBytes);
+ if(!countriesResponse?.ok)throw new Error('Global offline country index could not be downloaded or restored.');
+ const countryRows=await countriesResponse.clone().json();
+ if(!Array.isArray(countryRows)||countryRows.length<200)throw new Error('Global offline country index is incomplete.');
+ await target.put(manifestUrl,manifestResponse.clone());
+ await target.put(countriesUrl,countriesResponse.clone());
+ console.info('SMV global offline country index verified:',countryRows.length,'countries. City shards are downloaded and cached only when searched; initial global download is limited to the country index.');
 }
 async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   const manifestUrl=new URL(manifestPath,self.registration.scope).href;

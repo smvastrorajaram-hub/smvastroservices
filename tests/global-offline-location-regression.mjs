@@ -15,6 +15,12 @@ assert.match(engine,/const globalTask=/,'Worldwide lookup starts independently.'
 assert.match(engine,/Promise\.allSettled\(\[offlineTask,onlineTask,globalTask\]\)/,'All providers settle independently.');
 assert.match(globalSearch,/global-manifest\.json/,'Global index loads its generated manifest.');
 assert.match(globalSearch,/global-countries\.json/,'Global index supports country-name lookup.');
+assert.match(globalSearch,/export async function listGlobalCountries/,'All country rows must be exposed for the offline country picker.');
+assert.match(engine,/if\(!q\)return listGlobalCountries\(max\)/,'An empty location query must return the offline world-country list.');
+for(const [label,source] of [['SMV ASTRO',astro],['SMV HOROSCOPE',horoscope],['SMV CALENDAR',calendar]]){
+ assert.match(source,/country index verified/,'+label+' precaches only the compact country index, not all city shards.');
+ assert.match(source,/city shards are downloaded and cached only when searched/,'+label+' lazily caches city shards to keep initial offline data small.');
+}
 assert.match(globalSearch,/countryName\.startsWith\(q\)/,'Country names resolve to their verified capital coordinates.');
 assert.match(globalSearch,/timezoneSource:row\[6\]\?'geonames-offline'/,'Offline search returns the verified GeoNames IANA timezone.');
 for(const [label,source] of [['SMV ASTRO',astro],['SMV HOROSCOPE',horoscope],['SMV CALENDAR',calendar]]){
@@ -42,8 +48,8 @@ globalThis.fetch=async input=>{
  return new Response(JSON.stringify(fixtures[key]),{status:200,headers:{'Content-Type':'application/json'}});
 };
 try{
- const {searchGlobalPlaces}=await import('../public/horoscope/offline/places/global-place-search.mjs?global-offline-test');
- const paris=await searchGlobalPlaces('Par');
+ const {searchGlobalPlaces,listGlobalCountries}=await import('../public/horoscope/offline/places/global-place-search.mjs?global-offline-test');
+ const countryList=await listGlobalCountries(300);\n assert.equal(countryList.length,2,'Country picker returns the full compact country index.');\n assert.ok(countryList.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.selectable),'Country picker exposes selectable offline capital coordinates.');\n const paris=await searchGlobalPlaces('Par');
  assert.ok(paris.some(row=>row.name==='Paris'&&row.timezone==='Europe/Paris'),'City lookup returns offline coordinates and IANA timezone.');
  const australia=await searchGlobalPlaces('Aus');
  assert.ok(australia.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.timezone==='Australia/Sydney'),'Country-name lookup resolves the capital offline.');

@@ -1,5 +1,5 @@
 import {searchPlaces as searchOfflinePlaces} from './place-search.mjs';
-import {searchGlobalPlaces} from './global-place-search.mjs';
+import {searchGlobalPlaces,listGlobalCountries} from './global-place-search.mjs';
 
 const DEFAULT_BACKEND='https://smvastroservices.astroservices.workers.dev';
 const STAGING_HOSTS=new Set([
@@ -110,8 +110,12 @@ export function searchLocationSuggestions(query,{
   lang=currentLanguage()
 }={}){
   const q=String(query??'').trim();
+  const max=Math.max(1,Math.min(q?70:300,Math.trunc(Number(limit)||(q?70:300))));
+  if(!q)return listGlobalCountries(max).then(rows=>{
+    if(!signal?.aborted){try{onUpdate?.(rows,{source:'offline-countries',countryCount:rows.length});}catch(error){console.error('Country list update callback failed:',error);}}
+    return signal?.aborted?[]:rows;
+  });
   if(q.length<2)return Promise.resolve([]);
-  const max=Math.max(1,Math.min(70,Math.trunc(Number(limit)||70)));
   const language=lang==='ta'?'ta':'en';
 
   return new Promise(resolve=>{

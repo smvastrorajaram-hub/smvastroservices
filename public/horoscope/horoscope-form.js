@@ -9,7 +9,7 @@
     const parent=place.parentElement; parent.classList.add('smv-location-wrap');
     const list=document.createElement('div'); list.className='smv-location-suggestions'; list.setAttribute('role','listbox'); parent.appendChild(list);
     const status=document.createElement('div'); status.className='smv-location-status'; parent.appendChild(status);
-    let timer=null,controller=null,lastQuery='';
+    let timer=null,controller=null,lastQuery=null;
     function clear(){list.innerHTML='';list.classList.remove('show');}
     function statusText(t,c){status.textContent=t||'';status.className='smv-location-status'+(c?' '+c:'');}
     async function choose(x){
@@ -33,10 +33,10 @@
         statusText(text('GeoNames timezone unavailable. Enter the correct IANA timezone manually before calculation.','GeoNames நேர மண்டலம் கிடைக்கவில்லை. கணக்கிடும் முன் சரியான IANA நேர மண்டலத்தை உள்ளிடவும்.'),'err');
       }
     }
-    function render(items){clear();if(!items.length){statusText(text('No matching location found. Please type a little more.','பொருத்தமான இடம் கிடைக்கவில்லை. மேலும் சில எழுத்துகளை உள்ளிடவும்.'),'err');return;}items.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='smv-location-suggestion';b.setAttribute('role','option');b.textContent=x.place;b.addEventListener('click',()=>choose(x));list.appendChild(b);});list.classList.add('show');statusText(text('Select your exact place from the list.','பட்டியலிலிருந்து சரியான இடத்தைத் தேர்ந்தெடுக்கவும்.'),'');}
-    async function search(q){if(q.length<2){controller?.abort();controller=null;clear();statusText('','');return;}if(q===lastQuery)return;lastQuery=q;controller?.abort();controller=new AbortController();const active=controller;statusText(text('Searching location…','இடம் தேடப்படுகிறது…'),'');try{if(typeof window.__smvSearchPlacesOnlineOffline!=='function')throw new Error('Location search module is not ready.');const update=rows=>{if(!active.signal.aborted&&place.value.trim()===q)render(rows);};const rows=await window.__smvSearchPlacesOnlineOffline(q,70,active.signal,update);update(rows);}catch(e){if(e?.name==='AbortError')return;if(!active.signal.aborted){clear();statusText(text('Location search is unavailable. Enter coordinates manually.','இடத் தேடல் கிடைக்கவில்லை. அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'),'err');}}}
+    function render(items){clear();if(!items.length){statusText(text('No matching location found. Please type a little more.','பொருத்தமான இடம் கிடைக்கவில்லை. மேலும் சில எழுத்துகளை உள்ளிடவும்.'),'err');return;}items.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='smv-location-suggestion';b.setAttribute('role','option');b.textContent=x.place;if(x.selectable===false)b.disabled=true;b.addEventListener('click',()=>choose(x));list.appendChild(b);});list.classList.add('show');statusText(text('Select your exact place from the list.','பட்டியலிலிருந்து சரியான இடத்தைத் தேர்ந்தெடுக்கவும்.'),'');}
+    async function search(q){if(q.length===1){controller?.abort();controller=null;clear();statusText('','');return;}if(q===lastQuery)return;lastQuery=q;controller?.abort();controller=new AbortController();const active=controller;statusText(text('Searching location…','இடம் தேடப்படுகிறது…'),'');try{if(typeof window.__smvSearchPlacesOnlineOffline!=='function')throw new Error('Location search module is not ready.');const update=rows=>{if(!active.signal.aborted&&place.value.trim()===q)render(rows);};const rows=await window.__smvSearchPlacesOnlineOffline(q,q?70:300,active.signal,update);update(rows);}catch(e){if(e?.name==='AbortError')return;if(!active.signal.aborted){clear();statusText(text('Location search is unavailable. Enter coordinates manually.','இடத் தேடல் கிடைக்கவில்லை. அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'),'err');}}}
     place.addEventListener('input',()=>{place.dataset.locationSelected='0';place.dataset.timezone='';place.dataset.timezoneSource='';place.dataset.name='';place.dataset.admin2='';place.dataset.admin1='';place.dataset.country='';if($(prefix+'BirthTimezone'))$(prefix+'BirthTimezone').value='';lat.value='';lon.value='';lastQuery='';clearTimeout(timer);timer=setTimeout(()=>search(place.value.trim()),65);});
-    place.addEventListener('focus',()=>{if(place.value.trim().length>=2&&list.children.length)list.classList.add('show');});
+    place.addEventListener('focus',()=>{if(!place.value.trim())search('');else if(list.children.length)list.classList.add('show');});
     document.addEventListener('click',e=>{if(!parent.contains(e.target))clear();});
   }
   setupLocation('english');

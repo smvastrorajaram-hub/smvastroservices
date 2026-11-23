@@ -28,7 +28,7 @@
   try{new Intl.DateTimeFormat('en-US',{timeZone:zone});return true}catch{return false}
  }
  window.__smvSearchPlacesOnlineOffline=function(q,limit=70,signal,onUpdate){
-  q=String(q||'').trim();if(q.length<2)return Promise.resolve([]);
+  q=String(q||'').trim();if(q.length===1)return Promise.resolve([]);
   return searchModule().then(module=>module.searchLocationSuggestions(q,{
    limit,signal,onUpdate,backend,
    lang:document.documentElement.lang==='ta'?'ta':'en'
