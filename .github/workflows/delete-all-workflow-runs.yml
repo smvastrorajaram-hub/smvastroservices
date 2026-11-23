@@ -114,6 +114,7 @@ jobs:
           [[ "$failed" -eq 0 ]]
 
       - name: Verify remaining workflow runs
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
