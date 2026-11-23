@@ -22,8 +22,9 @@ class GlobalOfflinePlacesBuilderTest(unittest.TestCase):
             for i in range(10000):
                 code = codes[i % len(codes)]
                 letter = chr(97 + (i % 26))
-                fields = [str(1000000 + i), letter.upper() + " City " + str(i),
-                          letter.upper() + " City " + str(i), "東京" if i == 0 else "",
+                city_name = "Capital AA" if i == 0 else letter.upper() + " City " + str(i)
+                fields = [str(1000000 + i), city_name,
+                          city_name, "東京" if i == 0 else "",
                           "10.25", "20.5", "P", "PPL", code, "", "Admin One", "Admin Two",
                           "", "", "25000", "", "", "Etc/UTC", "2026-01-01"]
                 city_lines.append("\t".join(fields))
@@ -37,6 +38,9 @@ class GlobalOfflinePlacesBuilderTest(unittest.TestCase):
             self.assertTrue((output / "global-countries.json").is_file())
             self.assertTrue(all((output / "global" / item["file"]).is_file() for item in manifest["shards"].values()))
             self.assertGreater(manifest["compressedBytes"], 0)
+            country_rows = json.loads((output / "global-countries.json").read_text(encoding="utf-8"))
+            aa = next(row for row in country_rows if row[0] == "AA")
+            self.assertEqual((aa[3], aa[4], aa[5]), (10.25, 20.5, "Etc/UTC"), "Country coordinates must come from its actual capital city, not the last city in the shard.")
             other_rows = json.loads((output / "global" / "other.json").read_text(encoding="utf-8"))
             self.assertTrue(any(row[0] == 1000000 for row in other_rows), "Non-Latin aliases must be reachable from the other shard.")
 

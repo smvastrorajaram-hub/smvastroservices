@@ -19,7 +19,7 @@ on:
       - '.github/scripts/generate-brand-favicons-from-archive.py'
       - '.github/workflows/storage-and-safe-sw-updates.yml'
   push:
-    branches: [main]
+    branches: [main, feat/global-low-mb-offline-locations-20261123]
     paths:
       - 'public/**'
       - 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'

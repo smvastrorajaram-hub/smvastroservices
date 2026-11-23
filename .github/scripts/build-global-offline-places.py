@@ -72,7 +72,9 @@ def build(source_zip: Path, country_file: Path, output: Path):
             shards[key].append(row)
         seen.add(code)
         record_ids.add(geoname_id)
-        capital_lookup[(code, norm(countries.get(code, {}).get("capital", "")))] = row
+        capital_norm = norm(countries.get(code, {}).get("capital", ""))
+        if capital_norm and (norm(name) == capital_norm or any(norm(alias) == capital_norm for alias in aliases)):
+            capital_lookup[(code, capital_norm)] = row
     output.mkdir(parents=True, exist_ok=True)
     shard_dir = output / "global"; shard_dir.mkdir(parents=True, exist_ok=True)
     metadata, compressed_total = {}, 0

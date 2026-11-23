@@ -46,7 +46,11 @@ jobs:
           import json, pathlib
           root=pathlib.Path('public/horoscope/offline/places')
           m=json.loads((root/'global-manifest.json').read_text())
+          countries=json.loads((root/'global-countries.json').read_text())
+          australia=next(row for row in countries if row[0]=='AU')
           assert m['records'] >= 10000 and m['countries'] >= 200 and len(m['shards']) >= 20
+          assert australia[2]=='Canberra' and australia[5]=='Australia/Sydney'
+          assert abs(australia[3]-(-35.2809)) < 0.2 and abs(australia[4]-149.13) < 0.2
           assert (root/'global-countries.json').is_file()
           assert all((root/'global'/v['file']).is_file() for v in m['shards'].values())
           print('Verified',m['records'],'places across',m['countries'],'countries; compressed shard bytes:',m['compressedBytes'])
