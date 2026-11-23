@@ -36,8 +36,8 @@ async function shard(key){
 export async function listGlobalCountries(limit=300){
  const rows=await loadCountries(),max=Math.max(1,Math.min(300,Math.trunc(Number(limit)||300)));
  return rows.slice(0,max).map(row=>{
-  const latitude=Number.isFinite(Number(row[3]))?Number(row[3]):null;
-  const longitude=Number.isFinite(Number(row[4]))?Number(row[4]):null;
+  const latitude=row[3]!==null&&row[3]!==undefined&&row[3]!==''&&Number.isFinite(Number(row[3]))?Number(row[3]):null;
+  const longitude=row[4]!==null&&row[4]!==undefined&&row[4]!==''&&Number.isFinite(Number(row[4]))?Number(row[4]):null;
   const timezone=String(row[5]||'');
   const selectable=latitude!==null&&longitude!==null&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180&&Boolean(timezone);
   const capital=String(row[2]||'').trim(),country=String(row[1]||'').trim();
