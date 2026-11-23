@@ -1,10 +1,10 @@
-name: Delete Next 1000 APK Artifacts Only - Batch 4
+name: Delete Next 5000 APK Artifacts Only - Batch 4
 
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: "Type DELETE_NEXT_1000_APK_BATCH_4 to inspect the next batch and delete confirmed APK artifacts only"
+        description: "Type DELETE_NEXT_5000_APK_BATCH_4 to inspect the next batch and delete confirmed APK artifacts only"
         required: true
         type: string
       skip_existing:
@@ -18,16 +18,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: delete-next-1000-apk-artifacts-only
+  group: delete-next-5000-apk-artifacts-only
   cancel-in-progress: false
 
 jobs:
-  delete-next-1000:
-    if: ${{ inputs.confirmation == 'DELETE_NEXT_1000_APK_BATCH_4' }}
+  delete-next-5000:
+    if: ${{ inputs.confirmation == 'DELETE_NEXT_5000_APK_BATCH_4' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
-      - name: Snapshot next 1000, inspect ZIP contents, delete APK artifacts only, verify
+      - name: Snapshot next 5000, inspect ZIP contents, delete APK artifacts only, verify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,13 +45,13 @@ jobs:
           : > "$targets"
 
           # Prior inspected snapshots preserved 372 + 791 + 851 = 2014 records.
-          # Skip those records, then inspect the next 1000. New artifacts created
+          # Skip those records, then inspect the next 5000. New artifacts created
           # since the previous snapshot can shift the list; ZIP inspection still
           # gates every deletion and no non-APK artifact is ever selected.
           skipped=0
           captured=0
           page=1
-          while [[ "$captured" -lt 1000 ]]; do
+          while [[ "$captured" -lt 5000 ]]; do
             response="$(gh api --method GET \
               -H 'X-GitHub-Api-Version: 2022-11-28' \
               "/repos/$REPOSITORY/actions/artifacts" \
@@ -68,10 +68,10 @@ jobs:
               fi
               printf '%s\t%s\t%s\t%s\n' "$artifact_id" "$artifact_name" "$expired" "$archive_url" >> "$snapshot"
               captured=$((captured + 1))
-              [[ "$captured" -ge 1000 ]] && break
+              [[ "$captured" -ge 5000 ]] && break
             done < <(jq -r '.artifacts[] | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response")
 
-            [[ "$captured" -ge 1000 || "$count" -lt 100 ]] && break
+            [[ "$captured" -ge 5000 || "$count" -lt 100 ]] && break
             page=$((page + 1))
           done
 
