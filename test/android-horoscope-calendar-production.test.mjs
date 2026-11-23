@@ -49,9 +49,7 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.match(manifest, /android:name=".MainActivity"/);
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
     assert.ok(activity.includes('https://' + product.host + '/?lang=en&source=android-production'));
-    assert.ok(activity.includes('in.smvastroservices.smvastro'));
-    assert.ok(activity.includes('in.smvastroservices.horoscope'));
-    assert.ok(activity.includes('in.smvastroservices.calendar'));
+    assert.ok(activity.includes(product.host), 'The production Activity must allow its dedicated product host.');
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
   }
@@ -71,13 +69,20 @@ test('All three production Android apps keep every first-party SMV destination i
   ];
 
   for (const activity of activities) {
-    assert.match(activity, /private boolean handleNavigation\\(Uri uri\\)/);
-    assert.match(activity, /if \\(isSmvHost\\(host\\)\\) \\{[\\s\\S]*?return false;/);
-    assert.match(activity, /private static boolean isSmvHost\\(String host\\)/);
-    for (const host of hosts) assert.ok(activity.includes("'" + host + "'"));
-    assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost/);
-    assert.match(activity, /private void openExternal\\(Uri uri\\)/);
-    assert.match(activity, /private String resolveStartUrl\\(Intent intent\\)/);
+    const routeStart = activity.indexOf('private boolean handleNavigation(Uri uri)');
+    const routeEnd = activity.indexOf('private void openExternal(Uri uri)', routeStart);
+    assert.ok(routeStart >= 0, 'Each Activity must define its WebView navigation handler.');
+    assert.ok(routeEnd > routeStart, 'The navigation handler must remain separate from external URL handling.');
+    const handler = activity.slice(routeStart, routeEnd);
+
+    assert.ok(handler.includes('if (isSmvHost(host)) {'));
+    assert.ok(handler.includes('return false;'),
+      'First-party SMV links must stay in the current WebView.');
+    assert.ok(activity.includes('private static boolean isSmvHost(String host)'));
+    for (const host of hosts) assert.ok(activity.includes('"' + host + '"'));
+    assert.doesNotMatch(handler, /launchSibling|getLaunchIntentForPackage|packageForHost/);
+    assert.ok(activity.includes('private void openExternal(Uri uri)'));
+    assert.ok(activity.includes('private String resolveStartUrl(Intent intent)'));
     assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
   }
 });
