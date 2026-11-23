@@ -9,18 +9,28 @@ on:
       - 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
       - 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
       - 'test/storage-and-safe-sw-updates.test.js'
+      - 'tests/global-offline-location-regression.mjs'
+      - 'tests/location-search-performance-regression.mjs'
+      - 'tests/test_global_offline_location_generator.py'
+      - '.github/scripts/build-global-offline-places.py'
+      - '.github/workflows/generate-global-offline-location-pack.yml'
       - 'test/android-horoscope-calendar-production.test.mjs'
       - 'test/smv-zip-brand-assets.test.mjs'
       - '.github/scripts/generate-brand-favicons-from-archive.py'
       - '.github/workflows/storage-and-safe-sw-updates.yml'
   push:
-    branches: [main]
+    branches: [main, feat/global-low-mb-offline-locations-20261123]
     paths:
       - 'public/**'
       - 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'
       - 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
       - 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
       - 'test/storage-and-safe-sw-updates.test.js'
+      - 'tests/global-offline-location-regression.mjs'
+      - 'tests/location-search-performance-regression.mjs'
+      - 'tests/test_global_offline_location_generator.py'
+      - '.github/scripts/build-global-offline-places.py'
+      - '.github/workflows/generate-global-offline-location-pack.yml'
       - 'test/android-horoscope-calendar-production.test.mjs'
       - 'test/smv-zip-brand-assets.test.mjs'
       - '.github/scripts/generate-brand-favicons-from-archive.py'
@@ -33,23 +43,84 @@ permissions:
 jobs:
   storage-and-sw:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test worldwide GeoNames pack generator
+        run: python3 -m unittest discover -s tests -p 'test_global_offline_location_generator.py'
+      - name: Download GeoNames source for the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geonames"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            https://download.geonames.org/export/dump/cities15000.zip \
+            -o "$RUNNER_TEMP/geonames/cities15000.zip"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 90 \
+            https://download.geonames.org/export/dump/countryInfo.txt \
+            -o "$RUNNER_TEMP/geonames/countryInfo.txt"
+      - name: Regenerate and validate worldwide offline data with exact capital coordinates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/build-global-offline-places.py \
+            --cities-zip "$RUNNER_TEMP/geonames/cities15000.zip" \
+            --country-info "$RUNNER_TEMP/geonames/countryInfo.txt" \
+            --output public/horoscope/offline/places
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('public/horoscope/offline/places')
+          manifest=json.loads((root/'global-manifest.json').read_text())
+          countries=json.loads((root/'global-countries.json').read_text())
+          australia=next(row for row in countries if row[0]=='AU')
+          assert manifest['records'] >= 10000 and manifest['countries'] >= 200 and len(manifest['shards']) >= 20
+          assert australia[2]=='Canberra' and australia[5]=='Australia/Sydney'
+          assert abs(australia[3]-(-35.2809)) < 0.2 and abs(australia[4]-149.13) < 0.2
+          assert all((root/'global'/item['file']).is_file() for item in manifest['shards'].values())
+          print('GLOBAL PACK VERIFIED:', manifest['records'], 'places /', manifest['countries'], 'countries /', manifest['compressedBytes'], 'gzip bytes; Australia capital:', australia[2], australia[3:6])
+          PY
+      - name: Synchronize cache releases and commit corrected worldwide data
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        env:
+          TARGET_BRANCH: feat/global-low-mb-offline-locations-20261123
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main"
+          git add public/horoscope/offline/places/global-manifest.json public/horoscope/offline/places/global-countries.json public/horoscope/offline/places/global/
+          node scripts/sync-offline-cache-release.mjs origin/main
+          git add public/sw.js public/horoscope/sw.js public/horoscope/calendar/sw.js
+          if git diff --cached --quiet; then
+            echo "Worldwide offline pack and cache releases are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data(offline): correct GeoNames capital coordinates and sync cache"
+          git push origin "HEAD:$TARGET_BRANCH"
       - name: Check the updated service worker syntax
         run: |
           node --check public/sw.js
           node --check public/horoscope/sw.js
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/offline/places/global-place-search.mjs
+          node --check tests/global-offline-location-regression.mjs
+          node --check tests/location-search-performance-regression.mjs
           node --check test/storage-and-safe-sw-updates.test.js
           node --check test/android-horoscope-calendar-production.test.mjs
           node --check test/smv-zip-brand-assets.test.mjs
           node --check tests/location-search-performance-regression.mjs
           node --check tests/location-search-performance-browser.mjs
           python3 -m py_compile .github/scripts/generate-brand-favicons-from-archive.py
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
       - name: Generate official app and website icon variants from original SMV.zip when archive is present
         # ICON/SMV.zip is intentionally absent; do not recreate or restore it.
         # Existing website/PWA artwork is validated from the checked-in files instead.
@@ -58,6 +129,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/smv-icons"
           "$RUNNER_TEMP/smv-icons/bin/pip" install --disable-pip-version-check --no-input Pillow==11.3.0
           "$RUNNER_TEMP/smv-icons/bin/python" .github/scripts/generate-brand-favicons-from-archive.py ICON/SMV.zip
+      - name: Verify global offline location search and country capital resolution
+        run: node tests/global-offline-location-regression.mjs
       - name: Preserve browser state and verify synchronized three-app cache bumps
         run: node --test test/storage-and-safe-sw-updates.test.js test/android-horoscope-calendar-production.test.mjs test/smv-zip-brand-assets.test.mjs
       - name: Verify every location search box uses the shared fast online/offline engine

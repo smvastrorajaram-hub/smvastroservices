@@ -1,0 +1,5 @@
+Worldwide populated-place data is derived from GeoNames cities15000.zip and countryInfo.txt.
+GeoNames data is licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+Source: https://www.geonames.org/
+Data download: https://download.geonames.org/export/dump/
+The generated SMV offline index is a transformed subset of GeoNames. Attribution is required.

@@ -25,10 +25,12 @@ const [
 
 assert.match(engine,/REMOTE_TIMEOUT_MS=1500/,'GeoNames must be bounded so it cannot hold up offline results.');
 assert.match(engine,/searchOfflinePlaces\(q,max\)/,'Offline India data must be searched for each query.');
+assert.match(engine,/searchGlobalPlaces\(q,max\)/,'Worldwide offline data must be searched for each query.');
+assert.match(engine,/const globalTask=/,'Global offline lookup starts independently.');
 assert.match(engine,/fetchOnline\(q,max,language,backend,signal\)/,'Worldwide GeoNames is also queried when online.');
 assert.match(engine,/const offlineTask=/,'Offline lookup starts independently.');
 assert.match(engine,/const onlineTask=/,'Online lookup starts independently.');
-assert.match(engine,/Promise\.allSettled\(\[offlineTask,onlineTask\]\)/,'Both providers settle independently.');
+assert.match(engine,/Promise\.allSettled\(\[offlineTask,onlineTask,globalTask\]\)/,'All three providers settle independently.');
 assert.match(engine,/onUpdate\?\.\(rows/,'Later provider results must refresh the visible list.');
 assert.match(engine,/locationSource:'online'/,'Online results must identify their source.');
 assert.match(engine,/locationSource:'offline'/,'Offline results must identify their source.');

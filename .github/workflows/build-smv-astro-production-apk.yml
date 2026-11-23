@@ -42,8 +42,13 @@ on:
       - "public/question-place-search.mjs"
       - "public/horoscope/offline/places/place-search.mjs"
       - "public/horoscope/offline/places/location-search.mjs"
+      - "public/horoscope/offline/places/global-place-search.mjs"
+      - "public/horoscope/offline/places/global-manifest.json"
+      - "public/horoscope/offline/places/global-countries.json"
+      - "public/horoscope/offline/places/global/**"
       - "public/horoscope/offline/places/india-manifest.json"
   push:
+    branches: [main]
     paths:
       - "icon/astro_512.png"
       - "smvastroproduction/**"
@@ -66,6 +71,10 @@ on:
       - "public/question-place-search.mjs"
       - "public/horoscope/offline/places/place-search.mjs"
       - "public/horoscope/offline/places/location-search.mjs"
+      - "public/horoscope/offline/places/global-place-search.mjs"
+      - "public/horoscope/offline/places/global-manifest.json"
+      - "public/horoscope/offline/places/global-countries.json"
+      - "public/horoscope/offline/places/global/**"
       - "public/horoscope/offline/places/india-manifest.json"
 
 permissions:
