@@ -499,10 +499,13 @@ public class MainActivity extends Activity {
     }
 
     private static boolean isSmvHost(String host) {
+        // First-party SMV product hosts plus the SMV Shoopy store (Products) all open
+        // inside this app's own WebView, never in an external browser or sibling app.
         return "smvastroservices.in".equals(host)
                 || "www.smvastroservices.in".equals(host)
                 || "horoscope.smvastroservices.in".equals(host)
-                || "calendar.smvastroservices.in".equals(host);
+                || "calendar.smvastroservices.in".equals(host)
+                || "smvastroservices.store.shoopy.in".equals(host);
     }
 
     private static String lower(String value) {
