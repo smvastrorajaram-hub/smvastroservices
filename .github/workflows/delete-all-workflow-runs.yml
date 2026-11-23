@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Snapshot every workflow run (page by page, with retries)
+      - name: Snapshot all runs using date-partitioned pagination
         id: snapshot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,46 +31,67 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/run-cleanup"
-          runs_file="$RUNNER_TEMP/run-cleanup/runs.tsv"
+          work="$RUNNER_TEMP/run-cleanup"
+          mkdir -p "$work"
+          runs_file="$work/runs.tsv"
+          ranges_file="$work/ranges.tsv"
           : > "$runs_file"
+          : > "$ranges_file"
 
-          api_get() {
-            local endpoint="$1" output="" error_file="$RUNNER_TEMP/run-cleanup/api-error.txt"
-            for attempt in 1 2 3 4 5 6 7 8; do
-              if output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "$endpoint" 2>"$error_file")"; then
-                printf '%s' "$output"
-                return 0
-              fi
-              echo "GitHub API GET failed (attempt $attempt/8): $(cat "$error_file")" >&2
-              if [[ "$attempt" -lt 8 ]]; then
-                sleep $((attempt * 10))
-              fi
-            done
-            echo "::error::GitHub API GET failed after 8 attempts: $endpoint"
-            return 1
+          api_page() {
+            local range="$1" page="$2" error_file="$work/api-error.txt" output
+            if ! output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs" -f "created=$range" -F per_page=100 -F page="$page" 2>"$error_file")"; then
+              echo "::error::GitHub API failed for created=$range page=$page: $(cat "$error_file")"
+              return 1
+            fi
+            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$output" || {
+              echo "::error::Invalid workflow-runs response for created=$range page=$page"
+              return 1
+            }
+            printf '%s' "$output"
           }
 
-          page=1
-          while :; do
-            endpoint="/repos/$REPOSITORY/actions/runs?per_page=100&page=$page"
-            response="$(api_get "$endpoint")"
-            if ! jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$response"; then
-              echo "::error::GitHub returned an invalid workflow-runs response for page $page."
-              exit 1
-            fi
-            count="$(jq '.workflow_runs | length' <<< "$response")"
-            echo "Listed page $page: $count runs"
-            jq -r '.workflow_runs[] | [.id, .status] | @tsv' <<< "$response" >> "$runs_file"
-            [[ "$count" -lt 100 ]] && break
-            page=$((page + 1))
-          done
+          collect_range() {
+            local start="$1" end="$2" page count response tmp="$work/range.tsv"
+            : > "$tmp"
+            for page in $(seq 1 10); do
+              response="$(api_page "$start..$end" "$page")"
+              count="$(jq '.workflow_runs | length' <<< "$response")"
+              jq -r '.workflow_runs[] | [.id, .status] | @tsv' <<< "$response" >> "$tmp"
+              echo "Range $start..$end page $page: $count runs"
+              if [[ "$count" -lt 100 ]]; then
+                cat "$tmp" >> "$runs_file"
+                printf '%s\t%s\n' "$start" "$end" >> "$ranges_file"
+                return 0
+              fi
+            done
 
+            # GitHub caps this endpoint at 1,000 results per query. Split a
+            # saturated date range and query each half independently.
+            local start_epoch end_epoch days midpoint next_start
+            start_epoch="$(date -u -d "$start" +%s)"
+            end_epoch="$(date -u -d "$end" +%s)"
+            days=$(( (end_epoch - start_epoch) / 86400 + 1 ))
+            if [[ "$days" -le 1 ]]; then
+              echo "::error::More than 1,000 runs exist on $start; cannot safely page this single-day bucket."
+              return 1
+            fi
+            midpoint="$(date -u -d "$start + $((days / 2)) days" +%F)"
+            next_start="$(date -u -d "$midpoint + 1 day" +%F)"
+            echo "Splitting saturated range $start..$end into $start..$midpoint and $next_start..$end"
+            collect_range "$start" "$midpoint"
+            collect_range "$next_start" "$end"
+          }
+
+          # Date filters partition the endpoint's 1,000-result pagination cap.
+          # Recursive splitting guarantees each leaf range is below that cap.
+          collect_range "2015-01-01" "$(date -u +%F)"
           total="$(wc -l < "$runs_file" | tr -d ' ')"
           target="$(awk -F '\t' -v current="$CURRENT_RUN_ID" '$1 != current {n++} END {print n+0}' "$runs_file")"
           echo "snapshot_total=$total" >> "$GITHUB_OUTPUT"
           echo "target_total=$target" >> "$GITHUB_OUTPUT"
-          echo "Snapshot complete: $total total runs; $target eligible runs (this cleanup run is excluded)."
+          echo "Snapshot complete: $total total runs; $target eligible runs."
+          echo "Date partitions recorded: $(wc -l < "$ranges_file" | tr -d ' ')"
 
       - name: Cancel active runs and delete snapshotted runs
         env:
@@ -80,16 +101,17 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          work="$RUNNER_TEMP/run-cleanup"
           deleted=0
           failed=0
           api_get() {
-            local endpoint="$1" output="" error_file="$RUNNER_TEMP/run-cleanup-delete-error.txt"
+            local endpoint="$1" output="" error_file="$work/delete-api-error.txt"
             for attempt in 1 2 3 4 5 6 7 8; do
               if output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "$endpoint" 2>"$error_file")"; then
                 printf '%s' "$output"; return 0
               fi
-              echo "GitHub API GET failed (attempt $attempt/8): $(cat "$error_file")" >&2
-              [[ "$attempt" -eq 8 ]] || sleep $((attempt * 10))
+              echo "GET retry $attempt/8: $(cat "$error_file")" >&2
+              [[ "$attempt" -eq 8 ]] || sleep $((attempt * 5))
             done
             return 1
           }
@@ -103,7 +125,7 @@ jobs:
               finished=false
               for attempt in $(seq 1 60); do
                 state="$(api_get "/repos/$REPOSITORY/actions/runs/$run_id" | jq -r '.status' 2>/dev/null || true)"
-                if [[ "$state" == "completed" ]]; then finished=true; break; fi
+                [[ "$state" == "completed" ]] && { finished=true; break; }
                 sleep 5
               done
               if [[ "$finished" != "true" ]]; then
@@ -132,13 +154,13 @@ jobs:
             fi
             echo "::endgroup::"
             sleep 0.5
-          done < "$RUNNER_TEMP/run-cleanup/runs.tsv"
+          done < "$work/runs.tsv"
           echo "Deleted: $deleted; failed: $failed"
           echo "DELETED_COUNT=$deleted" >> "$GITHUB_ENV"
           echo "FAILED_COUNT=$failed" >> "$GITHUB_ENV"
           [[ "$failed" -eq 0 ]]
 
-      - name: Verify remaining workflow runs
+      - name: Verify all date partitions contain no other runs
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,30 +171,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          api_get() {
-            local endpoint="$1" output="" error_file="$RUNNER_TEMP/run-cleanup-verify-error.txt"
-            for attempt in 1 2 3 4 5 6 7 8; do
-              if output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "$endpoint" 2>"$error_file")"; then
-                printf '%s' "$output"; return 0
-              fi
-              echo "Verification API GET failed (attempt $attempt/8): $(cat "$error_file")" >&2
-              [[ "$attempt" -eq 8 ]] || sleep $((attempt * 10))
-            done
-            echo "::error::Verification API failed after 8 attempts."
-            return 1
+          work="$RUNNER_TEMP/run-cleanup"
+          remaining=0
+          api_page() {
+            local range="$1" page="$2" error_file="$work/verify-api-error.txt" output
+            if ! output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs" -f "created=$range" -F per_page=100 -F page="$page" 2>"$error_file")"; then
+              echo "::error::Verification API failed for created=$range page=$page: $(cat "$error_file")"
+              return 1
+            fi
+            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$output"
+            printf '%s' "$output"
           }
 
-          remaining=0
-          page=1
-          while :; do
-            response="$(api_get "/repos/$REPOSITORY/actions/runs?per_page=100&page=$page")"
-            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$response"
-            count="$(jq '.workflow_runs | length' <<< "$response")"
-            page_remaining="$(jq -r --arg current "$CURRENT_RUN_ID" '[.workflow_runs[] | select((.id | tostring) != $current)] | length' <<< "$response")"
-            remaining=$((remaining + page_remaining))
-            [[ "$count" -lt 100 ]] && break
-            page=$((page + 1))
-          done
+          while IFS=$'\t' read -r start end; do
+            [[ -z "$start" ]] && continue
+            range_remaining=0
+            for page in $(seq 1 10); do
+              response="$(api_page "$start..$end" "$page")"
+              count="$(jq '.workflow_runs | length' <<< "$response")"
+              page_remaining="$(jq -r --arg current "$CURRENT_RUN_ID" '[.workflow_runs[] | select((.id | tostring) != $current)] | length' <<< "$response")"
+              range_remaining=$((range_remaining + page_remaining))
+              [[ "$count" -lt 100 ]] && break
+              if [[ "$page" -eq 10 ]]; then
+                echo "::error::Verification partition $start..$end reached the 1,000-result cap; cannot claim complete verification."
+                exit 1
+              fi
+            done
+            remaining=$((remaining + range_remaining))
+            echo "Verified $start..$end: $range_remaining remaining"
+          done < "$work/ranges.tsv"
 
           echo "Initial runs observed: ${SNAPSHOT_TOTAL:-unknown}"
           echo "Eligible runs in snapshot: ${TARGET_TOTAL:-unknown}"
