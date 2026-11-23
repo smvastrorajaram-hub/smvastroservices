@@ -347,12 +347,31 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
 });
 
 
-test('Cloudflare Pages Worker maps each standalone product hostname to its own built Pages entry', () => {
+test('Standalone Horoscope and Calendar hosts keep their root browser URL while serving the correct Pages product folder', () => {
   const worker = read('public/_worker.js');
+  const astroHtml = read('public/index.html');
+  const horoscopeHtml = read('public/horoscope/index.html');
+  const calendarHtml = read('public/horoscope/calendar/index.html');
+
   assert.ok(worker.includes("'horoscope.smvastroservices.in': '/horoscope/'"));
   assert.ok(worker.includes("'calendar.smvastroservices.in': '/horoscope/calendar/'"));
-  assert.match(worker, /PRODUCT_HOST_ENTRY_PATHS\\[url\\.hostname\\.toLowerCase\\(\\)\\]/);
-  assert.match(worker, /request\\.method === 'GET' \\|\\| request\\.method === 'HEAD'/);
-  assert.match(worker, /target\\.search = url\\.search/);
-  assert.match(worker, /Response\\.redirect\\(target\\.toString\\(\\), 302\\)/);
+  assert.ok(worker.includes("const methodCanServe = request.method === 'GET' || request.method === 'HEAD';"));
+  assert.ok(worker.includes('const productEntryPath = PRODUCT_HOST_ENTRY_PATHS[url.hostname.toLowerCase()];'));
+  assert.ok(worker.includes('if (methodCanServe && productEntryPath && url.pathname === \'/\')'));
+  assert.ok(worker.includes('const assetUrl = new URL(request.url);'));
+  assert.ok(worker.includes('assetUrl.pathname = productEntryPath;'));
+  assert.ok(worker.includes('new Request(assetUrl.toString(), request)'));
+  assert.ok(worker.includes("new HTMLRewriter()"));
+  assert.ok(worker.includes(".on('head',"));
+  assert.ok(worker.includes("element.prepend('<base href="' + productEntryPath + '">', { html: true });"));
+  assert.ok(worker.includes("contentType.toLowerCase().includes('text/html')"));
+  assert.ok(worker.includes("request.method === 'HEAD'"));
+  assert.equal(worker.includes('Response.redirect('), false,
+    'Custom product host root requests must not redirect the browser to an internal Pages path.');
+
+  assert.ok(astroHtml.includes('href="https://calendar.smvastroservices.in/"'));
+  assert.ok(astroHtml.includes('href="https://horoscope.smvastroservices.in/"'));
+  assert.ok(horoscopeHtml.includes('<link rel="canonical" href="https://horoscope.smvastroservices.in/">'));
+  assert.ok(calendarHtml.includes('<link rel="canonical" href="https://calendar.smvastroservices.in/">'));
+  assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
 });
