@@ -7,6 +7,14 @@ on:
         description: 'Type DELETE_ALL_WORKFLOW_RUNS to confirm permanent deletion'
         required: true
         type: string
+      batch_size:
+        description: 'Maximum runs to process in this batch (1000 for batches 1 and 2; 500 for batch 3)'
+        required: true
+        default: '1000'
+        type: choice
+        options:
+          - '1000'
+          - '500'
 
 permissions:
   actions: write
@@ -22,8 +30,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Snapshot all runs using date-partitioned pagination
+      - name: Snapshot one bounded batch (maximum 1,000 runs)
         id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          BATCH_SIZE: ${{ inputs.batch_size }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/run-cleanup"
+          mkdir -p "$work"
+          runs_file="$work/runs.tsv"
+          : > "$runs_file"
+
+          if [[ "$BATCH_SIZE" != "1000" && "$BATCH_SIZE" != "500" ]]; then
+            echo "::error::batch_size must be 1000 or 500."
+            exit 1
+          fi
+
+          pages=$(( (BATCH_SIZE + 99) / 100 ))
+          collected=0
+          for page in $(seq 1 "$pages"); do
+            response="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28'               "/repos/$REPOSITORY/actions/runs"               -F per_page=100 -F page="$page")"
+            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$response"
+            jq -r '.workflow_runs[] | [.id, .status] | @tsv' <<< "$response" >> "$runs_file"
+            count="$(jq '.workflow_runs | length' <<< "$response")"
+            collected=$((collected + count))
+            echo "Page $page returned $count runs."
+            [[ "$count" -lt 100 ]] && break
+          done
+
+          # Keep the current cleanup run; all other IDs in this bounded snapshot
+          # are the batch. A later dispatch automatically sees the next batch.
+          target="$(awk -F '\t' -v current="$CURRENT_RUN_ID" '$1 != current {n++} END {print n+0}' "$runs_file")"
+          echo "snapshot_total=$collected" >> "$GITHUB_OUTPUT"
+          echo "target_total=$target" >> "$GITHUB_OUTPUT"
+          echo "Batch snapshot: $collected runs; $target eligible for deletion."
+          echo "This run is retained: $CURRENT_RUN_ID"
+
+      - name: Cancel active runs and delete this batch
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -32,120 +79,44 @@ jobs:
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/run-cleanup"
-          mkdir -p "$work"
-          runs_file="$work/runs.tsv"
-          ranges_file="$work/ranges.tsv"
-          : > "$runs_file"
-          : > "$ranges_file"
-
-          api_page() {
-            local range="$1" page="$2" error_file="$work/api-error.txt" output
-            if ! output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs" -f "created=$range" -F per_page=100 -F page="$page" 2>"$error_file")"; then
-              echo "::error::GitHub API failed for created=$range page=$page: $(cat "$error_file")"
-              return 1
-            fi
-            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$output" || {
-              echo "::error::Invalid workflow-runs response for created=$range page=$page"
-              return 1
-            }
-            printf '%s' "$output"
-          }
-
-          collect_range() {
-            local start="$1" end="$2" page count response tmp="$work/range.tsv"
-            : > "$tmp"
-            for page in $(seq 1 10); do
-              response="$(api_page "$start..$end" "$page")"
-              count="$(jq '.workflow_runs | length' <<< "$response")"
-              jq -r '.workflow_runs[] | [.id, .status] | @tsv' <<< "$response" >> "$tmp"
-              echo "Range $start..$end page $page: $count runs"
-              if [[ "$count" -lt 100 ]]; then
-                cat "$tmp" >> "$runs_file"
-                printf '%s\t%s\n' "$start" "$end" >> "$ranges_file"
-                return 0
-              fi
-            done
-
-            # GitHub caps this endpoint at 1,000 results per query. Split a
-            # saturated date range and query each half independently.
-            local start_epoch end_epoch days midpoint next_start
-            start_epoch="$(date -u -d "$start" +%s)"
-            end_epoch="$(date -u -d "$end" +%s)"
-            days=$(( (end_epoch - start_epoch) / 86400 + 1 ))
-            if [[ "$days" -le 1 ]]; then
-              echo "::error::More than 1,000 runs exist on $start; cannot safely page this single-day bucket."
-              return 1
-            fi
-            midpoint="$(date -u -d "$start + $((days / 2)) days" +%F)"
-            next_start="$(date -u -d "$midpoint + 1 day" +%F)"
-            echo "Splitting saturated range $start..$end into $start..$midpoint and $next_start..$end"
-            collect_range "$start" "$midpoint"
-            collect_range "$next_start" "$end"
-          }
-
-          # Date filters partition the endpoint's 1,000-result pagination cap.
-          # Recursive splitting guarantees each leaf range is below that cap.
-          collect_range "2015-01-01" "$(date -u +%F)"
-          total="$(wc -l < "$runs_file" | tr -d ' ')"
-          target="$(awk -F '\t' -v current="$CURRENT_RUN_ID" '$1 != current {n++} END {print n+0}' "$runs_file")"
-          echo "snapshot_total=$total" >> "$GITHUB_OUTPUT"
-          echo "target_total=$target" >> "$GITHUB_OUTPUT"
-          echo "Snapshot complete: $total total runs; $target eligible runs."
-          echo "Date partitions recorded: $(wc -l < "$ranges_file" | tr -d ' ')"
-
-      - name: Cancel active runs and delete snapshotted runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          CURRENT_RUN_ID: ${{ github.run_id }}
-        shell: bash
-        run: |
-          set -uo pipefail
-          work="$RUNNER_TEMP/run-cleanup"
           deleted=0
           failed=0
-          api_get() {
-            local endpoint="$1" output="" error_file="$work/delete-api-error.txt"
-            for attempt in 1 2 3 4 5 6 7 8; do
-              if output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "$endpoint" 2>"$error_file")"; then
-                printf '%s' "$output"; return 0
-              fi
-              echo "GET retry $attempt/8: $(cat "$error_file")" >&2
-              [[ "$attempt" -eq 8 ]] || sleep $((attempt * 5))
-            done
-            return 1
-          }
 
           while IFS=$'\t' read -r run_id status; do
             [[ -z "$run_id" || "$run_id" == "$CURRENT_RUN_ID" ]] && continue
             echo "::group::Run $run_id (initial status: $status)"
+
             if [[ "$status" != "completed" ]]; then
-              echo "Cancelling active run $run_id"
-              gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs/$run_id/cancel" >/dev/null 2>&1 || true
+              gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28'                 "/repos/$REPOSITORY/actions/runs/$run_id/cancel" >/dev/null 2>&1 || true
               finished=false
               for attempt in $(seq 1 60); do
-                state="$(api_get "/repos/$REPOSITORY/actions/runs/$run_id" | jq -r '.status' 2>/dev/null || true)"
-                [[ "$state" == "completed" ]] && { finished=true; break; }
+                state="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28'                   "/repos/$REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null || true)"
+                if [[ "$state" == "completed" ]]; then
+                  finished=true
+                  break
+                fi
                 sleep 5
               done
               if [[ "$finished" != "true" ]]; then
-                echo "Trying force-cancel for run $run_id"
-                gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs/$run_id/force-cancel" >/dev/null 2>&1 || true
+                gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28'                   "/repos/$REPOSITORY/actions/runs/$run_id/force-cancel" >/dev/null 2>&1 || true
                 for attempt in $(seq 1 24); do
-                  state="$(api_get "/repos/$REPOSITORY/actions/runs/$run_id" | jq -r '.status' 2>/dev/null || true)"
-                  [[ "$state" == "completed" ]] && { finished=true; break; }
+                  state="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28'                     "/repos/$REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null || true)"
+                  if [[ "$state" == "completed" ]]; then
+                    finished=true
+                    break
+                  fi
                   sleep 5
                 done
               fi
               if [[ "$finished" != "true" ]]; then
-                echo "::error::Could not stop run $run_id; leaving it undeleted."
+                echo "::error::Could not stop run $run_id; not deleting it."
                 failed=$((failed + 1))
                 echo "::endgroup::"
                 continue
               fi
             fi
 
-            if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs/$run_id" >/dev/null; then
+            if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28'               "/repos/$REPOSITORY/actions/runs/$run_id" >/dev/null; then
               deleted=$((deleted + 1))
               echo "Deleted run $run_id"
             else
@@ -153,14 +124,16 @@ jobs:
               echo "::error::Failed to delete run $run_id"
             fi
             echo "::endgroup::"
-            sleep 0.5
+            sleep 0.25
           done < "$work/runs.tsv"
-          echo "Deleted: $deleted; failed: $failed"
+
+          echo "Deleted in this batch: $deleted"
+          echo "Failed in this batch: $failed"
           echo "DELETED_COUNT=$deleted" >> "$GITHUB_ENV"
           echo "FAILED_COUNT=$failed" >> "$GITHUB_ENV"
           [[ "$failed" -eq 0 ]]
 
-      - name: Verify all date partitions contain no other runs
+      - name: Verify deletion result for this batch
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -171,43 +144,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/run-cleanup"
-          remaining=0
-          api_page() {
-            local range="$1" page="$2" error_file="$work/verify-api-error.txt" output
-            if ! output="$(gh api -H 'X-GitHub-Api-Version: 2022-11-28' "/repos/$REPOSITORY/actions/runs" -f "created=$range" -F per_page=100 -F page="$page" 2>"$error_file")"; then
-              echo "::error::Verification API failed for created=$range page=$page: $(cat "$error_file")"
-              return 1
-            fi
-            jq -e '.workflow_runs | type == "array"' >/dev/null <<< "$output"
-            printf '%s' "$output"
-          }
-
-          while IFS=$'\t' read -r start end; do
-            [[ -z "$start" ]] && continue
-            range_remaining=0
-            for page in $(seq 1 10); do
-              response="$(api_page "$start..$end" "$page")"
-              count="$(jq '.workflow_runs | length' <<< "$response")"
-              page_remaining="$(jq -r --arg current "$CURRENT_RUN_ID" '[.workflow_runs[] | select((.id | tostring) != $current)] | length' <<< "$response")"
-              range_remaining=$((range_remaining + page_remaining))
-              [[ "$count" -lt 100 ]] && break
-              if [[ "$page" -eq 10 ]]; then
-                echo "::error::Verification partition $start..$end reached the 1,000-result cap; cannot claim complete verification."
-                exit 1
-              fi
-            done
-            remaining=$((remaining + range_remaining))
-            echo "Verified $start..$end: $range_remaining remaining"
-          done < "$work/ranges.tsv"
-
-          echo "Initial runs observed: ${SNAPSHOT_TOTAL:-unknown}"
-          echo "Eligible runs in snapshot: ${TARGET_TOTAL:-unknown}"
-          echo "Deleted successfully: ${DELETED_COUNT:-0}"
-          echo "Remaining runs (excluding this cleanup run): $remaining"
-          echo "This cleanup workflow run is intentionally retained: $CURRENT_RUN_ID"
-          if [[ "$remaining" -ne 0 ]]; then
-            echo "::error::Verification found $remaining remaining run(s)."
+          echo "Runs in snapshot: ${SNAPSHOT_TOTAL:-unknown}"
+          echo "Eligible runs in this batch: ${TARGET_TOTAL:-unknown}"
+          echo "Successfully deleted: ${DELETED_COUNT:-0}"
+          echo "Delete failures: ${FAILED_COUNT:-unknown}"
+          echo "Current cleanup run retained: $CURRENT_RUN_ID"
+          if [[ "${FAILED_COUNT:-1}" != "0" ]]; then
+            echo "::error::This batch did not complete cleanly."
             exit 1
           fi
-          echo "Verification passed: no other workflow runs remain."
+          echo "Batch deletion step completed without API delete failures."
