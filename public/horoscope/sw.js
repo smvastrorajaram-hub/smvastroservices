@@ -58,7 +58,7 @@ const CORE=[
   './offline/vendor/smv-swisseph-local.mjs',
   './offline/vendor/wasm/swisseph.mjs','./offline/vendor/wasm/swisseph.js',
   './offline/vendor/wasm/swisseph.wasm','./offline/vendor/wasm/swisseph.data',
-  './offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs',
+  './offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/global-place-search.mjs','./offline/places/global-manifest.json','./offline/places/global-countries.json','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs',
   './offline/places/india-manifest.json'
 ];
 
@@ -162,6 +162,43 @@ async function preservePreviousHoroscopeShell(target){
 
 function isIndiaPlaceAsset(url){return url.origin===self.location.origin&&url.pathname.includes('/offline/places/');}
 
+async function prefetchGlobalPlaceShards(target,manifestPath,shardDirectory,countriesPath){
+ const manifestUrl=new URL(manifestPath,self.registration.scope).href;
+ let response=null,freshManifest=false;
+ try{const fresh=await fetch(new Request(manifestUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){response=fresh;freshManifest=true;}}catch(_){}
+ if(!response)response=await target.match(manifestUrl);
+ if(!response?.ok)throw new Error('Global offline location manifest could not be downloaded or restored.');
+ const manifest=await response.clone().json(),entries=Object.entries(manifest?.shards||{});
+ if(entries.length<20||Number(manifest.records)<10000||Number(manifest.countries)<200)throw new Error('Global offline location manifest is incomplete.');
+ const version=encodeURIComponent(String(manifest.version||''));
+ let next=0;const failures=[];
+ async function worker(){
+  while(next<entries.length){
+   const [key,metadata]=entries[next++],file=String(metadata?.file||'');
+   if(!/^[a-z]+\.json$/.test(file)){failures.push(String(key)+': invalid global shard filename');continue;}
+   const url=new URL(shardDirectory+encodeURIComponent(file)+'?v='+version,self.registration.scope).href;
+   const request=new Request(url,{cache:'reload'}),current=await target.match(request).catch(()=>null);
+   if(current?.ok)continue;
+   let saved=false,lastError=null;
+   for(let attempt=0;attempt<2&&!saved;attempt++){
+    try{const result=await fetch(request,{cache:'no-store'});if(!result?.ok)throw new Error('HTTP '+(result?.status||'unavailable'));
+     await target.put(request,result.clone());if(!(await target.match(request))?.ok)throw new Error('Cache Storage verification failed');saved=true;
+    }catch(error){lastError=error;}
+   }
+   if(!saved)failures.push(file+' ('+String(lastError?.message||lastError||'download failed')+')');
+  }
+ }
+ await Promise.all([worker(),worker()]);
+ const countriesUrl=new URL(countriesPath,self.registration.scope).href;
+ let countriesResponse=null,freshCountries=false;
+ try{const fresh=await fetch(new Request(countriesUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){countriesResponse=fresh;freshCountries=true;}}catch(_){}
+ if(!countriesResponse)countriesResponse=await target.match(countriesUrl);
+ if(!countriesResponse?.ok)failures.push('global-countries.json');
+ if(failures.length)throw new Error('Global offline location pack incomplete: '+failures.length+' assets failed: '+failures.slice(0,8).join(', '));
+ if(freshManifest)await target.put(manifestUrl,response.clone());
+ if(freshCountries)await target.put(countriesUrl,countriesResponse.clone());
+ console.info('SMV global offline place pack verified:',manifest.records,'places across',manifest.countries,'countries; compressed bytes:',manifest.compressedBytes);
+}
 async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   const manifestUrl=new URL(manifestPath,self.registration.scope).href;
   let response=await target.match(manifestUrl);
@@ -229,7 +266,7 @@ async function cacheCore(concurrency=6){
 }
 
 self.addEventListener('install',event=>{
-  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(()=>self.skipWaiting()));
+  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/global-manifest.json','./offline/places/global/','./offline/places/global-countries.json')).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
@@ -260,7 +297,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       const locationAsset=isIndiaPlaceAsset(url);
       const cache=await caches.open(locationAsset?LOCATION_CACHE:OFFLINE_CACHE);
-      const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(url.pathname)&&url.searchParams.has('v');
+      const versionedShard=/\/offline\/places\/(?:india|global)\/[^/]+\.json$/i.test(url.pathname)&&url.searchParams.has('v');
       const saved=await cache.match(req)||(!versionedShard?
         await cache.match(req,{ignoreSearch:true})||await cache.match(url.pathname,{ignoreSearch:true}):null);
       if(saved){

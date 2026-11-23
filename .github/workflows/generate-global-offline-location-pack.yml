@@ -1,0 +1,74 @@
+name: Generate Global Offline Location Pack
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/scripts/build-global-offline-places.py'
+      - '.github/workflows/generate-global-offline-location-pack.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to generate the pack on
+        required: true
+        default: main
+permissions:
+  contents: write
+concurrency:
+  group: global-offline-pack-${{ github.event.pull_request.head.ref || inputs.ref || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || inputs.ref || github.ref_name }}
+          fetch-depth: 0
+      - name: Download GeoNames worldwide populated-place source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geonames"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            https://download.geonames.org/export/dump/cities15000.zip \
+            -o "$RUNNER_TEMP/geonames/cities15000.zip"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 90 \
+            https://download.geonames.org/export/dump/countryInfo.txt \
+            -o "$RUNNER_TEMP/geonames/countryInfo.txt"
+      - name: Test GeoNames pack builder
+        run: python3 -m unittest discover -s tests -p 'test_global_offline_location_generator.py'
+      - name: Generate compact worldwide offline shards
+        run: |
+          python3 .github/scripts/build-global-offline-places.py \
+            --cities-zip "$RUNNER_TEMP/geonames/cities15000.zip" \
+            --country-info "$RUNNER_TEMP/geonames/countryInfo.txt" \
+            --output public/horoscope/offline/places
+      - name: Validate generated pack and syntax
+        run: |
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('public/horoscope/offline/places')
+          m=json.loads((root/'global-manifest.json').read_text())
+          assert m['records'] >= 10000 and m['countries'] >= 200 and len(m['shards']) >= 20
+          assert (root/'global-countries.json').is_file()
+          assert all((root/'global'/v['file']).is_file() for v in m['shards'].values())
+          print('Verified',m['records'],'places across',m['countries'],'countries; compressed shard bytes:',m['compressedBytes'])
+          PY
+      - name: Commit generated data to the selected branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || inputs.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/horoscope/offline/places/global-manifest.json public/horoscope/offline/places/global-countries.json public/horoscope/offline/places/global/
+          if git diff --cached --quiet; then
+            echo "Worldwide offline location pack is already current."
+            exit 0
+          fi
+          git commit -m "data(offline): add compact GeoNames global location pack"
+          git push origin "HEAD:$TARGET_BRANCH"
