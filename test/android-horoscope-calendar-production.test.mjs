@@ -458,3 +458,43 @@ test('Standalone Horoscope and Calendar hosts keep their root browser URL while 
   assert.ok(calendarHtml.includes('<link rel="canonical" href="https://calendar.smvastroservices.in/">'));
   assert.ok(calendarHtml.includes('href="https://horoscope.smvastroservices.in/"'));
 });
+
+test('QA/test Android apps also keep every first-party SMV destination inside their own WebView', () => {
+  const activities = [
+    read('smvastro/src/main/java/in/smvastroservices/test/MainActivity.java'),
+    read('smvcalendar/src/main/java/in/smvastroservices/calendar/test/MainActivity.java'),
+    read('smvhoroscope/src/main/java/in/smvastroservices/horoscope/test/MainActivity.java')
+  ];
+
+  for (const activity of activities) {
+    const routeStart = activity.indexOf('private boolean handleNavigation(Uri uri)');
+    const routeEnd = activity.indexOf('private void openExternal(Uri uri)', routeStart);
+    assert.ok(routeStart >= 0 && routeEnd > routeStart);
+    const handler = activity.slice(routeStart, routeEnd);
+
+    assert.ok(handler.includes('if (isSmvHost(host)) {'));
+    assert.ok(handler.includes('return false;'),
+      'First-party SMV links must stay in the current WebView.');
+    assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost|siblingPackage/);
+    assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
+  }
+});
+
+test('Every Android app opens the SMV Shoopy store inside its own WebView', () => {
+  const activities = [
+    'smvastro/src/main/java/in/smvastroservices/test/MainActivity.java',
+    'smvcalendar/src/main/java/in/smvastroservices/calendar/test/MainActivity.java',
+    'smvhoroscope/src/main/java/in/smvastroservices/horoscope/test/MainActivity.java',
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java',
+    'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java',
+    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
+  ].map(read);
+
+  for (const activity of activities) {
+    const start = activity.indexOf('private static boolean isSmvHost(String host)');
+    const end = activity.indexOf('}', start);
+    assert.ok(start >= 0 && end > start);
+    assert.ok(activity.slice(start, end).includes('"smvastroservices.store.shoopy.in".equals(host)'),
+      'The SMV Shoopy store host must be allowed inside the WebView.');
+  }
+});
