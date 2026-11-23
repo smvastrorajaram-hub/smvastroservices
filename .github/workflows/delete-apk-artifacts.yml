@@ -1,0 +1,128 @@
+name: Delete APK Artifacts Only
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type DELETE_ALL_APK_ARTIFACTS to permanently delete APK workflow artifacts only'
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: delete-apk-artifacts-only
+  cancel-in-progress: false
+
+jobs:
+  delete-apk-artifacts:
+    if: ${{ inputs.confirmation == 'DELETE_ALL_APK_ARTIFACTS' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Snapshot, identify, delete and verify APK artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/apk-artifact-cleanup"
+          mkdir -p "$work"
+          all="$work/all-artifacts.tsv"
+          targets="$work/apk-artifacts.tsv"
+          : > "$all"
+          : > "$targets"
+
+          # Snapshot every repository artifact before deleting anything, so
+          # pagination cannot skip records as the artifact collection shrinks.
+          page=1
+          while :; do
+            response="$(gh api --method GET -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts" -F per_page=100 -F page="$page")"
+            jq -e '.artifacts | type == "array"' >/dev/null <<< "$response"
+            count="$(jq '.artifacts | length' <<< "$response")"
+            jq -r '.artifacts[] | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response" >> "$all"
+            echo "Artifact page $page: $count records."
+            [[ "$count" -lt 100 ]] && break
+            page=$((page + 1))
+          done
+
+          total="$(wc -l < "$all" | tr -d ' ')"
+          echo "Total artifacts snapshotted: $total"
+
+          # Inspect each ZIP archive for an actual .apk file. Expired archives
+          # cannot be downloaded; only an explicit APK name is safe to classify.
+          while IFS=$'\t' read -r artifact_id artifact_name expired archive_url; do
+            [[ -z "$artifact_id" ]] && continue
+            safe_name="$(printf '%s' "$artifact_name" | tr '\t\n' '  ')"
+            zip="$work/artifact-$artifact_id.zip"
+            is_apk=false
+
+            if [[ "$expired" == "true" ]]; then
+              if [[ "$artifact_name" =~ [Aa][Pp][Kk] ]]; then
+                is_apk=true
+                echo "Expired APK-named artifact: $artifact_id ($safe_name)"
+              else
+                echo "SKIP expired/uninspectable artifact: $artifact_id ($safe_name)"
+              fi
+            else
+              if curl --fail --silent --show-error --location --retry 3 \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H 'Accept: application/vnd.github+json' \
+                "$archive_url" -o "$zip"; then
+                if unzip -Z1 "$zip" 2>/dev/null | grep -Eiq '(^|/)[^/]+\.apk$'; then
+                  is_apk=true
+                fi
+              else
+                echo "::warning::Could not inspect artifact $artifact_id ($safe_name); leaving it untouched."
+              fi
+              rm -f "$zip"
+            fi
+
+            if [[ "$is_apk" == "true" ]]; then
+              printf '%s\t%s\n' "$artifact_id" "$safe_name" >> "$targets"
+              echo "SELECT APK artifact: $artifact_id ($safe_name)"
+            fi
+          done < "$all"
+
+          selected="$(wc -l < "$targets" | tr -d ' ')"
+          echo "APK artifacts selected: $selected"
+          echo "Non-APK artifacts will not be deleted."
+
+          # Delete only the exact artifact IDs whose archive contained .apk,
+          # or expired artifacts explicitly named as APK artifacts.
+          deleted=0
+          failed=0
+          while IFS=$'\t' read -r artifact_id artifact_name; do
+            [[ -z "$artifact_id" ]] && continue
+            if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null; then
+              deleted=$((deleted + 1))
+              echo "DELETED APK artifact $artifact_id ($artifact_name)"
+            else
+              failed=$((failed + 1))
+              echo "::error::Could not delete APK artifact $artifact_id ($artifact_name)"
+            fi
+            sleep 0.15
+          done < "$targets"
+
+          # Verify each selected artifact is now absent; 404 is the expected result.
+          remaining=0
+          while IFS=$'\t' read -r artifact_id artifact_name; do
+            [[ -z "$artifact_id" ]] && continue
+            if gh api -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1; then
+              remaining=$((remaining + 1))
+              echo "::error::Artifact still exists: $artifact_id ($artifact_name)"
+            fi
+          done < "$targets"
+
+          echo "APK artifacts selected: $selected"
+          echo "APK artifacts deleted: $deleted"
+          echo "Delete failures: $failed"
+          echo "Selected artifacts still present: $remaining"
+          echo "Workflow runs, source code, releases, secrets and branches were not deleted."
+          [[ "$failed" -eq 0 && "$remaining" -eq 0 ]]
