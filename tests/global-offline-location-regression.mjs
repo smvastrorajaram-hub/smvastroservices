@@ -48,4 +48,18 @@ try{
  const australia=await searchGlobalPlaces('Aus');
  assert.ok(australia.some(row=>row.country==='Australia'&&row.name==='Canberra'&&row.timezone==='Australia/Sydney'),'Country-name lookup resolves the capital offline.');
 }finally{globalThis.fetch=previousFetch;}
-console.log(JSON.stringify({pass:true,checks:27,scope:'worldwide offline search, country capitals and synchronized three-app cache'}));
+const fixtureFetch=globalThis.fetch;
+globalThis.fetch=async input=>{
+ const url=new URL(String(input));url.search='';url.hash='';
+ return new Response(await readFile(url),{status:200,headers:{'Content-Type':'application/json'}});
+};
+try{
+ const {searchGlobalPlaces:searchRealGeoNames}=await import('../public/horoscope/offline/places/global-place-search.mjs?real-geonames-smoke');
+ const parisReal=await searchRealGeoNames('Paris');
+ assert.ok(parisReal.some(row=>row.name==='Paris'&&row.country==='France'&&row.timezone==='Europe/Paris'),
+  'The committed GeoNames shard must return Paris, France with its IANA timezone.');
+ const australiaReal=await searchRealGeoNames('Australia');
+ assert.ok(australiaReal.some(row=>row.name==='Canberra'&&row.country==='Australia'&&row.timezone==='Australia/Sydney'),
+  'The committed country index must resolve Australia to Canberra offline.');
+}finally{globalThis.fetch=fixtureFetch;}
+console.log(JSON.stringify({pass:true,checks:29,scope:'fixture and committed GeoNames offline city/country lookup plus synchronized three-app cache'}));
