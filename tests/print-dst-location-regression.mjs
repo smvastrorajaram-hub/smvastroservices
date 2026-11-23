@@ -34,7 +34,7 @@ const locationAdapter=file('public/horoscope/location-search-online-offline.js')
 const locationEngine=file('public/horoscope/offline/places/location-search.mjs');
 includes(locationAdapter,'searchLocationSuggestions(q,');
 includes(locationAdapter,"api('/api/locations/timezone'");
-includes(locationEngine,'Math.min(70,Math.trunc(Number(limit)||70))');
+includes(locationEngine,'Math.min(q?70:300,Math.trunc(Number(limit)||(q?70:300)))');
 includes(locationEngine,"new URL('/api/locations/search',backend)");
 includes(locationEngine,'const onlineTask=');
 includes(locationEngine,'const offlineTask=');
