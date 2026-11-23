@@ -78,7 +78,7 @@ test('All three production Android apps keep every first-party SMV destination i
     assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost/);
     assert.match(activity, /private void openExternal\\(Uri uri\\)/);
     assert.match(activity, /private String resolveStartUrl\\(Intent intent\\)/);
-    assert.match(activity, /&& isSmvHost\\(host\\)\\) return candidate;/);
+    assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
   }
 });
 
