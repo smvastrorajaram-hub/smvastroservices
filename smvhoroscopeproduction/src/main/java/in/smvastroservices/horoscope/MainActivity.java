@@ -259,14 +259,8 @@ public class MainActivity extends Activity {
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = lower(uri.getHost());
             if (isSmvHost(host)) {
-                String siblingPackage = packageForHost(host);
-                if (siblingPackage != null && !siblingPackage.equals(getPackageName())) {
-                    if (launchSibling(siblingPackage, uri.toString())) return true;
-                    // Do not silently load a sibling app's URL in this app's WebView:
-                    // that host may resolve to a different product homepage.
-                    openExternal(uri);
-                    return true;
-                }
+                // Keep all first-party SMV product destinations inside this app's current WebView.
+                // Installed sibling apps must never capture these in-app navigation taps.
                 return false;
             }
             openExternal(uri);
@@ -285,19 +279,6 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private boolean launchSibling(String packageName, String url) {
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launch == null) return false;
-            launch.putExtra(EXTRA_URL, url);
-            launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(launch);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
     private void openExternal(Uri uri) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
@@ -313,7 +294,7 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(candidate);
                 String scheme = lower(uri.getScheme());
                 String host = lower(uri.getHost());
-                if (("https".equals(scheme) || "http".equals(scheme)) && ownsHost(host)) return candidate;
+                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) return candidate;
             } catch (Exception ignored) {}
         }
         return HOME_URL;
@@ -330,13 +311,6 @@ public class MainActivity extends Activity {
                 || "www.smvastroservices.in".equals(host)
                 || "horoscope.smvastroservices.in".equals(host)
                 || "calendar.smvastroservices.in".equals(host);
-    }
-
-    private static String packageForHost(String host) {
-        if ("horoscope.smvastroservices.in".equals(host)) return "in.smvastroservices.horoscope";
-        if ("calendar.smvastroservices.in".equals(host)) return "in.smvastroservices.calendar";
-        if ("smvastroservices.in".equals(host) || "www.smvastroservices.in".equals(host)) return "in.smvastroservices.smvastro";
-        return null;
     }
 
     private static String lower(String value) {
