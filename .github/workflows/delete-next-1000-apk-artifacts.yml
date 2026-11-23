@@ -1,0 +1,167 @@
+name: Delete Next 1000 APK Artifacts Only
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type DELETE_NEXT_1000_APK to inspect the next batch and delete confirmed APK artifacts only"
+        required: true
+        type: string
+      skip_existing:
+        description: "Existing artifacts to skip from the current newest-first list (372 remain from the previous 500-record snapshot)"
+        required: true
+        default: "372"
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: delete-next-1000-apk-artifacts-only
+  cancel-in-progress: false
+
+jobs:
+  delete-next-1000:
+    if: ${{ inputs.confirmation == 'DELETE_NEXT_1000_APK' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Snapshot next 1000, inspect ZIP contents, delete APK artifacts only, verify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SKIP_EXISTING: ${{ inputs.skip_existing }}
+        run: |
+          set -euo pipefail
+          [[ "$SKIP_EXISTING" =~ ^[0-9]+$ ]] || { echo "::error::skip_existing must be a non-negative integer"; exit 1; }
+
+          work="$RUNNER_TEMP/apk-artifact-cleanup"
+          mkdir -p "$work"
+          snapshot="$work/next-1000-snapshot.tsv"
+          targets="$work/apk-targets.tsv"
+          : > "$snapshot"
+          : > "$targets"
+
+          # The previous run inspected 500 records and deleted 128 APK artifacts.
+          # Assuming no new artifacts were added since then, 372 records from that
+          # first snapshot remain at the head of the newest-first artifact list.
+          # Skip those survivors, then snapshot the next 1000 records.
+          skipped=0
+          captured=0
+          page=1
+          while [[ "$captured" -lt 1000 ]]; do
+            response="$(gh api --method GET \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts" \
+              -F per_page=100 -F page="$page")"
+            jq -e '.artifacts | type == "array"' >/dev/null <<< "$response"
+            count="$(jq '.artifacts | length' <<< "$response")"
+            [[ "$count" -eq 0 ]] && break
+
+            while IFS=$'\t' read -r artifact_id artifact_name expired archive_url; do
+              [[ -z "$artifact_id" ]] && continue
+              if [[ "$skipped" -lt "$SKIP_EXISTING" ]]; then
+                skipped=$((skipped + 1))
+                continue
+              fi
+              printf '%s\t%s\t%s\t%s\n' "$artifact_id" "$artifact_name" "$expired" "$archive_url" >> "$snapshot"
+              captured=$((captured + 1))
+              [[ "$captured" -ge 1000 ]] && break
+            done < <(jq -r '.artifacts[] | [.id, .name, (.expired|tostring), .archive_download_url] | @tsv' <<< "$response")
+
+            [[ "$captured" -ge 1000 || "$count" -lt 100 ]] && break
+            page=$((page + 1))
+          done
+
+          snapshot_count="$(wc -l < "$snapshot" | tr -d ' ')"
+          echo "PREVIOUS_BATCH_SURVIVORS_SKIPPED=$skipped"
+          echo "NEXT_BATCH_SNAPSHOT_RECORDS=$snapshot_count"
+          if [[ "$snapshot_count" -eq 0 ]]; then
+            echo "No artifacts found after the requested skip offset."
+            exit 0
+          fi
+
+          inspected=0
+          skipped_uninspectable=0
+          while IFS=$'\t' read -r artifact_id artifact_name expired archive_url; do
+            [[ -z "$artifact_id" ]] && continue
+            safe_name="$(printf '%s' "$artifact_name" | tr '\t\n' '  ')"
+
+            if [[ "$expired" == "true" ]]; then
+              echo "SKIP_EXPIRED_UNINSPECTABLE id=$artifact_id name=$safe_name"
+              skipped_uninspectable=$((skipped_uninspectable + 1))
+              continue
+            fi
+
+            if ! gh api -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1; then
+              echo "SKIP_MISSING id=$artifact_id name=$safe_name"
+              skipped_uninspectable=$((skipped_uninspectable + 1))
+              continue
+            fi
+
+            zip="$work/artifact-$artifact_id.zip"
+            if ! curl --fail --silent --show-error --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' \
+              "$archive_url" -o "$zip"; then
+              echo "::warning::Could not download artifact $artifact_id; leaving it untouched."
+              skipped_uninspectable=$((skipped_uninspectable + 1))
+              rm -f "$zip"
+              continue
+            fi
+
+            if ! unzip -tqq "$zip"; then
+              echo "::warning::Unreadable archive $artifact_id; leaving it untouched."
+              skipped_uninspectable=$((skipped_uninspectable + 1))
+              rm -f "$zip"
+              continue
+            fi
+
+            inspected=$((inspected + 1))
+            if unzip -Z1 "$zip" | grep -Eiq '(^|/)[^/]+\.apk$'; then
+              printf '%s\t%s\n' "$artifact_id" "$safe_name" >> "$targets"
+              echo "APK_CONFIRMED id=$artifact_id name=$safe_name"
+            else
+              echo "NON_APK_PRESERVED id=$artifact_id name=$safe_name"
+            fi
+            rm -f "$zip"
+          done < "$snapshot"
+
+          selected="$(wc -l < "$targets" | tr -d ' ')"
+          echo "ARCHIVES_INSPECTED=$inspected"
+          echo "APK_ARTIFACTS_SELECTED=$selected"
+          echo "ARTIFACTS_SKIPPED_UNINSPECTABLE=$skipped_uninspectable"
+
+          deleted=0
+          failed=0
+          while IFS=$'\t' read -r artifact_id artifact_name; do
+            [[ -z "$artifact_id" ]] && continue
+            if gh api --method DELETE -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null; then
+              deleted=$((deleted + 1))
+              echo "APK_DELETED id=$artifact_id name=$artifact_name"
+            else
+              failed=$((failed + 1))
+              echo "::error::APK_DELETE_FAILED id=$artifact_id name=$artifact_name"
+            fi
+            sleep 0.15
+          done < "$targets"
+
+          remaining=0
+          while IFS=$'\t' read -r artifact_id artifact_name; do
+            [[ -z "$artifact_id" ]] && continue
+            if gh api -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "/repos/$REPOSITORY/actions/artifacts/$artifact_id" >/dev/null 2>&1; then
+              remaining=$((remaining + 1))
+              echo "::error::Selected APK artifact still exists id=$artifact_id name=$artifact_name"
+            fi
+          done < "$targets"
+
+          echo "APK_ARTIFACTS_DELETED=$deleted"
+          echo "DELETE_FAILURES=$failed"
+          echo "SELECTED_APK_ARTIFACTS_REMAINING=$remaining"
+          echo "Only ZIP-inspected APK artifacts were targeted. Non-APK artifacts, workflow runs, source code, Releases, secrets and branches were not targeted."
+          [[ "$failed" -eq 0 && "$remaining" -eq 0 ]]
