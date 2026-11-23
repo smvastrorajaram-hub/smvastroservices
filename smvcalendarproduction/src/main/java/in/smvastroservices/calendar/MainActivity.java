@@ -274,10 +274,8 @@ public class MainActivity extends Activity {
     }
 
     private static boolean isSmvHost(String host) {
-        return "smvastroservices.in".equals(host)
-                || "www.smvastroservices.in".equals(host)
-                || "horoscope.smvastroservices.in".equals(host)
-                || "calendar.smvastroservices.in".equals(host);
+        return host != null && ("smvastroservices.in".equals(host)
+                || host.endsWith(".smvastroservices.in"));
     }
 
 
