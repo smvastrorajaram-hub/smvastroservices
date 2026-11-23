@@ -53,6 +53,59 @@ jobs:
           node-version: '22'
       - name: Test worldwide GeoNames pack generator
         run: python3 -m unittest discover -s tests -p 'test_global_offline_location_generator.py'
+      - name: Download GeoNames source for the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geonames"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            https://download.geonames.org/export/dump/cities15000.zip \
+            -o "$RUNNER_TEMP/geonames/cities15000.zip"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 90 \
+            https://download.geonames.org/export/dump/countryInfo.txt \
+            -o "$RUNNER_TEMP/geonames/countryInfo.txt"
+      - name: Regenerate and validate worldwide offline data with exact capital coordinates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/build-global-offline-places.py \
+            --cities-zip "$RUNNER_TEMP/geonames/cities15000.zip" \
+            --country-info "$RUNNER_TEMP/geonames/countryInfo.txt" \
+            --output public/horoscope/offline/places
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('public/horoscope/offline/places')
+          manifest=json.loads((root/'global-manifest.json').read_text())
+          countries=json.loads((root/'global-countries.json').read_text())
+          australia=next(row for row in countries if row[0]=='AU')
+          assert manifest['records'] >= 10000 and manifest['countries'] >= 200 and len(manifest['shards']) >= 20
+          assert australia[2]=='Canberra' and australia[5]=='Australia/Sydney'
+          assert abs(australia[3]-(-35.2809)) < 0.2 and abs(australia[4]-149.13) < 0.2
+          assert all((root/'global'/item['file']).is_file() for item in manifest['shards'].values())
+          print('GLOBAL PACK VERIFIED:', manifest['records'], 'places /', manifest['countries'], 'countries /', manifest['compressedBytes'], 'gzip bytes; Australia capital:', australia[2], australia[3:6])
+          PY
+      - name: Synchronize cache releases and commit corrected worldwide data
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        env:
+          TARGET_BRANCH: feat/global-low-mb-offline-locations-20261123
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main"
+          git add public/horoscope/offline/places/global-manifest.json public/horoscope/offline/places/global-countries.json public/horoscope/offline/places/global/
+          node scripts/sync-offline-cache-release.mjs origin/main
+          git add public/sw.js public/horoscope/sw.js public/horoscope/calendar/sw.js
+          if git diff --cached --quiet; then
+            echo "Worldwide offline pack and cache releases are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data(offline): correct GeoNames capital coordinates and sync cache"
+          git push origin "HEAD:$TARGET_BRANCH"
       - name: Check the updated service worker syntax
         run: |
           node --check public/sw.js
