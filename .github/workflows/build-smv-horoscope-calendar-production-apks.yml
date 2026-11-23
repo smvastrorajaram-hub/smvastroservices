@@ -57,6 +57,7 @@ on:
       - "public/horoscope/offline/places/global/**"
       - "public/horoscope/offline/places/india-manifest.json"
   push:
+    branches: [main]
     paths:
       - "icon/horoscope_512.png"
       - "icon/calendar_512.png"

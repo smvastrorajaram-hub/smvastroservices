@@ -19,7 +19,7 @@ on:
       - '.github/scripts/generate-brand-favicons-from-archive.py'
       - '.github/workflows/storage-and-safe-sw-updates.yml'
   push:
-    branches: [main]
+    branches: [main, feat/global-low-mb-offline-locations-20261123]
     paths:
       - 'public/**'
       - 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'
@@ -43,23 +43,81 @@ permissions:
 jobs:
   storage-and-sw:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test worldwide GeoNames pack generator
+        run: python3 -m unittest discover -s tests -p 'test_global_offline_location_generator.py'
+      - name: Download GeoNames source for the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geonames"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            https://download.geonames.org/export/dump/cities15000.zip \
+            -o "$RUNNER_TEMP/geonames/cities15000.zip"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 90 \
+            https://download.geonames.org/export/dump/countryInfo.txt \
+            -o "$RUNNER_TEMP/geonames/countryInfo.txt"
+      - name: Generate and validate worldwide offline data
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/build-global-offline-places.py \
+            --cities-zip "$RUNNER_TEMP/geonames/cities15000.zip" \
+            --country-info "$RUNNER_TEMP/geonames/countryInfo.txt" \
+            --output public/horoscope/offline/places
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('public/horoscope/offline/places')
+          manifest=json.loads((root/'global-manifest.json').read_text())
+          assert manifest['records'] >= 10000 and manifest['countries'] >= 200 and len(manifest['shards']) >= 20
+          assert (root/'global-countries.json').is_file()
+          assert all((root/'global'/item['file']).is_file() for item in manifest['shards'].values())
+          print('GLOBAL PACK VERIFIED:', manifest['records'], 'places /', manifest['countries'], 'countries /', manifest['compressedBytes'], 'gzip bytes')
+          PY
+      - name: Synchronize cache releases and commit generated worldwide data
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/global-low-mb-offline-locations-20261123'
+        shell: bash
+        env:
+          TARGET_BRANCH: feat/global-low-mb-offline-locations-20261123
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main"
+          git add public/horoscope/offline/places/global-manifest.json public/horoscope/offline/places/global-countries.json public/horoscope/offline/places/global/
+          node scripts/sync-offline-cache-release.mjs origin/main
+          git add public/sw.js public/horoscope/sw.js public/horoscope/calendar/sw.js
+          if git diff --cached --quiet; then
+            echo "Generated global data and synchronized cache releases are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data(offline): add global GeoNames pack and sync three-app cache"
+          git push origin "HEAD:$TARGET_BRANCH"
       - name: Check the updated service worker syntax
         run: |
           node --check public/sw.js
           node --check public/horoscope/sw.js
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/offline/places/global-place-search.mjs
+          node --check tests/global-offline-location-regression.mjs
+          node --check tests/location-search-performance-regression.mjs
           node --check test/storage-and-safe-sw-updates.test.js
           node --check test/android-horoscope-calendar-production.test.mjs
           node --check test/smv-zip-brand-assets.test.mjs
           node --check tests/location-search-performance-regression.mjs
           node --check tests/location-search-performance-browser.mjs
           python3 -m py_compile .github/scripts/generate-brand-favicons-from-archive.py
+          python3 -m py_compile .github/scripts/build-global-offline-places.py
       - name: Generate official app and website icon variants from original SMV.zip when archive is present
         # ICON/SMV.zip is intentionally absent; do not recreate or restore it.
         # Existing website/PWA artwork is validated from the checked-in files instead.

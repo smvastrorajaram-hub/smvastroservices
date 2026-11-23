@@ -48,6 +48,7 @@ on:
       - "public/horoscope/offline/places/global/**"
       - "public/horoscope/offline/places/india-manifest.json"
   push:
+    branches: [main]
     paths:
       - "icon/astro_512.png"
       - "smvastroproduction/**"
