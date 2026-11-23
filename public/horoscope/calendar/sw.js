@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-6050642767e67aef' : 'smv-6c9a2d7ed8735ed9';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-0d0d96a2abc6e3bc' : 'smv-65d9ea939bf067f3';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -21,7 +21,7 @@ const CORE=[
  '../offline/uttara-kalamrita-shadbala.browser.mjs',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
- '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/global-place-search.mjs','../offline/places/global-manifest.json','../offline/places/global-countries.json','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
+ '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
 ];
 function fixed(url,r){const h=new Headers(r.headers),p=new URL(url,self.location.origin).pathname.toLowerCase();if(/\.m?js$/.test(p))h.set('Content-Type','text/javascript; charset=utf-8');if(/\.webmanifest$/.test(p))h.set('Content-Type','application/manifest+json; charset=utf-8');if(/\.json$/.test(p))h.set('Content-Type','application/json; charset=utf-8');if(/\.wasm$/.test(p))h.set('Content-Type','application/wasm');if(/\.data$/.test(p))h.set('Content-Type','application/octet-stream');return new Response(r.clone().body,{status:r.status,statusText:r.statusText,headers:h});}
 const REQUIRED_CORE = new Set([
@@ -41,7 +41,7 @@ const REQUIRED_CORE = new Set([
  '../offline/bphs-swiss-solar-cheshta.browser.mjs','../offline/saura-classical-mean-motion.browser.mjs',
  '../offline/bv-raman-ishta-kashta.browser.mjs','../offline/uttara-kalamrita-shadbala.browser.mjs',
  '../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs',
- '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/global-place-search.mjs','../offline/places/global-manifest.json','../offline/places/global-countries.json','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
+ '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
  '../location-search-online-offline.js'
@@ -94,14 +94,14 @@ function isOnlineOnlyRequest(url){
 function sharedOfflineRoot(){return new URL('../offline/',self.registration.scope).pathname;}
 function isSharedOfflineAsset(url){return url.origin===self.location.origin&&url.pathname.startsWith(sharedOfflineRoot());}
 function isIndiaPlaceAsset(url){
- return isSharedOfflineAsset(url)&&(/\/offline\/places\//.test(url.pathname)||
-  url.pathname.endsWith('/offline/places/india-manifest.json')||
-  url.pathname.endsWith('/offline/places/global-manifest.json'));
+ return isSharedOfflineAsset(url)&&(
+  /\/offline\/places\/india\//.test(url.pathname)||
+  url.pathname.endsWith('/offline/places/india-manifest.json')
+ );
 }
 function isIndiaPlaceCachePath(path){
- return /\/offline\/places\//.test(path)||
-  path.endsWith('/offline/places/india-manifest.json')||
-  path.endsWith('/offline/places/global-manifest.json');
+ return /\/offline\/places\/india\//.test(path)||
+  path.endsWith('/offline/places/india-manifest.json');
 }
 
 function isStaticPresentationRequest(req,url){
@@ -109,44 +109,6 @@ function isStaticPresentationRequest(req,url){
  if(req.mode==='navigate')return true;
  return /\.(?:html?|css|js|mjs|json|webmanifest|png|jpe?g|webp|gif|svg|ico|avif|woff2?|ttf|otf|wasm|data)$/.test(url.pathname.toLowerCase());
 }
-async function prefetchGlobalPlaceShards(target,manifestPath,shardDirectory,countriesPath){
- const manifestUrl=new URL(manifestPath,self.registration.scope).href;
- let response=null,freshManifest=false;
- try{const fresh=await fetch(new Request(manifestUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){response=fresh;freshManifest=true;}}catch(_){}
- if(!response)response=await target.match(manifestUrl);
- if(!response?.ok)throw new Error('Global offline location manifest could not be downloaded or restored.');
- const manifest=await response.clone().json(),entries=Object.entries(manifest?.shards||{});
- if(entries.length<20||Number(manifest.records)<10000||Number(manifest.countries)<200)throw new Error('Global offline location manifest is incomplete.');
- const version=encodeURIComponent(String(manifest.version||''));
- let next=0;const failures=[];
- async function worker(){
-  while(next<entries.length){
-   const [key,metadata]=entries[next++],file=String(metadata?.file||'');
-   if(!/^[a-z]+\.json$/.test(file)){failures.push(String(key)+': invalid global shard filename');continue;}
-   const url=new URL(shardDirectory+encodeURIComponent(file)+'?v='+version,self.registration.scope).href;
-   const request=new Request(url,{cache:'reload'}),current=await target.match(request).catch(()=>null);
-   if(current?.ok)continue;
-   let saved=false,lastError=null;
-   for(let attempt=0;attempt<2&&!saved;attempt++){
-    try{const result=await fetch(request,{cache:'no-store'});if(!result?.ok)throw new Error('HTTP '+(result?.status||'unavailable'));
-     await target.put(request,result.clone());if(!(await target.match(request))?.ok)throw new Error('Cache Storage verification failed');saved=true;
-    }catch(error){lastError=error;}
-   }
-   if(!saved)failures.push(file+' ('+String(lastError?.message||lastError||'download failed')+')');
-  }
- }
- await Promise.all([worker(),worker()]);
- const countriesUrl=new URL(countriesPath,self.registration.scope).href;
- let countriesResponse=null,freshCountries=false;
- try{const fresh=await fetch(new Request(countriesUrl,{cache:'reload'}),{cache:'no-store'});if(fresh?.ok){countriesResponse=fresh;freshCountries=true;}}catch(_){}
- if(!countriesResponse)countriesResponse=await target.match(countriesUrl);
- if(!countriesResponse?.ok)failures.push('global-countries.json');
- if(failures.length)throw new Error('Global offline location pack incomplete: '+failures.length+' assets failed: '+failures.slice(0,8).join(', '));
- if(freshManifest)await target.put(manifestUrl,response.clone());
- if(freshCountries)await target.put(countriesUrl,countriesResponse.clone());
- console.info('SMV global offline place pack verified:',manifest.records,'places across',manifest.countries,'countries; compressed bytes:',manifest.compressedBytes);
-}
-
 async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   const manifestUrl=new URL(manifestPath,self.registration.scope).href;
   let response=await target.match(manifestUrl);
@@ -209,7 +171,7 @@ async function cacheCore(concurrency=6){
  await Promise.all(Array.from({length:Math.min(concurrency,CORE.length)},job));
  if(failures.length)throw new Error('Required Calendar offline assets failed to cache: '+failures.join(', '));
 }
-self.addEventListener('install',e=>e.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/india-manifest.json','../offline/places/india/')).then(async()=>prefetchGlobalPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/global-manifest.json','../offline/places/global/','../offline/places/global-countries.json')).then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'../offline/places/india-manifest.json','../offline/places/india/')).then(()=>self.skipWaiting())));
 async function preserveCachedIndiaPlaces(target){
  const locationTarget=await caches.open(LOCATION_CACHE);
  const oldNames=(await caches.keys()).filter(name=>name.startsWith('smv-calendar-')&&name!==CACHE);
@@ -244,7 +206,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{
    const placeAsset=isIndiaPlaceAsset(u);
    const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
-   const versionedShard=/\/offline\/places\/(?:india|global)\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
+   const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
    const hit=await target.match(e.request)||(!versionedShard?
     await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
    if(hit){
@@ -297,7 +259,7 @@ self.addEventListener('fetch',e=>{
  }
  e.respondWith((async()=>{
   const cache=await caches.open(CACHE);
-  const versionedShard=/\/offline\/places\/(?:india|global)\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
+  const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
   const hit=await cache.match(e.request)||(!versionedShard?
    await cache.match(e.request,{ignoreSearch:true})||await caches.match(e.request,{ignoreSearch:true}):await caches.match(e.request));
   if(hit){
