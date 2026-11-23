@@ -18,8 +18,8 @@ assert.match(globalSearch,/global-countries\.json/,'Global index supports countr
 assert.match(globalSearch,/export async function listGlobalCountries/,'All country rows must be exposed for the offline country picker.');
 assert.match(engine,/if\(!q\)return listGlobalCountries\(max\)/,'An empty location query must return the offline world-country list.');
 for(const [label,source] of [['SMV ASTRO',astro],['SMV HOROSCOPE',horoscope],['SMV CALENDAR',calendar]]){
- assert.match(source,/country index verified/,'+label+' precaches only the compact country index, not all city shards.');
- assert.match(source,/city shards are downloaded and cached only when searched/,'+label+' lazily caches city shards to keep initial offline data small.');
+ assert.match(source,/country index verified/,label+' precaches only the compact country index, not all city shards.');
+ assert.match(source,/city shards are downloaded and cached only when searched/,label+' lazily caches city shards to keep initial offline data small.');
 }
 assert.match(globalSearch,/countryName\.startsWith\(q\)/,'Country names resolve to their verified capital coordinates.');
 assert.match(globalSearch,/timezoneSource:row\[6\]\?'geonames-offline'/,'Offline search returns the verified GeoNames IANA timezone.');
