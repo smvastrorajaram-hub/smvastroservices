@@ -38,6 +38,14 @@ Swiss Ephemeris's own sidereal documentation explains that the Sūryasiddhānta 
 
 It does **not** independently validate the Burgess anchor against a primary Saura-paksha epoch table, nor compare the converted five-planet Mean longitudes with an independent Lahiri/Swiss reference dataset. Its arithmetic assertion is principally an implementation self-check. The conversion should therefore be labelled **implemented, historically model-dependent, independently unvalidated**—not “proven BPHS”.
 
+### Important input-selection conflict: “own Mean” versus the classical inner-planet model
+
+The repository's existing Saura selector does **not** currently use the planet's own revolution as the Mean input for all five planets. It selects:
+- Mars/Jupiter/Saturn: own planetary mean revolution as Mean; mean Sun as śīghrocca.
+- Mercury/Venus: mean Sun as Mean; own planetary mean revolution as śīghrocca.
+
+This is the conventional superior/inferior-planet division in the Sūryasiddhānta epicycle model. It is not the same as the literal BPHS verse's “the planet's mean longitude” if that is interpreted as each planet's own orbital mean. The current selector is therefore a classical-model interpretation, not a BPHS-only textual certainty. The user's requested “each planet's own Mean” must be kept as a separate candidate until the exact intended BPHS interpretation is established; do not silently switch the live selector.
+
 ## 3. Swiss Mean Perihelion / Aphelion: semantic result
 
 The corrected Swiss call now follows the documented API signature:
