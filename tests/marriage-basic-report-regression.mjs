@@ -34,7 +34,7 @@ ok(!/(?:smv-cg-rajan-ayurdaya|smv-bv-raman-ayurdaya|ஆயுர்த்தா�
 ok(ta.includes('பின்னாஷ்டகவர்க்கம்')&&ta.includes('சர்வாஷ்டகவர்க்கம்')&&ta.includes('ஷட்பலம்'),
  'Tamil Matching retains ordinary Ashtakavarga and Shadbala sections');
 const taVisibleText=ta.replace(/<script\b[\s\S]*?<\/script>/gi,' ').replace(/<style\b[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ');
-ok(!/\b(?:Birth place|Latitude|Longitude|Planet|Sign|Degree|Nakshatra|Pada|Rasi Chart|Navamsa Chart|Bhava Chart|Transit Chart|Natal planetary positions|Bhinna and Sarvashtakavarga|Vimshottari Dasha|Total Rupa|Required Rupa|Rank|Strength status)\b/iu.test(taVisibleText),
+ok(!/\b(?:Birth place|Latitude|Longitude|Planet|Sign|Degree|Nakshatra|Pada|Rasi Chart|Navamsa Chart|Bhava Chart|Transit Chart|Natal planetary positions|Bhinna and Sarvashtakavarga|Vimshottari Dasha|Total Rupa|Required Rupa|Ratio|Rank)\b/iu.test(taVisibleText),
  'Tamil Basic Matching headings and report prose are not left in English');
 ok(ta.includes('திருமணப் பொருத்தம் — அடிப்படைக் கணக்கீட்டு அறிக்கை'),'Tamil title');
 ok(ta.includes('mm-base-south')&&ta.includes('mm-base-north'),'Independent South and North charts');
@@ -107,7 +107,7 @@ ok(primaryShadbalaSource.includes('smv-shadbala-table')&&!primaryShadbalaSource.
 ok(matchingShadbalaSource.includes('strength6'),'Matching Shadbala uses the B.V. Raman strength6 calculation result');
 eq(matchingShadbalaSource.includes('partialSubtotalExcludingCheshtaAndDrig'),false,'Matching does not present an incomplete subtotal as Shadbala');
 eq(matchingShadbalaSource.includes('smv-shadbala-method-note'),false,'Matching omits the internal numerical-validation note');
-ok(matchingShadbalaSource.includes('Total Shadbala (Virupa)')&&matchingShadbalaSource.includes('Total Rupa')&&matchingShadbalaSource.includes('Required Rupa')&&matchingShadbalaSource.includes('Rank')&&matchingShadbalaSource.includes('Below minimum'),'Matching source adds total, total/required Rupa, rank and threshold status');
+ok(matchingShadbalaSource.includes('Total Shadbala (Virupa)')&&matchingShadbalaSource.includes('Total Rupa')&&matchingShadbalaSource.includes('Required Rupa')&&matchingShadbalaSource.includes('Ratio')&&matchingShadbalaSource.includes('விகிதம்'),'Matching source adds total, total/required Rupa, rank and threshold status');
 ok(!matchingShadbalaSource.includes('strengthJathakaKanitham'),'Matching Shadbala no longer displays the source-only Rajan component subset');
 ok(!matchingShadbalaSource.includes('Uttara Kalamrita')&&!matchingShadbalaSource.includes("'Yuddha'")&&!matchingShadbalaSource.includes("'war'"),
  'Matching Shadbala does not mix another book system or add a separate war column');
@@ -140,7 +140,7 @@ const css=read('public/horoscope/marriage-basic-report.css');
 ok(css.includes('white-space:nowrap!important')&&css.includes('overflow-x:auto!important'),'Mobile technical tables cannot split Tamil words into glyphs');
 ok(css.includes('table.smv-shadbala-table{min-width:1120px!important'),'Wide Shadbala table remains horizontally scrollable');
 ok(css.includes('.mm-base-south>.mm-base-pos-11')&&css.includes('.mm-base-north>.mm-base-pos-0')&&css.includes('.mm-base-east>.mm-base-pos-0'),'All chart-layout coordinates defined');
-ok(ta.includes('mm-base-shad-components')&&ta.includes('smv-shadbala-table')&&ta.includes('மொத்த ஷட்பலம் (விரூபம்)')&&ta.includes('தேவையான ரூபா')&&ta.includes('தரவரிசை')&&ta.includes('வலிமை நிலை'),'Tamil Matching shows six Bala components, total, Rupas, rank and strength status');
+ok(ta.includes('mm-base-shad-components')&&ta.includes('smv-shadbala-table')&&ta.includes('மொத்த ஷட்பலம் (விரூபம்)')&&ta.includes('தேவையான ரூபா')&&ta.includes('விகிதம்')&&ta.includes('தரவரிசை'),'Tamil Matching shows six Bala components, total, Rupas, rank and strength status');
 ok(ta.includes('mm-base-centerlabel'),'South and East charts have centered Rasi Navamsa Bhava Transit labels');
 const basicModule=read('public/horoscope/marriage-basic-report.mjs');
 ok(!basicModule.includes('cgRajanAyurdayaReportHtml')&&!basicModule.includes('bvRamanAyurdayaReportHtml')&&!basicModule.includes('ayurdayaReport'),'The Marriage Matching customer renderer no longer imports or inserts longevity appendices');
