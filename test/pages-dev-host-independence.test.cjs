@@ -248,7 +248,7 @@ test('Each PWA uses synchronized Pages.dev and .in cache releases for public con
     assert.match(source, /PAGES_DEV_HELPER_FILES\s*=\s*IS_PAGES_DEV_HOST/);
   }
   const horoscope = workers[1];
-  assert.match(horoscope, /'v287-mean-node-lahiri-20261124'\s*:\s*'v281-mean-node-lahiri-20261124'/);
+  assert.match(horoscope, /'v288-shadbala-dedup-lahiri-20261124'\s*:\s*'v282-shadbala-dedup-lahiri-20261124'/);
 });
 
 test('The Pages.dev helper is cached only in Pages.dev worker scopes', () => {

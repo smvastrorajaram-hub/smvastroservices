@@ -99,13 +99,18 @@ try{
     assert.equal(planet.strength6.classicalCertified,false,name+' stays uncertified');
     assert.equal(planet.strength6.referenceFrameId,frame,name+' Shadbala frame');
     const cheshtaEvidence=planet.strength6.evidence?.cheshtaSource;
+    const c=planet.strength6.components;
     assert.ok(Number.isFinite(planet.strength6.evidence?.epochJdUt),name+' Shadbala epoch evidence');
     assert.equal(cheshtaEvidence?.referenceFrameId,frame,name+' Cheshta frame provenance');
     assert.equal(cheshtaEvidence?.epochJdUt,planet.strength6.evidence.epochJdUt,name+' Cheshta epoch provenance');
     if(name==='சூரியன்'){
-      assert.equal(cheshtaEvidence.method,'BPHS_CH27_SUN_AYANA_BALA','Sun Cheshta is BPHS Ayana Bala');
+      assert.equal(cheshtaEvidence.method,'BPHS_CH27_SUN_AYANA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA','Sun Ayana remains in Kala; duplicate sixfold Cheshta is zero');
+      assert.equal(c.cheshta,0,'Sun sixfold Shadbala Cheshta does not duplicate Kala Ayana');
+      assert.ok(Number.isFinite(c.kala.ayana),'Sun Ayana Bala remains in Kala Bala');
     }else if(name==='சந்திரன்'){
-      assert.equal(cheshtaEvidence.method,'BPHS_CH27_MOON_PAKSHA_BALA','Moon Cheshta is BPHS Paksha Bala');
+      assert.equal(cheshtaEvidence.method,'BPHS_CH27_MOON_PAKSHA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA','Moon Paksha remains in Kala; duplicate sixfold Cheshta is zero');
+      assert.equal(c.cheshta,0,'Moon sixfold Shadbala Cheshta does not duplicate Kala Paksha');
+      assert.ok(Number.isFinite(c.kala.paksha),'Moon Paksha Bala remains in Kala Bala');
     }else{
       assert.equal(cheshtaEvidence.method,'TRUE_BPHS_CH27_V365_MEAN_NAELOS_TRUE_LONGITUDE',name+' BPHS Ch27 classical mean/true input method');
       assert.equal(cheshtaEvidence.trueLongitudeHistoricalCertified,false,name+' natal classical certification remains false');
@@ -113,7 +118,6 @@ try{
         assert.equal(cheshtaEvidence[key],frame,name+' '+key+' provenance');
       }
     }
-    const c=planet.strength6.components;
     for(const field of ['sthana','dig','kala','cheshta','naisargika','drik']){
       const value=field==='sthana'||field==='kala'?c[field]?.total:c[field];
       assert.ok(Number.isFinite(value),name+' finite '+field+' Bala');
