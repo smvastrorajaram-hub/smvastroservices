@@ -555,6 +555,36 @@
         requiredRupa:row.required===null?null:row.required/60};
     });
   }
+  function smvCheshtaFrameDiagnostics(d,ta){
+    const diagnostic=d?.cheshtaFrameDiagnostics;
+    if(!diagnostic||!Array.isArray(diagnostic.planets)||!diagnostic.planets.length)return '';
+    const angle=value=>Number.isFinite(Number(value))?Number(value).toFixed(6)+'°':'—';
+    const rows=diagnostic.planets.map(item=>{
+      const saura=item.saura||{},swiss=item.swiss||{},apsides=swiss.meanApsides||{};
+      return '<tr><td><b>'+esc(item.planet||'—')+'</b></td>'+
+        '<td>'+angle(saura.meanLongitude?.value)+'</td>'+
+        '<td>'+angle(saura.ownOrbitParameter?.value)+'</td>'+
+        '<td>'+angle(saura.classicalSheeghroccheyaCandidate?.value)+'</td>'+
+        '<td>'+angle(swiss.trueLongitude?.value)+'</td>'+
+        '<td>'+angle(apsides.perihelion?.longitude)+'</td>'+
+        '<td>'+angle(apsides.aphelion?.longitude)+'</td></tr>';
+    }).join('');
+    const sauraFrame=diagnostic.frames?.saura?.definition||'traditional Saura frame';
+    const swissFrame=diagnostic.frames?.swiss?.definition||'Swiss Lahiri sidereal ecliptic-of-date';
+    return \`<details class="smv-cheshta-frame-diagnostics" style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:700">\${ta?'சேஷ்டா பலம் – உள்ளீட்டு Diagnostic / Frame விவரங்கள்':'Cheshta Bala – Input Diagnostics / Reference Frames'}</summary>
+      <p class="small">\${ta?'இவை தனித்தனி ஆதாரக் குழுக்களின் ஆய்வு மதிப்புகள். இவற்றை ஒன்றுடன் ஒன்று கூட்டவோ கழிக்கவோ செய்யவில்லை. தற்போதைய சேஷ்டா பலம் மற்றும் ஷட்பல மொத்தங்கள் மாற்றப்படவில்லை.':'These are diagnostic values from separate source groups. They are not added to or subtracted from one another. Existing Cheshta Bala and Shadbala totals are unchanged.'}</p>
+      <p class="small"><b>Saura frame:</b> \${esc(sauraFrame)}</p>
+      <p class="small"><b>Swiss frame:</b> \${esc(swissFrame)}</p>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr>
+        <th>\${ta?'கிரகம்':'Planet'}</th><th>Saura Mean</th><th>\${ta?'சொந்த Orbit':'Own orbit'}</th>
+        <th>Saura Seeghroccheya*</th><th>Swiss True</th><th>Swiss Mean Perihelion</th><th>Swiss Mean Aphelion</th>
+      </tr></thead><tbody>\${rows}</tbody></table></div>
+      <p class="small">\${ta?'* Seeghroccheya candidate என்பது diagnostic label மட்டுமே; BPHS input source என்று இறுதியாகத் தீர்மானிக்கப்படவில்லை. Swiss perihelion/aphelion-மும் தனி diagnostic மதிப்புகள்.':'* Seeghroccheya is shown as a candidate label only; no BPHS source selection is finalized. Swiss perihelion/aphelion are separate diagnostic values.'}</p>
+      <p class="small"><b>\${ta?'Frame கலப்பு அனுமதி':'Cross-frame arithmetic'}:</b> \${diagnostic.frames?.crossFrameArithmeticPermitted===false?'No':'Not established'} · <b>\${ta?'Cheshta கணக்கீட்டில் பயன்பாடு':'Used in Cheshta arithmetic'}:</b> No</p>
+    </details>\`;
+  }
+
   function render(d){
     const ta=getHoroscopeLang()!=='en';
     const result=$('tamilHoroscopeResult');
@@ -620,6 +650,7 @@
       <h3 class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       </section>
+      ${smvCheshtaFrameDiagnostics(d,shadbalaTa)}
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
