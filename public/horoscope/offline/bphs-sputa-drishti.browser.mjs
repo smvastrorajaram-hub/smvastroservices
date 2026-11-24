@@ -4,7 +4,7 @@
  *
  * Rules are applied AS PRINTED: six ordinary piecewise arc intervals
  * plus SPECIAL additional Virupas for Mars/Jupiter/Saturn at their
- * classical aspect windows. We use angle of recipient minus aspector.
+ * classical aspect windows. We use angle of aspector minus recipient, normalized to 0–360 degrees.
  * No occult averaging, no semicircle shortest-distance substitution.
  *
  * Note: source specifies abrupt boundaries at 300° / sign changes.
