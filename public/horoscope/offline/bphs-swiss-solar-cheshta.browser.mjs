@@ -152,13 +152,14 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
 }
 
 /**
- * PROVISIONAL research calculation using the current Saura-paksha selector.
+ * Provisional five-graha input adapter.
  * BPHS I Chapter 27 vv24-25 states the arithmetic and names a planet's mean
  * longitude, true longitude and its Seeghrocha/apogee; it does NOT specify the
- * numerical selector below, a planetary ephemeris, or the Mandocca method.
- * The outer/inner selector remains an external astronomical convention, not
- * a BPHS-proven input rule. The supplied True longitude currently comes from
- * Surya Siddhanta II.39-45, not from a BPHS-prescribed algorithm.
+ * numerical Mean/Sheeghroccheya selector or the True ephemeris algorithm.
+ * The caller supplies Swiss geocentric TRUEPOS; the Mean and Sheeghroccheya
+ * candidates come from Bija-corrected Saura mean orbits. The inner/outer role
+ * selector is an external classical convention, not a BPHS numerical rule.
+ * No separate Mandocca input is accepted by this Shadbala calculation.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
@@ -173,7 +174,7 @@ export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlane
   const trueLongitude=norm360(truePlanet);
   return {planet,meanLongitude,trueLongitude,sheeghrocha,
     ...bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeghrocha),
-    inputSource:'Provisional Saura-paksha outer/inner Mean / Sheeghroccheya selector; not specified by BPHS I Ch27 vv24-25',
-    method:'BPHS I Ch27 vv24-25 arithmetic only; input-selection algorithm remains unverified',
+    inputSource:'Burgess/Bentley Bija-corrected Saura-paksha Mean / Sheeghroccheya candidates; outer/inner role selector is not specified by BPHS I Ch27 vv24-25',
+    method:'BPHS I Ch27 vv24-25 midpoint/Kendra arithmetic; Bija Mean source-backed, numerical role selector remains external/provisional',
     natalCertified:false};
 }
