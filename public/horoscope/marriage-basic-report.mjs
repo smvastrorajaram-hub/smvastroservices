@@ -205,6 +205,7 @@ function shadbala(c,ta){
  let last=null,rank=0;
  ranked.forEach((p,index)=>{
   const ratio=ratioFor(p);
+  if(ratio===null)return;
   if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;
   rankByName.set(p.name,rank);last=ratio;
  });
@@ -212,8 +213,6 @@ function shadbala(c,ta){
   const r=p.strength6,cx=r.components||{},rupa=finite(r.totalRupa)?Number(r.totalRupa):finite(r.totalVirupa)?Number(r.totalVirupa)/60:null;
   const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
   const total=finite(r.totalVirupa)?Number(r.totalVirupa):null;
-  const req=finite(r.requiredVirupa)?Number(r.requiredVirupa):null;
-  const level=status(p);
   return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td>'+
    '<td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td>'+
    '<td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td>'+
