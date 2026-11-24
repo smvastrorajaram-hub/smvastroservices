@@ -41,6 +41,7 @@ close(
 
 
 const birthJd=jd(2020,6,15)+0.5;
+const sauraAtBirth=sauraNativeOffsetDegreesFromBurgessIau76(birthJd);
 const tamil={Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'};
 const bodies=['Mars','Mercury','Jupiter','Venus','Saturn'];
 for(const body of bodies){
@@ -56,15 +57,15 @@ for(const body of bodies){
     sheeghrocha:input.sheeghrocha,mandaKarṇaConvention:'verse39-direct-jya'
   });
   assert.ok(Number.isFinite(trueModel.trueLongitude),body+' historical Surya Siddhanta True Longitude');
-  assert.equal(trueModel.source,'Surya Siddhanta Ch II v29-45 four-pass manda/sighra');
+  assert.equal(trueModel.source,'Surya Siddhanta II.39-45 four-pass Manda/Sighra; Manda II.39 direct Jya, Sighra II.40-42');
   const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
     tamil[body],input.meanSunLongitude,input.ownMeanOrbitLongitude,trueModel.trueLongitude
   );
   assert.ok(Number.isFinite(cheshta.virupa)&&cheshta.virupa>=0&&cheshta.virupa<=60,
     body+' BPHS Ch27 24-25 Cheshta');
-  const effectiveMean=transferSauraMeanToEffectiveLahiri(input.meanLongitude,saura2020,effectiveLahiri);
-  const effectiveTrue=transferSauraMeanToEffectiveLahiri(trueModel.trueLongitude,saura2020,effectiveLahiri);
-  const effectiveApsis=transferSauraMeanToEffectiveLahiri(input.sheeghrocha,saura2020,effectiveLahiri);
+  const effectiveMean=transferSauraMeanToEffectiveLahiri(input.meanLongitude,sauraAtBirth,effectiveLahiri);
+  const effectiveTrue=transferSauraMeanToEffectiveLahiri(trueModel.trueLongitude,sauraAtBirth,effectiveLahiri);
+  const effectiveApsis=transferSauraMeanToEffectiveLahiri(input.sheeghrocha,sauraAtBirth,effectiveLahiri);
   assert.ok([effectiveMean,effectiveTrue,effectiveApsis].every(Number.isFinite),
     body+' Mean/True/Sheeghroccheya frame transfer');
 }
