@@ -389,7 +389,8 @@ function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,
     const row=cheshtaInputs[ta];
     if(!row||row.epochJdUt!==epochJdUt||
        ![row.meanSunFrameId,row.meanPlanetFrameId,row.truePlanetFrameId,row.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID)||
-       ![row.meanLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
+       ![row.meanLongitude,row.meanPlanetLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
+       circularDistance(row.meanLongitude,row.meanPlanetLongitude)>1e-10||
        row.trueLongitudeMethod!=='Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to native Saura frame') {
       fail('BPHS Mean / Swiss True / Sheeghroccheya frame/epoch mismatch for '+ta);
     }
@@ -669,8 +670,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Keep Swiss planetary positions in the Effective Lahiri frame. Transfer
-      // Saura mean inputs from the Burgess/IAU76 source frame into that frame.
+      // Keep Swiss chart positions in the Effective Lahiri frame. Cheshta
+      // inputs remain in the native Saura frame. Each of the five planets
+      // supplies its OWN Bija-corrected Saura mean longitude; the separate
+      // Sheeghroccheya selector is retained as provisional source metadata.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const sauraNativeOffset=sauraNativeOffsetDegreesFromBurgessIau76(birth.jdUt);
