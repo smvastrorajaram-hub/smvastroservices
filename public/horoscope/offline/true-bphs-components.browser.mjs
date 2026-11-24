@@ -60,7 +60,11 @@ export function bphsHoraIndexFromSunriseInterval(birthJd,lastSunriseJd,nextSunri
   throw new RangeError('BPHS Hora requires a birth instant within consecutive sunrise bounds');
  }
  const elapsedFraction=(birthJd-lastSunriseJd)/(nextSunriseJd-lastSunriseJd);
- return Math.max(0,Math.min(23,Math.floor(elapsedFraction*24)));
+ // Julian Date double precision can put an exact Hora boundary a few ULPs
+ // below its integer slot. Allow only that representation error, not clock time.
+ const precisionAllowance=Number.EPSILON*
+  Math.max(Math.abs(birthJd),Math.abs(lastSunriseJd),Math.abs(nextSunriseJd))*24;
+ return Math.max(0,Math.min(23,Math.floor(elapsedFraction*24+precisionAllowance)));
 }
 
 function isOddSign(r){return Number(r)%2===0;}
