@@ -200,7 +200,7 @@ function shadbala(c,ta){
   const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
   return totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
  };
- const ranked=[...ps].filter(p=>ratioFor(p)!==null).sort((a,b)=>ratioFor(b)-ratioFor(a));
+ const ranked=[...ps].sort((a,b)=>(ratioFor(b)??-Infinity)-(ratioFor(a)??-Infinity));
  const rankByName=new Map();
  let last=null,rank=0;
  ranked.forEach((p,index)=>{
@@ -213,7 +213,6 @@ function shadbala(c,ta){
   const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
   const total=finite(r.totalVirupa)?Number(r.totalVirupa):null;
   const req=finite(r.requiredVirupa)?Number(r.requiredVirupa):null;
-  const below=total!==null&&req!==null&&total<req;
   const level=status(p);
   return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td>'+
    '<td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td>'+
