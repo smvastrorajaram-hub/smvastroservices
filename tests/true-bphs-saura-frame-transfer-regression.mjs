@@ -4,6 +4,13 @@ import {
   transferSauraMeanToEffectiveLahiri
 } from '../public/horoscope/offline/effective-lahiri-frame.browser.mjs';
 
+import {sauraFivePlanetCheshtaInputs}
+  from '../public/horoscope/offline/saura-classical-mean-motion.browser.mjs';
+import {sauraFourPassTrueLongitude,sauraMandoccaResearch}
+  from '../public/horoscope/offline/saura-classical-true-longitude.browser.mjs';
+import {bphsFivePlanetCheshtaFromClassicalMeans}
+  from '../public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs';
+
 const jd = (year, month, day) => {
   let y=year,m=month;
   if(m<=2){y-=1;m+=12;}
@@ -31,6 +38,36 @@ close(
   1e-12,
   'Saura mean must be transferred from its native frame into Effective Lahiri'
 );
+
+
+const birthJd=jd(2020,6,15)+0.5;
+const tamil={Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'};
+const bodies=['Mars','Mercury','Jupiter','Venus','Saturn'];
+for(const body of bodies){
+  const input=sauraFivePlanetCheshtaInputs(birthJd,body);
+  const inner=body==='Mercury'||body==='Venus';
+  close(input.meanLongitude,inner?input.meanSunLongitude:input.ownMeanOrbitLongitude,
+    1e-12,body+' BPHS selected Mean input');
+  close(input.sheeghrocha,inner?input.ownMeanOrbitLongitude:input.meanSunLongitude,
+    1e-12,body+' BPHS own Sheeghroccheya input');
+  const apsis=sauraMandoccaResearch(birthJd,body);
+  const trueModel=sauraFourPassTrueLongitude({
+    planet:body,meanLongitude:input.meanLongitude,mandocca:apsis.mandocca,
+    sheeghrocha:input.sheeghrocha,mandaKarṇaConvention:'verse39-direct-jya'
+  });
+  assert.ok(Number.isFinite(trueModel.trueLongitude),body+' historical Surya Siddhanta True Longitude');
+  assert.equal(trueModel.source,'Surya Siddhanta Ch II v29-45 four-pass manda/sighra');
+  const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
+    tamil[body],input.meanSunLongitude,input.ownMeanOrbitLongitude,trueModel.trueLongitude
+  );
+  assert.ok(Number.isFinite(cheshta.virupa)&&cheshta.virupa>=0&&cheshta.virupa<=60,
+    body+' BPHS Ch27 24-25 Cheshta');
+  const effectiveMean=transferSauraMeanToEffectiveLahiri(input.meanLongitude,saura2020,effectiveLahiri);
+  const effectiveTrue=transferSauraMeanToEffectiveLahiri(trueModel.trueLongitude,saura2020,effectiveLahiri);
+  const effectiveApsis=transferSauraMeanToEffectiveLahiri(input.sheeghrocha,saura2020,effectiveLahiri);
+  assert.ok([effectiveMean,effectiveTrue,effectiveApsis].every(Number.isFinite),
+    body+' Mean/True/Sheeghroccheya frame transfer');
+}
 
 console.log(JSON.stringify({
   pass:true,
