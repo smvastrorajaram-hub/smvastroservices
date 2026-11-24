@@ -68,15 +68,49 @@ export async function createSMVSwissEph(){
     try{
       const existing=M.FS.analyzePath(targetPath);
       if(existing?.exists){
-        const error=new Error('Target ephemeris path already exists; refusing an ambiguous overwrite.');
-        error.name='SwissEphemerisTargetExistsError';
-        throw error;
+        if(!existing.object||!M.FS.isFile(existing.object.mode)){
+          const error=new Error('Existing ephemeris target is not a regular file; refusing to replace it.');
+          error.name='SwissEphemerisExistingPathTypeError';
+          error.path=targetPath;
+          throw error;
+        }
+        const existingBytes=M.FS.readFile(targetPath);
+        let identical=existingBytes.length===bytes.length;
+        if(identical){
+          for(let i=0;i<bytes.length;i++){
+            if(existingBytes[i]!==bytes[i]){identical=false;break;}
+          }
+        }
+        if(!identical){
+          const error=new Error('Existing WASM ephemeris file differs from the verified source .se1 file; refusing to overwrite it.');
+          error.name='SwissEphemerisExistingFileMismatchError';
+          error.existingByteLength=existingBytes.length;
+          error.sourceByteLength=bytes.length;
+          throw error;
+        }
+        // Reuse only an existing regular file whose complete bytes match the source.
+        loadedEphemerisFiles.push(filename);
+        continue;
       }
       M.FS_createDataFile('/sweph',filename,bytes,true,true,true);
       const written=M.FS.analyzePath(targetPath);
-      if(!written?.exists||!M.FS.isFile(written.object.mode)){
+      if(!written?.exists||!written.object||!M.FS.isFile(written.object.mode)){
         const error=new Error('Ephemeris data file was not created as a regular file.');
         error.name='SwissEphemerisWriteVerificationError';
+        throw error;
+      }
+      const writtenBytes=M.FS.readFile(targetPath);
+      let writeMatches=writtenBytes.length===bytes.length;
+      if(writeMatches){
+        for(let i=0;i<bytes.length;i++){
+          if(writtenBytes[i]!==bytes[i]){writeMatches=false;break;}
+        }
+      }
+      if(!writeMatches){
+        const error=new Error('Newly written WASM ephemeris file does not match the verified source bytes.');
+        error.name='SwissEphemerisWriteVerificationError';
+        error.writtenByteLength=writtenBytes.length;
+        error.sourceByteLength=bytes.length;
         throw error;
       }
     }catch(error){throw fsDiagnostic('write-or-verify-ephemeris-file',targetPath,filename,error);}
