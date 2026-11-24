@@ -203,7 +203,7 @@ export async function createSMVSwissEph(){
       const perihelion=vector(read(periPtr)),aphelion=vector(read(aphePtr));
       for(const [name,v] of Object.entries({ascendingNode,descendingNode,perihelion,aphelion}))
         if(!Object.values(v).every(Number.isFinite))throw new Error('Swiss mean apsides returned invalid '+name);
-      return {body,ascendingNode,descendingingNode:descendingNode,perihelion,aphelion,
+      return {body,ascendingNode,descendingNode,perihelion,aphelion,
         requestedMode:'SE_NODBIT_MEAN',method,flags,
         source:'Swiss Ephemeris swe_nod_aps; SWIEPH|SPEED|SIDEREAL; method=SE_NODBIT_MEAN',
         seeghroccheyaMapping:'UNRESOLVED: Swiss mean perihelion/aphelion are orbital apsides; neither is asserted to be BPHS Seeghroccheya',
