@@ -1,14 +1,9 @@
 /**
- * BPHS Vol 1, R. Santhanam, Chapter 27 Shadbala arithmetic.
+ * BPHS-only Shadbala arithmetic.
  *
- * User source priority: BPHS is authoritative where explicit. Uttara
- * Kalamrita Chapter II p.41 is consulted ONLY for determining the northern
- * Graha Yuddha victor and the <=1 degree / same-bhava criterion: BPHS Ch27
- * v20 states the war MAGNITUDE as the difference of the two Shadbalas.
- *
- * Crucially: V361's Uttara Kalamrita p45 fixed +/-1-Rupa correction is NOT
- * interchangeable with BPHS v20, so it must never be added to the live
- * BPHS-phase3 strength calculation.
+ * BPHS I Chapter 27 verse 19 defines the Drig Bala aggregation.
+ * BPHS I Chapter 27 verse 20 defines the Shadbala-difference adjustment
+ * after a Graha Yuddha; BPHS II Chapter 79 verse 9 defines the war rule.
  */
 export const BPHS_GRAHA_YUDDHA_REFERENCE='BPHS I (Santhanam), Chapter 27, sloka 20, printed p.284';
 export const BPHS_DRIG_REFERENCE='BPHS I (Santhanam), Chapter 27, sloka 19, printed p.284';
@@ -40,8 +35,7 @@ export function bphsDrigBalaFromAspects(aspects){
 
 /**
  * BPHS Ch27 v20: apply the pre-war Shadbala difference (not a fixed 60).
- * The supplied encounters are unambiguous war pairs determined from the
- * explicitly reported UK p41 latitude and distance evidence. Compute all
+ * Encounters are resolved only by BPHS II Ch79 v9. Compute all pair
  * differences from the SAME pre-war totals; do not apply recursively.
  */
 export function bphsGrahaYuddhaFromBaselines(encounters,baselineByPlanet){
@@ -62,6 +56,6 @@ export function bphsGrahaYuddhaFromBaselines(encounters,baselineByPlanet){
       rule:'BPHS Ch27 v20 difference of two pre-war Shadbalas'});
   }
   return {virupaByPlanet,trace,reference:BPHS_GRAHA_YUDDHA_REFERENCE,
-    winnerCriterion:'Uttara Kalamrita II printed p41 ONLY where BPHS Ch27 is silent',
+    winnerCriterion:'BPHS II Chapter 79 verse 9',
     magnitudeConvention:'bphs-pre-war-difference',certified:false};
 }

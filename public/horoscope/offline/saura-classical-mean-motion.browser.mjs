@@ -1,9 +1,11 @@
 /**
  * Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
  *
- * This is the classical Saura-paksha Mean / Sheeghroccheya source used by the
- * integrated five-graha BPHS Ch27 vv24-25 Cheshta calculation. The planetary
- * mean-motion constants are the Surya Siddhanta astronomical model inputs.
+ * This is a provisional Saura-paksha Mean / Sheeghroccheya research selector.
+ * BPHS I Ch27 vv24–25 requires each planet's mean longitude, true longitude,
+ * and its Seeghrocha/apogee, but does not define this selector or its numerical
+ * ephemeris. Do NOT describe this mapping as a BPHS-prescribed rule.
+ * The planetary mean-motion constants are Surya Siddhanta model inputs.
  *
  * Epoch: Kali beginning, Julian day 588465.5; civil days/mahayuga 1577917828.
  * Mean-place arguments use the Ujjain meridian 75°46' E (Lanka/Ujjain
@@ -61,9 +63,11 @@ export function sauraMeanOrbitalLongitude(jdUt,body){
   return norm360((turns%1)*360);
 }
 /**
- * BPHS Ch27 (five non-luminary planets) + UK Ch II mean/Sheeghrocha selector:
- *   Mars/Jupiter/Saturn: planet own mean, Sun mean as Sheeghrocha.
- *   Mercury/Venus: Sun mean, own Sighrocca orbit as Sheeghrocha.
+ * PROVISIONAL research selector only; not a BPHS input rule.
+ * Current astronomical convention mapping:
+ *   Mars/Jupiter/Saturn: own mean orbit; Sun mean as Sheeghrocha.
+ *   Mercury/Venus: Sun mean; own mean orbit as Sheeghrocha.
+ * BPHS I Ch27 vv24–25 does not specify this numerical selector.
  * No true geocentric planet longitude is generated or injected here.
  */
 export function sauraFivePlanetCheshtaInputs(jdUt,planet){
@@ -93,7 +97,7 @@ export const SAURA_MEAN_MOTION_METADATA=Object.freeze({
   orbitalRevolutions:REVOLUTIONS,
   source:'Extant Surya Siddhanta, Saura-paksha mean-motion astronomical constants',
   independentReference:'India Meteorological Department Rashtriya Panchang 2026-27, 2026-03-22 05:30 IST uncorrected Mean Surya Siddhanta Longitude',
-  bphsInputSelection:'BPHS I Ch27 vv24-25 integrated five-graha Mean / Sheeghroccheya rule',
+  bphsInputSelection:'Not specified by BPHS I Ch27 vv24-25; current Saura-paksha selector is provisional and unverified against BPHS.',
   modernSwissOrbitalElementsEquivalent:false,
   liveCheshtaEligible:false
 });

@@ -1,11 +1,9 @@
 /**
- * Pure BPHS Shadbala numerical helpers for the isolated research engine.
+ * Pure BPHS Shadbala numerical helpers.
  *
- * These source-specific formulas are copied from the repository's tested
- * BPHS component helpers so the standalone engine does not import the
- * B.V. Raman integration module or invoke any B.V. Raman calculation.
- * Regression compares these functions against the repository's existing
- * BPHS helper exports.
+ * The formulas in this module are implemented from the Brihat Parashara
+ * Hora Sastra source text. No other astrology text or software output is
+ * used as the authority for these BPHS calculations.
  */
 import { bphsSputaDrishtiVirupa } from './bphs-sputa-drishti.browser.mjs';
 import { bphsDrigBalaFromAspects } from './bphs-shadbala-rectification.browser.mjs';
@@ -132,7 +130,8 @@ export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  const house=Number(bhava);
  points.kendradi=[1,4,7,10].includes(house)?60:([2,5,8,11].includes(house)?30:15);
  const drekkana=Math.min(2,Math.floor((longitude%30)/10));
- points.drekkana=(gender==='male'&&drekkana===0)||(gender==='neutral'&&drekkana===1)||(gender==='female'&&drekkana===2)?15:0;
+ // BPHS I Ch27 p.266: male=1st, female=2nd, eunuch/neutral=3rd Drekkana.
+ points.drekkana=(gender==='male'&&drekkana===0)||(gender==='female'&&drekkana===1)||(gender==='neutral'&&drekkana===2)?15:0;
  points.total=Object.values(points).reduce((a,b)=>a+b,0);
  return Object.fromEntries(Object.entries(points).map(([key,value])=>[key,round3(value)]));
 }
@@ -200,6 +199,9 @@ export function drikBalaClassical(planet,planets){
  const aspects=[];
  for(const aspector of planets){
   if(aspector.name===planet||!Object.hasOwn(REQUIRED,aspector.name))continue;
+  // BPHS I, Chapter 26, printed p.257 and verse 11:
+  // Drishti angle = aspected longitude - aspector longitude, normalized.
+  // A lower aspected longitude is wrapped through 360 degrees.
   const angle=norm360(receiver.longitude-aspector.longitude);
   aspects.push({
    name:aspector.name,virupa:bphsSputaDrishtiVirupa(angle,aspector.name),
@@ -213,8 +215,8 @@ export const BPHS_COMPONENT_SOURCE_METADATA=Object.freeze({
  sthana:'BPHS I Chapter 27; seven Varga / Uchcha / Ojayugma / Kendradi / Drekkana helper',
  dig:'BPHS I Chapter 27; 60 Virupa at ideal direction, linearly reduced by angular distance',
  kala:'BPHS I Chapter 27; Natonnatha / Paksha / Tribhaga / Abda / Masa / Dina / Hora / Ayana',
- cheshta:'BPHS I Chapter 27 verses 24–25; UK II pp.42–43 only selects Mean / Sheeghroccheya pair',
+ cheshta:'BPHS I Chapter 27 verses 24–25; Mean, True and Sheeghroccheya are the explicit longitude inputs to the midpoint and Kendra rule',
  naisargika:'BPHS I Chapter 27 verse 14; exact 60*n/7 Virupa fractions',
- drik:'BPHS I Chapter 27 verse 19; BPHS Chapter 26 Sputa Drishti',
+ drik:'BPHS I Chapter 26 verses 6–12 (Drishti geometry); BPHS I Chapter 27 verse 19 (Drig Bala aggregation)',
  yuddha:'BPHS I Chapter 27 verse 20; pre-war Shadbala difference'
 });

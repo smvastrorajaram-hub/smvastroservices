@@ -152,15 +152,13 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
 }
 
 /**
- * BPHS I Chapter 27 vv24-25: the five-graha Cheshta input selection is
- * applied as one integrated rule:
- *   Mars/Jupiter/Saturn: own mean longitude; Sun mean as Sheeghroccheya.
- *   Mercury/Venus: Sun mean longitude; own mean orbit as Sheeghroccheya.
- *
- * All three inputs must come from the same documented classical sidereal
- * system and must be expressed in the same reference frame and epoch.
- * The True longitude supplied here is calculated by the historical
- * Surya Siddhanta II.39-45 Manda/Sighra procedure, not a modern ephemeris.
+ * PROVISIONAL research calculation using the current Saura-paksha selector.
+ * BPHS I Chapter 27 vv24-25 states the arithmetic and names a planet's mean
+ * longitude, true longitude and its Seeghrocha/apogee; it does NOT specify the
+ * numerical selector below, a planetary ephemeris, or the Mandocca method.
+ * The outer/inner selector remains an external astronomical convention, not
+ * a BPHS-proven input rule. The supplied True longitude currently comes from
+ * Surya Siddhanta II.39-45, not from a BPHS-prescribed algorithm.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
@@ -175,7 +173,7 @@ export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlane
   const trueLongitude=norm360(truePlanet);
   return {planet,meanLongitude,trueLongitude,sheeghrocha,
     ...bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeghrocha),
-    inputSource:'BPHS five-graha classical Mean / own Sheeghroccheya inputs in one sidereal frame',
-    method:'BPHS I Ch27 vv24-25: integrated five-graha Mean / own Sheeghroccheya input rule',
+    inputSource:'Provisional Saura-paksha outer/inner Mean / Sheeghroccheya selector; not specified by BPHS I Ch27 vv24-25',
+    method:'BPHS I Ch27 vv24-25 arithmetic only; input-selection algorithm remains unverified',
     natalCertified:false};
 }

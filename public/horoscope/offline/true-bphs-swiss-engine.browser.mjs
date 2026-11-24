@@ -18,9 +18,10 @@
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
  *   - BPHS Ch27 v19 Drig aggregation.
- *   - BPHS Ch27 v20 Yuddha magnitude (difference of pre-war totals).
- *   - UK II p41 is used only where BPHS is silent on war eligibility / northern
- *     latitude winner. Ambiguous or overlapping wars withhold affected totals.
+ *   - BPHS II Ch79 v9 defines Graha Yuddha eligibility and its winner.
+ *   - BPHS I Ch27 v20 defines the Shadbala-difference adjustment magnitude.
+ *   - Same-hemisphere, zero-latitude, and overlapping multi-pair cases remain
+ *     unresolved where the BPHS pairwise rule does not determine one result.
  *
  * Browser production build: local Swiss `.se1` files; no Moshier or other ephemeris fallback.
  */
@@ -40,12 +41,14 @@ import {
 } from './saura-classical-mean-motion.browser.mjs';
 import {sauraMandoccaResearch} from './saura-classical-true-longitude.browser.mjs';
 import {sauraTabularFourPassTrueLongitude} from './saura-classical-tabular-jya.browser.mjs';
+import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
   bphsFivePlanetCheshtaFromClassicalMeans
 } from './bphs-swiss-solar-cheshta.browser.mjs';
 import {
   bphsGrahaYuddhaFromBaselines
 } from './bphs-shadbala-rectification.browser.mjs';
+import { resolveBphsGrahaYuddha } from './bphs-graha-yuddha.browser.mjs';
 import {
   effectiveLahiriSiderealOffsetDegrees,
   transferSauraMeanToEffectiveLahiri,
@@ -349,76 +352,6 @@ function calculateDigBala(planet,longitude,madhyaCusps) {
   const idealLongitude=madhyaCusps[idealHouse-1];
   return round3(Math.max(0,Math.min(60,60-circularDistance(longitude,idealLongitude)/3)));
 }
-export function resolveBphsGrahaYuddha(planetRows) {
-  const eligible=planetRows.filter(row=>FIVE_ROWS.some(([ta])=>ta===row.name));
-  if(eligible.length!==5) fail('All five eligible grahas are required for Graha Yuddha review');
-  const minuteIndex=value=>Math.floor(norm360(value)*60+1e-9)%21600;
-  const candidates=[],noWar=[],ambiguous=[];
-  for(let i=0;i<eligible.length;i++) for(let j=i+1;j<eligible.length;j++) {
-    const a=eligible[i],b=eligible[j];
-    const degrees=circularDistance(a.longitude,b.longitude);
-    if(minuteIndex(a.longitude)!==minuteIndex(b.longitude)) {
-      noWar.push({planetA:a.name,planetB:b.name,separationDegrees:degrees,reason:'not-the-same-degree-and-minute'});
-      continue;
-    }
-    if(a.bhava!==b.bhava) {
-      noWar.push({planetA:a.name,planetB:b.name,separationDegrees:degrees,reason:'different-bhava'});
-      continue;
-    }
-    if(!finite(a.eclipticLatitude)||!finite(b.eclipticLatitude)) {
-      ambiguous.push({planetA:a.name,planetB:b.name,separationDegrees:degrees,reason:'missing-ecliptic-latitude'});
-      continue;
-    }
-    if(Math.abs(a.eclipticLatitude-b.eclipticLatitude)<1e-9) {
-      ambiguous.push({planetA:a.name,planetB:b.name,separationDegrees:degrees,reason:'northern-latitude-tie'});
-      continue;
-    }
-    candidates.push({
-      planetA:a.name,planetB:b.name,
-      winner:a.eclipticLatitude>b.eclipticLatitude?a.name:b.name,
-      loser:a.eclipticLatitude>b.eclipticLatitude?b.name:a.name,
-      separationDegrees:degrees,
-      winnerNorthLatitude:a.eclipticLatitude>b.eclipticLatitude?a.eclipticLatitude:b.eclipticLatitude,
-      loserNorthLatitude:a.eclipticLatitude>b.eclipticLatitude?b.eclipticLatitude:a.eclipticLatitude,
-      source:'Uttara Kalamrita II printed p.41 (BPHS-silent winner/eligibility fallback)'
-    });
-  }
-  const counts=new Map();
-  for(const row of candidates) for(const name of [row.planetA,row.planetB]) counts.set(name,(counts.get(name)||0)+1);
-  const pairKey=row=>[row.planetA,row.planetB].sort().join('|');
-  const unresolvedByPair=new Map(ambiguous.map(row=>[pairKey(row),row]));
-  for(const row of candidates) if(counts.get(row.planetA)>1||counts.get(row.planetB)>1) {
-    unresolvedByPair.set(pairKey(row),{
-      planetA:row.planetA,planetB:row.planetB,separationDegrees:row.separationDegrees,
-      reason:'overlapping-graha-yuddha-candidates'
-    });
-  }
-  const unresolvedRows=[...unresolvedByPair.values()];
-  const ambiguousNames=new Set();
-  for(const row of unresolvedRows) {ambiguousNames.add(row.planetA);ambiguousNames.add(row.planetB);}
-  const resolved=candidates.filter(row=>
-    !ambiguousNames.has(row.planetA)&&!ambiguousNames.has(row.planetB)
-  );
-  // Every one of the ten candidate pairs appears exactly once: NO_WAR,
-  // UNRESOLVED or WAR. Never duplicate a candidate while withholding overlap.
-  const allPairs=[
-    ...noWar.map(row=>({...row,status:'NO_WAR',winner:null,loser:null})),
-    ...unresolvedRows.map(row=>({...row,status:'UNRESOLVED',winner:null,loser:null})),
-    ...resolved.map(row=>({...row,status:'WAR'}))
-  ];
-  return Object.freeze({
-    reviewed:true,
-    resolved:unresolvedRows.length===0,
-    encounters:Object.freeze(resolved.map(({winner,loser})=>Object.freeze({winner,loser}))),
-    unresolved:Object.freeze(unresolvedRows),
-    unresolvedGrahas:Object.freeze([...ambiguousNames]),
-    pairs:Object.freeze(allPairs),
-    evaluatedPairs:allPairs.length,
-    eligibilityRule:'same Bhava and same degree+minute bin; northern ecliptic latitude is the winner',
-    eligibilitySource:'Uttara Kalamrita II printed p.41, used only where BPHS does not specify the war winner/eligibility detail',
-    magnitudeRule:'BPHS I Chapter 27 verse 20: difference of the two pre-war Shadbala totals'
-  });
-}
 
 function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,epochJdUt) {
   const byName=new Map();
@@ -613,7 +546,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
       'Five-graha Cheshta True Longitude uses Surya Siddhanta II.39-45; Mandocca anchor and historical epoch/Bija calibration remain provisional.',
       'Saura-paksha Mean / Sheeghroccheya selectors are retained; the Burgess-1860 Saura zero point is propagated with IAU76 precession before transfer into the common Effective Lahiri frame.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
-      'Uttara Kalamrita II p.41 is used only for Yuddha eligibility / northern-latitude winner where BPHS is silent; BPHS Ch27 v20 supplies the magnitude.',
+      'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
       'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
     ])
@@ -849,7 +782,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           trueLongitudeNumericalMethod:trueNative.method,trueLongitudeStages:trueNative.stages,
           trueLongitudeHistoricalNumericalCertified:false,
           source:{
-            meanSheeghroccheya:'Saura-paksha classical Mean / Sheeghroccheya selected by the integrated BPHS five-graha rule',
+            meanSheeghroccheya:'Provisional Saura-paksha selector; numerical input selection is not specified by BPHS I Ch27 vv24–25',
             trueLongitude:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table; II.39 direct Jya Manda and II.40-42 Sighra Karṇa',
             mandocca:'Published 2024 apsis anchor propagated with Surya Siddhanta I.41-42 rates; historical epoch/Bija calibration remains provisional',
             frameTransfer:'Saura Mean, Mandocca, True and Sheeghroccheya transferred with Burgess 1860 + IAU76 into Effective Lahiri'
@@ -912,6 +845,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           noAbsoluteKotiMinus:true
         }),
         planetaryPositions:Object.freeze(planetRows.map(row=>Object.freeze({...row}))),
+        cheshtaInputAudit:BPHS_CHESHTA_INPUT_CONTRACT,
         cheshtaInputs:Object.freeze(cheshtaInputs),
         cheshtaResults:Object.freeze(Object.fromEntries(FIVE_ROWS.map(([tamil])=>{
           const row=cheshtaInputs[tamil];
