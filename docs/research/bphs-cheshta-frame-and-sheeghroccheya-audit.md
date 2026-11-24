@@ -116,3 +116,16 @@ Burgess's 1860 translation prints the uncorrected Sūrya-Siddhānta mean places 
 | Saturn | 3 signs 20°11′12″ | 3 signs 20°11′11.93″ |
 
 This is a useful printed-table reproduction check for the Saura revolution constants and Ujjain meridian-time adjustment. It is **not** an independent validation of the Burgess-to-Lahiri frame rotation, because the Burgess table and the Saura mean-motion constants belong to the same historical source tradition. It also does not settle BPHS's exact input interpretation or the Seeghroccheya mapping.
+
+
+## 7. User-directed correction: keep native frames separate
+
+The earlier proposal to transfer every Saura value into the Effective Lahiri frame is withdrawn. The research inspector no longer calls the Burgess/IAU76 Saura offset or the Saura-to-Lahiri transfer helper.
+
+The inspector now keeps two independent result groups:
+- **Saura group:** classical Saura Mean, own revolution parameter, and provisional śīghroccheya candidate remain in the native traditional Saura-nirayana / Ujjain mean-meridian frame. No Lahiri label is applied.
+- **Swiss group:** Swiss geocentric True longitude and Swiss mean perihelion/aphelion remain in the Swiss Lahiri sidereal ecliptic-of-date coordinates returned by the Swiss provider.
+
+The output explicitly states `commonFrameConversionPerformed=false`, `crossFrameArithmeticPermitted=false`, and `eligibleForCheshtaArithmetic=false`. Values from the two groups must not be directly compared, subtracted, added, or used together in Cheshta Bala until a valid BPHS-consistent frame relationship is independently established.
+
+This supersedes the common-frame inspector description above. The earlier Saura-to-Lahiri helper and its regression test remain in the repository but are not used by this inspector; no claim is made here that the helper is required or validated for the current task. Production Shadbala and totals remain unchanged.
