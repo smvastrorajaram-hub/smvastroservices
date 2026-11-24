@@ -5,6 +5,11 @@ import {
   bphsHoraIndexFromSunriseInterval, pakshaBala
 } from '../public/horoscope/offline/true-bphs-components.browser.mjs';
 import { bphsSputaDrishtiVirupa } from '../public/horoscope/offline/bphs-sputa-drishti.browser.mjs';
+import {
+  bphsMeanLocalDateFromJdUt,
+  bphsCheshtaFromOrbitalElements
+} from '../public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs';
+import { BPHS_CHESHTA_INPUT_CONTRACT } from '../public/horoscope/offline/bphs-cheshta-input-audit.browser.mjs';
 import { resolveBphsGrahaYuddha } from '../public/horoscope/offline/bphs-graha-yuddha.browser.mjs';
 import { bphsGrahaYuddhaFromBaselines } from '../public/horoscope/offline/bphs-shadbala-rectification.browser.mjs';
 
@@ -61,6 +66,15 @@ kalaThrows(()=>bphsHoraIndexFromSunriseInterval(sunriseJd-1e-6,sunriseJd,nextSun
   RangeError,'Hora helper rejects an instant before the sunrise bound');
 kalaThrows(()=>bphsHoraIndexFromSunriseInterval(nextSunriseJd,sunriseJd,nextSunriseJd),
   RangeError,'Hora helper rejects the exclusive next-sunrise boundary');
+
+// BPHS mean-local date is longitude-adjusted UT, not the civil timezone date.
+const utcJd=iso=>Date.parse(iso)/86400000+2440587.5;
+kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T23:00:00Z'),30),
+  '2024-01-02','Mean-local date crosses forward at east-longitude midnight');
+kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T01:00:00Z'),-30),
+  '2023-12-31','Mean-local date crosses backward at west-longitude midnight');
+kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T18:00:00Z'),78.88),
+  '2024-01-02','India longitude uses local mean date rather than UTC/civil date');
 const engineSource=fs.readFileSync(new URL(
   '../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url
 ),'utf8');
@@ -68,6 +82,19 @@ assert.match(engineSource,/bphsHoraIndexFromSunriseInterval\(/,
   'TRUE BPHS engine uses the tested sunrise-to-sunrise Hora helper');kalaChecks++;
 assert.doesNotMatch(engineSource,/dayHoraLength|nightHoraLength/,
   'TRUE BPHS engine no longer creates separate 12-day / 12-night Hora blocks');kalaChecks++;
+assert.match(engineSource,/bphsMeanLocalDateFromJdUt\(lastRise\.jdUt,birth\.longitude\)/,
+  'TRUE BPHS engine selects weekday ownership from mean-local date at preceding sunrise');kalaChecks++;
+assert.match(engineSource,/BPHS Chapter 27 does not prescribe this Porphyry-to-Sripati cusp construction/,
+  'Bhava cusp provenance is explicitly distinguished from BPHS-prescribed arithmetic');kalaChecks++;
+
+// BPHS I Chapter 27 vv24–25: exactly three Cheshta inputs; no Mandocca input.
+kalaEqual(BPHS_CHESHTA_INPUT_CONTRACT.requiredInputs.map(x=>x.key).join(','),
+  'meanLongitude,trueLongitude,sheeghroccheya',
+  'BPHS Cheshta input contract contains only Mean, True and Sheeghroccheya');
+kalaEqual(BPHS_CHESHTA_INPUT_CONTRACT.mandocca.usedByCurrentFiveGrahaCheshtaInput,
+  false,'Mandocca is not a separate Shadbala Cheshta input');
+near(bphsCheshtaFromOrbitalElements(100,130,145).virupa,10,
+  'BPHS Cheshta midpoint and Sheeghroccheya kendra divided by three');
 
 const sunName='சூரியன்',moonName='சந்திரன்',mercuryName='புதன்';
 const darkHalfConjunction=[
