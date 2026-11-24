@@ -420,7 +420,7 @@ function calculateBphsIshtaKashta({
       input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
     );
     cheshtaKendraDegrees=cheshta.cheshtaKendraDegrees;
-    cheshtaKendraSource='BPHS I Ch27 vv24–25 integrated five-graha input rule; Surya Siddhanta II.39-45 True Longitude';
+    cheshtaKendraSource='BPHS I Ch27 vv24–25 arithmetic using native Saura Mean/Sheeghroccheya and Swiss geocentric TRUEPOS';
   }
   const cheshtaForPhala=cheshtaKendraDegrees/3;
   if(!finite(cheshtaForPhala)||cheshtaForPhala<0||cheshtaForPhala>60)
@@ -445,7 +445,7 @@ function calculateBphsIshtaKashta({
     ishtaPhala:round3(ishtaPhala),
     kashtaPhala:round3(kashtaPhala),
     cheshtaKendraSource,
-    referenceFrameId:FRAME_ID,epochJdUt,
+    referenceFrameId:FIVE_ROWS.some(([name])=>name===planet)?CHESHTA_FRAME_ID:FRAME_ID,epochJdUt,
     classicalCertified:false,provisional:true
   });
 }
@@ -837,7 +837,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         solarTime:temporal,
         frame:Object.freeze({
           id:FRAME_ID,epochJdUt:birth.jdUt,
-          coordinateSystem:'effective Lahiri sidereal ecliptic-of-date',
+          coordinateSystem:'Chart/Bhava: Effective Lahiri sidereal ecliptic-of-date; five-graha Cheshta: native Saura-nirayana / Ujjain mean-meridian frame',
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
           cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to the native Saura frame',
           meanLongitudeSource:'Existing Saura-paksha classical mean-motion model in its native traditional Saura-nirayana / Ujjain mean-meridian frame',
