@@ -6,8 +6,10 @@ import {
 
 import {sauraFivePlanetCheshtaInputs}
   from '../public/horoscope/offline/saura-classical-mean-motion.browser.mjs';
-import {sauraFourPassTrueLongitude,sauraMandoccaResearch}
+import {sauraMandoccaResearch}
   from '../public/horoscope/offline/saura-classical-true-longitude.browser.mjs';
+import {sauraTabularFourPassTrueLongitude}
+  from '../public/horoscope/offline/saura-classical-tabular-jya.browser.mjs';
 import {bphsFivePlanetCheshtaFromClassicalMeans}
   from '../public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs';
 
@@ -52,12 +54,12 @@ for(const body of bodies){
   close(input.sheeghrocha,inner?input.ownMeanOrbitLongitude:input.meanSunLongitude,
     1e-12,body+' BPHS own Sheeghroccheya input');
   const apsis=sauraMandoccaResearch(birthJd,body);
-  const trueModel=sauraFourPassTrueLongitude({
+  const trueModel=sauraTabularFourPassTrueLongitude({
     planet:body,meanLongitude:input.meanLongitude,mandocca:apsis.mandocca,
     sheeghrocha:input.sheeghrocha,mandaKarṇaConvention:'verse39-direct-jya'
   });
   assert.ok(Number.isFinite(trueModel.trueLongitude),body+' historical Surya Siddhanta True Longitude');
-  assert.equal(trueModel.source,'Surya Siddhanta II.39-45 four-pass Manda/Sighra; Manda II.39 direct Jya, Sighra II.40-42');
+  assert.equal(trueModel.method,'Sūrya Siddhānta printed 24-point Jya linear interpolation (3438 trijya)');
   const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
     tamil[body],input.meanSunLongitude,input.ownMeanOrbitLongitude,trueModel.trueLongitude
   );
