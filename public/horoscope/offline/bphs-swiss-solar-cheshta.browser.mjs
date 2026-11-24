@@ -169,7 +169,9 @@ export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlane
   if(![meanSun,meanPlanet,truePlanet].every(finite))
     throw new TypeError('Three finite longitudes in SAME classical sidereal frame required');
   const outerPlanet=outer.includes(planet);
-  const meanLongitude=norm360(outerPlanet?meanPlanet:meanSun);
+  // BPHS Ch27 vv24–25 names the same planet's Mean longitude.
+  // Keep the provisional Saura inner/outer Sheeghroccheya selector separate.
+  const meanLongitude=norm360(meanPlanet);
   const sheeghrocha=norm360(outerPlanet?meanSun:meanPlanet);
   const trueLongitude=norm360(truePlanet);
   return {planet,meanLongitude,trueLongitude,sheeghrocha,
