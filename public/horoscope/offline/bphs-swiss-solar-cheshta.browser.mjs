@@ -158,7 +158,8 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
  * numerical selector below, a planetary ephemeris, or the Mandocca method.
  * The outer/inner selector remains an external astronomical convention, not
  * a BPHS-proven input rule. The supplied True longitude currently comes from
- * Surya Siddhanta II.39-45, not from a BPHS-prescribed algorithm.
+ * Swiss Ephemeris SWIEPH|SPEED|TRUEPOS; BPHS does not prescribe this
+ * numerical True-longitude algorithm. Mean / Sheeghroccheya remain Saura.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
