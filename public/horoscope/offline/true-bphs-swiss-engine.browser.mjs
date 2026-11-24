@@ -541,8 +541,8 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     classicalCertified:false,provisional:true,researchOnly:true,
     productionIntegrationAllowed:false,
     limitations:Object.freeze([
-      'Five-graha Cheshta True Longitude uses Surya Siddhanta II.39-45; Mandocca anchor and historical epoch/Bija calibration remain provisional.',
-      'Saura-paksha Mean / Sheeghroccheya selectors are retained; the Burgess-1860 Saura zero point is propagated with IAU76 precession before transfer into the common Effective Lahiri frame.',
+      'Five-graha Cheshta uses Swiss geocentric TRUEPOS longitude; Swiss tropical True is related to the existing native Saura frame using the Burgess-1860 / IAU76 Saura offset.',
+      'Saura-paksha Mean / Sheeghroccheya selectors remain in their native traditional Saura-nirayana / Ujjain mean-meridian frame; no all-input Lahiri conversion is performed.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
