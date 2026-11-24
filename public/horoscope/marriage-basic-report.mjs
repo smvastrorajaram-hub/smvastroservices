@@ -194,21 +194,21 @@ function ashtakavarga(c,ta){
 function shadbala(c,ta){
  const ps=(c?.planets||[]).filter(p=>p?.strength6?.available===true&&p.strength6?.components);
  if(!ps.length)return '<p class="mm-base-unavailable">'+esc(title('Shadbala values are unavailable for this chart.','இந்த ஜாதகத்திற்கான ஷட்பல மதிப்புகள் கிடைக்கவில்லை.',ta?'ta':'en'))+'</p>';
- const ranked=[...ps].filter(p=>finite(p.strength6.totalVirupa)).sort((a,b)=>Number(b.strength6.totalVirupa)-Number(a.strength6.totalVirupa));
+ const ratioFor=p=>{
+  const r=p.strength6;
+  const totalRupa=finite(r.totalRupa)?Number(r.totalRupa):finite(r.totalVirupa)?Number(r.totalVirupa)/60:null;
+  const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
+  return totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
+ };
+ const ranked=[...ps].filter(p=>ratioFor(p)!==null).sort((a,b)=>ratioFor(b)-ratioFor(a));
  const rankByName=new Map();
  let last=null,rank=0;
  ranked.forEach((p,index)=>{
-  const total=Number(p.strength6.totalVirupa);
-  if(last===null||Math.abs(total-last)>1e-9)rank=index+1;
-  rankByName.set(p.name,rank);last=total;
+  const ratio=ratioFor(p);
+  if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;
+  rankByName.set(p.name,rank);last=ratio;
  });
- const status=p=>{
-  const r=p.strength6,req=Number(r.requiredVirupa),total=Number(r.totalVirupa);
-  if(!Number.isFinite(req)||req<=0||!Number.isFinite(total))return ta?'கணக்கீடு இல்லை':'Not available';
-  const pct=Math.round(total/req*100);
-  return (total>=req?(ta?'தேவையான அளவு அடைந்தது':'Meets minimum'):(ta?'தேவையான அளவுக்கு குறைவு':'Below minimum'))+' ('+pct+'%)';
- };
- const rows=ps.map(p=>{
+ const rows=ranked.map(p=>{
   const r=p.strength6,cx=r.components||{},rupa=finite(r.totalRupa)?Number(r.totalRupa):finite(r.totalVirupa)?Number(r.totalVirupa)/60:null;
   const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
   const total=finite(r.totalVirupa)?Number(r.totalVirupa):null;
@@ -221,12 +221,12 @@ function shadbala(c,ta){
    '<td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td>'+
    '<td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td>'+
    '<td>'+val(requiredRupa,2)+'</td>'+
-   '<td>'+(rankByName.has(p.name)?rankByName.get(p.name)+' / '+ps.length:'—')+'</td>'+
-   '<td><span class="smv-shadbala-status '+(below?'smv-strength-below':'smv-strength-pass')+'">'+esc(level)+'</span></td></tr>';
+   '<td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td>'+
+   '<td>'+(rankByName.has(p.name)?rankByName.get(p.name)+' / '+ps.length:'—')+'</td></tr>';
  });
  const head=ta
-  ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','தரவரிசை','வலிமை நிலை']
-  :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Rank','Strength status'];
+  ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']
+  :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
  return table(head,rows,'mm-base-shad-components smv-shadbala-table');
 }
 function dasha(c,ta,ref){
