@@ -130,7 +130,8 @@ export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  const house=Number(bhava);
  points.kendradi=[1,4,7,10].includes(house)?60:([2,5,8,11].includes(house)?30:15);
  const drekkana=Math.min(2,Math.floor((longitude%30)/10));
- points.drekkana=(gender==='male'&&drekkana===0)||(gender==='neutral'&&drekkana===1)||(gender==='female'&&drekkana===2)?15:0;
+ // BPHS I Ch27 p.266: male=1st, female=2nd, eunuch/neutral=3rd Drekkana.
+ points.drekkana=(gender==='male'&&drekkana===0)||(gender==='female'&&drekkana===1)||(gender==='neutral'&&drekkana===2)?15:0;
  points.total=Object.values(points).reduce((a,b)=>a+b,0);
  return Object.fromEntries(Object.entries(points).map(([key,value])=>[key,round3(value)]));
 }
