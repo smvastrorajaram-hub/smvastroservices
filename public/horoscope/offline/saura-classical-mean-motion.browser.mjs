@@ -87,7 +87,7 @@ export function sauraFivePlanetCheshtaInputs(jdUt,planet){
   return Object.freeze({
     planet:key, jdUt,
     meanSunLongitude:meanSun,
-    meanLongitude:INNER.has(key)?meanSun:ownMeanOrbit,
+    meanLongitude:ownMeanOrbit,
     sheeghrocha:INNER.has(key)?ownMeanOrbit:meanSun,
     ownMeanOrbitLongitude:ownMeanOrbit,
     isInnerPlanet:INNER.has(key),
