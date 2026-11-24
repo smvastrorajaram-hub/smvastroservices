@@ -12,8 +12,8 @@ const finite=x=>typeof x==='number'&&Number.isFinite(x);
 /**
  * BPHS Ch27 v19 (Santhanam p.284): first add/subtract one-fourth of
  * benefic/malefic Drishti Pinda, THEN 'super add the entire aspect' of
- * Mercury and Jupiter. The full aspect is additive, not a replacement for
- * its quarter contribution; a benefic Jupiter can therefore contribute 1.25×.
+ * Mercury and Jupiter. The full aspect is added without re-signing it by
+ * Mercury's benefic/malefic classification; the text names these as full aspects.
  * Input is source-independent geometric aspect strengths (0..60).
  * Keep angular geometry separate from the BPHS signed aggregation.
  * For an afflicted Mercury, use its adverse sign consistently.
@@ -28,7 +28,7 @@ export function bphsDrigBalaFromAspects(aspects){
     const sign=x.benefic?1:-1;
     signedPinda+=sign*x.virupa;
     const special=x.name==='குரு'||x.name==='புதன்';
-    if(special)mercuryJupiterFull+=sign*x.virupa;
+    if(special)mercuryJupiterFull+=x.virupa;
     trace.push({name:x.name,virupa:x.virupa,benefic:x.benefic,special});
   }
   return {virupa:signedPinda/4+mercuryJupiterFull,quarterPinda:signedPinda/4,
