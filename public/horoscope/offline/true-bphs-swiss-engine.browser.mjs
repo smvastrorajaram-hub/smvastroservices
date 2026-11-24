@@ -10,8 +10,10 @@
  *
  * Cheshta:
  *   - BPHS classical Mean / Sheeghroccheya inputs are retained as formula inputs, not substituted for true planetary positions.
- *   - Swiss apparent true longitudes and V365 mean inputs are expressed
+ *   - Swiss apparent true longitudes and Saura-paksha mean inputs are expressed
  *     in one same-epoch effective Lahiri sidereal frame before BPHS arithmetic.
+ *   - Saura's Burgess-1860 native zero point is propagated with IAU76 precession,
+ *     not by substituting the Lahiri precession delta.
  *   - BPHS I Ch27 vv24–25 arithmetic; UK II pp42–43 only selects the inputs.
  *
  * BPHS calculation:
@@ -45,8 +47,8 @@ import {
 } from './bphs-shadbala-rectification.browser.mjs';
 import {
   effectiveLahiriSiderealOffsetDegrees,
-  transferV365MeanToEffectiveLahiri,
-  v365MeanSourceNativeOffsetDegrees
+  transferSauraMeanToEffectiveLahiri,
+  sauraNativeOffsetDegreesFromBurgessIau76
 } from './effective-lahiri-frame.browser.mjs';
 
 
@@ -65,7 +67,6 @@ const DAY_MS = 86400000;
 const JD_UNIX_EPOCH = 2440587.5;
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
-const V365_MEAN_REFERENCE_EPOCH_JD = julday(1860, 1, 1, 0);
 const YEAR_MIN = 600;
 const YEAR_MAX = 2999;
 const FRAME_ID = 'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
@@ -556,7 +557,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
           : name==='சந்திரன்'
             ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_ASSIGNED_TO_CHESHTA_ONLY',source:'Moon Paksha Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
             : Object.freeze({
-                method:'TRUE_BPHS_CH27_V365_MEAN_Swiss_TRUE_LONGITUDE',
+                method:'TRUE_BPHS_CH27_SAURA_MEAN_Swiss_TRUE_LONGITUDE',
                 source:cheshtaInputs[name].source,
                 referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt,
                 meanSunFrameId:cheshtaInputs[name].meanSunFrameId,
@@ -607,7 +608,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     productionIntegrationAllowed:false,
     limitations:Object.freeze([
       'Swiss Ephemeris 2.10.03 SWIEPH .se1 provides modern apparent geocentric True Longitude; this does not prove a historical astronomical True Longitude theory.',
-      'V365 Mean / Sheeghroccheya source selectors are retained; every returned longitude and BPHS calculation input is expressed in the common effective Lahiri frame.',
+      'Saura-paksha Mean / Sheeghroccheya selectors are retained; the Burgess-1860 Saura zero point is propagated with IAU76 precession before transfer into the common Effective Lahiri frame.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Uttara Kalamrita II p.41 is used only for Yuddha eligibility / northern-latitude winner where BPHS is silent; BPHS Ch27 v20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
@@ -627,10 +628,6 @@ export async function createTrueBphsShadbalaSwissEngine() {
   if(expectedEpheFiles.some(name=>!loadedTables.includes(name))){
     fail('Swiss Ephemeris requires all eight .se1 files covering civil years 600–2999');
   }
-  const v365MeanReferenceAyanamsaAt1860=swe.ayanamsa(V365_MEAN_REFERENCE_EPOCH_JD);
-  if(!finite(v365MeanReferenceAyanamsaAt1860))
-    fail('Swiss Lahiri reference-epoch value is unavailable for BPHS mean-input coordinate conversion');
-
   const eph={
     deltat(jdUt){
       if(!finite(jdUt))fail('A finite UT1 Julian Day is required for Delta-T');
@@ -664,7 +661,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
   };
   const swiss={
     eph,latitude:null,longitude:null,loadedTables,
-    v365MeanReferenceAyanamsaAt1860,swe
+    swe
   };
   return Object.freeze({
     engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
@@ -682,12 +679,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         throw new RangeError('A TT Julian Day within calendar years 600–2999 is required');
       const lahiriAyanamsaDegrees=swiss.swe.ayanamsa(jdTt);
       if(!finite(lahiriAyanamsaDegrees)) fail('Lahiri ayanamsa at the requested TT epoch is unavailable');
-      const sourceNativeOffsetDegrees=v365MeanSourceNativeOffsetDegrees(
-        lahiriAyanamsaDegrees,swiss.v365MeanReferenceAyanamsaAt1860
-      );
       const effectiveLahiriOffsetDegrees=effectiveLahiriSiderealOffsetDegrees(swiss.swe,jdTt);
-      const v365ToEffectiveLahiriRotationDegrees=
-        sourceNativeOffsetDegrees-effectiveLahiriOffsetDegrees;
       const planets={};
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
@@ -697,7 +689,6 @@ export async function createTrueBphsShadbalaSwissEngine() {
         planets[english]=Object.freeze({
           tropicalApparentTrueLongitude:position.longitude,
           trueLongitudeLahiri:norm360(position.longitude-effectiveLahiriOffsetDegrees),
-          v365ToEffectiveLahiriRotationDegrees,
           eclipticLatitude:position.latitude,
           longitudeSpeed:position.longitudeSpeed,
           referenceFrameId:FRAME_ID,
@@ -709,8 +700,6 @@ export async function createTrueBphsShadbalaSwissEngine() {
         epochJdTt:jdTt,
         lahiriAyanamsaDegrees,
         effectiveLahiriOffsetDegrees,
-        sourceNativeOffsetDegrees,
-        v365ToEffectiveLahiriRotationDegrees,
         referenceFrameId:FRAME_ID,
         planets:Object.freeze(planets),
         ephemerisMode:'SWIEPH'
@@ -738,13 +727,11 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Swiss planetary positions use the effective Lahiri frame. The V365
-      // mean-motion source is converted into that same frame before Cheshta.
+      // Keep Swiss planetary positions in the Effective Lahiri frame. Transfer
+      // Saura mean inputs from the Burgess/IAU76 source frame into that frame.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
-      const sourceNativeOffset=v365MeanSourceNativeOffsetDegrees(
-        ayanamsa,swiss.v365MeanReferenceAyanamsaAt1860
-      );
+      const sauraNativeOffset=sauraNativeOffsetDegreesFromBurgessIau76(birth.jdUt);
       const effectiveLahiriOffset=effectiveLahiriSiderealOffsetDegrees(
         swiss.swe,birth.jdTt
       );
@@ -755,8 +742,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
         swiss.swe,birth.jdTt+0.5
       );
       const effectiveLahiriOffsetRate=signedAngle(offsetAfter,offsetBefore);
-      const v365ToEffectiveLahiriRotation=
-        sourceNativeOffset-effectiveLahiriOffset;
+      const sauraToEffectiveLahiriRotation=
+        sauraNativeOffset-effectiveLahiriOffset;
 
       const tropicalByName={},equatorialByName={};
       for(const [tamil,english,body] of BODY_ROWS) {
@@ -839,20 +826,20 @@ export async function createTrueBphsShadbalaSwissEngine() {
       for(const [tamil,english] of FIVE_ROWS) {
         const inputs=sauraFivePlanetCheshtaInputs(birth.jdUt,english);
         cheshtaInputs[tamil]={
-          meanSunLongitude:transferV365MeanToEffectiveLahiri(
-            inputs.meanSunLongitude,sourceNativeOffset,effectiveLahiriOffset
+          meanSunLongitude:transferSauraMeanToEffectiveLahiri(
+            inputs.meanSunLongitude,sauraNativeOffset,effectiveLahiriOffset
           ),
-          meanPlanetLongitude:transferV365MeanToEffectiveLahiri(
-            inputs.ownMeanOrbitLongitude,sourceNativeOffset,effectiveLahiriOffset
+          meanPlanetLongitude:transferSauraMeanToEffectiveLahiri(
+            inputs.ownMeanOrbitLongitude,sauraNativeOffset,effectiveLahiriOffset
           ),
           truePlanetLongitude:planetRows.find(row=>row.name===tamil).longitude,
           meanSunFrameId:FRAME_ID,meanPlanetFrameId:FRAME_ID,
           truePlanetFrameId:FRAME_ID,sheeghroccaFrameId:FRAME_ID,
           epochJdUt:birth.jdUt,
           source:{
-            meanSheeghroccheya:'V365 mean-motion source / Uttara Kalamrita II pp.42–43 input selector',
+            meanSheeghroccheya:'Saura-paksha / Surya Siddhanta mean-motion source; Uttara Kalamrita II pp.42–43 input selector',
             trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-            frameTransfer:'All three BPHS Cheshta longitudes rotated into the same effective Lahiri sidereal frame'
+            frameTransfer:'Saura Mean/Sheeghroccheya use Burgess 1860 + IAU76 precession; both are transferred with Swiss True into the same Effective Lahiri frame'
           }
         };
       }
@@ -883,7 +870,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
-          v365ToEffectiveLahiriRotationDegrees:v365ToEffectiveLahiriRotation,
+          sauraNativeOffsetDegrees:sauraNativeOffset,
+          sauraToEffectiveLahiriRotationDegrees:sauraToEffectiveLahiriRotation,
           loadedEphemerisFiles:swiss.loadedTables
         }),
         bhava:Object.freeze({
@@ -901,11 +889,12 @@ export async function createTrueBphsShadbalaSwissEngine() {
           id:FRAME_ID,epochJdUt:birth.jdUt,
           coordinateSystem:'effective Lahiri sidereal ecliptic-of-date',
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric True Longitude',
-          meanLongitudeSource:'V365 mean-motion model, transformed into effective Lahiri coordinates',
-          sheeghroccheyaSource:'V365 mean-motion model, transformed into effective Lahiri coordinates',
-          v365ToEffectiveLahiriRotationDegrees:v365ToEffectiveLahiriRotation,
+          meanLongitudeSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
+          sheeghroccheyaSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
+          sauraNativeOffsetDegrees:sauraNativeOffset,
+          sauraToEffectiveLahiriRotationDegrees:sauraToEffectiveLahiriRotation,
           effectiveLahiriOnly:true,
-          noSauraFrame:true,
+          sauraNativeInputFrame:'traditional-Saura-nirayana',
           noAbsoluteKotiMinus:true
         }),
         planetaryPositions:Object.freeze(planetRows.map(row=>Object.freeze({...row}))),
@@ -933,7 +922,7 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   version:'1.0.0-swiss-se1',
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
   trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-  meanSheeghroccheyaSource:'V365 BPHS classical mean-motion inputs transformed into Effective Lahiri; true planetary positions from Swiss Ephemeris',
+  meanSheeghroccheyaSource:'Saura-paksha / Surya Siddhanta classical mean-motion inputs; Burgess 1860 + IAU76 frame transfer; true planetary positions from Swiss Ephemeris',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
