@@ -879,7 +879,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           positionDefinition:'apparent geocentric true ecliptic-of-date for chart planetary rows only; five-graha Cheshta uses Surya Siddhanta II.39-45',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
-          trueLongitudeFrame:'Swiss tropical apparent true ecliptic-of-date longitude − same-epoch effective Lahiri sidereal offset (Swiss tropical Sun − Swiss Lahiri Sun)',
+          trueLongitudeFrame:'Chart planetary rows only: Swiss tropical apparent true ecliptic-of-date longitude − same-epoch effective Lahiri sidereal offset; not the five-graha Cheshta True longitude',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
