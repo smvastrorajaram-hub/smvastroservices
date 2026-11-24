@@ -359,8 +359,8 @@ if(lat===''||lon===''){
         engineBootDiagnostic?'error message: '+String(engineBootDiagnostic.errorMessage||''):'',
         engineBootDiagnostic?'original cause stack: '+String(engineBootDiagnostic.causeStack||''):'',
         'error chain:',
-        ...errorChain.map((item,index)=>(index+1)+'. '+item.name+': '+item.message+(item.stack?'\\n'+item.stack:'')),
-      ].filter(Boolean).join('\\n').slice(0,10000):'';
+        ...errorChain.map((item,index)=>(index+1)+'. '+item.name+': '+item.message+(item.stack?'\n'+item.stack:'')),
+      ].filter(Boolean).join('\n').slice(0,10000):'';
       if(englishResult){
         englishResult.setAttribute('aria-busy','false');
         const advanced=englishResult.querySelector('#englishAdvancedAstrology');
