@@ -31,7 +31,7 @@ const DEBILITATION=Object.freeze({
  'சனி':{rasi:0,degree:20}
 });
 const MOOLATRIKONA=Object.freeze({
- 'சூரியன்':{rasi:4,from:0,to:20},'சந்திரன்':{rasi:1,from:4,to:30},
+ 'சூரியன்':{rasi:4,from:0,to:20},'சந்திரன்':{rasi:1,from:3,to:30},
  'செவ்வாய்':{rasi:0,from:0,to:12},'புதன்':{rasi:5,from:15,to:20},
  'குரு':{rasi:8,from:0,to:10},'சுக்கிரன்':{rasi:6,from:0,to:15},
  'சனி':{rasi:10,from:0,to:20}

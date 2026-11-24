@@ -14,7 +14,7 @@ const finite=x=>typeof x==='number'&&Number.isFinite(x);
  * Pinda, with the FULL measured Mercury/Jupiter aspect superadded.
  * Input is source-independent geometric aspect strengths (0..60).
  * Keep angular geometry separate from the BPHS signed aggregation.
- * For an afflicted Mercury, use its adverse sign consistently.
+ * The entire Mercury/Jupiter aspect is super-added as a separate term.
  */
 export function bphsDrigBalaFromAspects(aspects){
   if(!Array.isArray(aspects))throw new TypeError('aspects must be an array');
@@ -26,7 +26,7 @@ export function bphsDrigBalaFromAspects(aspects){
     const sign=x.benefic?1:-1;
     signedPinda+=sign*x.virupa;
     const special=x.name==='குரு'||x.name==='புதன்';
-    if(special)mercuryJupiterFull+=sign*x.virupa;
+    if(special)mercuryJupiterFull+=x.virupa;
     trace.push({name:x.name,virupa:x.virupa,benefic:x.benefic,special});
   }
   return {virupa:signedPinda/4+mercuryJupiterFull,quarterPinda:signedPinda/4,

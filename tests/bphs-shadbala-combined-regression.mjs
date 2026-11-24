@@ -112,7 +112,7 @@ for(const [date,time] of births){
    const angle=((receiver.longitude-p.longitude)%360+360)%360;
    const v=oracle(angle,p.name),sign=drigAspectorBenefic(p.name,ps)?1:-1;
    quarter+=sign*v/4;
-   if(p.name==='குரு'||p.name==='புதன்')extra+=sign*v;
+   if(p.name==='குரு'||p.name==='புதன்')extra+=v;
   }
   const independent=quarter+extra;
   near(drikBalaClassical(receiver.name,ps),independent,date+' raw BPHS Drig '+receiver.name);
@@ -262,6 +262,9 @@ const dignities=[
 ];
 for(const [p,sign,refs,expected,why] of dignities)
  eq(vargaDignityPoints(p,sign,refs),expected,'BPHS Saptavargaja '+why);
+// BPHS I Ch.3 v.51: Taurus 0-3° is Moon's exaltation zone; Moolatrikona starts at 3°.
+ eq(vargaDignityPoints('சந்திரன்',1,{},2.999,true),10,'Moon Taurus 2.999° is outside Moolatrikona');
+ eq(vargaDignityPoints('சந்திரன்',1,{},3,true),45,'Moon Taurus 3° enters Moolatrikona');
 const genders={
  'சூரியன்':'male','சந்திரன்':'female','செவ்வாய்':'male',
  'புதன்':'neutral','குரு':'male','சுக்கிரன்':'female','சனி':'neutral'
@@ -406,7 +409,7 @@ near(r.quarterPinda,17.5,'Ch27 v19 signed quarter Pinda');
 near(r.mercuryJupiterFull,80,'Ch27 v19 full measured Jupiter + Mercury aspects');
 near(r.virupa,97.5,'Ch27 v19 complete Drig strength');
 eq(JSON.stringify(input),frozen,'does not mutate input');
-near(drig([{name:'புதன்',virupa:20,benefic:false}]).virupa,-25,'malefic joined Mercury signed full aspect');
+near(drig([{name:'புதன்',virupa:20,benefic:false}]).virupa,15,'Mercury full aspect is super-added after adverse quarter term');
 near(drig([{name:'குரு',virupa:40,benefic:true}]).virupa,50,'Jupiter 1/4 + full');
 near(drig([{name:'செவ்வாய்',virupa:40,benefic:false}]).virupa,-10,'ordinary malefic quarter only');
 near(drig([]).virupa,0,'no aspect no Drig');

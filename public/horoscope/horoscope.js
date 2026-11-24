@@ -538,22 +538,23 @@
           total:Number.isFinite(strength.totalVirupa)?strength.totalVirupa:null,
           required:Number.isFinite(strength.requiredVirupa)?strength.requiredVirupa:null};
       });
-    const sorted=data.filter(row=>row.total!==null).slice().sort((a,b)=>b.total-a.total);
+    const displayRows=data.map(row=>{
+      const totalRupa=Number.isFinite(row.strength.totalRupa)?row.strength.totalRupa:
+        (row.total===null?null:row.total/60);
+      const requiredRupa=row.required===null?null:row.required/60;
+      const ratio=totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
+      return {...row,ratio,totalRupa,requiredRupa};
+    });
+    const sorted=displayRows.slice().sort((a,b)=>(b.ratio??-Infinity)-(a.ratio??-Infinity));
     const ranks=new Map();
-    let lastTotal=null,rank=0;
+    let lastRatio=null,rank=0;
     sorted.forEach((row,index)=>{
-      if(lastTotal===null||Math.abs(row.total-lastTotal)>1e-9)rank=index+1;
-      ranks.set(row.planet.name,rank);
-      lastTotal=row.total;
+      if(row.ratio!==null&&(lastRatio===null||Math.abs(row.ratio-lastRatio)>1e-9))rank=index+1;
+      if(row.ratio!==null)ranks.set(row.planet.name,rank);
+      lastRatio=row.ratio;
     });
-    return data.map(row=>{
-      const ratio=row.total!==null&&row.required!==null&&row.required>0?row.total/row.required:null;
-      return {...row,rank:ranks.get(row.planet.name)||null,ratio,
-        ratioPercent:ratio===null?null:Math.round(ratio*100),
-        totalRupa:Number.isFinite(row.strength.totalRupa)?row.strength.totalRupa:
-          (row.total===null?null:row.total/60),
-        requiredRupa:row.required===null?null:row.required/60};
-    });
+    return sorted.map(row=>({...row,rank:ranks.get(row.planet.name)??null,
+      ratioPercent:row.ratio===null?null:Math.round(row.ratio*100)}));
   }
   function render(d){
     const ta=getHoroscopeLang()!=='en';
@@ -566,12 +567,10 @@
     const shadbalaTa=getHoroscopeLang()!=='en';
     const shadbalaNumber=(value,digits=1)=>Number.isFinite(value)?value.toFixed(digits):'—';
     const shadbalaHeadings=shadbalaTa
-      ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','தரவரிசை','வலிமை நிலை']
-      :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Rank','Strength status'];
+      ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']
+      :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
     const shadbalaRows=shadbalaDisplayRows.map(row=>{
-      const c=row.components,level=row.ratio===null?(shadbalaTa?'கணக்கீடு இல்லை':'Not available'):
-        row.ratio>=1?(shadbalaTa?'தேவையான அளவு அடைந்தது':'Meets minimum'):(shadbalaTa?'தேவையான அளவுக்கு குறைவு':'Below minimum');
-      const levelText=row.ratioPercent===null?level:level+' ('+row.ratioPercent+'%)';
+      const c=row.components;
       return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+
         '<td>'+shadbalaNumber(c.sthana?.total)+'</td>'+
         '<td>'+shadbalaNumber(c.dig)+'</td>'+
@@ -582,8 +581,8 @@
         '<td><b>'+shadbalaNumber(row.total)+'</b></td>'+
         '<td>'+shadbalaNumber(row.totalRupa,3)+'</td>'+
         '<td>'+shadbalaNumber(row.requiredRupa,2)+'</td>'+
-        '<td>'+(row.rank===null?'—':row.rank+' / '+shadbalaDisplayRows.length)+'</td>'+
-        '<td><span class="smv-shadbala-status '+(row.ratio!==null&&row.ratio>=1?'smv-strength-pass':'smv-strength-below')+'">'+esc(levelText)+'</span></td></tr>';
+        '<td>'+shadbalaNumber(row.ratio,2)+'</td>'+
+        '<td>'+(row.rank===null?'—':row.rank+' / '+shadbalaDisplayRows.length)+'</td></tr>';
     }).join('');
     result.innerHTML=`<div class="card" style="background:linear-gradient(180deg,#fffaf0,#fff)">
       <div class="home-rule"><span>☾</span><span>தமிழ் ஜாதக கணக்கீடு</span><span>☀</span></div>
@@ -1345,18 +1344,14 @@
       const shadbalaRowsCount=shadbalaDisplayRows.length;
       const shadbalaRows=shadbalaDisplayRows.map(row=>{
         const c=row.components,n=(v,d=1)=>Number.isFinite(v)?Number(v).toFixed(d):'—';
-        const level=row.ratio===null?caTitle('Not available','கணக்கீடு இல்லை'):
-          row.ratio>=1?caTitle('Meets minimum','தேவையான அளவு அடைந்தது'):
-            caTitle('Below minimum','தேவையான அளவுக்கு குறைவு');
-        const levelText=row.ratioPercent===null?level:level+' ('+row.ratioPercent+'%)';
         return '<tr><td><b>'+caP(row.planet.name)+'</b></td>'+
           '<td>'+n(c.sthana?.total)+'</td><td>'+n(c.dig)+'</td><td>'+n(c.kala?.total)+'</td>'+
           '<td>'+n(c.cheshta)+'</td><td>'+n(c.naisargika)+'</td><td>'+n(c.drik)+'</td>'+
           '<td><b>'+n(row.total)+'</b></td><td>'+n(row.totalRupa,3)+'</td>'+
-          '<td>'+n(row.requiredRupa,2)+'</td><td>'+(row.rank===null?'—':row.rank+' / '+shadbalaRowsCount)+'</td>'+
-          '<td><span class="smv-shadbala-status '+(row.ratio!==null&&row.ratio>=1?'smv-strength-pass':'smv-strength-below')+'">'+levelText+'</span></td></tr>';
+          '<td>'+n(row.requiredRupa,2)+'</td><td>'+n(row.ratio,2)+'</td>'+
+          '<td>'+(row.rank===null?'—':row.rank+' / '+shadbalaRowsCount)+'</td></tr>';
       }).join('');
-      if(shadbalaRows) h+='<div class="adv-section part1-planetary-strength"><h4>'+caTitle('Shadbala','ஷட்பலம்')+'</h4><div class="adv-table-wrap smv-shadbala-scroll"><table class="adv-wide smv-shadbala-table"><thead><tr><th>'+caTitle('Planet','கிரகம்')+'</th><th>'+caTitle('Sthana','ஸ்தான பலம்')+'</th><th>'+caTitle('Dig','திக் பலம்')+'</th><th>'+caTitle('Kala','கால பலம்')+'</th><th>'+caTitle('Cheshta','சேஷ்டா பலம்')+'</th><th>'+caTitle('Naisargika','நைசர்கிக பலம்')+'</th><th>'+caTitle('Drig','த்ரிக் பலம்')+'</th><th>'+caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th><th>'+caTitle('Required Rupa','தேவையான ரூபா')+'</th><th>'+caTitle('Rank','தரவரிசை')+'</th><th>'+caTitle('Strength','வலிமை நிலை')+'</th></tr></thead><tbody>'+shadbalaRows+'</tbody></table></div></div>';
+      if(shadbalaRows) h+='<div class="adv-section part1-planetary-strength"><h4>'+caTitle('Shadbala','ஷட்பலம்')+'</h4><div class="adv-table-wrap smv-shadbala-scroll"><table class="adv-wide smv-shadbala-table"><thead><tr><th>'+caTitle('Planet','கிரகம்')+'</th><th>'+caTitle('Sthana','ஸ்தான பலம்')+'</th><th>'+caTitle('Dig','திக் பலம்')+'</th><th>'+caTitle('Kala','கால பலம்')+'</th><th>'+caTitle('Cheshta','சேஷ்டா பலம்')+'</th><th>'+caTitle('Naisargika','நைசர்கிக பலம்')+'</th><th>'+caTitle('Drig','த்ரிக் பலம்')+'</th><th>'+caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th><th>'+caTitle('Required Rupa','தேவையான ரூபா')+'</th><th>'+caTitle('Ratio','விகிதம்')+'</th><th>'+caTitle('Rank','தரவரிசை')+'</th></tr></thead><tbody>'+shadbalaRows+'</tbody></table></div></div>';
 
       h+=`<div class="adv-section part1-natural-karakas"><h4>🪷 ${caTitle('Natural Karakas','இயற்கை காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Natural Karaka','இயற்கை காரகம்')}</th></tr></thead><tbody>${nkRows}</tbody></table></div></div>`;
       h+=`<div class="adv-section part1-chara-karakas"><h4>🔱 ${caTitle('Chara Karakas','சர காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Chara Karaka','சர காரகம்')}</th><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Degree in Sign','ராசி பாகை')}</th></tr></thead><tbody>${ckRows||`<tr><td colspan="3">${caTitle('No Chara Karaka data available.','சர காரக தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;

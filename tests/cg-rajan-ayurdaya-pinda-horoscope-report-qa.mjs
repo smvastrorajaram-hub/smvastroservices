@@ -319,8 +319,8 @@ ok(!shadbalaUi.includes('strengthJathakaKanitham')&&!shadbalaUi.includes('partia
  'primary Shadbala template does not show Rajan partial subtotal or separate war column');
 ok(src.includes('smvShadbalaDisplayRows(d.planets)')&&src.includes('p?.strength6?.available===true'),
  'primary Shadbala values are calculated from TRUE BPHS NAELOS strength6');
-for(const heading of ['ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','தரவரிசை','வலிமை நிலை'])ok(src.includes(heading),'primary Shadbala defines '+heading);
-for(const heading of ['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Rank','Strength status'])ok(src.includes(heading),'primary Shadbala defines English '+heading);
+for(const heading of ['ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை'])ok(src.includes(heading),'primary Shadbala defines '+heading);
+for(const heading of ['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'])ok(src.includes(heading),'primary Shadbala defines English '+heading);
 
 eq(shadbalaUi.includes('smv-shadbala-method-note'),false,'primary Shadbala hides the internal validation note');
 ok(shadbalaUi.includes('smv-shadbala-table'),'primary Shadbala table has a stable UI regression hook');
@@ -339,8 +339,8 @@ const analysisShadbalaSectionStart=src.indexOf('if(shadbalaRows)',analysisShadba
 const analysisShadbalaSectionEnd=src.indexOf('part1-natural-karakas',analysisShadbalaSectionStart);
 const analysisShadbalaSection=src.slice(analysisShadbalaSectionStart,analysisShadbalaSectionEnd);
 ok(analysisShadbalaUi.includes('smv-shadbala-status')&&analysisShadbalaSection.includes('shadbalaRows')&&!analysisShadbalaSection.includes('யுத்தம் (UK)')&&!analysisShadbalaSection.includes('Shadbala · Uttara Kalamrita'),
- 'Chart Analysis renders the shared strength-status rows without source mixing or a war column');
-for(const heading of ["caTitle('Sthana','ஸ்தான பலம்')","caTitle('Dig','திக் பலம்')","caTitle('Kala','கால பலம்')","caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')","caTitle('Total Rupa','மொத்த ரூபா')","caTitle('Required Rupa','தேவையான ரூபா')","caTitle('Rank','தரவரிசை')","caTitle('Strength','வலிமை நிலை')"])ok(analysisShadbalaSection.includes(heading),'Chart Analysis column '+heading);
+ 'Chart Analysis renders ratio-ranked Shadbala rows without source mixing or a war column');
+for(const heading of ["caTitle('Sthana','ஸ்தான பலம்')","caTitle('Dig','திக் பலம்')","caTitle('Kala','கால பலம்')","caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')","caTitle('Total Rupa','மொத்த ரூபா')","caTitle('Required Rupa','தேவையான ரூபா')","caTitle('Ratio','விகிதம்')","caTitle('Rank','தரவரிசை')"])ok(analysisShadbalaSection.includes(heading),'Chart Analysis column '+heading);
 
 eq(analysisShadbalaSection.includes('partialSubtotalExcludingCheshtaAndDrig'),false,
  'Chart Analysis does not present an incomplete subtotal as Shadbala');
