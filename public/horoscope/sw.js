@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-bphs-kala-corrections-20261125-v14-dev' : 'smv-bphs-kala-corrections-20261125-v14-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-bphs-kala-corrections-20261125-v15-dev' : 'smv-bphs-kala-corrections-20261125-v15-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v304-bphs-kala-corrections-20261125' : 'v303-bphs-kala-corrections-20261125';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v305-bphs-kala-corrections-20261125' : 'v304-bphs-kala-corrections-20261125';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -59,11 +59,11 @@ const CORE=[
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
   
-  './offline/bphs-cheshta-swiss-orbital-research.browser.mjs','./offline/bphs-shadbala-rectification.browser.mjs',
+  './offline/bphs-shadbala-rectification.browser.mjs',
   './offline/bphs-sputa-drishti.browser.mjs','./offline/bphs-swiss-solar-cheshta.browser.mjs',
   './offline/classical-shodhana.browser.mjs','./offline/saura-classical-mean-motion.browser.mjs',
-  './offline/saura-classical-tabular-jya.browser.mjs','./offline/saura-classical-true-longitude.browser.mjs',
-  './offline/saura-natal-five-cheshta.browser.mjs','./offline/uttara-kalamrita-ayurdaya.browser.mjs',
+  './offline/saura-classical-tabular-jya.browser.mjs',
+  './offline/uttara-kalamrita-ayurdaya.browser.mjs',
   
   './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs',
   './offline/vendor/smv-swisseph-local.mjs',
@@ -108,11 +108,11 @@ const REQUIRED_CORE=new Set([
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
   
-  './offline/bphs-cheshta-swiss-orbital-research.browser.mjs','./offline/bphs-shadbala-rectification.browser.mjs',
+  './offline/bphs-shadbala-rectification.browser.mjs',
   './offline/bphs-sputa-drishti.browser.mjs','./offline/bphs-swiss-solar-cheshta.browser.mjs',
   './offline/classical-shodhana.browser.mjs','./offline/saura-classical-mean-motion.browser.mjs',
-  './offline/saura-classical-tabular-jya.browser.mjs','./offline/saura-classical-true-longitude.browser.mjs',
-  './offline/saura-natal-five-cheshta.browser.mjs','./offline/uttara-kalamrita-ayurdaya.browser.mjs',
+  './offline/saura-classical-tabular-jya.browser.mjs',
+  './offline/uttara-kalamrita-ayurdaya.browser.mjs',
   
   './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs',
   './location-search-online-offline.js','./offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs','./offline/places/india-manifest.json',
