@@ -343,7 +343,24 @@ if(lat===''||lon===''){
       // Do not expose an incomplete full report as a finished Paid/Free report.
       console.error('[SMV Horoscope generation]',{phase,error:e});
       window.__smvLastFullReport=null; // Never expose a partially rendered Full report as the latest successful one.
-      const message=String(e?.message||e||'Unknown error').slice(0,350);
+      const engineBootDiagnostic=phase==='engine-ready'&&window.__SMV_ENGINE_BOOT_FAILURE__&&typeof window.__SMV_ENGINE_BOOT_FAILURE__==='object'?window.__SMV_ENGINE_BOOT_FAILURE__:null;
+      const errorChain=[];
+      let errorCursor=e;
+      for(let depth=0;errorCursor&&depth<6;depth++,errorCursor=errorCursor.cause){
+        errorChain.push({name:String(errorCursor?.name||'Error'),message:String(errorCursor?.message||errorCursor||'Unknown error'),stack:String(errorCursor?.stack||'')});
+      }
+      const causalMessage=engineBootDiagnostic?.errorMessage||errorChain.slice(1).find(item=>item.message)?.message;
+      const message=String(causalMessage||e?.message||e||'Unknown error').slice(0,700);
+      const engineDiagnosticText=phase==='engine-ready'?[
+        'stage: engine-ready',
+        engineBootDiagnostic?'module stage: '+String(engineBootDiagnostic.stage||'unknown'):'module stage: unavailable (bootstrap diagnostic was not set)',
+        engineBootDiagnostic?'requested URL: '+String(engineBootDiagnostic.requestedUrl||'unknown'):'',
+        engineBootDiagnostic?'error name: '+String(engineBootDiagnostic.errorName||'Error'):'',
+        engineBootDiagnostic?'error message: '+String(engineBootDiagnostic.errorMessage||''):'',
+        engineBootDiagnostic?'original cause stack: '+String(engineBootDiagnostic.causeStack||''):'',
+        'error chain:',
+        ...errorChain.map((item,index)=>(index+1)+'. '+item.name+': '+item.message+(item.stack?'\\n'+item.stack:'')),
+      ].filter(Boolean).join('\\n').slice(0,10000):'';
       if(englishResult){
         englishResult.setAttribute('aria-busy','false');
         const advanced=englishResult.querySelector('#englishAdvancedAstrology');
@@ -368,6 +385,17 @@ if(lat===''||lon===''){
       const advice=document.createElement('p');advice.className='small';
       advice.textContent=text('Retry after verifying that the latest horoscope files are deployed. No payment or report has been saved for this incomplete generation.','புதிய Horoscope கோப்புகள் முழுமையாக Deploy ஆனதை உறுதி செய்து மீண்டும் முயற்சிக்கவும். நிறைவடையாத அறிக்கை முழு அறிக்கையாகச் சேமிக்கப்படாது.');
       warning.append(title,detail,advice);
+      if(engineDiagnosticText){
+        const diagnostic=document.createElement('details');diagnostic.open=true;
+        diagnostic.style.cssText='margin-top:10px;padding:9px;border:1px solid currentColor;border-radius:7px;background:rgba(0,0,0,.035)';
+        const summary=document.createElement('summary');
+        summary.textContent=text('Technical diagnostic details','தொழில்நுட்பப் பிழை விவரங்கள்');
+        summary.style.cssText='font-weight:700;cursor:pointer';
+        const pre=document.createElement('pre');
+        pre.textContent=engineDiagnosticText;
+        pre.style.cssText='margin:8px 0 0;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;user-select:text';
+        diagnostic.append(summary,pre);warning.append(diagnostic);
+      }
       (englishResult?.parentElement||btn?.parentElement||document.body).insertBefore(warning,englishResult||null);
     }
     finally{
