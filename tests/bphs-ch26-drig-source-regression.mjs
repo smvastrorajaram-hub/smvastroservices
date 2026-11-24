@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { drikBalaClassical, sthanaClassical } from '../public/horoscope/offline/true-bphs-components.browser.mjs';
+import fs from 'node:fs';
+import {
+  drikBalaClassical, sthanaClassical, traditionalAharganaLords,
+  bphsHoraIndexFromSunriseInterval, pakshaBala
+} from '../public/horoscope/offline/true-bphs-components.browser.mjs';
 import { bphsSputaDrishtiVirupa } from '../public/horoscope/offline/bphs-sputa-drishti.browser.mjs';
 import { resolveBphsGrahaYuddha } from '../public/horoscope/offline/bphs-graha-yuddha.browser.mjs';
 import { bphsGrahaYuddhaFromBaselines } from '../public/horoscope/offline/bphs-shadbala-rectification.browser.mjs';
@@ -15,6 +19,73 @@ const near=(actual,expected,label)=>{
   assert.ok(Math.abs(actual-expected)<1e-9,
     label+': expected '+expected+', received '+actual);
 };
+
+// BPHS I Chapter 27 Kala Bala regression: weekday lords, 24 equal Horas,
+// and the dark-half Moon's malefic conjunction with Mercury.
+let kalaChecks=0;
+const kalaEqual=(actual,expected,label)=>{
+  assert.equal(actual,expected,label);kalaChecks++;
+};
+const kalaThrows=(fn,error,label)=>{
+  assert.throws(fn,error,label);kalaChecks++;
+};
+const weekdayRows=[
+  ['1984-06-01','சுக்கிரன்'], // Friday
+  ['1984-06-02','சனி'],      // Saturday
+  ['1984-06-03','சூரியன்'],  // Sunday
+  ['1984-06-04','சந்திரன்'], // Monday
+  ['1984-06-05','செவ்வாய்'], // Tuesday
+  ['1984-06-06','புதன்'],    // Wednesday
+  ['1984-06-07','குரு']      // Thursday
+];
+for(const [date,expectedLord] of weekdayRows){
+  kalaEqual(traditionalAharganaLords(date).dinaLord,expectedLord,
+    'BPHS weekday remainder maps '+date+' to the correct Vara lord');
+}
+const fridayOwners=traditionalAharganaLords('1984-06-01');
+kalaEqual(fridayOwners.abdaLord,'குரு','BPHS Abda lord weekday-sequence remainder');
+kalaEqual(fridayOwners.masaLord,'சுக்கிரன்','BPHS Masa lord weekday-sequence remainder');
+
+const sunriseJd=2450000,nextSunriseJd=2450001;
+for(const [hours,expectedIndex] of [[0,0],[6,6],[12,12],[16,16],[20,20],[23,23]]){
+  kalaEqual(bphsHoraIndexFromSunriseInterval(
+    sunriseJd+hours/24,sunriseJd,nextSunriseJd
+  ),expectedIndex,'BPHS one-of-24 equal sunrise-to-sunrise Hora at hour '+hours);
+}
+// In a 16-hour day / 8-hour night, sunset is Hora 17's boundary (index 16),
+// not the boundary between a separate 12-day-Hora and 12-night-Hora block.
+kalaEqual(bphsHoraIndexFromSunriseInterval(
+  sunriseJd+16/24+1e-8,sunriseJd,nextSunriseJd
+),16,'BPHS equal Horas do not reset at the 16-hour sunset');
+kalaThrows(()=>bphsHoraIndexFromSunriseInterval(sunriseJd-1e-6,sunriseJd,nextSunriseJd),
+  RangeError,'Hora helper rejects an instant before the sunrise bound');
+kalaThrows(()=>bphsHoraIndexFromSunriseInterval(nextSunriseJd,sunriseJd,nextSunriseJd),
+  RangeError,'Hora helper rejects the exclusive next-sunrise boundary');
+const engineSource=fs.readFileSync(new URL(
+  '../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url
+),'utf8');
+assert.match(engineSource,/bphsHoraIndexFromSunriseInterval\(/,
+  'TRUE BPHS engine uses the tested sunrise-to-sunrise Hora helper');kalaChecks++;
+assert.doesNotMatch(engineSource,/dayHoraLength|nightHoraLength/,
+  'TRUE BPHS engine no longer creates separate 12-day / 12-night Hora blocks');kalaChecks++;
+
+const sunName='சூரியன்',moonName='சந்திரன்',mercuryName='புதன்';
+const darkHalfConjunction=[
+  {name:sunName,longitude:0},{name:moonName,longitude:210},
+  {name:mercuryName,longitude:215}
+];
+kalaEqual(pakshaBala(mercuryName,0,210,darkHalfConjunction),10,
+  'BPHS waning Moon joined with Mercury makes Mercury malefic');
+kalaEqual(pakshaBala(mercuryName,0,210,[
+  {name:sunName,longitude:0},{name:moonName,longitude:210},
+  {name:mercuryName,longitude:240}
+]),50,'Waning Moon in a different sign does not join Mercury');
+kalaEqual(pakshaBala(mercuryName,0,150,[
+  {name:sunName,longitude:0},{name:moonName,longitude:150},
+  {name:mercuryName,longitude:155}
+]),50,'Waxing Moon conjunction does not make Mercury malefic');
+kalaEqual(pakshaBala(moonName,0,210,darkHalfConjunction),100,
+  'Moon special double Paksha value remains unchanged');
 
 // Independent book-derived angular points: at 135 degrees the ordinary
 // value is 15; Jupiter's Chapter 26 special addition is 30 => 45 Virupas.
@@ -169,6 +240,7 @@ console.log(JSON.stringify({
   pass:true,
   source:'BPHS I Chapter 26 printed p.257 and verse 11; Chapter 27 verses 19–20; BPHS II Chapter 79 verse 9',
   checks:24,
+  kalaBalaRegressionChecks:kalaChecks,
   angleConvention:'aspected longitude - aspector longitude, normalized to 0..360',
   noExternalAstrologySourceUsed:true
 }));

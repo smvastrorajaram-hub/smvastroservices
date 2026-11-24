@@ -33,7 +33,8 @@ import {
   pakshaBala,
   ayanaBala,
   drikBalaClassical,
-  traditionalAharganaLords
+  traditionalAharganaLords,
+  bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 import {
@@ -263,19 +264,11 @@ function calculateTemporalContext(birth,swiss) {
   const sunset=sets.find(row=>row.jdUt>lastRise.jdUt && row.jdUt<nextRise.jdUt);
   if(!sunset) fail('Could not find the sunset between consecutive Swiss sunrises');
   const day=birth.jdUt>=lastRise.jdUt && birth.jdUt<sunset.jdUt;
-  // BPHS Kala Bala: divide daylight and night separately into 12 Horas.
-  // Each half-day has its own equal-duration Horas; day/night lengths vary.
-  let horaStep;
-  if(day){
-    const dayHoraLength=(sunset.jdUt-lastRise.jdUt)/12;
-    horaStep=Math.max(0,Math.min(11,
-      Math.floor((birth.jdUt-lastRise.jdUt)/dayHoraLength)));
-  }else{
-    const nightHoraLength=(nextRise.jdUt-sunset.jdUt)/12;
-    const nightHoraIndex=Math.max(0,Math.min(11,
-      Math.floor((birth.jdUt-sunset.jdUt)/nightHoraLength)));
-    horaStep=12+nightHoraIndex;
-  }
+  // BPHS Kala Bala: the full sunrise-to-next-sunrise interval is 24 equal Horas.
+  // Day/night splitting remains only for Tribhaga Bala below.
+  const horaStep=bphsHoraIndexFromSunriseInterval(
+    birth.jdUt,lastRise.jdUt,nextRise.jdUt
+  );
   const solarCalendarDay=day || birth.jdUt>=sunset.jdUt
     ?birth.date:previousCivilDate(birth.date);
   const owners=traditionalAharganaLords(solarCalendarDay);
