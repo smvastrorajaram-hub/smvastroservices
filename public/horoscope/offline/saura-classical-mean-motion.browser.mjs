@@ -1,8 +1,9 @@
 /**
  * Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
  *
- * This is an INDEPENDENT astronomical upstream input to BPHS Ch 27 / Uttara
- * Kalamrita Ch II Cheshta selection, NOT a BPHS passage defining revolutions.
+ * This is the classical Saura-paksha Mean / Sheeghroccheya source used by the
+ * integrated five-graha BPHS Ch27 vv24-25 Cheshta calculation. The planetary
+ * mean-motion constants are the Surya Siddhanta astronomical model inputs.
  *
  * Epoch: Kali beginning, Julian day 588465.5; civil days/mahayuga 1577917828.
  * Mean-place arguments use the Ujjain meridian 75°46' E (Lanka/Ujjain
@@ -92,7 +93,7 @@ export const SAURA_MEAN_MOTION_METADATA=Object.freeze({
   orbitalRevolutions:REVOLUTIONS,
   source:'Extant Surya Siddhanta, Saura-paksha mean-motion astronomical constants',
   independentReference:'India Meteorological Department Rashtriya Panchang 2026-27, 2026-03-22 05:30 IST uncorrected Mean Surya Siddhanta Longitude',
-  bphsInputSelection:'BPHS I Ch27 24–25; Uttara Kalamrita Ch II 42–43',
+  bphsInputSelection:'BPHS I Ch27 vv24-25 integrated five-graha Mean / Sheeghroccheya rule',
   modernSwissOrbitalElementsEquivalent:false,
   liveCheshtaEligible:false
 });
