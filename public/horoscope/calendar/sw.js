@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-bphs-cheshta-swiss-truepos-20261125-v10-dev' : 'smv-bphs-cheshta-swiss-truepos-20261125-v10-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-bphs-cheshta-bija-mean-20261125-v11-dev' : 'smv-bphs-cheshta-bija-mean-20261125-v11-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
