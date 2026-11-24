@@ -5,7 +5,8 @@
  *   - NAELOS Ephemeris 0.1.3, checked-in NAELOS/JPL DE440 tables.
  *   - Apparent geocentric true ecliptic-of-date positions for all seven grahas.
  *   - Equatorial-of-date declinations and apparent local sidereal time from NAELOS.
- *   - No Swiss/Moshier planetary longitude is substituted for NAELOS.
+ *   - Rahu/Ketu use Swiss Ephemeris SE_MEAN_NODE; Ketu is exactly +180 degrees.
+ *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
  *
  * Cheshta:
  *   - V365 Mean and Sheeghroccheya source model is retained.
@@ -721,8 +722,8 @@ export async function createTrueBphsShadbalaEngine({
       const civilBirth=validateCivilInput(input);
       // Match the earlier NAELOS numerical-validation pathway: convert the
       // resolved civil UTC instant to UT1 + TT/ET once, then pass the identical
-      // TT epoch directly to NAELOS calc(). Swiss supplies only the clock
-      // conversion and Lahiri ayanamsa; every planetary position remains NAELOS.
+      // TT epoch directly to NAELOS calc() for the seven grahas. Swiss also
+      // supplies the SE_MEAN_NODE position; all nine rows share Effective Lahiri.
       const utcDate=new Date(civilBirth.utcMs);
       const swissTime=naelos.swe.utcToJd(
         utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
