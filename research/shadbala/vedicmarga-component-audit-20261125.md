@@ -13,13 +13,13 @@ This audit inspects current `main` source statically. It does not execute the br
 
 ## Final finding
 
-**The current Shadbala implementation is not yet fully BPHS-correct.** Most core arithmetic blocks are consistent with the cited BPHS rules, but the Kala Bala source contains three concrete issues that must be corrected before the complete result can be called book-formula compliant:
+**The requested source corrections have been applied in this PR branch.** A fresh comparison of the actual source with the BPHS rules also clarified one earlier audit statement:
 
-1. The Varsha/Abda, Masa and Dina lord lookup uses the Hora-planet sequence instead of the weekday sequence.
-2. Hora Bala divides daytime into 12 unequal Horas and nighttime into another 12 unequal Horas. BPHS describes 24 equal Horas from sunrise to the next sunrise.
-3. Paksha Bala does not classify a waning/dark-half Moon as a malefic when deciding whether Mercury is conjunct a malefic.
+1. **Abda / Masa / Dina weekday mapping:** the source already used Sunday–Saturday order for the remainder lookup. The previous audit incorrectly described that array as Hora order. I renamed it to the explicit `WEEKDAY_LORDS` constant and added seven weekday regression cases; this is a clarity/regression-guard change, not a change to numerical output.
+2. **Hora Bala:** the active TRUE BPHS engine previously split daylight and nighttime into 12 separate Horas each. It now divides the entire last-sunrise-to-next-sunrise interval into 24 equal periods. Day/night splitting remains only for Tribhaga Bala.
+3. **Mercury Paksha Bala:** the conjunction test now treats the Moon as a malefic when the Moon is in the dark half and is in the same sign as Mercury.
 
-These are source-level findings, not merely numerical differences. No source formula has been changed in this PR.
+The Hora helper includes a narrow Julian-Date floating-point boundary allowance so an exact boundary is not moved into the preceding Hora by double-precision rounding. The source changes preserve the existing Hora sequence and the existing day/night Tribhaga calculation.
 
 ## Component-by-component source audit
 
@@ -32,10 +32,10 @@ These are source-level findings, not merely numerical differences. No source for
 | Drekkana Bala | `sthanaClassical` | Male first, female second, eunuch third Drekkana; 15 otherwise 0 | **Formula consistent.** |
 | Dig Bala | `calculateDigBala`, `DIG_IDEAL_HOUSE` | Sun/Mars 10th; Moon/Venus 4th; Jupiter/Mercury 1st; Saturn 7th; linear angular distance divided by 3 | **Formula and ideal-house mapping consistent.** House-cusp provenance remains an astronomical/chart-input dependency. |
 | Nathonnatha Bala | `calculateTemporalContext`, `natonnathaBala` | Apparent birth time relative to the midnight/noon axis; Mercury always 60; Sun/Jupiter/Venus and Moon/Mars/Saturn are complementary groups | **Core formula consistent.** Depends on the Swiss apparent-solar-time calculation; it is not a civil-clock calculation. |
-| Paksha Bala | `pakshaBala` | Fold Moon–Sun elongation at 180°, divide by 3; benefics receive the value, malefics receive 60 minus it; Moon is always doubled | **One confirmed classification defect:** Mercury's `joinedMalefic` check omits the Moon when the Moon is in the dark half. BPHS explicitly says the dark-half Moon is malefic and Mercury is malefic when conjunct a malefic. This must be represented in the Mercury classification. The exact conjunction convention and any node-association extension should remain explicitly documented rather than silently attributed to the verse. |
+| Paksha Bala | `pakshaBala` | Fold Moon–Sun elongation at 180°, divide by 3; benefics receive the value, malefics receive 60 minus it; Moon is always doubled | **Corrected in this PR:** a dark-half Moon is included in Mercury's same-sign malefic-conjunction test. Waxing Moon conjunction remains excluded from that malefic check; Moon's doubled Paksha value is unchanged. The exact conjunction convention and any node-association extension remain explicitly documented rather than silently attributed to the verse. |
 | Tribhaga Bala | `TRIBHAGA_DAY`, `TRIBHAGA_NIGHT`, `calculateTemporalContext` | Day thirds: Mercury, Sun, Saturn; night thirds: Moon, Venus, Mars; Jupiter receives 60 at all times | **Lord sequence and day/night third structure consistent.** Day/night lengths are separately divided into thirds. |
-| Varsha / Abda, Masa, Dina Bala | `traditionalAharganaLords` | BPHS gives the Ahargana arithmetic and maps remainders 1–7 to Sunday through Saturday; Dina is sunrise-to-sunrise | **Confirmed lookup defect:** `VARA_LORDS` is currently `Sun, Venus, Mercury, Moon, Saturn, Jupiter, Mars`, which is the Hora order, not weekday order. The BPHS remainder mapping must be Sunday Sun, Monday Moon, Tuesday Mars, Wednesday Mercury, Thursday Jupiter, Friday Venus, Saturday Saturn. The current lookup therefore misassigns Abda, Masa and Dina lords. The Ahargana quotient/remainder arithmetic itself follows the stated method, subject to the source epoch/table convention. |
-| Hora Bala | `calculateTemporalContext`, `HORA_ORDER` | BPHS says each sunrise-to-next-sunrise day is divided into 24 equal Horas; first Hora belongs to weekday lord, then follows the Chaldean/Hora sequence | **Confirmed interval defect:** current code divides daylight into 12 Horas and night into 12 Horas separately. This makes unequal day/night Horas and is not the stated 24-equal-part rule. The Hora order array itself is the correct planetary-hour sequence, but its start lord is affected by the incorrect weekday lookup above. |
+| Varsha / Abda, Masa, Dina Bala | `traditionalAharganaLords` | BPHS gives the Ahargana arithmetic and maps remainders 1–7 to Sunday through Saturday; Dina is sunrise-to-sunrise | **Weekday mapping already correct in the inspected source.** The source explicitly names this sequence `WEEKDAY_LORDS`; regression coverage now checks all seven weekdays plus the Abda/Masa examples. No numerical lord remapping was needed. The Ahargana quotient/remainder arithmetic remains subject to its source epoch/table convention. |
+| Hora Bala | `calculateTemporalContext`, `HORA_ORDER`, `bphsHoraIndexFromSunriseInterval` | BPHS says each sunrise-to-next-sunrise day is divided into 24 equal Horas; first Hora belongs to weekday lord, then follows the Hora sequence | **Corrected in this PR:** the active engine now selects one of 24 equal intervals over the full sunrise-to-next-sunrise span. Day/night lengths are not used to reset Hora slots. The first Hora still belongs to the weekday lord, followed by the existing planetary-hour sequence. |
 | Ayana Bala | `ayanaBala`, Swiss equatorial declinations | Santhanam Ch.27 vv.15–17 note gives (23°27′ ± declination) × 60 / 46°54′; Moon/Saturn reverse sign, Sun/Mars/Jupiter/Venus use the stated direct sign, Mercury always adds; Sun is doubled | **Formula and sign handling consistent with that printed note.** Declination frame and epoch remain input-provenance requirements. |
 | Yuddha Bala | `bphs-graha-yuddha.browser.mjs`, `bphs-shadbala-rectification.browser.mjs` | Five non-luminary grahas; within-one-degree eligibility and winner rule from BPHS II Ch.79 v.9; magnitude is the difference between the same pre-war Shadbala baselines per BPHS I Ch.27 v.20 | **Magnitude and conservative unresolved-pair handling are consistent with the cited rule.** No overlapping pair is silently resolved. |
 | Cheshta Bala | `calculateCheshtaBala`, `bphsCheshtaFromOrbitalElements`, `saura-classical-mean-motion.browser.mjs` | Sun uses Ayana Bala; Moon uses Paksha Bala; five other planets use Sheeghroccheya minus half the sum of Mean and True, folded at 180° and divided by 3 | **BPHS arithmetic consistent. Mandocca is not used and must not be added.** The Mean/True/Sheeghroccheya source and frame are input conventions; BPHS supplies the arithmetic, not the external numerical ephemeris selector. |
@@ -58,9 +58,10 @@ R. Santhanam, *Brihat Parasara Hora Sastra*, Vol. I:
 
 ## Scope boundary and implementation decision
 
-- This is a static source-level audit of current `main`; it is not a browser execution, birth-chart recalculation, or independent numerical certification.
-- No calculation source, birth data, ephemeris, UI, cache, service worker, Horoscope/Calendar, Android or production configuration was changed.
-- The three confirmed Kala Bala defects are documented for correction. No code fix is included in this audit commit.
-- The five-planet Cheshta formula remains Mean + True + Sheeghroccheya only. **Do not add Mandocca.**
-- No external website/software comparison is part of this audit.
-- PR remains Draft and unmerged; no production deployment is requested or claimed.
+- This is a source review against BPHS only; it is not, by itself, an independent numerical certification of any birth chart.
+- The production TRUE BPHS engine's Hora selection and Mercury Paksha malefic association were changed in this PR. The weekday mapping was already in weekday order; its symbol was renamed and regression-guarded.
+- A BPHS-only regression suite was extended for weekday mapping, all 24 Hora slots (including the sunset-crossing case), input bounds, and waxing/waning Moon conjunction behavior. GitHub Actions results must be green before merge.
+- The five-planet Cheshta input contract and arithmetic were not changed. It remains Mean + True + Sheeghroccheya only. **Do not add Mandocca.**
+- No astrology website/software comparison is part of this work.
+- The service-worker cache release is synchronized across SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR; no origin-wide cache or user-data clearing was introduced.
+- No APK build/release or production deployment is claimed.
