@@ -2,6 +2,25 @@
 (function(){
   const $=id=>document.getElementById(id);
 
+  function describeHoroscopeError(value){
+    const seen=new WeakSet();
+    const stringify=input=>{
+      try{return JSON.stringify(input,(key,item)=>{
+        if(typeof item==='bigint')return String(item)+'n';
+        if(item instanceof Error)return{name:item.name,message:item.message,stack:item.stack,cause:item.cause};
+        if(item&&typeof item==='object'){if(seen.has(item))return '[Circular]';seen.add(item);}
+        return item;
+      },2);}catch(_){try{return String(input);}catch(__){return '[Unserializable error object]';}}
+    };
+    if(value instanceof Error)return{name:String(value.name||'Error'),message:String(value.message||'Unknown error'),stack:String(value.stack||''),details:''};
+    if(value&&typeof value==='object'){
+      const candidates=[value.message,value.error_description,value.description,value.reason,value.statusText];
+      const message=candidates.find(item=>typeof item==='string'&&item.trim())||'';
+      return{name:typeof value.name==='string'&&value.name?value.name:'Error',message:message||'Calculation returned an error object; inspect the structured details below.',stack:typeof value.stack==='string'?value.stack:'',details:stringify(value)||'[Error object could not be serialized]'};
+    }
+    return{name:'Error',message:String(value??'Unknown error'),stack:'',details:''};
+  }
+
   function setupLocation(prefix){
     const place=$(prefix+'BirthPlace'),lat=$(prefix+'Lat'),lon=$(prefix+'Lon');
     if(!place||!lat||!lon||place.dataset.smvLocationBound==='1')return;
@@ -209,8 +228,13 @@ if(lat===''||lon===''){
         name:String($('englishAstroName')?.value||'').trim(),basicOnly:true
       });
       const generated=core?.chart;
-      if(core?.ok!==true||!generated||!Array.isArray(generated.planets))
-        throw new Error(core?.error||'Birth chart did not finish: no valid D1 planet data was returned.');
+      if(core?.ok!==true||!generated||!Array.isArray(generated.planets)){
+        const coreFailure=describeHoroscopeError(core?.error||'Birth chart did not finish: no valid D1 planet data was returned.');
+        const failure=new Error(coreFailure.message);
+        failure.name=coreFailure.name||'HoroscopeCoreCalculationError';
+        failure.smvDiagnostic=coreFailure;
+        throw failure;
+      }
       if(typeof window.__smvRenderCachedCore!=='function')
         throw new Error('Horoscope core renderer is not ready. Please refresh the page.');
       window.__smvRenderCachedCore(generated);
@@ -346,21 +370,24 @@ if(lat===''||lon===''){
       const engineBootDiagnostic=phase==='engine-ready'&&window.__SMV_ENGINE_BOOT_FAILURE__&&typeof window.__SMV_ENGINE_BOOT_FAILURE__==='object'?window.__SMV_ENGINE_BOOT_FAILURE__:null;
       const errorChain=[];
       let errorCursor=e;
-      for(let depth=0;errorCursor&&depth<6;depth++,errorCursor=errorCursor.cause){
-        errorChain.push({name:String(errorCursor?.name||'Error'),message:String(errorCursor?.message||errorCursor||'Unknown error'),stack:String(errorCursor?.stack||'')});
+      for(let depth=0;errorCursor&&depth<6;depth++,errorCursor=errorCursor?.cause){
+        const item=describeHoroscopeError(errorCursor);
+        errorChain.push({...item,details:String(item.details||'').slice(0,7000)});
       }
+      const primaryDiagnostic=describeHoroscopeError(e);
       const causalMessage=engineBootDiagnostic?.errorMessage||errorChain.slice(1).find(item=>item.message)?.message;
-      const message=String(causalMessage||e?.message||e||'Unknown error').slice(0,700);
-      const engineDiagnosticText=phase==='engine-ready'?[
-        'stage: engine-ready',
-        engineBootDiagnostic?'module stage: '+String(engineBootDiagnostic.stage||'unknown'):'module stage: unavailable (bootstrap diagnostic was not set)',
+      const message=String(causalMessage||primaryDiagnostic.message||'Unknown error').slice(0,700);
+      const engineDiagnosticText=(phase==='engine-ready'||phase==='core-calculation')?[
+        'stage: '+phase,
+        phase==='engine-ready'?(engineBootDiagnostic?'module stage: '+String(engineBootDiagnostic.stage||'unknown'):'module stage: unavailable (bootstrap diagnostic was not set)'):'',
         engineBootDiagnostic?'requested URL: '+String(engineBootDiagnostic.requestedUrl||'unknown'):'',
         engineBootDiagnostic?'error name: '+String(engineBootDiagnostic.errorName||'Error'):'',
         engineBootDiagnostic?'error message: '+String(engineBootDiagnostic.errorMessage||''):'',
         engineBootDiagnostic?'original cause stack: '+String(engineBootDiagnostic.causeStack||''):'',
         'error chain:',
-        ...errorChain.map((item,index)=>(index+1)+'. '+item.name+': '+item.message+(item.stack?'\n'+item.stack:'')),
-      ].filter(Boolean).join('\n').slice(0,10000):'';
+        ...errorChain.map((item,index)=>(index+1)+'. '+item.name+': '+item.message+(item.stack?'\n'+item.stack:'')+(item.details?'\nstructured details:\n'+item.details:'')),
+        e?.smvDiagnostic?.details?'core result error object:\n'+String(e.smvDiagnostic.details):'',
+      ].filter(Boolean).join('\n').slice(0,12000):'';
       if(englishResult){
         englishResult.setAttribute('aria-busy','false');
         const advanced=englishResult.querySelector('#englishAdvancedAstrology');
