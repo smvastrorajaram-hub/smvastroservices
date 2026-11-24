@@ -66,7 +66,7 @@ try{
   });
   assert.ok(html.includes('அந்தரம்')&&html.includes('மகாதசை')&&html.includes('புக்தி'), 'Native report HTML contains Mahadasha/Bhukti/Antaram rows: '+testName);
   assert.ok(!html.includes('Uttara Kalamrita இடைக்காலக் கூறுகள்')&&!html.includes('யுத்தம் (UK)'), 'No foreign-method note or separate Yuddha column: '+testName);
-  assert.ok(html.includes('mm-base-shad-components')&&html.includes('மொத்த ஷட்பலம் (விரூபம்)')&&html.includes('மொத்த ரூபா')&&html.includes('தேவையான ரூபா')&&html.includes('தரவரிசை')&&html.includes('வலிமை நிலை'),
+  assert.ok(html.includes('mm-base-shad-components')&&html.includes('மொத்த ஷட்பலம் (விரூபம்)')&&html.includes('மொத்த ரூபா')&&html.includes('தேவையான ரூபா')&&html.includes('விகிதம்')&&html.includes('தரவரிசை'),
    'Six Bala components, final total, Rupa, required Rupa, rank and strength status render in Tamil: '+testName);
   assert.ok(html.includes('smv-shadbala-section'),'Shadbala heading and table are inside one print-break wrapper: '+testName);
   assert.ok(!html.includes('smv-shadbala-method-note'),'Matching print output omits the internal Shadbala validation note: '+testName);
@@ -243,7 +243,7 @@ try{
   const rows=[...root.querySelectorAll('.smv-shadbala-table tbody tr')].map(tr=>({
    name:tr.cells[0]?.innerText.trim(),components:[...tr.cells].slice(1,7).map(td=>td.innerText.trim()),
    total:tr.cells[7]?.innerText.trim(),rupa:tr.cells[8]?.innerText.trim(),
-   required:tr.cells[9]?.innerText.trim(),rank:tr.cells[10]?.innerText.trim()
+   required:tr.cells[9]?.innerText.trim(),ratio:tr.cells[10]?.innerText.trim(),rank:tr.cells[11]?.innerText.trim()
   }));
   return {html:root.innerHTML,rows,expected:data.planets.filter(p=>p?.strength6?.available&&p.strength6.components).map(p=>({name:p.name,total:Number.isFinite(p.strength6.totalVirupa)?p.strength6.totalVirupa:null}))};
  },horoscopeChart);
