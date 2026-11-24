@@ -28,8 +28,8 @@ const PLANETS = Object.freeze([
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
 function parseBirth({date,time,utcOffsetMinutes}={}) {
-  const dm = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date||''));
-  const tm = /^(\\d{2}):(\\d{2})$/.exec(String(time||''));
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
+  const tm = /^(\d{2}):(\d{2})$/.exec(String(time||''));
   if(!dm||!tm||!finite(utcOffsetMinutes)||Math.abs(utcOffsetMinutes)>840)
     throw new RangeError('Valid local date YYYY-MM-DD, time HH:MM and UTC offset minutes are required');
   const year=Number(dm[1]),month=Number(dm[2]),day=Number(dm[3]);
