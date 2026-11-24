@@ -671,10 +671,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Keep Swiss chart positions in the Effective Lahiri frame. Cheshta
-      // inputs remain in the native Saura frame. Each of the five planets
-      // supplies its OWN Bija-corrected Saura mean longitude; the separate
-      // Sheeghroccheya selector is retained as provisional source metadata.
+      // Keep Swiss chart positions and all five Cheshta triplets in the
+      // existing same-epoch Effective Lahiri frame. Each planet's own
+      // Bija-corrected Saura Mean and the separate provisional Sheeghroccheya
+      // source are transferred into that frame before BPHS arithmetic.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const sauraNativeOffset=sauraNativeOffsetDegreesFromBurgessIau76(birth.jdUt);
@@ -843,7 +843,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           positionDefinition:'Swiss apparent geocentric true ecliptic-of-date for chart rows; Swiss geocentric TRUEPOS for five-graha Cheshta',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
-          trueLongitudeFrame:'Chart planetary rows: Swiss tropical apparent true longitude related to Effective Lahiri; Cheshta True: Swiss geocentric TRUEPOS tropical longitude related to native Saura frame',
+          trueLongitudeFrame:'Chart planetary rows: Swiss tropical apparent true longitude related to Effective Lahiri; Cheshta True: Swiss geocentric TRUEPOS tropical longitude related to the same Effective Lahiri frame',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
@@ -904,8 +904,8 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   version:'1.0.0-swiss-se1',
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
   chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
-  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, related to the native Saura frame',
-  meanSheeghroccheyaSource:'Burgess/Bentley Bija-corrected Saura-paksha mean revolutions and classical outer/inner Sheeghroccheya selector in native Saura-nirayana / Ujjain mean-meridian frame; numerical role selector is not prescribed by BPHS',
+  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, rotated into the same-epoch Effective Lahiri frame',
+  meanSheeghroccheyaSource:'Burgess/Bentley Bija-corrected Saura-paksha Mean and classical outer/inner Sheeghroccheya source values, transferred into the same-epoch Effective Lahiri frame; numerical role selector is not prescribed by BPHS',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
