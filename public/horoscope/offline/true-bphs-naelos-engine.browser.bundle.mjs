@@ -6839,14 +6839,16 @@ function calculateKalaBala(planet, planetRows, temporal, declinations) {
   const sun = planetRows.find((row) => row.name === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD");
   const moon = planetRows.find((row) => row.name === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD");
   const natonnatha = natonnathaBala(planet, temporal.apparentSolarHour);
-  const paksha = pakshaBala(planet, sun.longitude, moon.longitude, planetRows);
+  const pakshaValue = pakshaBala(planet, sun.longitude, moon.longitude, planetRows);
+  const paksha = planet === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD" ? 0 : pakshaValue;
   const tribhaga = planet === "\u0B95\u0BC1\u0BB0\u0BC1" || temporal.tribhagaLord === planet ? 60 : 0;
   const abda = temporal.abdaLord === planet ? 15 : 0;
   const masa = temporal.masaLord === planet ? 30 : 0;
   const vara = temporal.dinaLord === planet ? 45 : 0;
   const hora = temporal.horaLord === planet ? 60 : 0;
-  const ayana = ayanaBala(declinations[planet], planet);
-  if (!finite4(ayana)) fail("BPHS Ayana Bala unavailable for " + planet);
+  const ayanaValue = ayanaBala(declinations[planet], planet);
+  if (!finite4(ayanaValue)) fail("BPHS Ayana Bala unavailable for " + planet);
+  const ayana = planet === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD" ? 0 : ayanaValue;
   const total = natonnatha + paksha + tribhaga + abda + masa + vara + hora + ayana;
   return Object.freeze({
     natonnatha: round32(natonnatha),
@@ -6862,7 +6864,10 @@ function calculateKalaBala(planet, planetRows, temporal, declinations) {
   });
 }
 function calculateCheshtaBala(planet, planetRows, declinations, cheshtaInputs) {
-  if (planet === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD" || planet === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD") return 0;
+  if (planet === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD") return ayanaBala(declinations[planet], planet);
+  const sun = planetRows.find((row) => row.name === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD");
+  const moon = planetRows.find((row) => row.name === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD");
+  if (planet === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD") return pakshaBala(planet, sun.longitude, moon.longitude, planetRows);
   const input = cheshtaInputs[planet];
   const cheshta = bphsFivePlanetCheshtaFromClassicalMeans(
     planet,
@@ -7078,7 +7083,7 @@ function assembleBphsShadbala({ planetRows, bhavas, temporal, declinations, ches
         sunriseJdUt: temporal.sunriseJdUt,
         sunsetJdUt: temporal.sunsetJdUt,
         epochJdUt: temporal.epochJdUt,
-        cheshtaSource: name === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD" ? Object.freeze({ method: "BPHS_CH27_SUN_AYANA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA", source: "Sun Ayana Bala is counted in Kala Bala; sixfold Shadbala Cheshta duplicate is zero", referenceFrameId: FRAME_ID, epochJdUt: temporal.epochJdUt }) : name === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD" ? Object.freeze({ method: "BPHS_CH27_MOON_PAKSHA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA", source: "Moon Paksha Bala is counted in Kala Bala; sixfold Shadbala Cheshta duplicate is zero", referenceFrameId: FRAME_ID, epochJdUt: temporal.epochJdUt }) : Object.freeze({
+        cheshtaSource: name === "\u0B9A\u0BC2\u0BB0\u0BBF\u0BAF\u0BA9\u0BCD" ? Object.freeze({ method: "BPHS_CH27_SUN_AYANA_ASSIGNED_TO_CHESHTA_ONLY", source: "Sun Ayana Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala", referenceFrameId: FRAME_ID, epochJdUt: temporal.epochJdUt }) : name === "\u0B9A\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BA9\u0BCD" ? Object.freeze({ method: "BPHS_CH27_MOON_PAKSHA_ASSIGNED_TO_CHESHTA_ONLY", source: "Moon Paksha Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala", referenceFrameId: FRAME_ID, epochJdUt: temporal.epochJdUt }) : Object.freeze({
           method: "TRUE_BPHS_CH27_V365_MEAN_NAELOS_TRUE_LONGITUDE",
           source: cheshtaInputs[name].source,
           referenceFrameId: FRAME_ID,

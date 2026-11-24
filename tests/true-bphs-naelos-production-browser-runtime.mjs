@@ -104,13 +104,13 @@ try{
     assert.equal(cheshtaEvidence?.referenceFrameId,frame,name+' Cheshta frame provenance');
     assert.equal(cheshtaEvidence?.epochJdUt,planet.strength6.evidence.epochJdUt,name+' Cheshta epoch provenance');
     if(name==='சூரியன்'){
-      assert.equal(cheshtaEvidence.method,'BPHS_CH27_SUN_AYANA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA','Sun Ayana remains in Kala; duplicate sixfold Cheshta is zero');
-      assert.equal(c.cheshta,0,'Sun sixfold Shadbala Cheshta does not duplicate Kala Ayana');
-      assert.ok(Number.isFinite(c.kala.ayana),'Sun Ayana Bala remains in Kala Bala');
+      assert.equal(cheshtaEvidence.method,'BPHS_CH27_SUN_AYANA_ASSIGNED_TO_CHESHTA_ONLY','Sun Ayana is assigned to sixfold Cheshta only');
+      assert.ok(Number.isFinite(c.cheshta)&&c.cheshta>0,'Sun sixfold Cheshta receives Ayana Bala');
+      assert.equal(c.kala.ayana,0,'Sun Ayana is excluded from Kala Bala');
     }else if(name==='சந்திரன்'){
-      assert.equal(cheshtaEvidence.method,'BPHS_CH27_MOON_PAKSHA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA','Moon Paksha remains in Kala; duplicate sixfold Cheshta is zero');
-      assert.equal(c.cheshta,0,'Moon sixfold Shadbala Cheshta does not duplicate Kala Paksha');
-      assert.ok(Number.isFinite(c.kala.paksha),'Moon Paksha Bala remains in Kala Bala');
+      assert.equal(cheshtaEvidence.method,'BPHS_CH27_MOON_PAKSHA_ASSIGNED_TO_CHESHTA_ONLY','Moon Paksha is assigned to sixfold Cheshta only');
+      assert.ok(Number.isFinite(c.cheshta)&&c.cheshta>0,'Moon sixfold Cheshta receives Paksha Bala');
+      assert.equal(c.kala.paksha,0,'Moon Paksha is excluded from Kala Bala');
     }else{
       assert.equal(cheshtaEvidence.method,'TRUE_BPHS_CH27_V365_MEAN_NAELOS_TRUE_LONGITUDE',name+' BPHS Ch27 classical mean/true input method');
       assert.equal(cheshtaEvidence.trueLongitudeHistoricalCertified,false,name+' natal classical certification remains false');
