@@ -135,9 +135,6 @@
 .mm-basic-report table.smv-shadbala-table th:first-child,
 .mm-basic-report table.smv-shadbala-table td:first-child{min-width:100px!important}
 .mm-basic-report .smv-shadbala-method-note{font-size:.76rem;line-height:1.45;text-align:start;color:#62534a;margin:4px 0 8px}
-.mm-basic-report .smv-shadbala-status{display:inline-block;white-space:normal;font-size:.7rem;font-weight:700;line-height:1.25}
-.mm-basic-report .smv-strength-pass{color:#286341}
-.mm-basic-report .smv-strength-below{color:#8b2727}
 
 #smvMarriageMatching .mm-calculated-offset{background:#fff9ed;color:#382c22;font-weight:600}
 #smvMarriageMatching .mm-offset-message{display:block;font-size:.78rem;line-height:1.5;margin-top:3px;color:#694e36}
