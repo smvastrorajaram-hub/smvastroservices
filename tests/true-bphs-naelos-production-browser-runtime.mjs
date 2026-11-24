@@ -99,6 +99,7 @@ try{
     assert.equal(planet.strength6.classicalCertified,false,name+' stays uncertified');
     assert.equal(planet.strength6.referenceFrameId,frame,name+' Shadbala frame');
     const cheshtaEvidence=planet.strength6.evidence?.cheshtaSource;
+    const c=planet.strength6.components;
     assert.ok(Number.isFinite(planet.strength6.evidence?.epochJdUt),name+' Shadbala epoch evidence');
     assert.equal(cheshtaEvidence?.referenceFrameId,frame,name+' Cheshta frame provenance');
     assert.equal(cheshtaEvidence?.epochJdUt,planet.strength6.evidence.epochJdUt,name+' Cheshta epoch provenance');
@@ -117,7 +118,6 @@ try{
         assert.equal(cheshtaEvidence[key],frame,name+' '+key+' provenance');
       }
     }
-    const c=planet.strength6.components;
     for(const field of ['sthana','dig','kala','cheshta','naisargika','drik']){
       const value=field==='sthana'||field==='kala'?c[field]?.total:c[field];
       assert.ok(Number.isFinite(value),name+' finite '+field+' Bala');
