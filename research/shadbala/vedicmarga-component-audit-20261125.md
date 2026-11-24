@@ -101,3 +101,100 @@ To resolve these, a same-epoch per-recipient trace is required for Mars and Satu
 - No VedicMarga output treated as the BPHS authority.
 - No UI, cache, service-worker, Horoscope/Calendar, or Android app changes.
 - No test pass, browser verification, APK build, PR merge, or production deployment is claimed.
+
+## Preliminary numerical trace — Swiss Moshier cross-check (not the SWIEPH engine run)
+
+To make progress without mislabelling a fallback calculation as the production .se1 calculation, the natal instant was independently evaluated with the installed Swiss Ephemeris 2.10.03 **Moshier** mode. This is a useful same-library astronomical cross-check, but it is not the engine's configured SWIEPH .se1 mode. The following figures are therefore preliminary and must not be represented as exact production-engine output.
+
+### Inputs and Moon longitude / Paksha trace
+
+| Input | Value |
+|---|---:|
+| Civil birth date | 1992-07-31 |
+| Civil birth time | 22:05 IST |
+| UTC instant | 1992-07-31 16:35 |
+| UT Julian Day (civil-time conversion) | 2448835.190972222 |
+| Latitude | 11.23° N |
+| Longitude | 78.88° E |
+| Swiss mode used for this independent check | Moshier (not SWIEPH .se1) |
+
+| Body | Tropical geocentric longitude |
+|---|---:|
+| Sun | 128.700774652° |
+| Moon | 155.402814997° |
+
+The Moon-minus-Sun arc is 26.7020403455°. It is below 180°, so no 360° fold is needed.
+
+Moon Paksha = 2 × (26.7020403455 ÷ 3) = **17.8013602303 virupa**.
+
+BPHS I Ch.27 vv.10–11 and v.18 therefore give Moon Kala Paksha = **17.801360** and Moon Cheshta = **17.801360** for these Moshier longitudes. The 102.20 reference figure would require a 153.30° folded arc, 126.60° away from this independently calculated separation. This strongly confirms that the VedicMarga Paksha intermediate or its underlying astronomical input must be inspected; it does not by itself certify the configured .se1 run.
+
+### Moon Kala subcomponent trace using the current main-branch formulas
+
+The Swiss Moshier solar-event cross-check gives sunrise approximately 06:02:15 IST and sunset approximately 18:39:19 IST on 31 July; the next sunrise is approximately 06:02:25 IST on 1 August. Birth is after sunset and lies in the first third of the night.
+
+The current main code's Hora calculation divides the actual night into 12 equal Horas and continues the planetary Hora sequence from the weekday lord. For the Ahargana weekday lord Venus and the calculated night Hora index 15, the current code selects **Mercury Hora**, not Moon Hora.
+
+| Moon Kala component | Current main formula, Moshier cross-check | VedicMarga supplied |
+|---|---:|---:|
+| Natonnatha | 48.684 | 48.69 |
+| Paksha | 17.801 | 102.20 |
+| Tribhaga | 60.000 | 60.00 |
+| Abda | 0 | 0 |
+| Masa | 0 | 0 |
+| Vara | 0 | 0 |
+| Hora | 0 (Hora Lord = Mercury) | 60.00 (Moon) |
+| Ayana | 23.406 | 17.91 |
+| **Kala total** | **149.891** | **288.79** |
+
+This trace identifies three separate subcomponent disagreements, not one unexplained remainder:
+1. Paksha differs by about 84.399 virupa because the implied Moon–Sun arc differs.
+2. Hora ownership differs: the current code's actual-night 12-Hora sequence assigns Mercury; VedicMarga reports Moon.
+3. Ayana differs by about 5.496 virupa in this Moshier cross-check and needs a separate formula/input audit.
+
+The earlier SMV Kala total of 209.9 is consistent, to rounding, with the Moshier values above if Moon Hora were 60 rather than 0: 48.684 + 17.801 + 60 + 23.406 + 60 = 209.891. This is an arithmetic reconstruction, not proof of the historical preview's exact subcomponent values. It explains why the earlier preview was about 60 virupa above the current main-branch Moshier trace: the current main Hora selection differs.
+
+### Mars and Saturn per-aspector Drig trace
+
+The following table reproduces the current main source functions' geometry and signed aggregation using the same Moshier tropical longitudes. A common sidereal offset does not change any recipient-minus-aspector angle. Benefic classification in this trace is: waxing Moon, Jupiter and Venus benefic; Sun, Mars and Saturn malefic; Mercury malefic because it is in the same sidereal sign as the Sun.
+
+Each row gives: aspector, normalized recipient-minus-aspector angle, ordinary Sputa Drishti, special addition, final aspect Virupa, benefic/malefic classification, signed quarter-Pinda contribution, and full Mercury/Jupiter addition.
+
+**Mars as recipient**
+
+| Aspector | Angle° | Ordinary | Special | Aspect Virupa | Nature | Signed quarter | Full M/J |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Sun | 294.618806 | 2.690597 | 0 | 2.690597 | Malefic | -0.672649 | 0 |
+| Moon | 267.916766 | 16.041617 | 0 | 16.041617 | Benefic | +4.010404 | 0 |
+| Mercury | 290.898055 | 4.550972 | 0 | 4.550972 | Malefic | -1.137743 | 4.550972 |
+| Jupiter | 258.241160 | 20.879420 | +30 | 50.879420 | Benefic | +12.719855 | 50.879420 |
+| Venus | 281.410804 | 9.294598 | 0 | 9.294598 | Benefic | +2.323650 | 0 |
+| Saturn | 107.681589 | 36.159205 | 0 | 36.159205 | Malefic | -9.039801 | 0 |
+| **Total** | | | | | | **+8.203715** | **+55.430392** |
+
+Current source aggregation result: **8.203715 + 55.430392 = +63.634107 virupa**.
+
+**Saturn as recipient**
+
+| Aspector | Angle° | Ordinary | Special | Aspect Virupa | Nature | Signed quarter | Full M/J |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Sun | 186.937217 | 56.531392 | 0 | 56.531392 | Malefic | -14.132848 | 0 |
+| Moon | 160.235177 | 20.470353 | 0 | 20.470353 | Benefic | +5.117588 | 0 |
+| Mars | 252.318411 | 23.840795 | 0 | 23.840795 | Malefic | -5.960199 | 0 |
+| Mercury | 183.216466 | 58.391767 | 0 | 58.391767 | Malefic | -14.597942 | 58.391767 |
+| Jupiter | 150.559571 | 1.119141 | 0 | 1.119141 | Benefic | +0.279785 | 1.119141 |
+| Venus | 173.729214 | 47.458429 | 0 | 47.458429 | Benefic | +11.864607 | 0 |
+| **Total** | | | | | | **-17.429008** | **+59.510909** |
+
+Current source aggregation result: **−17.429008 + 59.510909 = +42.081901 virupa**.
+
+These preliminary results do not match the supplied VedicMarga Mars 0.18 / Saturn −27.66, and they do not match the older SMV preview Mars +54.5 / Saturn −74.7. In particular, the full Mercury/Jupiter term contributes +55.430392 to Mars and +59.510909 to Saturn under the literal BPHS Ch.27 v.19 aggregation used by main. The exact Moshier quarter-Pinda values alone (+8.203715 and −17.429008) also differ from VedicMarga. Therefore the remaining difference cannot responsibly be reduced to a single missing full-aspect term: VedicMarga's per-aspector inputs/geometry and the exact configured SWIEPH result still need comparison.
+
+## Exact SWIEPH verification still outstanding
+
+The browser automation attempt against the public site did not start because the browser automation wallet had insufficient balance. The repository's configured .se1 ephemeris files are present in GitHub, but this session could not load those binary files into the calculation runtime. Thus:
+- the Moshier figures above are **not** asserted as the exact .se1 production-engine trace;
+- no current website browser result was captured;
+- no source formula has been changed.
+
+To close the exact trace, run the existing engine with its configured .se1 files (or run the same calculation in a local browser/runtime with those files loaded) and capture: birth.utcJd, planetaryPositions tropical apparent longitudes, Moon Paksha, all Kala fields, and the full Mars/Saturn aspect rows. Then compare the VedicMarga's raw Moon/Sun longitudes and aspect pinda breakdown at the same epoch. Until that evidence exists, do not alter formula outputs to chase the reference totals.
