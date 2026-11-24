@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-ephemeris-600-2999-20261124-dev' : 'smv-swiss-ephemeris-600-2999-20261124-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-only-20261124-dev' : 'smv-swiss-bphs-only-20261124-prod';
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v290-swiss-ephe-600-2999-20261124' : 'v290-swiss-ephe-600-2999-20261124';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v291-swiss-bphs-only-20261124' : 'v290-swiss-ephe-600-2999-20261124';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -35,8 +35,10 @@ const CORE=[
   './horoscope-life-engine.js','./horoscope-judgement-engine.js',
   './integrated.js','./d1-time-reading.js','./prediction-synthesis.js',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
-  './offline/true-bphs-naelos-engine.browser.bundle.mjs',
+  
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/true-bphs-components.browser.mjs',
+  './offline/effective-lahiri-frame.browser.mjs',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',
@@ -45,24 +47,24 @@ const CORE=[
   './offline/ephe/semo_18.se1',
   './offline/ephe/sepl_24.se1',
   './offline/ephe/semo_24.se1',
-  './offline/naelos-data/manifest.json',
-  './offline/naelos-data/ne-1700.bin','./offline/naelos-data/ne-1800.bin',
-  './offline/naelos-data/ne-1900.bin','./offline/naelos-data/ne-2000.bin',
-  './offline/naelos-data/ne-2100.bin','./offline/naelos-data/ne-2200.bin',
-  './offline/naelos-data/ne-2300.bin','./offline/naelos-data/ne-2400.bin',
+  
+  
+  
+  
+  
   './offline/swiss_vedic.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
   './offline/dasa_engine.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
-  './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs','./offline/bv-raman-ishta-kashta.browser.mjs',
-  './offline/bv-raman-shadbala.browser.mjs','./offline/cg-rajan-jathaka-kanitham-shadbala.browser.mjs',
+  './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
+  
   './offline/bphs-cheshta-swiss-orbital-research.browser.mjs','./offline/bphs-shadbala-rectification.browser.mjs',
   './offline/bphs-sputa-drishti.browser.mjs','./offline/bphs-swiss-solar-cheshta.browser.mjs',
   './offline/classical-shodhana.browser.mjs','./offline/saura-classical-mean-motion.browser.mjs',
   './offline/saura-classical-tabular-jya.browser.mjs','./offline/saura-classical-true-longitude.browser.mjs',
   './offline/saura-natal-five-cheshta.browser.mjs','./offline/uttara-kalamrita-ayurdaya.browser.mjs',
-  './offline/uttara-kalamrita-shadbala.browser.mjs','./offline/uttara-kalamrita-six-bala.browser.mjs',
+  
   './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs',
   './offline/vendor/smv-swisseph-local.mjs',
   './offline/vendor/wasm/swisseph.mjs','./offline/vendor/wasm/swisseph.js',
@@ -82,8 +84,10 @@ const REQUIRED_CORE=new Set([
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
   './d1-15-year-reading.mjs',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
-  './offline/true-bphs-naelos-engine.browser.bundle.mjs',
+  
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/true-bphs-components.browser.mjs',
+  './offline/effective-lahiri-frame.browser.mjs',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',
@@ -92,24 +96,24 @@ const REQUIRED_CORE=new Set([
   './offline/ephe/semo_18.se1',
   './offline/ephe/sepl_24.se1',
   './offline/ephe/semo_24.se1',
-  './offline/naelos-data/manifest.json',
-  './offline/naelos-data/ne-1700.bin','./offline/naelos-data/ne-1800.bin',
-  './offline/naelos-data/ne-1900.bin','./offline/naelos-data/ne-2000.bin',
-  './offline/naelos-data/ne-2100.bin','./offline/naelos-data/ne-2200.bin',
-  './offline/naelos-data/ne-2300.bin','./offline/naelos-data/ne-2400.bin',
+  
+  
+  
+  
+  
   './offline/swiss_vedic.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
   './offline/dasa_engine.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
-  './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs','./offline/bv-raman-ishta-kashta.browser.mjs',
-  './offline/bv-raman-shadbala.browser.mjs','./offline/cg-rajan-jathaka-kanitham-shadbala.browser.mjs',
+  './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
+  
   './offline/bphs-cheshta-swiss-orbital-research.browser.mjs','./offline/bphs-shadbala-rectification.browser.mjs',
   './offline/bphs-sputa-drishti.browser.mjs','./offline/bphs-swiss-solar-cheshta.browser.mjs',
   './offline/classical-shodhana.browser.mjs','./offline/saura-classical-mean-motion.browser.mjs',
   './offline/saura-classical-tabular-jya.browser.mjs','./offline/saura-classical-true-longitude.browser.mjs',
   './offline/saura-natal-five-cheshta.browser.mjs','./offline/uttara-kalamrita-ayurdaya.browser.mjs',
-  './offline/uttara-kalamrita-shadbala.browser.mjs','./offline/uttara-kalamrita-six-bala.browser.mjs',
+  
   './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs',
   './location-search-online-offline.js','./offline/places/place-search.mjs','./offline/places/location-search.mjs','./offline/places/place-display.mjs','./offline/places/tamil-transliteration.mjs','./offline/places/india-manifest.json',
   './offline/vendor/smv-swisseph-local.mjs',

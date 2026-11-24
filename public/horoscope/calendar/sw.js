@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-ephemeris-600-2999-20261124-dev' : 'smv-swiss-ephemeris-600-2999-20261124-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-only-20261124-dev' : 'smv-swiss-bphs-only-20261124-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -14,11 +14,11 @@ const CORE=[
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
  '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/transit_panchang.browser.mjs','../offline/rasi-mana.browser.mjs',
- '../offline/bv-raman-shadbala.browser.mjs','../offline/uttara-kalamrita-six-bala.browser.mjs',
+ 
  '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
- '../offline/cg-rajan-jathaka-kanitham-shadbala.browser.mjs','../offline/bphs-swiss-solar-cheshta.browser.mjs',
- '../offline/saura-classical-mean-motion.browser.mjs','../offline/bv-raman-ishta-kashta.browser.mjs',
- '../offline/uttara-kalamrita-shadbala.browser.mjs',
+ '../offline/bphs-swiss-solar-cheshta.browser.mjs',
+ '../offline/saura-classical-mean-motion.browser.mjs',
+ 
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
  '../offline/ephe/sepl_06.se1',
@@ -43,11 +43,11 @@ const REQUIRED_CORE = new Set([
  '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css',
  '../calendar-data.mjs','../calendar-worker.mjs','../calendar-rasi-palan-manual.json',
  '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs',
- '../offline/transit_panchang.browser.mjs','../offline/bv-raman-shadbala.browser.mjs',
- '../offline/uttara-kalamrita-six-bala.browser.mjs','../offline/bphs-shadbala-rectification.browser.mjs',
- '../offline/bphs-sputa-drishti.browser.mjs','../offline/cg-rajan-jathaka-kanitham-shadbala.browser.mjs',
+ '../offline/transit_panchang.browser.mjs',
+ '../offline/bphs-shadbala-rectification.browser.mjs',
+ '../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs','../offline/saura-classical-mean-motion.browser.mjs',
- '../offline/bv-raman-ishta-kashta.browser.mjs','../offline/uttara-kalamrita-shadbala.browser.mjs',
+ 
  '../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs',
  '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
