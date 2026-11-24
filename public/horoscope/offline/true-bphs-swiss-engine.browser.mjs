@@ -38,7 +38,8 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 import {
   sauraFivePlanetCheshtaInputs
 } from './saura-classical-mean-motion.browser.mjs';
-import {sauraFourPassTrueLongitude,sauraMandoccaResearch} from './saura-classical-true-longitude.browser.mjs';
+import {sauraMandoccaResearch} from './saura-classical-true-longitude.browser.mjs';
+import {sauraTabularFourPassTrueLongitude} from './saura-classical-tabular-jya.browser.mjs';
 import {
   bphsFivePlanetCheshtaFromClassicalMeans
 } from './bphs-swiss-solar-cheshta.browser.mjs';
@@ -828,7 +829,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       for(const [tamil,english] of FIVE_ROWS) {
         const inputs=sauraFivePlanetCheshtaInputs(birth.jdUt,english);
         const mandoccaNative=sauraMandoccaResearch(birth.jdUt,english);
-        const trueNative=sauraFourPassTrueLongitude({
+        const trueNative=sauraTabularFourPassTrueLongitude({
           planet:english,meanLongitude:inputs.meanLongitude,
           mandocca:mandoccaNative.mandocca,sheeghrocha:inputs.sheeghrocha,
           mandaKarṇaConvention:'verse39-direct-jya'
@@ -844,11 +845,12 @@ export async function createTrueBphsShadbalaSwissEngine() {
           mandoccaLongitude:nativeToEffective(mandoccaNative.mandocca),
           meanSunFrameId:FRAME_ID,meanPlanetFrameId:FRAME_ID,truePlanetFrameId:FRAME_ID,
           sheeghroccaFrameId:FRAME_ID,mandoccaFrameId:FRAME_ID,epochJdUt:birth.jdUt,
-          trueLongitudeMethod:trueNative.source,trueLongitudeStages:trueNative.stages,
+          trueLongitudeMethod:'Surya Siddhanta II.39-45 four-pass 24-point Jya table',
+          trueLongitudeNumericalMethod:trueNative.method,trueLongitudeStages:trueNative.stages,
           trueLongitudeHistoricalNumericalCertified:false,
           source:{
             meanSheeghroccheya:'Saura-paksha classical Mean / Sheeghroccheya selected by the integrated BPHS five-graha rule',
-            trueLongitude:'Surya Siddhanta II.39-45 four-pass Manda/Sighra; II.39 direct Jya Manda and II.40-42 Sighra Karṇa',
+            trueLongitude:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table; II.39 direct Jya Manda and II.40-42 Sighra Karṇa',
             mandocca:'Published 2024 apsis anchor propagated with Surya Siddhanta I.41-42 rates; historical epoch/Bija calibration remains provisional',
             frameTransfer:'Saura Mean, Mandocca, True and Sheeghroccheya transferred with Burgess 1860 + IAU76 into Effective Lahiri'
           }
