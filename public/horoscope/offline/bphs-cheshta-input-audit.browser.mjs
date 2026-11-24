@@ -23,11 +23,6 @@ export const BPHS_CHESHTA_INPUT_CONTRACT = Object.freeze({
     sheeghroccheyaSelectionAlgorithm: 'not specified by these BPHS verses',
     epochAndBijaCalibration: 'not specified by these BPHS verses'
   }),
-  mandocca: Object.freeze({
-    requiredByThisShadbalaVerse: false,
-    usedByCurrentFiveGrahaCheshtaInput: false,
-    sourceStatus: 'BPHS I Chapter 27 verses 24–25 requires Mean, True and Sheeghroccheya; no separate Mandocca input is specified.'
-  }),
   currentSelector: Object.freeze({
     model: 'Surya Siddhanta Saura-paksha with Burgess/Bentley Bija-corrected Mahayuga revolutions',
     meanMotionProfile: 'Sun 4320000; Mars 2296832; Mercury 17937044; Jupiter 364212; Venus 7022364; Saturn 146580',
