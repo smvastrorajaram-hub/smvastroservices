@@ -38,7 +38,7 @@ export const BPHS_CHESHTA_INPUT_CONTRACT = Object.freeze({
   }),
   currentTrueLongitude: Object.freeze({
     method: 'Swiss Ephemeris 2.10.03 SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date',
-    frameRelation: 'Swiss tropical True is related to the native Saura-nirayana / Ujjain mean-meridian frame using the Burgess-1860 / IAU76 Saura-native offset; the separate chart positions continue to use the Effective Lahiri frame.',
+    frameRelation: 'Swiss tropical TRUEPOS is rotated into the existing same-epoch Effective Lahiri frame; the Saura-source Mean and Sheeghroccheya values are transferred into that same frame using the existing Burgess-1860 / IAU76 source offset and date-specific Lahiri offset.',
     authority: 'Swiss Ephemeris position provider; BPHS supplies the Cheshta arithmetic, not this numerical ephemeris algorithm',
     status: 'current-input; BPHS numerical algorithm not prescribed'
   }),
