@@ -1,6 +1,6 @@
-/* SMV ASTRO main-site service worker V213 — cache-first static/PWA + on-demand main location-search assets.
+/* SMV ASTRO main-site service worker V214 — cache-first static/PWA + on-demand main location-search assets.
    Firebase, API, dashboard, payment and application-data requests are never intercepted. */
-const CACHE_NAME='smv-astro-static-master-20261004-v213-admin-center';
+const CACHE_NAME='smv-astro-static-master-20261125-v214-bphs-bija-mean';
 const PLACE_BOOT=[
   './main-location-search.js',
   './smvastro.css',
