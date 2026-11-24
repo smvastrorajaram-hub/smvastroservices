@@ -34,6 +34,7 @@ import {
   pakshaBala,
   ayanaBala,
   drikBalaClassical,
+  drikBalaDiagnostic,
   traditionalAharganaLords,
   bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
@@ -474,7 +475,35 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     const kala=calculateKalaBala(name,planetRows,temporal,declinations.values);
     const cheshta=calculateCheshtaBala(name,planetRows,declinations.values,cheshtaInputs);
     const naisargika=SHADBALA_NATURAL[name];
-    const drik=drikBalaClassical(name,planetRows);
+    const drigDiagnostic=drikBalaDiagnostic(name,planetRows);
+    const drik=drigDiagnostic.virupa;
+    const cheshtaInput=cheshtaInputs[name]??null;
+    const cheshtaDiagnostic=name==='சூரியன்'
+      ? Object.freeze({method:'BPHS Ch27 v18: Sun Ayana Bala reused',virupa:cheshta,declinationDegrees:declinations.values[name],referenceFrameId:EQUATORIAL_FRAME_ID,epochJdUt:temporal.epochJdUt})
+      : name==='சந்திரன்'
+        ? Object.freeze({method:'BPHS Ch27 v18: Moon Paksha Bala reused',virupa:cheshta,sunLongitude:byName.get('சூரியன்').longitude,moonLongitude:byName.get('சந்திரன்').longitude,referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
+        : (()=>{
+            const arithmetic=bphsCheshtaFromOrbitalElements(cheshtaInput.meanLongitude,cheshtaInput.truePlanetLongitude,cheshtaInput.sheeghroccheyaLongitude);
+            return Object.freeze({
+              method:'BPHS I Ch27 vv24–25',
+              meanLongitude:cheshtaInput.meanLongitude,
+              meanPlanetLongitude:cheshtaInput.meanPlanetLongitude,
+              meanSunLongitude:cheshtaInput.meanSunLongitude,
+              trueLongitude:cheshtaInput.truePlanetLongitude,
+              trueLongitudeTropical:cheshtaInput.swissTrueLongitudeTropical,
+              sheeghroccheya:cheshtaInput.sheeghroccheyaLongitude,
+              meanSource:cheshtaInput.source.meanLongitude,
+              sheeghroccheyaSource:cheshtaInput.source.sheeghroccheya,
+              trueSource:cheshtaInput.source.trueLongitude,
+              frameId:CHESHTA_FRAME_ID,epochJdUt:temporal.epochJdUt,
+              meanFrameConversion:cheshtaInput.meanLongitudeFrameConversion,
+              trueFrameConversion:cheshtaInput.trueLongitudeFrameConversion,
+              sheeghroccheyaFrameConversion:cheshtaInput.sheeghroccheyaFrameConversion,
+              arithmetic:Object.freeze({...arithmetic}),
+              selectorStatus:BPHS_CHESHTA_INPUT_CONTRACT.currentSelector.status,
+              classicalCertified:false
+            });
+          })();
     const ishtaKashta=calculateBphsIshtaKashta({
       planet:name,uchchaBala:sthana.uccha,
       sunLongitude:byName.get('சூரியன்').longitude,
@@ -489,6 +518,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     rows[name]={
       available:true,planet:name,method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
       components:{sthana,dig,kala,cheshta:round3(cheshta),naisargika:round3(naisargika),drik:round3(drik)},
+      diagnosticParts:{drig:drigDiagnostic,cheshta:cheshtaDiagnostic},
       evidence:Object.freeze({
         solarTimeMethod:temporal.solarTimeMethod,
         solarTimeFrameId:temporal.solarTimeFrameId,
@@ -529,6 +559,12 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     );
     const unresolved=yuddha.unresolvedGrahas.includes(name);
     base.components=Object.freeze(components);
+    base.diagnostics=Object.freeze({
+      drig:base.diagnosticParts.drig,
+      kala:Object.freeze({...kala}),
+      cheshta:base.diagnosticParts.cheshta
+    });
+    delete base.diagnosticParts;
     base.totalVirupa=unresolved?null:total;
     base.totalRupa=unresolved?null:round3(total/60);
     base.requiredVirupa=BPHS_REQUIRED_VIRUPA[name];
@@ -546,7 +582,13 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     available:true,method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
     source:'Brihat Parashara Hora Shastra, R. Santhanam Vol I, Chapter 27; Chapter 26 Drig source helpers',
     referenceFrameId:FRAME_ID,frameConsistent:true,epochJdUt:temporal.epochJdUt,
-    planets:Object.freeze(rows),yuddhaEvidence:yuddha,
+    planets:Object.freeze(rows),
+    calculationDiagnostics:Object.freeze({
+      version:'BPHS_SHADBALA_COMPONENT_TRACE_V1',
+      description:'Per-graha Drig aspect geometry and signed aggregation; Kala subcomponents; Cheshta raw inputs, source/frame/epoch and arithmetic.',
+      planets:Object.freeze(Object.fromEntries(BPHS_PLANETS.map(name=>[name,rows[name].diagnostics])))
+    }),
+    yuddhaEvidence:yuddha,
     preWarTotals:Object.freeze(preWar),
     finalTotalsComplete:finiteTotals===7,
     classicalCertified:false,provisional:true,researchOnly:true,
