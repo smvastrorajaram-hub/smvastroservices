@@ -885,8 +885,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
             sheeghroccheya:value.sheeghrocha,
             midpoint:value.meanTrueMidpoint,cheshtaKendraDegrees:value.cheshtaKendraDegrees,
             virupa:value.virupa,trueLongitudeMethod:row.trueLongitudeMethod,
+            inputsUsed:Object.freeze(['meanLongitude','trueLongitude','sheeghroccheya']),
+            mandoccaUsed:false,
             swissTrueLongitudeTropical:row.swissTrueLongitudeTropical,
-            referenceFrameId:CHESHTA_FRAME_ID,source:'BPHS I Ch27 vv24–25 arithmetic; Saura-native Mean/Sheeghroccheya + Swiss geocentric TRUEPOS'
+            referenceFrameId:CHESHTA_FRAME_ID,source:'BPHS I Ch27 vv24–25 arithmetic; Mean + True midpoint measured from Sheeghroccheya; no separate Mandocca input'
           })];
         }))),
         ...result
