@@ -1,5 +1,5 @@
 import Swisseph from './wasm/swisseph.mjs';
-const SWIEPH=2, SPEED=256, TRUEPOS=16, SIDEREAL=65536, NODBIT_MEAN=4, LAHIRI=1, GREG=1;
+const SWIEPH=2, SPEED=256, TRUEPOS=16, SIDEREAL=65536, NODBIT_MEAN=1, LAHIRI=1, GREG=1;
 export async function createSMVSwissEph(){
   const M=await Swisseph({locateFile:(path)=>{const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}});
   const EPHE_FILES=[
@@ -182,30 +182,33 @@ export async function createSMVSwissEph(){
   const meanApsides=(jdEt,body)=>{
     if(!Number.isFinite(jdEt)||![2,3,4,5,6].includes(body))
       throw new RangeError('Swiss mean apsides requires ET and one of the five BPHS planets');
-    const ascPtr=malloc(6*8),descPtr=malloc(6*8),periPtr=malloc(6*8),errPtr=malloc(256);
-    if(!ascPtr||!descPtr||!periPtr||!errPtr){
-      if(ascPtr)free(ascPtr);if(descPtr)free(descPtr);if(periPtr)free(periPtr);if(errPtr)free(errPtr);
+    const ascPtr=malloc(6*8),descPtr=malloc(6*8),periPtr=malloc(6*8),aphePtr=malloc(6*8),errPtr=malloc(256);
+    if(!ascPtr||!descPtr||!periPtr||!aphePtr||!errPtr){
+      if(ascPtr)free(ascPtr);if(descPtr)free(descPtr);if(periPtr)free(periPtr);
+      if(aphePtr)free(aphePtr);if(errPtr)free(errPtr);
       throw new Error('Swiss mean-apsides memory allocation failed');
     }
     try{
-      const flags=SWIEPH|SPEED|SIDEREAL|NODBIT_MEAN;
+      const flags=SWIEPH|SPEED|SIDEREAL;
+      const method=NODBIT_MEAN;
       const rc=M.ccall('swe_nod_aps','number',
-        ['number','number','number','pointer','pointer','pointer','pointer'],
-        [jdEt,body,flags,ascPtr,descPtr,periPtr,errPtr]);
+        ['number','number','number','number','pointer','pointer','pointer','pointer','pointer'],
+        [jdEt,body,flags,method,ascPtr,descPtr,periPtr,aphePtr,errPtr]);
       const err=M.UTF8ToString(errPtr);
       if(rc<0)throw new Error(err||'Swiss mean nodes/apsides calculation failed');
       const read=ptr=>Array.from(M.HEAPF64.slice(ptr>>3,(ptr>>3)+6));
       const vector=values=>({longitude:values[0],latitude:values[1],distance:values[2],
         longitudeSpeed:values[3],latitudeSpeed:values[4],distanceSpeed:values[5]});
-      const ascendingNode=vector(read(ascPtr)),descendingNode=vector(read(descPtr)),perihelion=vector(read(periPtr));
-      for(const [name,v] of Object.entries({ascendingNode,descendingNode,perihelion}))
+      const ascendingNode=vector(read(ascPtr)),descendingNode=vector(read(descPtr));
+      const perihelion=vector(read(periPtr)),aphelion=vector(read(aphePtr));
+      for(const [name,v] of Object.entries({ascendingNode,descendingNode,perihelion,aphelion}))
         if(!Object.values(v).every(Number.isFinite))throw new Error('Swiss mean apsides returned invalid '+name);
-      return {body,ascendingNode,descendingNode,perihelion,
-        requestedMode:'SE_NODBIT_MEAN',flags,
-        source:'Swiss Ephemeris swe_nod_aps; SWIEPH|SPEED|SIDEREAL|SE_NODBIT_MEAN',
-        seeghroccheyaMapping:'UNRESOLVED: raw mean perihelion is not asserted to be BPHS Seeghroccheya/apogee',
+      return {body,ascendingNode,descendingingNode:descendingNode,perihelion,aphelion,
+        requestedMode:'SE_NODBIT_MEAN',method,flags,
+        source:'Swiss Ephemeris swe_nod_aps; SWIEPH|SPEED|SIDEREAL; method=SE_NODBIT_MEAN',
+        seeghroccheyaMapping:'UNRESOLVED: Swiss mean perihelion/aphelion are orbital apsides; neither is asserted to be BPHS Seeghroccheya',
         BPHSInputMappingCertified:false};
-    }finally{free(ascPtr);free(descPtr);free(periPtr);free(errPtr);}
+    }finally{free(ascPtr);free(descPtr);free(periPtr);free(aphePtr);free(errPtr);}
   };
   const housesWithFlags=(jd,lat,lon,hs,flags)=>{const cp=malloc(13*8),ap=malloc(10*8);try{const rc=M.ccall('swe_houses_ex','number',['number','number','number','number','number','pointer','pointer'],[jd,flags,lat,lon,hs.charCodeAt(0),cp,ap]);if(rc<0)throw new Error('Swiss Ephemeris houses calculation failed: '+rc);const c=Array.from(M.HEAPF64.slice(cp>>3,(cp>>3)+13)),a=Array.from(M.HEAPF64.slice(ap>>3,(ap>>3)+10));return{cusps:c.slice(1,13),ascendant:a[0],mc:a[1],armc:a[2],vertex:a[3],ascmc:a};}finally{free(cp);free(ap);}};
   const houses=(jd,lat,lon,hs='S')=>housesWithFlags(jd,lat,lon,hs,SIDEREAL);
