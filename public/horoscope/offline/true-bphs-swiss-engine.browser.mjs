@@ -13,7 +13,7 @@
  *   - Saura-paksha Mean / Sheeghroccheya remain in their native Saura frame.
  *   - Swiss tropical True Longitude is related to the Saura frame using the
  *     existing Burgess/IAU76 Saura zero-point offset; no Effective-Lahiri-only
- *     Cheshta frame is imposed. Mandocca is not a Cheshta input.
+ *     Cheshta frame is imposed.
  *
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
