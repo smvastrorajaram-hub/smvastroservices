@@ -570,9 +570,7 @@
       ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']
       :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
     const shadbalaRows=shadbalaDisplayRows.map(row=>{
-      const c=row.components,level=row.ratio===null?(shadbalaTa?'கணக்கீடு இல்லை':'Not available'):
-        row.ratio>=1?(shadbalaTa?'தேவையான அளவு அடைந்தது':'Meets minimum'):(shadbalaTa?'தேவையான அளவுக்கு குறைவு':'Below minimum');
-      const levelText=row.ratioPercent===null?level:level+' ('+row.ratioPercent+'%)';
+      const c=row.components;
       return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+
         '<td>'+shadbalaNumber(c.sthana?.total)+'</td>'+
         '<td>'+shadbalaNumber(c.dig)+'</td>'+
@@ -1346,10 +1344,6 @@
       const shadbalaRowsCount=shadbalaDisplayRows.length;
       const shadbalaRows=shadbalaDisplayRows.map(row=>{
         const c=row.components,n=(v,d=1)=>Number.isFinite(v)?Number(v).toFixed(d):'—';
-        const level=row.ratio===null?caTitle('Not available','கணக்கீடு இல்லை'):
-          row.ratio>=1?caTitle('Meets minimum','தேவையான அளவு அடைந்தது'):
-            caTitle('Below minimum','தேவையான அளவுக்கு குறைவு');
-        const levelText=row.ratioPercent===null?level:level+' ('+row.ratioPercent+'%)';
         return '<tr><td><b>'+caP(row.planet.name)+'</b></td>'+
           '<td>'+n(c.sthana?.total)+'</td><td>'+n(c.dig)+'</td><td>'+n(c.kala?.total)+'</td>'+
           '<td>'+n(c.cheshta)+'</td><td>'+n(c.naisargika)+'</td><td>'+n(c.drik)+'</td>'+
