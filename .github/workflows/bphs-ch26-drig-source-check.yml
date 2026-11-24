@@ -6,6 +6,8 @@ on:
       - "public/horoscope/offline/true-bphs-components.browser.mjs"
       - "public/horoscope/offline/bphs-sputa-drishti.browser.mjs"
       - "public/horoscope/offline/bphs-shadbala-rectification.browser.mjs"
+      - "public/horoscope/offline/bphs-graha-yuddha.browser.mjs"
+      - "public/horoscope/offline/true-bphs-swiss-engine.browser.mjs"
       - "tests/bphs-ch26-drig-source-regression.mjs"
       - ".github/workflows/bphs-ch26-drig-source-check.yml"
   push:
