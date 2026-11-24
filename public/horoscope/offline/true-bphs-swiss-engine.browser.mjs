@@ -9,11 +9,11 @@
  *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
  *
  * Cheshta:
- *   - Five-graha True Longitude uses Surya Siddhanta II.39-45 four-pass Manda/Sighra.
- *   - BPHS I Ch27 vv24-25 Cheshta arithmetic uses classical True Longitude, not Swiss .se1.
- *   - Saura's Burgess-1860 native zero point is propagated with IAU76 precession,
- *     not by substituting the Lahiri precession delta.
- *   - Mean, True, Mandocca and Sheeghroccheya share one transferred Effective Lahiri frame.
+ *   - Five-graha Cheshta uses Swiss geocentric TRUEPOS longitude from SWIEPH .se1.
+ *   - Saura-paksha Mean / Sheeghroccheya remain in their native Saura frame.
+ *   - Swiss tropical True Longitude is related to the Saura frame using the
+ *     existing Burgess/IAU76 Saura zero-point offset; no Effective-Lahiri-only
+ *     Cheshta frame is imposed. Mandocca is not a Cheshta input.
  *
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
@@ -39,8 +39,6 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 import {
   sauraFivePlanetCheshtaInputs
 } from './saura-classical-mean-motion.browser.mjs';
-import {sauraMandoccaResearch} from './saura-classical-true-longitude.browser.mjs';
-import {sauraTabularFourPassTrueLongitude} from './saura-classical-tabular-jya.browser.mjs';
 import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
   bphsFivePlanetCheshtaFromClassicalMeans
@@ -51,7 +49,6 @@ import {
 import { resolveBphsGrahaYuddha } from './bphs-graha-yuddha.browser.mjs';
 import {
   effectiveLahiriSiderealOffsetDegrees,
-  transferSauraMeanToEffectiveLahiri,
   sauraNativeOffsetDegreesFromBurgessIau76
 } from './effective-lahiri-frame.browser.mjs';
 
@@ -74,6 +71,8 @@ const DEG = 180 / Math.PI;
 const YEAR_MIN = 600;
 const YEAR_MAX = 2999;
 const FRAME_ID = 'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
+const CHESHTA_FRAME_ID = 'TRADITIONAL_SAURA_NIRAYANA_UJJAIN_MEAN_MERIDIAN_V1';
+const SEFLG_TRUEPOS = 16;
 const EQUATORIAL_FRAME_ID = 'SWISS_TRUE_EQUATOR_OF_DATE_V1';
 const SOLAR_HORIZON_DEGREES = -0.8333;
 
@@ -381,10 +380,10 @@ function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,
   for(const [ta] of FIVE_ROWS) {
     const row=cheshtaInputs[ta];
     if(!row||row.epochJdUt!==epochJdUt||
-       ![row.meanSunFrameId,row.meanPlanetFrameId,row.truePlanetFrameId,row.sheeghroccaFrameId,row.mandoccaFrameId].every(id=>id===FRAME_ID)||
-       ![row.meanSunLongitude,row.meanPlanetLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude,row.mandoccaLongitude].every(finite)||
-       !row.trueLongitudeMethod?.includes('Surya Siddhanta II.39-45')) {
-      fail('BPHS Mean / historical True / Mandocca / Sheeghroccheya frame/epoch mismatch for '+ta);
+       ![row.meanSunFrameId,row.meanPlanetFrameId,row.truePlanetFrameId,row.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID)||
+       ![row.meanSunLongitude,row.meanPlanetLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
+       row.trueLongitudeMethod!=='Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to native Saura frame') {
+      fail('BPHS Mean / Swiss True / Sheeghroccheya frame/epoch mismatch for '+ta);
     }
   }
   return byName;
@@ -415,7 +414,7 @@ function calculateBphsIshtaKashta({
   } else {
     const input=cheshtaInputs?.[planet];
     if(!input||input.epochJdUt!==epochJdUt||
-       ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===FRAME_ID))
+       ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID))
       fail('BPHS Chapter 28 Cheshta Kendra source/frame/epoch is unavailable for '+planet);
     const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
       planet,input.meanSunLongitude,input.meanPlanetLongitude,input.truePlanetLongitude
@@ -491,16 +490,15 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
           : name==='சந்திரன்'
             ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_ASSIGNED_TO_CHESHTA_ONLY',source:'Moon Paksha Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
             : Object.freeze({
-                method:'BPHS_CH27_SAURA_CLASSICAL_TRUE_LONGITUDE',
+                method:'BPHS_CH27_SAURA_MEAN_SWISS_GEOCENTRIC_TRUE',
                 source:cheshtaInputs[name].source,
-                referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt,
+                referenceFrameId:CHESHTA_FRAME_ID,epochJdUt:temporal.epochJdUt,
                 meanSunFrameId:cheshtaInputs[name].meanSunFrameId,
                 meanPlanetFrameId:cheshtaInputs[name].meanPlanetFrameId,
                 truePlanetFrameId:cheshtaInputs[name].truePlanetFrameId,
                 sheeghroccaFrameId:cheshtaInputs[name].sheeghroccaFrameId,
-                mandoccaFrameId:cheshtaInputs[name].mandoccaFrameId,
-                trueLongitudeHistoricalMethod:'Surya Siddhanta II.39-45',
-                trueLongitudeHistoricalNumericalCertified:false
+                trueLongitudeMethod:cheshtaInputs[name].trueLongitudeMethod,
+                swissTrueLongitudeTropical:cheshtaInputs[name].swissTrueLongitudeTropical
               }),
         source:temporal.source
       }),
@@ -761,32 +759,37 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const cheshtaInputs={};
       for(const [tamil,english] of FIVE_ROWS) {
         const inputs=sauraFivePlanetCheshtaInputs(birth.jdUt,english);
-        const mandoccaNative=sauraMandoccaResearch(birth.jdUt,english);
-        const trueNative=sauraTabularFourPassTrueLongitude({
-          planet:english,meanLongitude:inputs.meanLongitude,
-          mandocca:mandoccaNative.mandocca,sheeghrocha:inputs.sheeghrocha,
-          mandaKarṇaConvention:'verse39-direct-jya'
-        });
-        const nativeToEffective=value=>transferSauraMeanToEffectiveLahiri(
-          value,sauraNativeOffset,effectiveLahiriOffset
+        const body=BODY_ROWS.find(row=>row[1]===english)?.[2];
+        if(!Number.isInteger(body)) fail('Swiss body id is unavailable for Cheshta graha '+english);
+        // Swiss TRUEPOS disables light-time correction. The result is tropical
+        // geocentric ecliptic-of-date; relate it directly to the existing
+        // Saura-native frame, not to Effective Lahiri.
+        const swissTrue=requiredPosition(
+          eph.calc(birth.jdTt,body,SEFLG_TRUEPOS),
+          'Swiss geocentric TRUEPOS longitude for Cheshta '+english
         );
+        const trueInSauraFrame=norm360(swissTrue.longitude-sauraNativeOffset);
         cheshtaInputs[tamil]={
-          meanSunLongitude:nativeToEffective(inputs.meanSunLongitude),
-          meanPlanetLongitude:nativeToEffective(inputs.ownMeanOrbitLongitude),
-          truePlanetLongitude:nativeToEffective(trueNative.trueLongitude),
-          sheeghroccheyaLongitude:nativeToEffective(inputs.sheeghrocha),
-          mandoccaLongitude:nativeToEffective(mandoccaNative.mandocca),
-          meanSunFrameId:FRAME_ID,meanPlanetFrameId:FRAME_ID,truePlanetFrameId:FRAME_ID,
-          sheeghroccaFrameId:FRAME_ID,mandoccaFrameId:FRAME_ID,epochJdUt:birth.jdUt,
-          trueLongitudeMethod:'Surya Siddhanta II.39-45 four-pass 24-point Jya table',
-          trueLongitudeNumericalMethod:trueNative.method,trueLongitudeStages:trueNative.stages,
-          trueLongitudeHistoricalNumericalCertified:false,
-          source:{
-            meanSheeghroccheya:'Provisional Saura-paksha selector; numerical input selection is not specified by BPHS I Ch27 vv24–25',
-            trueLongitude:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table; II.39 direct Jya Manda and II.40-42 Sighra Karṇa',
-            mandocca:'Published 2024 apsis anchor propagated with Surya Siddhanta I.41-42 rates; historical epoch/Bija calibration remains provisional',
-            frameTransfer:'Saura Mean, Mandocca, True and Sheeghroccheya transferred with Burgess 1860 + IAU76 into Effective Lahiri'
-          }
+          meanSunLongitude:inputs.meanSunLongitude,
+          meanPlanetLongitude:inputs.ownMeanOrbitLongitude,
+          truePlanetLongitude:trueInSauraFrame,
+          sheeghroccheyaLongitude:inputs.sheeghrocha,
+          meanSunFrameId:CHESHTA_FRAME_ID,
+          meanPlanetFrameId:CHESHTA_FRAME_ID,
+          truePlanetFrameId:CHESHTA_FRAME_ID,
+          sheeghroccaFrameId:CHESHTA_FRAME_ID,
+          epochJdUt:birth.jdUt,
+          trueLongitudeMethod:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to native Saura frame',
+          swissTrueLongitudeTropical:swissTrue.longitude,
+          swissTrueLongitudeLatitude:swissTrue.latitude,
+          swissTrueLongitudeSpeed:swissTrue.longitudeSpeed,
+          trueLongitudeFrameConversion:'Swiss tropical true longitude minus Burgess/IAU76 Saura-native offset; no Lahiri conversion',
+          source:Object.freeze({
+            meanLongitude:'Existing Saura-paksha mean-motion selector; retained in native traditional Saura-nirayana / Ujjain mean-meridian frame',
+            sheeghroccheya:'Existing Saura-paksha outer/inner classical selector; retained in the same native Saura frame',
+            trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geocentric TRUEPOS, tropical ecliptic-of-date',
+            frameRelation:'Swiss tropical true longitude related to the native Saura frame with the existing Burgess-1860 / IAU76 Saura offset; no Effective Lahiri frame used in Cheshta arithmetic'
+          })
         };
       }
       const temporal=calculateTemporalContext(birth,swissContext);
@@ -810,9 +813,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
         astronomy:Object.freeze({
           ephemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-          positionDefinition:'apparent geocentric true ecliptic-of-date for chart planetary rows only; five-graha Cheshta uses Surya Siddhanta II.39-45',
+          positionDefinition:'Swiss apparent geocentric true ecliptic-of-date for chart rows; Swiss geocentric TRUEPOS for five-graha Cheshta',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
-          trueLongitudeFrame:'Chart planetary rows only: Swiss tropical apparent true ecliptic-of-date longitude − same-epoch effective Lahiri sidereal offset; not the five-graha Cheshta True longitude',
+          trueLongitudeFrame:'Chart planetary rows: Swiss tropical apparent true longitude related to Effective Lahiri; Cheshta True: Swiss geocentric TRUEPOS tropical longitude related to native Saura frame',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
@@ -835,12 +838,13 @@ export async function createTrueBphsShadbalaSwissEngine() {
           id:FRAME_ID,epochJdUt:birth.jdUt,
           coordinateSystem:'effective Lahiri sidereal ecliptic-of-date',
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
-          cheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table',
-          meanLongitudeSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
-          sheeghroccheyaSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
+          cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to the native Saura frame',
+          meanLongitudeSource:'Existing Saura-paksha classical mean-motion model in its native traditional Saura-nirayana / Ujjain mean-meridian frame',
+          sheeghroccheyaSource:'Existing Saura-paksha classical outer/inner selector in its native traditional Saura-nirayana / Ujjain mean-meridian frame',
           sauraNativeOffsetDegrees:sauraNativeOffset,
-          sauraToEffectiveLahiriRotationDegrees:sauraToEffectiveLahiriRotation,
-          effectiveLahiriOnly:true,
+          cheshtaCalculationFrameId:CHESHTA_FRAME_ID,
+          swissTrueToSauraFrame:'Swiss tropical true longitude minus Saura native offset',
+          effectiveLahiriOnly:false,
           sauraNativeInputFrame:'traditional-Saura-nirayana',
           noAbsoluteKotiMinus:true
         }),
@@ -856,7 +860,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
             meanLongitude:value.meanLongitude,trueLongitude:value.trueLongitude,
             sheeghroccheya:value.sheeghrocha,
             midpoint:value.meanTrueMidpoint,cheshtaKendraDegrees:value.cheshtaKendraDegrees,
-            virupa:value.virupa,mandocca:row.mandoccaLongitude,trueLongitudeMethod:row.trueLongitudeMethod,trueLongitudeNumericalMethod:row.trueLongitudeNumericalMethod,trueLongitudeStages:row.trueLongitudeStages,historicalNumericalCertified:row.trueLongitudeHistoricalNumericalCertified,source:'BPHS I Ch27 vv24–25; Surya Siddhanta II.39-45 True Longitude'
+            virupa:value.virupa,trueLongitudeMethod:row.trueLongitudeMethod,
+            swissTrueLongitudeTropical:row.swissTrueLongitudeTropical,
+            referenceFrameId:CHESHTA_FRAME_ID,source:'BPHS I Ch27 vv24–25 arithmetic; Saura-native Mean/Sheeghroccheya + Swiss geocentric TRUEPOS'
           })];
         }))),
         ...result
@@ -870,8 +876,8 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   version:'1.0.0-swiss-se1',
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
   chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
-  fiveGrahaCheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra; BPHS I Ch27 vv24-25',
-  meanSheeghroccheyaSource:'Saura-paksha / Surya Siddhanta classical mean-motion inputs; Burgess 1860 + IAU76 frame transfer; true planetary positions from Swiss Ephemeris',
+  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, related to the native Saura frame',
+  meanSheeghroccheyaSource:'Existing Saura-paksha classical mean-motion selector in native Saura-nirayana / Ujjain mean-meridian frame',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
