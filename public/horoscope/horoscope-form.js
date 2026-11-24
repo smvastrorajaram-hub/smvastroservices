@@ -7,12 +7,12 @@
     const stringify=input=>{
       try{return JSON.stringify(input,(key,item)=>{
         if(typeof item==='bigint')return String(item)+'n';
-        if(item instanceof Error)return{name:item.name,message:item.message,stack:item.stack,cause:item.cause};
+        if(item instanceof Error){const extra={};for(const key of Object.keys(item))extra[key]=item[key];return{...extra,name:item.name,message:item.message,stack:item.stack,cause:item.cause};}
         if(item&&typeof item==='object'){if(seen.has(item))return '[Circular]';seen.add(item);}
         return item;
       },2);}catch(_){try{return String(input);}catch(__){return '[Unserializable error object]';}}
     };
-    if(value instanceof Error)return{name:String(value.name||'Error'),message:String(value.message||'Unknown error'),stack:String(value.stack||''),details:''};
+    if(value instanceof Error)return{name:String(value.name||'Error'),message:String(value.message||'Unknown error'),stack:String(value.stack||''),details:stringify(value)||'[Error details unavailable]'};
     if(value&&typeof value==='object'){
       const candidates=[value.message,value.error_description,value.description,value.reason,value.statusText];
       const message=candidates.find(item=>typeof item==='string'&&item.trim())||'';
