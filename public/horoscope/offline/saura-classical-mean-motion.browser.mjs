@@ -1,5 +1,5 @@
 /**
- * V365 — Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
+ * Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
  *
  * This is an INDEPENDENT astronomical upstream input to BPHS Ch 27 / Uttara
  * Kalamrita Ch II Cheshta selection, NOT a BPHS passage defining revolutions.
