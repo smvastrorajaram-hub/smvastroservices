@@ -26,6 +26,7 @@
  * Browser production build: local Swiss `.se1` files; no Moshier or other ephemeris fallback.
  */
 import { getSwe, C as SWISS } from './wasm-provider.mjs';
+import { inspectSwissBphsCheshtaInputs } from './bphs-swiss-geocentric-cheshta-inputs.browser.mjs';
 
 import {
   SHADBALA_NATURAL,
@@ -789,6 +790,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
           }
         };
       }
+      const cheshtaFrameDiagnostics=await inspectSwissBphsCheshtaInputs({
+        date:birth.date,time:birth.time,utcOffsetMinutes:birth.utcOffsetMinutes
+      });
       const temporal=calculateTemporalContext(birth,swissContext);
       const yuddha=resolveBphsGrahaYuddha(planetRows);
       const result=assembleBphsShadbala({
@@ -846,6 +850,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         }),
         planetaryPositions:Object.freeze(planetRows.map(row=>Object.freeze({...row}))),
         cheshtaInputAudit:BPHS_CHESHTA_INPUT_CONTRACT,
+        cheshtaFrameDiagnostics,
         cheshtaInputs:Object.freeze(cheshtaInputs),
         cheshtaResults:Object.freeze(Object.fromEntries(FIVE_ROWS.map(([tamil])=>{
           const row=cheshtaInputs[tamil];
