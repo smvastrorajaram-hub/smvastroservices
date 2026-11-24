@@ -452,8 +452,6 @@ function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,
        !row.trueLongitudeMethod?.includes('Surya Siddhanta II.39-45')) {
       fail('BPHS Mean / historical True / Mandocca / Sheeghroccheya frame/epoch mismatch for '+ta);
     }
-      fail('Mean / True / Sheeghroccheya frame/epoch mismatch for '+ta);
-    }
   }
   return byName;
 }
@@ -901,7 +899,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
         frame:Object.freeze({
           id:FRAME_ID,epochJdUt:birth.jdUt,
           coordinateSystem:'effective Lahiri sidereal ecliptic-of-date',
-          chartTrueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',cheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra',
+          trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
+          cheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra',
           meanLongitudeSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
           sheeghroccheyaSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
           sauraNativeOffsetDegrees:sauraNativeOffset,
