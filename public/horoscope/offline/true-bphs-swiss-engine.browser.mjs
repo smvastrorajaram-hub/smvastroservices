@@ -791,8 +791,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
           swissTrueLongitudeSpeed:swissTrue.longitudeSpeed,
           trueLongitudeFrameConversion:'Swiss tropical true longitude minus Burgess/IAU76 Saura-native offset; no Lahiri conversion',
           source:Object.freeze({
-            meanLongitude:'Existing Saura-paksha mean-motion selector; retained in native traditional Saura-nirayana / Ujjain mean-meridian frame',
-            sheeghroccheya:'Existing Saura-paksha outer/inner classical selector; retained in the same native Saura frame',
+            meanLongitude:'Burgess/Bentley Bija-corrected Saura-paksha Mahayuga revolutions in native traditional Saura-nirayana / Ujjain mean-meridian frame',
+            sheeghroccheya:'Burgess/Bentley Bija-corrected Saura mean-orbit selector; outer/inner role convention is external to BPHS and provisional',
             trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geocentric TRUEPOS, tropical ecliptic-of-date',
             frameRelation:'Swiss tropical true longitude related to the native Saura frame with the existing Burgess-1860 / IAU76 Saura offset; no Effective Lahiri frame used in Cheshta arithmetic'
           })
@@ -807,7 +807,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
         version:'1.0.0-swiss-se1',
         status:'PROVISIONAL_RESEARCH',
-        researchOnly:false,productionIntegrationAllowed:true,
+        researchOnly:true,productionIntegrationAllowed:false,
         classicalCertified:false,
         tableIntegrityVerified:true,
         birth:Object.freeze({
@@ -883,7 +883,7 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
   chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
   fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, related to the native Saura frame',
-  meanSheeghroccheyaSource:'Existing Saura-paksha classical mean-motion selector in native Saura-nirayana / Ujjain mean-meridian frame',
+  meanSheeghroccheyaSource:'Burgess/Bentley Bija-corrected Saura-paksha mean revolutions and classical outer/inner Sheeghroccheya selector in native Saura-nirayana / Ujjain mean-meridian frame; numerical role selector is not prescribed by BPHS',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
