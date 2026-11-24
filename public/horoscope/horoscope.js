@@ -564,6 +564,7 @@
       return '<tr><td><b>'+esc(item.planet||'—')+'</b></td>'+
         '<td>'+angle(saura.meanLongitude?.value)+'</td>'+
         '<td>'+angle(saura.ownOrbitParameter?.value)+'</td>'+
+        '<td>'+angle(saura.mandocca?.value)+'</td>'+
         '<td>'+angle(saura.classicalSheeghroccheyaCandidate?.value)+'</td>'+
         '<td>'+angle(swiss.trueLongitude?.value)+'</td>'+
         '<td>'+angle(apsides.perihelion?.longitude)+'</td>'+
@@ -577,7 +578,7 @@
       <p class="small"><b>Saura frame:</b> \${esc(sauraFrame)}</p>
       <p class="small"><b>Swiss frame:</b> \${esc(swissFrame)}</p>
       <div class="data-table-wrap"><table class="data-table"><thead><tr>
-        <th>\${ta?'கிரகம்':'Planet'}</th><th>Saura Mean</th><th>\${ta?'சொந்த Orbit':'Own orbit'}</th>
+        <th>\${ta?'கிரகம்':'Planet'}</th><th>Saura Mean</th><th>\${ta?'சொந்த Orbit':'Own orbit'}</th><th>Saura Mandocca</th>
         <th>Saura Seeghroccheya*</th><th>Swiss True</th><th>Swiss Mean Perihelion</th><th>Swiss Mean Aphelion</th>
       </tr></thead><tbody>\${rows}</tbody></table></div>
       <p class="small">\${ta?'* Seeghroccheya candidate என்பது diagnostic label மட்டுமே; BPHS input source என்று இறுதியாகத் தீர்மானிக்கப்படவில்லை. Swiss perihelion/aphelion-மும் தனி diagnostic மதிப்புகள்.':'* Seeghroccheya is shown as a candidate label only; no BPHS source selection is finalized. Swiss perihelion/aphelion are separate diagnostic values.'}</p>
