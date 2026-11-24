@@ -37,7 +37,7 @@ export async function getSwe(){
     const factory=await loadFactory();
     if(typeof factory!=='function')throw new Error('Invalid local Swiss Ephemeris factory.');
     const candidate=await factory();
-    const required=['utcToJd','setSiderealLahiri','siderealSpeedFlags','calc','ayanamsa','houses'];
+    const required=['utcToJd','setSiderealLahiri','siderealSpeedFlags','calc','ayanamsa','houses','housesTropical'];
     for(const k of required)if(typeof candidate?.[k]!=='function')throw new Error('Local WASM provider missing '+k);
     instance=candidate;
     ephemerisMode=instance.ephemerisMode||'LOCAL-SWIEPH-WASM';

@@ -100,7 +100,7 @@ function compoundRelation(planet,other,rasiPositions){
  if(planet===other)return'own';
  const n=naturalRelation(planet,other),t=temporaryRelation(planet,other,rasiPositions);
  if(n==='friend'&&t==='friend')return'greatFriend';
- if(n==='friend'&&t==='enemy')return'friend';
+ if(n==='friend'&&t==='enemy')return'neutral';
  if(n==='neutral'&&t==='friend')return'friend';
  if(n==='neutral'&&t==='enemy')return'enemy';
  if(n==='enemy'&&t==='friend')return'neutral';
@@ -132,7 +132,7 @@ export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  const house=Number(bhava);
  points.kendradi=[1,4,7,10].includes(house)?60:([2,5,8,11].includes(house)?30:15);
  const drekkana=Math.min(2,Math.floor((longitude%30)/10));
- points.drekkana=(gender==='male'&&drekkana===0)||(gender==='female'&&drekkana===1)||(gender==='neutral'&&drekkana===2)?15:0;
+ points.drekkana=(gender==='male'&&drekkana===0)||(gender==='neutral'&&drekkana===1)||(gender==='female'&&drekkana===2)?15:0;
  points.total=Object.values(points).reduce((a,b)=>a+b,0);
  return Object.fromEntries(Object.entries(points).map(([key,value])=>[key,round3(value)]));
 }
