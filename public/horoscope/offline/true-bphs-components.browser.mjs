@@ -5,7 +5,7 @@
  * Hora Sastra source text. No other astrology text or software output is
  * used as the authority for these BPHS calculations.
  */
-import { bphsSputaDrishtiVirupa } from './bphs-sputa-drishti.browser.mjs';
+import { bphsSputaDrishtiVirupa, bphsSputaDrishtiDetail } from './bphs-sputa-drishti.browser.mjs';
 import { bphsDrigBalaFromAspects } from './bphs-shadbala-rectification.browser.mjs';
 
 const norm360=value=>((value%360)+360)%360;
@@ -225,22 +225,47 @@ export function drigAspectorBenefic(aspector,planets){
   Math.floor(norm360(p.longitude)/30)===sign);
  return !joinedMalefic;
 }
-export function drikBalaClassical(planet,planets){
+export function drikBalaDiagnostic(planet,planets){
  const receiver=planets.find(row=>row.name===planet);
- if(!receiver)return 0;
- const aspects=[];
+ if(!receiver)return Object.freeze({planet,available:false,virupa:0,aspects:Object.freeze([])});
+ const aspects=[],details=[];
  for(const aspector of planets){
   if(aspector.name===planet||!Object.hasOwn(REQUIRED,aspector.name))continue;
   // BPHS I, Chapter 26, verses 6–12:
   // Subtract the aspected planet's longitude FROM the aspector's longitude.
-  // Keep the signed source direction before normalizing through 360 degrees.
-  const angle=norm360(aspector.longitude-receiver.longitude);
-  aspects.push({
-   name:aspector.name,virupa:bphsSputaDrishtiVirupa(angle,aspector.name),
-   benefic:drigAspectorBenefic(aspector.name,planets)
+  // Preserve both raw directed difference and normalized 0–360 angle.
+  const directedDifferenceDegrees=aspector.longitude-receiver.longitude;
+  const angle=norm360(directedDifferenceDegrees);
+  const detail=bphsSputaDrishtiDetail(angle,aspector.name);
+  const benefic=drigAspectorBenefic(aspector.name,planets);
+  aspects.push({name:aspector.name,virupa:detail.finalVirupa,benefic});
+  details.push({
+   aspector:aspector.name,aspectorLongitude:aspector.longitude,
+   receiver:planet,receiverLongitude:receiver.longitude,
+   directedDifferenceDegrees,normalizedAngleDegrees:angle,
+   ordinaryVirupa:detail.ordinaryVirupa,
+   specialAddedVirupa:detail.specialAddedVirupa,
+   aspectVirupa:detail.finalVirupa,benefic,
+   signedQuarterPindaContribution:(benefic?1:-1)*detail.finalVirupa/4,
+   fullMercuryJupiterContribution:['குரு','புதன்'].includes(aspector.name)?detail.finalVirupa:0,
+   aggregationRule:['குரு','புதன்'].includes(aspector.name)
+    ?'signed quarter-Pinda contribution plus full measured Mercury/Jupiter aspect'
+    :'signed quarter-Pinda contribution'
   });
  }
- return bphsDrigBalaFromAspects(aspects).virupa;
+ const aggregate=bphsDrigBalaFromAspects(aspects);
+ return Object.freeze({
+  planet,available:true,virupa:aggregate.virupa,
+  signedPindaVirupa:aggregate.trace.reduce((sum,x)=>sum+(x.benefic?1:-1)*x.virupa,0),
+  quarterPindaVirupa:aggregate.quarterPinda,
+  fullMercuryJupiterVirupa:aggregate.mercuryJupiterFull,
+  formula:'Drig Bala = signed Drishti Pinda / 4 + full Mercury/Jupiter aspect',
+  aspects:Object.freeze(details.map(Object.freeze)),
+  reference:aggregate.reference
+ });
+}
+export function drikBalaClassical(planet,planets){
+ return drikBalaDiagnostic(planet,planets).virupa;
 }
 export const BPHS_SHADBALA_REQUIRED_VIRUPA=REQUIRED;
 export const BPHS_COMPONENT_SOURCE_METADATA=Object.freeze({
