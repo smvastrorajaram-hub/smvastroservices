@@ -32,7 +32,7 @@ const DEBILITATION=Object.freeze({
 });
 const MOOLATRIKONA=Object.freeze({
  'சூரியன்':{rasi:4,from:0,to:20},'சந்திரன்':{rasi:1,from:4,to:30},
- 'செவ்வாய்':{rasi:0,from:0,to:12},'புதன்':{rasi:5,from:16,to:20},
+ 'செவ்வாய்':{rasi:0,from:0,to:12},'புதன்':{rasi:5,from:15,to:20},
  'குரு':{rasi:8,from:0,to:10},'சுக்கிரன்':{rasi:6,from:0,to:15},
  'சனி':{rasi:10,from:0,to:20}
 });
@@ -105,9 +105,17 @@ function compoundRelation(planet,other,rasiPositions){
  if(n==='enemy'&&t==='enemy')return'greatEnemy';
  return'neutral';
 }
-export function vargaDignityPoints(planet,sign,rasiPositions){
+export function vargaDignityPoints(planet,sign,rasiPositions,degreeInSign=null,useDegreeBoundaries=false){
  const lord=SIGN_LORDS[sign],mt=MOOLATRIKONA[planet];
- if(mt&&mt.rasi===sign)return 45;
+ // BPHS I Ch.3 vv.51–54 gives degree-bounded Moolatrikona ranges.
+ // Apply those exact natal-rasi boundaries in D1; divisional-chart dignity
+ // remains sign-based because the cited verses do not prescribe a varga-degree
+ // remapping for these boundaries.
+ const inMoolatrikona=!!mt&&mt.rasi===sign&&(
+  !useDegreeBoundaries||
+  (finite(degreeInSign)&&degreeInSign>=mt.from&&degreeInSign<mt.to)
+ );
+ if(inMoolatrikona)return 45;
  if((OWN_SIGNS[planet]||[]).includes(sign))return 30;
  const rel=compoundRelation(planet,lord,rasiPositions);
  return{greatFriend:20,friend:15,neutral:10,enemy:4,greatEnemy:2}[rel]??10;
@@ -123,7 +131,11 @@ function ucchaBala(planet,longitude){
 export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  const vargas=[1,2,3,7,9,12,30],points={};
  points.uccha=ucchaBala(planet,longitude);
- points.saptavargaja=vargas.reduce((sum,v)=>sum+vargaDignityPoints(planet,vargaSign(longitude,v),rasiPositions),0);
+ points.saptavargaja=vargas.reduce((sum,v)=>
+  sum+vargaDignityPoints(
+   planet,vargaSign(longitude,v),rasiPositions,
+   v===1?norm360(longitude)%30:null,v===1
+  ),0);
  const d1=vargaSign(longitude,1),d9=vargaSign(longitude,9),gender=PLANET_GENDER[planet];
  points.ojayugma=((gender==='female')?(d1%2===1?15:0):(d1%2===0?15:0))+
   ((gender==='female')?(d9%2===1?15:0):(d9%2===0?15:0));
