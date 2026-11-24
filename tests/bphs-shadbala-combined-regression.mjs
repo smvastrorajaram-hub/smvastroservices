@@ -54,6 +54,7 @@ for(const [angle,expected] of ordinary)
 const specials=[
  ['செவ்வாய்',90,60],['செவ்வாய்',105,52.5],['செவ்வாய்',119,45.5],
  ['செவ்வாய்',210,60],['செவ்வாய்',225,52.5],['செவ்வாய்',239,45.5],
+ ['செவ்வாய்',245,42.5],['செவ்வாய்',249,40.5],
  ['குரு',120,60],['குரு',135,45],['குரு',149,31],
  ['குரு',240,60],['குரு',255,52.5],['குரு',269,45.5],
  ['சனி',60,60],['சனி',75,60],['சனி',89,60],
@@ -86,11 +87,13 @@ function oracle(angle,name){
    if(a>=begin&&a<end){base=y0+(y1-y0)*(a-begin)/(end-begin);break;}
  }
  let extra=0;
- if(name==='செவ்வாய்'&&((a>=90&&a<120)||(a>=210&&a<240)))extra=15;
+ if(name==='செவ்வாய்'&&((a>=90&&a<120)||(a>=210&&a<=249)))extra=15;
  if(name==='குரு'&&((a>=120&&a<150)||(a>=240&&a<270)))extra=30;
  if(name==='சனி'&&((a>=60&&a<90)||(a>=270&&a<300)))extra=45;
  return Math.max(0,Math.min(60,base+extra));
 }
+near(sputa(249,'செவ்வாய்'),40.5,'printed Mars upper endpoint 249 degrees');
+near(sputa(249.0001,'செவ்வாய்'),25.49995,'Mars extra 15 ends immediately after 249 degrees');
 for(const name of ['சூரியன்','செவ்வாய்','குரு','சனி'])
  for(let a=0;a<360;a+=1.125)
   near(sputa(a,name),oracle(a,name),'independent BPHS speculum '+a);
