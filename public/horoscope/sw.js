@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-shadbala-allocation-20261124-dev-20261124' : 'smv-shadbala-allocation-20261124-prod-20261124';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-ephemeris-600-2999-20261124-dev' : 'smv-swiss-ephemeris-600-2999-20261124-prod';
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v289-shadbala-allocation-lahiri-20261124' : 'v283-shadbala-allocation-lahiri-20261124';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v290-swiss-ephe-600-2999-20261124' : 'v290-swiss-ephe-600-2999-20261124';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -36,6 +36,15 @@ const CORE=[
   './integrated.js','./d1-time-reading.js','./prediction-synthesis.js',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   './offline/true-bphs-naelos-engine.browser.bundle.mjs',
+  './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/ephe/sepl_06.se1',
+  './offline/ephe/semo_06.se1',
+  './offline/ephe/sepl_12.se1',
+  './offline/ephe/semo_12.se1',
+  './offline/ephe/sepl_18.se1',
+  './offline/ephe/semo_18.se1',
+  './offline/ephe/sepl_24.se1',
+  './offline/ephe/semo_24.se1',
   './offline/naelos-data/manifest.json',
   './offline/naelos-data/ne-1700.bin','./offline/naelos-data/ne-1800.bin',
   './offline/naelos-data/ne-1900.bin','./offline/naelos-data/ne-2000.bin',
@@ -74,6 +83,15 @@ const REQUIRED_CORE=new Set([
   './d1-15-year-reading.mjs',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   './offline/true-bphs-naelos-engine.browser.bundle.mjs',
+  './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/ephe/sepl_06.se1',
+  './offline/ephe/semo_06.se1',
+  './offline/ephe/sepl_12.se1',
+  './offline/ephe/semo_12.se1',
+  './offline/ephe/sepl_18.se1',
+  './offline/ephe/semo_18.se1',
+  './offline/ephe/sepl_24.se1',
+  './offline/ephe/semo_24.se1',
   './offline/naelos-data/manifest.json',
   './offline/naelos-data/ne-1700.bin','./offline/naelos-data/ne-1800.bin',
   './offline/naelos-data/ne-1900.bin','./offline/naelos-data/ne-2000.bin',
@@ -215,7 +233,7 @@ async function cacheCore(concurrency=6){
       let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
       if(saved?.ok)await target.put(request,saved.clone());
       try{
-        const response=await fetchWithTimeout(request,1800);
+        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:1800);
         if(response?.ok)await target.put(request,response.clone());
         else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){

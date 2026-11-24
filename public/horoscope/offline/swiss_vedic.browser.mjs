@@ -8,13 +8,15 @@ import { bphsSputaDrishtiVirupa } from './bphs-sputa-drishti.browser.mjs';
 import { cgRajanShadbalaForPlanet } from './cg-rajan-jathaka-kanitham-shadbala.browser.mjs';
 import { bphsSwissKalaContext, bphsApparentSolarHour, bphsSwissSolarEvents } from './bphs-swiss-solar-cheshta.browser.mjs';
 let swe=null;
-const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_MOSEPH:4,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
+const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
 async function ensureSwe(){
  if(swe)return swe; const w=await getSwe();
  swe={
-  set_ephe_path(){}, set_sid_mode(){w.setSiderealLahiri();},
+  loadedEphemerisFiles:w.loadedEphemerisFiles||[],
+  set_ephe_path(){return w.ephemerisPath||'/sweph';},
+  set_sid_mode(){w.setSiderealLahiri();},
   utc_to_jd(y,mo,d,h,mi,sec){const r=w.utcToJd(y,mo,d,h,mi,sec);return {flag:0,error:null,data:[r.et,r.ut]};},
-  calc(jd,id,flags){try{const r=w.calc(jd,id,flags);return {flag:r.retFlag,error:null,data:[r.longitude,r.latitude,r.distance,r.speed,0,0]};}catch(e){return {flag:-1,error:e.message,data:[]};}},
+  calc(jd,id,flags){try{const r=w.calc(jd,id,flags);return {flag:r.retFlag,error:null,data:[r.longitude,r.latitude,r.distance,r.speed,r.latitudeSpeed,r.distanceSpeed]};}catch(e){return {flag:-1,error:e.message,data:[]};}},
   get_ayanamsa_ut(jd){return w.ayanamsa(jd);},
   houses_ex2(jd,flags,lat,lon,hs){try{const h=w.houses(jd,lat,lon,hs);return {flag:0,error:null,data:{houses:[0,...h.cusps],points:{ascendant:h.ascendant,mc:h.mc},ascmc:h.ascmc}};}catch(e){return {flag:-1,error:e.message,data:null};}}
  }; return swe;
@@ -567,23 +569,26 @@ function enrichStrength6(planets,jdUt,jdEt,bhavas,longitude,flags,birthInput=nul
 }
 
 function setEphe(){ swe.set_ephe_path('/sweph'); return '/sweph'; }
-function hasSwissEpheFiles(_ephe){ return true; }
+const REQUIRED_SWISS_EPHE_FILES=Object.freeze([
+ 'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
+ 'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
+]);
+function hasSwissEpheFiles(_ephe){
+ return REQUIRED_SWISS_EPHE_FILES.every(name=>swe?.loadedEphemerisFiles?.includes(name));
+}
 function fail(result, what){
   if(!result) throw new Error(`${what}: Swiss Ephemeris returned no result`);
   if(result.error) throw new Error(`${what}: ${result.error}`);
   if(result.flag !== undefined && Number(result.flag) < 0) throw new Error(`${what}: Swiss Ephemeris calculation failed (flag ${result.flag})`);
   if(!Array.isArray(result.data) || !Number.isFinite(Number(result.data[0]))) throw new Error(`${what}: Swiss Ephemeris returned invalid data`);
 }
-function calcPlanetSafe(jdEt,id,flags,moshierFlags,name,useSwissFiles){
-  let r=swe.calc(jdEt,id,flags);
-  try{ fail(r,name); return {result:r,mode:useSwissFiles?'SWIEPH':'MOSEPH'}; }
-  catch(primaryErr){
-    const fallback=swe.calc(jdEt,id,moshierFlags);
-    try{ fail(fallback,`${name} (Moshier fallback)`); return {result:fallback,mode:'MOSEPH'}; }
-    catch(fallbackErr){
-      throw new Error(`${name}: Swiss Ephemeris calculation failed. Primary=${primaryErr.message}; Fallback=${fallbackErr.message}`);
-    }
-  }
+function calcPlanetSafe(jdEt,id,flags,_fallbackFlags,name,useSwissFiles){
+  if(!useSwissFiles)throw new Error('Swiss .se1 files for civil years 600–2999 are not loaded; no alternate ephemeris fallback is permitted.');
+  const r=swe.calc(jdEt,id,flags);
+  fail(r,name);
+  if(id!==nodeId&&(Number(r.flag)&C.SEFLG_SWIEPH)!==C.SEFLG_SWIEPH)
+    throw new Error(`${name}: Swiss planetary .se1 data was not used; alternate ephemeris fallback is forbidden.`);
+  return {result:r,mode:'SWIEPH'};
 }
 function extractPoint(points, keyNames, index){
   for(const k of keyNames){ const v=points?.[k]; if(Array.isArray(v) && Number.isFinite(v[0])) return v[0]; if(Number.isFinite(v)) return v; }
@@ -846,7 +851,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const [y,mo,d]=ds.split('-').map(Number);
   // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<1||y>9999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('பிறந்த தேதி சரியாக உள்ளிடவும்.');
+  if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const localTotal=hh*60+mm;
@@ -862,13 +867,13 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
   const useSwissFiles=hasSwissEpheFiles(ephePath);
-  const epheFlag=useSwissFiles ? C.SEFLG_SWIEPH : C.SEFLG_MOSEPH;
-  const flags=epheFlag|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
-  const moshierFlags=C.SEFLG_MOSEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
+  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
+  const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
+  const moshierFlags=0;
   const planets=[];
-  let calculationMode=useSwissFiles?'SWIEPH':'MOSEPH';
-  for(const [ta,id] of PLANETS){ const calc=calcPlanetSafe(jdEt,id,flags,moshierFlags,ta,useSwissFiles); const r=calc.result; calculationMode=calc.mode==='MOSEPH'?'MOSEPH':calculationMode; const sid=norm360(r.data[0]); const z=zodiac(sid), nk=nakshatra(sid); planets.push({name:ta,longitude:Number(sid.toFixed(8)),degree:degText(sid),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,lord:nk.lord,speed:Number((r.data[3]||0).toFixed(8)),eclipticLatitude:Number.isFinite(r.data[1])?Number(r.data[1].toFixed(8)):null,navamsa:navamsa(sid)}); }
-  const nodeCalc=calcPlanetSafe(jdEt,nodeId,flags,moshierFlags,'ராகு',useSwissFiles); calculationMode=nodeCalc.mode==='MOSEPH'?'MOSEPH':calculationMode; const rn=nodeCalc.result; const rahu=norm360(rn.data[0]), ketu=norm360(rahu+180);
+  let calculationMode='SWIEPH';
+  for(const [ta,id] of PLANETS){ const calc=calcPlanetSafe(jdEt,id,flags,moshierFlags,ta,useSwissFiles); const r=calc.result; calculationMode='SWIEPH'; const sid=norm360(r.data[0]); const z=zodiac(sid), nk=nakshatra(sid); planets.push({name:ta,longitude:Number(sid.toFixed(8)),degree:degText(sid),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,lord:nk.lord,speed:Number((r.data[3]||0).toFixed(8)),eclipticLatitude:Number.isFinite(r.data[1])?Number(r.data[1].toFixed(8)):null,navamsa:navamsa(sid)}); }
+  const nodeCalc=calcPlanetSafe(jdEt,nodeId,flags,moshierFlags,'ராகு',useSwissFiles); calculationMode='SWIEPH'; const rn=nodeCalc.result; const rahu=norm360(rn.data[0]), ketu=norm360(rahu+180);
   for(const [name,sid] of [['ராகு',rahu],['கேது',ketu]]){ const z=zodiac(sid), nk=nakshatra(sid); planets.push({name,longitude:Number(sid.toFixed(8)),degree:degText(sid),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,lord:nk.lord,speed:0,navamsa:navamsa(sid)}); }
   // Numeric Lahiri ayanamsa for the UI. sweph returns {flag,error,data}.
   // Keep the label separate so the frontend can safely format the numeric value.
@@ -938,6 +943,9 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe();
+  const requestedYear=Number(String(date||'').slice(0,4));
+  if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
+    throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
   const offset=Number(utcOffsetMinutes);
   if(!Number.isFinite(offset)||offset < -720||offset > 840){
     throw new Error('சூரிய ராசி மானக் கணக்கீட்டிற்கு UTC offset சரியாக இல்லை.');
@@ -962,7 +970,7 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
 
 
 // Fast astronomical sample for Panchang boundary searches. It follows the same
-// UTC normalization, sidereal Lahiri flags, Swiss/Moshier fallback and longitude
+// UTC normalization, sidereal Lahiri flags, Swiss-only provider and longitude
 // precision as calculateSwissReady(), without computing/enriching the other
 // seven planets, houses, upagrahas, and vargas on hundreds of search samples.
 export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
@@ -979,8 +987,8 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const [y,mo,d]=ds.split('-').map(Number);
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<1||y>9999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
-    throw new Error('பஞ்சாங்க தேதி சரியாக உள்ளிடவும்.');
+  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
+    throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;
@@ -993,8 +1001,9 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
   const useSwissFiles=hasSwissEpheFiles(ephePath);
-  const flags=(useSwissFiles?C.SEFLG_SWIEPH:C.SEFLG_MOSEPH)|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
-  const moshierFlags=C.SEFLG_MOSEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
+  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
+  const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
+  const moshierFlags=0;
   const sun=calcPlanetSafe(jdEt,C.SE_SUN,flags,moshierFlags,'சூரியன்',useSwissFiles).result;
   const moon=calcPlanetSafe(jdEt,C.SE_MOON,flags,moshierFlags,'சந்திரன்',useSwissFiles).result;
   return {

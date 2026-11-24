@@ -2,10 +2,33 @@ import Swisseph from './wasm/swisseph.mjs';
 const SWIEPH=2, SPEED=256, SIDEREAL=65536, LAHIRI=1, GREG=1;
 export async function createSMVSwissEph(){
   const M=await Swisseph({locateFile:(path)=>{const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}});
+  const EPHE_FILES=[
+    'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
+    'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
+  ];
+  const loadedEphemerisFiles=[];
+  const nodeFs=typeof process!=='undefined'&&process.versions?.node
+    ?await import('node:fs/promises'):null;
+  if(!M.FS?.analyzePath?.('/sweph')?.exists)M.FS_createPath('/','sweph',true,true);
+  for(const filename of EPHE_FILES){
+    const url=new URL('../ephe/'+filename,import.meta.url);
+    let bytes;
+    if(nodeFs)bytes=new Uint8Array(await nodeFs.readFile(url));
+    else{
+      const response=await fetch(url,{cache:'force-cache'});
+      if(!response.ok)throw new Error('Swiss Ephemeris data file '+filename+' could not be loaded (HTTP '+response.status+').');
+      bytes=new Uint8Array(await response.arrayBuffer());
+    }
+    const header=new TextDecoder().decode(bytes.subarray(0,80));
+    if(bytes.length<1024||!header.startsWith('SWISSEPH')||!header.includes(filename))
+      throw new Error('Swiss Ephemeris data file '+filename+' has an invalid .se1 header.');
+    M.FS_createDataFile('/sweph',filename,bytes,true,true,true);
+    loadedEphemerisFiles.push(filename);
+  }
   M.ccall('swe_set_ephe_path','void',['string'],['/sweph']);
   const malloc=M._malloc, free=M._free;
   const utcToJd=(y,mo,d,h,mi,s)=>{const p=malloc(16);M.ccall('swe_utc_to_jd','void',['number','number','number','number','number','number','number','pointer'],[y,mo,d,h,mi,s,GREG,p]);const et=M.HEAPF64[p>>3],ut=M.HEAPF64[(p>>3)+1];free(p);return{et,ut}};
-  const calc=(jd,body,flags)=>{const p=malloc(48),e=malloc(256);const ret=M.ccall('swe_calc','number',['number','number','number','pointer','pointer'],[jd,body,flags,p,e]);const a=M.HEAPF64.slice(p>>3,(p>>3)+6);const msg=M.UTF8ToString(e);free(p);free(e);if(ret<0)throw new Error(msg||'Swiss Ephemeris calculation failed');if((ret&SWIEPH)!==SWIEPH)throw new Error('Swiss Ephemeris data not used; Moshier/JPL fallback rejected. retFlag='+ret);return{longitude:a[0],latitude:a[1],distance:a[2],speed:a[3],retFlag:ret,ephemeris:'swiss'}};
+  const calc=(jd,body,flags=0)=>{const p=malloc(48),e=malloc(256);const safeFlags=((Number(flags)||0)&~4)|SWIEPH;let ret,msg,a;try{ret=M.ccall('swe_calc','number',['number','number','number','pointer','pointer'],[jd,body,safeFlags,p,e]);a=Array.from(M.HEAPF64.slice(p>>3,(p>>3)+6));msg=M.UTF8ToString(e);}finally{free(p);free(e);}if(ret<0)throw new Error(msg||'Swiss Ephemeris calculation failed');if(body!==10&&(ret&SWIEPH)!==SWIEPH)throw new Error('Swiss .se1 planetary data not used; alternate ephemeris fallback is forbidden. retFlag='+ret);return{longitude:a[0],latitude:a[1],distance:a[2],speed:a[3],latitudeSpeed:a[4],distanceSpeed:a[5],retFlag:ret,ephemeris:'SWIEPH'};};
   /**
    * Swiss Ephemeris 2.10.03 swe_get_orbital_elements(), return elements[9].
    * These are MODERN HELIOCENTRIC OSCULATING elements (Earth body 14,
@@ -44,7 +67,9 @@ export async function createSMVSwissEph(){
       free(valuesPtr);free(errPtr);
     }
   };
-  const houses=(jd,lat,lon,hs='S')=>{const cp=malloc(13*8),ap=malloc(10*8);M.ccall('swe_houses_ex','number',['number','number','number','number','number','pointer','pointer'],[jd,SIDEREAL,lat,lon,hs.charCodeAt(0),cp,ap]);const c=Array.from(M.HEAPF64.slice(cp>>3,(cp>>3)+13)),a=Array.from(M.HEAPF64.slice(ap>>3,(ap>>3)+10));free(cp);free(ap);return{cusps:c.slice(1,13),ascendant:a[0],mc:a[1],ascmc:a}};
+  const housesWithFlags=(jd,lat,lon,hs,flags)=>{const cp=malloc(13*8),ap=malloc(10*8);try{const rc=M.ccall('swe_houses_ex','number',['number','number','number','number','number','pointer','pointer'],[jd,flags,lat,lon,hs.charCodeAt(0),cp,ap]);if(rc<0)throw new Error('Swiss Ephemeris houses calculation failed: '+rc);const c=Array.from(M.HEAPF64.slice(cp>>3,(cp>>3)+13)),a=Array.from(M.HEAPF64.slice(ap>>3,(ap>>3)+10));return{cusps:c.slice(1,13),ascendant:a[0],mc:a[1],armc:a[2],vertex:a[3],ascmc:a};}finally{free(cp);free(ap);}};
+  const houses=(jd,lat,lon,hs='S')=>housesWithFlags(jd,lat,lon,hs,SIDEREAL);
+  const housesTropical=(jd,lat,lon,hs='S')=>housesWithFlags(jd,lat,lon,hs,0);
   return {
     ephemerisMode:'SWISS', version:'Swiss Ephemeris WASM 2.10.03',
     utcToJd,
@@ -52,8 +77,11 @@ export async function createSMVSwissEph(){
     siderealSpeedFlags(){return SWIEPH|SPEED|SIDEREAL},
     calc,
     orbitalElements,
+    loadedEphemerisFiles:Object.freeze(loadedEphemerisFiles.slice()),
+    ephemerisPath:'/sweph',
     ayanamsa(jd){return M.ccall('swe_get_ayanamsa_ut','number',['number'],[jd])},
     houses,
+    housesTropical,
     close(){M.ccall('swe_close','void',[],[])}
   };
 }

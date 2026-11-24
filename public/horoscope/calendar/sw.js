@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-shadbala-allocation-20261124-dev-20261124' : 'smv-shadbala-allocation-20261124-prod-20261124';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-ephemeris-600-2999-20261124-dev' : 'smv-swiss-ephemeris-600-2999-20261124-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -21,6 +21,14 @@ const CORE=[
  '../offline/uttara-kalamrita-shadbala.browser.mjs',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
+ '../offline/ephe/sepl_06.se1',
+ '../offline/ephe/semo_06.se1',
+ '../offline/ephe/sepl_12.se1',
+ '../offline/ephe/semo_12.se1',
+ '../offline/ephe/sepl_18.se1',
+ '../offline/ephe/semo_18.se1',
+ '../offline/ephe/sepl_24.se1',
+ '../offline/ephe/semo_24.se1',
  '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
 ];
 function fixed(url,r){const h=new Headers(r.headers),p=new URL(url,self.location.origin).pathname.toLowerCase();if(/\.m?js$/.test(p))h.set('Content-Type','text/javascript; charset=utf-8');if(/\.webmanifest$/.test(p))h.set('Content-Type','application/manifest+json; charset=utf-8');if(/\.json$/.test(p))h.set('Content-Type','application/json; charset=utf-8');if(/\.wasm$/.test(p))h.set('Content-Type','application/wasm');if(/\.data$/.test(p))h.set('Content-Type','application/octet-stream');return new Response(r.clone().body,{status:r.status,statusText:r.statusText,headers:h});}
@@ -44,6 +52,14 @@ const REQUIRED_CORE = new Set([
  '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
+ '../offline/ephe/sepl_06.se1',
+ '../offline/ephe/semo_06.se1',
+ '../offline/ephe/sepl_12.se1',
+ '../offline/ephe/semo_12.se1',
+ '../offline/ephe/sepl_18.se1',
+ '../offline/ephe/semo_18.se1',
+ '../offline/ephe/sepl_24.se1',
+ '../offline/ephe/semo_24.se1',
  '../location-search-online-offline.js'
 ]);
 const cacheURL = path => new URL(path, self.registration.scope).href;
@@ -160,7 +176,7 @@ async function cacheCore(concurrency=6){
   let saved=await target.match(url,{ignoreSearch:true})||await caches.match(url,{ignoreSearch:true});
   if(saved?.ok)await target.put(url,fixed(url,saved));
   try{
-   const response=await fetchWithTimeout(request,1800);
+   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:1800);
    if(response?.ok)await target.put(url,fixed(url,response));
    else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
   }catch(error){
