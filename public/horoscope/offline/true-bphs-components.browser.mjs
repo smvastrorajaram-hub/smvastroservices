@@ -81,6 +81,24 @@ function vargaSign(lon,division){
  }
  return r;
 }
+function vargaPosition(lon,division){
+ const q=norm360(lon),r=Math.floor(q/30),deg=q-r*30;
+ if(division===1)return{sign:r,degree:deg};
+ if(division===30){
+  const odd=isOddSign(r);
+  const widths=odd?[5,5,8,7,5]:[5,7,8,5,5];
+  const starts=[0,widths[0],widths[0]+widths[1],
+   widths[0]+widths[1]+widths[2],
+   widths[0]+widths[1]+widths[2]+widths[3]];
+  const part=starts.findIndex((start,index)=>deg>=start&&deg<start+widths[index]);
+  const safePart=Math.max(0,part);
+  return{sign:vargaSign(q,division),
+   degree:(deg-starts[safePart])*30/widths[safePart]};
+ }
+ const width=30/division;
+ const part=Math.min(division-1,Math.floor(deg/width));
+ return{sign:vargaSign(q,division),degree:(deg-part*width)*division};
+}
 function naturalRelation(planet,other){
  if(planet===other)return'own';
  const rel=NATURAL_REL[planet]||{friends:[],enemies:[]};
@@ -105,9 +123,9 @@ function compoundRelation(planet,other,rasiPositions){
  if(n==='enemy'&&t==='enemy')return'greatEnemy';
  return'neutral';
 }
-export function vargaDignityPoints(planet,sign,rasiPositions){
+export function vargaDignityPoints(planet,sign,rasiPositions,degree=0){
  const lord=SIGN_LORDS[sign],mt=MOOLATRIKONA[planet];
- if(mt&&mt.rasi===sign)return 45;
+ if(mt&&mt.rasi===sign&&finite(degree)&&degree>=mt.from&&degree<mt.to)return 45;
  if((OWN_SIGNS[planet]||[]).includes(sign))return 30;
  const rel=compoundRelation(planet,lord,rasiPositions);
  return{greatFriend:20,friend:15,neutral:10,enemy:4,greatEnemy:2}[rel]??10;
@@ -123,7 +141,7 @@ function ucchaBala(planet,longitude){
 export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  const vargas=[1,2,3,7,9,12,30],points={};
  points.uccha=ucchaBala(planet,longitude);
- points.saptavargaja=vargas.reduce((sum,v)=>sum+vargaDignityPoints(planet,vargaSign(longitude,v),rasiPositions),0);
+ points.saptavargaja=vargas.reduce((sum,v)=>{const pos=vargaPosition(longitude,v);return sum+vargaDignityPoints(planet,pos.sign,rasiPositions,pos.degree);},0);
  const d1=vargaSign(longitude,1),d9=vargaSign(longitude,9),gender=PLANET_GENDER[planet];
  points.ojayugma=((gender==='female')?(d1%2===1?15:0):(d1%2===0?15:0))+
   ((gender==='female')?(d9%2===1?15:0):(d9%2===0?15:0));
