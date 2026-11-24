@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-only-20261124-dev' : 'smv-swiss-bphs-only-20261124-prod';
-const OFFLINE_CACHE='smv-horoscope-offline';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-engine-ready-cache-20261124-v1-dev' : 'smv-swiss-bphs-engine-ready-cache-20261124-v1-prod';
+const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v291-swiss-bphs-only-20261124' : 'v290-swiss-ephe-600-2999-20261124';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v292-swiss-bphs-engine-ready-cache-20261124' : 'v291-swiss-bphs-engine-ready-cache-20261124';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -234,10 +234,12 @@ async function cacheCore(concurrency=6){
     while(index<CORE.length){
       const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
       const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
-      let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
+      const canReusePriorShellAsset=!path.startsWith('./offline/');
+      let saved=await target.match(request,{ignoreSearch:true})||
+        (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
       if(saved?.ok)await target.put(request,saved.clone());
       try{
-        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:1800);
+        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
         if(response?.ok)await target.put(request,response.clone());
         else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){

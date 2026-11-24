@@ -1,7 +1,7 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-only-20261124-dev' : 'smv-swiss-bphs-only-20261124-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-swiss-bphs-engine-ready-cache-20261124-v1-dev' : 'smv-swiss-bphs-engine-ready-cache-20261124-v1-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
-const OFFLINE_CACHE='smv-horoscope-offline';
+const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../../pages-dev-host-independence.js','../../pages-dev-apk-pwa-icons.js']:[];
 const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs';
@@ -173,10 +173,12 @@ async function cacheCore(concurrency=6){
  const job=async()=>{while(i<CORE.length){
   const path=CORE[i++],url=cacheURL(path),request=new Request(url,{cache:'reload'});
   const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
-  let saved=await target.match(url,{ignoreSearch:true})||await caches.match(url,{ignoreSearch:true});
+  const canReusePriorShellAsset=!path.includes('/offline/');
+  let saved=await target.match(url,{ignoreSearch:true})||
+   (canReusePriorShellAsset?await caches.match(url,{ignoreSearch:true}):null);
   if(saved?.ok)await target.put(url,fixed(url,saved));
   try{
-   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:1800);
+   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:1800));
    if(response?.ok)await target.put(url,fixed(url,response));
    else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
   }catch(error){
