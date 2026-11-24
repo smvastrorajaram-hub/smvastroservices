@@ -278,6 +278,8 @@ function applyTrueBphsResultToChart(chart,result){
   });
   const stateful=enrichPlanetaryStatesForTruePositions(updatedRaw);
   const withPhase2=enrichPhase2ForTruePositions(stateful,result.birth.utcJd);
+  // Research diagnostics are attached separately; they never feed any Bala arithmetic or totals.
+  chart.cheshtaFrameDiagnostics=result.cheshtaFrameDiagnostics||null;
   chart.planets=withPhase2.map(planet=>{
     const bala=result.planets[planet.name];
     if(!bala)return {...planet,strength6:{
