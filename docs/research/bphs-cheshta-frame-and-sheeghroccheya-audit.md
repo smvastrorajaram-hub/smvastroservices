@@ -87,3 +87,17 @@ That is the geometry of the classical geocentric epicycle model. It is not a VSO
 - *Planetary Theory: Mean and True Motion*, §7.3: classical śīghrocca roles for superior and inferior planets.
 
 No production engine, Shadbala totals, cache versions, horoscope/calendar assets, or deployment settings are changed by this audit.
+
+
+## 6. Follow-up source check: Mercury/Venus parameter semantics and common-frame inspector
+
+A peer-reviewed 2024 study of the Saura-paksha parameters (Cidambi, Montelle & Plofker, *Journal for the History of Astronomy* 55(4), DOI 10.1177/00218286241241812) explicitly distinguishes the geocentric mean positions from the śīghra-apogees. In the classical model, Mercury's and Venus's mean positions coincide with the mean Sun; their own revolution parameters are assigned to the apogees of their śīghra circles. The study's Table 1 labels the Saura Mercury and Venus revolution counts as śīghra-apogee parameters.
+
+This means the helper `sauraMeanOrbitalLongitude(jd, 'Mercury'/'Venus')` returns the classical śīghra-apogee parameter, not an independent geocentric mean longitude for those planets. The research inspector must therefore show:
+- the model-selected classical Mean (mean Sun for Mercury/Venus; own mean revolution for Mars/Jupiter/Saturn);
+- the Mercury/Venus own revolution parameter separately, explicitly labelled śīghra-apogee;
+- the selected classical śīghroccheya candidate separately.
+
+The inspector now applies the repository's existing Burgess/IAU76 Saura-to-Effective-Lahiri transfer to Saura values and reads Swiss geocentric True and Swiss mean apsides in Lahiri sidereal coordinates. It reports that the numerical coordinates are aligned under the stated historical model, while explicitly retaining `historicalZeroPointIndependentlyValidated=false`, `bphsInputSemanticsEstablished=false`, and `eligibleForCheshtaArithmetic=false`. This is a coordinate-frame comparison only, not approval to combine the inputs into Cheshta Bala.
+
+Source: Cidambi, Sahana; Montelle, Clemency; Plofker, Kim (2024), “Astronomical handbooks in 16th-century South Asia: Analysis of mean planetary motions in the 1520 Graha-lāghava of Gaṇeśa Daivajña,” *Journal for the History of Astronomy* 55(4), especially lines/sections on planetary mean motions and Table 1, DOI: https://doi.org/10.1177/00218286241241812.
