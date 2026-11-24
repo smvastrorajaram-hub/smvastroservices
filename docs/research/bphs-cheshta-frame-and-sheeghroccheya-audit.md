@@ -101,3 +101,18 @@ This means the helper `sauraMeanOrbitalLongitude(jd, 'Mercury'/'Venus')` returns
 The inspector now applies the repository's existing Burgess/IAU76 Saura-to-Effective-Lahiri transfer to Saura values and reads Swiss geocentric True and Swiss mean apsides in Lahiri sidereal coordinates. It reports that the numerical coordinates are aligned under the stated historical model, while explicitly retaining `historicalZeroPointIndependentlyValidated=false`, `bphsInputSemanticsEstablished=false`, and `eligibleForCheshtaArithmetic=false`. This is a coordinate-frame comparison only, not approval to combine the inputs into Cheshta Bala.
 
 Source: Cidambi, Sahana; Montelle, Clemency; Plofker, Kim (2024), “Astronomical handbooks in 16th-century South Asia: Analysis of mean planetary motions in the 1520 Graha-lāghava of Gaṇeśa Daivajña,” *Journal for the History of Astronomy* 55(4), especially lines/sections on planetary mean motions and Table 1, DOI: https://doi.org/10.1177/00218286241241812.
+
+
+### Printed Saura mean-table cross-check at the Burgess epoch
+
+Burgess's 1860 translation prints the uncorrected Sūrya-Siddhānta mean places for 1 January 1860 midnight at Ujjayinī. Re-evaluating the repository's revolution counts at that same Ujjain local-mean-time instant reproduces the printed five-planet values to approximately the nearest arcsecond:
+
+| Body | Printed Saura mean place | Current formula reproduction |
+|---|---:|---:|
+| Mars | 5 signs 24°17′36″ | 5 signs 24°17′35.84″ |
+| Mercury | 4 signs 15°13′08″ | 4 signs 15°13′07.82″ |
+| Jupiter | 2 signs 26°00′07″ | 2 signs 26°00′07.19″ |
+| Venus | 10 signs 21°08′59″ | 10 signs 21°08′59.97″ |
+| Saturn | 3 signs 20°11′12″ | 3 signs 20°11′11.93″ |
+
+This is a useful printed-table reproduction check for the Saura revolution constants and Ujjain meridian-time adjustment. It is **not** an independent validation of the Burgess-to-Lahiri frame rotation, because the Burgess table and the Saura mean-motion constants belong to the same historical source tradition. It also does not settle BPHS's exact input interpretation or the Seeghroccheya mapping.
