@@ -152,16 +152,15 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
 }
 
 /**
- * Uttara Kalamrita Chapter II, printed pp.42-43, explains the input
- * SELECTION for BPHS I Ch27 vv24-25 five-graha Cheshta:
- *   Mars/Jupiter/Saturn: own mean longitude, Sun mean as Sheeghrocha.
- *   Mercury/Venus: Sun mean longitude, own mean as Sheeghrocha.
+ * BPHS I Chapter 27 vv24-25: the five-graha Cheshta input selection is
+ * applied as one integrated rule:
+ *   Mars/Jupiter/Saturn: own mean longitude; Sun mean as Sheeghroccheya.
+ *   Mercury/Venus: Sun mean longitude; own mean orbit as Sheeghroccheya.
  *
- * The mean positions MUST already be computed using a validated classical
- * sidereal mean-motion ephemeris. Do not feed Swiss heliocentric
- * swe_get_orbital_elements() osculating means to this function.
- * This function is independent of PyJHora's AGPL-3 code and uses the
- * printed classical book rule only.
+ * All three inputs must come from the same documented classical sidereal
+ * system and must be expressed in the same reference frame and epoch.
+ * The True longitude supplied here is calculated by the historical
+ * Surya Siddhanta II.39-45 Manda/Sighra procedure, not a modern ephemeris.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
@@ -176,7 +175,7 @@ export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlane
   const trueLongitude=norm360(truePlanet);
   return {planet,meanLongitude,trueLongitude,sheeghrocha,
     ...bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeghrocha),
-    inputSource:'validated classical sidereal mean-longitude inputs REQUIRED',
-    method:'BPHS Ch27 24-25; five-planet mean vs Sheeghrocha selection from Uttara Kalamrita II 42-43',
+    inputSource:'BPHS five-graha classical Mean / own Sheeghroccheya inputs in one sidereal frame',
+    method:'BPHS I Ch27 vv24-25: integrated five-graha Mean / own Sheeghroccheya input rule',
     natalCertified:false};
 }
