@@ -1,22 +1,29 @@
 /**
- * Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
+ * Bīja-corrected Saura-paksha mean motions for BPHS Cheshta inputs.
  *
- * This is a provisional Saura-paksha Mean / Sheeghroccheya research selector.
+ * Mean revolutions follow Burgess (1860) / Bentley's Bīja-corrected
+ * Mahāyuga counts reconstructed in research/saura-bija. The inner/outer
+ * Mean–Śīghroccheya role selector remains an external classical convention,
+ * not a numerical rule prescribed by BPHS.
  * BPHS I Ch27 vv24–25 requires each planet's mean longitude, true longitude,
  * and its Seeghrocha/apogee, but does not define this selector or its numerical
  * ephemeris. Do NOT describe this mapping as a BPHS-prescribed rule.
- * The planetary mean-motion constants are Surya Siddhanta model inputs.
+ * The planetary mean-motion constants are Bīja-corrected Surya Siddhanta
+ * model inputs. The independent printed 1 Jan 1860 source reconstruction
+ * matches within 0.9674 arcsecond; the wider arbitrary-date chain is still
+ * provisional and is not a BPHS-only certification.
  *
  * Epoch: Kali beginning, Julian day 588465.5; civil days/mahayuga 1577917828.
  * Mean-place arguments use the Ujjain meridian 75°46' E (Lanka/Ujjain
  * reference); days at a UTC Julian instant are converted to local mean time.
- * The 2026-03-22 05:30 IST independent India Meteorological Department
- * Rashtriya Panchang table is the external numeric benchmark.
+ * Numerical source check: Burgess's printed 1 Jan 1860 positions, with the
+ * same Kali epoch and Ujjain meridian. The independent research ledger records
+ * the maximum residual as 0.9674 arcsecond.
  *
  * Note: The classical mean reference frame is NOT the Swiss Lahiri or modern
  * heliocentric/osculating system.  No live Cheshta Bala substitution is made.
- * Reference: Surya Siddhanta I vv29–34, 53; Cidambi/Montelle/Plofker (2024)
- * table 1 Saura-paksha; IMD Rashtriya Panchang 2026–27 Bija corrections.
+ * Reference: Burgess (1860), Surya Siddhanta mean-motion tables and Bīja
+ * corrections; research/saura-bija/README.md Phase A.
  *
  * No code or tables copied from AGPL PyJHora.
  */
@@ -24,8 +31,8 @@ const YUGA_CIVIL_DAYS=1577917828;
 const KALI_EPOCH_JD_UT=588465.5;
 const UJJAIN_MERIDIAN_DEGREES=75+46/60;
 const REVOLUTIONS=Object.freeze({
-  Sun:4320000, Mars:2296832, Mercury:17937060,
-  Jupiter:364220, Venus:7022376, Saturn:146568
+  Sun:4320000, Mars:2296832, Mercury:17937044,
+  Jupiter:364212, Venus:7022364, Saturn:146580
 });
 const FIVE=Object.freeze(['Mars','Mercury','Jupiter','Venus','Saturn']);
 const INNER=new Set(['Mercury','Venus']);
@@ -63,11 +70,12 @@ export function sauraMeanOrbitalLongitude(jdUt,body){
   return norm360((turns%1)*360);
 }
 /**
- * PROVISIONAL research selector only; not a BPHS input rule.
+ * Provisional classical selector; BPHS specifies the inputs, not this selector.
  * Current astronomical convention mapping:
  *   Mars/Jupiter/Saturn: own mean orbit; Sun mean as Sheeghrocha.
  *   Mercury/Venus: Sun mean; own mean orbit as Sheeghrocha.
- * BPHS I Ch27 vv24–25 does not specify this numerical selector.
+ * The inner/outer role assignment follows the classical Saura/Burgess
+ * conjunction convention; BPHS I Ch27 vv24–25 does not prescribe it.
  * No true geocentric planet longitude is generated or injected here.
  */
 export function sauraFivePlanetCheshtaInputs(jdUt,planet){
@@ -83,7 +91,9 @@ export function sauraFivePlanetCheshtaInputs(jdUt,planet){
     sheeghrocha:INNER.has(key)?ownMeanOrbit:meanSun,
     ownMeanOrbitLongitude:ownMeanOrbit,
     isInnerPlanet:INNER.has(key),
-    model:'Saura-paksha extant Surya Siddhanta; Ujjain mean-meridian',
+    model:'Saura-paksha Surya Siddhanta with Burgess/Bentley Bija-corrected revolutions; Ujjain mean-meridian',
+    bijaProfile:'BURGESS_BENTLEY_CORRECTED_REVOLUTIONS',
+    meanSourceValidation:'Burgess printed 1 Jan 1860 source positions; maximum residual 0.9674 arcsecond',
     frame:'traditional-Saura-nirayana',
     trueLongitudeAvailable:false,
     liveCheshtaEligible:false,
@@ -95,9 +105,11 @@ export const SAURA_MEAN_MOTION_METADATA=Object.freeze({
   civilDaysPerMahayuga:YUGA_CIVIL_DAYS,
   referenceMeridianDegrees:UJJAIN_MERIDIAN_DEGREES,
   orbitalRevolutions:REVOLUTIONS,
-  source:'Extant Surya Siddhanta, Saura-paksha mean-motion astronomical constants',
-  independentReference:'India Meteorological Department Rashtriya Panchang 2026-27, 2026-03-22 05:30 IST uncorrected Mean Surya Siddhanta Longitude',
-  bphsInputSelection:'Not specified by BPHS I Ch27 vv24-25; current Saura-paksha selector is provisional and unverified against BPHS.',
+  source:'Surya Siddhanta Saura-paksha mean motions with Burgess/Bentley Bija-corrected Mahayuga revolutions',
+  independentReference:'Burgess (1860), printed 1 January 1860 mean positions; maximum source-reconstruction residual 0.9674 arcsecond',
+  bphsInputSelection:'BPHS I Ch27 vv24-25 specifies Mean, True and Sheeghroccheya inputs but not their numerical ephemeris; classical Saura inner/outer selector remains an external convention.',
+  bijaProfile:'BURGESS_BENTLEY_CORRECTED_REVOLUTIONS',
+  sourceValidationWindow:Object.freeze([1800,2399]),
   modernSwissOrbitalElementsEquivalent:false,
   liveCheshtaEligible:false
 });
