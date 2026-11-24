@@ -9,7 +9,8 @@ import { bphsSputaDrishtiVirupa } from './bphs-sputa-drishti.browser.mjs';
 import { bphsDrigBalaFromAspects } from './bphs-shadbala-rectification.browser.mjs';
 
 const norm360=value=>((value%360)+360)%360;
-const VARA_LORDS=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
+// BPHS I Ch.27: weekday remainders 1–7 map Sunday through Saturday.
+const WEEKDAY_LORDS=Object.freeze(['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி']);
 const SIGN_LORDS=['செவ்வாய்','சுக்கிரன்','புதன்','சந்திரன்','சூரியன்','புதன்','சுக்கிரன்','செவ்வாய்','குரு','சனி','சனி','குரு'];
 const NATURAL_REL=Object.freeze({
  'சூரியன்':{friends:['சந்திரன்','செவ்வாய்','குரு'],enemies:['சுக்கிரன்','சனி']},
@@ -50,6 +51,17 @@ export const SHADBALA_NATURAL=Object.freeze({
 });
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
 const round3=value=>Number(value.toFixed(3));
+
+// BPHS I Ch.27: one civil/astronomical day is sunrise to next sunrise,
+// divided into 24 equal planetary Horas (not 12 day + 12 night Horas).
+export function bphsHoraIndexFromSunriseInterval(birthJd,lastSunriseJd,nextSunriseJd){
+ if(![birthJd,lastSunriseJd,nextSunriseJd].every(finite)||
+    !(nextSunriseJd>lastSunriseJd)||birthJd<lastSunriseJd||birthJd>=nextSunriseJd){
+  throw new RangeError('BPHS Hora requires a birth instant within consecutive sunrise bounds');
+ }
+ const elapsedFraction=(birthJd-lastSunriseJd)/(nextSunriseJd-lastSunriseJd);
+ return Math.max(0,Math.min(23,Math.floor(elapsedFraction*24)));
+}
 
 function isOddSign(r){return Number(r)%2===0;}
 function vargaSign(lon,division){
@@ -148,14 +160,18 @@ export function sthanaClassical(planet,longitude,bhava,rasiPositions){
  return Object.fromEntries(Object.entries(points).map(([key,value])=>[key,round3(value)]));
 }
 export function pakshaBala(planet,sunLongitude,moonLongitude,planets=[]){
- let distance=norm360(moonLongitude-sunLongitude);
+ const elongation=norm360(moonLongitude-sunLongitude);
+ const darkHalfMoon=elongation>180;
+ let distance=elongation;
  if(distance>180)distance=360-distance;
  const base=Math.min(60,distance/3);
  if(planet==='சந்திரன்')return Math.min(120,base*2);
  const mercury=planets.find(p=>p.name==='புதன்');
  const mercurySign=mercury?Math.floor(norm360(mercury.longitude)/30):null;
  const joinedMalefic=planet==='புதன்'&&mercurySign!==null&&planets.some(p=>
-  p.name!=='புதன்'&&['சூரியன்','செவ்வாய்','சனி','ராகு','கேது'].includes(p.name)&&
+  p.name!=='புதன்'&&
+  (['சூரியன்','செவ்வாய்','சனி','ராகு','கேது'].includes(p.name)||
+   (p.name==='சந்திரன்'&&darkHalfMoon))&&
   Math.floor(norm360(p.longitude)/30)===mercurySign
  );
  const benefic=['குரு','சுக்கிரன்'].includes(planet)||(planet==='புதன்'&&!joinedMalefic);
@@ -180,7 +196,7 @@ export function traditionalAharganaLords(date){
   throw new RangeError('Invalid Ahargana calendar date');
  const ahargana=65142+Math.round((ms-Date.UTC(1983,11,31))/86400000);
  const ix=value=>((value%7)+7)%7;
- const lordFromBook=value=>VARA_LORDS[ix(value-1)];
+ const lordFromBook=value=>WEEKDAY_LORDS[ix(value-1)];
  return{
   ahargana,
   abdaLord:lordFromBook(Math.floor(ahargana/360)*3+1),
