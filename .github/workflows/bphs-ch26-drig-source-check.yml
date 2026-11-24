@@ -1,0 +1,33 @@
+name: BPHS Chapter 26 Drik Source Check
+
+on:
+  pull_request:
+    paths:
+      - "public/horoscope/offline/true-bphs-components.browser.mjs"
+      - "public/horoscope/offline/bphs-sputa-drishti.browser.mjs"
+      - "public/horoscope/offline/bphs-shadbala-rectification.browser.mjs"
+      - "tests/bphs-ch26-drig-source-regression.mjs"
+      - ".github/workflows/bphs-ch26-drig-source-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/horoscope/offline/true-bphs-components.browser.mjs"
+      - "public/horoscope/offline/bphs-sputa-drishti.browser.mjs"
+      - "public/horoscope/offline/bphs-shadbala-rectification.browser.mjs"
+      - "tests/bphs-ch26-drig-source-regression.mjs"
+      - ".github/workflows/bphs-ch26-drig-source-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bphs-ch26-drig-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run BPHS-only Chapter 26 / 27 source checks
+        run: node tests/bphs-ch26-drig-source-regression.mjs
