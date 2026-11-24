@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { drikBalaClassical } from '../public/horoscope/offline/true-bphs-components.browser.mjs';
+import { drikBalaClassical, sthanaClassical } from '../public/horoscope/offline/true-bphs-components.browser.mjs';
 import { bphsSputaDrishtiVirupa } from '../public/horoscope/offline/bphs-sputa-drishti.browser.mjs';
 import { resolveBphsGrahaYuddha } from '../public/horoscope/offline/bphs-graha-yuddha.browser.mjs';
 import { bphsGrahaYuddhaFromBaselines } from '../public/horoscope/offline/bphs-shadbala-rectification.browser.mjs';
 
 // Source basis: BPHS I, Chapter 26, printed p.257 and verse 11.
-// The aspectual angle is measured from the aspector to the aspected graha:
-// (aspected longitude - aspector longitude), normalized to 0..360 degrees.
+// The aspectual angle follows the printed wrap instruction: when the aspected
+// longitude is lower, add 360° to it before subtracting the aspector longitude.
 // Chapter 26 also gives the generic 120..150-degree value and Jupiter's
 // additional 30 Virupas for that interval.
 
@@ -25,6 +25,29 @@ near(bphsSputaDrishtiVirupa(135,'குரு'),45,
 // It is outside the Jupiter 240..270-degree special interval.
 near(bphsSputaDrishtiVirupa(225,'குரு'),37.5,
   'BPHS Ch26 Jupiter aspect at 225 degrees');
+
+// BPHS I Chapter 27 printed p.266: male planets receive the first
+// Drekkana quarter, female planets the second, and eunuch/neutral planets
+// the third. Test the exact three source allocations independently.
+const rasiPositions={
+  'சூரியன்':0,'சந்திரன்':0,'செவ்வாய்':0,'புதன்':0,
+  'குரு':0,'சுக்கிரன்':0,'சனி':0
+};
+assert.equal(sthanaClassical('சூரியன்',5,1,rasiPositions).drekkana,15,
+  'BPHS Ch27 p.266: male Sun in first Drekkana gets 15 Virupas');
+assert.equal(sthanaClassical('சந்திரன்',15,1,rasiPositions).drekkana,15,
+  'BPHS Ch27 p.266: female Moon in second Drekkana gets 15 Virupas');
+assert.equal(sthanaClassical('புதன்',25,1,rasiPositions).drekkana,15,
+  'BPHS Ch27 p.266: neutral Mercury in third Drekkana gets 15 Virupas');
+
+// BPHS I Chapter 26 printed p.257 explicitly prints Mars's second
+// additional-aspect interval as 210°–249° (not 210°–240°).
+near(bphsSputaDrishtiVirupa(245,'செவ்வாய்'),42.5,
+  'BPHS Ch26 p.257 Mars second special interval at 245 degrees');
+near(bphsSputaDrishtiVirupa(249,'செவ்வாய்'),40.5,
+  'BPHS Ch26 p.257 Mars second special interval includes printed 249-degree limit');
+near(bphsSputaDrishtiVirupa(249.0001,'செவ்வாய்'),25.49995,
+  'BPHS Ch26 p.257 Mars second special interval ends after 249 degrees');
 
 const atZeroExceptJupiter135=[
   {name:'சூரியன்',longitude:0},
@@ -145,7 +168,7 @@ assert.equal(yuddhaMagnitude.winnerCriterion,'BPHS II Chapter 79 verse 9',
 console.log(JSON.stringify({
   pass:true,
   source:'BPHS I Chapter 26 printed p.257 and verse 11; Chapter 27 verses 19–20; BPHS II Chapter 79 verse 9',
-  checks:18,
+  checks:24,
   angleConvention:'aspected longitude - aspector longitude, normalized to 0..360',
   noExternalAstrologySourceUsed:true
 }));
