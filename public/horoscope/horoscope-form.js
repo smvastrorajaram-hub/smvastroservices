@@ -166,7 +166,12 @@ if(lat===''||lon===''){
       // Start painting the progress indicator before waiting on startup assets or
       // beginning synchronous chart/advanced work on the main thread.
       phase='engine-ready';
-      try{await window.SMVEngineReady;}catch{throw new Error(text('Offline engine could not start. Reopen with internet to download the app files.','இணையமில்லா கணிப்பு இயங்கவில்லை. கோப்புகளைப் பதிவிறக்க இணைய இணைப்புடன் மீண்டும் திறக்கவும்.'));}
+      try{await window.SMVEngineReady;}catch(startupError){
+        console.error('SMV HOROSCOPE engine-ready bootstrap failed:',startupError);
+        const failure=new Error(text('Horoscope calculation files could not be loaded. Reload the page once and retry.','ஜாதகக் கணக்கீட்டு கோப்புகளை ஏற்ற முடியவில்லை. பக்கத்தை ஒருமுறை மீண்டும் திறந்து முயற்சிக்கவும்.'));
+        failure.cause=startupError;
+        throw failure;
+      }
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       phase='birth-details';
       const normalizeHoroscopeTime=value=>{
