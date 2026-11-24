@@ -31,10 +31,10 @@ export const BPHS_CHESHTA_INPUT_CONTRACT = Object.freeze({
   currentSelector: Object.freeze({
     model: 'Surya Siddhanta Saura-paksha with Burgess/Bentley Bija-corrected Mahayuga revolutions',
     meanMotionProfile: 'Sun 4320000; Mars 2296832; Mercury 17937044; Jupiter 364212; Venus 7022364; Saturn 146580',
-    mapping: 'Mars/Jupiter/Saturn: own Bija-corrected mean orbit as Mean and Sun mean as Sheeghroccheya; Mercury/Venus: Sun mean as Mean and own Bija-corrected mean orbit as Sheeghroccheya.',
+    mapping: 'All five planets: own Bija-corrected Saura mean orbit as Mean. Sheeghroccheya remains a separately exposed provisional Saura input: Mars/Jupiter/Saturn use Sun mean under the outer-planet conjunction convention; Mercury/Venus use own mean under the inner-planet conjunction convention.',
     authority: 'Burgess/Bentley historical Saura mean-motion source; the inner/outer role mapping is an external classical convention, not established by BPHS I Chapter 27 verses 24–25.',
     sourceValidation: 'Burgess printed 1 January 1860 mean positions; maximum reconstruction residual 0.9674 arcsecond; broader 1800–2399 arbitrary-date Shadbala chain remains provisional.',
-    status: 'provisional-source-backed-not-bphs-numerical-rule'
+    status: 'provisional-source-backed-not-bphs-numerical-rule; same-planet Mean rule applied; Sheeghroccheya selector still requires independent classical source adjudication'
   }),
   currentTrueLongitude: Object.freeze({
     method: 'Swiss Ephemeris 2.10.03 SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date',
