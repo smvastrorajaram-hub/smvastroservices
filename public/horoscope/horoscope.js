@@ -572,18 +572,18 @@
     }).join('');
     const sauraFrame=diagnostic.frames?.saura?.definition||'traditional Saura frame';
     const swissFrame=diagnostic.frames?.swiss?.definition||'Swiss Lahiri sidereal ecliptic-of-date';
-    return \`<details class="smv-cheshta-frame-diagnostics" style="margin-top:12px">
-      <summary style="cursor:pointer;font-weight:700">\${ta?'சேஷ்டா பலம் – உள்ளீட்டு Diagnostic / Frame விவரங்கள்':'Cheshta Bala – Input Diagnostics / Reference Frames'}</summary>
-      <p class="small">\${ta?'இவை தனித்தனி ஆதாரக் குழுக்களின் ஆய்வு மதிப்புகள். இவற்றை ஒன்றுடன் ஒன்று கூட்டவோ கழிக்கவோ செய்யவில்லை. தற்போதைய சேஷ்டா பலம் மற்றும் ஷட்பல மொத்தங்கள் மாற்றப்படவில்லை.':'These are diagnostic values from separate source groups. They are not added to or subtracted from one another. Existing Cheshta Bala and Shadbala totals are unchanged.'}</p>
-      <p class="small"><b>Saura frame:</b> \${esc(sauraFrame)}</p>
-      <p class="small"><b>Swiss frame:</b> \${esc(swissFrame)}</p>
+    return `<details class="smv-cheshta-frame-diagnostics" style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:700">${ta?'சேஷ்டா பலம் – உள்ளீட்டு Diagnostic / Frame விவரங்கள்':'Cheshta Bala – Input Diagnostics / Reference Frames'}</summary>
+      <p class="small">${ta?'இவை தனித்தனி ஆதாரக் குழுக்களின் ஆய்வு மதிப்புகள். இவற்றை ஒன்றுடன் ஒன்று கூட்டவோ கழிக்கவோ செய்யவில்லை. தற்போதைய சேஷ்டா பலம் மற்றும் ஷட்பல மொத்தங்கள் மாற்றப்படவில்லை.':'These are diagnostic values from separate source groups. They are not added to or subtracted from one another. Existing Cheshta Bala and Shadbala totals are unchanged.'}</p>
+      <p class="small"><b>Saura frame:</b> ${esc(sauraFrame)}</p>
+      <p class="small"><b>Swiss frame:</b> ${esc(swissFrame)}</p>
       <div class="data-table-wrap"><table class="data-table"><thead><tr>
-        <th>\${ta?'கிரகம்':'Planet'}</th><th>Saura Mean</th><th>\${ta?'சொந்த Orbit':'Own orbit'}</th><th>Saura Mandocca</th>
+        <th>${ta?'கிரகம்':'Planet'}</th><th>Saura Mean</th><th>${ta?'சொந்த Orbit':'Own orbit'}</th><th>Saura Mandocca</th>
         <th>Saura Seeghroccheya*</th><th>Swiss True</th><th>Swiss Mean Perihelion</th><th>Swiss Mean Aphelion</th>
-      </tr></thead><tbody>\${rows}</tbody></table></div>
-      <p class="small">\${ta?'* Seeghroccheya candidate என்பது diagnostic label மட்டுமே; BPHS input source என்று இறுதியாகத் தீர்மானிக்கப்படவில்லை. Swiss perihelion/aphelion-மும் தனி diagnostic மதிப்புகள்.':'* Seeghroccheya is shown as a candidate label only; no BPHS source selection is finalized. Swiss perihelion/aphelion are separate diagnostic values.'}</p>
-      <p class="small"><b>\${ta?'Frame கலப்பு அனுமதி':'Cross-frame arithmetic'}:</b> \${diagnostic.frames?.crossFrameArithmeticPermitted===false?'No':'Not established'} · <b>\${ta?'Cheshta கணக்கீட்டில் பயன்பாடு':'Used in Cheshta arithmetic'}:</b> No</p>
-    </details>\`;
+      </tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small">${ta?'* Seeghroccheya candidate என்பது diagnostic label மட்டுமே; BPHS input source என்று இறுதியாகத் தீர்மானிக்கப்படவில்லை. Swiss perihelion/aphelion-மும் தனி diagnostic மதிப்புகள்.':'* Seeghroccheya is shown as a candidate label only; no BPHS source selection is finalized. Swiss perihelion/aphelion are separate diagnostic values.'}</p>
+      <p class="small"><b>${ta?'Frame கலப்பு அனுமதி':'Cross-frame arithmetic'}:</b> ${diagnostic.frames?.crossFrameArithmeticPermitted===false?'No':'Not established'} · <b>${ta?'Cheshta கணக்கீட்டில் பயன்பாடு':'Used in Cheshta arithmetic'}:</b> No</p>
+    </details>`;
   }
 
   function render(d){
