@@ -78,7 +78,7 @@ export function sauraFourPassTrueLongitude({planet,meanLongitude,mandocca,sheegh
     }),
     trueLongitude:normalize(afterFullManda+fourth.degrees),
     frame:'traditional-Saura-nirayana-unmodified',
-    source:'Surya Siddhanta Ch II v29-45 four-pass manda/sighra',
+    source:'Surya Siddhanta II.39-45 four-pass Manda/Sighra; Manda II.39 direct Jya, Sighra II.40-42',
     historicallyCertified:false,
     numericallyCertified:false,
     productionShadbalaCertified:false,
