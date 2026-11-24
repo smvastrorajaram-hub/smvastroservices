@@ -5,6 +5,8 @@ import path from 'node:path';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
+import {getSwe,C as SWE} from '../public/horoscope/offline/wasm-provider.mjs';
+
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const dataRoot=path.join(root,'public/horoscope/offline/naelos-data');
 const server=createServer((req,res)=>{
@@ -72,6 +74,23 @@ try{
     assert.ok(Number.isFinite(planet.speed),planet.name+' finite speed');
   }
   const byName=new Map(chart.planets.map(p=>[p.name,p]));
+  const swe=await getSwe();
+  const meanNodeTropical=swe.calc(chart.birth.et_jd,SWE.MEAN_NODE,2|256);
+  const expectedMeanRahu=((meanNodeTropical.longitude-chart.naelosValidation.effectiveLahiriOffsetDegrees)%360+360)%360;
+  const angularDifference=(a,b)=>Math.abs(((a-b+540)%360)-180);
+  const rahu=byName.get('ராகு'),ketu=byName.get('கேது');
+  assert.equal(rahu.nodeModel,'MEAN_NODE','Rahu is explicitly marked Mean Node');
+  assert.equal(ketu.nodeModel,'MEAN_NODE','Ketu is explicitly marked Mean Node');
+  assert.equal(rahu.englishName,'Mean Node','Rahu source identity is Mean Node');
+  assert.equal(ketu.englishName,'Mean South Node','Ketu source identity is Mean South Node');
+  assert.ok(angularDifference(rahu.longitude,expectedMeanRahu)<=1e-8,
+    'Rahu longitude equals Swiss SE_MEAN_NODE in the same Effective Lahiri frame');
+  assert.ok(angularDifference(ketu.longitude,(rahu.longitude+180)%360)<=1e-8,
+    'Ketu is exactly 180 degrees from Mean Rahu');
+  assert.match(rahu.positionSource,/SE_MEAN_NODE/,'Rahu position source records Swiss Mean Node');
+  assert.match(ketu.positionSource,/SE_MEAN_NODE/,'Ketu position source records Swiss Mean Node');
+  assert.equal(rahu.referenceFrameId,frame,'Mean Rahu is kept in the shared Effective Lahiri frame');
+  assert.equal(ketu.referenceFrameId,frame,'Mean Ketu is kept in the shared Effective Lahiri frame');
   const sun=byName.get('சூரியன்'),moon=byName.get('சந்திரன்');
   for(const name of seven){
     const planet=byName.get(name);

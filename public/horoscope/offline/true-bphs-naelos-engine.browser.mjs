@@ -5,7 +5,8 @@
  *   - NAELOS Ephemeris 0.1.3, checked-in NAELOS/JPL DE440 tables.
  *   - Apparent geocentric true ecliptic-of-date positions for all seven grahas.
  *   - Equatorial-of-date declinations and apparent local sidereal time from NAELOS.
- *   - No Swiss/Moshier planetary longitude is substituted for NAELOS.
+ *   - Rahu/Ketu use Swiss Ephemeris SE_MEAN_NODE; Ketu is exactly +180 degrees.
+ *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
  *
  * Cheshta:
  *   - V365 Mean and Sheeghroccheya source model is retained.
@@ -25,7 +26,6 @@
 import {
   NaelosEphemeris, julday, tablesFor,
   SE_SUN, SE_MOON, SE_MERCURY, SE_VENUS, SE_MARS, SE_JUPITER, SE_SATURN,
-  SE_TRUE_NODE
 } from 'naelos-ephemeris';
 
 import {
@@ -36,7 +36,7 @@ import {
   drikBalaClassical,
   traditionalAharganaLords
 } from './true-bphs-components.browser.mjs';
-import { getSwe } from './wasm-provider.mjs';
+import { getSwe, C as SWISS } from './wasm-provider.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 import {
   sauraFivePlanetCheshtaInputs
@@ -59,6 +59,7 @@ const JD_UNIX_EPOCH = 2440587.5;
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 const SEFLG_SPEED = 256;
+const SEFLG_SWIEPH = 2;
 const SEFLG_EQUATORIAL = 2048;
 const V365_MEAN_REFERENCE_EPOCH_JD = julday(1860, 1, 1, 0);
 const YEAR_MIN = 1800;
@@ -721,8 +722,8 @@ export async function createTrueBphsShadbalaEngine({
       const civilBirth=validateCivilInput(input);
       // Match the earlier NAELOS numerical-validation pathway: convert the
       // resolved civil UTC instant to UT1 + TT/ET once, then pass the identical
-      // TT epoch directly to NAELOS calc(). Swiss supplies only the clock
-      // conversion and Lahiri ayanamsa; every planetary position remains NAELOS.
+      // TT epoch directly to NAELOS calc() for the seven grahas. Swiss also
+      // supplies the SE_MEAN_NODE position; all nine rows share Effective Lahiri.
       const utcDate=new Date(civilBirth.utcMs);
       const swissTime=naelos.swe.utcToJd(
         utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
@@ -766,9 +767,19 @@ export async function createTrueBphsShadbalaEngine({
         tropicalByName[tamil]=tropical;
         equatorialByName[tamil]=equatorial;
       }
-      const nodeTropical=requiredPosition(
-        eph.calc(jdTt,SE_TRUE_NODE,SEFLG_SPEED),'NAELOS True Node'
+      // Rahu/Ketu are Mean Node in SMV ASTRO. Use Swiss Ephemeris
+      // SE_MEAN_NODE at the exact natal TT epoch, then rotate its tropical
+      // longitude into the same Effective Lahiri frame as the seven NAELOS
+      // true-longitude grahas. Do not substitute NAELOS SE_TRUE_NODE here.
+      const nodeMeanTropical=naelos.swe.calc(
+        jdTt,SWISS.MEAN_NODE,SEFLG_SWIEPH|SEFLG_SPEED
       );
+      if(!nodeMeanTropical||!finite(nodeMeanTropical.longitude)||
+         !finite(nodeMeanTropical.latitude)||!finite(nodeMeanTropical.speed)){
+        fail('Swiss Ephemeris SE_MEAN_NODE is unavailable at the natal TT epoch');
+      }
+      const meanNodeLongitude=norm360(nodeMeanTropical.longitude-effectiveLahiriOffset);
+      const meanNodeSpeed=nodeMeanTropical.speed-effectiveLahiriOffsetRate;
       const planetRows=BODY_ROWS.map(([tamil,english])=>{
         const p=tropicalByName[tamil];
         const longitude=norm360(p.longitude-effectiveLahiriOffset);
@@ -786,22 +797,23 @@ export async function createTrueBphsShadbalaEngine({
         };
         return row;
       });
-      const nodeLongitude=norm360(nodeTropical.longitude-effectiveLahiriOffset);
       planetRows.push({
-        name:'ராகு',englishName:'True Node',longitude:nodeLongitude,
-        speed:nodeTropical.longitudeSpeed-effectiveLahiriOffsetRate,
-        eclipticLatitude:nodeTropical.latitude,bhava:null,
+        name:'ராகு',englishName:'Mean Node',longitude:meanNodeLongitude,
+        speed:meanNodeSpeed,eclipticLatitude:nodeMeanTropical.latitude,bhava:null,
+        retrograde:meanNodeSpeed<0,nodeModel:'MEAN_NODE',
         referenceFrameId:FRAME_ID,longitudeFrameId:FRAME_ID,
         speedFrameId:FRAME_ID,eclipticLatitudeFrameId:FRAME_ID,
-        epochJdUt:birth.jdUt,positionSource:'NAELOS DE440 true lunar node'
+        epochJdUt:birth.jdUt,
+        positionSource:'Swiss Ephemeris 2.10.03 SE_MEAN_NODE; tropical longitude rotated into the same-epoch Effective Lahiri frame'
       });
       planetRows.push({
-        name:'கேது',englishName:'South Node',longitude:norm360(nodeLongitude+180),
-        speed:nodeTropical.longitudeSpeed-effectiveLahiriOffsetRate,
-        eclipticLatitude:-nodeTropical.latitude,bhava:null,
+        name:'கேது',englishName:'Mean South Node',longitude:norm360(meanNodeLongitude+180),
+        speed:meanNodeSpeed,eclipticLatitude:-nodeMeanTropical.latitude,bhava:null,
+        retrograde:meanNodeSpeed<0,nodeModel:'MEAN_NODE',
         referenceFrameId:FRAME_ID,longitudeFrameId:FRAME_ID,
         speedFrameId:FRAME_ID,eclipticLatitudeFrameId:FRAME_ID,
-        epochJdUt:birth.jdUt,positionSource:'NAELOS DE440 true lunar node + 180°'
+        epochJdUt:birth.jdUt,
+        positionSource:'Swiss Ephemeris 2.10.03 SE_MEAN_NODE + 180°; same-epoch Effective Lahiri frame'
       });
 
       // Naelos 'O' is Porphyry: its cusps are the Bhava Madhya values used by
