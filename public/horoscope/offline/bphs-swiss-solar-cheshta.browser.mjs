@@ -16,6 +16,19 @@ const MINUTE=60000;
 const norm360=x=>((x%360)+360)%360;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const isoDate=ms=>new Date(ms).toISOString().slice(0,10);
+const JD_UNIX_EPOCH=2440587.5;
+
+/**
+ * BPHS I Ch27 Hora note: weekday ownership is evaluated in mean local time,
+ * not the civil timezone clock. Convert the preceding sunrise UT instant to
+ * local mean solar date using longitude/15 hours; do not use the timezone
+ * offset for this calendar-date decision.
+ */
+export function bphsMeanLocalDateFromJdUt(jdUt,longitudeDegrees){
+  if(!finite(jdUt)||!finite(longitudeDegrees)||Math.abs(longitudeDegrees)>180)
+    throw new RangeError('Finite UT Julian day and longitude within ±180° required');
+  return isoDate((jdUt+longitudeDegrees/360-JD_UNIX_EPOCH)*DAY);
+}
 export function bphsGmstDegrees(jdUt){
   if(!finite(jdUt))throw new RangeError('finite UT Julian day required');
   const t=(jdUt-2451545)/36525;
@@ -107,10 +120,13 @@ export function bphsSwissKalaContext({date,time,latitude,longitude,utcOffsetMinu
   const birthUtcMs=dm+minute*MINUTE-utcOffsetMinutes*MINUTE;
   const beforeRise=birthUtcMs<today.sunriseUtcMs;
   const day=birthUtcMs>=today.sunriseUtcMs&&birthUtcMs<today.sunsetUtcMs;
-  const solarCalendarDay=beforeRise?prevDate:date;
-  const owners=traditionalOwners(solarCalendarDay);
   const lastRise=beforeRise?previous.sunriseUtcMs:today.sunriseUtcMs;
   const nextRise=beforeRise?today.sunriseUtcMs:tomorrow.sunriseUtcMs;
+  const civilSolarCalendarDay=beforeRise?prevDate:date;
+  const solarCalendarDay=bphsMeanLocalDateFromJdUt(
+    lastRise/DAY+JD_UNIX_EPOCH,longitude
+  );
+  const owners=traditionalOwners(solarCalendarDay);
   const elapsedFromRise=birthUtcMs-lastRise;
   const horaLength=(nextRise-lastRise)/24;
   const horaStep=Math.max(0,Math.min(23,Math.floor(elapsedFromRise/horaLength)));
@@ -121,7 +137,9 @@ export function bphsSwissKalaContext({date,time,latitude,longitude,utcOffsetMinu
     const sunset=beforeRise?previous.sunsetUtcMs:today.sunsetUtcMs;
     tribhagaIndex=Math.max(0,Math.min(2,Math.floor(3*(birthUtcMs-sunset)/(nextRise-sunset))));
   }
-  return {...owners,solarCalendarDay,
+  return {...owners,solarCalendarDay,civilSolarCalendarDay,
+    weekdayDateBasis:'mean-local date at the preceding sunrise',
+    meanLocalLongitudeDegrees:longitude,
     day,tribhagaIndex,horaStep,
     // UK II.15½–16½ needs elapsed ghatis from REAL preceding sunrise.
     // 1 ghati = 24 civil minutes; keep BPHS's existing horaStep untouched.
