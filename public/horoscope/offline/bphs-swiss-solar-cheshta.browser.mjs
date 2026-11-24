@@ -159,7 +159,6 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
  * Sheeghroccheya candidates use Burgess/Bentley Bija-corrected Saura
  * revolutions in their native Saura frame. The inner/outer role selector
  * remains an external classical convention, not a BPHS numerical rule.
- * No separate Mandocca input is used in this Shadbala Cheshta calculation.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
