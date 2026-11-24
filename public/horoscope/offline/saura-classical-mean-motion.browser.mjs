@@ -1,9 +1,11 @@
 /**
  * Saura-paksha (extant Surya Siddhanta) pure traditional mean motions.
  *
- * This is the classical Saura-paksha Mean / Sheeghroccheya source used by the
- * integrated five-graha BPHS Ch27 vv24-25 Cheshta calculation. The planetary
- * mean-motion constants are the Surya Siddhanta astronomical model inputs.
+ * This is a provisional Saura-paksha Mean / Sheeghroccheya research selector.
+ * BPHS I Ch27 vv24–25 requires each planet's mean longitude, true longitude,
+ * and its Seeghrocha/apogee, but does not define this selector or its numerical
+ * ephemeris. Do NOT describe this mapping as a BPHS-prescribed rule.
+ * The planetary mean-motion constants are Surya Siddhanta model inputs.
  *
  * Epoch: Kali beginning, Julian day 588465.5; civil days/mahayuga 1577917828.
  * Mean-place arguments use the Ujjain meridian 75°46' E (Lanka/Ujjain
