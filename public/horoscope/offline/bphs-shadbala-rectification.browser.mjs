@@ -10,8 +10,10 @@ export const BPHS_DRIG_REFERENCE='BPHS I (Santhanam), Chapter 27, sloka 19, prin
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 
 /**
- * BPHS Ch27 v19: net Drig Bala gets one-fourth of the signed Drishti
- * Pinda, with the FULL measured Mercury/Jupiter aspect superadded.
+ * BPHS Ch27 v19 (Santhanam p.284): first add/subtract one-fourth of
+ * benefic/malefic Drishti Pinda, THEN 'super add the entire aspect' of
+ * Mercury and Jupiter. The full aspect is additive, not a replacement for
+ * its quarter contribution; a benefic Jupiter can therefore contribute 1.25×.
  * Input is source-independent geometric aspect strengths (0..60).
  * Keep angular geometry separate from the BPHS signed aggregation.
  * For an afflicted Mercury, use its adverse sign consistently.
