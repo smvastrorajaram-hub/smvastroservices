@@ -13,6 +13,7 @@
  */
 import { getSwe, C } from './wasm-provider.mjs';
 import { sauraFivePlanetCheshtaInputs } from './saura-classical-mean-motion.browser.mjs';
+import { sauraMandoccaResearch } from './saura-classical-true-longitude.browser.mjs';
 
 const PLANETS = Object.freeze([
   Object.freeze({name:'Mars',body:C.MARS}),
@@ -60,6 +61,7 @@ export async function inspectSwissBphsCheshtaInputs(birth) {
 
   const planets=PLANETS.map(({name,body})=>{
     const saura=sauraFivePlanetCheshtaInputs(jd.ut,name);
+    const mandocca=sauraMandoccaResearch(jd.ut,name);
     const truePosition=swe.trueGeocentricPosition(jd.et,body);
     const apsides=swe.meanApsides(jd.et,body);
     const inner=name==='Mercury'||name==='Venus';
@@ -73,6 +75,12 @@ export async function inspectSwissBphsCheshtaInputs(birth) {
             ?'Mean Sun is the classical geocentric mean position for Mercury/Venus'
             :'Own planetary mean revolution for superior planet',
           frame:saura.frame
+        }),
+        mandocca:Object.freeze({
+          value:mandocca.mandocca,
+          source:mandocca.source,
+          historicalNumericalCertified:mandocca.historicalNumericalCertified,
+          frame:'traditional-Saura-nirayana / Ujjain mean-meridian'
         }),
         ownOrbitParameter:Object.freeze({
           value:saura.ownMeanOrbitLongitude,
