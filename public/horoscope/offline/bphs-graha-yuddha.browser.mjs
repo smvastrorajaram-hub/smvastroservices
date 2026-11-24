@@ -86,8 +86,11 @@ export function resolveBphsGrahaYuddha(planetRows){
     }
   }
 
+  // Count every within-one-degree pair, including pairs whose winner is
+  // ambiguous. A graha involved in overlapping wars makes all its related
+  // pairs unresolved, rather than silently dropping a connected candidate.
   const participation=new Map();
-  for(const row of candidates){
+  for(const row of [...candidates,...ambiguous]){
     for(const name of [row.planetA,row.planetB]){
       participation.set(name,(participation.get(name)||0)+1);
     }

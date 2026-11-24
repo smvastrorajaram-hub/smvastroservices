@@ -119,6 +119,18 @@ assert.ok(['செவ்வாய்','புதன்','குரு'].every(na
   overlapping.unresolvedGrahas.includes(name)),
   'Three-graha overlap is withheld where BPHS pairwise totals are under-specified');
 
+const overlapWithAmbiguousPair=resolveBphsGrahaYuddha(grahas({
+  'செவ்வாய்':{longitude:40,eclipticLatitude:0.2},
+  'குரு':{longitude:40.4,eclipticLatitude:0.6},
+  'புதன்':{longitude:40.7,eclipticLatitude:-0.2}
+}));
+assert.equal(pair(overlapWithAmbiguousPair,'செவ்வாய்','குரு').status,'UNRESOLVED',
+  'An ambiguous adjacent war keeps its pair explicitly unresolved');
+assert.equal(pair(overlapWithAmbiguousPair,'செவ்வாய்','புதன்').status,'UNRESOLVED',
+  'A clear pair sharing a graha with an ambiguous pair is also withheld');
+assert.equal(overlapWithAmbiguousPair.evaluatedPairs,10,
+  'All ten five-graha pairs are represented exactly once');
+
 const yuddhaMagnitude=bphsGrahaYuddhaFromBaselines(
   [{winner:'சுக்கிரன்',loser:'செவ்வாய்'}],
   {'சுக்கிரன்':420,'செவ்வாய்':300}
@@ -133,7 +145,7 @@ assert.equal(yuddhaMagnitude.winnerCriterion,'BPHS II Chapter 79 verse 9',
 console.log(JSON.stringify({
   pass:true,
   source:'BPHS I Chapter 26 printed p.257 and verse 11; Chapter 27 verses 19–20; BPHS II Chapter 79 verse 9',
-  checks:15,
+  checks:18,
   angleConvention:'aspected longitude - aspector longitude, normalized to 0..360',
   noExternalAstrologySourceUsed:true
 }));
