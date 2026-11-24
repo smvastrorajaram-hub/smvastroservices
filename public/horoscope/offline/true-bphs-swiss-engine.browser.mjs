@@ -41,7 +41,7 @@ import {
 } from './saura-classical-mean-motion.browser.mjs';
 import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
-  bphsFivePlanetCheshtaFromClassicalMeans
+  bphsCheshtaFromOrbitalElements
 } from './bphs-swiss-solar-cheshta.browser.mjs';
 import {
   bphsGrahaYuddhaFromBaselines
@@ -341,8 +341,8 @@ function calculateCheshtaBala(planet,planetRows,declinations,cheshtaInputs) {
   const moon=planetRows.find(row=>row.name==='சந்திரன்');
   if(planet==='சந்திரன்') return pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
   const input=cheshtaInputs[planet];
-  const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
-    planet,input.meanSunLongitude,input.meanPlanetLongitude,input.truePlanetLongitude
+  const cheshta=bphsCheshtaFromOrbitalElements(
+    input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
   );
   return cheshta.virupa;
 }
@@ -381,7 +381,7 @@ function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,
     const row=cheshtaInputs[ta];
     if(!row||row.epochJdUt!==epochJdUt||
        ![row.meanSunFrameId,row.meanPlanetFrameId,row.truePlanetFrameId,row.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID)||
-       ![row.meanSunLongitude,row.meanPlanetLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
+       ![row.meanLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
        row.trueLongitudeMethod!=='Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to native Saura frame') {
       fail('BPHS Mean / Swiss True / Sheeghroccheya frame/epoch mismatch for '+ta);
     }
@@ -416,8 +416,8 @@ function calculateBphsIshtaKashta({
     if(!input||input.epochJdUt!==epochJdUt||
        ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID))
       fail('BPHS Chapter 28 Cheshta Kendra source/frame/epoch is unavailable for '+planet);
-    const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
-      planet,input.meanSunLongitude,input.meanPlanetLongitude,input.truePlanetLongitude
+    const cheshta=bphsCheshtaFromOrbitalElements(
+      input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
     );
     cheshtaKendraDegrees=cheshta.cheshtaKendraDegrees;
     cheshtaKendraSource='BPHS I Ch27 vv24–25 integrated five-graha input rule; Surya Siddhanta II.39-45 True Longitude';
@@ -770,6 +770,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         );
         const trueInSauraFrame=norm360(swissTrue.longitude-sauraNativeOffset);
         cheshtaInputs[tamil]={
+          meanLongitude:inputs.meanLongitude,
           meanSunLongitude:inputs.meanSunLongitude,
           meanPlanetLongitude:inputs.ownMeanOrbitLongitude,
           truePlanetLongitude:trueInSauraFrame,
@@ -853,8 +854,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
         cheshtaInputs:Object.freeze(cheshtaInputs),
         cheshtaResults:Object.freeze(Object.fromEntries(FIVE_ROWS.map(([tamil])=>{
           const row=cheshtaInputs[tamil];
-          const value=bphsFivePlanetCheshtaFromClassicalMeans(
-            tamil,row.meanSunLongitude,row.meanPlanetLongitude,row.truePlanetLongitude
+          const value=bphsCheshtaFromOrbitalElements(
+            row.meanLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude
           );
           return [tamil,Object.freeze({
             meanLongitude:value.meanLongitude,trueLongitude:value.trueLongitude,
