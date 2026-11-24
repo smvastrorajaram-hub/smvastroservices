@@ -37,6 +37,7 @@ const CORE=[
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/bphs-swiss-geocentric-cheshta-inputs.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
   './offline/ephe/sepl_06.se1',
