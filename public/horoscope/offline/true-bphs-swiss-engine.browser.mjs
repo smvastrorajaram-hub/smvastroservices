@@ -33,7 +33,6 @@ import {
   sthanaClassical,
   pakshaBala,
   ayanaBala,
-  drikBalaClassical,
   drikBalaDiagnostic,
   traditionalAharganaLords,
   bphsHoraIndexFromSunriseInterval
@@ -561,7 +560,23 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     base.components=Object.freeze(components);
     base.diagnostics=Object.freeze({
       drig:base.diagnosticParts.drig,
-      kala:Object.freeze({...kala}),
+      kala:Object.freeze({
+        ...kala,
+        inputs:Object.freeze({
+          apparentSolarHour:temporal.apparentSolarHour,
+          solarCalendarDay:temporal.solarCalendarDay,
+          day:temporal.day,night:temporal.night,
+          tribhagaIndex:temporal.tribhagaIndex,tribhagaLord:temporal.tribhagaLord,
+          abdaLord:temporal.abdaLord,masaLord:temporal.masaLord,
+          dinaLord:temporal.dinaLord,horaLord:temporal.horaLord,
+          sunLongitude:byName.get('சூரியன்').longitude,
+          moonLongitude:byName.get('சந்திரன்').longitude,
+          moonSunElongationDegrees:norm360(byName.get('சந்திரன்').longitude-byName.get('சூரியன்').longitude),
+          tropicalDeclinationDegrees:declinations.values[name],
+          epochJdUt:temporal.epochJdUt,
+          solarTimeFrameId:temporal.solarTimeFrameId
+        })
+      }),
       cheshta:base.diagnosticParts.cheshta
     });
     delete base.diagnosticParts;
