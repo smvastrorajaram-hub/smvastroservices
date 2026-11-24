@@ -272,7 +272,9 @@ function applyTrueBphsResultToChart(chart,result){
       referenceFrameId:TRUE_BPHS_FRAME,
       longitudeFrameId:TRUE_BPHS_FRAME,
       speedFrameId:TRUE_BPHS_FRAME,
-      positionSource:'NAELOS Ephemeris 0.1.3 / NASA-JPL DE440 apparent geocentric True Longitude'
+      englishName:position.englishName||original.englishName,
+      ...(position.nodeModel?{nodeModel:position.nodeModel}:{}),
+      positionSource:position.positionSource||'NAELOS Ephemeris 0.1.3 / NASA-JPL DE440 apparent geocentric True Longitude'
     };
   });
   const stateful=enrichPlanetaryStatesForTruePositions(updatedRaw);
