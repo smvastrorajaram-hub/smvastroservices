@@ -41,6 +41,7 @@ import {
 } from './saura-classical-mean-motion.browser.mjs';
 import {sauraMandoccaResearch} from './saura-classical-true-longitude.browser.mjs';
 import {sauraTabularFourPassTrueLongitude} from './saura-classical-tabular-jya.browser.mjs';
+import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
   bphsFivePlanetCheshtaFromClassicalMeans
 } from './bphs-swiss-solar-cheshta.browser.mjs';
@@ -781,7 +782,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           trueLongitudeNumericalMethod:trueNative.method,trueLongitudeStages:trueNative.stages,
           trueLongitudeHistoricalNumericalCertified:false,
           source:{
-            meanSheeghroccheya:'Saura-paksha classical Mean / Sheeghroccheya selected by the integrated BPHS five-graha rule',
+            meanSheeghroccheya:'Provisional Saura-paksha selector; numerical input selection is not specified by BPHS I Ch27 vv24–25',
             trueLongitude:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table; II.39 direct Jya Manda and II.40-42 Sighra Karṇa',
             mandocca:'Published 2024 apsis anchor propagated with Surya Siddhanta I.41-42 rates; historical epoch/Bija calibration remains provisional',
             frameTransfer:'Saura Mean, Mandocca, True and Sheeghroccheya transferred with Burgess 1860 + IAU76 into Effective Lahiri'
@@ -844,6 +845,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           noAbsoluteKotiMinus:true
         }),
         planetaryPositions:Object.freeze(planetRows.map(row=>Object.freeze({...row}))),
+        cheshtaInputAudit:BPHS_CHESHTA_INPUT_CONTRACT,
         cheshtaInputs:Object.freeze(cheshtaInputs),
         cheshtaResults:Object.freeze(Object.fromEntries(FIVE_ROWS.map(([tamil])=>{
           const row=cheshtaInputs[tamil];
