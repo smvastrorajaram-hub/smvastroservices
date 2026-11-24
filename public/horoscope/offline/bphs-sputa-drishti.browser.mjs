@@ -32,7 +32,9 @@ export function bphsSputaDrishtiVirupa(angleDegrees,aspector){
   if(!Number.isFinite(angleDegrees))throw new TypeError('Finite longitude difference required');
   const a=norm360(angleDegrees),p=TAMIL[aspector]||aspector;
   let s=ordinary(a),extra=0;
-  if(p==='Mars'&&((a>=90&&a<120)||(a>=210&&a<240))) extra=15;
+  // BPHS I Ch26, printed p.257: Mars gets +15 at 90°–120° or 210°–249°.
+  // The second printed upper limit is 249°, not 240°.
+  if(p==='Mars'&&((a>=90&&a<120)||(a>=210&&a<=249))) extra=15;
   else if(p==='Jupiter'&&((a>=120&&a<150)||(a>=240&&a<270)))extra=30;
   else if(p==='Saturn'&&((a>=60&&a<90)||(a>=270&&a<300)))extra=45;
   return Math.max(0,Math.min(60,s+extra));
