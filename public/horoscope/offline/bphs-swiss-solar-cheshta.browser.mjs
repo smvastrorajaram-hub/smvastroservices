@@ -152,14 +152,14 @@ export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeg
 }
 
 /**
- * PROVISIONAL research calculation using the current Saura-paksha selector.
- * BPHS I Chapter 27 vv24-25 states the arithmetic and names a planet's mean
- * longitude, true longitude and its Seeghrocha/apogee; it does NOT specify the
- * numerical selector below, a planetary ephemeris, or the Mandocca method.
- * The outer/inner selector remains an external astronomical convention, not
- * a BPHS-proven input rule. The supplied True longitude currently comes from
- * Swiss Ephemeris SWIEPH|SPEED|TRUEPOS; BPHS does not prescribe this
- * numerical True-longitude algorithm. Mean / Sheeghroccheya remain Saura.
+ * Provisional five-graha BPHS Cheshta input adapter.
+ * BPHS I Chapter 27 vv24–25 specifies Mean, True and Sheeghroccheya inputs
+ * and the arithmetic, but not the numerical ephemeris or role selector.
+ * The caller supplies Swiss geocentric SWIEPH|SPEED|TRUEPOS; Mean and
+ * Sheeghroccheya candidates use Burgess/Bentley Bija-corrected Saura
+ * revolutions in their native Saura frame. The inner/outer role selector
+ * remains an external classical convention, not a BPHS numerical rule.
+ * No separate Mandocca input is used in this Shadbala Cheshta calculation.
  */
 export function bphsFivePlanetCheshtaFromClassicalMeans(planet,meanSun,meanPlanet,truePlanet){
   const outer=['செவ்வாய்','குரு','சனி'];
