@@ -355,7 +355,8 @@ function applyTrueBphsResultToChart(chart,result){
     effectiveLahiriOffsetDegrees:result.astronomy.effectiveLahiriOffsetDegrees,
     supportedCivilYears:[600,2999],
     classicalCertified:false
-  };  return chart;
+  };
+  return chart;
 }
 
 function dashaAtBirth(moonSiderealLon,date,referenceDate,offsetMinutes=330){

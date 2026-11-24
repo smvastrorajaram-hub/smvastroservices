@@ -614,7 +614,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Uttara Kalamrita II p.41 is used only for Yuddha eligibility / northern-latitude winner where BPHS is silent; BPHS Ch27 v20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
-      'PAC 2026 is a numerical cross-check only and is not an independent historical certificate for every natal epoch.'
+      'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
     ])
   });
 }
@@ -648,7 +648,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       return t.et-t.ut;
     },
     calc(jdTt,body,flags=0){
-      const p=swe.calc(jdTt,body,SEFLG_SWIEPH|flags);
+      const p=swe.calc(jdTt,body,SEFLG_SWIEPH|SEFLG_SPEED|flags);
       if(!p||![p.longitude,p.latitude,p.distance,p.speed,p.latitudeSpeed,p.distanceSpeed].every(finite))
         fail('Swiss Ephemeris returned an incomplete .se1 position for body '+body);
       return {
@@ -673,9 +673,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
     engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
     version:'1.0.0-swiss-se1',
     supportedCivilYears:Object.freeze([600,2999]),
-    sourceEphemeris:Swiss_SOURCE,
-    swissPackageVersion:Swiss_VERSION,
+    sourceEphemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
+    swissPackageVersion:'2.10.03',
     loadedTables,
+    loadedEphemerisFiles:loadedTables,
     ephemerisFilesLoaded:true,
     productionIntegrationAllowed:true,
     researchOnly:false,
@@ -683,7 +684,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       if(!finite(jdTt)||jdTt<julday(YEAR_MIN,1,1,0)||jdTt>=julday(YEAR_MAX+1,1,1,0))
         throw new RangeError('A TT Julian Day within calendar years 600–2999 is required');
       const lahiriAyanamsaDegrees=swiss.swe.ayanamsa(jdTt);
-      if(!finite(lahiriAyanamsaDegrees)) fail('Lahiri ayanamsa at the PAC TT epoch is unavailable');
+      if(!finite(lahiriAyanamsaDegrees)) fail('Lahiri ayanamsa at the requested TT epoch is unavailable');
       const sourceNativeOffsetDegrees=v365MeanSourceNativeOffsetDegrees(
         lahiriAyanamsaDegrees,swiss.v365MeanReferenceAyanamsaAt1860
       );
@@ -694,7 +695,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
           eph.calc(jdTt,body,SEFLG_SPEED),
-          'Swiss PAC validation '+english+' at TT JD '+jdTt
+          'Swiss true position '+english+' at TT JD '+jdTt
         );
         planets[english]=Object.freeze({
           tropicalApparentTrueLongitude:position.longitude,
@@ -880,7 +881,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           ephemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           positionDefinition:'apparent geocentric true ecliptic-of-date',
-          timeScale:'Birth civil time resolved to UTC from the supplied IANA timezone / exact offset; Swiss swe_utc_to_jd supplies the exact UT1 + TT epoch used by the prior Swiss parity audit; Swiss converts TT to TDB internally',
+          timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
           trueLongitudeFrame:'Swiss tropical apparent true ecliptic-of-date longitude − same-epoch effective Lahiri sidereal offset (Swiss tropical Sun − Swiss Lahiri Sun)',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
