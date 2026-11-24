@@ -310,14 +310,16 @@ function calculateKalaBala(planet,planetRows,temporal,declinations) {
   const sun=planetRows.find(row=>row.name==='சூரியன்');
   const moon=planetRows.find(row=>row.name==='சந்திரன்');
   const natonnatha=natonnathaBala(planet,temporal.apparentSolarHour);
-  const paksha=pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
+  const pakshaValue=pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
+  const paksha=planet==='சந்திரன்'?0:pakshaValue;
   const tribhaga=planet==='குரு'||temporal.tribhagaLord===planet?60:0;
   const abda=temporal.abdaLord===planet?15:0;
   const masa=temporal.masaLord===planet?30:0;
   const vara=temporal.dinaLord===planet?45:0;
   const hora=temporal.horaLord===planet?60:0;
-  const ayana=ayanaBala(declinations[planet],planet);
-  if(!finite(ayana)) fail('BPHS Ayana Bala unavailable for '+planet);
+  const ayanaValue=ayanaBala(declinations[planet],planet);
+  if(!finite(ayanaValue)) fail('BPHS Ayana Bala unavailable for '+planet);
+  const ayana=planet==='சூரியன்'?0:ayanaValue;
   const total=natonnatha+paksha+tribhaga+abda+masa+vara+hora+ayana;
   return Object.freeze({
     natonnatha:round3(natonnatha),paksha:round3(paksha),tribhaga,abda,masa,vara,hora,
@@ -325,10 +327,13 @@ function calculateKalaBala(planet,planetRows,temporal,declinations) {
   });
 }
 function calculateCheshtaBala(planet,planetRows,declinations,cheshtaInputs) {
-  // Sun Ayana and Moon Paksha are already included in Kala Bala.
-  // Their sixfold Shadbala Cheshta contribution is therefore zero, avoiding
-  // double counting. Chapter 28 Cheshta-for-Phala is calculated separately.
-  if(planet==='சூரியன்'||planet==='சந்திரன்') return 0;
+  // BPHS Ch.27 assigns Sun Ayana and Moon Paksha to sixfold Cheshta Bala.
+  // Their corresponding Kala Bala fields are zero to prevent duplication.
+  // Chapter 28 Cheshta-for-Phala remains a separate calculation.
+  if(planet==='சூரியன்') return ayanaBala(declinations[planet],planet);
+  const sun=planetRows.find(row=>row.name==='சூரியன்');
+  const moon=planetRows.find(row=>row.name==='சந்திரன்');
+  if(planet==='சந்திரன்') return pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
   const input=cheshtaInputs[planet];
   const cheshta=bphsFivePlanetCheshtaFromClassicalMeans(
     planet,input.meanSunLongitude,input.meanPlanetLongitude,input.truePlanetLongitude
@@ -545,9 +550,9 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
         sunsetJdUt:temporal.sunsetJdUt,
         epochJdUt:temporal.epochJdUt,
         cheshtaSource:name==='சூரியன்'
-          ? Object.freeze({method:'BPHS_CH27_SUN_AYANA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA',source:'Sun Ayana Bala is counted in Kala Bala; sixfold Shadbala Cheshta duplicate is zero',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
+          ? Object.freeze({method:'BPHS_CH27_SUN_AYANA_ASSIGNED_TO_CHESHTA_ONLY',source:'Sun Ayana Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
           : name==='சந்திரன்'
-            ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_RETAINED_IN_KALA_ZERO_DUPLICATE_CHESHTA',source:'Moon Paksha Bala is counted in Kala Bala; sixfold Shadbala Cheshta duplicate is zero',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
+            ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_ASSIGNED_TO_CHESHTA_ONLY',source:'Moon Paksha Bala is counted in sixfold Cheshta Bala and excluded from Kala Bala',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
             : Object.freeze({
                 method:'TRUE_BPHS_CH27_V365_MEAN_NAELOS_TRUE_LONGITUDE',
                 source:cheshtaInputs[name].source,
