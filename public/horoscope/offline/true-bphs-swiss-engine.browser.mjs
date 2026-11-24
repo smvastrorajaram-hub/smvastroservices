@@ -42,7 +42,8 @@ import {
 } from './saura-classical-mean-motion.browser.mjs';
 import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
-  bphsCheshtaFromOrbitalElements
+  bphsCheshtaFromOrbitalElements,
+  bphsMeanLocalDateFromJdUt
 } from './bphs-swiss-solar-cheshta.browser.mjs';
 import {
   bphsGrahaYuddhaFromBaselines
@@ -269,8 +270,13 @@ function calculateTemporalContext(birth,swiss) {
   const horaStep=bphsHoraIndexFromSunriseInterval(
     birth.jdUt,lastRise.jdUt,nextRise.jdUt
   );
-  const solarCalendarDay=day || birth.jdUt>=sunset.jdUt
+  const civilSolarCalendarDay=day || birth.jdUt>=sunset.jdUt
     ?birth.date:previousCivilDate(birth.date);
+  // BPHS Hora is based on mean local time, not the civil timezone date.
+  // Select the weekday owner from the mean-local calendar date at the
+  // preceding sunrise; the equal sunrise-to-next-sunrise 24-Hora interval
+  // itself remains unchanged.
+  const solarCalendarDay=bphsMeanLocalDateFromJdUt(lastRise.jdUt,birth.longitude);
   const owners=traditionalAharganaLords(solarCalendarDay);
   let tribhagaIndex;
   if(day) {
@@ -296,7 +302,10 @@ function calculateTemporalContext(birth,swiss) {
     12+localHourAngleDegrees(localHouses.armc,sunEq.longitude)/15
   );
   return Object.freeze({
-    solarCalendarDay,day,night:!day,tribhagaIndex,horaStep,
+    solarCalendarDay,civilSolarCalendarDay,
+    weekdayDateBasis:'mean-local date at the preceding sunrise',
+    meanLocalLongitudeDegrees:birth.longitude,
+    day,night:!day,tribhagaIndex,horaStep,
     apparentSolarHour,
     abdaLord:owners.abdaLord,masaLord:owners.masaLord,dinaLord:owners.dinaLord,
     horaLord,tribhagaLord,ahargana:owners.ahargana,
@@ -553,6 +562,8 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
       'Saura-paksha Mean / Sheeghroccheya selectors remain in their native traditional Saura-nirayana / Ujjain mean-meridian frame; no all-input Lahiri conversion is performed.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
+      'Sripati Bhava Madhya uses Swiss Porphyry (O) cusps as an explicit house-system convention; BPHS Chapter 27 does not prescribe this cusp source.',
+      'Hora weekday ownership uses the mean-local calendar date at the preceding sunrise; the civil timezone date is retained separately for diagnostics.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
       'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
     ])
@@ -834,7 +845,11 @@ export async function createTrueBphsShadbalaSwissEngine() {
         }),
         bhava:Object.freeze({
           system:'Sripati',
-          source:'Swiss Porphyry Bhava Madhya transformed into the same effective Lahiri sidereal frame; Arambha = midpoint of adjacent Madhya cusps',
+          source:'Swiss Ephemeris Porphyry (O) cusps used as Bhava Madhya, transformed into the same effective Lahiri sidereal frame; Sripati Arambha = midpoint of adjacent Madhya cusps',
+          sourceStatus:'Explicit house-system input convention; BPHS Chapter 27 does not prescribe this Porphyry-to-Sripati cusp construction',
+          madhyaSource:'Swiss Ephemeris Porphyry house system O, same natal epoch',
+          arambhaRule:'Zodiacal midpoint of each preceding/current Bhava Madhya pair',
+          bphsHouseSystemRule:'BPHS Shadbala requires Bhava placement but does not specify a Porphyry cusp source in Chapter 27',
           madhya:Object.freeze(sripati.madhya),
           arambha:Object.freeze(sripati.arambha),
           ascendant: norm360(porphyry.ascendant-effectiveLahiriOffset),
