@@ -7305,10 +7305,13 @@ async function createTrueBphsShadbalaEngine({
         tropicalByName[tamil] = tropical;
         equatorialByName[tamil] = equatorial;
       }
-      const nodeTropical = requiredPosition(
-        eph.calc(jdTt, SE_TRUE_NODE, SEFLG_SPEED2),
-        "NAELOS True Node"
-      );
+      const nodeMeanTropical = naelos.swe.calc(jdTt, 10, 2 | SEFLG_SPEED2);
+      if (!nodeMeanTropical || !Number.isFinite(nodeMeanTropical.longitude) ||
+          !Number.isFinite(nodeMeanTropical.latitude) || !Number.isFinite(nodeMeanTropical.speed)) {
+        fail("Swiss Ephemeris SE_MEAN_NODE is unavailable at the natal TT epoch");
+      }
+      const meanNodeLongitude = norm3607(nodeMeanTropical.longitude - effectiveLahiriOffset);
+      const meanNodeSpeed = nodeMeanTropical.speed - effectiveLahiriOffsetRate;
       const planetRows = BODY_ROWS.map(([tamil, english]) => {
         const p = tropicalByName[tamil];
         const longitude = norm3607(p.longitude - effectiveLahiriOffset);
@@ -7332,34 +7335,37 @@ async function createTrueBphsShadbalaEngine({
         };
         return row;
       });
-      const nodeLongitude = norm3607(nodeTropical.longitude - effectiveLahiriOffset);
       planetRows.push({
         name: "\u0BB0\u0BBE\u0B95\u0BC1",
-        englishName: "True Node",
-        longitude: nodeLongitude,
-        speed: nodeTropical.longitudeSpeed - effectiveLahiriOffsetRate,
-        eclipticLatitude: nodeTropical.latitude,
+        englishName: "Mean Node",
+        longitude: meanNodeLongitude,
+        speed: meanNodeSpeed,
+        eclipticLatitude: nodeMeanTropical.latitude,
         bhava: null,
+        retrograde: meanNodeSpeed < 0,
+        nodeModel: "MEAN_NODE",
         referenceFrameId: FRAME_ID,
         longitudeFrameId: FRAME_ID,
         speedFrameId: FRAME_ID,
         eclipticLatitudeFrameId: FRAME_ID,
         epochJdUt: birth.jdUt,
-        positionSource: "NAELOS DE440 true lunar node"
+        positionSource: "Swiss Ephemeris 2.10.03 SE_MEAN_NODE; tropical longitude rotated into the same-epoch Effective Lahiri frame"
       });
       planetRows.push({
         name: "\u0B95\u0BC7\u0BA4\u0BC1",
-        englishName: "South Node",
-        longitude: norm3607(nodeLongitude + 180),
-        speed: nodeTropical.longitudeSpeed - effectiveLahiriOffsetRate,
-        eclipticLatitude: -nodeTropical.latitude,
+        englishName: "Mean South Node",
+        longitude: norm3607(meanNodeLongitude + 180),
+        speed: meanNodeSpeed,
+        eclipticLatitude: -nodeMeanTropical.latitude,
         bhava: null,
+        retrograde: meanNodeSpeed < 0,
+        nodeModel: "MEAN_NODE",
         referenceFrameId: FRAME_ID,
         longitudeFrameId: FRAME_ID,
         speedFrameId: FRAME_ID,
         eclipticLatitudeFrameId: FRAME_ID,
         epochJdUt: birth.jdUt,
-        positionSource: "NAELOS DE440 true lunar node + 180\xB0"
+        positionSource: "Swiss Ephemeris 2.10.03 SE_MEAN_NODE + 180 degrees; same-epoch Effective Lahiri frame"
       });
       const porphyry2 = eph.houses(birth.jdUt, birth.latitude, birth.longitude, "O");
       const sripati = createSripatiCusps(porphyry2.cusps.map((value) => norm3607(value - effectiveLahiriOffset)));
