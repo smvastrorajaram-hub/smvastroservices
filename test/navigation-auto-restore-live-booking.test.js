@@ -57,6 +57,6 @@ test('Website, Horoscope and Calendar receive one synchronized cache release wit
   for (const source of serviceWorkers) {
     assert.doesNotMatch(source, /localStorage\.clear\(|sessionStorage\.clear\(|indexedDB\.deleteDatabase\(/);
   }
-  assert.match(serviceWorkers[1], /v287-mean-node-lahiri-20261124/);
-  assert.match(serviceWorkers[1], /v281-mean-node-lahiri-20261124/);
+  assert.match(serviceWorkers[1], /v288-shadbala-dedup-lahiri-20261124/);
+  assert.match(serviceWorkers[1], /v282-shadbala-dedup-lahiri-20261124/);
 });
