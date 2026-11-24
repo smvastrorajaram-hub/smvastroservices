@@ -35,8 +35,7 @@ export function bphsDrigBalaFromAspects(aspects){
 
 /**
  * BPHS Ch27 v20: apply the pre-war Shadbala difference (not a fixed 60).
- * The supplied encounters are unambiguous war pairs determined from the
- * explicitly reported UK p41 latitude and distance evidence. Compute all
+ * Encounters are resolved only by BPHS II Ch79 v9. Compute all pair
  * differences from the SAME pre-war totals; do not apply recursively.
  */
 export function bphsGrahaYuddhaFromBaselines(encounters,baselineByPlanet){

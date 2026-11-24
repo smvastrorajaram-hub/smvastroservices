@@ -132,15 +132,8 @@ assert.equal(yuddhaMagnitude.winnerCriterion,'BPHS II Chapter 79 verse 9',
 
 console.log(JSON.stringify({
   pass:true,
-  source:'BPHS II Chapter 79 verse 9; BPHS I Chapter 27 verse 20',
-  checks:14,
-  noExternalAstrologySourceUsed:true
-}));
-
-console.log(JSON.stringify({
-  pass:true,
-  source:'BPHS I Chapter 26 printed p.257 and verse 11; Chapter 27 verse 19',
-  checks:18,
+  source:'BPHS I Chapter 26 printed p.257 and verse 11; Chapter 27 verses 19–20; BPHS II Chapter 79 verse 9',
+  checks:15,
   angleConvention:'aspected longitude - aspector longitude, normalized to 0..360',
   noExternalAstrologySourceUsed:true
 }));
