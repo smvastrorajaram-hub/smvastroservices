@@ -73,7 +73,7 @@ kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T23:00:00Z'),30),
   '2024-01-02','Mean-local date crosses forward at east-longitude midnight');
 kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T01:00:00Z'),-30),
   '2023-12-31','Mean-local date crosses backward at west-longitude midnight');
-kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T18:00:00Z'),78.88),
+kalaEqual(bphsMeanLocalDateFromJdUt(utcJd('2024-01-01T19:00:00Z'),78.88),
   '2024-01-02','India longitude uses local mean date rather than UTC/civil date');
 const engineSource=fs.readFileSync(new URL(
   '../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url
