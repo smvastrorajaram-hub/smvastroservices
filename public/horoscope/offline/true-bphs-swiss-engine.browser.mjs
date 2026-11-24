@@ -3,7 +3,7 @@
  *
  * Astronomy:
  *   - Swiss Ephemeris 2.10.03 SWIEPH `.se1` files covering civil years 600–2999.
- *   - Apparent geocentric true ecliptic-of-date positions for all seven grahas.
+ *   - Swiss apparent geocentric true ecliptic-of-date positions for the seven chart grahas; not used for five-graha Cheshta.
  *   - Equatorial-of-date declinations, solar time and house cusps from Swiss.
  *   - Rahu uses Swiss Ephemeris SE_MEAN_NODE; Ketu is exactly +180 degrees.
  *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
@@ -877,7 +877,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         astronomy:Object.freeze({
           ephemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-          positionDefinition:'apparent geocentric true ecliptic-of-date',
+          positionDefinition:'apparent geocentric true ecliptic-of-date for chart planetary rows only; five-graha Cheshta uses Surya Siddhanta II.39-45',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
           trueLongitudeFrame:'Swiss tropical apparent true ecliptic-of-date longitude − same-epoch effective Lahiri sidereal offset (Swiss tropical Sun − Swiss Lahiri Sun)',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
@@ -902,7 +902,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           id:FRAME_ID,epochJdUt:birth.jdUt,
           coordinateSystem:'effective Lahiri sidereal ecliptic-of-date',
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
-          cheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra',
+          cheshtaTrueLongitudeSource:'Surya Siddhanta II.39-45 four-pass Manda/Sighra using the printed 24-point Jya table',
           meanLongitudeSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
           sheeghroccheyaSource:'Saura-paksha classical mean-motion model, transferred from Burgess/IAU76 Saura origin into Effective Lahiri coordinates',
           sauraNativeOffsetDegrees:sauraNativeOffset,
@@ -922,7 +922,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
             meanLongitude:value.meanLongitude,trueLongitude:value.trueLongitude,
             sheeghroccheya:value.sheeghrocha,
             midpoint:value.meanTrueMidpoint,cheshtaKendraDegrees:value.cheshtaKendraDegrees,
-            virupa:value.virupa,mandocca:row.mandoccaLongitude,trueLongitudeMethod:row.trueLongitudeMethod,trueLongitudeStages:row.trueLongitudeStages,historicalNumericalCertified:row.trueLongitudeHistoricalNumericalCertified,source:'BPHS I Ch27 vv24–25; Surya Siddhanta II.39-45 True Longitude'
+            virupa:value.virupa,mandocca:row.mandoccaLongitude,trueLongitudeMethod:row.trueLongitudeMethod,trueLongitudeNumericalMethod:row.trueLongitudeNumericalMethod,trueLongitudeStages:row.trueLongitudeStages,historicalNumericalCertified:row.trueLongitudeHistoricalNumericalCertified,source:'BPHS I Ch27 vv24–25; Surya Siddhanta II.39-45 True Longitude'
           })];
         }))),
         ...result
