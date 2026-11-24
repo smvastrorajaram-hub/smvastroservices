@@ -5,7 +5,7 @@
  * Hora Sastra source text. No other astrology text or software output is
  * used as the authority for these BPHS calculations.
  */
-import { bphsSputaDrishtiVirupa, bphsSputaDrishtiDetail } from './bphs-sputa-drishti.browser.mjs';
+import { bphsSputaDrishtiDetail } from './bphs-sputa-drishti.browser.mjs';
 import { bphsDrigBalaFromAspects } from './bphs-shadbala-rectification.browser.mjs';
 
 const norm360=value=>((value%360)+360)%360;
