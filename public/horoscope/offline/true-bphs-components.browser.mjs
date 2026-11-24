@@ -231,10 +231,10 @@ export function drikBalaClassical(planet,planets){
  const aspects=[];
  for(const aspector of planets){
   if(aspector.name===planet||!Object.hasOwn(REQUIRED,aspector.name))continue;
-  // BPHS I, Chapter 26, printed p.257 and verse 11:
-  // Drishti angle = aspected longitude - aspector longitude, normalized.
-  // A lower aspected longitude is wrapped through 360 degrees.
-  const angle=norm360(receiver.longitude-aspector.longitude);
+  // BPHS I, Chapter 26, verses 6–12:
+  // Subtract the aspected planet's longitude FROM the aspector's longitude.
+  // Keep the signed source direction before normalizing through 360 degrees.
+  const angle=norm360(aspector.longitude-receiver.longitude);
   aspects.push({
    name:aspector.name,virupa:bphsSputaDrishtiVirupa(angle,aspector.name),
    benefic:drigAspectorBenefic(aspector.name,planets)
