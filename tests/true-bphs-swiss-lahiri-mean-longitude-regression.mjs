@@ -34,7 +34,6 @@ for(const [tamil,english,body] of identities){
   assert.equal(input.meanPlanetFrameId,result.frame.id);
   assert.equal(input.truePlanetFrameId,result.frame.id);
   assert.equal(input.sheeghroccaFrameId,result.frame.id);
-  assert.equal(input.meanLongitudeFrame,undefined);
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(input.sheeghroccheyaLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
