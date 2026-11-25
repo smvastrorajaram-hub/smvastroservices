@@ -1,6 +1,6 @@
 /**
  * JPL Horizons DE441 geometric state-vector adapter for the isolated preview.
- * Targets are barycentric centres: Sun 10, Earth 399, Mercury 199, Venus 299,
+ * Targets are barycentric centres: Sun 10, Earth 399, Moon 301, Mercury 199, Venus 299,
  * Mars-system barycentre 4, Jupiter-system barycentre 5, Saturn-system
  * barycentre 6. Output is transformed from ICRF to IAU-1976 mean ecliptic
  * of date. No light-time, aberration, or apparent-place corrections.
@@ -9,7 +9,7 @@
  * only and is not a locally bundled/offline ephemeris.
  */
 const API='https://ssd.jpl.nasa.gov/api/horizons.api';
-const BODIES=Object.freeze({Sun:'10',Earth:'399',Mercury:'199',Venus:'299',Mars:'4',Jupiter:'5',Saturn:'6'});
+const BODIES=Object.freeze({Sun:'10',Earth:'399',Moon:'301',Mercury:'199',Venus:'299',Mars:'4',Jupiter:'5',Saturn:'6'});
 const ARCSEC=Math.PI/(180*3600), RAD=Math.PI/180;
 const GM_SUN_KM3_S2=132712440041.279419;
 const AU_KM=149597870.7;
@@ -81,11 +81,11 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
  for(const [name,state] of raw)states[name]=transformState(state.position,state.velocity,epochTdbJd);
  return Object.freeze({states:Object.freeze(states),epochTdbJd,ephemeris:'JPL DE441',
   origin:'Solar System Barycenter',inputFrame:'ICRF',outputFrame:'IAU-1976 mean ecliptic of date',
-  vectorType:'geometric barycentric state vectors',units:'AU and AU/day',
+  vectorType:'geometric barycentric state vectors (Sun, Earth, Moon and five planet-system centres)',units:'AU and AU/day',
   corrections:'NONE',solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V1',
  ephemeris:'DE441',coverageRequestedYears:[600,2999],validatedFrameYears:[1799,2202],source:'JPL Horizons API',
  sourceFrame:'ICRF',outputFrame:'IAU-1976 mean ecliptic of date',
- geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
+ includesGeocentricMoon:true,geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
