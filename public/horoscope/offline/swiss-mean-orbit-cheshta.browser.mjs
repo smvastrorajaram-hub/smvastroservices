@@ -9,8 +9,9 @@
  * This is an explicit modern Swiss osculating mean-orbit model. It is NOT
  * represented as a classical BPHS/Siddhanta mean-motion table.
  */
-const PI=Math.PI, RAD=PI/180, DEG=180/PI, ARCSEC=PI/(180*3600);
 import { transformIcrfVectorToOwenMeanEclipticOfDate } from '../de441-bphs/owen-long-term-precession.browser.mjs';
+
+const PI=Math.PI, RAD=PI/180, DEG=180/PI, ARCSEC=PI/(180*3600);
 
 const norm=x=>((x%360)+360)%360;
 const finite=Number.isFinite;
@@ -43,7 +44,7 @@ function eclipticJ2000ToDate(v,jdTt){
   return [a,b*Math.cos(eps)+c*Math.sin(eps),-b*Math.sin(eps)+c*Math.cos(eps)];
 }
 function longitude(v){return norm(Math.atan2(v[1],v[0])*DEG);}
-function meanLongitudeFrameModel(jdTt){
+export function selectSwissMeanCheshtaFrameModel(jdTt){
   const civilYear=new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
   return civilYear>=1799&&civilYear<=2202?'IAU_1976':'OWEN_1990';
 }
@@ -51,7 +52,7 @@ function meanLongitudeVector(degrees,jdTt){
   if(!finite(degrees))throw new TypeError('Swiss orbital mean longitude is unavailable');
   const a=degrees*RAD;
   const eclipticJ2000=[Math.cos(a),Math.sin(a),0];
-  if(meanLongitudeFrameModel(jdTt)==='IAU_1976')
+  if(selectSwissMeanCheshtaFrameModel(jdTt)==='IAU_1976')
     return eclipticJ2000ToDate(eclipticJ2000,jdTt);
   // Owen's published transform accepts an equatorial J2000/ICRF vector.
   // Rotate the Swiss mean-ecliptic J2000 direction to equatorial J2000 first.
