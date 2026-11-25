@@ -104,7 +104,7 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V2',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],validatedFrameYears:[600,2999],
+ ephemeris:'DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  source:'JPL Horizons API',sourceFrame:'ICRF',
  outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
