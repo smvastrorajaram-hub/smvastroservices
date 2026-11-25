@@ -97,7 +97,7 @@ const BACKEND=RAZORPAY_BACKEND_URL; window.SMV_BACKEND_URL=RAZORPAY_BACKEND_URL;
 
 const SMV_TURNSTILE_ENABLED = location.hostname === "smvastroservices.pages.dev";
 const SMV_TURNSTILE_SITE_KEY = "0x4AAAAAAGSBcHExPqAmMvym";
-const SMV_TURNSTILE_VERIFY_URL = "https://smvastro-backend-api-staging.astroservices.workers.dev/api/security/turnstile/verify";
+const SMV_TURNSTILE_VERIFY_URL = "https://smvastroservices.astroservices.workers.dev/api/security/turnstile/verify";
 let smvTurnstileWidgetId = null, smvTurnstileToken = "", smvTurnstileContainerId = "";
 let smvTurnstileLoadPromise = null;
 function smvLoadTurnstile(){
