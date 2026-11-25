@@ -131,6 +131,10 @@ function directedHouseNumber(fromHouse,toHouse){
 const PHASE2_FULL_ASPECTS=Object.freeze({
   'செவ்வாய்':[4,7,8], 'குரு':[5,7,9], 'சனி':[3,7,10]
 });
+// Legacy SMV Phase-2 composite indicator, not BPHS Shadbala.
+// It remains exposed as the separate strength2 field for compatibility;
+// TRUE_BPHS_SHADBALA_SWISS_EPHE totals are assembled independently and never
+// consume this speed/retrograde heuristic.
 function phase2Strength(name, lon, house, speed, state, planets, jdUt){
   if(name==='ராகு'||name==='கேது') return {available:false,reason:'Nodes excluded from the seven-planet strength score'};
   if(!Number.isInteger(Number(house))||Number(house)<1||Number(house)>12){
