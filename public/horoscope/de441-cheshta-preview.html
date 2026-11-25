@@ -92,7 +92,7 @@ async function calculate(){
   $('output').textContent=JSON.stringify({birthLocal:{date,time,utcOffsetMinutes:offset},utc,ayanamsaDegrees:ayanamsa,
    provider:{ephemeris:data.ephemeris,epochTdbJd:data.epochTdbJd,origin:data.origin,inputFrame:data.inputFrame,
     outputFrame:data.outputFrame,frameModel:data.frameModel,meanObliquityRadians:data.meanObliquityRadians,
-    vectorType:data.vectorType,units:data.units,corrections:data.corrections,
+    frameBiasApplied:data.frameBiasApplied,nutationApplied:data.nutationApplied,vectorType:data.vectorType,units:data.units,corrections:data.corrections,
     bodyIds:data.bodyIds,solarGM_AU3_day2:data.solarGM_AU3_day2},
    result,comparison:{reference,rows:allRows.map(row=>({planet:row.name,previewVirupa:row.value,referenceVirupa:reference[row.name],differenceVirupa:row.value-reference[row.name]}))}},null,2);
   $('status').textContent='கணக்கீடு முடிந்தது — EXPERIMENTAL REVIEW REQUIRED';
