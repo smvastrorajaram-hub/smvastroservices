@@ -10,6 +10,8 @@
  * represented as a classical BPHS/Siddhanta mean-motion table.
  */
 const PI=Math.PI, RAD=PI/180, DEG=180/PI, ARCSEC=PI/(180*3600);
+import { transformIcrfVectorToOwenMeanEclipticOfDate } from '../de441-bphs/owen-long-term-precession.browser.mjs';
+
 const norm=x=>((x%360)+360)%360;
 const finite=Number.isFinite;
 const EPSILON_J2000=23.439291111*RAD;
@@ -41,10 +43,24 @@ function eclipticJ2000ToDate(v,jdTt){
   return [a,b*Math.cos(eps)+c*Math.sin(eps),-b*Math.sin(eps)+c*Math.cos(eps)];
 }
 function longitude(v){return norm(Math.atan2(v[1],v[0])*DEG);}
+function meanLongitudeFrameModel(jdTt){
+  const civilYear=new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
+  return civilYear>=1799&&civilYear<=2202?'IAU_1976':'OWEN_1990';
+}
 function meanLongitudeVector(degrees,jdTt){
   if(!finite(degrees))throw new TypeError('Swiss orbital mean longitude is unavailable');
   const a=degrees*RAD;
-  return eclipticJ2000ToDate([Math.cos(a),Math.sin(a),0],jdTt);
+  const eclipticJ2000=[Math.cos(a),Math.sin(a),0];
+  if(meanLongitudeFrameModel(jdTt)==='IAU_1976')
+    return eclipticJ2000ToDate(eclipticJ2000,jdTt);
+  // Owen's published transform accepts an equatorial J2000/ICRF vector.
+  // Rotate the Swiss mean-ecliptic J2000 direction to equatorial J2000 first.
+  const equatorialJ2000=[
+    eclipticJ2000[0],
+    eclipticJ2000[1]*Math.cos(EPSILON_J2000),
+    eclipticJ2000[1]*Math.sin(EPSILON_J2000)
+  ];
+  return transformIcrfVectorToOwenMeanEclipticOfDate(equatorialJ2000,jdTt);
 }
 
 export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effectiveLahiriOffsetDegrees){
@@ -80,7 +96,7 @@ export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effective
     meanLongitudeModel:'Swiss heliocentric osculating orbitalElements.meanLongitude with explicit inner/outer BPHS-role convention; not a classical BPHS/Siddhanta mean-motion table',
     roleConvention:inner?'Mercury/Venus: Mean=Mean Sun; Sheeghroccheya=planet mean':'Mars/Jupiter/Saturn: Mean=planet mean; Sheeghroccheya=Mean Sun',
     frame:'Effective Lahiri sidereal mean ecliptic-of-date',
-    frameConversion:'Swiss J2000 heliocentric mean-longitude directions -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset',
+    frameModel,\n    frameConversion:frameModel==='IAU_1976'\n      ?'Swiss J2000 mean-ecliptic directions -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset'\n      :'Swiss J2000 mean-ecliptic directions -> equatorial J2000 -> Owen 1990 long-term precession/obliquity -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset',
     epochJdTt:jdTt,
     earthElements,planetElements
   });
