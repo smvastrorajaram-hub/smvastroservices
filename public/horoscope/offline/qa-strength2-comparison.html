@@ -50,7 +50,7 @@ button{border:0;border-radius:8px;background:#705b3b;color:white;padding:10px 16
 const $=id=>document.getElementById(id);
 const names=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
 const keys=['sthana','dig','kala','cheshta','naisargika','drik'];
-const n=x=>Number.isFinite(Number(x))?Number(x):null;
+const n=x=>x===null||x===undefined||x===''?null:(Number.isFinite(Number(x))?Number(x):null);
 const getValue=x=>x&&typeof x==='object'?(n(x.total)??n(x.virupa)??n(x.value)):n(x);
 const fmt=x=>x===null||x===undefined?'—':Number(x).toFixed(2);
 function cell(row,value){const td=document.createElement('td');td.textContent=value;row.append(td);}
