@@ -10,10 +10,13 @@
  *
  * Cheshta:
  *   - Five-graha True Longitude uses Swiss geocentric TRUEPOS, converted to Effective Lahiri.
- *   - Each eligible planet's Mean Longitude uses its own Swiss heliocentric
- *     osculating mean longitude, converted with the same-epoch Effective Lahiri offset.
- *   - Sheeghroccheya remains the separately identified legacy Saura/Bīja input,
- *     transferred into Effective Lahiri pending a separately approved Swiss definition.
+ *   - Five-graha Mean Longitude is derived geocentrically from Swiss osculating
+ *     Kepler mean-orbit vectors (planet minus Earth), precessed J2000-to-date.
+ *   - Śīghroccheya is derived from Swiss mean-orbit vectors: mean Sun for outer
+ *     planets and own heliocentric mean orbit for inner planets.
+ *   - All three inputs are converted to the same-epoch Effective Lahiri frame.
+ *   - These are explicit modern Swiss mean-orbit conventions, not a claim that
+ *     BPHS itself prescribes Swiss numerical elements or the inner/outer selector.
  *
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
@@ -549,8 +552,8 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     productionIntegrationAllowed:false,
     limitations:Object.freeze([
       'Five-graha True Longitude uses Swiss geocentric TRUEPOS, converted into the same-epoch Effective Lahiri frame.',
-      'Each planet Mean Longitude uses its own Swiss heliocentric osculating orbital mean, converted into Effective Lahiri; this modern osculating model is not certified as classical BPHS/Siddhantic mean motion.',
-      'Sheeghroccheya remains a separately identified legacy Saura/Bīja candidate transferred into Effective Lahiri; a Swiss-derived Sheeghroccheya definition is not yet implemented.',
+      'Five-planet Mean Longitude is derived from Swiss osculating Kepler mean-orbit vectors: heliocentric planet vector minus Earth vector, precessed from mean ecliptic J2000 to ecliptic of date and converted to Effective Lahiri.',
+      'Śīghroccheya is derived from Swiss mean-orbit geometry: geocentric mean Sun for Mars/Jupiter/Saturn and own heliocentric mean-orbit longitude for Mercury/Venus. This numerical selector is a documented modern convention, not a BPHS-prescribed algorithm.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
@@ -670,8 +673,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const jdTt=birth.jdTt;
 
       // Keep Swiss planetary positions and the new Swiss own-planet mean
-      // longitudes in Effective Lahiri. Only the retained legacy Sheeghroccheya
-      // candidate needs the Burgess/IAU76 Saura-to-Lahiri transfer.
+      // Keep Swiss true positions and Swiss mean-orbit-derived Cheshta
+      // longitudes in the same-epoch Effective Lahiri ecliptic-of-date frame.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const effectiveLahiriOffset=effectiveLahiriSiderealOffsetDegrees(
