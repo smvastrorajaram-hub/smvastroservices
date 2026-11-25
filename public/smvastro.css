@@ -4422,3 +4422,19 @@ html body #smv24-footer .smv24-footer-top .smv24-brand h2{
 .smv-wallet-offer-svg-banner-bonus{font-size:.96rem;font-weight:900;color:#17613a;-webkit-text-fill-color:#17613a}
 .smv-wallet-offer-svg-banner-action{font-size:.8rem;line-height:1.4;color:#514465;-webkit-text-fill-color:#514465}
 @media(max-width:520px){.smv-wallet-offer-svg-banners{grid-template-columns:minmax(0,1fr)}.smv-wallet-offer-svg-banner{gap:10px;padding:10px}.smv-wallet-offer-svg-banner-art{flex-basis:70px;width:70px;height:70px}}
+
+
+/* Mobile auth and astrologer-registration panels: preserve the left inset and
+   give the right edge a small, controlled extension to balance the layout. */
+@media (max-width: 767px) {
+  #modal.auth-modal-active .modalbox {
+    width: min(520px, calc(100vw - 16px)) !important;
+    transform: translateX(2px);
+  }
+  #astro-register-form > .card {
+    width: calc(100% + 6px) !important;
+    max-width: none !important;
+    margin-right: -6px !important;
+    box-sizing: border-box !important;
+  }
+}
