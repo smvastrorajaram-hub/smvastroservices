@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMV ASTRO — strength2 vs TRUE BPHS Shadbala QA</title>
+<style>
+:root{color-scheme:light;--ink:#24211d;--muted:#716b63;--line:#ded8ce;--paper:#fffdf8;--accent:#705b3b}
+*{box-sizing:border-box}body{margin:0;background:#f5f1e9;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px 16px 48px}
+h1{font-size:clamp(22px,4vw,32px);margin:0 0 6px}h2{font-size:18px;margin:24px 0 8px}
+p{margin:6px 0;color:var(--muted)}.meta,.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}
+.status{font-weight:700;color:var(--accent)}.table-wrap{overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:920px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#eee8dc;font-size:12px}td:first-child,th:first-child{text-align:left}
+small{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2eee6;padding:12px;border-radius:8px;font-size:12px}
+button{border:0;border-radius:8px;background:#705b3b;color:white;padding:10px 16px;font-weight:650;margin-top:12px}
+</style>
+</head>
+<body><main>
+<h1>SMV ASTRO — Shadbala comparison</h1>
+<p>QA-only browser preview. It calculates both channels independently from the same chart input; it does not change the live calculation or chart UI.</p>
+<div class="meta">
+<div><strong>Birth fixture:</strong> 17 June 1992, 10:30 IST · Perambalur (11.232° N, 78.880° E)</div>
+<div><strong>Current active method:</strong> <code>TRUE_BPHS_SHADBALA_SWISS_EPHE</code></div>
+<div><strong>Frame:</strong> Effective Lahiri · Swiss Ephemeris true ecliptic of date</div>
+<div id="status" class="status">Calculating in browser…</div>
+<button id="rerun" type="button">Run comparison again</button>
+</div>
+<h2>Seven-graha results</h2>
+<div class="table-wrap"><table id="summary"><thead><tr>
+<th>Graha</th><th>strength2 total</th><th>strength2 %</th><th>strength2 grade</th><th>BPHS Virupa</th><th>BPHS Rupa</th><th>BPHS ratio</th>
+</tr></thead><tbody></tbody></table></div>
+<h2>Six component comparison</h2>
+<p><small>Δ = SMV strength2 component minus the correspondingly named BPHS component. These are not assumed to be identical classical formulae; the delta is diagnostic only.</small></p>
+<div class="table-wrap"><table id="components"><thead><tr>
+<th>Graha</th><th>Component</th><th>strength2</th><th>TRUE BPHS</th><th>Δ</th>
+</tr></thead><tbody></tbody></table></div>
+<h2>Source and calculation notes</h2>
+<div class="panel">
+<p><strong>strength2 source:</strong> <code>phase2Strength()</code> in <code>public/horoscope/offline/swiss_vedic.browser.mjs</code> (V158 Phase 2). It is explicitly documented in source as an SMV composite strength layer, not a classical six-bala Shadbala implementation.</p>
+<p><strong>Components:</strong> Sthana, Dig, Kala, Cheshta, Naisargika and Drik. The six values use the source's Phase-2 heuristics and constants.</p>
+<p><strong>TRUE BPHS source:</strong> the active <code>strength6</code> result from <code>server-wrapper.browser.mjs</code>. It remains the active chart method.</p>
+<p><strong>Scope:</strong> diagnostic comparison only. No source engine is replaced, and Rahu/Ketu are excluded from the seven-graha comparison.</p>
+</div>
+<h2>Raw browser result</h2><pre id="raw">Waiting…</pre>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const names=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
+const keys=['sthana','dig','kala','cheshta','naisargika','drik'];
+const n=x=>Number.isFinite(Number(x))?Number(x):null;
+const getValue=x=>x&&typeof x==='object'?(n(x.total)??n(x.virupa)??n(x.value)):n(x);
+const fmt=x=>x===null||x===undefined?'—':Number(x).toFixed(2);
+function cell(row,value){const td=document.createElement('td');td.textContent=value;row.append(td);}
+async function run(){
+ $('status').textContent='Calculating both strength channels…';
+ $('summary').querySelector('tbody').replaceChildren();
+ $('components').querySelector('tbody').replaceChildren();
+ try{
+  const {calculateVedicChart}=await import('./server-wrapper.browser.mjs');
+  const chart=await calculateVedicChart({name:'SMV strength2 vs TRUE BPHS browser QA',date:'1992-06-17',time:'10:30',lat:11.232,lon:78.880,timezone:'Asia/Kolkata',timeZone:'Asia/Kolkata',utcOffsetMinutes:330});
+  if(chart.shadbalaMethod!=='TRUE_BPHS_SHADBALA_SWISS_EPHE')throw new Error('Unexpected active method: '+chart.shadbalaMethod);
+  const rows=names.map(name=>{
+   const p=chart.planets.find(x=>x.name===name);
+   if(!p)throw new Error('Missing graha '+name);
+   const a=p.strength2,b=p.strength6;
+   if(a?.available!==true)throw new Error(name+' strength2 unavailable: '+(a?.reason||'unknown'));
+   if(b?.available!==true)throw new Error(name+' TRUE BPHS unavailable: '+(b?.reason||'unknown'));
+   return {name,strength2:a,strength6:b};
+  });
+  for(const r of rows){
+   const tr=document.createElement('tr');
+   [r.name,fmt(n(r.strength2.total)),fmt(n(r.strength2.percent)),r.strength2.grade||'—',fmt(n(r.strength6.totalVirupa)),fmt(n(r.strength6.totalRupa)),fmt(n(r.strength6.ratio))].forEach(v=>cell(tr,v));
+   $('summary').querySelector('tbody').append(tr);
+   for(const key of keys){
+    const old=n(r.strength2.components?.[key]),cur=getValue(r.strength6.components?.[key]);
+    const line=document.createElement('tr');
+    [r.name,key,fmt(old),fmt(cur),fmt(old!==null&&cur!==null?old-cur:null)].forEach(v=>cell(line,v));
+    $('components').querySelector('tbody').append(line);
+   }
+  }
+  const report={birth:chart.birth,engine:chart.engine,engineVersion:chart.engineVersion,activeMethod:chart.shadbalaMethod,referenceFrameId:chart.referenceFrameId,ayanamsaName:chart.ayanamsaName,ayanamsa:chart.ayanamsa,rows:rows.map(r=>({graha:r.name,strength2:r.strength2,strength6:r.strength6}))};
+  $('raw').textContent=JSON.stringify(report,null,2);
+  $('status').textContent='Browser calculation complete — 7 grahas × 2 independent outputs.';
+ }catch(e){$('status').textContent='FAILED: '+(e?.message||String(e));$('raw').textContent=e?.stack||String(e);}
+}
+$('rerun').addEventListener('click',run);
+run();
+</script>
+</body></html>
