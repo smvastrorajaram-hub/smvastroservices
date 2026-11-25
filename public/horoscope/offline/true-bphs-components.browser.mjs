@@ -227,10 +227,11 @@ export function traditionalAharganaLords(date){
  const dinaLord=WEEKDAY_LORDS[new Date(ms).getUTCDay()];
  return{
   ahargana,
-  aharganaEpochAnchor:65142,
-  aharganaAnchorDate:'1983-12-31',
-  abdaMasaEpochVerified:true,
-  abdaMasaEpochStatus:'SANthanam_BPHS_CH27_ANCHOR_65142_AT_1983_12_31',
+  aharganaEpochAnchor:AHARGANA_REFERENCE_VALUE,
+  aharganaAnchorDate:AHARGANA_REFERENCE_DATE,
+  aharganaReferenceMode:'FIXED_BIDIRECTIONAL_GREGORIAN_DAY_OFFSET',
+  abdaMasaEpochVerified:false,
+  abdaMasaEpochStatus:'FIXED_REFERENCE_ARITHMETIC; BPHS_EPOCH_PROVENANCE_NOT_INDEPENDENTLY_CERTIFIED',
   abdaLord:lordFromBook(Math.floor(ahargana/360)*3+1),
   masaLord:lordFromBook(Math.floor(ahargana/30)*2+1),
   dinaLord
