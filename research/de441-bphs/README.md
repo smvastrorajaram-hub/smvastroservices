@@ -8,7 +8,7 @@ This research engine is isolated from production. Current branch: `preview/de441
 2. **Frame/time conversion:** ICRF vectors are transformed to IAU-1976 mean ecliptic-of-date axes. The velocity transform includes the finite-difference derivative of the moving frame. The preview uses the existing Swiss WASM adapter only for UTC→TDB conversion and same-epoch Lahiri ayanamsa; no planetary position is taken from Swiss.
 3. **BPHS input construction:** geometric True longitude is planet barycentric position minus Earth barycentric position. Planet mean longitude is derived from the DE441 heliocentric osculating elements. Mean Sun is derived from Earth's heliocentric osculating mean longitude + 180 degrees. Inner/outer Sheeghrocca role mapping follows the repository's existing research convention.
 4. **Five-planet browser preview:** `public/horoscope/de441-cheshta-preview.html` preloads the user's stored birth date/time and requests the seven DE441 state vectors online, then displays Mean, True, Sheeghrocca, Kendra and Cheshta Virupa for Mercury, Venus, Mars, Jupiter and Saturn.
-5. **Review/safety:** all outputs remain experimental. No production imports, routes, cache changes, PR, merge, deployment, or regression tests.
+5. **Review/safety:** all outputs remain experimental. No production imports, routes, cache changes, merge, production deployment, or regression tests. PR #619 is opened solely for the Cloudflare Pages Preview review.
 
 ## Fixed requirements
 - Ephemeris: JPL DE441 only for planetary state vectors.
@@ -27,11 +27,12 @@ This research engine is isolated from production. Current branch: `preview/de441
 - Full local offline coverage would require a separate DE441 kernel distribution/storage design; DE441's two full SPK parts are very large.
 
 ## Verified birth-time diagnostic snapshot (experimental)\n\nFor the stored birth instant 1992-07-31 22:05:52 IST (UTC+05:30), the JPL Horizons requests returned seven simultaneous states explicitly marked `source: DE441`, geometric, ICRF, AU-D, and `VEC_CORR=NONE`. Swiss WASM was used only for UTC→TDB and same-epoch Lahiri calibration (23°45′12.4496″). Under the current experimental osculating-mean / inner-outer role mapping, the calculated Cheshta Virupa values are: Mercury 56.0979, Venus 8.2222, Mars 30.0853, Jupiter 12.5086, Saturn 57.3908. These are diagnostic candidate outputs, not BPHS-certified or production values.\n\n## Browser preview
-Open `public/horoscope/de441-cheshta-preview.html` through the repository's development/static server. Directly opening the file with `file://` may block ES module imports or network calls. The page requires internet access to JPL Horizons and the existing local Swiss WASM assets for time-scale/Lahiri calculations.
+Cloudflare Pages serves the `public/` directory as its asset root. The browser page imports its DE441 modules from `public/horoscope/de441-bphs/`, so all required modules remain inside the published asset root. Open `/horoscope/de441-cheshta-preview.html` on the PR's Cloudflare Pages Preview deployment. Directly opening the file with `file://` may block ES module imports or network calls. The page requires internet access to JPL Horizons and the existing local Swiss WASM assets for time-scale/Lahiri calculations.
 
 ## Safety boundary
 - No production Shadbala engine or Horoscope/Calendar module changed.
 - No production import or route integration.
 - No cache-version changes.
 - No regression tests run, as requested.
-- No PR, merge or production deployment.
+- PR #619 is open and unmerged for Preview review only.
+- No production deployment.
