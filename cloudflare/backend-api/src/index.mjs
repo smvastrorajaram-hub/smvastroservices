@@ -58,6 +58,7 @@ import { createFirebaseConnectivityProbe } from './firebase-connectivity-probe.m
 import { createBackendSchemaInspector, registerBackendReadinessRoute } from './backend-readiness.mjs';
 import { resolveConfiguredAdminUids, resolveConfiguredAdminWalletUid } from './admin-identity-configuration.mjs';
 import { isProductionFinancialTrafficRoutingEnabled } from './production-financial-traffic-readiness.mjs';
+import { registerTurnstileVerificationRoute } from './turnstile-verification.mjs';
 
 const app = express();
 const inspectSchema = createBackendSchemaInspector({ db: env.DB, ttlMs: 30_000, errorTtlMs: 30_000 });
@@ -103,6 +104,8 @@ app.use((req, res, next) => {
   if (req.path === '/wallet/recharge/webhook' || req.path === '/razorpay/webhook') return walletWebhookRawParser(req, res, next);
   return jsonBodyParser(req, res, next);
 });
+
+registerTurnstileVerificationRoute({ app, env });
 
 registerPublicRuntimeReadRoutes({ app, env });
 registerRootRuntimeRoute({ app, env });
