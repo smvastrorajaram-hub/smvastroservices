@@ -81,7 +81,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   rows:Object.freeze(rows),productionEligible:false});
 }
 export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V2',
- supportedYears:[600,2999],ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
+ requestedYears:[600,2999],validatedFrameYears:[1799,2202],ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
  trueLongitude:'Geometric geocentric DE441 vector',meanLongitude:'DE441-derived heliocentric osculating mean longitude and mean Sun',
  sheeghrocca:'Inner/outer role mapping; source interpretation still requires review',
  cheshtaBala:'Folded angular kendra divided by 3',productionIntegrationAllowed:false,regressionTestsRun:false});
