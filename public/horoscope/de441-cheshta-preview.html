@@ -1,38 +1,81 @@
 <!doctype html>
-<html lang="en">
+<html lang="ta">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DE441 BPHS Cheshta Preview</title>
+<title>DE441 Unified BPHS Cheshta Preview</title>
 <style>
 :root{color-scheme:light;font-family:system-ui,sans-serif;background:#f7f4ec;color:#222}
-body{max-width:980px;margin:24px auto;padding:0 16px}
+body{max-width:1040px;margin:24px auto;padding:0 16px}
 main{background:#fff;border:1px solid #ddd6c8;border-radius:14px;padding:20px}
 h1{font-size:1.45rem;margin-top:0}p{line-height:1.55}
 .notice{padding:12px;border-left:4px solid #b7791f;background:#fff8e8}
-textarea{width:100%;min-height:260px;font:13px ui-monospace,monospace;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:8px}
 button{padding:10px 16px;border:0;border-radius:8px;background:#263d58;color:white;font-weight:600}
+input{padding:9px;border:1px solid #bbb;border-radius:7px;font:inherit}
+label{display:inline-flex;gap:8px;align-items:center;margin:6px 12px 6px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:right}
+th:first-child,td:first-child{text-align:left}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f4f4;padding:12px;border-radius:8px}
 small{color:#555}
+.status{font-weight:600}
 </style></head>
 <body><main>
-<h1>DE441 Unified BPHS Cheshta — Experimental Preview</h1>
-<p><b>Ephemeris:</b> JPL DE441 only · <b>Frame:</b> Lahiri Nirayana · <b>True:</b> geometric geocentric</p>
-<div class="notice"><b>Preview status:</b> computation module is isolated from production. This repository does not currently bundle the full DE441 SPK kernel or a browser-ready DE441 state provider. Do not substitute Swiss, Saura, Bīja, or annual fixture values and label them DE441.</div>
-<h2>DE441 state-vector input</h2>
-<p>Paste a same-epoch state payload from a DE441 provider. Vectors must be barycentric, already transformed into the same mean ecliptic-of-date axes, in AU and AU/day. Supply the same-epoch Lahiri ayanamsa and DE441-compatible solar GM.</p>
-<textarea id="payload" spellcheck="false" placeholder='{"epochTdbJd":...,"muSunAu3Day2":...,"lahiriAyanamsaDegrees":...,"states":{"Sun":{"positionAu":[...],"velocityAuPerDay":[...]},"Earth":{...},"Mercury":{...},"Venus":{...},"Mars":{...},"Jupiter":{...},"Saturn":{...}}}'></textarea>
-<p><button id="calculate">Calculate experimental preview</button></p>
-<pre id="output">Waiting for DE441 state vectors. No astronomical values have been invented.</pre>
-<small>Outputs are research diagnostics, not production Shadbala. Mean-place and candidate Sheeghrocca definitions remain subject to BPHS source review.</small>
+<h1>DE441 Unified BPHS Cheshta — Experimental Browser Preview</h1>
+<p><b>Ephemeris:</b> JPL DE441 only · <b>Frame:</b> Lahiri Nirayana · <b>True longitude:</b> geometric geocentric position</p>
+<div class="notice"><b>Research boundary:</b> planetary positions come only from JPL DE441 geometric state vectors. Swiss Ephemeris is called only for UTC→TDB time conversion and the same-epoch Lahiri ayanamsa offset; it is not used for planet positions. JPL Horizons requires an internet connection. This is not an offline ephemeris or a production Shadbala engine.</div>
+<h2>பிறப்பு நேரம்</h2>
+<label>தேதி <input id="date" type="date" value="1992-07-31"></label>
+<label>நேரம் <input id="time" type="time" step="1" value="22:05:52"></label>
+<label>UTC offset (minutes) <input id="offset" type="number" value="330" step="1" style="width:95px"></label>
+<p><button id="calculate">DE441 மூலம் ஐந்து கிரகங்களையும் கணக்கிடு</button></p>
+<p id="status" class="status">கணக்கீடு தொடங்கப்படவில்லை.</p>
+<div id="summary"></div>
+<div id="table"></div>
+<h2>முழு Diagnostic</h2>
+<pre id="output">Waiting for calculation.</pre>
+<small>Sheeghrocca input-role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) and the DE441-derived mean-place construction remain experimental pending BPHS source review. No result from this page is production-certified.</small>
 </main>
 <script type="module">
+import {fetchDe441BarycentricStates} from '../../research/de441-bphs/de441-horizons-provider.browser.mjs';
 import {calculateDe441CheshtaInputs} from '../../research/de441-bphs/de441-unified-bphs-cheshta.mjs';
-const out=document.getElementById('output');
-document.getElementById('calculate').addEventListener('click',()=>{
+import {getSwe} from './offline/wasm-provider.mjs';
+const $=id=>document.getElementById(id);
+const fmt=x=>Number(x).toFixed(6)+'°';
+function localCivilToUtc(date,time,offset){
+ const [y,mo,d]=date.split('-').map(Number),[h,mi,s]=time.split(':').map(Number);
+ const ms=Date.UTC(y,mo-1,d,h,mi,s||0)-offset*60000;
+ const dt=new Date(ms);
+ return {year:dt.getUTCFullYear(),month:dt.getUTCMonth()+1,day:dt.getUTCDate(),
+  hour:dt.getUTCHours(),minute:dt.getUTCMinutes(),second:dt.getUTCSeconds()};
+}
+async function calculate(){
+ $('status').textContent='DE441 data பெறப்படுகிறது…';
+ $('table').innerHTML='';$('summary').innerHTML='';
  try{
-  const p=JSON.parse(document.getElementById('payload').value);
-  const result=calculateDe441CheshtaInputs({states:p.states,muSunAu3Day2:p.muSunAu3Day2,lahiriAyanamsaDegrees:p.lahiriAyanamsaDegrees,epochTdbJd:p.epochTdbJd});
-  out.textContent=JSON.stringify(result,null,2);
- }catch(e){out.textContent='Preview not calculated: '+e.message;}
-});
+  const date=$('date').value,time=$('time').value,offset=Number($('offset').value);
+  if(!date||!time||!Number.isFinite(offset)||Math.abs(offset)>900)throw new Error('பிறப்பு தேதி, நேரம், UTC offset சரிபார்க்கவும்.');
+  const utc=localCivilToUtc(date,time,offset),swe=await getSwe();
+  swe.setSiderealLahiri();
+  const jd=swe.utcToJd(utc.year,utc.month,utc.day,utc.hour,utc.minute,utc.second);
+  if(!Number.isFinite(jd?.et)||!Number.isFinite(jd?.ut))throw new Error('UTC→TDB conversion unavailable from the time-scale provider.');
+  const ayanamsa=swe.ayanamsa(jd.ut);
+  if(!Number.isFinite(ayanamsa))throw new Error('Same-epoch Lahiri ayanamsa unavailable.');
+  $('status').textContent='JPL Horizons / DE441 ஏழு state vectors பெறப்படுகிறது…';
+  const data=await fetchDe441BarycentricStates(jd.et);
+  const result=calculateDe441CheshtaInputs({states:data.states,muSunAu3Day2:data.solarGM_AU3_day2,
+   lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:data.epochTdbJd});
+  const rows=Object.entries(result.rows);
+  $('summary').innerHTML='<p><b>JDTDB:</b> '+jd.et.toFixed(9)+' · <b>Lahiri ayanamsa:</b> '+fmt(ayanamsa)+
+   ' · <b>Source:</b> JPL Horizons, all seven responses explicitly confirm DE441</p>';
+  $('table').innerHTML='<table><thead><tr><th>கிரகம்</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>Cheshta Virupa</th></tr></thead><tbody>'+
+   rows.map(([name,r])=>'<tr><td>'+name+'</td><td>'+fmt(r.meanLongitude)+'</td><td>'+fmt(r.trueLongitude)+'</td><td>'+fmt(r.sheeghrocha)+'</td><td>'+fmt(r.cheshtaKendraDegrees)+'</td><td>'+r.cheshtaVirupa.toFixed(4)+'</td></tr>').join('')+'</tbody></table>';
+  $('output').textContent=JSON.stringify({birthLocal:{date,time,utcOffsetMinutes:offset},utc,ayanamsaDegrees:ayanamsa,
+   provider:{ephemeris:data.ephemeris,epochTdbJd:data.epochTdbJd,origin:data.origin,inputFrame:data.inputFrame,
+    outputFrame:data.outputFrame,vectorType:data.vectorType,units:data.units,corrections:data.corrections,
+    bodyIds:data.bodyIds,solarGM_AU3_day2:data.solarGM_AU3_day2},
+   result},null,2);
+  $('status').textContent='கணக்கீடு முடிந்தது — EXPERIMENTAL REVIEW REQUIRED';
+ }catch(e){$('status').textContent='கணக்கீடு நிறுத்தப்பட்டது: '+e.message;$('output').textContent=e.stack||e.message;}
+}
+$('calculate').addEventListener('click',calculate);
 </script></body></html>
