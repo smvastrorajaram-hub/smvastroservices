@@ -30,7 +30,9 @@ export function bphsDrigBalaFromAspects(aspects){
     trace.push({name:x.name,virupa:x.virupa,benefic:x.benefic,special});
   }
   return {virupa:signedPinda/4+mercuryJupiterFull,quarterPinda:signedPinda/4,
-    mercuryJupiterFull,trace,reference:BPHS_DRIG_REFERENCE};
+    mercuryJupiterFull,trace,reference:BPHS_DRIG_REFERENCE,
+    interpretationStatus:'PRIMARY_TEXT_LITERAL_READING_REVIEWED',
+    interpretationNote:'R. Santhanam BPHS I Chapter 27 verse 19, printed p.284: apply one-fourth of the signed Drishti Pinda, then superadd the entire Mercury and Jupiter aspect. The implementation therefore retains signedPinda/4 plus the full Mercury/Jupiter aspect magnitude. This records the literal reading of this edition; translation and edition differences are not claimed resolved.'};
 }
 
 /**

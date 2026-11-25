@@ -29,19 +29,19 @@ export const BPHS_CHESHTA_INPUT_CONTRACT = Object.freeze({
     sourceStatus: 'BPHS I Chapter 27 verses 24–25 requires Mean, True and Sheeghroccheya; no separate Mandocca input is specified.'
   }),
   currentSelector: Object.freeze({
-    model: 'Swiss SWIEPH osculating Kepler mean-orbit geometry with J2000-to-date precession and Effective Lahiri conversion',
-    meanMotionProfile: 'At natal TT epoch, solve each planet and Earth osculating Kepler orbit from Swiss swe_get_orbital_elements; subtract Earth heliocentric mean vector from planet heliocentric mean vector to obtain geocentric mean longitude.',
-    mapping: 'Mean Longitude: each planet own geocentric mean-orbit vector (planet minus Earth). Śīghroccheya: Mars/Jupiter/Saturn use geocentric mean Sun (negative Earth vector); Mercury/Venus use own heliocentric mean-orbit longitude.',
-    frame: 'Swiss mean-ecliptic J2000 vectors -> equatorial J2000 -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Swiss Effective Lahiri offset.',
-    authority: 'Swiss Ephemeris 2.10.03 SWIEPH osculating elements are a modern two-body orbital model. BPHS I Chapter 27 verses 24–25 require Mean, True and Seeghrocha inputs but do not prescribe this numerical ephemeris or inner/outer selector.',
-    sourceValidation: 'Source implementation is checked against Swiss element outputs and independent vector/frame regression tests; not a certification of equivalence to classical BPHS/Siddhantic mean motion.',
+    model: 'Swiss swe_get_orbital_elements().meanLongitude; no Kepler equation is solved for the mean input.',
+    meanMotionProfile: 'Read Swiss heliocentric osculating meanLongitude for Earth and the selected planet at the natal TT epoch. Convert the J2000 mean-ecliptic direction to mean ecliptic of date, then subtract the same-epoch Effective Lahiri offset.',
+    mapping: 'One explicit role convention: Mars/Jupiter/Saturn use own planet mean as Mean and mean Sun (Earth mean longitude + 180 degrees) as Sheeghroccheya; Mercury/Venus use mean Sun as Mean and own planet mean as Sheeghroccheya.',
+    frame: 'Swiss mean-ecliptic J2000 directions -> IAU-1976 precession for civil years 1799–2202; Owen 1990 long-term precession/obliquity outside that interval -> mean ecliptic of date -> same-epoch Effective Lahiri.',
+    authority: 'Swiss Ephemeris 2.10.03 SWIEPH orbitalElements is a modern osculating mean-orbit model. BPHS I Chapter 27 verses 24–25 specify the required Mean, True and Seeghrocha inputs and arithmetic, but do not prescribe this numerical ephemeris or the inner/outer role selector.',
+    sourceValidation: 'Production source calls this adapter for all five non-luminary grahas; the prior Kepler-vector mean construction is not used. IAU/Owen frame selection is explicit and separately guarded by tests; those tests have not been run in this change. Numerical equivalence to classical BPHS/Siddhantic mean-motion tables is not certified.',
     status: 'modern-swiss-osculating-mean-orbit-model; BPHS-numerical-equivalence-not-certified'
   }),
   currentTrueLongitude: Object.freeze({
-    method: 'Swiss Ephemeris 2.10.03 SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date',
-    frameRelation: 'Swiss tropical geocentric TRUEPOS longitude is converted with the same-epoch Effective Lahiri offset; Mean is independently built from Swiss J2000 osculating mean-orbit vectors precessed to ecliptic of date.',
-    authority: 'Swiss Ephemeris position provider; BPHS supplies the Cheshta arithmetic, not this numerical ephemeris algorithm',
-    status: 'current-input; BPHS numerical algorithm not prescribed'
+    method: 'Swiss Ephemeris SWIEPH|SPEED apparent geocentric tropical ecliptic-of-date; no TRUEPOS flag. This is the same position definition used for the chart rows.',
+    frameRelation: 'The chart rows and five-graha Cheshta use the same apparent geocentric true longitude at the same TT epoch, converted with the same Effective Lahiri offset. Mean inputs are independently constructed from Swiss J2000 mean-longitude directions.',
+    authority: 'Swiss Ephemeris position provider; BPHS supplies the Cheshta arithmetic, not this numerical ephemeris algorithm.',
+    status: 'same-apparent-position-definition-as-chart; BPHS numerical algorithm not prescribed'
   }),
   canCertifyFivePlanetCheshtaFromBphsAlone: false,
   canCertifySevenPlanetTotalsFromBphsAlone: false

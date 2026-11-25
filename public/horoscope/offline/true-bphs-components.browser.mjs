@@ -190,22 +190,51 @@ export function ayanaBala(declination,planet){
  return Math.max(0,Math.min(planet==='சூரியன்'?120:60,
   virupa*(planet==='சூரியன்'?2:1)));
 }
+// Fixed bidirectional Gregorian-day mapping. 65,142 is immutable:
+ // 1983-12-31 is the anchor; later dates add elapsed days and earlier
+ // dates subtract elapsed days. UTC day numbers avoid timezone/DST drift.
+const AHARGANA_REFERENCE_VALUE=65142;
+const AHARGANA_REFERENCE_DATE='1983-12-31';
+function gregorianUtcDayNumber(year,month,day){
+ const value=new Date(0);
+ value.setUTCHours(0,0,0,0);
+ value.setUTCFullYear(year,month-1,day);
+ const ms=value.getTime();
+ const canonical=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==canonical)
+  throw new RangeError('Invalid Ahargana calendar date');
+ return Math.floor(ms/86400000);
+}
+const AHARGANA_REFERENCE_DAY=gregorianUtcDayNumber(1983,12,31);
+export function fixedReferenceAhargana(date){
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
+ if(!match)throw new RangeError('Ahargana requires YYYY-MM-DD');
+ const [year,month,day]=match.slice(1).map(Number);
+ return AHARGANA_REFERENCE_VALUE+
+  (gregorianUtcDayNumber(year,month,day)-AHARGANA_REFERENCE_DAY);
+}
 export function traditionalAharganaLords(date){
  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
  if(!match)throw new RangeError('Ahargana requires YYYY-MM-DD');
- const year=+match[1],month=+match[2],day=+match[3];
- const dateValue=new Date(0);dateValue.setUTCFullYear(year,month-1,day);
- const ms=dateValue.getTime();
- if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==date)
-  throw new RangeError('Invalid Ahargana calendar date');
- const ahargana=65142+Math.round((ms-Date.UTC(1983,11,31))/86400000);
+ const [year,month,day]=match.slice(1).map(Number);
+ const ms=gregorianUtcDayNumber(year,month,day)*86400000;
+ const ahargana=fixedReferenceAhargana(date);
  const ix=value=>((value%7)+7)%7;
  const lordFromBook=value=>WEEKDAY_LORDS[ix(value-1)];
+ // Santhanam BPHS Ch.27 convention: 65142 is the Ahargana through
+ // 1983-12-31; elapsed calendar days are added from that anchor. The
+ // production solarCalendarDay is sunrise-to-next-sunrise (see engine).
+ const dinaLord=WEEKDAY_LORDS[new Date(ms).getUTCDay()];
  return{
   ahargana,
+  aharganaEpochAnchor:AHARGANA_REFERENCE_VALUE,
+  aharganaAnchorDate:AHARGANA_REFERENCE_DATE,
+  aharganaReferenceMode:'FIXED_BIDIRECTIONAL_GREGORIAN_DAY_OFFSET',
+  abdaMasaEpochVerified:false,
+  abdaMasaEpochStatus:'FIXED_REFERENCE_ARITHMETIC; BPHS_EPOCH_PROVENANCE_NOT_INDEPENDENTLY_CERTIFIED',
   abdaLord:lordFromBook(Math.floor(ahargana/360)*3+1),
   masaLord:lordFromBook(Math.floor(ahargana/30)*2+1),
-  dinaLord:lordFromBook(ahargana)
+  dinaLord
  };
 }
 export function drigAspectorBenefic(aspector,planets){
