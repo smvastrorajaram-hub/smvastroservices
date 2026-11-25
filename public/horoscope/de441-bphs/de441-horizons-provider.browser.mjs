@@ -98,9 +98,9 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
  return Object.freeze({states:Object.freeze(states),epochTdbJd,ephemeris:'JPL DE441',
   origin:'Solar System Barycenter',inputFrame:'ICRF',
   outputFrame:frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
-  frameModel,meanObliquityRadians,
+  frameModel,meanObliquityRadians,frameBiasApplied:false,nutationApplied:false,
   vectorType:'geometric barycentric state vectors (Sun, Earth, Moon and five planet-system centres)',units:'AU and AU/day',
-  corrections:'NONE',solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
+  corrections:'NONE',frameBiasApplied:false,nutationApplied:false,solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V2',
