@@ -27,9 +27,9 @@ small{color:#555}
 <label>தேதி <input id="date" type="date" value="1992-07-31"></label>
 <label>நேரம் <input id="time" type="time" step="1" value="22:05:52"></label>
 <label>UTC offset (minutes) <input id="offset" type="number" value="330" step="1" style="width:95px"></label>
-<p><button id="calculate">DE441 மூலம் ஐந்து கிரகங்களையும் கணக்கிடு</button></p>
+<p><button id="calculate">DE441 மூலம் ஏழு கிரகங்களையும் கணக்கிடு</button></p>
 <p id="status" class="status">கணக்கீடு தொடங்கப்படவில்லை.</p>
-<div id="summary"><p><b>பிறப்பு நேர snapshot:</b> 31-07-1992 22:05:52 IST · <b>JDTDB:</b> 2448835.192259074 · <b>Lahiri:</b> 23°45′12.4496″ · <b>Source:</b> JPL DE441 geometric vectors (7/7 confirmed)</p><p>கீழே உள்ளவை live DE441 vectors-இலிருந்து கணக்கிடப்பட்ட experimental preview snapshot. மீண்டும் கணக்கிட பொத்தானை அழுத்தவும்.</p></div>
+<div id="summary"><p><b>பிறப்பு நேர snapshot:</b> 31-07-1992 22:05:52 IST · <b>JDTDB:</b> 2448835.192259074 · <b>Lahiri:</b> 23°45′12.4496″ · <b>Source:</b> JPL DE441 geometric vectors (Sun, Earth, Moon + five planets)</p><p>கீழே உள்ளவை live DE441 vectors-இலிருந்து கணக்கிடப்பட்ட experimental preview snapshot. மீண்டும் கணக்கிட பொத்தானை அழுத்தவும்.</p></div>
 <div id="table"><table><thead><tr><th>கிரகம்</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>Cheshta Virupa</th></tr></thead><tbody>
 <tr><td>Mercury</td><td>105.818006°</td><td>108.659896°</td><td>298.945230°</td><td>168.293721°</td><td>56.0979</td></tr>
 <tr><td>Venus</td><td>105.818006°</td><td>118.162732°</td><td>136.657042°</td><td>24.666673°</td><td>8.2222</td></tr>
@@ -38,7 +38,7 @@ small{color:#555}
 <tr><td>Saturn</td><td>295.416003°</td><td>291.875459°</td><td>105.818006°</td><td>172.172275°</td><td>57.3908</td></tr>
 </tbody></table></div>
 <h2>முழு Diagnostic</h2>
-<pre id="output">DE441 experimental snapshot for 1992-07-31 22:05:52 IST. All seven Horizons state responses confirmed source: DE441, geometric ICRF, AU-D, VEC_CORR=NONE. Values are candidate outputs only; click Calculate to retrieve fresh vectors and recompute in this browser.</pre>
+<pre id="output">DE441 experimental snapshot for 1992-07-31 22:05:52 IST. All eight Horizons state responses confirmed source: DE441, geometric ICRF, AU-D, VEC_CORR=NONE. Values are candidate outputs only; click Calculate to retrieve fresh vectors and recompute in this browser.</pre>
 <small>Sheeghrocca input-role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) and the DE441-derived mean-place construction remain experimental pending BPHS source review. No result from this page is production-certified.</small>
 </main>
 <script type="module">
@@ -70,16 +70,27 @@ async function calculate(){
   const data=await fetchDe441BarycentricStates(jd.et);
   const result=calculateDe441CheshtaInputs({states:data.states,muSunAu3Day2:data.solarGM_AU3_day2,
    lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:data.epochTdbJd});
-  const rows=Object.entries(result.rows);
+  const reference={Sun:106.3,Saturn:56.8,Mars:29.6,Moon:17.8,Venus:8.7,Mercury:56.8,Jupiter:13.4};
+  const allRows=[
+   {name:'Sun',method:'Ayana Bala (BPHS 27:18)',r:result.luminaries.Sun,mean:null,sheeghrocha:null,kendra:null,value:result.luminaries.Sun.cheshtaVirupa},
+   ...Object.entries(result.rows).filter(([name])=>name==='Saturn'||name==='Mars'||name==='Venus'||name==='Mercury'||name==='Jupiter')
+    .map(([name,r])=>({name,method:'Mean / True / Śīghrocca (BPHS 27:24–25)',r,mean:r.meanLongitude,sheeghrocha:r.sheeghrocha,kendra:r.cheshtaKendraDegrees,value:r.cheshtaVirupa})),
+   {name:'Moon',method:'Paksha Bala (BPHS 27:18)',r:result.luminaries.Moon,mean:null,sheeghrocha:null,kendra:null,value:result.luminaries.Moon.cheshtaVirupa}
+  ];
+  const ordered=['Sun','Saturn','Mars','Moon','Venus','Mercury','Jupiter'];
+  allRows.sort((a,b)=>ordered.indexOf(a.name)-ordered.indexOf(b.name));
   $('summary').innerHTML='<p><b>JDTDB:</b> '+jd.et.toFixed(9)+' · <b>Lahiri ayanamsa:</b> '+fmt(ayanamsa)+
-   ' · <b>Source:</b> JPL Horizons, all seven responses explicitly confirm DE441</p>';
-  $('table').innerHTML='<table><thead><tr><th>கிரகம்</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>Cheshta Virupa</th></tr></thead><tbody>'+
-   rows.map(([name,r])=>'<tr><td>'+name+'</td><td>'+fmt(r.meanLongitude)+'</td><td>'+fmt(r.trueLongitude)+'</td><td>'+fmt(r.sheeghrocha)+'</td><td>'+fmt(r.cheshtaKendraDegrees)+'</td><td>'+r.cheshtaVirupa.toFixed(4)+'</td></tr>').join('')+'</tbody></table>';
+   ' · <b>Source:</b> JPL Horizons, eight responses (Sun, Earth, Moon + five planets), each explicitly confirms DE441</p>'+
+   '<p><b>Comparison reference:</b> Cheshta values supplied in your Shadbala table. Δ = DE441 preview − reference.</p>';
+  $('table').innerHTML='<table><thead><tr><th>கிரகம்</th><th>BPHS விதி</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>DE441 Cheshta</th><th>உங்கள் மதிப்பு</th><th>Δ</th></tr></thead><tbody>'+
+   allRows.map(row=>{const ref=reference[row.name],delta=row.value-ref;
+    return '<tr><td>'+row.name+'</td><td>'+row.method+'</td><td>'+(row.mean===null?'—':fmt(row.mean))+'</td><td>'+fmt(row.r.trueLongitude)+'</td><td>'+(row.sheeghrocha===null?'—':fmt(row.sheeghrocha))+'</td><td>'+(row.kendra===null?'—':fmt(row.kendra))+'</td><td>'+row.value.toFixed(4)+'</td><td>'+ref.toFixed(1)+'</td><td>'+((delta>=0?'+':'')+delta.toFixed(4))+'</td></tr>';
+   }).join('')+'</tbody></table>';
   $('output').textContent=JSON.stringify({birthLocal:{date,time,utcOffsetMinutes:offset},utc,ayanamsaDegrees:ayanamsa,
    provider:{ephemeris:data.ephemeris,epochTdbJd:data.epochTdbJd,origin:data.origin,inputFrame:data.inputFrame,
     outputFrame:data.outputFrame,vectorType:data.vectorType,units:data.units,corrections:data.corrections,
     bodyIds:data.bodyIds,solarGM_AU3_day2:data.solarGM_AU3_day2},
-   result},null,2);
+   result,comparison:{reference,rows:allRows.map(row=>({planet:row.name,previewVirupa:row.value,referenceVirupa:reference[row.name],differenceVirupa:row.value-reference[row.name]}))}},null,2);
   $('status').textContent='கணக்கீடு முடிந்தது — EXPERIMENTAL REVIEW REQUIRED';
  }catch(e){$('status').textContent='கணக்கீடு நிறுத்தப்பட்டது: '+e.message;$('output').textContent=e.stack||e.message;}
 }
