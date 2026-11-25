@@ -77,7 +77,7 @@ export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effective
   // into a value labelled Mean Longitude.
   const meanSunJ2000=norm(earthElements.meanLongitude+180);
   const planetMeanJ2000=norm(planetElements.meanLongitude);
-  const frameModel=meanLongitudeFrameModel(jdTt);
+  const frameModel=selectSwissMeanCheshtaFrameModel(jdTt);
   const meanSunDate=meanLongitudeVector(meanSunJ2000,jdTt);
   const planetMeanDate=meanLongitudeVector(planetMeanJ2000,jdTt);
   const meanSunLongitude=norm(longitude(meanSunDate)-effectiveLahiriOffsetDegrees);
