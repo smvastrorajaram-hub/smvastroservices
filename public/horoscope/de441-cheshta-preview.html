@@ -22,7 +22,7 @@ small{color:#555}
 <body><main>
 <h1>DE441 Unified BPHS Cheshta — Experimental Browser Preview</h1>
 <p><b>Ephemeris:</b> JPL DE441 only · <b>Frame:</b> Lahiri Nirayana · <b>True longitude:</b> geometric geocentric position</p>
-<div class="notice"><b>Research boundary:</b> planetary positions come only from JPL DE441 geometric state vectors. Swiss Ephemeris is called only for UTC→TDB time conversion and the same-epoch Lahiri ayanamsa offset; it is not used for planet positions. JPL Horizons requires an internet connection. The current IAU-1976 frame transform is validated only for 1799–2202; dates outside this interval are deliberately blocked until the JPL long-term Owen precession/obliquity model is implemented. This is not an offline ephemeris or a production Shadbala engine.</div>
+<div class="notice"><b>Research boundary:</b> planetary positions come only from JPL DE441 geometric state vectors. Swiss Ephemeris is called only for UTC→TDB time conversion and the same-epoch Lahiri ayanamsa offset; it is not used for planet positions. JPL Horizons requires an internet connection. Frame selection: IAU-1976 mean precession/obliquity for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval. The Shadbala preview accepts 600–2999. This does not make the online Horizons provider offline-capable. This is not an offline ephemeris or a production Shadbala engine.</div>
 <h2>பிறப்பு நேரம்</h2>
 <label>தேதி <input id="date" type="date" value="1992-07-31"></label>
 <label>நேரம் <input id="time" type="time" step="1" value="22:05:52"></label>
@@ -71,7 +71,8 @@ async function calculate(){
   $('status').textContent='JPL Horizons / DE441 ஏழு state vectors பெறப்படுகிறது…';
   const data=await fetchDe441BarycentricStates(jd.et);
   const result=calculateDe441CheshtaInputs({states:data.states,muSunAu3Day2:data.solarGM_AU3_day2,
-   lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:data.epochTdbJd});
+   lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:data.epochTdbJd,
+   meanObliquityRadians:data.meanObliquityRadians,frameModel:data.frameModel});
   const reference={Sun:106.3,Saturn:56.8,Mars:29.6,Moon:17.8,Venus:8.7,Mercury:56.8,Jupiter:13.4};
   const allRows=[
    {name:'Sun',method:'Ayana Bala (BPHS 27:18)',r:result.luminaries.Sun,mean:null,sheeghrocha:null,kendra:null,value:result.luminaries.Sun.cheshtaVirupa},
@@ -90,7 +91,8 @@ async function calculate(){
    }).join('')+'</tbody></table>';
   $('output').textContent=JSON.stringify({birthLocal:{date,time,utcOffsetMinutes:offset},utc,ayanamsaDegrees:ayanamsa,
    provider:{ephemeris:data.ephemeris,epochTdbJd:data.epochTdbJd,origin:data.origin,inputFrame:data.inputFrame,
-    outputFrame:data.outputFrame,vectorType:data.vectorType,units:data.units,corrections:data.corrections,
+    outputFrame:data.outputFrame,frameModel:data.frameModel,meanObliquityRadians:data.meanObliquityRadians,
+    vectorType:data.vectorType,units:data.units,corrections:data.corrections,
     bodyIds:data.bodyIds,solarGM_AU3_day2:data.solarGM_AU3_day2},
    result,comparison:{reference,rows:allRows.map(row=>({planet:row.name,previewVirupa:row.value,referenceVirupa:reference[row.name],differenceVirupa:row.value-reference[row.name]}))}},null,2);
   $('status').textContent='கணக்கீடு முடிந்தது — EXPERIMENTAL REVIEW REQUIRED';
