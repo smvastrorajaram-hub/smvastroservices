@@ -9,6 +9,7 @@ on:
       - 'public/horoscope/offline/wasm-provider.mjs'
       - 'public/horoscope/offline/vendor/**'
       - 'public/horoscope/ephe/**'
+      - 'public/horoscope/offline/qa-strength2-comparison.html'
       - 'tests/strength2-true-bphs-browser-comparison.mjs'
       - '.github/workflows/strength2-true-bphs-browser-comparison.yml'
   workflow_dispatch:
