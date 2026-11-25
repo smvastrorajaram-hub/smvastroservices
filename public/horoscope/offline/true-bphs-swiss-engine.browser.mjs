@@ -858,7 +858,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           cheshtaMeanLongitudeSource:'Swiss orbitalElements().meanLongitude with inner/outer role swap, J2000 mean ecliptic precessed to mean ecliptic of date and converted to same-epoch Effective Lahiri',
           cheshtaSheeghroccheyaSource:'Swiss mean-orbit-derived Śīghroccheya: mean Sun for Mars/Jupiter/Saturn; own planet mean for Mercury/Venus; J2000 directions precessed to date and converted to Effective Lahiri',
           meanLongitudeSource:'Inner planets use the Swiss Earth mean longitude + 180° (mean Sun); outer planets use their own Swiss heliocentric orbitalElements mean longitude; J2000 directions precessed to date',
-          sheeghroccheyaSource:'Swiss mean-orbit-derived role-specific Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn',
+          sheeghroccheyaSource:'Swiss role-specific Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn',
           meanSunLongitudeSource:'Swiss Earth mean-orbit vector reversed to geocentric mean Sun, precessed from J2000 to date and converted to Effective Lahiri',
           cheshtaCalculationFrameId:CHESHTA_FRAME_ID,
           swissTrueToEffectiveLahiri:'Swiss tropical apparent geocentric true longitude minus same-epoch Effective Lahiri offset',
