@@ -76,7 +76,8 @@ export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effective
   // into a value labelled Mean Longitude.
   const meanSunJ2000=norm(earthElements.meanLongitude+180);
   const planetMeanJ2000=norm(planetElements.meanLongitude);
-  const frameModel=meanLongitudeFrameModel(jdTt);\n  const meanSunDate=meanLongitudeVector(meanSunJ2000,jdTt);
+  const frameModel=meanLongitudeFrameModel(jdTt);
+  const meanSunDate=meanLongitudeVector(meanSunJ2000,jdTt);
   const planetMeanDate=meanLongitudeVector(planetMeanJ2000,jdTt);
   const meanSunLongitude=norm(longitude(meanSunDate)-effectiveLahiriOffsetDegrees);
   const ownHeliocentricMeanLongitude=norm(longitude(planetMeanDate)-effectiveLahiriOffsetDegrees);
@@ -96,7 +97,10 @@ export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effective
     meanLongitudeModel:'Swiss heliocentric osculating orbitalElements.meanLongitude with explicit inner/outer BPHS-role convention; not a classical BPHS/Siddhanta mean-motion table',
     roleConvention:inner?'Mercury/Venus: Mean=Mean Sun; Sheeghroccheya=planet mean':'Mars/Jupiter/Saturn: Mean=planet mean; Sheeghroccheya=Mean Sun',
     frame:'Effective Lahiri sidereal mean ecliptic-of-date',
-    frameModel,\n    frameConversion:frameModel==='IAU_1976'\n      ?'Swiss J2000 mean-ecliptic directions -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset'\n      :'Swiss J2000 mean-ecliptic directions -> equatorial J2000 -> Owen 1990 long-term precession/obliquity -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset',
+    frameModel,
+    frameConversion:frameModel==='IAU_1976'
+      ?'Swiss J2000 mean-ecliptic directions -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset'
+      :'Swiss J2000 mean-ecliptic directions -> equatorial J2000 -> Owen 1990 long-term precession/obliquity -> mean ecliptic of date -> subtract same-epoch Effective Lahiri offset',
     epochJdTt:jdTt,
     earthElements,planetElements
   });
