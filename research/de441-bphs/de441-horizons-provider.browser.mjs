@@ -48,13 +48,13 @@ function transformState(position,velocity,jd){
 function parseVectorResponse(payload,bodyName,jd){
  const result=payload?.result;
  if(typeof result!=='string')throw new Error('Horizons '+bodyName+': missing result payload');
- const header=result.match(/Target body name: ([^\\n]+)/)?.[1]||'';
+ const header=result.match(/Target body name: ([^\n]+)/)?.[1]||'';
  if(!header.includes('{source: DE441}'))throw new Error('Horizons '+bodyName+': response is not confirmed DE441: '+header);
  if(!result.includes('Output type     : GEOMETRIC cartesian states')||
     !result.includes('Reference frame : ICRF')||
     !result.includes('Output units    : AU-D'))
    throw new Error('Horizons '+bodyName+': unexpected vector frame, correction, or units');
- const row=result.match(/\\$\\$SOE\\s*([^\\n]+)\\s*\\$\\$EOE/)?.[1];
+ const row=result.match(/\$\$SOE\s*([^\n]+)\s*\$\$EOE/)?.[1];
  if(!row)throw new Error('Horizons '+bodyName+': no state-vector row');
  const cols=row.split(',').map(x=>x.trim());
  if(cols.length<8)throw new Error('Horizons '+bodyName+': malformed state-vector row');
