@@ -30,7 +30,9 @@ export function bphsDrigBalaFromAspects(aspects){
     trace.push({name:x.name,virupa:x.virupa,benefic:x.benefic,special});
   }
   return {virupa:signedPinda/4+mercuryJupiterFull,quarterPinda:signedPinda/4,
-    mercuryJupiterFull,trace,reference:BPHS_DRIG_REFERENCE};
+    mercuryJupiterFull,trace,reference:BPHS_DRIG_REFERENCE,
+    interpretationStatus:'PROVISIONAL_PRIMARY_TEXT_RECHECK_REQUIRED',
+    interpretationNote:'The full Mercury/Jupiter superaddition is retained as the current Ch27 v19 reading; verify exact wording and sign convention against the primary printed verse before certification.'};
 }
 
 /**
