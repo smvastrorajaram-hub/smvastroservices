@@ -47,9 +47,10 @@ export function osculatingElements(position,velocity,mu){
   meanLongitudeDegrees:norm360((M+w+O)*DEG)});
 }
 function sidereal(v,ayan){if(!vec(v)||!finite(ayan))throw new TypeError('Same-epoch Lahiri ayanamsa and vector required');return norm360(longitude(v)-ayan);}
-function meanObliquityIau76(jd){const T=(jd-2451545)/36525;return (84381.448-46.8150*T-0.00059*T*T+0.001813*T*T*T)*Math.PI/(180*3600);}
-function sunDeclinationFromEclipticVector(v,jd){
- const eps=meanObliquityIau76(jd),y=v[1],z=v[2],ze=y*Math.sin(eps)+z*Math.cos(eps);
+function sunDeclinationFromEclipticVector(v,meanObliquityRadians){
+ if(!finite(meanObliquityRadians)||meanObliquityRadians<=0||meanObliquityRadians>=Math.PI/2)
+  throw new RangeError('A valid same-epoch mean obliquity is required for Sun declination');
+ const y=v[1],z=v[2],ze=y*Math.sin(meanObliquityRadians)+z*Math.cos(meanObliquityRadians);
  return Math.asin(Math.max(-1,Math.min(1,ze/norm(v))))*DEG;
 }
 function sunAyanaCheshta(declinationDegrees){
@@ -66,8 +67,8 @@ function moonPakshaCheshta(sunLongitude,moonLongitude){
  * planet-system barycentres, all in identical mean ecliptic-of-date axes.
  * muSunAu3Day2 must be the DE441 solar GM converted to AU^3/day^2.
  */
-export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaDegrees,epochTdbJd}){
- if(!states||!finite(epochTdbJd)||!finite(muSunAu3Day2)||!finite(lahiriAyanamsaDegrees))throw new TypeError('DE441 epoch, states, solar GM and Lahiri ayanamsa required');
+export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaDegrees,epochTdbJd,meanObliquityRadians,frameModel}){
+ if(!states||!finite(epochTdbJd)||!finite(muSunAu3Day2)||!finite(lahiriAyanamsaDegrees)||!finite(meanObliquityRadians)||!['IAU_1976','OWEN_1990'].includes(frameModel))throw new TypeError('DE441 epoch, states, solar GM, same-epoch Lahiri ayanamsa and selected frame model/obliquity are required');
  for(const b of ['Sun','Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[b],b);
  const sun=states.Sun,earth=states.Earth;
  const earthEl=osculatingElements(sub(earth.positionAu,sun.positionAu),sub(earth.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
@@ -76,7 +77,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
  const moonGeo=sub(states.Moon.positionAu,earth.positionAu);
  const sunTrueLongitude=sidereal(sunGeo,lahiriAyanamsaDegrees);
  const moonTrueLongitude=sidereal(moonGeo,lahiriAyanamsaDegrees);
- const sunDeclinationDegrees=sunDeclinationFromEclipticVector(sunGeo,epochTdbJd);
+ const sunDeclinationDegrees=sunDeclinationFromEclipticVector(sunGeo,meanObliquityRadians);
  const luminaries=Object.freeze({
   Sun:Object.freeze({planet:'Sun',method:'BPHS Ch.27 v.18: Ayana Bala reused as Cheshta Bala',
    trueLongitude:sunTrueLongitude,declinationDegrees:sunDeclinationDegrees,
@@ -101,14 +102,18 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
    meanTrueMidpoint:midpoint,cheshtaKendraDegrees:kendra,cheshtaVirupa:kendra/3,
    osculatingElements:el,status:'EXPERIMENTAL_REVIEW_REQUIRED'});
  }
- return Object.freeze({epochTdbJd,ephemeris:'JPL DE441',frame:'Lahiri Nirayana / IAU-1976 mean ecliptic of date',
+ return Object.freeze({epochTdbJd,ephemeris:'JPL DE441',
+  frame:'Lahiri Nirayana / '+(frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date'),
+  frameModel,meanObliquityRadians,
   geometricTruePosition:true,lightTimeCorrection:false,aberrationCorrection:false,
   meanModel:'DE441 heliocentric osculating mean longitude; mean Sun from Earth osculating mean longitude + 180 deg',
   sheeghrochaModel:'Traditional inner/outer role mapping; DE441-derived osculating mean inputs',
   luminaries,rows:Object.freeze(rows),productionEligible:false});
 }
-export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V2',
- requestedYears:[600,2999],validatedFrameYears:[1799,2202],ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
+export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V3',
+ requestedYears:[600,2999],validatedFrameYears:[600,2999],
+ frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
+ ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
  trueLongitude:'Geometric geocentric DE441 vector; includes Sun and Moon special Cheshta inputs',sunCheshta:'BPHS Ch.27 v.18 Ayana Bala',moonCheshta:'BPHS Ch.27 v.18 Paksha Bala',meanLongitude:'DE441-derived heliocentric osculating mean longitude and mean Sun',
  sheeghrocca:'Inner/outer role mapping; source interpretation still requires review',
  cheshtaBala:'Folded angular kendra divided by 3',productionIntegrationAllowed:false,regressionTestsRun:false});
