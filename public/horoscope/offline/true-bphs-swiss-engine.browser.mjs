@@ -779,7 +779,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           swiss.swe,body,english,jdTt,effectiveLahiriOffset
         );
         // Use the same apparent geocentric true-longitude definition as the chart
-        // rows; this avoids mixing apparent chart longitudes with TRUEPOS Cheshta.
+        // rows; the same apparent-position definition is used for Cheshta and chart longitudes.
         const swissTrue=requiredPosition(
           eph.calc(birth.jdTt,body,SEFLG_SPEED),
           'Swiss apparent geocentric true longitude for Cheshta '+english
@@ -862,10 +862,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
           cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED apparent geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
           cheshtaMeanLongitudeSource:'Swiss orbitalElements().meanLongitude with inner/outer role swap, J2000 mean ecliptic precessed to mean ecliptic of date and converted to same-epoch Effective Lahiri',
-          cheshtaSheeghroccheyaSource:'Swiss mean-orbit-derived Śīghroccheya: mean Sun for Mars/Jupiter/Saturn; own planet mean for Mercury/Venus; J2000 directions precessed to date and converted to Effective Lahiri',
+          cheshtaSheeghroccheyaSource:'Swiss mean-orbit-derived Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn; J2000 directions precessed to date and converted to Effective Lahiri',
           meanLongitudeSource:'Inner planets use the Swiss Earth mean longitude + 180° (mean Sun); outer planets use their own Swiss heliocentric orbitalElements mean longitude; J2000 directions precessed to date',
           sheeghroccheyaSource:'Swiss role-specific Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn',
-          meanSunLongitudeSource:'Swiss Earth mean-orbit vector reversed to geocentric mean Sun, precessed from J2000 to date and converted to Effective Lahiri',
+          meanSunLongitudeSource:'Swiss Earth orbitalElements mean longitude + 180° (mean Sun), precessed from J2000 to date and converted to Effective Lahiri',
           cheshtaCalculationFrameId:CHESHTA_FRAME_ID,
           swissTrueToEffectiveLahiri:'Swiss tropical apparent geocentric true longitude minus same-epoch Effective Lahiri offset',
           effectiveLahiriOnly:true,
@@ -903,7 +903,7 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
   fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 apparent geocentric true tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
   fiveGrahaMeanLongitudeSource:'Swiss orbitalElements().meanLongitude; J2000 mean-ecliptic directions precessed to mean ecliptic of date and converted to Effective Lahiri; inner/outer role swap; modern osculating elements, not classical BPHS-certified',
-  fiveGrahaSheeghroccheyaSource:'Swiss role-specific reference: mean Sun for Mercury/Venus; own heliocentric planet mean for Mars/Jupiter/Saturn; J2000-to-date precession and Effective Lahiri conversion',
+  fiveGrahaSheeghroccheyaSource:'Swiss role-specific reference: own heliocentric planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn; J2000-to-date precession and Effective Lahiri conversion',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
