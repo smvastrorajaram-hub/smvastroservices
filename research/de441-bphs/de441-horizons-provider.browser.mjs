@@ -64,6 +64,8 @@ function parseVectorResponse(payload,bodyName,jd){
 }
 export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
+ const frameYear=new Date((epochTdbJd-2440587.5)*86400000).getUTCFullYear();
+ if(frameYear<1799||frameYear>2202)throw new RangeError('DE441 vectors are available, but this preview IAU-1976 frame transform is only validated for 1799–2202. The requested 600–2999 span needs JPL long-term Owen precession/obliquity before calculation.');
  const entries=Object.entries(BODIES);
  const raw=await Promise.all(entries.map(async([name,id])=>{
   const q=new URLSearchParams({format:'json',COMMAND:"'"+id+"'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",
@@ -84,6 +86,6 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V1',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],source:'JPL Horizons API',
+ ephemeris:'DE441',coverageRequestedYears:[600,2999],validatedFrameYears:[1799,2202],source:'JPL Horizons API',
  sourceFrame:'ICRF',outputFrame:'IAU-1976 mean ecliptic of date',
  geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
