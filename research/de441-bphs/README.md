@@ -32,6 +32,9 @@ Cloudflare Pages serves the `public/` directory as its asset root. The browser p
 
 ## Safety boundary
 - No production Shadbala engine or Horoscope/Calendar module changed. The Owen frame change remains confined to the DE441 preview provider and preview arithmetic.
+- Current production wiring audit: `server-wrapper.browser.mjs` calls `createTrueBphsShadbalaSwissEngine()` from `true-bphs-swiss-engine.browser.mjs`. The production ephemeris files in this repository (`ephe/sepl_*.se1` and `ephe/semo_*.se1`) have Git blob hashes identical to the corresponding files in the current official `aloistr/swisseph` repository. That upstream repository states its .se1 planetary data files were rebuilt with JPL DE441 on 14 April 2026. Therefore the installed planetary data are DE441-derived, but production currently obtains positions through Swiss Ephemeris SWIEPH—not the direct geometric Horizons vector adapter used by this preview.
+- Production five-planet Mean Longitude / Śīghroccheya still uses Swiss `swe_get_orbital_elements` osculating elements and a documented modern inner/outer role convention. This is not a BPHS-classical mean-motion table and is not certified as a BPHS numerical reconstruction. The production frame conversion is also not yet switched to this preview's explicit IAU-1976/Owen 1990 selector.
+- The DE441 Horizons adapter remains online-only. The Owen work in this branch does not create an offline raw-DE441 kernel or replace the production runtime. Production integration must wait until the desired frame and BPHS Mean/Śīghroccheya input definitions are verified and an offline-capable data path is available.
 - No production import or route integration.
 - No cache-version changes.
 - No regression tests run, as requested. Owen frame numerical comparison and IAU/Owen boundary continuity remain pending.
