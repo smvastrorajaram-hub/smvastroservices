@@ -23,10 +23,16 @@ for(const [name,body] of [['Mars',4],['Mercury',2],['Jupiter',5],['Venus',6],['S
   assert.equal(row.epochJdTt,jdTt);
 }
 
-const ahargana=traditionalAharganaLords('1983-12-31');
-assert.equal(ahargana.dinaLord,'சனி','Dina lord follows civil weekday');
-assert.equal(ahargana.abdaMasaEpochVerified,false,'Abda/Masa anchor remains explicitly unverified');
-assert.equal(ahargana.aharganaEpochAnchor,65142);
+const anchor=traditionalAharganaLords('1983-12-31');
+assert.equal(anchor.ahargana,65142,'Santhanam base Ahargana through 1983-12-31');
+assert.equal(anchor.dinaLord,'சனி','Dina lord follows the sunrise-day civil date');
+assert.equal(anchor.abdaMasaEpochVerified,true,'Santhanam BPHS Ch.27 Ahargana anchor is documented');
+assert.equal(anchor.aharganaEpochAnchor,65142);
+const natal=traditionalAharganaLords('1992-07-31');
+assert.equal(natal.ahargana,68277,'31-07-1992 Ahargana = 65142 + 3135 elapsed days');
+assert.equal(natal.abdaLord,'சூரியன்','31-07-1992 Varshadhipati');
+assert.equal(natal.masaLord,'சூரியன்','31-07-1992 Masadhipati');
+assert.equal(natal.dinaLord,'சுக்கிரன்','31-07-1992 Dinadhipati');
 
 const drik=bphsDrigBalaFromAspects([
   {name:'குரு',virupa:20,benefic:true},
