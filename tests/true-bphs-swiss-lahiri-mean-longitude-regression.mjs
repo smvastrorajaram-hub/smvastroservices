@@ -18,13 +18,13 @@ assert.equal(result.engine,'TRUE_BPHS_SHADBALA_SWISS_EPHE');
 assert.equal(result.frame.id,'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1');
 
 const identities=[
-  ['செவ்வாய்','Mars',C.MARS],
-  ['புதன்','Mercury',C.MERCURY],
-  ['குரு','Jupiter',C.JUPITER],
-  ['சுக்கிரன்','Venus',C.VENUS],
-  ['சனி','Saturn',C.SATURN]
+  ['செவ்வாய்','Mars',C.MARS,false],
+  ['புதன்','Mercury',C.MERCURY,true],
+  ['குரு','Jupiter',C.JUPITER,false],
+  ['சுக்கிரன்','Venus',C.VENUS,true],
+  ['சனி','Saturn',C.SATURN,false]
 ];
-for(const [tamil,english,body] of identities){
+for(const [tamil,english,body,isInner] of identities){
   const input=result.cheshtaInputs[tamil];
   const expected=swissMeanCheshtaLongitudes(
     swe,body,english,result.birth.ttJd,
@@ -43,6 +43,8 @@ for(const [tamil,english,body] of identities){
   assert.equal(input.epochJdTt,result.birth.ttJd);
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
+  if(isInner) close(input.sheeghroccheyaLongitude,input.meanPlanetLongitude,1e-10,
+    english+' inner-planet Sheeghroccheya is own heliocentric mean orbit');
   else close(input.sheeghroccheyaLongitude,input.meanSunLongitude,1e-10,
     english+' outer-planet Sheeghroccheya is mean Sun');
 }
