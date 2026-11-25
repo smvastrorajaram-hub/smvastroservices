@@ -561,7 +561,7 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
       'Abda/Masa Ahargana uses the R. Santhanam BPHS Ch.27 anchor 65142 through 1983-12-31; elapsed days are added inclusively by date difference. The operative solarCalendarDay is sunrise-to-next-sunrise. Dina lord is independently derived from that solar calendar day.',
-      'Drig Bala retains the current quarter signed-Pinda plus full Mercury/Jupiter addition; exact wording/sign interpretation of BPHS I Ch27 v19 requires primary-text recheck before calling this interpretation certified.',
+      'Drig Bala follows the literal R. Santhanam BPHS I Ch27 v19 wording (printed p.284): one-fourth of signed Drishti Pinda plus the full Mercury/Jupiter aspect. Translation and edition differences remain outside this source implementation.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
       'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
     ])
