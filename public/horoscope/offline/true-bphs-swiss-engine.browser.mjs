@@ -9,11 +9,11 @@
  *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
  *
  * Cheshta:
- *   - Five-graha Cheshta uses Swiss geocentric TRUEPOS longitude from SWIEPH .se1.
- *   - Saura-paksha Mean / Sheeghroccheya remain in their native Saura frame.
- *   - Swiss tropical True Longitude is related to the Saura frame using the
- *     existing Burgess/IAU76 Saura zero-point offset; no Effective-Lahiri-only
- *     Cheshta frame is imposed.
+ *   - Five-graha True Longitude uses Swiss geocentric TRUEPOS, converted to Effective Lahiri.
+ *   - Each eligible planet's Mean Longitude uses its own Swiss heliocentric
+ *     osculating mean longitude, converted with the same-epoch Effective Lahiri offset.
+ *   - Sheeghroccheya remains the separately identified legacy Saura/Bīja input,
+ *     transferred into Effective Lahiri pending a separately approved Swiss definition.
  *
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
@@ -50,7 +50,8 @@ import {
 import { resolveBphsGrahaYuddha } from './bphs-graha-yuddha.browser.mjs';
 import {
   effectiveLahiriSiderealOffsetDegrees,
-  sauraNativeOffsetDegreesFromBurgessIau76
+  sauraNativeOffsetDegreesFromBurgessIau76,
+  transferSauraMeanToEffectiveLahiri
 } from './effective-lahiri-frame.browser.mjs';
 
 
@@ -72,7 +73,7 @@ const DEG = 180 / Math.PI;
 const YEAR_MIN = 600;
 const YEAR_MAX = 2999;
 const FRAME_ID = 'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
-const CHESHTA_FRAME_ID = 'TRADITIONAL_SAURA_NIRAYANA_UJJAIN_MEAN_MERIDIAN_V1';
+const CHESHTA_FRAME_ID = FRAME_ID;
 const SEFLG_TRUEPOS = 16;
 const EQUATORIAL_FRAME_ID = 'SWISS_TRUE_EQUATOR_OF_DATE_V1';
 const SOLAR_HORIZON_DEGREES = -0.8333;
@@ -764,40 +765,59 @@ export async function createTrueBphsShadbalaSwissEngine() {
         referenceFrameId:EQUATORIAL_FRAME_ID,epochJdUt:birth.jdUt,
         values:Object.fromEntries(BODY_ROWS.map(([tamil])=>[tamil,equatorialByName[tamil].latitude]))
       };
+      const earthOrbitalMean=swiss.swe.orbitalElements(jdTt,SWISS.EARTH);
+      if(!finite(earthOrbitalMean?.meanLongitude))
+        fail('Swiss Earth heliocentric osculating mean longitude is unavailable at the natal TT epoch');
+      const meanSunLongitude=norm360(earthOrbitalMean.meanLongitude+180-effectiveLahiriOffset);
       const cheshtaInputs={};
       for(const [tamil,english] of FIVE_ROWS) {
         const inputs=sauraFivePlanetCheshtaInputs(birth.jdUt,english);
         const body=BODY_ROWS.find(row=>row[1]===english)?.[2];
         if(!Number.isInteger(body)) fail('Swiss body id is unavailable for Cheshta graha '+english);
-        // Swiss TRUEPOS disables light-time correction. The result is tropical
-        // geocentric ecliptic-of-date; relate it directly to the existing
-        // Saura-native frame, not to Effective Lahiri.
+        // Swiss orbitalElements supplies each planet's own heliocentric
+        // osculating mean longitude. This is a modern Swiss-derived mean, not
+        // a claim that BPHS prescribes this numerical model.
+        const orbitalMean=swiss.swe.orbitalElements(jdTt,body);
+        if(!finite(orbitalMean?.meanLongitude))
+          fail('Swiss heliocentric osculating mean longitude is unavailable for '+english);
+        const meanPlanetLongitude=norm360(orbitalMean.meanLongitude-effectiveLahiriOffset);
+        // Swiss TRUEPOS disables light-time correction. Keep its geocentric
+        // tropical ecliptic-of-date longitude in the same Effective Lahiri frame.
         const swissTrue=requiredPosition(
           eph.calc(birth.jdTt,body,SEFLG_TRUEPOS),
           'Swiss geocentric TRUEPOS longitude for Cheshta '+english
         );
-        const trueInSauraFrame=norm360(swissTrue.longitude-sauraNativeOffset);
+        const trueInLahiri=norm360(swissTrue.longitude-effectiveLahiriOffset);
+        // Sheeghroccheya remains independently sourced for now. Transfer its
+        // legacy Saura/Bīja value into the same frame; do not relabel it Swiss.
+        const sheeghroccheyaInLahiri=transferSauraMeanToEffectiveLahiri(
+          inputs.sheeghrocha,sauraNativeOffset,effectiveLahiriOffset
+        );
         cheshtaInputs[tamil]={
-          meanLongitude:inputs.meanLongitude,
-          meanSunLongitude:inputs.meanSunLongitude,
-          meanPlanetLongitude:inputs.ownMeanOrbitLongitude,
-          truePlanetLongitude:trueInSauraFrame,
-          sheeghroccheyaLongitude:inputs.sheeghrocha,
+          meanLongitude:meanPlanetLongitude,
+          meanSunLongitude,
+          meanPlanetLongitude,
+          truePlanetLongitude:trueInLahiri,
+          sheeghroccheyaLongitude:sheeghroccheyaInLahiri,
           meanSunFrameId:CHESHTA_FRAME_ID,
           meanPlanetFrameId:CHESHTA_FRAME_ID,
           truePlanetFrameId:CHESHTA_FRAME_ID,
           sheeghroccaFrameId:CHESHTA_FRAME_ID,
           epochJdUt:birth.jdUt,
-          trueLongitudeMethod:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to native Saura frame',
+          meanLongitudeMethod:'Swiss Ephemeris swe_get_orbital_elements SWIEPH heliocentric osculating mean longitude of this planet, converted to same-epoch Effective Lahiri',
+          meanLongitudeModel:'modern heliocentric osculating; not BPHS/Siddhantic classical mean motion',
+          trueLongitudeMethod:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
           swissTrueLongitudeTropical:swissTrue.longitude,
           swissTrueLongitudeLatitude:swissTrue.latitude,
           swissTrueLongitudeSpeed:swissTrue.longitudeSpeed,
-          trueLongitudeFrameConversion:'Swiss tropical true longitude minus Burgess/IAU76 Saura-native offset; no Lahiri conversion',
+          swissMeanLongitudeTropical:orbitalMean.meanLongitude,
+          swissMeanLongitudeFrame:orbitalMean.frame,
+          trueLongitudeFrameConversion:'Swiss tropical TRUEPOS longitude minus same-epoch Effective Lahiri offset',
           source:Object.freeze({
-            meanLongitude:'Burgess/Bentley Bija-corrected Saura-paksha Mahayuga revolutions in native traditional Saura-nirayana / Ujjain mean-meridian frame',
-            sheeghroccheya:'Burgess/Bentley Bija-corrected Saura mean-orbit selector; outer/inner role convention is external to BPHS and provisional',
+            meanLongitude:'Swiss Ephemeris 2.10.03 SWIEPH swe_get_orbital_elements; this planet own heliocentric osculating mean longitude',
+            sheeghroccheya:'Legacy Burgess/Bentley Saura/Bīja candidate transferred from native Saura frame into same-epoch Effective Lahiri; not yet a Swiss-derived Sheeghroccheya',
             trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geocentric TRUEPOS, tropical ecliptic-of-date',
-            frameRelation:'Swiss tropical true longitude related to the native Saura frame with the existing Burgess-1860 / IAU76 Saura offset; no Effective Lahiri frame used in Cheshta arithmetic'
+            frameRelation:'Planet mean, Swiss geocentric TRUEPOS and legacy Sheeghroccheya are all represented in same-epoch Effective Lahiri frame; source models remain explicitly distinguished'
           })
         };
       }
@@ -824,7 +844,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           positionDefinition:'Swiss apparent geocentric true ecliptic-of-date for chart rows; Swiss geocentric TRUEPOS for five-graha Cheshta',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
-          trueLongitudeFrame:'Chart planetary rows: Swiss tropical apparent true longitude related to Effective Lahiri; Cheshta True: Swiss geocentric TRUEPOS tropical longitude related to native Saura frame',
+          trueLongitudeFrame:'Chart planetary rows: Swiss tropical apparent true longitude related to Effective Lahiri; five-graha Cheshta True and own-planet heliocentric osculating Mean: Swiss positions converted to same-epoch Effective Lahiri; Sheeghroccheya: legacy Saura/Bīja candidate transferred into that frame',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
@@ -845,9 +865,11 @@ export async function createTrueBphsShadbalaSwissEngine() {
         solarTime:temporal,
         frame:Object.freeze({
           id:FRAME_ID,epochJdUt:birth.jdUt,
-          coordinateSystem:'Chart/Bhava: Effective Lahiri sidereal ecliptic-of-date; five-graha Cheshta: native Saura-nirayana / Ujjain mean-meridian frame',
+          coordinateSystem:'Chart/Bhava and five-graha Cheshta: Effective Lahiri sidereal ecliptic-of-date',
           trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
-          cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, related to the native Saura frame',
+          cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
+          cheshtaMeanLongitudeSource:'Each planet own Swiss swe_get_orbital_elements heliocentric osculating mean longitude, converted to same-epoch Effective Lahiri',
+          cheshtaSheeghroccheyaSource:'Legacy Saura/Bīja value transferred into Effective Lahiri; not yet a Swiss-derived Sheeghroccheya',
           meanLongitudeSource:'Existing Saura-paksha classical mean-motion model in its native traditional Saura-nirayana / Ujjain mean-meridian frame',
           sheeghroccheyaSource:'Existing Saura-paksha classical outer/inner selector in its native traditional Saura-nirayana / Ujjain mean-meridian frame',
           sauraNativeOffsetDegrees:sauraNativeOffset,
