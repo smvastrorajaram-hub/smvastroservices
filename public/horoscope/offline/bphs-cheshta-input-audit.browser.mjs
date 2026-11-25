@@ -29,16 +29,17 @@ export const BPHS_CHESHTA_INPUT_CONTRACT = Object.freeze({
     sourceStatus: 'BPHS I Chapter 27 verses 24–25 requires Mean, True and Sheeghroccheya; no separate Mandocca input is specified.'
   }),
   currentSelector: Object.freeze({
-    model: 'Surya Siddhanta Saura-paksha with Burgess/Bentley Bija-corrected Mahayuga revolutions',
-    meanMotionProfile: 'Sun 4320000; Mars 2296832; Mercury 17937044; Jupiter 364212; Venus 7022364; Saturn 146580',
-    mapping: 'Mars/Jupiter/Saturn: own Bija-corrected mean orbit as Mean and Sun mean as Sheeghroccheya; Mercury/Venus: Sun mean as Mean and own Bija-corrected mean orbit as Sheeghroccheya.',
-    authority: 'Burgess/Bentley historical Saura mean-motion source; the inner/outer role mapping is an external classical convention, not established by BPHS I Chapter 27 verses 24–25.',
-    sourceValidation: 'Burgess printed 1 January 1860 mean positions; maximum reconstruction residual 0.9674 arcsecond; broader 1800–2399 arbitrary-date Shadbala chain remains provisional.',
-    status: 'provisional-source-backed-not-bphs-numerical-rule'
+    model: 'Swiss SWIEPH osculating Kepler mean-orbit geometry with J2000-to-date precession and Effective Lahiri conversion',
+    meanMotionProfile: 'At natal TT epoch, solve each planet and Earth osculating Kepler orbit from Swiss swe_get_orbital_elements; subtract Earth heliocentric mean vector from planet heliocentric mean vector to obtain geocentric mean longitude.',
+    mapping: 'Mean Longitude: each planet own geocentric mean-orbit vector (planet minus Earth). Śīghroccheya: Mars/Jupiter/Saturn use geocentric mean Sun (negative Earth vector); Mercury/Venus use own heliocentric mean-orbit longitude.',
+    frame: 'Swiss mean-ecliptic J2000 vectors -> equatorial J2000 -> IAU-1976 precession -> mean ecliptic of date -> subtract same-epoch Swiss Effective Lahiri offset.',
+    authority: 'Swiss Ephemeris 2.10.03 SWIEPH osculating elements are a modern two-body orbital model. BPHS I Chapter 27 verses 24–25 require Mean, True and Seeghrocha inputs but do not prescribe this numerical ephemeris or inner/outer selector.',
+    sourceValidation: 'Source implementation is checked against Swiss element outputs and independent vector/frame regression tests; not a certification of equivalence to classical BPHS/Siddhantic mean motion.',
+    status: 'modern-swiss-osculating-mean-orbit-model; BPHS-numerical-equivalence-not-certified'
   }),
   currentTrueLongitude: Object.freeze({
     method: 'Swiss Ephemeris 2.10.03 SWIEPH|SPEED|TRUEPOS geocentric tropical ecliptic-of-date',
-    frameRelation: 'Swiss tropical True is related to the native Saura-nirayana / Ujjain mean-meridian frame using the Burgess-1860 / IAU76 Saura-native offset; the separate chart positions continue to use the Effective Lahiri frame.',
+    frameRelation: 'Swiss tropical geocentric TRUEPOS longitude is converted with the same-epoch Effective Lahiri offset; Mean is independently built from Swiss J2000 osculating mean-orbit vectors precessed to ecliptic of date.',
     authority: 'Swiss Ephemeris position provider; BPHS supplies the Cheshta arithmetic, not this numerical ephemeris algorithm',
     status: 'current-input; BPHS numerical algorithm not prescribed'
   }),

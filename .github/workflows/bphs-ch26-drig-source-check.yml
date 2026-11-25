@@ -8,7 +8,10 @@ on:
       - "public/horoscope/offline/bphs-shadbala-rectification.browser.mjs"
       - "public/horoscope/offline/bphs-graha-yuddha.browser.mjs"
       - "public/horoscope/offline/true-bphs-swiss-engine.browser.mjs"
+      - "public/horoscope/offline/swiss-mean-orbit-cheshta.browser.mjs"
+      - "public/horoscope/offline/vendor/smv-swisseph-local.mjs"
       - "tests/bphs-ch26-drig-source-regression.mjs"
+      - "tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs"
       - ".github/workflows/bphs-ch26-drig-source-check.yml"
   push:
     branches: [main]
@@ -32,4 +35,6 @@ jobs:
         with:
           node-version: 22
       - name: Run BPHS-only Chapter 26 / 27 source checks
-        run: node tests/bphs-ch26-drig-source-regression.mjs
+        run: |
+          node tests/bphs-ch26-drig-source-regression.mjs
+          node tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs

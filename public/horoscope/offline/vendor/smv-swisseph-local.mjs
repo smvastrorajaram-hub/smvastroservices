@@ -152,8 +152,12 @@ export async function createSMVSwissEph(){
       const n=x=>((x%360)+360)%360;
       return {body,meanLongitude:n(elements[9]),meanAnomaly:n(elements[6]),
         semiMajorAxisAU:elements[0],eccentricity:elements[1],
-        ascendingNode:n(elements[3]),perihelionLongitude:n(elements[5]),
-        frame:'modern-heliocentric-osculating',source:'Swiss Ephemeris WASM swe_get_orbital_elements',
+        inclinationDegrees:n(elements[2]),ascendingNodeDegrees:n(elements[3]),
+        argumentOfPeriapsisDegrees:n(elements[4]),perihelionLongitude:n(elements[5]),
+        meanAnomalyDegrees:n(elements[6]),trueAnomalyDegrees:n(elements[7]),
+        eccentricAnomalyDegrees:n(elements[8]),
+        frame:'mean-ecliptic-J2000-heliocentric-osculating',
+        source:'Swiss Ephemeris WASM swe_get_orbital_elements',
         BPHSClassicalCertified:false,canReplaceClassicalMeanLongitude:false};
     }finally{
       free(valuesPtr);free(errPtr);
