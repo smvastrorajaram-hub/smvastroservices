@@ -12,7 +12,8 @@ This research engine is isolated from production. Current branch: `preview/de441
 
 ## Fixed requirements
 - Ephemeris: JPL DE441 only for planetary state vectors.
-- Requested target years: 600–2999. **Current preview frame validation is only 1799–2202** because IAU-1976 precession is not suitable outside its published ~200-year range around J2000. The provider blocks other years until the JPL long-term Owen precession/obliquity model is implemented. DE441 itself covers the much longer span.
+- Requested target years: 600–2999. The provider accepts this interval and selects the mean reference frame by civil year: IAU-1976 Lieske precession/obliquity for 1799–2202 inclusive, and Owen 1990 long-term precession/obliquity outside that interval. The IAU-1976 polynomial is not extrapolated beyond its short-term interval. DE441 itself covers the much longer span.
+- Owen frame: implemented as an independent browser module using the Owen 1990 Chebyshev coefficient series and invariable-plane precession matrix. The selected same-epoch mean obliquity is passed into the Sun-declination / Ayana-Cheshta calculation; it is not recomputed with IAU-1976 when Owen is selected.
 - Frame: Lahiri Nirayana, using same-epoch Lahiri ayanamsa.
 - True longitude: geometric geocentric DE441 position; no light-time or aberration.
 - Mean longitude: DE441-derived heliocentric osculating mean longitude / mean Sun.
@@ -21,7 +22,7 @@ This research engine is isolated from production. Current branch: `preview/de441
 ## Scientific qualifications
 - BPHS specifies the Cheshta inputs/arithmetic, but does not uniquely prescribe this modern DE441 numerical construction. DE441 osculating mean elements are a modern numerical interpretation, not a direct reproduction of a classical Saura/Bija mean-motion table.
 - The inner/outer role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) is retained from the repository's existing BPHS research adapter and needs final textual-source review before production use.
-- The reference transformation is IAU-1976 mean precession/obliquity. It does not apply nutation or apparent-place corrections. JPL documents the IAU-1976 Lieske model as valid for approximately 1799–2202 and uses the long-term Owen model outside that range; this preview deliberately blocks out-of-range epochs rather than silently extrapolating IAU-1976.
+- The reference transformation is mean ecliptic-of-date: IAU-1976 for 1799–2202 inclusive and Owen 1990 outside that interval. It does not apply nutation or apparent-place corrections. The Owen module supports the 600–2999 Shadbala target interval; this does not imply that the online Horizons provider is offline-capable.
 - The preview's Swiss WASM dependency is restricted to time-scale conversion and Lahiri ayanamsa calibration. It must never be used to replace DE441 planet states.
 - JPL Horizons is online-only. No complete DE441 SPK kernel is bundled in this repository, so this preview is not offline-capable.
 - Full local offline coverage would require a separate DE441 kernel distribution/storage design; DE441's two full SPK parts are very large.
@@ -30,9 +31,9 @@ This research engine is isolated from production. Current branch: `preview/de441
 Cloudflare Pages serves the `public/` directory as its asset root. The browser page imports its DE441 modules from `public/horoscope/de441-bphs/`, so all required modules remain inside the published asset root. Open `/horoscope/de441-cheshta-preview.html` on the PR's Cloudflare Pages Preview deployment. Directly opening the file with `file://` may block ES module imports or network calls. The page requires internet access to JPL Horizons and the existing local Swiss WASM assets for time-scale/Lahiri calculations.
 
 ## Safety boundary
-- No production Shadbala engine or Horoscope/Calendar module changed.
+- No production Shadbala engine or Horoscope/Calendar module changed. The Owen frame change remains confined to the DE441 preview provider and preview arithmetic.
 - No production import or route integration.
 - No cache-version changes.
-- No regression tests run, as requested.
+- No regression tests run, as requested. Owen frame numerical comparison and IAU/Owen boundary continuity remain pending.
 - PR #619 is open and unmerged for Preview review only.
 - No production deployment.
