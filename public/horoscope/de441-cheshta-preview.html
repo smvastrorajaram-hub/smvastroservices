@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DE441 Unified BPHS Cheshta Preview</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,sans-serif;background:#f7f4ec;color:#222}
+body{max-width:1040px;margin:24px auto;padding:0 16px}
+main{background:#fff;border:1px solid #ddd6c8;border-radius:14px;padding:20px}
+h1{font-size:1.45rem;margin-top:0}p{line-height:1.55}
+.notice{padding:12px;border-left:4px solid #b7791f;background:#fff8e8}
+button{padding:10px 16px;border:0;border-radius:8px;background:#263d58;color:white;font-weight:600}
+input{padding:9px;border:1px solid #bbb;border-radius:7px;font:inherit}
+label{display:inline-flex;gap:8px;align-items:center;margin:6px 12px 6px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:right}
+th:first-child,td:first-child{text-align:left}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f4f4;padding:12px;border-radius:8px}
+small{color:#555}
+.status{font-weight:600}
+</style></head>
+<body><main>
+<h1>DE441 Unified BPHS Cheshta — Experimental Browser Preview</h1>
+<p><b>Ephemeris:</b> JPL DE441 only · <b>Frame:</b> Lahiri Nirayana · <b>True longitude:</b> geometric geocentric position</p>
+<div class="notice"><b>Research boundary:</b> planetary positions come only from JPL DE441 geometric state vectors. Swiss Ephemeris is called only for UTC→TDB time conversion and the same-epoch Lahiri ayanamsa offset; it is not used for planet positions. JPL Horizons requires an internet connection. The current IAU-1976 frame transform is validated only for 1799–2202; dates outside this interval are deliberately blocked until the JPL long-term Owen precession/obliquity model is implemented. This is not an offline ephemeris or a production Shadbala engine.</div>
+<h2>பிறப்பு நேரம்</h2>
+<label>தேதி <input id="date" type="date" value="1992-07-31"></label>
+<label>நேரம் <input id="time" type="time" step="1" value="22:05:52"></label>
+<label>UTC offset (minutes) <input id="offset" type="number" value="330" step="1" style="width:95px"></label>
+<p><button id="calculate">DE441 மூலம் ஏழு கிரகங்களையும் கணக்கிடு</button></p>
+<p id="status" class="status">கணக்கீடு தொடங்கப்படவில்லை.</p>
+<div id="summary"><p><b>Reference birth:</b> 31-07-1992 22:05:52 IST · <b>JDTDB:</b> 2448835.192259074 · <b>Lahiri:</b> 23°45′12.4496″</p><p>கணக்கீட்டைத் தொடங்கிய பிறகே எட்டு DE441 geometric state vectors-இலிருந்து ஏழு கிரக Cheshta மதிப்புகளும் உருவாக்கப்படும். கீழே உள்ள reference மதிப்புகள் நீங்கள் வழங்கிய Shadbala அட்டவணையிலிருந்து எடுக்கப்பட்டவை.</p></div>
+<div id="table"><table><thead><tr><th>கிரகம்</th><th>BPHS விதி</th><th>DE441 Cheshta</th><th>உங்கள் reference</th><th>Δ</th></tr></thead><tbody>
+<tr><td>Sun</td><td>Ayana (27:18)</td><td>கணக்கிடப்படவில்லை</td><td>106.3</td><td>—</td></tr>
+<tr><td>Saturn</td><td>Mean/True/Śīghrocca</td><td>கணக்கிடப்படவில்லை</td><td>56.8</td><td>—</td></tr>
+<tr><td>Mars</td><td>Mean/True/Śīghrocca</td><td>கணக்கிடப்படவில்லை</td><td>29.6</td><td>—</td></tr>
+<tr><td>Moon</td><td>Paksha (27:18)</td><td>கணக்கிடப்படவில்லை</td><td>17.8</td><td>—</td></tr>
+<tr><td>Venus</td><td>Mean/True/Śīghrocca</td><td>கணக்கிடப்படவில்லை</td><td>8.7</td><td>—</td></tr>
+<tr><td>Mercury</td><td>Mean/True/Śīghrocca</td><td>கணக்கிடப்படவில்லை</td><td>56.8</td><td>—</td></tr>
+<tr><td>Jupiter</td><td>Mean/True/Śīghrocca</td><td>கணக்கிடப்படவில்லை</td><td>13.4</td><td>—</td></tr>
+</tbody></table></div>
+<h2>முழு Diagnostic</h2>
+<pre id="output">DE441 experimental snapshot for 1992-07-31 22:05:52 IST. All eight Horizons state responses confirmed source: DE441, geometric ICRF, AU-D, VEC_CORR=NONE. Values are candidate outputs only; click Calculate to retrieve fresh vectors and recompute in this browser.</pre>
+<small>Sheeghrocca input-role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) and the DE441-derived mean-place construction remain experimental pending BPHS source review. No result from this page is production-certified.</small>
+</main>
+<script type="module">
+import {fetchDe441BarycentricStates} from './de441-bphs/de441-horizons-provider.browser.mjs';
+import {calculateDe441CheshtaInputs} from './de441-bphs/de441-unified-bphs-cheshta.mjs';
+import {getSwe} from './offline/wasm-provider.mjs';
+const $=id=>document.getElementById(id);
+const fmt=x=>Number(x).toFixed(6)+'°';
+function localCivilToUtc(date,time,offset){
+ const [y,mo,d]=date.split('-').map(Number),[h,mi,s]=time.split(':').map(Number);
+ const ms=Date.UTC(y,mo-1,d,h,mi,s||0)-offset*60000;
+ const dt=new Date(ms);
+ return {year:dt.getUTCFullYear(),month:dt.getUTCMonth()+1,day:dt.getUTCDate(),
+  hour:dt.getUTCHours(),minute:dt.getUTCMinutes(),second:dt.getUTCSeconds()};
+}
+async function calculate(){
+ $('status').textContent='DE441 data பெறப்படுகிறது…';
+ $('table').innerHTML='';$('summary').innerHTML='';
+ try{
+  const date=$('date').value,time=$('time').value,offset=Number($('offset').value);
+  if(!date||!time||!Number.isFinite(offset)||Math.abs(offset)>900)throw new Error('பிறப்பு தேதி, நேரம், UTC offset சரிபார்க்கவும்.');
+  const utc=localCivilToUtc(date,time,offset),swe=await getSwe();
+  swe.setSiderealLahiri();
+  const jd=swe.utcToJd(utc.year,utc.month,utc.day,utc.hour,utc.minute,utc.second);
+  if(!Number.isFinite(jd?.et)||!Number.isFinite(jd?.ut))throw new Error('UTC→TDB conversion unavailable from the time-scale provider.');
+  const ayanamsa=swe.ayanamsa(jd.ut);
+  if(!Number.isFinite(ayanamsa))throw new Error('Same-epoch Lahiri ayanamsa unavailable.');
+  $('status').textContent='JPL Horizons / DE441 ஏழு state vectors பெறப்படுகிறது…';
+  const data=await fetchDe441BarycentricStates(jd.et);
+  const result=calculateDe441CheshtaInputs({states:data.states,muSunAu3Day2:data.solarGM_AU3_day2,
+   lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:data.epochTdbJd});
+  const reference={Sun:106.3,Saturn:56.8,Mars:29.6,Moon:17.8,Venus:8.7,Mercury:56.8,Jupiter:13.4};
+  const allRows=[
+   {name:'Sun',method:'Ayana Bala (BPHS 27:18)',r:result.luminaries.Sun,mean:null,sheeghrocha:null,kendra:null,value:result.luminaries.Sun.cheshtaVirupa},
+   ...Object.entries(result.rows).filter(([name])=>name==='Saturn'||name==='Mars'||name==='Venus'||name==='Mercury'||name==='Jupiter')
+    .map(([name,r])=>({name,method:'Mean / True / Śīghrocca (BPHS 27:24–25)',r,mean:r.meanLongitude,sheeghrocha:r.sheeghrocha,kendra:r.cheshtaKendraDegrees,value:r.cheshtaVirupa})),
+   {name:'Moon',method:'Paksha Bala (BPHS 27:18)',r:result.luminaries.Moon,mean:null,sheeghrocha:null,kendra:null,value:result.luminaries.Moon.cheshtaVirupa}
+  ];
+  const ordered=['Sun','Saturn','Mars','Moon','Venus','Mercury','Jupiter'];
+  allRows.sort((a,b)=>ordered.indexOf(a.name)-ordered.indexOf(b.name));
+  $('summary').innerHTML='<p><b>JDTDB:</b> '+jd.et.toFixed(9)+' · <b>Lahiri ayanamsa:</b> '+fmt(ayanamsa)+
+   ' · <b>Source:</b> JPL Horizons, eight responses (Sun, Earth, Moon + five planets), each explicitly confirms DE441</p>'+
+   '<p><b>Comparison reference:</b> Cheshta values supplied in your Shadbala table. Δ = DE441 preview − reference.</p>';
+  $('table').innerHTML='<table><thead><tr><th>கிரகம்</th><th>BPHS விதி</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>DE441 Cheshta</th><th>உங்கள் மதிப்பு</th><th>Δ</th></tr></thead><tbody>'+
+   allRows.map(row=>{const ref=reference[row.name],delta=row.value-ref;
+    return '<tr><td>'+row.name+'</td><td>'+row.method+'</td><td>'+(row.mean===null?'—':fmt(row.mean))+'</td><td>'+fmt(row.r.trueLongitude)+'</td><td>'+(row.sheeghrocha===null?'—':fmt(row.sheeghrocha))+'</td><td>'+(row.kendra===null?'—':fmt(row.kendra))+'</td><td>'+row.value.toFixed(4)+'</td><td>'+ref.toFixed(1)+'</td><td>'+((delta>=0?'+':'')+delta.toFixed(4))+'</td></tr>';
+   }).join('')+'</tbody></table>';
+  $('output').textContent=JSON.stringify({birthLocal:{date,time,utcOffsetMinutes:offset},utc,ayanamsaDegrees:ayanamsa,
+   provider:{ephemeris:data.ephemeris,epochTdbJd:data.epochTdbJd,origin:data.origin,inputFrame:data.inputFrame,
+    outputFrame:data.outputFrame,vectorType:data.vectorType,units:data.units,corrections:data.corrections,
+    bodyIds:data.bodyIds,solarGM_AU3_day2:data.solarGM_AU3_day2},
+   result,comparison:{reference,rows:allRows.map(row=>({planet:row.name,previewVirupa:row.value,referenceVirupa:reference[row.name],differenceVirupa:row.value-reference[row.name]}))}},null,2);
+  $('status').textContent='கணக்கீடு முடிந்தது — EXPERIMENTAL REVIEW REQUIRED';
+ }catch(e){$('status').textContent='கணக்கீடு நிறுத்தப்பட்டது: '+e.message;$('output').textContent=e.stack||e.message;}
+}
+$('calculate').addEventListener('click',calculate);
+</script></body></html>
