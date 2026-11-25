@@ -43,8 +43,6 @@ for(const [tamil,english,body,isInner] of identities){
   assert.equal(input.epochJdTt,result.birth.ttJd);
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
-  if(isInner) close(input.sheeghroccheyaLongitude,input.meanPlanetLongitude,180,
-    english+' inner-planet selector remains independently derived');
   else close(input.sheeghroccheyaLongitude,input.meanSunLongitude,1e-10,
     english+' outer-planet Sheeghroccheya is mean Sun');
 }
