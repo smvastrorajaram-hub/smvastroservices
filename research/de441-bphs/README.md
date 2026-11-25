@@ -37,7 +37,7 @@ Cloudflare Pages serves the `public/` directory as its asset root. The browser p
 - Production five-planet Mean Longitude / Śīghroccheya still uses Swiss `swe_get_orbital_elements` osculating elements and a documented modern inner/outer role convention. This is not a BPHS-classical mean-motion table and is not certified as a BPHS numerical reconstruction. The production frame conversion is also not yet switched to this preview's explicit IAU-1976/Owen 1990 selector.
 - The DE441 Horizons adapter remains online-only. The Owen work in this branch does not create an offline raw-DE441 kernel or replace the production runtime. Production integration must wait until the desired frame and BPHS Mean/Śīghroccheya input definitions are verified and an offline-capable data path is available.
 - No production import or route integration.
-- The PR cache workflow must synchronize cache releases across SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR. No origin-wide storage clearing or user-data deletion is part of this change.
+- Cache release markers are synchronized across SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR (`smv-de441-owen-600-2999-20261125-v16-dev` / `...-v16-prod`). No origin-wide storage clearing or user-data deletion is part of this change.
 - No regression tests run, as requested. Owen frame numerical comparison and IAU/Owen boundary continuity remain pending.
 - This branch is a preview-only source change; it does not merge or deploy production.
 - No production deployment.
