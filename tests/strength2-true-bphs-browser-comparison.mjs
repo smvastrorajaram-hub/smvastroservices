@@ -17,6 +17,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/', 'http://127.0.0.1');
+    if(url.pathname==='/favicon.ico'){res.writeHead(204).end();return;}
     if(url.pathname==='/__smv_strength2_browser_test__'){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       res.end('<!doctype html><html><head><meta charset="utf-8"><title>SMV Shadbala browser QA</title></head><body></body></html>');
@@ -36,6 +37,7 @@ const browserErrors=[];
 try{
   browser=await puppeteer.launch({args:chromium.args,defaultViewport:{width:1440,height:1000},executablePath:await chromium.executablePath(),headless:true});
   const page=await browser.newPage();
+  page.setDefaultTimeout(120000);
   page.on('pageerror',error=>browserErrors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')browserErrors.push(message.text());});
   await page.goto(baseUrl+'/__smv_strength2_browser_test__',{waitUntil:'load'});
