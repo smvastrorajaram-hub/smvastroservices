@@ -47,6 +47,20 @@ export function osculatingElements(position,velocity,mu){
   meanLongitudeDegrees:norm360((M+w+O)*DEG)});
 }
 function sidereal(v,ayan){if(!vec(v)||!finite(ayan))throw new TypeError('Same-epoch Lahiri ayanamsa and vector required');return norm360(longitude(v)-ayan);}
+function meanObliquityIau76(jd){const T=(jd-2451545)/36525;return (84381.448-46.8150*T-0.00059*T*T+0.001813*T*T*T)*Math.PI/(180*3600);}
+function sunDeclinationFromEclipticVector(v,jd){
+ const eps=meanObliquityIau76(jd),y=v[1],z=v[2],ze=y*Math.sin(eps)+z*Math.cos(eps);
+ return Math.asin(Math.max(-1,Math.min(1,ze/norm(v))))*DEG;
+}
+function sunAyanaCheshta(declinationDegrees){
+ const obliquity=23+27/60;
+ return Math.max(0,Math.min(120,((obliquity+declinationDegrees)*60/(2*obliquity))*2));
+}
+function moonPakshaCheshta(sunLongitude,moonLongitude){
+ const elongation=norm360(moonLongitude-sunLongitude);
+ const distance=elongation>180?360-elongation:elongation;
+ return Math.min(120,Math.min(60,distance/3)*2);
+}
 /**
  * states contains barycentric DE441 position/velocity for Sun, Earth and five
  * planet-system barycentres, all in identical mean ecliptic-of-date axes.
@@ -54,10 +68,23 @@ function sidereal(v,ayan){if(!vec(v)||!finite(ayan))throw new TypeError('Same-ep
  */
 export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaDegrees,epochTdbJd}){
  if(!states||!finite(epochTdbJd)||!finite(muSunAu3Day2)||!finite(lahiriAyanamsaDegrees))throw new TypeError('DE441 epoch, states, solar GM and Lahiri ayanamsa required');
- for(const b of ['Sun','Earth','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[b],b);
+ for(const b of ['Sun','Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[b],b);
  const sun=states.Sun,earth=states.Earth;
  const earthEl=osculatingElements(sub(earth.positionAu,sun.positionAu),sub(earth.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
  const meanSunLongitude=norm360(earthEl.meanLongitudeDegrees+180-lahiriAyanamsaDegrees),rows={};
+ const sunGeo=sub(sun.positionAu,earth.positionAu);
+ const moonGeo=sub(states.Moon.positionAu,earth.positionAu);
+ const sunTrueLongitude=sidereal(sunGeo,lahiriAyanamsaDegrees);
+ const moonTrueLongitude=sidereal(moonGeo,lahiriAyanamsaDegrees);
+ const sunDeclinationDegrees=sunDeclinationFromEclipticVector(sunGeo,epochTdbJd);
+ const luminaries=Object.freeze({
+  Sun:Object.freeze({planet:'Sun',method:'BPHS Ch.27 v.18: Ayana Bala reused as Cheshta Bala',
+   trueLongitude:sunTrueLongitude,declinationDegrees:sunDeclinationDegrees,
+   cheshtaVirupa:sunAyanaCheshta(sunDeclinationDegrees),status:'EXPERIMENTAL_REVIEW_REQUIRED'}),
+  Moon:Object.freeze({planet:'Moon',method:'BPHS Ch.27 v.18: Paksha Bala reused as Cheshta Bala',
+   trueLongitude:moonTrueLongitude,elongationDegrees:norm360(moonTrueLongitude-sunTrueLongitude),
+   cheshtaVirupa:moonPakshaCheshta(sunTrueLongitude,moonTrueLongitude),status:'EXPERIMENTAL_REVIEW_REQUIRED'})
+ });
  for(const body of ['Mercury','Venus','Mars','Jupiter','Saturn']){
   const p=states[body],el=osculatingElements(sub(p.positionAu,sun.positionAu),sub(p.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
   const trueGeo=sub(p.positionAu,earth.positionAu);
@@ -78,10 +105,10 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   geometricTruePosition:true,lightTimeCorrection:false,aberrationCorrection:false,
   meanModel:'DE441 heliocentric osculating mean longitude; mean Sun from Earth osculating mean longitude + 180 deg',
   sheeghrochaModel:'Traditional inner/outer role mapping; DE441-derived osculating mean inputs',
-  rows:Object.freeze(rows),productionEligible:false});
+  luminaries,rows:Object.freeze(rows),productionEligible:false});
 }
 export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V2',
  requestedYears:[600,2999],validatedFrameYears:[1799,2202],ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
- trueLongitude:'Geometric geocentric DE441 vector',meanLongitude:'DE441-derived heliocentric osculating mean longitude and mean Sun',
+ trueLongitude:'Geometric geocentric DE441 vector; includes Sun and Moon special Cheshta inputs',sunCheshta:'BPHS Ch.27 v.18 Ayana Bala',moonCheshta:'BPHS Ch.27 v.18 Paksha Bala',meanLongitude:'DE441-derived heliocentric osculating mean longitude and mean Sun',
  sheeghrocca:'Inner/outer role mapping; source interpretation still requires review',
  cheshtaBala:'Folded angular kendra divided by 3',productionIntegrationAllowed:false,regressionTestsRun:false});
