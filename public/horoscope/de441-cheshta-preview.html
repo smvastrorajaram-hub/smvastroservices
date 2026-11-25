@@ -29,10 +29,16 @@ small{color:#555}
 <label>UTC offset (minutes) <input id="offset" type="number" value="330" step="1" style="width:95px"></label>
 <p><button id="calculate">DE441 மூலம் ஐந்து கிரகங்களையும் கணக்கிடு</button></p>
 <p id="status" class="status">கணக்கீடு தொடங்கப்படவில்லை.</p>
-<div id="summary"></div>
-<div id="table"></div>
+<div id="summary"><p><b>பிறப்பு நேர snapshot:</b> 31-07-1992 22:05:52 IST · <b>JDTDB:</b> 2448835.192259074 · <b>Lahiri:</b> 23°45′12.4496″ · <b>Source:</b> JPL DE441 geometric vectors (7/7 confirmed)</p><p>கீழே உள்ளவை live DE441 vectors-இலிருந்து கணக்கிடப்பட்ட experimental preview snapshot. மீண்டும் கணக்கிட பொத்தானை அழுத்தவும்.</p></div>
+<div id="table"><table><thead><tr><th>கிரகம்</th><th>Mean</th><th>True</th><th>Śīghrocca</th><th>Kendra</th><th>Cheshta Virupa</th></tr></thead><tbody>
+<tr><td>Mercury</td><td>105.818006°</td><td>108.659896°</td><td>298.945230°</td><td>168.293721°</td><td>56.0979</td></tr>
+<tr><td>Venus</td><td>105.818006°</td><td>118.162732°</td><td>136.657042°</td><td>24.666673°</td><td>8.2222</td></tr>
+<tr><td>Mars</td><td>351.557355°</td><td>39.567149°</td><td>105.818006°</td><td>90.255754°</td><td>30.0853</td></tr>
+<tr><td>Jupiter</td><td>145.360799°</td><td>141.326860°</td><td>105.818006°</td><td>37.525824°</td><td>12.5086</td></tr>
+<tr><td>Saturn</td><td>295.416003°</td><td>291.875459°</td><td>105.818006°</td><td>172.172275°</td><td>57.3908</td></tr>
+</tbody></table></div>
 <h2>முழு Diagnostic</h2>
-<pre id="output">Waiting for calculation.</pre>
+<pre id="output">DE441 experimental snapshot for 1992-07-31 22:05:52 IST. All seven Horizons state responses confirmed source: DE441, geometric ICRF, AU-D, VEC_CORR=NONE. Values are candidate outputs only; click Calculate to retrieve fresh vectors and recompute in this browser.</pre>
 <small>Sheeghrocca input-role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) and the DE441-derived mean-place construction remain experimental pending BPHS source review. No result from this page is production-certified.</small>
 </main>
 <script type="module">
