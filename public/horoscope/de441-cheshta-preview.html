@@ -42,8 +42,8 @@ small{color:#555}
 <small>Sheeghrocca input-role mapping (Mercury/Venus versus Mars/Jupiter/Saturn) and the DE441-derived mean-place construction remain experimental pending BPHS source review. No result from this page is production-certified.</small>
 </main>
 <script type="module">
-import {fetchDe441BarycentricStates} from '../../research/de441-bphs/de441-horizons-provider.browser.mjs';
-import {calculateDe441CheshtaInputs} from '../../research/de441-bphs/de441-unified-bphs-cheshta.mjs';
+import {fetchDe441BarycentricStates} from './de441-bphs/de441-horizons-provider.browser.mjs';
+import {calculateDe441CheshtaInputs} from './de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {getSwe} from './offline/wasm-provider.mjs';
 const $=id=>document.getElementById(id);
 const fmt=x=>Number(x).toFixed(6)+'°';
