@@ -430,7 +430,7 @@ function calculateBphsIshtaKashta({
       input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
     );
     cheshtaKendraDegrees=cheshta.cheshtaKendraDegrees;
-    cheshtaKendraSource='BPHS I Ch27 vv24–25 arithmetic using native Saura Mean/Sheeghroccheya and Swiss geocentric TRUEPOS';
+    cheshtaKendraSource='BPHS I Ch27 vv24–25 arithmetic using Swiss own-planet heliocentric osculating Mean, Swiss geocentric TRUEPOS and legacy Saura/Bīja Sheeghroccheya transferred into Effective Lahiri';
   }
   const cheshtaForPhala=cheshtaKendraDegrees/3;
   if(!finite(cheshtaForPhala)||cheshtaForPhala<0||cheshtaForPhala>60)
@@ -554,8 +554,9 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     classicalCertified:false,provisional:true,researchOnly:true,
     productionIntegrationAllowed:false,
     limitations:Object.freeze([
-      'Five-graha Cheshta uses Swiss geocentric TRUEPOS longitude; Swiss tropical True is related to the existing native Saura frame using the Burgess-1860 / IAU76 Saura offset.',
-      'Saura-paksha Mean / Sheeghroccheya selectors remain in their native traditional Saura-nirayana / Ujjain mean-meridian frame; no all-input Lahiri conversion is performed.',
+      'Five-graha True Longitude uses Swiss geocentric TRUEPOS, converted into the same-epoch Effective Lahiri frame.',
+      'Each planet Mean Longitude uses its own Swiss heliocentric osculating orbital mean, converted into Effective Lahiri; this modern osculating model is not certified as classical BPHS/Siddhantic mean motion.',
+      'Sheeghroccheya remains a separately identified legacy Saura/Bīja candidate transferred into Effective Lahiri; a Swiss-derived Sheeghroccheya definition is not yet implemented.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
@@ -674,8 +675,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Keep Swiss planetary positions in the Effective Lahiri frame. Transfer
-      // Saura mean inputs from the Burgess/IAU76 source frame into that frame.
+      // Keep Swiss planetary positions and the new Swiss own-planet mean
+      // longitudes in Effective Lahiri. Only the retained legacy Sheeghroccheya
+      // candidate needs the Burgess/IAU76 Saura-to-Lahiri transfer.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const sauraNativeOffset=sauraNativeOffsetDegreesFromBurgessIau76(birth.jdUt);
@@ -914,8 +916,9 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   version:'1.0.0-swiss-se1',
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
   chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
-  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, related to the native Saura frame',
-  meanSheeghroccheyaSource:'Burgess/Bentley Bija-corrected Saura-paksha mean revolutions and classical outer/inner Sheeghroccheya selector in native Saura-nirayana / Ujjain mean-meridian frame; numerical role selector is not prescribed by BPHS',
+  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geocentric TRUEPOS tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
+  fiveGrahaMeanLongitudeSource:'Each planet own Swiss swe_get_orbital_elements heliocentric osculating mean longitude, converted to same-epoch Effective Lahiri; modern model, not classical BPHS-certified',
+  fiveGrahaSheeghroccheyaSource:'Legacy Burgess/Bentley Saura/Bīja outer-inner candidate transferred into Effective Lahiri; Swiss-derived Sheeghroccheya not yet implemented',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
