@@ -65,3 +65,24 @@ R. Santhanam, *Brihat Parasara Hora Sastra*, Vol. I:
 - No astrology website/software comparison is part of this work.
 - The service-worker cache release is synchronized across SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR; no origin-wide cache or user-data clearing was introduced.
 - No APK build/release or production deployment is claimed.
+
+
+## Follow-up source correction — 2026-11-25
+
+The production Swiss Cheshta adapter was corrected after identifying that its previous Kepler-solved vectors were not a clean Mean Longitude input. The production adapter now reads Swiss `orbitalElements().meanLongitude` directly and does not solve Kepler's equation for the Mean Longitude value. It precesses the J2000 mean-ecliptic direction to mean ecliptic of date, then applies the same-epoch Effective Lahiri offset.
+
+The five-planet role convention is now uniform:
+- Mars, Jupiter, Saturn: Mean = own planet mean; Śīghroccheya = Mean Sun.
+- Mercury, Venus: Mean = Mean Sun; Śīghroccheya = own planet mean.
+
+The five-planet True Longitude now uses the same Swiss apparent geocentric true ecliptic-of-date position definition as the chart rows, rather than mixing chart apparent positions with TRUEPOS.
+
+**Important limitation:** Swiss `orbitalElements().meanLongitude` is a modern heliocentric osculating element, not a BPHS classical mean-motion table. This fixes the Kepler-vector/equation-of-centre contamination and makes the five-planet role selection consistent; it does not certify the numerical convention as BPHS classical.
+
+Production status metadata now accurately says `PROVISIONAL_PRODUCTION`, `productionIntegrationAllowed:true`, `researchOnly:false`, while `classicalCertified:false` and `provisional:true` remain.
+
+Two previously raised items are deliberately not numerically changed:
+- **Abda/Masa:** the legacy Ahargana anchor (65142 at 1983-12-31) remains in place because its equivalence to the BPHS/Kali epoch has not been established from the primary source. Dina lord is now derived independently from the civil weekday. Runtime metadata explicitly marks Abda/Masa epoch as `PROVISIONAL_UNVERIFIED_ANCHOR`.
+- **Drig Bala:** the existing signed-quarter-Pinda plus full Mercury/Jupiter superaddition remains unchanged. Runtime metadata marks this as `PROVISIONAL_PRIMARY_TEXT_RECHECK_REQUIRED`; exact verse wording and sign convention need checking against the primary printed text before certification.
+
+A source guard was added at `tests/swiss-cheshta-role-swap-ahargana-provenance.mjs`. It has **not** been run. No regression suite or browser preview was run, and no production deployment or merge was performed.
