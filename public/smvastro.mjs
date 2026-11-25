@@ -98,7 +98,7 @@ const BACKEND=RAZORPAY_BACKEND_URL; window.SMV_BACKEND_URL=RAZORPAY_BACKEND_URL;
 const SMV_TURNSTILE_ENABLED = location.hostname === "smvastroservices.pages.dev";
 const SMV_TURNSTILE_SITE_KEY = "0x4AAAAAAGSBcHExPqAmMvym";
 const SMV_TURNSTILE_VERIFY_URL = "https://smvastroservices.astroservices.workers.dev/api/security/turnstile/verify";
-let smvTurnstileWidgetId = null, smvTurnstileToken = "", smvTurnstileContainerId = "";
+let smvTurnstileWidgetId = null, smvTurnstileToken = "", smvTurnstileContainerId = "", smvTurnstileServerUnavailable = false;
 let smvTurnstileLoadPromise = null;
 function smvLoadTurnstile(){
  if(!SMV_TURNSTILE_ENABLED)return Promise.resolve(false);
@@ -142,6 +142,10 @@ async function smvMountTurnstile(containerId){
 }
 async function smvRequireTurnstileVerification(messageTarget){
  if(!SMV_TURNSTILE_ENABLED)return true;
+ if(smvTurnstileServerUnavailable){
+  if(messageTarget)messageTarget.innerHTML='<span class="error">Cloudflare verification is temporarily unavailable because the production Worker secret is not configured. Please contact the site administrator; do not keep retrying.</span>';
+  return false;
+ }
  if(!smvTurnstileToken){
   if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first.</span>';
   if(smvTurnstileContainerId)await smvMountTurnstile(smvTurnstileContainerId);
@@ -154,10 +158,15 @@ async function smvRequireTurnstileVerification(messageTarget){
    body:JSON.stringify({token}),cache:"no-store"
   });
   const result=await response.json().catch(()=>({}));
-  if(!response.ok||result?.ok!==true)throw new Error(result?.code==="TURNSTILE_NOT_CONFIGURED"?"Cloudflare verification is not configured on the server yet.":"Cloudflare verification failed. Please try again.");
+  if(!response.ok||result?.ok!==true){const error=new Error(result?.code==="TURNSTILE_NOT_CONFIGURED"?"Cloudflare verification is not configured on the server yet.":"Cloudflare verification failed. Please try again.");error.code=result?.code||"TURNSTILE_VERIFICATION_FAILED";throw error;}
   if(smvTurnstileWidgetId!==null)window.turnstile?.reset(smvTurnstileWidgetId);
   return true;
  }catch(error){
+  if(error?.code==="TURNSTILE_NOT_CONFIGURED"){
+   smvTurnstileServerUnavailable=true;
+   if(messageTarget)messageTarget.innerHTML='<span class="error">Cloudflare verification is temporarily unavailable because the production Worker secret is not configured. Please contact the site administrator; do not keep retrying.</span>';
+   return false;
+  }
   if(messageTarget)messageTarget.innerHTML='<span class="error">'+escapeHtml(error?.message||"Cloudflare verification failed. Please try again.")+'</span>';
   if(smvTurnstileWidgetId!==null)window.turnstile?.reset(smvTurnstileWidgetId);
   return false;
