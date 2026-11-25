@@ -8,6 +8,8 @@
  * Horizons is used as a DE441 state-vector service; this adapter is preview
  * only and is not a locally bundled/offline ephemeris.
  */
+import { transformIcrfVectorToOwenMeanEclipticOfDate, owenMeanObliquityRadians } from './owen-long-term-precession.browser.mjs';
+
 const API='https://ssd.jpl.nasa.gov/api/horizons.api';
 const BODIES=Object.freeze({Sun:'10',Earth:'399',Moon:'301',Mercury:'199',Venus:'299',Mars:'4',Jupiter:'5',Saturn:'6'});
 const ARCSEC=Math.PI/(180*3600), RAD=Math.PI/180;
@@ -37,11 +39,22 @@ function rotateToEcliptic(vector,jd){
  const e=meanObliquityIau76(jd),[x,y,z]=vector;
  return [x,y*Math.cos(e)+z*Math.sin(e),-y*Math.sin(e)+z*Math.cos(e)];
 }
-function rotatePosition(vector,jd){return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);}
+function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
+function frameModelForJd(jd){
+ const year=frameYearFromJd(jd);
+ return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
+}
+function rotatePosition(vector,jd,model=frameModelForJd(jd)){
+ if(model==='IAU_1976')return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);
+ return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
+}
 function transformState(position,velocity,jd){
- const p=rotatePosition(position,jd), v=rotatePosition(velocity,jd);
+ const frameModel=frameModelForJd(jd);
+ const p=rotatePosition(position,jd,frameModel), v=rotatePosition(velocity,jd,frameModel);
  // Include the time derivative of the moving mean-ecliptic frame in velocity.
- const pPlus=rotatePosition(position,jd+0.5),pMinus=rotatePosition(position,jd-0.5);
+ // Lock the frame model during the finite difference so the IAU/Owen hand-off
+ // cannot create an artificial velocity impulse at 1799/2203 boundaries.
+ const pPlus=rotatePosition(position,jd+0.5,frameModel),pMinus=rotatePosition(position,jd-0.5,frameModel);
  const frameRate=p.map((_,i)=>pPlus[i]-pMinus[i]);
  return {positionAu:p,velocityAuPerDay:v.map((x,i)=>x+frameRate[i])};
 }
@@ -64,8 +77,10 @@ function parseVectorResponse(payload,bodyName,jd){
 }
 export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
- const frameYear=new Date((epochTdbJd-2440587.5)*86400000).getUTCFullYear();
- if(frameYear<1799||frameYear>2202)throw new RangeError('DE441 vectors are available, but this preview IAU-1976 frame transform is only validated for 1799–2202. The requested 600–2999 span needs JPL long-term Owen precession/obliquity before calculation.');
+ const frameYear=frameYearFromJd(epochTdbJd);
+ if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala preview supports civil years 600–2999 only.');
+ const frameModel=frameModelForJd(epochTdbJd);
+ const meanObliquityRadians=frameModel==='IAU_1976'?meanObliquityIau76(epochTdbJd):owenMeanObliquityRadians(epochTdbJd);
  const entries=Object.entries(BODIES);
  const raw=await Promise.all(entries.map(async([name,id])=>{
   const q=new URLSearchParams({format:'json',COMMAND:"'"+id+"'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",
@@ -80,12 +95,16 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
  const states={};
  for(const [name,state] of raw)states[name]=transformState(state.position,state.velocity,epochTdbJd);
  return Object.freeze({states:Object.freeze(states),epochTdbJd,ephemeris:'JPL DE441',
-  origin:'Solar System Barycenter',inputFrame:'ICRF',outputFrame:'IAU-1976 mean ecliptic of date',
+  origin:'Solar System Barycenter',inputFrame:'ICRF',
+  outputFrame:frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
+  frameModel,meanObliquityRadians,
   vectorType:'geometric barycentric state vectors (Sun, Earth, Moon and five planet-system centres)',units:'AU and AU/day',
   corrections:'NONE',solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
   bodyIds:BODIES,offlineAvailable:false});
 }
-export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V1',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],validatedFrameYears:[1799,2202],source:'JPL Horizons API',
- sourceFrame:'ICRF',outputFrame:'IAU-1976 mean ecliptic of date',
+export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V2',
+ ephemeris:'DE441',coverageRequestedYears:[600,2999],validatedFrameYears:[600,2999],
+ frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
+ source:'JPL Horizons API',sourceFrame:'ICRF',
+ outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
  includesGeocentricMoon:true,geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
