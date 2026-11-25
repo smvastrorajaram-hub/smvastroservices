@@ -297,6 +297,10 @@ function calculateTemporalContext(birth,swiss) {
     solarCalendarDay,day,night:!day,tribhagaIndex,horaStep,
     apparentSolarHour,
     abdaLord:owners.abdaLord,masaLord:owners.masaLord,dinaLord:owners.dinaLord,
+    abdaMasaEpochVerified:owners.abdaMasaEpochVerified,
+    abdaMasaEpochStatus:owners.abdaMasaEpochStatus,
+    aharganaEpochAnchor:owners.aharganaEpochAnchor,
+    aharganaAnchorDate:owners.aharganaAnchorDate,
     horaLord,tribhagaLord,ahargana:owners.ahargana,
     sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
     sunriseApprox:true,
@@ -556,6 +560,8 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
       'Role convention: Mars/Jupiter/Saturn use planet mean with mean Sun as Śīghroccheya; Mercury/Venus use mean Sun with planet mean as Śīghroccheya. Swiss orbitalElements mean longitudes are modern osculating elements, not BPHS classical mean-motion tables.',
       'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
       'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
+      'Abda/Masa use a legacy Ahargana anchor 65142 at 1983-12-31; its BPHS/Kali-epoch equivalence is unverified. Dina lord is independently derived from the civil weekday.',
+      'Drig Bala retains the current quarter signed-Pinda plus full Mercury/Jupiter addition; exact wording/sign interpretation of BPHS I Ch27 v19 requires primary-text recheck before calling this interpretation certified.',
       'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
       'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
     ])
