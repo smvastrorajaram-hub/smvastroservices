@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DE441 BPHS Cheshta Preview</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,sans-serif;background:#f7f4ec;color:#222}
+body{max-width:980px;margin:24px auto;padding:0 16px}
+main{background:#fff;border:1px solid #ddd6c8;border-radius:14px;padding:20px}
+h1{font-size:1.45rem;margin-top:0}p{line-height:1.55}
+.notice{padding:12px;border-left:4px solid #b7791f;background:#fff8e8}
+textarea{width:100%;min-height:260px;font:13px ui-monospace,monospace;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:8px}
+button{padding:10px 16px;border:0;border-radius:8px;background:#263d58;color:white;font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f4f4;padding:12px;border-radius:8px}
+small{color:#555}
+</style></head>
+<body><main>
+<h1>DE441 Unified BPHS Cheshta — Experimental Preview</h1>
+<p><b>Ephemeris:</b> JPL DE441 only · <b>Frame:</b> Lahiri Nirayana · <b>True:</b> geometric geocentric</p>
+<div class="notice"><b>Preview status:</b> computation module is isolated from production. This repository does not currently bundle the full DE441 SPK kernel or a browser-ready DE441 state provider. Do not substitute Swiss, Saura, Bīja, or annual fixture values and label them DE441.</div>
+<h2>DE441 state-vector input</h2>
+<p>Paste a same-epoch state payload from a DE441 provider. Vectors must be barycentric, already transformed into the same mean ecliptic-of-date axes, in AU and AU/day. Supply the same-epoch Lahiri ayanamsa and DE441-compatible solar GM.</p>
+<textarea id="payload" spellcheck="false" placeholder='{"epochTdbJd":...,"muSunAu3Day2":...,"lahiriAyanamsaDegrees":...,"states":{"Sun":{"positionAu":[...],"velocityAuPerDay":[...]},"Earth":{...},"Mercury":{...},"Venus":{...},"Mars":{...},"Jupiter":{...},"Saturn":{...}}}'></textarea>
+<p><button id="calculate">Calculate experimental preview</button></p>
+<pre id="output">Waiting for DE441 state vectors. No astronomical values have been invented.</pre>
+<small>Outputs are research diagnostics, not production Shadbala. Mean-place and candidate Sheeghrocca definitions remain subject to BPHS source review.</small>
+</main>
+<script type="module">
+import {calculateDe441CheshtaInputs} from '../../research/de441-bphs/de441-unified-bphs-cheshta.mjs';
+const out=document.getElementById('output');
+document.getElementById('calculate').addEventListener('click',()=>{
+ try{
+  const p=JSON.parse(document.getElementById('payload').value);
+  const result=calculateDe441CheshtaInputs({states:p.states,muSunAu3Day2:p.muSunAu3Day2,lahiriAyanamsaDegrees:p.lahiriAyanamsaDegrees,epochTdbJd:p.epochTdbJd});
+  out.textContent=JSON.stringify(result,null,2);
+ }catch(e){out.textContent='Preview not calculated: '+e.message;}
+});
+</script></body></html>
