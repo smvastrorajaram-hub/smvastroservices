@@ -118,6 +118,8 @@ async function smvMountTurnstile(containerId){
  if(!SMV_TURNSTILE_ENABLED)return true;
  const container=$(containerId);if(!container)return false;
  smvTurnstileContainerId=containerId;smvTurnstileToken="";
+ if(smvTurnstileWidgetId!==null)try{window.turnstile?.remove(smvTurnstileWidgetId);}catch(_e){}
+ smvTurnstileWidgetId=null;
  container.replaceChildren();
  container.setAttribute("aria-label","Cloudflare human verification");
  try{
