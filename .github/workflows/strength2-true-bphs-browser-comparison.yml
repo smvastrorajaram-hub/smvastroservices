@@ -1,0 +1,35 @@
+name: SMV strength2 vs TRUE BPHS Browser Comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/server-wrapper.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-swiss-engine.browser.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/offline/vendor/**'
+      - 'public/horoscope/ephe/**'
+      - 'tests/strength2-true-bphs-browser-comparison.mjs'
+      - '.github/workflows/strength2-true-bphs-browser-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: strength2-true-bphs-browser-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  chromium-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Check browser comparison syntax
+        run: node --check tests/strength2-true-bphs-browser-comparison.mjs
+      - name: Run both engines in real Chromium and print comparison
+        run: node tests/strength2-true-bphs-browser-comparison.mjs
