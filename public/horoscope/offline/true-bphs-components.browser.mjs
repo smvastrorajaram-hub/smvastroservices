@@ -201,11 +201,19 @@ export function traditionalAharganaLords(date){
  const ahargana=65142+Math.round((ms-Date.UTC(1983,11,31))/86400000);
  const ix=value=>((value%7)+7)%7;
  const lordFromBook=value=>WEEKDAY_LORDS[ix(value-1)];
+ // Dina is the civil weekday and is kept independent of the unverified
+ // historical Ahargana epoch. The 65142 anchor remains provisional for
+ // Abda/Masa only; do not label those two lords BPHS-verified yet.
+ const dinaLord=WEEKDAY_LORDS[new Date(ms).getUTCDay()];
  return{
   ahargana,
+  aharganaEpochAnchor:65142,
+  aharganaAnchorDate:'1983-12-31',
+  abdaMasaEpochVerified:false,
+  abdaMasaEpochStatus:'PROVISIONAL_UNVERIFIED_ANCHOR',
   abdaLord:lordFromBook(Math.floor(ahargana/360)*3+1),
   masaLord:lordFromBook(Math.floor(ahargana/30)*2+1),
-  dinaLord:lordFromBook(ahargana)
+  dinaLord
  };
 }
 export function drigAspectorBenefic(aspector,planets){
