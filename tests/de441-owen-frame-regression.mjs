@@ -27,6 +27,6 @@ for(const year of [600,1798,2203,2999]){
   const eps=owenMeanObliquityRadians(jd);
   assert.ok(Number.isFinite(eps)&&eps>0&&eps<Math.PI/2,'finite Owen mean obliquity for '+year);
 }
-assert.throws(()=>selectDe441FrameModel(jdForYear(599)),/600–2999/);
-assert.throws(()=>selectDe441FrameModel(jdForYear(3000)),/600–2999/);
-console.log('Owen/IAU frame-selection and rotation-invariant checks passed (not executed in this change).');
+await assert.rejects(fetchDe441BarycentricStates(jdForYear(599)),/600–2999/);
+await assert.rejects(fetchDe441BarycentricStates(jdForYear(3000)),/600–2999/);
+console.log('Owen/IAU frame-selection and rotation-invariant checks passed.');
