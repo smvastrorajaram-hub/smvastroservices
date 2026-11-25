@@ -1,11 +1,10 @@
 /**
  * Swiss-derived mean-orbit geometry for BPHS Cheshta inputs.
  *
- * Swiss swe_get_orbital_elements returns osculating Kepler elements referred
- * to mean ecliptic J2000. We solve Kepler's equation at the natal TT epoch,
- * construct heliocentric mean-orbit vectors, subtract Earth's vector for the
- * geocentric mean longitude, precess J2000 ecliptic vectors to ecliptic of
- * date (IAU 1976), then rotate into the same-epoch Effective Lahiri frame.
+ * Swiss swe_get_orbital_elements returns heliocentric osculating mean
+ * longitude elements referred to mean ecliptic J2000. The J2000 directions
+ * are precessed to mean ecliptic of date, then converted to same-epoch
+ * Effective Lahiri. No Kepler equation is solved for Mean Longitude.
  *
  * This is an explicit modern Swiss osculating mean-orbit model. It is NOT
  * represented as a classical BPHS/Siddhanta mean-motion table.
@@ -16,6 +15,21 @@ const finite=Number.isFinite;
 const EPSILON_J2000=23.439291111*RAD;
 const INNER=new Set(['Mercury','Venus']);
 
+function precessEquatorialIau76(v,fromJd,toJd){
+  const T=(fromJd-2451545)/36525,t=(toJd-fromJd)/36525;
+  const zeta=((2306.2181+1.39656*T-0.000139*T*T)*t+
+    (0.30188-0.000344*T)*t*t+0.017998*t*t*t)*ARCSEC;
+  const z=((2306.2181+1.39656*T-0.000139*T*T)*t+
+    (1.09468+0.000066*T)*t*t+0.018203*t*t*t)*ARCSEC;
+  const theta=((2004.3109-0.85330*T-0.000217*T*T)*t-
+    (0.42665+0.000217*T)*t*t-0.041833*t*t*t)*ARCSEC;
+  const [x,y,zz]=v,r=Math.hypot(x,y,zz),ra=Math.atan2(y,x),dec=Math.asin(zz/r);
+  const A=Math.cos(dec)*Math.sin(ra+zeta);
+  const B=Math.cos(theta)*Math.cos(dec)*Math.cos(ra+zeta)-Math.sin(theta)*Math.sin(dec);
+  const C=Math.sin(theta)*Math.cos(dec)*Math.cos(ra+zeta)+Math.cos(theta)*Math.sin(dec);
+  const ra2=Math.atan2(A,B)+z,dec2=Math.asin(Math.max(-1,Math.min(1,C)));
+  return [r*Math.cos(dec2)*Math.cos(ra2),r*Math.cos(dec2)*Math.sin(ra2),r*Math.sin(dec2)];
+}
 function eclipticJ2000ToDate(v,jdTt){
   const [x,y,z]=v;
   const equatorialJ2000=[x,y*Math.cos(EPSILON_J2000)-z*Math.sin(EPSILON_J2000),
