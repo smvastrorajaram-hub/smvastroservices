@@ -90,6 +90,10 @@ const REQUIRED_CORE=new Set([
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/true-bphs-de441-engine.browser.mjs',
+  './de441-bphs/de441-unified-bphs-cheshta.mjs',
+  './de441-bphs/de441-horizons-provider.browser.mjs',
+  './de441-bphs/owen-long-term-precession.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
   './offline/ephe/sepl_06.se1',
