@@ -376,7 +376,7 @@ function applyTrueBphsResultToChart(chart,result){
   // Separate BPHS Bhava Bala feature. Consume the already-calculated Sripati Madhya,
   // existing planetary placements and existing Shadbala results; never alter Shadbala.
   chart.bhavaBala=calculateBphsBhavaBala({
-    bhavas:chart.bhavas,planets:chart.planets,solarTime:result.solarTime,
+    bhavas:chart.bhavas,planets:result.planetaryPositions,solarTime:result.solarTime,
     birthJdUt:result.birth.utcJd,ascendant:result.bhava.ascendant,
     midheaven:result.bhava.midheaven,shadbalaRows:result.planets
   });
