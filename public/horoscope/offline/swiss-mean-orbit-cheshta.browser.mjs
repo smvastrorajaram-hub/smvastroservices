@@ -11,12 +11,13 @@
  * Only the ephemeris provider changes online/offline. The input construction
  * and BPHS midpoint/Kendra arithmetic remain the same.
  */
-import { transformIcrfVectorToOwenMeanEclipticOfDate } from '../de441-bphs/owen-long-term-precession.browser.mjs';
+import { transformIcrfVectorToOwenMeanEclipticOfDate, owenMeanObliquityRadians } from '../de441-bphs/owen-long-term-precession.browser.mjs';
 
 const PI=Math.PI,RAD=PI/180,DEG=180/PI,ARCSEC=PI/(180*3600);
 const norm=x=>((x%360)+360)%360;
 const finite=Number.isFinite;
 const EPSILON_J2000=23.439291111*RAD;
+const ARCSEC=RAD/3600;
 
 function precessEquatorialIau76(v,fromJd,toJd){
  const T=(fromJd-2451545)/36525,t=(toJd-fromJd)/36525;
@@ -30,6 +31,10 @@ function precessEquatorialIau76(v,fromJd,toJd){
  const ra2=Math.atan2(A,B)+z,dec2=Math.asin(Math.max(-1,Math.min(1,C)));
  return [r*Math.cos(dec2)*Math.cos(ra2),r*Math.cos(dec2)*Math.sin(ra2),r*Math.sin(dec2)];
 }
+function meanObliquityIau76(jdTt){
+ const T=(jdTt-2451545)/36525;
+ return (84381.448-46.8150*T-0.00059*T*T+0.001813*T*T*T)*ARCSEC;
+}
 function eclipticJ2000ToDate(v,jdTt){
  const [x,y,z]=v;
  const equatorialJ2000=[x,y*Math.cos(EPSILON_J2000)-z*Math.sin(EPSILON_J2000),
@@ -39,13 +44,27 @@ function eclipticJ2000ToDate(v,jdTt){
  const [a,b,c]=equatorialDate;
  return [a,b*Math.cos(eps)+c*Math.sin(eps),-b*Math.sin(eps)+c*Math.cos(eps)];
 }
-function transformEclipticJ2000ToDate(v,jdTt){
+export function selectSwissMeanCheshtaFrameModel(jdTt){
  const year=new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
- if(year>=1799&&year<=2202)return eclipticJ2000ToDate(v,jdTt);
+ return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
+}
+export function swissSelectedFrameObliquityRadians(jdTt,frameModel=selectSwissMeanCheshtaFrameModel(jdTt)){
+ if(frameModel==='IAU_1976')return meanObliquityIau76(jdTt);
+ if(frameModel==='OWEN_1990')return owenMeanObliquityRadians(jdTt);
+ throw new RangeError('Unsupported Swiss selected frame model: '+frameModel);
+}
+export function transformSwissJ2000EclipticVectorToDate(v,jdTt,frameModel=selectSwissMeanCheshtaFrameModel(jdTt)){
+ if(!Array.isArray(v)||v.length!==3||!v.every(finite)||!finite(jdTt))
+  throw new TypeError('Finite J2000 ecliptic vector and TT epoch required');
+ if(frameModel==='IAU_1976')return eclipticJ2000ToDate(v,jdTt);
+ if(frameModel!=='OWEN_1990')throw new RangeError('Unsupported Swiss selected frame model: '+frameModel);
  const [x,y,z]=v;
  const equatorial=[x,y*Math.cos(EPSILON_J2000)-z*Math.sin(EPSILON_J2000),
   y*Math.sin(EPSILON_J2000)+z*Math.cos(EPSILON_J2000)];
  return transformIcrfVectorToOwenMeanEclipticOfDate(equatorial,jdTt);
+}
+function transformEclipticJ2000ToDate(v,jdTt){
+ return transformSwissJ2000EclipticVectorToDate(v,jdTt);
 }
 function longitude(v){return norm(Math.atan2(v[1],v[0])*DEG);}
 function subtract(a,b){return a.map((x,i)=>x-b[i]);}
@@ -74,11 +93,6 @@ function aphelionVector(elements){
   throw new TypeError('Complete elliptic orbital elements are required for the own-aphelion vector');
  return orbitalPlaneVector(elements,-elements.semiMajorAxisAU*(1+elements.eccentricity),0);
 }
-export function selectSwissMeanCheshtaFrameModel(jdTt){
- const year=new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
- return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
-}
-
 export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effectiveLahiriOffsetDegrees){
  if(!swe||typeof swe.orbitalElements!=='function'||!finite(jdTt)||!finite(effectiveLahiriOffsetDegrees))
   throw new TypeError('Swiss orbital-elements provider, TT epoch and Lahiri offset required');
