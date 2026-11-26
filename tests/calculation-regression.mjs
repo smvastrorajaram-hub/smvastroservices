@@ -160,6 +160,12 @@ const dayKrishnaChart=dasaFixture(200,180,300,30);dayKrishnaChart.birth.time='12
 const dayKrishnaAudit=phase4Dasa(dayKrishnaChart,null).ashtottari.applicabilityAudit;
 const dayKrishnaResolved=phase4Dasa(dayKrishnaChart,null).ashtottari.applicabilityAudit.views[2];
 const dayKrishnaWithSunrise=phase4Dasa(dayKrishnaChart,null,{sunrise:'06:00',sunset:'18:00'}).ashtottari.applicabilityAudit.views[2];
+const exactSunriseBoundaryChart=dasaFixture(200,180,300,30);exactSunriseBoundaryChart.birth.time='06:02';
+const exactSunriseBoundary=phase4Dasa(exactSunriseBoundaryChart,null,{
+ sunrise:'06:02',sunset:'18:39',sunriseDisplay:'06:02:17',sunsetDisplay:'18:39:10'
+}).ashtottari.applicabilityAudit.views[2];
+ok(exactSunriseBoundary.birthPeriod==='night',
+ 'Birth at 06:02:00 is before the exact 06:02:17 sunrise, not daytime');
 ok(dayKrishnaWithSunrise.status==='met'&&dayKrishnaWithSunrise.birthPeriod==='day'&&dayKrishnaWithSunrise.paksha==='Krishna','Ashtottari rule (3) positive: daytime Krishna-paksha birth with local sunrise/sunset evidence');
 const nightShuklaChart=dasaFixture(100,180,300,30);nightShuklaChart.birth.time='23:00';
 const nightShukla=phase4Dasa(nightShuklaChart,null,{sunrise:'06:00',sunset:'18:00'}).ashtottari.applicabilityAudit.views[2];
