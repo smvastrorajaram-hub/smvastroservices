@@ -49,10 +49,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "LIVE_SESSION_COORDINATOR", "class_name": "LiveSessionCoordinator" },
-      { "name": "LIVE_USER_EVENT_HUB", "class_name": "LiveUserEventHub" }
+      { "name": "LIVE_USER_EVENT_HUB", "class_name": "LiveUserEventHub" },
+      { "name": "DE441_HORIZONS", "class_name": "De441HorizonsCoordinator" }
     ]
   },
   "migrations": [
+    {
+      "tag": "v2_de441_horizons_coordinator",
+      "new_sqlite_classes": ["De441HorizonsCoordinator"]
+    },
     {
       "tag": "v1_live_session_coordinator",
       "new_sqlite_classes": ["LiveSessionCoordinator", "LiveUserEventHub"]
