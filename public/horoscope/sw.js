@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261126-v30-dev' : 'smv-de441-bphs-production-600-2999-20261126-v30-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261126-v31-dev' : 'smv-de441-bphs-production-600-2999-20261126-v31-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v313-divisional-relation-matrix-20261126' : 'v312-divisional-relation-matrix-20261126';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v314-bhava-bala-20261126' : 'v313-bhava-bala-20261126';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -38,6 +38,7 @@ const CORE=[
   
   './offline/true-bphs-swiss-engine.browser.mjs',
   './offline/bphs-shadbala-assembly.browser.mjs',
+  './offline/bphs-bhava-bala.browser.mjs',
   './offline/swiss-mean-orbit-cheshta.browser.mjs',
   './offline/bphs-graha-yuddha.browser.mjs',
   './offline/bphs-cheshta-input-audit.browser.mjs',
