@@ -525,13 +525,12 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
   const yuddhaResult=bphsGrahaYuddhaFromBaselines(yuddha.encounters,preWar);
   for(const name of BPHS_PLANETS) {
     const base=rows[name],adjustment=yuddhaResult.virupaByPlanet[name]??0;
-    const kala={...base.components.kala,yuddha:round3(adjustment)};
-    kala.total=round3(base.components.kala.total+adjustment);
-    const components={...base.components,kala};
-    const total=round3(
-      components.sthana.total+components.dig+components.kala.total+
-      components.cheshta+components.naisargika+components.drik
-    );
+    // Graha Yuddha is a post-assembly correction to the planet's total
+    // Shadbala (BPHS I Ch.27 v.20), not a constituent of Kala Bala.
+    // Preserve all six component values exactly; apply the signed delta
+    // only after summing the six pre-war Bala components.
+    const components=base.components;
+    const total=round3(base.preWarTotalVirupa+adjustment);
     const unresolved=yuddha.unresolvedGrahas.includes(name);
     base.components=Object.freeze(components);
     base.totalVirupa=unresolved?null:total;
@@ -539,10 +538,13 @@ function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaIn
     base.requiredVirupa=BPHS_REQUIRED_VIRUPA[name];
     base.ratio=unresolved?null:round3(total/BPHS_REQUIRED_VIRUPA[name]);
     base.isStrong=unresolved?null:total>=BPHS_REQUIRED_VIRUPA[name];
+    base.warAdjustmentVirupa=round3(adjustment);
     base.warEvidence=Object.freeze({
       unresolvedGraha:unresolved,
+      preWarTotalVirupa:base.preWarTotalVirupa,
       appliedAdjustmentVirupa:round3(adjustment),
-      rule:'BPHS I Chapter 27 verse 20, pre-war Shadbala difference'
+      postWarTotalVirupa:unresolved?null:total,
+      rule:'BPHS I Chapter 27 verse 20: add the pre-war Shadbala difference to the victor and deduct it from the defeated graha; this adjustment is outside the six component balances'
     });
     Object.freeze(base);
   }
