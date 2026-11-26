@@ -632,10 +632,14 @@ test('Missing Tamil solar dates render only an em dash in daily and birth Pancha
   assert.match(horoscopeResultSource, /else \{\s*text='—';\s*\}/);
   assert.doesNotMatch(horoscopeResultSource, /தமிழ் தேதி|Tamil date/);
 });
-test('Same-day solar ingress after sunset starts the Tamil month on the next sunrise', () => {
-  const expected = /if\(nextDate===referenceDate\)\{\s*const nextIngressTime=localTimeStringFromTs\(nextIngressTs,offset\);\s*\/\/ An ingress at or after local sunset belongs to the next sunrise interval\.\s*if\(nextIngressTime < refSunset\)\{/;
-  assert.match(transitPanchangSource, expected);
-  assert.match(rootTransitPanchangSource, expected);
+test('Tamil solar-date boundary comparisons preserve sunrise and sunset seconds', () => {
+  for (const source of [transitPanchangSource,rootTransitPanchangSource]) {
+    assert.match(source,/solarNoaaSeconds\(date,lat,lon,offset,true\)/);
+    assert.match(source,/ingressTimestamp >= sunriseTimestamp/);
+    assert.match(source,/ingressTimestamp>=sunsetTimestamp/);
+  }
+  assert.match(transitPanchangSource,/if\(nextIngressTs < refSunsetTs\)\{/);
+  assert.match(transitPanchangSource,/localTimeStringFromTsPrecise\(monthStartTs,offset\)/);
 });
 test('16 November 2026 is Aippasi 30 and 17 November begins Karthigai 1', async () => {
   const input = {
@@ -753,13 +757,18 @@ test('Amirthadi timeline uses Panchang Nakshatra boundaries from local sunrise t
 });
 test('Ahas Pramana converts local sunrise-to-sunset duration to Nazhigai and Vinazhigai', () => {
   assert.deepEqual(calculateAhasNazhigai('06:00','18:00'), {
-    available:true,sunrise:'06:00',sunset:'18:00',daylightMinutes:720,totalVighati:1800,nazhigai:30,vinazhigai:0
+    available:true,sunrise:'06:00',sunset:'18:00',daylightSeconds:43200,daylightMinutes:720,totalVighati:1800,nazhigai:30,vinazhigai:0
   });
   assert.equal(calculateAhasNazhigai('06:00','19:00').nazhigai,32);
   assert.equal(calculateAhasNazhigai('06:00','19:00').vinazhigai,30);
   assert.equal(calculateAhasNazhigai('06:00','17:00').nazhigai,27);
   assert.equal(calculateAhasNazhigai('06:00','17:00').vinazhigai,30);
   assert.equal(calculateAhasNazhigai('—','18:00').available,false);
+  const exact=calculateAhasNazhigai('06:02:17','18:39:10');
+  assert.equal(exact.daylightSeconds,45413);
+  assert.equal(exact.daylightMinutes,45413/60);
+  assert.equal(exact.totalVighati,1892);
+  assert.deepEqual([exact.nazhigai,exact.vinazhigai],[31,32]);
 });
 test('Ahas and Ratri Pramana exactly partition sunrise-to-next-sunrise into 60 ghatis down to Tharparai', () => {
   const equal = calculateAhasRatriPramana('06:00','18:00','06:00',12*3600,12*3600);
@@ -782,7 +791,7 @@ test('Calendar Date Details use the requested Ahas day/night labels and show Tha
   assert.ok(dailyCalendarSource.includes("L('Ahas : Day length','அகஸ் :- பகல் மானம்')"));
   assert.ok(dailyCalendarSource.includes("L('Ahas : Night length','அகஸ் :- இரவு மானம்')"));
   assert.ok(dailyCalendarSource.includes("L('Tharparai','தற்பரை')"));
-  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(p.sunrise,p.sunset,nextSunrise,actualDaySeconds,actualNightSeconds)'));
+  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds)'));
 });
 test('Nakshatra Thyajyam uses the 27-star table, four ghatis, and carries Mula beyond the 60th ghati', async () => {
   assert.equal(NAKSHATRA_THYAJYAM_START_GHATIS.length,27);
@@ -811,7 +820,7 @@ test('Nakshatra Thyajyam uses the 27-star table, four ghatis, and carries Mula b
   assert.match(transitPanchangSource,/monthDays,/);
   assert.match(dailyCalendarSource,/dayFlags\.thaniyaAvailable/);
 });
-test('Panchang keeps existing minute calculation values and exposes seconds only for sunrise/sunset display', () => {
+test('Panchang preserves the legacy minute API while calculating sunrise-based periods from seconds', () => {
   const date='1992-07-31',lat=11.23,lon=78.88,offset=330;
   assert.equal(solarNoaa(date,lat,lon,offset,true),'06:02',
     'Existing sunrise calculation value remains minute-rounded');
@@ -825,6 +834,14 @@ test('Panchang keeps existing minute calculation values and exposes seconds only
     'Calendar Daily Panchang renders the display-only seconds value');
   assert.match(horoscopeRendererSource,/e\(p\?\.sunsetDisplay\|\|p\?\.sunset\)/);
   assert.match(horoscopeRendererSource,/esc2\(p\?\.sunsetDisplay\|\|p\?\.sunset\|\|'—'\)/);
+  assert.match(transitPanchangSource,/const sr=clockSeconds\(rise\),ss=clockSeconds\(set\)/);
+  assert.match(transitPanchangSource,/const startSeconds=i<12\?sr\+i\*\(dayLen\/12\)/);
+  assert.match(calendarCalculationWorkerSource,/solarNoaaSeconds\(input\.date,input\.lat,input\.lon,input\.utcOffsetMinutes,true\)/);
+  assert.match(calendarCalculationWorkerSource,/calculateAhasRatriPramana\(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds\)/);
+  assert.match(publicRasiPalanSource,/solarNoaaSeconds/);
+  assert.match(publicRasiPalanSource,/normalizedSeconds % 60/);
+  assert.match(scopedCalendarRasiPalanSource,/solarNoaaSeconds/);
+  assert.match(scopedCalendarRasiPalanSource,/normalizedSeconds % 60/);
 });
 test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the Siddha fallback', async () => {
   const input = { lat: 11.2342, lon: 78.8808, utcOffsetMinutes: 330, language: 'en', houseSystem: 'S' };
