@@ -35,6 +35,7 @@ const val=(n,d=2)=>finite(n)?Number(n).toFixed(d):'—';
 const title=(en,ta,lang)=>lang==='ta'?ta:en;
 const tr=(a)=>'<tr>'+a.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
 const table=(head,rows,extra='')=>'<div class="mm-base-scroll"><table class="mm-base-table '+extra+'"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+const shadbalaSubTable=(head,rows)=>'<div class="mm-base-scroll"><table class="mm-base-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>'+head.map((x,i)=>'<th'+([6,16,20].includes(i)?' class="smv-shadbala-total-heading"':'')+'>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td'+([6,16,20].includes(i)?' class="smv-shadbala-total-value"':'')+'>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const heading=(en,ta,lang)=>'<h4>'+esc(title(en,ta,lang))+'</h4>';
 function chart(caption,planets,lagnaSign,style,ta,mode,bhavas=[],natalPlanets=[]){
  const kind=safeStyle(style),bhava=mode==='bhava';
@@ -168,15 +169,31 @@ function houseTable(c,ta,natal){
   const h=Number(p?.bhava);
   if(Number.isInteger(h)&&h>=1&&h<=12)byHouse[h-1].push(markedPlanetName(p,ta));
  }
+ const rasiNo=detail=>{
+  if(Number.isInteger(detail?.rasiIndex)&&detail.rasiIndex>=0&&detail.rasiIndex<12)return detail.rasiIndex;
+  if(finite(detail?.madhyaLongitude))return signIndex(Number(detail.madhyaLongitude));
+  const raw=String(detail?.rasi||'');
+  const index=SIGNS_EN.findIndex((x,i)=>x.toLowerCase()===raw.toLowerCase()||SIGNS_TA[i]===raw);
+  return index>=0?index:'—';
+ };
+ const cuspLabel=longitude=>{
+  if(!finite(longitude))return '—';
+  const normalized=((Number(longitude)%360)+360)%360;
+  let signNo=Math.floor(normalized/30);
+  let arcSeconds=Math.round((normalized-signNo*30)*3600);
+  if(arcSeconds>=108000){signNo=(signNo+1)%12;arcSeconds=0;}
+  const degrees=Math.floor(arcSeconds/3600);
+  const minutes=Math.floor((arcSeconds%3600)/60);
+  const seconds=arcSeconds%60;
+  const two=n=>String(n).padStart(2,'0');
+  return signNo+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';
+ };
  const rows=source.length===12?source:Array.from({length:12},(_,i)=>source[i]||{});
- return table(ta?['பாவம்','ராசி','ஆரம்பம்','மத்திமம்','முடிவு','கிரகங்கள்']:['House','Sign','Start','Midpoint','End','Planets'],
+ return table(ta?['பாவம்','ராசி எண்','ஆரம்பம்','மத்திமம்','முடிவு','கிரகங்கள்']:['House','Rasi No.','Start','Midpoint','End','Planets'],
    rows.map((detail,i)=>tr([
-    i+1,
-    detail.rasi?localizedSign(detail.rasi,ta):finite(detail.madhyaLongitude)
-       ?sign(signIndex(detail.madhyaLongitude),ta)
-       :finite(c.lagna?.longitude)?sign((signIndex(c.lagna.longitude)+i)%12,ta):'—',
-    detail.arambha||detail.degree||'—',detail.madhya||'—',
-    detail.antyaDegree||detail.antya||'—',byHouse[i].join(', ')||'—'
+    i+1,rasiNo(detail),
+    cuspLabel(detail.arambhaLongitude),cuspLabel(detail.madhyaLongitude),
+    cuspLabel(detail.antyaLongitude),byHouse[i].join(', ')||'—'
    ])));
 }
 function vargaFor(c,d){return (c?.advanced?.vargas||[]).find(x=>x.division==='D-'+d)||null;}
@@ -201,31 +218,22 @@ function shadbala(c,ta){
   return totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
  };
  const ranked=[...ps].sort((a,b)=>(ratioFor(b)??-Infinity)-(ratioFor(a)??-Infinity));
- const rankByName=new Map();
- let last=null,rank=0;
- ranked.forEach((p,index)=>{
-  const ratio=ratioFor(p);
-  if(ratio===null)return;
-  if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;
-  rankByName.set(p.name,rank);last=ratio;
- });
- const rows=ranked.map(p=>{
+ const rankByName=new Map();let last=null,rank=0;
+ const rankableCount=ranked.filter(x=>ratioFor(x)!==null).length;
+ ranked.forEach((p,index)=>{const ratio=ratioFor(p);if(ratio===null)return;if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;rankByName.set(p.name,{rank,denominator:rankableCount});last=ratio;});
+ const fixedOrder=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'],order=new Map(fixedOrder.map((n,i)=>[n,i]));
+ const fixed=[...ps].sort((a,b)=>(order.get(a.name)??99)-(order.get(b.name)??99));
+ const rows=fixed.map(p=>{
   const r=p.strength6,cx=r.components||{},rupa=finite(r.totalRupa)?Number(r.totalRupa):finite(r.totalVirupa)?Number(r.totalVirupa)/60:null;
-  const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
-  const total=finite(r.totalVirupa)?Number(r.totalVirupa):null;
-  return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td>'+
-   '<td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td>'+
-   '<td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td>'+
-   '<td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td>'+
-   '<td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td>'+
-   '<td>'+val(requiredRupa,2)+'</td>'+
-   '<td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td>'+
-   '<td>'+(rankByName.has(p.name)?rankByName.get(p.name)+' / '+ps.length:'—')+'</td></tr>';
+  const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null,total=finite(r.totalVirupa)?Number(r.totalVirupa):null,ri=rankByName.get(p.name);
+  return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td><td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td><td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td><td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td><td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td><td>'+val(requiredRupa,2)+'</td><td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td><td>'+(ri?ri.rank+' / '+ri.denominator:'—')+'</td></tr>';
  });
- const head=ta
-  ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']
-  :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
- return table(head,rows,'mm-base-shad-components smv-shadbala-table');
+ const sk=['uccha','saptavargaja','ojayugma','kendradi','drekkana'],kk=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'];
+ const subHead=ta?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','மொத்த ஸ்தான பலம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','மொத்த கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம்']:['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Total Sthana Bala','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Total Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala'];
+ const sum=values=>values.every(finite)?values.reduce((total,value)=>total+Number(value),0):null;
+ const subRows=fixed.map(p=>{const x=p.strength6.components||{},sthana=sk.map(k=>x.sthana?.[k]),kala=kk.map(k=>x.kala?.[k]),sthanaTotal=sum(sthana),kalaTotal=sum(kala),totalShadbala=sum([sthanaTotal,x.dig,kalaTotal,x.cheshta,x.naisargika,x.drik]),values=[name(p.name,ta),...sthana.map(v=>val(v,1)),val(sthanaTotal,1),val(x.dig,1),...kala.map(v=>val(v,1)),val(kalaTotal,1),val(x.cheshta,1),val(x.naisargika,1),val(x.drik,1),val(totalShadbala,1)];return values;});
+ const head=ta?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']:['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
+ return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+shadbalaSubTable(subHead,subRows);
 }
 function dasha(c,ta,ref){
  const from=String(ref||new Date().toISOString().slice(0,10));
