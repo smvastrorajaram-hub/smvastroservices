@@ -141,14 +141,19 @@ export function bphsSwissKalaContext({date,time,latitude,longitude,utcOffsetMinu
 export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeghrocha){
   if(![meanLongitude,trueLongitude,sheeghrocha].every(finite))
     throw new TypeError('Three independently computed longitudes required');
-  const diff=((trueLongitude-meanLongitude+540)%360+360)%360-180;
-  const midpoint=norm360(meanLongitude+diff/2);
-  const angle=norm360(sheeghrocha-midpoint);
-  const kendra=Math.min(angle,360-angle);
-  return {meanTrueMidpoint:midpoint,cheshtaKendraDegrees:kendra,
-    virupa:kendra/3,reference:'BPHS Santhanam Vol I Chapter 27 verses 24–25',
+  if([meanLongitude,trueLongitude,sheeghrocha].some(value=>value<0||value>=360))
+    throw new RangeError('BPHS Cheshta longitudes must be normalized to [0, 360)');
+  // BPHS I Ch.27 v.24 says add the two longitudes and divide by two.
+  // Do not replace this arithmetic midpoint with the shortest-arc midpoint.
+  const midpoint=norm360((meanLongitude+trueLongitude)/2);
+  const rawKendra=norm360(sheeghrocha-midpoint);
+  const kendra=rawKendra>180?360-rawKendra:rawKendra;
+  return {meanTrueMidpoint:midpoint,rawKendraDegrees:rawKendra,
+    cheshtaKendraDegrees:kendra,virupa:kendra/3,
+    reference:'BPHS Santhanam Vol I Chapter 27 verses 24–25',
+    midpointRule:'Arithmetic average of Mean and True Longitude',
     exactArithmeticGivenInputs:true,
-    natalCertified:false,note:'Mean longitude and Sheeghrocha MUST come from independent, documented classical ephemerides'};
+    classicalCertified:false};
 }
 
 /**
