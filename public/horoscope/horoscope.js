@@ -583,7 +583,7 @@
         '<td>'+shadbalaNumber(row.totalRupa,3)+'</td>'+
         '<td>'+shadbalaNumber(row.requiredRupa,2)+'</td>'+
         '<td>'+shadbalaNumber(row.ratio,2)+'</td>'+
-        '<td>'+(row.rank===null?'—':row.rank+' / '+shadbalaDisplayRows.length)+'</td></tr>';
+        '<td>'+(row.rank===null?'—':row.rank+' / '+(row.rankDenominator??shadbalaDisplayRows.length))+'</td></tr>';
     }).join('');
     result.innerHTML=`<div class="card" style="background:linear-gradient(180deg,#fffaf0,#fff)">
       <div class="home-rule"><span>☾</span><span>தமிழ் ஜாதக கணக்கீடு</span><span>☀</span></div>
