@@ -135,11 +135,25 @@
 .mm-basic-report table.smv-shadbala-table th:first-child,
 .mm-basic-report table.smv-shadbala-table td:first-child{min-width:100px!important}
 .mm-basic-report .smv-shadbala-method-note{font-size:.76rem;line-height:1.45;text-align:start;color:#62534a;margin:4px 0 8px}
-.mm-basic-report table.mm-base-table.smv-shadbala-subtable{min-width:1180px!important;width:max-content!important;max-width:none!important;font-size:.68rem;line-height:1.25;table-layout:auto}
+/* Keep all 18 Shadbala columns readable at normal table scale. The parent
+   .mm-base-scroll owns horizontal scrolling; do not squeeze cells to viewport width. */
+.mm-basic-report table.mm-base-table.smv-shadbala-subtable{
+ min-width:1760px!important;width:max-content!important;max-width:none!important;
+ font-size:.78rem;line-height:1.35;table-layout:auto!important
+}
 .mm-basic-report table.smv-shadbala-subtable th,
-.mm-basic-report table.smv-shadbala-subtable td{min-width:58px!important;max-width:82px;padding:4px 5px!important;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.mm-basic-report table.smv-shadbala-subtable td{
+ min-width:96px!important;max-width:none!important;padding:6px 8px!important;
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+ text-align:center
+}
+.mm-basic-report table.smv-shadbala-subtable th{
+ white-space:normal!important;min-width:112px!important;line-height:1.35!important
+}
 .mm-basic-report table.smv-shadbala-subtable th:first-child,
-.mm-basic-report table.smv-shadbala-subtable td:first-child{min-width:82px!important;text-align:start;white-space:nowrap}
+.mm-basic-report table.smv-shadbala-subtable td:first-child{
+ min-width:112px!important;text-align:start;white-space:nowrap!important
+}
 
 #smvMarriageMatching .mm-calculated-offset{background:#fff9ed;color:#382c22;font-weight:600}
 #smvMarriageMatching .mm-offset-message{display:block;font-size:.78rem;line-height:1.5;margin-top:3px;color:#694e36}
