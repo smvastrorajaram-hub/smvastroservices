@@ -255,6 +255,7 @@ function trueBphsStrength6(row,frameId){
     requiredVirupa:row.requiredVirupa,
     requiredRupa:row.requiredVirupa/60,
     ratio:row.ratio,
+    rank:row.rank,
     isStrong:row.isStrong,
     provisional:true,
     classicalCertified:false,
