@@ -1,111 +1,173 @@
 /**
- * JPL Horizons DE441 geometric state-vector adapter for the isolated preview.
- * Targets are barycentric centres: Sun 10, Earth 399, Moon 301, Mercury 199, Venus 299,
- * Mars-system barycentre 4, Jupiter-system barycentre 5, Saturn-system
- * barycentre 6. Output is transformed from ICRF to IAU-1976 mean ecliptic
- * of date. No light-time, aberration, or apparent-place corrections.
- *
- * Horizons is used as a DE441 state-vector service; this adapter is preview
- * only and is not a locally bundled/offline ephemeris.
+ * Browser adapter for the Cloudflare-hosted JPL DE441 state-vector service.
+ * The browser never calls JPL Horizons directly. Cloudflare serializes the
+ * seven upstream requests and returns Sun-centred heliocentric ICRF vectors.
+ * The provider transforms position and velocity together into one selected
+ * mean-ecliptic-of-date frame.
  */
-import { transformIcrfVectorToOwenMeanEclipticOfDate, owenMeanObliquityRadians } from './owen-long-term-precession.browser.mjs';
+import {
+  transformIcrfVectorToOwenMeanEclipticOfDate,
+  owenMeanObliquityRadians
+} from './owen-long-term-precession.browser.mjs';
 
-const API='https://ssd.jpl.nasa.gov/api/horizons.api';
-const BODIES=Object.freeze({Sun:'10',Earth:'399',Moon:'301',Mercury:'199',Venus:'299',Mars:'4',Jupiter:'5',Saturn:'6'});
-const ARCSEC=Math.PI/(180*3600), RAD=Math.PI/180;
+const DEFAULT_BACKEND =
+  'https://smvastroservices.astroservices.workers.dev/api/ephemeris/de441/natal-states';
+const ARCSEC=Math.PI/(180*3600);
+const DEG=180/Math.PI;
+const RAD=Math.PI/180;
 const GM_SUN_KM3_S2=132712440041.279419;
 const AU_KM=149597870.7;
-export const DE441_SOLAR_GM_AU3_DAY2=GM_SUN_KM3_S2*86400*86400/(AU_KM*AU_KM*AU_KM);
+export const DE441_SOLAR_GM_AU3_DAY2 =
+  GM_SUN_KM3_S2*86400*86400/(AU_KM*AU_KM*AU_KM);
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
+const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
 
 function meanObliquityIau76(jd){
  const T=(jd-2451545)/36525;
  return (84381.448-46.8150*T-0.00059*T*T+0.001813*T*T*T)*ARCSEC;
 }
 function precessIcrfToMeanEquator(vector,jd){
- const T=0, t=(jd-2451545)/36525;
- const zeta=((2306.2181)*t+0.30188*t*t+0.017998*t*t*t)*ARCSEC;
- const z=((2306.2181)*t+1.09468*t*t+0.018203*t*t*t)*ARCSEC;
+ const t=(jd-2451545)/36525;
+ const zeta=(2306.2181*t+0.30188*t*t+0.017998*t*t*t)*ARCSEC;
+ const z=(2306.2181*t+1.09468*t*t+0.018203*t*t*t)*ARCSEC;
  const theta=(2004.3109*t-0.42665*t*t-0.041833*t*t*t)*ARCSEC;
- const [x,y,zv]=vector, r=Math.hypot(x,y,zv);
- const ra=Math.atan2(y,x), dec=Math.asin(zv/r);
+ const [x,y,zv]=vector,r=Math.hypot(x,y,zv);
+ const ra=Math.atan2(y,x),dec=Math.asin(zv/r);
  const A=Math.cos(dec)*Math.sin(ra+zeta);
  const B=Math.cos(theta)*Math.cos(dec)*Math.cos(ra+zeta)-Math.sin(theta)*Math.sin(dec);
  const C=Math.sin(theta)*Math.cos(dec)*Math.cos(ra+zeta)+Math.cos(theta)*Math.sin(dec);
- const raDate=Math.atan2(A,B)+z, decDate=Math.asin(Math.max(-1,Math.min(1,C)));
+ const raDate=Math.atan2(A,B)+z,decDate=Math.asin(Math.max(-1,Math.min(1,C)));
  return [r*Math.cos(decDate)*Math.cos(raDate),r*Math.cos(decDate)*Math.sin(raDate),r*Math.sin(decDate)];
 }
 function rotateToEcliptic(vector,jd){
  const e=meanObliquityIau76(jd),[x,y,z]=vector;
  return [x,y*Math.cos(e)+z*Math.sin(e),-y*Math.sin(e)+z*Math.cos(e)];
 }
-function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
+function frameYearFromJd(jd){
+ return new Date((jd-2440587.5)*86400000).getUTCFullYear();
+}
 export function selectDe441FrameModel(jd){
  const year=frameYearFromJd(jd);
- if(year<600||year>2999)throw new RangeError('DE441 Shadbala preview supports civil years 600–2999 only.');
+ if(year<600||year>2999)
+  throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
-function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
- if(model==='IAU_1976')return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);
+function rotatePosition(vector,jd,model){
+ if(model==='IAU_1976')return rotateToEcliptic(vector,jd);
  return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
 }
-function transformState(position,velocity,jd){
- const frameModel=selectDe441FrameModel(jd);
- const p=rotatePosition(position,jd,frameModel), v=rotatePosition(velocity,jd,frameModel);
- // Include the time derivative of the moving mean-ecliptic frame in velocity.
- // Lock the frame model during the finite difference so the IAU/Owen hand-off
- // cannot create an artificial velocity impulse at 1799/2203 boundaries.
- const pPlus=rotatePosition(position,jd+0.5,frameModel),pMinus=rotatePosition(position,jd-0.5,frameModel);
+function transformState(position,velocity,jd,model){
+ if(!vec(position)||!vec(velocity))throw new TypeError('DE441 position and velocity vectors are required');
+ const p=rotatePosition(position,jd,model);
+ const v=rotatePosition(velocity,jd,model);
+ // The finite difference captures the derivative of the moving reference frame.
+ const pPlus=rotatePosition(position,jd+0.5,model);
+ const pMinus=rotatePosition(position,jd-0.5,model);
  const frameRate=p.map((_,i)=>pPlus[i]-pMinus[i]);
- return {positionAu:p,velocityAuPerDay:v.map((x,i)=>x+frameRate[i])};
+ return {
+  positionAu:p,
+  velocityAuPerDay:v.map((x,i)=>x+frameRate[i])
+ };
 }
-function parseVectorResponse(payload,bodyName,jd){
- const result=payload?.result;
- if(typeof result!=='string')throw new Error('Horizons '+bodyName+': missing result payload');
- const header=result.match(/Target body name: ([^\n]+)/)?.[1]||'';
- if(!header.includes('{source: DE441}'))throw new Error('Horizons '+bodyName+': response is not confirmed DE441: '+header);
- if(!result.includes('Output type     : GEOMETRIC cartesian states')||
-    !result.includes('Reference frame : ICRF')||
-    !result.includes('Output units    : AU-D'))
-   throw new Error('Horizons '+bodyName+': unexpected vector frame, correction, or units');
- const row=result.match(/\$\$SOE\s*([^\n]+)\s*\$\$EOE/)?.[1];
- if(!row)throw new Error('Horizons '+bodyName+': no state-vector row');
- const cols=row.split(',').map(x=>x.trim());
- if(cols.length<8)throw new Error('Horizons '+bodyName+': malformed state-vector row');
- const values=cols.slice(0,8).map(Number);
- if(!values.every(finite)||Math.abs(values[0]-jd)>1e-8)throw new Error('Horizons '+bodyName+': invalid or mismatched epoch');
- return {position:[values[2],values[3],values[4]],velocity:[values[5],values[6],values[7]]};
+function equatorialSunCoordinates(heliocentricEarthPosition,jd,frameModel){
+ const sunGeo=heliocentricEarthPosition.map(value=>-value);
+ const eps=frameModel==='IAU_1976'
+  ?meanObliquityIau76(jd)
+  :owenMeanObliquityRadians(jd);
+ const [x,y,z]=sunGeo;
+ const ye=y*Math.cos(eps)-z*Math.sin(eps);
+ const ze=y*Math.sin(eps)+z*Math.cos(eps);
+ return {
+  rightAscensionDegrees:((Math.atan2(ye,x)*DEG)%360+360)%360,
+  declinationDegrees:Math.atan2(ze,Math.hypot(x,ye))*DEG
+ };
 }
-export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
- if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
- const frameYear=frameYearFromJd(epochTdbJd);
- if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala preview supports civil years 600–2999 only.');
+function validateProviderPayload(payload,epochTdbJd){
+ if(payload?.ok!==true||payload?.ephemeris!=='JPL DE441'||
+    !finite(payload?.epochTdbJd)||Math.abs(payload.epochTdbJd-epochTdbJd)>1e-8||
+    !payload.states||!Array.isArray(payload.earthTrack)||payload.earthTrack.length<3)
+  throw new Error('The DE441 provider returned an incomplete state-vector response');
+ for(const name of ['Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn']){
+  const row=payload.states[name];
+  if(!row||!finite(row.epochTdbJd)||Math.abs(row.epochTdbJd-epochTdbJd)>1e-8||
+     !vec(row.positionAu)||!vec(row.velocityAuPerDay))
+   throw new Error('The DE441 state is missing or does not match the natal epoch: '+name);
+ }
+ for(const row of payload.earthTrack){
+  if(!finite(row.epochTdbJd)||!vec(row.positionAu)||!vec(row.velocityAuPerDay))
+   throw new Error('The DE441 Earth solar track contains an invalid state');
+ }
+}
+export async function fetchDe441HeliocentricStates(epochTdbJd,{
+ fetchImpl=globalThis.fetch,signal,backendUrl=DEFAULT_BACKEND
+}={}){
+ if(!finite(epochTdbJd)||typeof fetchImpl!=='function')
+  throw new TypeError('A finite TDB Julian day and fetch implementation are required');
  const frameModel=selectDe441FrameModel(epochTdbJd);
- const meanObliquityRadians=frameModel==='IAU_1976'?meanObliquityIau76(epochTdbJd):owenMeanObliquityRadians(epochTdbJd);
- const entries=Object.entries(BODIES);
- const raw=await Promise.all(entries.map(async([name,id])=>{
-  const q=new URLSearchParams({format:'json',COMMAND:"'"+id+"'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",
-   EPHEM_TYPE:"'VECTORS'",CENTER:"'500@0'",TLIST:"'"+epochTdbJd.toFixed(9)+"'",
-   TLIST_TYPE:"'JD'",TIME_TYPE:"'TDB'",REF_SYSTEM:"'ICRF'",REF_PLANE:"'FRAME'",
-   OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'",VEC_CORR:"'NONE'",CSV_FORMAT:"'YES'",VEC_LABELS:"'NO'"});
-  const response=await fetchImpl(API+'?'+q.toString(),{signal,headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error('JPL Horizons HTTP '+response.status+' for '+name);
+ const controller=signal?null:new AbortController();
+ const effectiveSignal=signal||controller.signal;
+ const timeout=controller?setTimeout(()=>controller.abort(),18000):null;
+ try{
+  const response=await fetchImpl(backendUrl,{
+   method:'POST',signal:effectiveSignal,
+   headers:{'Accept':'application/json','Content-Type':'application/json'},
+   body:JSON.stringify({epochTdbJd})
+  });
+  if(!response.ok)throw new Error('DE441 backend HTTP '+response.status);
   const payload=await response.json();
-  return [name,parseVectorResponse(payload,name,epochTdbJd)];
- }));
- const states={};
- for(const [name,state] of raw)states[name]=transformState(state.position,state.velocity,epochTdbJd);
- return Object.freeze({states:Object.freeze(states),epochTdbJd,ephemeris:'JPL DE441',
-  origin:'Solar System Barycenter',inputFrame:'ICRF',
-  outputFrame:frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
-  frameModel,meanObliquityRadians,frameBiasApplied:false,nutationApplied:false,
-  vectorType:'geometric barycentric state vectors (Sun, Earth, Moon and five planet-system centres)',units:'AU and AU/day',
-  corrections:'NONE',frameBiasApplied:false,nutationApplied:false,solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
-  bodyIds:BODIES,offlineAvailable:false});
+  validateProviderPayload(payload,epochTdbJd);
+  const states={};
+  for(const name of ['Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn']){
+   const raw=payload.states[name];
+   states[name]=Object.freeze({
+    ...transformState(raw.positionAu,raw.velocityAuPerDay,epochTdbJd,frameModel),
+    epochTdbJd:raw.epochTdbJd
+   });
+  }
+  const earthTrack=payload.earthTrack
+   .map(raw=>{
+    const state=transformState(raw.positionAu,raw.velocityAuPerDay,raw.epochTdbJd,frameModel);
+    return Object.freeze({
+     epochTdbJd:raw.epochTdbJd,
+     ...state,
+     ...equatorialSunCoordinates(state.positionAu,raw.epochTdbJd,frameModel)
+    });
+   })
+   .sort((a,b)=>a.epochTdbJd-b.epochTdbJd);
+  const center=earthTrack.find(row=>Math.abs(row.epochTdbJd-epochTdbJd)<=1e-8);
+  if(!center)throw new Error('DE441 Earth track omitted the exact natal epoch');
+  const meanObliquityRadians=frameModel==='IAU_1976'
+   ?meanObliquityIau76(epochTdbJd)
+   :owenMeanObliquityRadians(epochTdbJd);
+  return Object.freeze({
+   states:Object.freeze(states),earthTrack:Object.freeze(earthTrack),
+   epochTdbJd,ephemeris:'JPL DE441',
+   origin:'Sun-centred heliocentric state vectors',
+   inputFrame:'ICRF',
+   outputFrame:frameModel==='IAU_1976'
+    ?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
+   frameModel,meanObliquityRadians,
+   vectorType:'geometric heliocentric state vectors (Earth, Moon and five planet-system centres)',
+   units:'AU and AU/day',corrections:'NONE',
+   frameBiasApplied:false,nutationApplied:false,
+   solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
+   offlineAvailable:false,provider:'SMV Cloudflare DE441 Horizons proxy'
+  });
+ }finally{
+  if(timeout!==null)clearTimeout(timeout);
+ }
 }
-export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V2',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
+
+// Compatibility alias for the old isolated preview importer. Production uses
+// fetchDe441HeliocentricStates and does not expose a direct browser-to-JPL call.
+export const fetchDe441BarycentricStates=fetchDe441HeliocentricStates;
+
+export const DE441_PROVIDER_METADATA=Object.freeze({
+ id:'SMV_CLOUDFLARE_JPL_HORIZONS_DE441_HELIOCENTRIC_V1',
+ ephemeris:'JPL DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
- source:'JPL Horizons API',sourceFrame:'ICRF',
- outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
- includesGeocentricMoon:true,geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
+ source:'SMV Cloudflare Worker proxy to JPL Horizons API',
+ sourceFrame:'ICRF',outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
+ includesEarthSolarTrack:true,geometricOnly:true,lightTime:false,aberration:false,
+ browserCallsJplDirectly:false,offlineKernelBundled:false
+});
