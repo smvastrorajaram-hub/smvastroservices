@@ -546,13 +546,22 @@
       return {...row,ratio,totalRupa,requiredRupa};
     });
     const sorted=displayRows.slice().sort((a,b)=>(b.ratio??-Infinity)-(a.ratio??-Infinity));
+    const engineRanksAvailable=sorted.every(row=>
+      row.ratio===null||Number.isInteger(row.strength.rank)
+    );
     const ranks=new Map();
-    let lastRatio=null,rank=0;
-    sorted.forEach((row,index)=>{
-      if(row.ratio!==null&&(lastRatio===null||Math.abs(row.ratio-lastRatio)>1e-9))rank=index+1;
-      if(row.ratio!==null)ranks.set(row.planet.name,rank);
-      lastRatio=row.ratio;
-    });
+    if(engineRanksAvailable){
+      sorted.forEach(row=>{
+        if(row.ratio!==null)ranks.set(row.planet.name,row.strength.rank);
+      });
+    }else{
+      let lastRatio=null,rank=0;
+      sorted.forEach((row,index)=>{
+        if(row.ratio!==null&&(lastRatio===null||Math.abs(row.ratio-lastRatio)>1e-9))rank=index+1;
+        if(row.ratio!==null)ranks.set(row.planet.name,rank);
+        lastRatio=row.ratio;
+      });
+    }
     return sorted.map(row=>({...row,rank:ranks.get(row.planet.name)??null,
       ratioPercent:row.ratio===null?null:Math.round(row.ratio*100)}));
   }
