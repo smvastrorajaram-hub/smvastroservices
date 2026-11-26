@@ -1,12 +1,12 @@
 /**
- * JPL Horizons DE441 geometric state-vector adapter for the isolated preview.
+ * JPL Horizons DE441 geometric state-vector provider for the production Shadbala path.
  * Targets are barycentric centres: Sun 10, Earth 399, Moon 301, Mercury 199, Venus 299,
  * Mars-system barycentre 4, Jupiter-system barycentre 5, Saturn-system
  * barycentre 6. Output is transformed from ICRF to IAU-1976 mean ecliptic
  * of date. No light-time, aberration, or apparent-place corrections.
  *
- * Horizons is used as a DE441 state-vector service; this adapter is preview
- * only and is not a locally bundled/offline ephemeris.
+ * Horizons supplies the primary online DE441 state vectors. When the provider
+ * is unavailable, server-wrapper selects the local Swiss .se1 Shadbala engine.
  */
 import { transformIcrfVectorToOwenMeanEclipticOfDate, owenMeanObliquityRadians } from './owen-long-term-precession.browser.mjs';
 
@@ -103,7 +103,7 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   corrections:'NONE',frameBiasApplied:false,nutationApplied:false,solarGM_AU3_day2:DE441_SOLAR_GM_AU3_DAY2,
   bodyIds:BODIES,offlineAvailable:false});
 }
-export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_V2',
+export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_PRODUCTION_V1',
  ephemeris:'DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  source:'JPL Horizons API',sourceFrame:'ICRF',
