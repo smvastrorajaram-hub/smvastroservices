@@ -134,4 +134,6 @@
 .mm-basic-report table.smv-shadbala-table td{min-width:74px!important;padding:5px 6px!important}
 .mm-basic-report table.smv-shadbala-table th:first-child,
 .mm-basic-report table.smv-shadbala-table td:first-child{min-width:100px!important}
+.mm-basic-report table.smv-shadbala-subtable .smv-shadbala-total-heading{color:#a000ff!important;font-weight:900!important}
+.mm-basic-report table.smv-shadbala-subtable .smv-shadbala-total-value{color:#000!important;font-weight:900!important}
 .mm-basic-report .smv-shadbala-method-note{font-size:.76rem;line-height:1.45;text-align:start;color:#62534a;margin:4px 0 8px}
