@@ -42,7 +42,7 @@ function rotateToEcliptic(vector,jd){
 function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
 export function selectDe441FrameModel(jd){
  const year=frameYearFromJd(jd);
- if(year<600||year>2999)throw new RangeError('DE441 Shadbala preview supports civil years 600–2999 only.');
+ if(year<600||year>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
 function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
@@ -79,7 +79,7 @@ function parseVectorResponse(payload,bodyName,jd){
 export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
  const frameYear=frameYearFromJd(epochTdbJd);
- if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala preview supports civil years 600–2999 only.');
+ if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
  const frameModel=selectDe441FrameModel(epochTdbJd);
  const meanObliquityRadians=frameModel==='IAU_1976'?meanObliquityIau76(epochTdbJd):owenMeanObliquityRadians(epochTdbJd);
  const entries=Object.entries(BODIES);
