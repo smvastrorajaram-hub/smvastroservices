@@ -177,11 +177,13 @@ function ashtottariApplicabilityAudit(chart,planets,advancedContext=null){
  const elongation=Number.isFinite(moon)&&Number.isFinite(sun)?((moon-sun)%360+360)%360:null;
  const paksha=elongation==null?null:(elongation<180?'Shukla':'Krishna');
  const timeText=String(chart?.birth?.time||chart?.birthTime||chart?.time||'');
- const tm=timeText.match(/^(\d{1,2}):(\d{2})/),birthMinutes=tm?Number(tm[1])*60+Number(tm[2]):null;
- const clockMinutes=value=>{const m=String(value||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
- const sunrise=clockMinutes(advancedContext?.birthPanchang?.sunrise),sunset=clockMinutes(advancedContext?.birthPanchang?.sunset);
- const dayNightAvailable=birthMinutes!=null&&sunrise!=null&&sunset!=null&&sunrise<sunset;
- const birthPeriod=dayNightAvailable?(birthMinutes>=sunrise&&birthMinutes<sunset?'day':'night'):'unknown';
+ const parseClockSeconds=value=>{const m=String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):null;};
+ const birthSeconds=parseClockSeconds(timeText);
+ const sunriseText=advancedContext?.birthPanchang?.sunriseDisplay||advancedContext?.birthPanchang?.sunrise;
+ const sunsetText=advancedContext?.birthPanchang?.sunsetDisplay||advancedContext?.birthPanchang?.sunset;
+ const sunriseSeconds=parseClockSeconds(sunriseText),sunsetSeconds=parseClockSeconds(sunsetText);
+ const dayNightAvailable=birthSeconds!=null&&sunriseSeconds!=null&&sunsetSeconds!=null&&sunriseSeconds<sunsetSeconds;
+ const birthPeriod=dayNightAvailable?(birthSeconds>=sunriseSeconds&&birthSeconds<sunsetSeconds?'day':'night'):'unknown';
  const condition3=dayNightAvailable&&paksha?((birthPeriod==='day'&&paksha==='Krishna')||(birthPeriod==='night'&&paksha==='Shukla'))?'met':'not_met':'not_evaluated';
  const applicability=rule2==='met'?'applicable':rule2==='not_met'?'not_applicable':'undetermined';
  const status=rule2==='met'?'SELECTED_RULE_MET':rule2==='not_met'?'SELECTED_RULE_NOT_MET':'SELECTED_RULE_UNDETERMINED';
@@ -193,7 +195,7 @@ function ashtottariApplicabilityAudit(chart,planets,advancedContext=null){
   views:[
    {id:'universal',status:'alternative_not_selected',selected:false,rule:'Applicable in all charts.'},
    {id:'rahu_from_lagna_lord',status:rule2,selected:true,rule:'Rahu must not be in Lagna and must be in a quadrant or trine from Lagna lord.',rahuInLagna,lagnaLord,rahuHouseFromLagnaLord:houseFromLagnaLord,qualifyingHouses:qualifiesHouses,source:'BPHS chapter 46 verse 17'},
-   {id:'day_night_paksha',status:condition3,selected:false,rule:'Daytime birth in Krishna paksha or nighttime birth in Shukla paksha.',birthTimeAvailable:birthMinutes!=null,paksha,birthPeriod,birthTime:timeText||null,sunrise:advancedContext?.birthPanchang?.sunrise||null,sunset:advancedContext?.birthPanchang?.sunset||null,lunarElongationDegrees:elongation,reason:dayNightAvailable?null:'Local birth-time and sunrise/sunset evidence is incomplete; this alternate interpretation cannot be fully evaluated.'}
+   {id:'day_night_paksha',status:condition3,selected:false,rule:'Daytime birth in Krishna paksha or nighttime birth in Shukla paksha.',birthTimeAvailable:birthSeconds!=null,paksha,birthPeriod,birthTime:timeText||null,sunrise:sunriseText||null,sunset:sunsetText||null,lunarElongationDegrees:elongation,reason:dayNightAvailable?null:'Local birth-time and sunrise/sunset evidence is incomplete; this alternate interpretation cannot be fully evaluated.'}
   ],
   policy:'The primary applicability gate follows BPHS chapter 46 verse 17. The universal and day/night-paksha views remain visible as alternate lineages; they do not override this selected rule. If required chart data is missing, applicability remains undetermined.'
  };
