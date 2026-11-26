@@ -4438,3 +4438,22 @@ html body #smv24-footer .smv24-footer-top .smv24-brand h2{
     box-sizing: border-box !important;
   }
 }
+
+/* Keep Turnstile aligned with the full-width auth and registration fields. */
+.smv-turnstile-widget {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 8px 0 10px;
+  box-sizing: border-box;
+}
+.smv-turnstile-widget > div {
+  width: 100%;
+  max-width: 100%;
+}
+.smv-turnstile-widget iframe {
+  max-width: 100%;
+}
