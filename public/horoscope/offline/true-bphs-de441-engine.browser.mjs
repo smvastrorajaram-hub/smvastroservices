@@ -98,8 +98,14 @@ function longitudeSpeed(position,velocity){
  return (position[0]*velocity[1]-position[1]*velocity[0])/den*DEG;
 }
 function geocentricState(states,name){
- return {position:sub(states[name].positionAu,states.Earth.positionAu),
-  velocity:sub(states[name].velocityAuPerDay,states.Earth.velocityAuPerDay)};
+ return {
+  position:sub(states[name].positionAu,states.Earth.positionAu),
+  velocity:sub(states[name].velocityAuPerDay,states.Earth.velocityAuPerDay),
+  coordinateVelocity:sub(
+   states[name].coordinateVelocityAuPerDay||states[name].velocityAuPerDay,
+   states.Earth.coordinateVelocityAuPerDay||states.Earth.velocityAuPerDay
+  )
+ };
 }
 function nodeState(states,muSun){
  const moon=geocentricState(states,'Moon');
@@ -124,7 +130,7 @@ function createPlanetRows(states,ayanamsa,ayanamsaRate,epochJdUt,obliquity,muSun
  const rows=BODY_ROWS.map(([name,english])=>{
   const state=geocentricState(states,english),tropical=vectorLongitude(state.position);
   const longitude=norm360(tropical-ayanamsa);
-  const speed=longitudeSpeed(state.position,state.velocity)-ayanamsaRate;
+  const speed=longitudeSpeed(state.position,state.coordinateVelocity||state.velocity)-ayanamsaRate;
   const latitude=vectorLatitude(state.position),declination=vectorDeclination(state.position,obliquity);
   return {name,englishName:english,longitude,speed,eclipticLatitude:latitude,bhava:null,
    retrograde:speed<0,tropicalGeometricTrueLongitude:tropical,tropicalGeometricLatitude:latitude,
@@ -267,7 +273,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
    const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt+0.5);
    const ayanRate=signedAngle(ayanAfter,ayanBefore);
    let stateData;
-   try{stateData=await fetchDe441BarycentricStates(jdTdb);}
+   try{stateData=await fetchDe441BarycentricStates(jdTdb,{civilYear:birth.year});}
    catch(error){
     const unavailable=new Error('DE441 provider could not supply the requested epoch');
     unavailable.name='DE441ProviderUnavailableError';unavailable.code='DE441_PROVIDER_UNAVAILABLE';unavailable.cause=error;
@@ -310,7 +316,10 @@ export async function createTrueBphsShadbalaDe441Engine(){
     });
    }
    const solarState=geocentricState(stateData.states,'Sun');
-   const temporal=calculateTemporalContext(birth,solarState,stateData.meanObliquityRadians);
+   const temporal=calculateTemporalContext(birth,{
+    position:solarState.position,
+    velocity:solarState.coordinateVelocity||solarState.velocity
+   },stateData.meanObliquityRadians);
    const result=assembleBphsShadbala({
     planetRows:derived.rows,bhavas,temporal,declinations:derived.declinations,
     cheshtaInputs,frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTt:birth.jdTt,epochJdTdb:stateData.epochTdbJd,
