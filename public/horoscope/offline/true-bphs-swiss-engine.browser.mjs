@@ -473,7 +473,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const swissContext={...swiss,latitude:birth.latitude,longitude:birth.longitude,frameYear:birth.year};
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
-      const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt);
+      const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt,birth.year);
       const selectedMeanObliquity=swissSelectedFrameObliquityRadians(birth.jdTt,frameModel);
 
       // Keep Swiss geometric true positions and the matching five-planet mean/aphelion
