@@ -239,7 +239,7 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
   const deltaTSeconds=swiss.eph.deltat(jdUt)*86400;
   const jdTt=jdUt+deltaTSeconds/86400;
   const sun=requiredPosition(
-    swiss.eph.calc(jdTt,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
+    swiss.eph.calc(jdTt,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT,swiss.frameYear),
     'Sun equatorial position at JDUT '+jdUt
   );
   const armc=norm360(bphsGmstDegrees(jdUt)+swiss.longitude);
