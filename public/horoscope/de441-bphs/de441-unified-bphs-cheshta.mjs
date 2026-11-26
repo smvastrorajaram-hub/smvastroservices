@@ -14,7 +14,7 @@ import { transformDe441IcrfVectorToFrame } from './de441-horizons-provider.brows
  *
  * BPHS midpoint/Kendra arithmetic is performed by the shared BPHS assembler.
  */
-const RAD=Math.PI/180, DEG=180/Math.PI, TAU=2*Math.PI;
+const DEG=180/Math.PI, TAU=2*Math.PI;
 const norm360=x=>((x%360)+360)%360;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
