@@ -1,7 +1,7 @@
 import {getSwe} from './offline/wasm-provider.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
-import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs';
+import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham,solarNoaaSeconds} from './offline/transit_panchang.browser.mjs';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
 import {getChandrashtamaRasiIndex,getChandrashtamaPadaSegments,normalizeSiderealLongitude} from './calendar-chandrashtama.mjs';
@@ -26,7 +26,10 @@ async function sample(input,time){
  catch(error){if(sampleCache.get(key)===pendingSample)sampleCache.delete(key);throw error;}
 }
 function minute(t){return +t.slice(0,2)*60+ +t.slice(3,5)}
+function seconds(t){const m=String(t??'').match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN}
 function clock(n){n=(Math.round(n)%1440+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function clockSeconds(n){n=(Math.round(n)%86400+86400)%86400;return String(Math.floor(n/3600)).padStart(2,'0')+':'+String(Math.floor(n%3600/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function localClockTimestamp(date,time,offset){const value=String(time||'');const normalized=/^\\d{1,2}:\\d{2}$/.test(value)?value+':00':value;return Date.parse(date+'T'+normalized+'Z')-Number(offset??330)*60000;}
 
 function localPartsFromTs(ts,offset){
  const d=new Date(Number(ts)+Number(offset??330)*60000);
@@ -241,7 +244,7 @@ async function calculateSolarSignRasiManaForIngress(input){
  // The solar sign is fixed by the selected local-sunrise interval. Resolve
  // the Sun's exact sidereal longitude at this sunrise and integrate only the
  // remaining OA arc from that longitude to the end of the solar sign.
- const sunrise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);
+ const sunrise=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);
  if(!sunrise)return null;
  const sunriseSun=await calculateSunMoon({...input,time:sunrise});
  const sunriseSunLongitude=Number(sunriseSun.sunLongitude);
@@ -289,7 +292,7 @@ async function moonrise(input){
  let last=altitude(0);for(let m=10;m<=1440;m+=10){const a=altitude(m);if(last<0&&a>=0){let lo=m-10,hi=m;for(let j=0;j<12;j++){const mid=(lo+hi)/2;if(altitude(mid)>=0)hi=mid;else lo=mid;}return clock((lo+hi)/2)}last=a;}return null;
 }
 async function events(input){
- const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
+ const rise=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
  if(!rise||!set)return {date:input.date,events:[],unavailable:true};
  const [r,mid,s,night]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50')]);
  const ev=[];const add=(en,ta,basis)=>ev.push({name:[en,ta],basis});
@@ -299,7 +302,7 @@ async function events(input){
  if(mid.tithi===30)add('Amavasya','அமாவாசை','midday');
  if(s.tithi===15)add('Pournami','பௌர்ணமி','sunset');
  // Pradosha is Trayodashi overlapping the post-sunset period, not noon tithi.
- const later=[13,28].includes(s.tithi)?null:await sample(input,clock(minute(set)+90));
+ const later=[13,28].includes(s.tithi)?null:await sample(input,clockSeconds(seconds(set)+5400));
  if([13,28].includes(s.tithi)||(later&&[13,28].includes(later.tithi)))add('Pradosham','பிரதோஷம்','sunset');
  if(night.tithi===29)add('Monthly Shivaratri','மாத சிவராத்திரி','night');
  if(r.star===3)add('Krittika Vrat','கார்த்திகை விரதம்','sunrise');
@@ -382,32 +385,33 @@ async function attachTamilSolarDates(input,entries){
 }
 
 self.onmessage=async({data})=>{const {id,kind,input}=data;try{const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
- if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
+ if(kind==='sunrise'){result=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
  else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];for(let d=1;d<=days;d++){result.push(await events({...input,date:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}));}result=await attachTamilSolarDates(input,result);}
- else {const chart=await calculateSwiss(input);const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input);const beforeSunrise=minute(input.time)<minute(p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaa(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+ else {const chart=await calculateSwiss(input);const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input);const beforeSunrise=seconds(input.time)<seconds(p.sunriseDisplay||p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaaSeconds(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
  let nextOffset=Number(input.utcOffsetMinutes??330);
  if(input.timezone){
   try{nextOffset=offsetMinutesAt(input.timezone,nextDate,'12:00');}
   catch(error){nextOffset=Number(input.utcOffsetMinutes??330);}
  }
- const nextSunrise=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
+ const nextSunrise=solarNoaaSeconds(nextDate,input.lat,input.lon,nextOffset,true);
  let ahasNazhigai={available:false},ratriNazhigai={available:false},dinantham={available:false};
- if(p.sunrise&&p.sunset&&nextSunrise){
-  const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const sunsetTimestamp=Date.parse(input.date+'T'+p.sunset+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const nextSunriseTimestamp=Date.parse(nextDate+'T'+nextSunrise+':00Z')-nextOffset*60000;
+ if((p.sunriseDisplay||p.sunrise)&&(p.sunsetDisplay||p.sunset)&&nextSunrise){
+  const sunriseTime=p.sunriseDisplay||p.sunrise,sunsetTime=p.sunsetDisplay||p.sunset;
+  const sunriseTimestamp=localClockTimestamp(input.date,sunriseTime,input.utcOffsetMinutes);
+  const sunsetTimestamp=localClockTimestamp(input.date,sunsetTime,input.utcOffsetMinutes);
+  const nextSunriseTimestamp=localClockTimestamp(nextDate,nextSunrise,nextOffset);
   const actualDaySeconds=(sunsetTimestamp-sunriseTimestamp)/1000;
   const actualNightSeconds=(nextSunriseTimestamp-sunsetTimestamp)/1000;
   const actualNightMinutes=actualNightSeconds/60;
-  const pramana=calculateAhasRatriPramana(p.sunrise,p.sunset,nextSunrise,actualDaySeconds,actualNightSeconds);
+  const pramana=calculateAhasRatriPramana(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds);
   ahasNazhigai=pramana.ahasNazhigai;
   ratriNazhigai=pramana.ratriNazhigai;
   if(Number.isFinite(actualNightMinutes)&&actualNightMinutes>0&&actualNightMinutes<1440){
    dinantham=calculateDinantham(p.sunset,nextSunrise,actualNightMinutes);
    if(dinantham.available){
-    const dinanthamTimestamp=sunsetTimestamp+Math.round(actualNightMinutes*5/8)*60000;
+    const dinanthamTimestamp=sunsetTimestamp+Math.round(actualNightSeconds*5/8*1000);
     let dinanthamLocal=localPartsFromTs(dinanthamTimestamp,input.utcOffsetMinutes);
     if(input.timezone){
      try{
