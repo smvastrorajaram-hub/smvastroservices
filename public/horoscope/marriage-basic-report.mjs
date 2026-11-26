@@ -35,6 +35,7 @@ const val=(n,d=2)=>finite(n)?Number(n).toFixed(d):'—';
 const title=(en,ta,lang)=>lang==='ta'?ta:en;
 const tr=(a)=>'<tr>'+a.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
 const table=(head,rows,extra='')=>'<div class="mm-base-scroll"><table class="mm-base-table '+extra+'"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+const shadbalaSubTable=(head,rows)=>'<div class="mm-base-scroll"><table class="mm-base-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>'+head.map((x,i)=>'<th'+([6,16,20].includes(i)?' class="smv-shadbala-total-heading"':'')+'>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td'+([6,16,20].includes(i)?' class="smv-shadbala-total-value"':'')+'>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const heading=(en,ta,lang)=>'<h4>'+esc(title(en,ta,lang))+'</h4>';
 function chart(caption,planets,lagnaSign,style,ta,mode,bhavas=[],natalPlanets=[]){
  const kind=safeStyle(style),bhava=mode==='bhava';
@@ -212,10 +213,11 @@ function shadbala(c,ta){
   return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td><td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td><td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td><td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td><td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td><td>'+val(requiredRupa,2)+'</td><td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td><td>'+(ri?ri.rank+' / '+ri.denominator:'—')+'</td></tr>';
  });
  const sk=['uccha','saptavargaja','ojayugma','kendradi','drekkana'],kk=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'];
- const subHead=ta?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்']:['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Cheshta Bala','Naisargika Bala','Drig Bala'];
- const subRows=fixed.map(p=>{const x=p.strength6.components||{},values=[...sk.map(k=>x.sthana?.[k]),x.dig,...kk.map(k=>x.kala?.[k]),x.cheshta,x.naisargika,x.drik];return tr([name(p.name,ta),...values.map(v=>val(v,1))]);});
+ const subHead=ta?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','மொத்த ஸ்தான பலம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','மொத்த கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம்']:['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Total Sthana Bala','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Total Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala'];
+ const sum=values=>values.every(finite)?values.reduce((total,value)=>total+Number(value),0):null;
+ const subRows=fixed.map(p=>{const x=p.strength6.components||{},sthana=sk.map(k=>x.sthana?.[k]),kala=kk.map(k=>x.kala?.[k]),values=[name(p.name,ta),...sthana.map(v=>val(v,1)),val(sum(sthana),1),val(x.dig,1),...kala.map(v=>val(v,1)),val(sum(kala),1),val(x.cheshta,1),val(x.naisargika,1),val(x.drik,1),val(finite(p.strength6.totalVirupa)?Number(p.strength6.totalVirupa):null,1)];return values;});
  const head=ta?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']:['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
- return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+table(subHead,subRows,'smv-shadbala-table smv-shadbala-subtable');
+ return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+shadbalaSubTable(subHead,subRows);
 }
 function dasha(c,ta,ref){
  const from=String(ref||new Date().toISOString().slice(0,10));
