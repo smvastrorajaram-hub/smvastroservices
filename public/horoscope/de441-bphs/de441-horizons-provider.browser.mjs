@@ -49,14 +49,30 @@ function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
  if(model==='IAU_1976')return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);
  return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
 }
+/** Transform an inertial ICRF position vector into the selected DE441 ecliptic-of-date frame. */
+export function transformDe441IcrfVectorToFrame(vector,jd,frameModel=selectDe441FrameModel(jd)){
+ if(!Array.isArray(vector)||vector.length!==3||!vector.every(finite)||
+    !finite(jd)||!['IAU_1976','OWEN_1990'].includes(frameModel))
+  throw new TypeError('A finite ICRF vector, epoch and DE441 frame model are required');
+ return rotatePosition(vector,jd,frameModel);
+}
 function transformState(position,velocity,jd,frameModel=selectDe441FrameModel(jd)){
  const p=rotatePosition(position,jd,frameModel), v=rotatePosition(velocity,jd,frameModel);
- // Include the time derivative of the moving mean-ecliptic frame in velocity.
- // Lock the frame model during the finite difference so the IAU/Owen hand-off
- // cannot create an artificial velocity impulse at 1799/2203 boundaries.
+ // Include the time derivative of the moving mean-ecliptic frame in the
+ // selected-frame coordinate velocity. Keep the frame fixed across the
+ // finite difference to avoid an artificial impulse at the IAU/Owen boundary.
  const pPlus=rotatePosition(position,jd+0.5,frameModel),pMinus=rotatePosition(position,jd-0.5,frameModel);
  const frameRate=p.map((_,i)=>pPlus[i]-pMinus[i]);
- return {positionAu:p,velocityAuPerDay:v.map((x,i)=>x+frameRate[i])};
+ const coordinateVelocityAuPerDay=v.map((x,i)=>x+frameRate[i]);
+ return {
+  positionAu:p,
+  // The production longitude-speed path consumes the moving-frame velocity.
+  velocityAuPerDay:coordinateVelocityAuPerDay,
+  coordinateVelocityAuPerDay,
+  // Retain the original inertial state for osculating-element calculations.
+  icrfPositionAu:[...position],
+  icrfVelocityAuPerDay:[...velocity]
+ };
 }
 function parseVectorResponse(payload,bodyName,jd){
  const result=payload?.result;
