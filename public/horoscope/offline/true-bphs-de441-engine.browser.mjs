@@ -13,13 +13,10 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
-  SHADBALA_NATURAL, sthanaClassical, pakshaBala, ayanaBala,
-  drikBalaClassical, traditionalAharganaLords,
-  bphsHoraIndexFromSunriseInterval, BPHS_SHADBALA_REQUIRED_VIRUPA
+  traditionalAharganaLords, bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
-import { bphsCheshtaFromOrbitalElements, bphsGmstDegrees } from './bphs-swiss-solar-cheshta.browser.mjs';
-import { bphsGrahaYuddhaFromBaselines } from './bphs-shadbala-rectification.browser.mjs';
-import { resolveBphsGrahaYuddha } from './bphs-graha-yuddha.browser.mjs';
+import { bphsGmstDegrees } from './bphs-swiss-solar-cheshta.browser.mjs';
+import { assembleBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.browser.mjs';
 
 const FRAME_ID='DE441_GEOMETRIC_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
@@ -256,137 +253,6 @@ function calculateTemporalContext(birth,sunState,obliquity){
   sunriseModelUncertainty:'Sun state is linearly propagated from the natal epoch during the local sunrise solve; elevation, pressure and weather are not modelled'
  });
 }
-function natonnathaBala(planet,apparentSolarHour){
- if(planet==='புதன்')return 60;
- const distance=Math.abs(12-apparentSolarHour)/12,dayStrength=60*(1-distance);
- return round3(DAYTIME_GRAHAS.has(planet)?dayStrength:60-dayStrength);
-}
-function calculateKalaBala(planet,planetRows,temporal,declinations){
- const sun=planetRows.find(x=>x.name==='சூரியன்'),moon=planetRows.find(x=>x.name==='சந்திரன்');
- const natonnatha=natonnathaBala(planet,temporal.apparentSolarHour);
- const paksha=pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
- const tribhaga=planet==='குரு'||temporal.tribhagaLord===planet?60:0;
- const abda=temporal.abdaLord===planet?15:0,masa=temporal.masaLord===planet?30:0;
- const vara=temporal.dinaLord===planet?45:0,hora=temporal.horaLord===planet?60:0;
- const ayana=ayanaBala(declinations[planet],planet);
- if(!finite(ayana))fail('DE441 Ayana Bala unavailable for '+planet);
- const total=natonnatha+paksha+tribhaga+abda+masa+vara+hora+ayana;
- return Object.freeze({natonnatha:round3(natonnatha),paksha:round3(paksha),tribhaga,abda,masa,vara,hora,
-  ayana:round3(ayana),yuddha:0,total:round3(total)});
-}
-function calculateCheshtaBala(planet,planetRows,declinations,cheshtaInputs){
- if(planet==='சூரியன்')return ayanaBala(declinations[planet],planet);
- const sun=planetRows.find(x=>x.name==='சூரியன்'),moon=planetRows.find(x=>x.name==='சந்திரன்');
- if(planet==='சந்திரன்')return pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
- const input=cheshtaInputs[planet];
- return bphsCheshtaFromOrbitalElements(input.meanLongitude,input.truePlanetLongitude,
-  input.sheeghroccheyaLongitude).virupa;
-}
-function calculateDigBala(planet,longitude,madhyaCusps){
- const idealLongitude=madhyaCusps[DIG_IDEAL_HOUSE[planet]-1];
- return round3(Math.max(0,Math.min(60,60-circularDistance(longitude,idealLongitude)/3)));
-}
-function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,cheshtaInputs,epochJdTdb}){
- let kendra,source;
- if(planet==='சூரியன்'){kendra=90;source='BPHS I Ch28 vv3–4: Sayana Sun + three Rasis';}
- else if(planet==='சந்திரன்'){
-  const elongation=norm360(moonLongitude-sunLongitude);kendra=Math.min(elongation,360-elongation);
-  source='BPHS I Ch28 v4: DE441 Moon minus DE441 geocentric Sun';
- }else{
-  const input=cheshtaInputs[planet];
-  if(!input||![input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude].every(finite))
-   fail('DE441 Ishta/Kashta Cheshta inputs unavailable for '+planet);
-  kendra=bphsCheshtaFromOrbitalElements(input.meanLongitude,input.truePlanetLongitude,
-   input.sheeghroccheyaLongitude).cheshtaKendraDegrees;
-  source='BPHS I Ch27 vv24–25 using the same DE441 Mean / True / own-aphelion input contract';
- }
- const cheshtaForPhala=kendra/3,uchchaRasmi=1+uchchaBala/10,cheshtaRasmi=1+cheshtaForPhala/10;
- const subhaRasmi=(uchchaRasmi+cheshtaRasmi)/2,ishtaPhala=(((uchchaRasmi-1)*10)+((cheshtaRasmi-1)*10))/2;
- return Object.freeze({available:true,method:'TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA',
-  source:'Brihat Parashara Hora Shastra I, Chapter 28 verses 2–6',unit:'virupa',
-  uchchaBala:round3(uchchaBala),cheshtaForPhala:round3(cheshtaForPhala),
-  cheshtaKendraDegrees:round3(kendra),uchchaRasmi:Number(uchchaRasmi.toFixed(6)),
-  cheshtaRasmi:Number(cheshtaRasmi.toFixed(6)),subhaRasmi:Number(subhaRasmi.toFixed(6)),
-  asubhaRasmi:Number((8-subhaRasmi).toFixed(6)),ishtaPhala:round3(ishtaPhala),
-  kashtaPhala:round3(60-ishtaPhala),cheshtaKendraSource:source,
-  referenceFrameId:FRAME_ID,epochJdTdb,classicalCertified:false,provisional:true});
-}
-function rankRows(rows){
- const sorted=Object.values(rows).filter(x=>finite(x.ratio)).sort((a,b)=>b.ratio-a.ratio||a.planet.localeCompare(b.planet));
- let prior=null,rank=0;
- sorted.forEach((row,index)=>{
-  if(prior===null||Math.abs(row.ratio-prior)>1e-9)rank=index+1;
-  rows[row.planet].rank=rank;rows[row.planet].rankText=rank+' / 7';prior=row.ratio;
- });
- for(const row of Object.values(rows))if(!finite(row.ratio)){row.rank=null;row.rankText='—';}
-}
-function assembleShadbala({planetRows,bhavas,temporal,declinations,cheshtaInputs,cheshtaResult}){
- const byName=new Map(planetRows.map(x=>[x.name,x]));
- for(const name of BPHS_PLANETS)if(!byName.has(name))fail('Missing DE441 graha '+name);
- const rasiPositions=Object.fromEntries(BPHS_PLANETS.map(name=>[name,Math.floor(norm360(byName.get(name).longitude)/30)]));
- const preWar={},rows={};
- for(const name of BPHS_PLANETS){
-  const planet=byName.get(name);
-  if(!Number.isInteger(planet.bhava))fail('DE441 Sripati house placement unavailable for '+name);
-  const sthana=sthanaClassical(name,planet.longitude,planet.bhava,rasiPositions);
-  const dig=calculateDigBala(name,planet.longitude,bhavas.map(x=>x.longitude));
-  const kala=calculateKalaBala(name,planetRows,temporal,declinations);
-  const cheshta=calculateCheshtaBala(name,planetRows,declinations,cheshtaInputs);
-  const naisargika=SHADBALA_NATURAL[name],drik=drikBalaClassical(name,planetRows);
-  const ishtaKashta=calculateIshtaKashta({planet:name,uchchaBala:sthana.uccha,
-   sunLongitude:byName.get('சூரியன்').longitude,moonLongitude:byName.get('சந்திரன்').longitude,
-   cheshtaInputs,epochJdTdb:cheshtaResult.epochTdbJd});
-  if(!finite(cheshta)||cheshta<0||cheshta>(name==='சூரியன்'||name==='சந்திரன்'?120:60))
-   fail('DE441 Cheshta Bala outside its BPHS range for '+name);
-  if(!finite(drik)||!finite(naisargika))fail('DE441 Drig/Naisargika Bala incomplete for '+name);
-  const total=sthana.total+dig+kala.total+cheshta+naisargika+drik;
-  preWar[name]=round3(total);
-  rows[name]={available:true,planet:name,method:'DE441_BPHS_SHADBALA_PRODUCTION',
-   components:Object.freeze({sthana,dig,kala,cheshta:round3(cheshta),naisargika:round3(naisargika),drik:round3(drik)}),
-   preWarTotalVirupa:round3(total),ishtaKashta,
-   evidence:Object.freeze({epochJdTdb:cheshtaResult.epochTdbJd,epochJdUt:temporal.epochJdUt,
-    ephemeris:'JPL DE441',referenceFrameId:FRAME_ID,
-    trueLongitudeSource:'JPL DE441 geometric geocentric target-centre minus Earth state vector',
-    meanLongitudeSource:cheshtaInputs[name]?.meanLongitudeMethod||'Sun/Moon use their BPHS special Cheshta rule',
-    sheeghroccheyaSource:cheshtaInputs[name]?.sheeghroccheyaMethod||'Sun/Moon use their BPHS special Cheshta rule',
-    solarTimeMethod:temporal.solarTimeMethod,
-    cheshtaMethod:name==='சூரியன்'?'BPHS Ch27 v18: Sun Ayana Bala reused as Cheshta Bala'
-     :name==='சந்திரன்'?'BPHS Ch27 v18: Moon Paksha Bala reused as Cheshta Bala'
-     :'BPHS Ch27 vv24–25: same-planet DE441 Mean / True / own heliocentric osculating aphelion input; arithmetic midpoint/Kendra',
-    cheshtaInputs:cheshtaInputs[name]||cheshtaResult.luminaries[name==='சூரியன்'?'Sun':'Moon']})};
- }
- const yuddha=resolveBphsGrahaYuddha(planetRows),adjustment=bphsGrahaYuddhaFromBaselines(yuddha.encounters,preWar);
- for(const name of BPHS_PLANETS){
-  const row=rows[name],war=adjustment.virupaByPlanet[name]??0,unresolved=yuddha.unresolvedGrahas.includes(name);
-  const total=round3(row.preWarTotalVirupa+war);
-  row.warAdjustmentVirupa=round3(war);
-  row.totalVirupa=unresolved?null:total;
-  row.totalRupa=unresolved?null:round3(total/60);
-  row.requiredVirupa=REQUIRED[name];row.requiredRupa=round3(REQUIRED[name]/60);
-  row.ratio=unresolved?null:round3(total/REQUIRED[name]);
-  row.isStrong=unresolved?null:total>=REQUIRED[name];
-  row.warEvidence=Object.freeze({unresolvedGraha:unresolved,preWarTotalVirupa:row.preWarTotalVirupa,
-   appliedAdjustmentVirupa:round3(war),postWarTotalVirupa:unresolved?null:total,
-   rule:'BPHS I Chapter 27 verse 20: signed pre-war Shadbala difference is applied after the six Bala components'});
-  Object.freeze(row);
- }
- rankRows(rows);
- return Object.freeze({available:true,method:'DE441_BPHS_SHADBALA_PRODUCTION',
-  source:'Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti',
-  referenceFrameId:FRAME_ID,frameConsistent:true,epochJdUt:temporal.epochJdUt,
-  planets:Object.freeze(rows),yuddhaEvidence:yuddha,grahaYuddhaAdjustment:adjustment,
-  preWarTotals:Object.freeze(preWar),finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)),
-  classicalCertified:false,researchOnly:false,productionIntegrationAllowed:true, status:'PRODUCTION',
-  limitations:Object.freeze([
-   'Online primary path: JPL DE441 geometric state vectors from Horizons.',
-   'Five-planet Mean Longitude is derived from same-planet and Earth DE441 osculating mean-anomaly vectors; Śīghroccheya uses the same planet own heliocentric osculating aphelion direction.',
-   'Sun/Moon special Cheshta values reuse Ayana/Paksha Bala per BPHS Chapter 27 verse 18.',
-   'Solar rise/set uses DE441 Sun state linearly propagated over the local solar day with a standard sea-level -0.8333 degree horizon.',
-   'Rahu/Ketu are the ascending/descending node of the DE441 geocentric lunar orbital plane and are not included in the seven-graha Shadbala total.',
-   'A modern numerical ephemeris input method is used; no classical certification is claimed.'
-  ])});
-}
-
 export async function createTrueBphsShadbalaDe441Engine(){
  const swe=await getSwe();
  swe.setSiderealLahiri();
@@ -452,9 +318,12 @@ export async function createTrueBphsShadbalaDe441Engine(){
    }
    const solarState=geocentricState(stateData.states,'Sun');
    const temporal=calculateTemporalContext(birth,solarState,stateData.meanObliquityRadians);
-   const yuddha=resolveBphsGrahaYuddha(derived.rows);
-   const result=assembleShadbala({planetRows:derived.rows,bhavas,temporal,
-    declinations:derived.declinations,cheshtaInputs,cheshtaResult});
+   const result=assembleBphsShadbala({
+    planetRows:derived.rows,bhavas,temporal,declinations:derived.declinations,
+    cheshtaInputs,frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTdb:stateData.epochTdbJd,
+    method:'DE441_BPHS_SHADBALA_PRODUCTION',
+    source:'Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti'
+   });
    return Object.freeze({
     engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
     available:true,status:'PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
