@@ -46,6 +46,10 @@
       {
         "name": "LIVE_USER_EVENT_HUB",
         "class_name": "LiveUserEventHub"
+      },
+      {
+        "name": "DE441_HORIZONS",
+        "class_name": "De441HorizonsCoordinator"
       }
     ]
   },
@@ -56,6 +60,10 @@
         "LiveSessionCoordinator",
         "LiveUserEventHub"
       ]
+    },
+    {
+      "tag": "v2_de441_horizons_coordinator",
+      "new_sqlite_classes": ["De441HorizonsCoordinator"]
     }
   ],
   // The isolated staging APK Worker is not yet provisioned. Keep the binding absent;
@@ -97,6 +105,10 @@
         {
           "name": "LIVE_USER_EVENT_HUB",
           "class_name": "LiveUserEventHub"
+        },
+        {
+          "name": "DE441_HORIZONS",
+          "class_name": "De441HorizonsCoordinator"
         }
       ]
     }
