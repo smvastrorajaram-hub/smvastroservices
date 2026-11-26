@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-owen-600-2999-20261125-v21-dev' : 'smv-de441-owen-600-2999-20261125-v21-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-unified-de441-shadbala-600-2999-20261126-v1-dev' : 'smv-unified-de441-shadbala-600-2999-20261126-v1-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v304-bphs-kala-corrections-20261125' : 'v303-bphs-kala-corrections-20261125';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v305-unified-de441-shadbala-20261126' : 'v304-unified-de441-shadbala-20261126';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -37,8 +37,11 @@ const CORE=[
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/true-bphs-de441-engine.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
+  './de441-bphs/de441-horizons-provider.browser.mjs',
+  './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',
@@ -86,8 +89,11 @@ const REQUIRED_CORE=new Set([
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/true-bphs-de441-engine.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
+  './de441-bphs/de441-horizons-provider.browser.mjs',
+  './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',
