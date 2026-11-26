@@ -23,6 +23,7 @@ const FRAME_ID='DE441_GEOMETRIC_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
 const EQUATORIAL_FRAME_ID='DE441_GEOMETRIC_EQUATORIAL_OF_DATE_V1';
 const YEAR_MIN=600,YEAR_MAX=2999,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
 const RAD=Math.PI/180,DEG=180/Math.PI,SOLAR_HORIZON_DEGREES=-0.8333;
+const DE441_PROVIDER_TIMEOUT_MS=12000;
 const BODY_ROWS=Object.freeze([
  ['சூரியன்','Sun'],['சந்திரன்','Moon'],['செவ்வாய்','Mars'],
  ['புதன்','Mercury'],['குரு','Jupiter'],['சுக்கிரன்','Venus'],['சனி','Saturn']
@@ -254,7 +255,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
  return Object.freeze({
   engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
   supportedCivilYears:Object.freeze([YEAR_MIN,YEAR_MAX]),
-  sourceEphemeris:'JPL DE441 geometric vectors via Horizons API',
+  sourceEphemeris:'JPL DE441 geometric vectors via Horizons API',providerTimeoutMs:DE441_PROVIDER_TIMEOUT_MS,
   productionIntegrationAllowed:true,researchOnly:false,
   async calculate(input={}){
    const civil=validateCivilInput(input),utcDate=new Date(civil.utcMs);
@@ -269,10 +270,19 @@ export async function createTrueBphsShadbalaDe441Engine(){
    const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt+0.5);
    const ayanRate=signedAngle(ayanAfter,ayanBefore);
    let stateData;
-   try{stateData=await fetchDe441BarycentricStates(jdTdb);}
-   catch(error){
-    const unavailable=new Error('DE441 provider could not supply the requested epoch');
-    unavailable.name='DE441ProviderUnavailableError';unavailable.code='DE441_PROVIDER_UNAVAILABLE';unavailable.cause=error;
+   try{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),DE441_PROVIDER_TIMEOUT_MS);
+    try{
+     stateData=await fetchDe441BarycentricStates(jdTdb,{signal:controller.signal});
+    }finally{
+     clearTimeout(timeout);
+    }
+   }catch(error){
+    const unavailable=new Error('DE441 provider could not supply the requested epoch within '+DE441_PROVIDER_TIMEOUT_MS+' ms');
+    unavailable.name='DE441ProviderUnavailableError';
+    unavailable.code='DE441_PROVIDER_UNAVAILABLE';
+    unavailable.cause=error;
     throw unavailable;
    }
    const cheshtaResult=calculateDe441CheshtaInputs({
@@ -333,7 +343,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
      effectiveLahiriOffsetDegrees:ayanamsa,lahiriAyanamsaDegrees:ayanamsa,
      effectiveLahiriOffsetRateDegreesPerDay:ayanRate,
      frameModel:stateData.frameModel,outputFrame:stateData.outputFrame,
-     loadedEphemerisFiles:[],offlineAvailable:false
+     loadedEphemerisFiles:[],offlineAvailable:false,providerTimeoutMs:DE441_PROVIDER_TIMEOUT_MS
     }),
     bhava:Object.freeze({system:'Sripati',source:'DE441-derived tropical ascendant/MC and Porphyry trisectors; converted to same-epoch Lahiri',
      madhya:Object.freeze(sripati.madhya),arambha:Object.freeze(sripati.arambha),
