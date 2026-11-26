@@ -432,7 +432,7 @@ function calculateBphsIshtaKashta({
   } else {
     const input=cheshtaInputs?.[planet];
     if(!input||input.epochJdUt!==epochJdUt||
-       ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID))
+       ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===frameId))
       fail('BPHS Chapter 28 Cheshta Kendra source/frame/epoch is unavailable for '+planet);
     const cheshta=bphsCheshtaFromOrbitalElements(
       input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
@@ -512,9 +512,9 @@ export function assembleBphsShadbala({
         cheshtaSource:name==='சூரியன்'
           ? Object.freeze({method:'BPHS_CH27_SUN_AYANA_IN_KALA_AND_CHESHTA',source:'Sun Ayana Bala is included in Kala Bala and reused as Sun sixfold Cheshta Bala per Chapter 27 verse 18',referenceFrameId:frameId,epochJdUt:temporal.epochJdUt})
           : name==='சந்திரன்'
-            ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_IN_KALA_AND_CHESHTA',source:'Moon Paksha Bala is included in Kala Bala and reused as Moon sixfold Cheshta Bala per Chapter 27 verse 18',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
+            ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_IN_KALA_AND_CHESHTA',source:'Moon Paksha Bala is included in Kala Bala and reused as Moon sixfold Cheshta Bala per Chapter 27 verse 18',referenceFrameId:frameId,epochJdUt:temporal.epochJdUt})
             : Object.freeze({
-                method:'BPHS_CH27_SWISS_ORBITAL_MEAN_ROLE_SWAP_APPARENT_TRUE',
+                method:'BPHS_CH27_SAME_PLANET_MEAN_TRUE_APHELION_INPUTS',
                 source:cheshtaInputs[name].source,
                 referenceFrameId:frameId,epochJdUt:temporal.epochJdUt,
                 meanSunFrameId:cheshtaInputs[name].meanSunFrameId,
@@ -527,7 +527,6 @@ export function assembleBphsShadbala({
                 meanFrameConversion:cheshtaInputs[name].meanFrameConversion,
                 trueLongitudeMethod:cheshtaInputs[name].trueLongitudeMethod,
                 sheeghroccheyaMethod:cheshtaInputs[name].sheeghroccheyaMethod,
-                meanLongitudeModel:cheshtaInputs[name].meanLongitudeModel,
                 swissMeanLongitudeTropical:cheshtaInputs[name].swissMeanLongitudeTropical,
                 swissTrueLongitudeTropical:cheshtaInputs[name].swissTrueLongitudeTropical
               }),
@@ -540,32 +539,32 @@ export function assembleBphsShadbala({
   const yuddhaResult=bphsGrahaYuddhaFromBaselines(yuddha.encounters,preWar);
   for(const name of BPHS_PLANETS) {
     const base=rows[name],adjustment=yuddhaResult.virupaByPlanet[name]??0;
-    const kala={...base.components.kala,yuddha:round3(adjustment)};
-    kala.total=round3(base.components.kala.total+adjustment);
-    const components={...base.components,kala};
-    const total=round3(
-      components.sthana.total+components.dig+components.kala.total+
-      components.cheshta+components.naisargika+components.drik
-    );
+    // BPHS Ch.27 v.20 is a post-assembly total adjustment. It is not a
+    // seventh subcomponent and must not be inserted into Kala Bala.
     const unresolved=yuddha.unresolvedGrahas.includes(name);
-    base.components=Object.freeze(components);
+    const total=round3(base.preWarTotalVirupa+adjustment);
+    base.components=Object.freeze(base.components);
     base.totalVirupa=unresolved?null:total;
     base.totalRupa=unresolved?null:round3(total/60);
     base.requiredVirupa=BPHS_REQUIRED_VIRUPA[name];
     base.ratio=unresolved?null:round3(total/BPHS_REQUIRED_VIRUPA[name]);
     base.isStrong=unresolved?null:total>=BPHS_REQUIRED_VIRUPA[name];
+    base.warAdjustmentVirupa=round3(adjustment);
     base.warEvidence=Object.freeze({
       unresolvedGraha:unresolved,
+      preWarTotalVirupa:base.preWarTotalVirupa,
       appliedAdjustmentVirupa:round3(adjustment),
-      rule:'BPHS I Chapter 27 verse 20, pre-war Shadbala difference'
+      postWarTotalVirupa:unresolved?null:total,
+      rule:'BPHS I Chapter 27 verse 20: signed pre-war Shadbala difference is applied to the final total outside the six Bala components'
     });
     Object.freeze(base);
   }
   const finiteTotals=Object.values(rows).filter(row=>finite(row.totalVirupa)).length;
   return Object.freeze({
-    available:true,method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
+    available:true,method:engine,engine,
     source:'Brihat Parashara Hora Shastra, R. Santhanam Vol I, Chapter 27; Chapter 26 Drig source helpers',
-    referenceFrameId:FRAME_ID,frameConsistent:true,epochJdUt:temporal.epochJdUt,
+    sourceEphemeris,
+    referenceFrameId:frameId,frameConsistent:true,epochJdUt:temporal.epochJdUt,
     planets:Object.freeze(rows),yuddhaEvidence:yuddha,
     preWarTotals:Object.freeze(preWar),
     finalTotalsComplete:finiteTotals===7,
