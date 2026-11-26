@@ -206,9 +206,17 @@ async function calculateProductionTrueBphs(input){
   const request={
     date:String(input?.date||''),time:String(input?.time||''),
     latitude:Number(input?.lat),longitude:Number(input?.lon),
-    timeZone:String(input?.timeZone||input?.timezone||'Asia/Kolkata'),
-    utcOffsetMinutes:Number(input?.utcOffsetMinutes??330)
+    timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
+  // Never invent a +05:30 offset. Use the exact offset supplied by the
+  // birth-place form; otherwise let the selected IANA time zone resolve it.
+  // For years outside the bundled IANA lookup's 1800–2399 range, callers
+  // must supply the historically applicable UTC offset explicitly.
+  const suppliedOffset=input?.utcOffsetMinutes;
+  if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
+    const numericOffset=Number(suppliedOffset);
+    if(Number.isFinite(numericOffset))request.utcOffsetMinutes=numericOffset;
+  }
   const offline=globalThis.navigator?.onLine===false;
   if(!offline){
     try{
@@ -267,6 +275,7 @@ function trueBphsStrength6(row,frameId){
     requiredRupa:row.requiredVirupa/60,
     ratio:row.ratio,
     rank:row.rank??null,
+    rankDenominator:row.rankDenominator??null,
     rankText:row.rankText||null,
     isStrong:row.isStrong,
     provisional:row.provisional===true,
@@ -471,7 +480,7 @@ export async function calculateVedicChart(input){
   const moon=chart.planets.find(p=>p.name==='சந்திரன்');
   chart.dashas=dashaAtBirth(
     moon.longitude,new Date((swissResult.birth.utcJd-2440587.5)*86400000),
-    input?.referenceDate||input?.reportDate,input?.utcOffsetMinutes
+    input?.referenceDate||input?.reportDate,swissResult.birth.utcOffsetMinutes
   );
   return chart;
 }
