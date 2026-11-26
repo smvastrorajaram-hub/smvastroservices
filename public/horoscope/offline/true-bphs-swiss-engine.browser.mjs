@@ -365,10 +365,10 @@ export async function createTrueBphsShadbalaSwissEngine() {
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
           eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
-          'Swiss true position '+english+' at TT JD '+jdTt
+          'Swiss geometric true position '+english+' at TT JD '+jdTt
         );
         planets[english]=Object.freeze({
-          tropicalApparentTrueLongitude:position.longitude,
+          tropicalGeometricTrueLongitude:position.longitude,
           trueLongitudeLahiri:norm360(position.longitude-effectiveLahiriOffsetDegrees),
           eclipticLatitude:position.latitude,
           longitudeSpeed:position.longitudeSpeed,
@@ -388,10 +388,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
     },
     async calculate(input={}) {
       const civilBirth=validateCivilInput(input);
-      // Match the earlier Swiss numerical-validation pathway: convert the
-      // resolved civil UTC instant to UT1 + TT/ET once, then pass the identical
-      // TT epoch directly to Swiss calc() for the seven grahas. Swiss also
-      // supplies the SE_MEAN_NODE position; all nine rows share Effective Lahiri.
+      // Resolve one civil UTC instant to UT1 + TT. The local Swiss `.se1`
+      // provider supplies the offline planetary states and the same Lahiri frame;
+      // the shared assembler handles all seven grahas.
       const utcDate=new Date(civilBirth.utcMs);
       const swissTime=swiss.swe.utcToJd(
         utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
@@ -408,9 +407,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Keep Swiss planetary positions and the new Swiss own-planet mean
-      // Keep Swiss true positions and Swiss mean-orbit-derived Cheshta
-      // longitudes in the same-epoch Effective Lahiri ecliptic-of-date frame.
+      // Keep Swiss geometric true positions and the matching five-planet mean/aphelion
+      // inputs at the same epoch in the Effective Lahiri ecliptic-of-date frame.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const effectiveLahiriOffset=effectiveLahiriSiderealOffsetDegrees(
@@ -509,7 +507,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           swiss.swe,body,english,jdTt,effectiveLahiriOffset
         );
         // Use the same geometric geocentric true-longitude definition as the chart
-        // rows; the same apparent-position definition is used for Cheshta and chart longitudes.
+        // rows; the same geometric-position definition is used for Cheshta and chart longitudes.
         const swissTrue=requiredPosition(
           eph.calc(birth.jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
           'Swiss geometric geocentric true longitude for Cheshta '+english
