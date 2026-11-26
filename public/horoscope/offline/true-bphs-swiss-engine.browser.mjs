@@ -549,6 +549,7 @@ export function assembleBphsShadbala({
     base.requiredVirupa=BPHS_REQUIRED_VIRUPA[name];
     base.ratio=unresolved?null:round3(total/BPHS_REQUIRED_VIRUPA[name]);
     base.isStrong=unresolved?null:total>=BPHS_REQUIRED_VIRUPA[name];
+    base.rank=null;
     base.warAdjustmentVirupa=round3(adjustment);
     base.warEvidence=Object.freeze({
       unresolvedGraha:unresolved,
@@ -557,8 +558,18 @@ export function assembleBphsShadbala({
       postWarTotalVirupa:unresolved?null:total,
       rule:'BPHS I Chapter 27 verse 20: signed pre-war Shadbala difference is applied to the final total outside the six Bala components'
     });
-    Object.freeze(base);
   }
+  const rankedRows=Object.values(rows)
+    .filter(row=>finite(row.ratio))
+    .sort((a,b)=>b.ratio-a.ratio);
+  let previousRatio=null,currentRank=0;
+  rankedRows.forEach((row,index)=>{
+    if(previousRatio===null||Math.abs(row.ratio-previousRatio)>1e-9)
+      currentRank=index+1;
+    row.rank=currentRank;
+    previousRatio=row.ratio;
+  });
+  for(const row of Object.values(rows))Object.freeze(row);
   const finiteTotals=Object.values(rows).filter(row=>finite(row.totalVirupa)).length;
   return Object.freeze({
     available:true,method:engine,engine,
