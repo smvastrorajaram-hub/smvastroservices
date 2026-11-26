@@ -254,28 +254,28 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
     armc
   };
 }
-function rootSolarCrossing(a,b,rising,latitude,swiss) {
+function rootSolarCrossing(a,b,rising,latitude,swiss,horizonDegrees=SOLAR_HORIZON_DEGREES) {
   let lo=a,hi=b;
   for(let i=0;i<32;i++) {
     const mid=(lo+hi)/2;
-    const value=apparentSolarAltitudeDegrees(mid,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
+    const value=apparentSolarAltitudeDegrees(mid,latitude,swiss).altitude-horizonDegrees;
     if ((rising && value>=0) || (!rising && value<=0)) hi=mid;
     else lo=mid;
   }
   return (lo+hi)/2;
 }
-function findSolarEvents(birthJdUt,latitude,swiss) {
+function findSolarEvents(birthJdUt,latitude,swiss,horizonDegrees=SOLAR_HORIZON_DEGREES) {
   const start=birthJdUt-1.55, stop=birthJdUt+1.55, step=20/1440;
   const events=[];
   let previousJd=start;
-  let previous=apparentSolarAltitudeDegrees(previousJd,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
+  let previous=apparentSolarAltitudeDegrees(previousJd,latitude,swiss).altitude-horizonDegrees;
   for(let currentJd=start+step;currentJd<=stop+step/2;currentJd+=step) {
     const bounded=Math.min(currentJd,stop);
-    const current=apparentSolarAltitudeDegrees(bounded,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
+    const current=apparentSolarAltitudeDegrees(bounded,latitude,swiss).altitude-horizonDegrees;
     if(previous<0 && current>=0) {
-      events.push({kind:'sunrise',jdUt:rootSolarCrossing(previousJd,bounded,true,latitude,swiss)});
+      events.push({kind:'sunrise',jdUt:rootSolarCrossing(previousJd,bounded,true,latitude,swiss,horizonDegrees)});
     } else if(previous>0 && current<=0) {
-      events.push({kind:'sunset',jdUt:rootSolarCrossing(previousJd,bounded,false,latitude,swiss)});
+      events.push({kind:'sunset',jdUt:rootSolarCrossing(previousJd,bounded,false,latitude,swiss,horizonDegrees)});
     }
     previousJd=bounded;
     previous=current;
@@ -286,6 +286,13 @@ function findSolarEvents(birthJdUt,latitude,swiss) {
 }
 function calculateTemporalContext(birth,swiss) {
   const events=findSolarEvents(birth.jdUt,birth.latitude,swiss);
+  const halfDiscEvents=findSolarEvents(birth.jdUt,birth.latitude,swiss,0);
+  const halfRises=halfDiscEvents.filter(row=>row.kind==='sunrise');
+  const halfSets=halfDiscEvents.filter(row=>row.kind==='sunset');
+  const halfSunriseBefore=halfRises.filter(row=>row.jdUt<=birth.jdUt).at(-1);
+  const halfSunriseAfter=halfRises.find(row=>row.jdUt>birth.jdUt);
+  const halfSunsetBefore=halfSets.filter(row=>row.jdUt<=birth.jdUt).at(-1);
+  const halfSunsetAfter=halfSets.find(row=>row.jdUt>birth.jdUt);
   const rises=events.filter(row=>row.kind==='sunrise');
   const sets=events.filter(row=>row.kind==='sunset');
   const lastRise=rises.filter(row=>row.jdUt<=birth.jdUt).at(-1);
@@ -334,7 +341,7 @@ function calculateTemporalContext(birth,swiss) {
     aharganaEpochAnchor:owners.aharganaEpochAnchor,
     aharganaAnchorDate:owners.aharganaAnchorDate,
     horaLord,tribhagaLord,ahargana:owners.ahargana,
-    sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
+    sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,\n    halfSunriseBeforeJdUt:halfSunriseBefore?.jdUt??null,halfSunriseAfterJdUt:halfSunriseAfter?.jdUt??null,\n    halfSunsetBeforeJdUt:halfSunsetBefore?.jdUt??null,halfSunsetAfterJdUt:halfSunsetAfter?.jdUt??null,
     sunriseApprox:true,
     solarTimeMethod:'Swiss .se1 J2000 geometric Sun vector transformed to the selected IAU-1976/Owen mean equator-of-date; GMST; standard −0.8333° horizon; 32-step bisection',
     solarTimeFrameId:EQUATORIAL_FRAME_ID,
