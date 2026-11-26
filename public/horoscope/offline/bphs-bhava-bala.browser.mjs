@@ -80,8 +80,14 @@ export function calculateBphsBhavaBala({
 }={}){
  if(!Array.isArray(bhavas)||bhavas.length!==12||
     !Array.isArray(planets)||!finite(birthJdUt)||
-    !finite(ascendant)||!finite(midheaven))
+    !finite(ascendant)||!finite(midheaven)||solarTime?.epochJdUt!==birthJdUt)
   return Object.freeze({available:false,reason:'Bhava Bala requires 12 Sripati Madhya values, same-epoch graha positions, and temporal/angle inputs.'});
+ const frameId=bhavas[0]?.referenceFrameId;
+ if(typeof frameId!=='string'||!frameId||
+    bhavas.some(row=>row.referenceFrameId!==frameId)||
+    !CLASSICAL.every(name=>planets.some(row=>row.name===name))||
+    planets.some(row=>row.referenceFrameId!==frameId||row.epochJdUt!==birthJdUt))
+  return Object.freeze({available:false,reason:'Bhava Bala withheld because the 12 Sripati Madhya and seven classical grahas do not share one verified frame and epoch.'});
  const period=birthPeriod(solarTime,birthJdUt);
  const rows=bhavas.map((bhava,index)=>{
   const house=index+1,madhya=Number(bhava.madhyaLongitude);
@@ -116,7 +122,7 @@ export function calculateBphsBhavaBala({
   const occupantAdjustment=occupants.reduce((sum,p)=>
    sum+(OCCUPANT_PLUS.has(p.name)?60:OCCUPANT_MINUS.has(p.name)?-60:0),0);
   const specialTime=timeBonus(sign,period);
-  const complete=finite(lordShadbala)&&finite(specialDrik);
+  const complete=finite(lordShadbala)&&finite(specialDrik)&&period.kind!=='unavailable';
   const total=complete?dig+quarterAdjustment+specialDrik+lordShadbala+occupantAdjustment+specialTime:null;
   return Object.freeze({
    house,available:complete,longitude:round3(norm360(madhya)),signIndex:sign,
@@ -130,7 +136,7 @@ export function calculateBphsBhavaBala({
    occupantAdjustmentVirupa:round3(occupantAdjustment),
    birthPeriod:period.kind,timeBonusVirupa:specialTime,
    totalVirupa:round3(total),totalRupa:round3(total===null?null:total/60),
-   reason:complete?null:'Bhava lord Shadbala or Jupiter/Mercury Drik Bala is unresolved; no total is invented.'
+   reason:complete?null:period.kind==='unavailable'?'Birth period could not be classified from the half-disc solar events; the time bonus is not assumed to be zero.':'Bhava lord Shadbala or Jupiter/Mercury Drik Bala is unresolved; no total is invented.'
   });
  });
  return Object.freeze({
