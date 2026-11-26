@@ -13,7 +13,7 @@
  */
 import { transformIcrfVectorToOwenMeanEclipticOfDate, owenMeanObliquityRadians } from '../de441-bphs/owen-long-term-precession.browser.mjs';
 
-const PI=Math.PI,RAD=PI/180,DEG=180/PI,ARCSEC=PI/(180*3600);
+const PI=Math.PI,RAD=PI/180,DEG=180/PI;
 const norm=x=>((x%360)+360)%360;
 const finite=Number.isFinite;
 const EPSILON_J2000=23.439291111*RAD;
