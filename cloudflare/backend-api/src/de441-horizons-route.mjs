@@ -9,11 +9,11 @@ function civilYearFromJd(jd) {
 export function registerDe441HorizonsRoute({ app, env }) {
   app.post('/api/ephemeris/de441/natal-states', async (req, res) => {
     const epochTdbJd = Number(req.body?.epochTdbJd);
-    if (!finite(epochTdbJd)) {
+    const civilYear = Number(req.body?.civilYear);
+    if (!finite(epochTdbJd)||!Number.isInteger(civilYear)) {
       return res.status(400).json({ ok: false, code: 'INVALID_EPOCH' });
     }
-    const year = civilYearFromJd(epochTdbJd);
-    if (year < 600 || year > 2999) {
+    if (civilYear < 600 || civilYear > 2999) {
       return res.status(400).json({ ok: false, code: 'EPOCH_OUT_OF_RANGE' });
     }
     if (!env.DE441_HORIZONS ||
@@ -30,7 +30,7 @@ export function registerDe441HorizonsRoute({ app, env }) {
       const upstream = await stub.fetch('https://de441-coordinator.internal/natal-states', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ epochTdbJd })
+        body: JSON.stringify({ epochTdbJd, civilYear })
       });
       const payload = await upstream.json();
       if (!upstream.ok || payload?.ok !== true) {
