@@ -206,7 +206,7 @@ async function calculateProductionTrueBphs(input){
   const request={
     date:String(input?.date||''),time:String(input?.time||''),
     latitude:Number(input?.lat),longitude:Number(input?.lon),
-    timeZone:String(input?.timeZone||input?.timezone||'Asia/Kolkata')
+    timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
   // Never invent a +05:30 offset. Use the exact offset supplied by the
   // birth-place form; otherwise let the selected IANA time zone resolve it.
