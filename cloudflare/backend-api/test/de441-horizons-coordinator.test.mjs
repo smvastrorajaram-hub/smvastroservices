@@ -15,6 +15,16 @@ test('DE441 coordinator serializes all eight geometric state requests and caches
   let maximumConcurrentRequests = 0;
   globalThis.fetch = async input => {
     const url = new URL(String(input));
+    assert.equal(url.hostname, 'ssd.jpl.nasa.gov');
+    assert.equal(url.searchParams.get('CENTER'), "'500@0'");
+    assert.equal(url.searchParams.get('EPHEM_TYPE'), "'VECTORS'");
+    assert.equal(url.searchParams.get('TIME_TYPE'), "'TDB'");
+    assert.equal(url.searchParams.get('REF_SYSTEM'), "'ICRF'");
+    assert.equal(url.searchParams.get('VEC_TABLE'), "'2'");
+    assert.equal(url.searchParams.get('VEC_CORR'), "'NONE'");
+    assert.equal(url.searchParams.get('OUT_UNITS'), "'AU-D'");
+    assert.equal(url.searchParams.get('CSV_FORMAT'), "'YES'");
+    assert.equal(url.searchParams.get('VEC_LABELS'), "'NO'");
     const id = String(url.searchParams.get('COMMAND') || '').replaceAll("'", '');
     const epoch = Number(String(url.searchParams.get('TLIST') || '').replaceAll("'", ''));
     requestedIds.push(id);
