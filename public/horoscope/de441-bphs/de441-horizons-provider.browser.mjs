@@ -40,8 +40,8 @@ function rotateToEcliptic(vector,jd){
  return [x,y*Math.cos(e)+z*Math.sin(e),-y*Math.sin(e)+z*Math.cos(e)];
 }
 function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
-export function selectDe441FrameModel(jd){
- const year=frameYearFromJd(jd);
+export function selectDe441FrameModel(jd,civilYear=null){
+ const year=Number.isInteger(civilYear)?civilYear:frameYearFromJd(jd);
  if(year<600||year>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
@@ -49,8 +49,7 @@ function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
  if(model==='IAU_1976')return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);
  return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
 }
-function transformState(position,velocity,jd){
- const frameModel=selectDe441FrameModel(jd);
+function transformState(position,velocity,jd,frameModel=selectDe441FrameModel(jd)){
  const p=rotatePosition(position,jd,frameModel), v=rotatePosition(velocity,jd,frameModel);
  // Include the time derivative of the moving mean-ecliptic frame in velocity.
  // Lock the frame model during the finite difference so the IAU/Owen hand-off
@@ -76,11 +75,11 @@ function parseVectorResponse(payload,bodyName,jd){
  if(!values.every(finite)||Math.abs(values[0]-jd)>1e-8)throw new Error('Horizons '+bodyName+': invalid or mismatched epoch');
  return {position:[values[2],values[3],values[4]],velocity:[values[5],values[6],values[7]]};
 }
-export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
+export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal,civilYear=null}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
- const frameYear=frameYearFromJd(epochTdbJd);
+ const frameYear=Number.isInteger(civilYear)?civilYear:frameYearFromJd(epochTdbJd);
  if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
- const frameModel=selectDe441FrameModel(epochTdbJd);
+ const frameModel=selectDe441FrameModel(epochTdbJd,frameYear);
  const meanObliquityRadians=frameModel==='IAU_1976'?meanObliquityIau76(epochTdbJd):owenMeanObliquityRadians(epochTdbJd);
  const entries=Object.entries(BODIES);
  const raw=await Promise.all(entries.map(async([name,id])=>{
@@ -94,7 +93,7 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   return [name,parseVectorResponse(payload,name,epochTdbJd)];
  }));
  const states={};
- for(const [name,state] of raw)states[name]=transformState(state.position,state.velocity,epochTdbJd);
+ for(const [name,state] of raw)states[name]=transformState(state.position,state.velocity,epochTdbJd,frameModel);
  return Object.freeze({states:Object.freeze(states),epochTdbJd,ephemeris:'JPL DE441',
   origin:'Solar System Barycenter',inputFrame:'ICRF',
   outputFrame:frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
