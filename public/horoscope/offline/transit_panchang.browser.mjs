@@ -28,8 +28,8 @@ function transit(input, preCalculatedChart=null){
 function solarNoaa(date,lat,lon,offsetMinutes, sunrise=true){
  const {y,m,d}=localDateParts(date,'12:00',offsetMinutes); const N=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000); const lngHour=lon/15; const t=N+((sunrise?6:18)-lngHour)/24; const M=(0.9856*t)-3.289; let L=M+1.916*Math.sin(M*Math.PI/180)+0.020*Math.sin(2*M*Math.PI/180)+282.634; L=norm360(L); let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=norm360(RA); RA=(RA/15); const Lq=Math.floor(L/90)*90,RAq=Math.floor(RA/6)*90; RA=RA+(Lq-RAq)/15; const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec)); const zenith=90.833; const cosH=(Math.cos(zenith*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180)); if(cosH>1||cosH< -1)return null; let H=(sunrise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI)/15; const T=H+RA-0.06571*t-6.622; let UT=(T-lngHour)%24; if(UT<0)UT+=24; const total=Math.round(UT*60+offsetMinutes); const mins=((total%1440)+1440)%1440; return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
 }
-/* Display-only second precision. Keep solarNoaa() minute values unchanged for
-   all existing Panchang calculations; these strings are used only by UI. */
+/* Second-precision local solar times for calculations and display.
+   solarNoaa() remains the legacy HH:MM API for minute-only callers. */
 function solarNoaaSeconds(date,lat,lon,offsetMinutes,sunrise=true){
  const {y,m,d}=localDateParts(date,'12:00',offsetMinutes); const N=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000); const lngHour=lon/15; const t=N+((sunrise?6:18)-lngHour)/24; const M=(0.9856*t)-3.289; let L=M+1.916*Math.sin(M*Math.PI/180)+0.020*Math.sin(2*M*Math.PI/180)+282.634; L=norm360(L); let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=norm360(RA); RA=(RA/15); const Lq=Math.floor(L/90)*90,RAq=Math.floor(RA*15/90)*90; RA=RA+(Lq-RAq)/15; const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec)); const zenith=90.833; const cosH=(Math.cos(zenith*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180)); if(cosH>1||cosH< -1)return null; let H=(sunrise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI)/15; const T=H+RA-0.06571*t-6.622; let UT=(T-lngHour)%24; if(UT<0)UT+=24; const totalSeconds=Math.round(UT*3600+offsetMinutes*60); const seconds=((totalSeconds%86400)+86400)%86400; return `${String(Math.floor(seconds/3600)).padStart(2,'0')}:${String(Math.floor(seconds%3600/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
 }
@@ -61,6 +61,19 @@ function localTimeStringFromTsPrecise(ts,offset){
  const d=new Date(Math.round(Number(ts)/1000)*1000+Number(offset??330)*60000);
  return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0');
 }
+function localClockToUtcMs(date,time,offset){
+ const match=String(time??'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+ if(!match)return NaN;
+ const normalized=String(match[1]).padStart(2,'0')+':'+match[2]+':'+String(match[3]||'00').padStart(2,'0');
+ const wall=Date.parse(String(date)+'T'+normalized+'Z');
+ return Number.isFinite(wall)?wall-Number(offset??330)*60000:NaN;
+}
+function clockSeconds(value){
+ const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+ if(!match)return null;
+ const hour=Number(match[1]),minute=Number(match[2]),second=Number(match[3]||0);
+ return hour<=23?hour*3600+minute*60+second:null;
+}
 function preciseSunLongitudeAtTs(input,ts,offset){
  const date=localDateStringFromTs(ts,offset),time=localTimeStringFromTsPrecise(ts,offset);
  return Number(calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset}).sunLongitude);
@@ -74,11 +87,12 @@ export function nextSolarIngress(input){
  const date=String(input.date||''),offset=Number(input.utcOffsetMinutes??330);
  const lat=Number(input.lat),lon=Number(input.lon);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(lat)||!Number.isFinite(lon))return null;
- const rise=solarNoaa(date,lat,lon,offset,true);
- const set=solarNoaa(date,lat,lon,offset,false);
+ const rise=solarNoaaSeconds(date,lat,lon,offset,true);
+ const set=solarNoaaSeconds(date,lat,lon,offset,false);
  if(!rise||!set)return null;
- const sunriseTs=Date.parse(date+'T'+rise+':00Z')-offset*60000;
- const sunsetTs=Date.parse(date+'T'+set+':00Z')-offset*60000;
+ const sunriseTs=localClockToUtcMs(date,rise,offset);
+ const sunsetTs=localClockToUtcMs(date,set,offset);
+ if(!Number.isFinite(sunriseTs)||!Number.isFinite(sunsetTs))return null;
  const sunriseLongitude=norm360(preciseSunLongitudeAtTs(input,sunriseTs,offset));
  if(!Number.isFinite(sunriseLongitude))return null;
  const currentSign=Math.floor(sunriseLongitude/30);
@@ -133,7 +147,7 @@ export function nextSolarIngress(input){
 }
 
 function sunLongitudeAtTs(input,ts,offset){
- const date=localDateStringFromTs(ts,offset), time=localTimeStringFromTs(ts,offset);
+ const date=localDateStringFromTs(ts,offset), time=localTimeStringFromTsPrecise(ts,offset);
  const sample=calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset});
  return Number(sample.sunLongitude);
 }
@@ -154,15 +168,16 @@ function tamilSolarDate(input){
  // The solar ingress itself is still calculated from the existing Swiss
  // Ephemeris/Lahiri engine; only the civil-day assignment is handled here.
  let referenceDate=date;
- const referenceSunrise=solarNoaa(date,lat,lon,offset,true);
+ const referenceSunrise=solarNoaaSeconds(date,lat,lon,offset,true);
  if(!referenceSunrise) return null;
- if(input.mode==='birth' && /^\d{2}:\d{2}$/.test(String(input.time||''))){
-   if(String(input.time) < referenceSunrise) referenceDate=addDaysLocal(date,-1);
- }
- const refSunrise=solarNoaa(referenceDate,lat,lon,offset,true);
- const refSunset=solarNoaa(referenceDate,lat,lon,offset,false);
+ if(input.mode==='birth' && clockSeconds(input.time)!=null && clockSeconds(input.time)<clockSeconds(referenceSunrise))
+   referenceDate=addDaysLocal(date,-1);
+ const refSunrise=solarNoaaSeconds(referenceDate,lat,lon,offset,true);
+ const refSunset=solarNoaaSeconds(referenceDate,lat,lon,offset,false);
  if(!refSunrise||!refSunset) return null;
- const currentTs=Date.parse(`${referenceDate}T${refSunrise}:00Z`)-offset*60000;
+ const currentTs=localClockToUtcMs(referenceDate,refSunrise,offset);
+ if(!Number.isFinite(currentTs))return null;
+ const refSunsetTs=localClockToUtcMs(referenceDate,refSunset,offset);
  const sunAtRef=sunLongitudeAtTs(input,currentTs,offset);
  if(!Number.isFinite(sunAtRef)) return null;
  const currentSign=Math.floor(norm360(sunAtRef)/30);
@@ -244,9 +259,8 @@ function tamilSolarDate(input){
  if(nextIngressTs!==null){
    const nextDate=localDateStringFromTs(nextIngressTs,offset);
    if(nextDate===referenceDate){
-     const nextIngressTime=localTimeStringFromTs(nextIngressTs,offset);
      // An ingress at or after local sunset belongs to the next sunrise interval.
-     if(nextIngressTime < refSunset){
+     if(nextIngressTs < refSunsetTs){
        monthStartTs=nextIngressTs;
        monthSign=(currentSign+1)%12;
      }
@@ -255,9 +269,9 @@ function tamilSolarDate(input){
  if(monthStartTs===null || !Number.isFinite(monthStartTs)) return null;
 
  const ingressCivilDate=localDateStringFromTs(monthStartTs,offset);
- const ingressTime=localTimeStringFromTs(monthStartTs,offset);
- const ingressSunrise=solarNoaa(ingressCivilDate,lat,lon,offset,true);
- const ingressSunset=solarNoaa(ingressCivilDate,lat,lon,offset,false);
+ const ingressTime=localTimeStringFromTsPrecise(monthStartTs,offset);
+ const ingressSunrise=solarNoaaSeconds(ingressCivilDate,lat,lon,offset,true);
+ const ingressSunset=solarNoaaSeconds(ingressCivilDate,lat,lon,offset,false);
  if(!ingressSunrise||!ingressSunset) return null;
 
  // Civil-day assignment is determined only by the actual sunrise/sunset on
@@ -280,17 +294,9 @@ function tamilSolarDate(input){
  */
 let monthStartDate=ingressCivilDate;
 
-const ingressMinutes =
-  Number(String(ingressTime).slice(0,2))*60 +
-  Number(String(ingressTime).slice(3,5));
-
-const sunriseMinutes =
-  Number(String(ingressSunrise).slice(0,2))*60 +
-  Number(String(ingressSunrise).slice(3,5));
-
-const sunsetMinutes =
-  Number(String(ingressSunset).slice(0,2))*60 +
-  Number(String(ingressSunset).slice(3,5));
+const ingressTimestamp=monthStartTs;
+const sunriseTimestamp=localClockToUtcMs(ingressCivilDate,ingressSunrise,offset);
+const sunsetTimestamp=localClockToUtcMs(ingressCivilDate,ingressSunset,offset);
 
 /*
  * Sunrise-to-sunrise civil assignment.
@@ -300,8 +306,8 @@ const sunsetMinutes =
  * used by the Thirukanitha date table.
  */
 if (
-  ingressMinutes >= sunriseMinutes &&
-  ingressMinutes < sunsetMinutes
+  ingressTimestamp >= sunriseTimestamp &&
+  ingressTimestamp < sunsetTimestamp
 ) {
   /*
    * Keep the historically validated behaviour for the existing
@@ -311,11 +317,11 @@ if (
   monthStartDate=ingressCivilDate;
 }
 
-if(ingressMinutes>=sunsetMinutes){
+if(ingressTimestamp>=sunsetTimestamp){
   monthStartDate=addDaysLocal(ingressCivilDate,1);
 }
 
-const monthStartSunrise=solarNoaa(monthStartDate,lat,lon,offset,true);
+const monthStartSunrise=solarNoaaSeconds(monthStartDate,lat,lon,offset,true);
 let nextMonthIngressTs=nextIngressTs;
 if(nextMonthIngressTs!==null && Math.abs(nextMonthIngressTs-monthStartTs)<60000){
   nextMonthIngressTs=findNextIngressAfter(monthStartTs,monthSign);
@@ -323,12 +329,10 @@ if(nextMonthIngressTs!==null && Math.abs(nextMonthIngressTs-monthStartTs)<60000)
 let monthDays=null;
 if(nextMonthIngressTs!==null){
   const nextIngressDate=localDateStringFromTs(nextMonthIngressTs,offset);
-  const nextIngressTime=localTimeStringFromTs(nextMonthIngressTs,offset);
-  const nextSunset=solarNoaa(nextIngressDate,lat,lon,offset,false);
+  const nextSunset=solarNoaaSeconds(nextIngressDate,lat,lon,offset,false);
   if(nextSunset){
-    const nextIngressMinutes=Number(nextIngressTime.slice(0,2))*60+Number(nextIngressTime.slice(3,5));
-    const nextSunsetMinutes=Number(nextSunset.slice(0,2))*60+Number(nextSunset.slice(3,5));
-    const nextMonthStartDate=nextIngressMinutes>=nextSunsetMinutes?addDaysLocal(nextIngressDate,1):nextIngressDate;
+    const nextSunsetTimestamp=localClockToUtcMs(nextIngressDate,nextSunset,offset);
+    const nextMonthStartDate=nextMonthIngressTs>=nextSunsetTimestamp?addDaysLocal(nextIngressDate,1):nextIngressDate;
     const measuredDays=dateDiffDays(nextMonthStartDate,monthStartDate);
     if(Number.isInteger(measuredDays)&&measuredDays>=28&&measuredDays<=33)monthDays=measuredDays;
   }
@@ -543,14 +547,11 @@ export function thyajyamIntervalsForLocalDay(input,providedTimeline=null){
 // Ahas Pramana / daytime length (Tamil: Pagalmanam), measured from the
 // location's local sunrise to sunset and expressed in Nazhigai/Vinazhigai.
 export function calculateAhasNazhigai(sunrise,sunset){
-  const minutes=value=>{
-    const match=String(value??'').match(/^(\d{1,2}):(\d{2})$/);
-    return match?Number(match[1])*60+Number(match[2]):null;
-  };
-  const rise=minutes(sunrise),set=minutes(sunset);
-  if(rise==null||set==null||rise===set)return {available:false};
-  const daylightMinutes=(set-rise+1440)%1440;
-  const totalVighati=Math.round(daylightMinutes*60/24);
+  const riseSeconds=clockSeconds(sunrise),setSeconds=clockSeconds(sunset);
+  if(riseSeconds==null||setSeconds==null||riseSeconds===setSeconds)return {available:false};
+  const daylightSeconds=(setSeconds-riseSeconds+86400)%86400;
+  const daylightMinutes=daylightSeconds/60;
+  const totalVighati=Math.round(daylightSeconds/24);
   const normalizedNazhigai=Math.floor(totalVighati/60);
   const normalizedVinazhigai=totalVighati%60;
   return {
@@ -564,10 +565,8 @@ export function calculateAhasNazhigai(sunrise,sunset){
 }
 
 function clockMinutesForDaylight(value){
- const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)$/);
- if(!match)return null;
- const hour=Number(match[1]),minute=Number(match[2]);
- return hour<=23?hour*60+minute:null;
+ const seconds=clockSeconds(value);
+ return seconds==null?null:seconds/60;
 }
 
 // Night length from local sunset to the next local sunrise, in Nazhigai/Vinazhigai.
@@ -651,33 +650,30 @@ function formatLocalRange(startMin,endMin){
   return `${fmt(startMin)} - ${fmt(endMin)}`;
 }
 function dayPartWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  const sunriseDisplay=solarNoaaSeconds(date,lat,lon,offsetMinutes,true), sunsetDisplay=solarNoaaSeconds(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—',sunriseDisplay:sunriseDisplay||rise||'—',sunsetDisplay:sunsetDisplay||set||'—'};
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const sr=toMin(rise), ss=toMin(set), span=(ss-sr+1440)%1440, part=span/8;
-  // 0=Sunday ... 6=Saturday; 1-based daylight-part indexes.
-  const rahu=[8,2,7,5,6,4,3][dow], yama=[5,4,3,2,1,7,6][dow], gulika=[7,6,5,4,3,2,1][dow];
-  const rng=i=>formatLocalRange(sr+(i-1)*part,sr+i*part);
-  return {rahu:rng(rahu),yamagandam:rng(yama),gulikai:rng(gulika),sunrise:rise,sunset:set,sunriseDisplay:sunriseDisplay||rise,sunsetDisplay:sunsetDisplay||set};
+  const rise=solarNoaaSeconds(date,lat,lon,offsetMinutes,true),set=solarNoaaSeconds(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:'—',sunset:'—',sunriseDisplay:rise||'—',sunsetDisplay:set||'—'};
+  const sr=clockSeconds(rise),ss=clockSeconds(set),span=(ss-sr+86400)%86400,part=span/8;
+  const rahu=[8,2,7,5,6,4,3][dow],yama=[5,4,3,2,1,7,6][dow],gulika=[7,6,5,4,3,2,1][dow];
+  const rng=i=>formatLocalRange((sr+(i-1)*part)/60,(sr+i*part)/60);
+  return {rahu:rng(rahu),yamagandam:rng(yama),gulikai:rng(gulika),sunrise:rise.slice(0,5),sunset:set.slice(0,5),sunriseDisplay:rise,sunsetDisplay:set};
 }
 function horaWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return [];
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
+  const rise=solarNoaaSeconds(date,lat,lon,offsetMinutes,true),set=solarNoaaSeconds(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return [];
   const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
+  const nextRise=solarNoaaSeconds(nextDate,lat,lon,offsetMinutes,true);
   if(!nextRise)return [];
-  const sr=toMin(rise), ss=toMin(set), dayLen=(ss-sr+1440)%1440, nightLen=(toMin(nextRise)-ss+1440)%1440;
+  const sr=clockSeconds(rise),ss=clockSeconds(set),nr=clockSeconds(nextRise);
+  const dayLen=(ss-sr+86400)%86400,nightLen=(nr-ss+86400)%86400;
   const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'];
   const dayRuler=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'][dow];
   let idx=seq.indexOf(dayRuler); if(idx<0)idx=0;
   const out=[];
   for(let i=0;i<24;i++){
-    const start=i<12 ? sr + i*(dayLen/12) : ss + (i-12)*(nightLen/12);
-    const len=i<12 ? dayLen/12 : nightLen/12;
-    const end=start+len;
-    out.push({number:i+1,planet:seq[(idx+i)%7],start:((start%1440)+1440)%1440,end:((end%1440)+1440)%1440});
+    const startSeconds=i<12?sr+i*(dayLen/12):ss+(i-12)*(nightLen/12);
+    const lenSeconds=i<12?dayLen/12:nightLen/12;
+    const endSeconds=startSeconds+lenSeconds;
+    out.push({number:i+1,planet:seq[(idx+i)%7],start:((startSeconds%86400)+86400)%86400/60,end:((endSeconds%86400)+86400)%86400/60});
   }
   return out;
 }
