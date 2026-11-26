@@ -136,12 +136,17 @@ export function vargaDignityPoints(planet,sign,rasiPositions,degreeInSign=null,u
  const rel=compoundRelation(planet,lord,rasiPositions);
  return{greatFriend:20,friend:15,neutral:10,enemy:4,greatEnemy:2}[rel]??10;
 }
+export function bphsCh28UchchaKendraDegrees(planet,longitude){
+ const deb=DEBILITATION[planet];
+ if(!deb||!finite(longitude))throw new TypeError('A supported graha and finite sidereal longitude are required');
+ const debLongitude=deb.rasi*30+deb.degree;
+ const distance=norm360(longitude-debLongitude);
+ return distance>180?360-distance:distance;
+}
 function ucchaBala(planet,longitude){
  const deb=DEBILITATION[planet];
  if(!deb)return 0;
- const debLongitude=deb.rasi*30+deb.degree;
- let distance=norm360(longitude-debLongitude);
- if(distance>180)distance=360-distance;
+ const distance=bphsCh28UchchaKendraDegrees(planet,longitude);
  return Math.max(0,Math.min(60,distance/3));
 }
 export function sthanaClassical(planet,longitude,bhava,rasiPositions){
