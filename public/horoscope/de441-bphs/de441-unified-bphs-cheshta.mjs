@@ -92,7 +92,7 @@ function moonPakshaCheshta(sunLongitude,moonLongitude){
  const distance=elongation>180?360-elongation:elongation;
  return Math.min(120,Math.min(60,distance/3)*2);
 }
-function bphsCheshtaArithmetic(meanLongitude,trueLongitude,sheeghroccheya){
+export function bphsCheshtaArithmetic(meanLongitude,trueLongitude,sheeghroccheya){
  const midpoint=norm360((meanLongitude+trueLongitude)/2);
  const raw=norm360(sheeghroccheya-midpoint);
  const kendra=raw>180?360-raw:raw;
