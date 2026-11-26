@@ -55,12 +55,12 @@
   },
   "migrations": [
     {
-      "tag": "v2_de441_horizons_coordinator",
-      "new_sqlite_classes": ["De441HorizonsCoordinator"]
-    },
-    {
       "tag": "v1_live_session_coordinator",
       "new_sqlite_classes": ["LiveSessionCoordinator", "LiveUserEventHub"]
+    },
+    {
+      "tag": "v2_de441_horizons_coordinator",
+      "new_sqlite_classes": ["De441HorizonsCoordinator"]
     }
   ]
 }
