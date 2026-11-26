@@ -13,10 +13,6 @@ const TRACK_STEPS = 93;
 const MIN_REQUEST_GAP_MS = 500;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
-function frameYearFromJd(jd) {
-  return new Date((jd - 2440587.5) * 86400000).getUTCFullYear();
-}
-
 function parseStateRows(payload, targetName, expectedEpoch = null, expectedCount = 1) {
   const result = payload?.result;
   if (typeof result !== 'string') throw new Error('Horizons response is missing result text');
