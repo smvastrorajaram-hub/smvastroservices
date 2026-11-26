@@ -46,9 +46,9 @@ function rotateToEcliptic(vector,jd){
 function frameYearFromJd(jd){
  return new Date((jd-2440587.5)*86400000).getUTCFullYear();
 }
-export function selectDe441FrameModel(jd){
- const year=frameYearFromJd(jd);
- if(year<600||year>2999)
+export function selectDe441FrameModel(jd,civilYear=frameYearFromJd(jd)){
+ const year=Number(civilYear);
+ if(!Number.isInteger(year)||year<600||year>2999)
   throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
@@ -112,11 +112,12 @@ function validateProviderPayload(payload,epochTdbJd){
  }
 }
 export async function fetchDe441HeliocentricStates(epochTdbJd,{
- fetchImpl=globalThis.fetch,signal,backendUrl=DEFAULT_BACKEND
+ fetchImpl=globalThis.fetch,signal,backendUrl=DEFAULT_BACKEND,
+ civilYear=frameYearFromJd(epochTdbJd)
 }={}){
- if(!finite(epochTdbJd)||typeof fetchImpl!=='function')
-  throw new TypeError('A finite TDB Julian day and fetch implementation are required');
- const frameModel=selectDe441FrameModel(epochTdbJd);
+ if(!finite(epochTdbJd)||typeof fetchImpl!=='function'||!Number.isInteger(civilYear))
+  throw new TypeError('A finite TDB Julian day, civil birth year and fetch implementation are required');
+ const frameModel=selectDe441FrameModel(epochTdbJd,civilYear);
  const controller=signal?null:new AbortController();
  const effectiveSignal=signal||controller.signal;
  const timeout=controller?setTimeout(()=>controller.abort(),18000):null;
@@ -124,7 +125,7 @@ export async function fetchDe441HeliocentricStates(epochTdbJd,{
   const response=await fetchImpl(backendUrl,{
    method:'POST',signal:effectiveSignal,
    headers:{'Accept':'application/json','Content-Type':'application/json'},
-   body:JSON.stringify({epochTdbJd})
+   body:JSON.stringify({epochTdbJd,civilYear})
   });
   if(!response.ok)throw new Error('DE441 backend HTTP '+response.status);
   const payload=await response.json();
@@ -154,7 +155,7 @@ export async function fetchDe441HeliocentricStates(epochTdbJd,{
    :owenMeanObliquityRadians(epochTdbJd);
   return Object.freeze({
    states:Object.freeze(states),earthTrack:Object.freeze(earthTrack),
-   epochTdbJd,ephemeris:'JPL DE441',
+   epochTdbJd,civilYear,ephemeris:'JPL DE441',
    origin:'Sun-centred heliocentric state vectors',
    inputFrame:'ICRF',
    outputFrame:frameModel==='IAU_1976'
