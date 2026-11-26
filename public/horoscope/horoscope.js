@@ -648,7 +648,7 @@
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
-      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
+      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
