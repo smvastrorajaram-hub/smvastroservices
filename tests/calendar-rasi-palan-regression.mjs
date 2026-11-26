@@ -819,12 +819,12 @@ test('Panchang keeps existing minute calculation values and exposes seconds only
     'Existing sunset calculation value remains minute-rounded');
   assert.equal(solarNoaaSeconds(date,lat,lon,offset,true),'06:02:17');
   assert.equal(solarNoaaSeconds(date,lat,lon,offset,false),'18:39:10');
-  assert.match(horoscopeRendererSource,/e\\(p\\?\\.sunriseDisplay\\|\\|p\\?\\.sunrise\\)/,
+  assert.match(horoscopeRendererSource,/e\(p\?\.sunriseDisplay\|\|p\?\.sunrise\)/,
     'Birth Panchang renders the display-only seconds value');
-  assert.match(horoscopeRendererSource,/esc2\\(p\\?\\.sunriseDisplay\\|\\|p\\?\\.sunrise\\|\\|'—'\\)/,
+  assert.match(horoscopeRendererSource,/esc2\(p\?\.sunriseDisplay\|\|p\?\.sunrise\|\|'—'\)/,
     'Calendar Daily Panchang renders the display-only seconds value');
-  assert.match(horoscopeRendererSource,/e\\(p\\?\\.sunsetDisplay\\|\\|p\\?\\.sunset\\)/);
-  assert.match(horoscopeRendererSource,/esc2\\(p\\?\\.sunsetDisplay\\|\\|p\\?\\.sunset\\|\\|'—'\\)/);
+  assert.match(horoscopeRendererSource,/e\(p\?\.sunsetDisplay\|\|p\?\.sunset\)/);
+  assert.match(horoscopeRendererSource,/esc2\(p\?\.sunsetDisplay\|\|p\?\.sunset\|\|'—'\)/);
 });
 test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the Siddha fallback', async () => {
   const input = { lat: 11.2342, lon: 78.8808, utcOffsetMinutes: 330, language: 'en', houseSystem: 'S' };
@@ -833,6 +833,11 @@ test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the S
   assert.ok(sunrise, 'Perambalur sunrise must be available for the known-date regression');
   const chart = await calculateSwiss({ ...input, date, time: sunrise });
   const p = panchang({ ...input, date, time: sunrise }, chart);
+  assert.equal(p.sunrise, sunrise, 'Existing minute-precision sunrise field remains unchanged');
+  assert.equal(p.sunriseDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, true));
+  assert.equal(p.sunsetDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, false));
+  assert.match(p.sunriseDisplay, /^\\d{2}:\\d{2}:\\d{2}$/);
+  assert.match(p.sunsetDisplay, /^\\d{2}:\\d{2}:\\d{2}$/);
   assert.equal(p.nakshatra?.number, 22, 'Thiruvonam is the sunrise Nakshatra on this date');
   assert.equal(getTamilDayYoga(new Date(date + 'T12:00:00Z').getUTCDay(), p.nakshatra.number).key, 'amirtha');
 });
