@@ -572,16 +572,19 @@
   }
   function smvShadbalaSubResultHeadings(ta){
     return ta
-      ?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்']
-      :['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Cheshta Bala','Naisargika Bala','Drig Bala'];
+      ?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','மொத்த ஸ்தான பலம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','மொத்த கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம்']
+      :['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Total Sthana Bala','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Total Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala'];
   }
   function smvShadbalaSubResultRows(rows,ta,number){
     const keys=['uccha','saptavargaja','ojayugma','kendradi','drekkana'];
     const kala=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'];
     return rows.map(row=>{
       const c=row.components||{};
-      const values=[...keys.map(key=>c.sthana?.[key]),c.dig,...kala.map(key=>c.kala?.[key]),c.cheshta,c.naisargika,c.drik];
-      return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+values.map(value=>'<td>'+number(value)+'</td>').join('')+'</tr>';
+      const sthanaValues=keys.map(key=>c.sthana?.[key]);
+      const kalaValues=kala.map(key=>c.kala?.[key]);
+      const sum=values=>values.every(Number.isFinite)?values.reduce((total,value)=>total+value,0):null;
+      const values=[...sthanaValues,sum(sthanaValues),c.dig,...kalaValues,sum(kalaValues),c.cheshta,c.naisargika,c.drik,row.total];
+      return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+values.map((value,index)=>'<td'+([5,15,19].includes(index)?' class="smv-shadbala-total-value"':'')+'>'+number(value)+'</td>').join('')+'</tr>';
     }).join('');
   }
   function render(d){
@@ -648,7 +651,7 @@
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
-      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
+      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map((label,index)=>'<th'+([6,16,20].includes(index)?' class="smv-shadbala-total-heading"':'')+'>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
