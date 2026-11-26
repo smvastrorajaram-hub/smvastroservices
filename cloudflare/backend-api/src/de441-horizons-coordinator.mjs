@@ -109,10 +109,7 @@ export class De441HorizonsCoordinator {
     this.lastRequestAt = Date.now();
 
     const response = await fetch(buildHorizonsUrl(targetId, epochTdbJd), {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'SMV-ASTRO-Shadbala/1.0 (+https://smvastroservices.in)'
-      }
+      headers: { Accept: 'application/json' }
     });
     if (!response.ok) throw new Error('JPL Horizons HTTP ' + response.status + ' for ' + bodyName);
     const payload = await response.json();
