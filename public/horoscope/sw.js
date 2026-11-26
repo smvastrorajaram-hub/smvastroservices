@@ -245,7 +245,8 @@ async function cacheCore(concurrency=6){
         (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
       if(saved?.ok)await target.put(request,saved.clone());
       try{
-        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
+        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:
+          (path.startsWith('./offline/')||path.startsWith('./de441-bphs/')?12000:1800));
         if(response?.ok)await target.put(request,response.clone());
         else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
