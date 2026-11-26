@@ -34,10 +34,15 @@ import {
 } from './true-bphs-components.browser.mjs';
 import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
-import { swissMeanCheshtaLongitudes } from './swiss-mean-orbit-cheshta.browser.mjs';
+import {
+  swissMeanCheshtaLongitudes,
+  selectSwissMeanCheshtaFrameModel,
+  swissSelectedFrameObliquityRadians,
+  transformSwissJ2000EclipticVectorToDate
+} from './swiss-mean-orbit-cheshta.browser.mjs';
 import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
-  bphsCheshtaFromOrbitalElements
+  bphsCheshtaFromOrbitalElements, bphsGmstDegrees
 } from './bphs-swiss-solar-cheshta.browser.mjs';
 import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.browser.mjs';
 
@@ -45,7 +50,7 @@ import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.b
 const SE_SUN=SWISS.SUN, SE_MOON=SWISS.MOON, SE_MERCURY=SWISS.MERCURY,
   SE_VENUS=SWISS.VENUS, SE_MARS=SWISS.MARS, SE_JUPITER=SWISS.JUPITER,
   SE_SATURN=SWISS.SATURN;
-const SEFLG_SWIEPH=2, SEFLG_SPEED=256, SEFLG_TRUEPOS=16, SEFLG_NONUT=64, SEFLG_EQUATORIAL=2048;
+const SEFLG_SWIEPH=2, SEFLG_SPEED=256, SEFLG_TRUEPOS=16, SEFLG_NONUT=64, SEFLG_EQUATORIAL=2048, SEFLG_J2000=32;
 function julday(year,month,day,hour=0){
   let y=Number(year),m=Number(month);
   if(m<=2){y-=1;m+=12;}
@@ -59,9 +64,9 @@ const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 const YEAR_MIN = 600;
 const YEAR_MAX = 2999;
-const FRAME_ID = 'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
+const FRAME_ID = 'SWISS_GEOMETRIC_SELECTED_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V2';
 const CHESHTA_FRAME_ID = FRAME_ID;
-const EQUATORIAL_FRAME_ID = 'SWISS_TRUE_EQUATOR_OF_DATE_V1';
+const EQUATORIAL_FRAME_ID = 'SWISS_GEOMETRIC_SELECTED_MEAN_EQUATOR_OF_DATE_V2';
 const SOLAR_HORIZON_DEGREES = -0.8333;
 
 const BODY_ROWS = Object.freeze([
@@ -180,6 +185,52 @@ function requiredPosition(result,label) {
     if (!finite(result[field])) fail(label + ' has invalid ' + field);
   }
   return result;
+}
+function vectorFromSpherical(position){
+  const longitude=position.longitude*RAD,latitude=position.latitude*RAD,radius=position.distance;
+  const cosLatitude=Math.cos(latitude);
+  return [radius*cosLatitude*Math.cos(longitude),radius*cosLatitude*Math.sin(longitude),radius*Math.sin(latitude)];
+}
+function sphericalFromVector(vector){
+  const distance=Math.hypot(vector[0],vector[1],vector[2]);
+  if(!(distance>0))fail('Selected-frame Swiss position vector has zero length');
+  return {
+    longitude:norm360(Math.atan2(vector[1],vector[0])*DEG),
+    latitude:Math.atan2(vector[2],Math.hypot(vector[0],vector[1]))*DEG,
+    distance
+  };
+}
+function equatorialFromSelectedEcliptic(vector,obliquity){
+  const c=Math.cos(obliquity),s=Math.sin(obliquity);
+  return [vector[0],vector[1]*c-vector[2]*s,vector[1]*s+vector[2]*c];
+}
+function equatorialSphericalFromSelectedEcliptic(vector,obliquity){
+  const q=equatorialFromSelectedEcliptic(vector,obliquity);
+  return {
+    longitude:norm360(Math.atan2(q[1],q[0])*DEG),
+    latitude:Math.atan2(q[2],Math.hypot(q[0],q[1]))*DEG,
+    distance:Math.hypot(q[0],q[1],q[2])
+  };
+}
+function calculateAscendantAndMc(jdUt,latitude,longitude,obliquity,ayanamsa){
+  const theta=norm360(bphsGmstDegrees(jdUt)+longitude)*RAD,phi=latitude*RAD;
+  const ascTropical=norm360(Math.atan2(Math.cos(theta),
+    -(Math.sin(theta)*Math.cos(obliquity)+Math.tan(phi)*Math.sin(obliquity)))*DEG);
+  const mcTropical=norm360(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(obliquity))*DEG);
+  return {
+    ascendant:norm360(ascTropical-ayanamsa),midheaven:norm360(mcTropical-ayanamsa),
+    tropicalAscendant:ascTropical,tropicalMidheaven:mcTropical
+  };
+}
+function createPorphyryCusps(ascendant,midheaven){
+  const ic=norm360(midheaven+180),desc=norm360(ascendant+180);
+  const third=(start,end,fraction)=>norm360(start+norm360(end-start)*fraction);
+  return [
+    ascendant,third(ascendant,ic,1/3),third(ascendant,ic,2/3),ic,
+    third(ic,desc,1/3),third(ic,desc,2/3),desc,
+    third(desc,midheaven,1/3),third(desc,midheaven,2/3),midheaven,
+    third(midheaven,ascendant,1/3),third(midheaven,ascendant,2/3)
+  ];
 }
 function localHourAngleDegrees(armc,solarRightAscension) {
   return signedAngle(armc,solarRightAscension);
@@ -326,13 +377,28 @@ export async function createTrueBphsShadbalaSwissEngine() {
       return t.et-t.ut;
     },
     calc(jdTt,body,flags=0){
-      const p=swe.calc(jdTt,body,SEFLG_SWIEPH|SEFLG_SPEED|flags);
-      if(!p||![p.longitude,p.latitude,p.distance,p.speed,p.latitudeSpeed,p.distanceSpeed].every(finite))
-        fail('Swiss Ephemeris returned an incomplete .se1 position for body '+body);
+      if(!finite(jdTt))fail('A finite TT Julian Day is required for Swiss geometric position');
+      const frameModel=selectSwissMeanCheshtaFrameModel(jdTt);
+      const obliquity=swissSelectedFrameObliquityRadians(jdTt,frameModel);
+      const sample=epoch=>{
+        const raw=swe.calc(epoch,body,SEFLG_SWIEPH|SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT|SEFLG_J2000);
+        if(!raw||![raw.longitude,raw.latitude,raw.distance].every(finite)||!(raw.distance>0))
+          fail('Swiss Ephemeris returned an incomplete J2000 geometric .se1 position for body '+body);
+        const j2000=vectorFromSpherical(raw);
+        const selectedVector=transformSwissJ2000EclipticVectorToDate(j2000,epoch,frameModel);
+        return {vector:selectedVector,...sphericalFromVector(selectedVector)};
+      };
+      const current=sample(jdTt),before=sample(jdTt-0.5),after=sample(jdTt+0.5);
+      const output=(flags&SEFLG_EQUATORIAL)
+        ?equatorialSphericalFromSelectedEcliptic(current.vector,obliquity)
+        :current;
       return {
-        longitude:p.longitude,latitude:p.latitude,distance:p.distance,
-        longitudeSpeed:p.speed,latitudeSpeed:p.latitudeSpeed,
-        distanceSpeed:p.distanceSpeed,ephemeris:'SWIEPH'
+        longitude:output.longitude,latitude:output.latitude,distance:output.distance,
+        longitudeSpeed:signedAngle(after.longitude,before.longitude),
+        latitudeSpeed:after.latitude-before.latitude,
+        distanceSpeed:after.distance-before.distance,ephemeris:'SWIEPH',
+        referenceFrameId:(flags&SEFLG_EQUATORIAL)?EQUATORIAL_FRAME_ID:FRAME_ID,
+        frameModel,geometric:true
       };
     },
     houses(jdUt,latitude,longitude,system='O'){
