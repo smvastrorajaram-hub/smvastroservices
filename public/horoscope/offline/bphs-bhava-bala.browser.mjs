@@ -61,8 +61,12 @@ function birthPeriod(solarTime,birthJdUt){
   windowStart:morning?afterRise-TWILIGHT_MS/DAY_MS:beforeSet,
   windowEnd:morning?afterRise:beforeSet+TWILIGHT_MS/DAY_MS
  });
- if(solarTime?.day===true)return Object.freeze({kind:'day',label:'day',source:'Existing provider sunrise/sunset day classification'});
- if(solarTime?.night===true)return Object.freeze({kind:'night',label:'night',source:'Existing provider sunrise/sunset night classification'});
+ if(finite(beforeRise)&&finite(afterSet)&&birthJdUt>=beforeRise&&birthJdUt<afterSet)
+  return Object.freeze({kind:'day',label:'day',source:'Geometric half-disc sunrise to half-disc sunset'});
+ if(finite(beforeRise)&&finite(beforeSet)&&birthJdUt>=beforeSet&&birthJdUt<beforeRise)
+  return Object.freeze({kind:'night',label:'night',source:'Outside geometric half-disc sunrise-to-sunset interval'});
+ if(solarTime?.day===true)return Object.freeze({kind:'day',label:'day',source:'Existing provider sunrise/sunset day classification fallback'});
+ if(solarTime?.night===true)return Object.freeze({kind:'night',label:'night',source:'Existing provider sunrise/sunset night classification fallback'});
  return Object.freeze({kind:'unavailable',label:'unavailable',source:'Provider day/night classification unavailable'});
 }
 function timeBonus(sign,period){
@@ -102,8 +106,11 @@ export function calculateBphsBhavaBala({
   // BPHS says add/reduce one-fourth for benefic/malefic aspect. Apply each
   // stated class once; where both classes aspect, the two quarter adjustments offset.
   const quarterAdjustment=dig*(hasBenefic?0.25:0)-dig*(hasMalefic?0.25:0);
-  const specialDrik=aspects.filter(x=>['குரு','புதன்'].includes(x.planet))
-   .reduce((sum,x)=>sum+(Number(shadbalaRows[x.planet]?.components?.drik)||0),0);
+  const specialAspects=aspects.filter(x=>['குரு','புதன்'].includes(x.planet));
+  const specialDrik=specialAspects.reduce((sum,x)=>{
+   const value=shadbalaRows[x.planet]?.components?.drik;
+   return finite(value)?sum+value:NaN;
+  },0);
   const lordShadbala=shadbalaRows[lord]?.totalVirupa;
   const occupants=planets.filter(p=>p.bhava===house&&CLASSICAL.includes(p.name));
   const occupantAdjustment=occupants.reduce((sum,p)=>
