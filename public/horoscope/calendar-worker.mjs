@@ -1,7 +1,7 @@
 import {getSwe} from './offline/wasm-provider.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
-import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham,solarNoaaSeconds} from './offline/transit_panchang.browser.mjs';
+import {panchang,transit,calendarTamil,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham,solarNoaaSeconds} from './offline/transit_panchang.browser.mjs';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
 import {getChandrashtamaRasiIndex,getChandrashtamaPadaSegments,normalizeSiderealLongitude} from './calendar-chandrashtama.mjs';
@@ -25,7 +25,6 @@ async function sample(input,time){
  try{return await pendingSample;}
  catch(error){if(sampleCache.get(key)===pendingSample)sampleCache.delete(key);throw error;}
 }
-function minute(t){return +t.slice(0,2)*60+ +t.slice(3,5)}
 function seconds(t){const m=String(t??'').match(/^([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?$/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN}
 function clock(n){n=(Math.round(n)%1440+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function clockSeconds(n){n=(Math.round(n)%86400+86400)%86400;return String(Math.floor(n/3600)).padStart(2,'0')+':'+String(Math.floor(n%3600/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
