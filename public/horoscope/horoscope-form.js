@@ -109,6 +109,10 @@
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
     return {minutes,manual:false};
   }
+  // Shared with the Tamil Generate flow so both language paths resolve exactly
+  // the same manual/automatic offset and never fall back to a fixed country offset.
+  window.__smvResolveBirthUtcOffsetMinutes=resolveBirthUtcOffsetMinutes;
+  window.__smvSetBirthUtcOffsetFields=setBirthUtcOffsetFields;
 
   // Payment report keys are built from the exact same birth fields and historical
   // IANA offset as the normal Generate flow. This prevents a second birth-details
