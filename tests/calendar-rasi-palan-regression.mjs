@@ -738,6 +738,15 @@ test('Amirthadi timeline uses Panchang Nakshatra boundaries from local sunrise t
   const timeline = nakshatraIntervalsForLocalDay(input);
   assert.equal(timeline.available, true);
   assert.ok(timeline.intervals.length >= 1 && timeline.intervals.length <= 3);
+  assert.match(timeline.sunriseDisplay,/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/);
+  assert.match(timeline.nextSunriseDisplay,/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/);
+  assert.equal(timeline.dayStartTimestamp,
+    Date.parse(input.date+'T'+timeline.sunriseDisplay+'Z')-input.utcOffsetMinutes*60000,
+    'Nakshatra timeline starts at the exact local sunrise second');
+  assert.ok(transitPanchangSource.includes('solarNoaaSeconds(input.date,input.lat,input.lon,offset,true)'),
+    'Nakshatra and Thyajyam timelines must not use minute-rounded sunrise');
+  assert.ok(transitPanchangSource.includes('local.getUTCSeconds()'),
+    'Panchang event-state sampling must retain the seconds portion of its timestamp');
   assert.ok(timeline.intervals[0].start.endsWith(' '+timeline.sunrise));
   assert.ok(timeline.intervals.at(-1).end.endsWith(' '+timeline.nextSunrise));
   for (let i=0;i<timeline.intervals.length;i++) {
