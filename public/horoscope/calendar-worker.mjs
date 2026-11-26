@@ -26,10 +26,10 @@ async function sample(input,time){
  catch(error){if(sampleCache.get(key)===pendingSample)sampleCache.delete(key);throw error;}
 }
 function minute(t){return +t.slice(0,2)*60+ +t.slice(3,5)}
-function seconds(t){const m=String(t??'').match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN}
+function seconds(t){const m=String(t??'').match(/^([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?$/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN}
 function clock(n){n=(Math.round(n)%1440+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function clockSeconds(n){n=(Math.round(n)%86400+86400)%86400;return String(Math.floor(n/3600)).padStart(2,'0')+':'+String(Math.floor(n%3600/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
-function localClockTimestamp(date,time,offset){const value=String(time||'');const normalized=/^\\d{1,2}:\\d{2}$/.test(value)?value+':00':value;return Date.parse(date+'T'+normalized+'Z')-Number(offset??330)*60000;}
+function localClockTimestamp(date,time,offset){const value=String(time||'');const normalized=/^([0-9]{1,2}):([0-9]{2})$/.test(value)?value+':00':value;return Date.parse(date+'T'+normalized+'Z')-Number(offset??330)*60000;}
 
 function localPartsFromTs(ts,offset){
  const d=new Date(Number(ts)+Number(offset??330)*60000);
