@@ -2,6 +2,16 @@
 /* Tamil Horoscope Generator - V121: server-side astronomical calculation engine. */
 (function(){
   const $=id=>document.getElementById(id);
+  function requiredBirthUtcOffsetMinutes(){
+    const field=document.getElementById('birthUtcOffset');
+    const raw=String(field?.value??'').trim();
+    const hours=Number(raw);
+    if(raw===''||!Number.isFinite(hours)||hours< -14||hours>14)
+      throw new RangeError('Birth UTC offset is missing or invalid. Select the birth place and date/time, or enter the exact historical UTC offset.');
+    if(field?.dataset?.offsetVerified!=='1')
+      throw new RangeError('Birth UTC offset has not been verified for this date and place.');
+    return hours*60;
+  }
   // Shared shape-normalizer used by both Advanced Analysis and the Phase-4 Dasa renderer.
   // Keep it in the enclosing horoscope module scope; Phase-4 renders in a separate function.
   const arr=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
@@ -1827,7 +1837,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const root=document.getElementById(rootId); if(!root)return;
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const ta=lang!=='en'; const R=ta?['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-    const payload={date,time,lat:Number(lat),lon:Number(lon),language:lang,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60};
+    const payload={date,time,lat:Number(lat),lon:Number(lon),language:lang,utcOffsetMinutes:requiredBirthUtcOffsetMinutes()};
     try{
       await window.SMVEngineReady;const td=window.SMVOffline.transit(payload),pd=window.SMVOffline.panchang(payload);if(!td?.planets)throw new Error('Transit calculation failed');
       let h=`<div class="adv-section"><h3 class="cal-centered-heading">🪐 ${ta?'கிரக கோச்சாரம்':'Planetary Transit'}</h3><div class="adv-scroll"><table class="adv-wide"><thead><tr><th>${ta?'கிரகம்':'Planet'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th><th>${ta?'நிலை':'Status'}</th></tr></thead><tbody>`;
@@ -1944,8 +1954,8 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const useEnglish=rootId==='englishAdvancedAstrology',dom=id=>document.getElementById((useEnglish?'english':'tamil')+id);
     const contextWork=String(currentWork||reportContext.currentWork||dom('CurrentWork')?.value||'').trim(),contextMarital=String(maritalStatus||reportContext.maritalStatus||dom('MaritalStatus')?.value||'').trim(),contextResidence=String(currentResidence||reportContext.currentResidence||dom('CurrentResidence')?.value||'').trim(),contextBirthPlace=String(birthPlace||reportContext.birthPlace||dom('BirthPlace')?.value||'').trim();
     const placeField=dom('BirthPlace');
-    const birthMetadata={gender:String(reportContext.gender||document.querySelector('input[name="tamilBirthGender"]:checked')?.value||''),name:String(reportContext.name||name||'').trim(),village:String(reportContext.village||dom('BirthVillage')?.value||'').trim(),motherName:String(reportContext.motherName||dom('MotherName')?.value||'').trim(),fatherName:String(reportContext.fatherName||dom('FatherName')?.value||'').trim(),placeName:String(reportContext.placeName||placeField?.dataset?.name||''),district:String(reportContext.district||placeField?.dataset?.admin2||''),state:String(reportContext.state||placeField?.dataset?.admin1||''),country:String(reportContext.country||placeField?.dataset?.country||''),timezone:String(reportContext.timezone||placeField?.dataset?.timezone||dom('BirthTimezone')?.value||'Asia/Kolkata'),birthPlace:contextBirthPlace};
-    const payload={date,time,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:lang,name:String(name||''),birthPlace:contextBirthPlace,currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,timezone:birthMetadata.timezone};
+    const birthMetadata={gender:String(reportContext.gender||document.querySelector('input[name="tamilBirthGender"]:checked')?.value||''),name:String(reportContext.name||name||'').trim(),village:String(reportContext.village||dom('BirthVillage')?.value||'').trim(),motherName:String(reportContext.motherName||dom('MotherName')?.value||'').trim(),fatherName:String(reportContext.fatherName||dom('FatherName')?.value||'').trim(),placeName:String(reportContext.placeName||placeField?.dataset?.name||''),district:String(reportContext.district||placeField?.dataset?.admin2||''),state:String(reportContext.state||placeField?.dataset?.admin1||''),country:String(reportContext.country||placeField?.dataset?.country||''),timezone:String(reportContext.timezone||placeField?.dataset?.timezone||dom('BirthTimezone')?.value||''),birthPlace:contextBirthPlace};
+    const payload={date,time,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:lang,name:String(name||''),birthPlace:contextBirthPlace,currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,timezone:birthMetadata.timezone};
     // Keep the Advanced host hidden until the first advanced response is ready.
     // This prevents an old/partial module from flashing below the fresh horoscope.
     root.classList.add('hidden');
@@ -3022,10 +3032,10 @@ if(lat===''||lon===''){
         if(source&&target)target.value=localizeTamilText(source.value,'en');
       }
       const tamilPlace=$('tamilBirthPlace');
-      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,language:getHoroscopeLang(),gender:birthGender,name:String($('tamilAstroName')?.value||'').trim(),village:String($('tamilBirthVillage')?.value||'').trim(),motherName:String($('tamilMotherName')?.value||'').trim(),fatherName:String($('tamilFatherName')?.value||'').trim(),placeName:String(tamilPlace?.dataset?.name||''),district:String(tamilPlace?.dataset?.admin2||''),state:String(tamilPlace?.dataset?.admin1||''),country:String(tamilPlace?.dataset?.country||''),timezone:zone});
+      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),language:getHoroscopeLang(),gender:birthGender,name:String($('tamilAstroName')?.value||'').trim(),village:String($('tamilBirthVillage')?.value||'').trim(),motherName:String($('tamilMotherName')?.value||'').trim(),fatherName:String($('tamilFatherName')?.value||'').trim(),placeName:String(tamilPlace?.dataset?.name||''),district:String(tamilPlace?.dataset?.admin2||''),state:String(tamilPlace?.dataset?.admin1||''),country:String(tamilPlace?.dataset?.country||''),timezone:zone});
       // Core pass needs only the natal chart. Advanced/Tajaka/Panchang/Transit/Dasa
       // are calculated once later, after access/gating is resolved.
-      await window.SMVEngineReady;const core=await window.SMVOffline.full({date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:Number(document.getElementById('birthUtcOffset')?.value??5.5)*60,houseSystem:'S',language:'ta',name:($('tamilAstroName')?.value||'').trim(),basicOnly:true});const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
+      await window.SMVEngineReady;const core=await window.SMVOffline.full({date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:'ta',name:($('tamilAstroName')?.value||'').trim(),basicOnly:true});const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
       // Render the core horoscope into the hidden result container first.
       render(d);
       // Apply the selected chart layout and Tamil Roman Bhava labels to every
