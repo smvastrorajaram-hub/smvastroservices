@@ -53,7 +53,7 @@ function birthPeriod(solarTime,birthJdUt){
  const beforeSet=solarTime?.halfSunsetBeforeJdUt;
  const afterSet=solarTime?.halfSunsetAfterJdUt;
  const morning=finite(afterRise)&&birthJdUt>=afterRise-TWILIGHT_MS/DAY_MS&&birthJdUt<afterRise;
- const evening=finite(beforeSet)&&birthJdUt>beforeSet&&birthJdUt<=beforeSet+TWILIGHT_MS/DAY_MS;
+ const evening=finite(beforeSet)&&birthJdUt>=beforeSet&&birthJdUt<beforeSet+TWILIGHT_MS/DAY_MS;
  if(morning||evening)return Object.freeze({
   kind:'twilight',label:morning?'morning twilight':'evening twilight',
   source:'BPHS I Chapter 9 verse 14: three Nadikas (72 minutes) before half-disc sunrise or after half-disc sunset',
@@ -65,9 +65,7 @@ function birthPeriod(solarTime,birthJdUt){
   return Object.freeze({kind:'day',label:'day',source:'Geometric half-disc sunrise to half-disc sunset'});
  if(finite(beforeSet)&&finite(afterRise)&&birthJdUt>=beforeSet&&birthJdUt<afterRise)
   return Object.freeze({kind:'night',label:'night',source:'Outside geometric half-disc sunrise-to-sunset interval'});
- if(solarTime?.day===true)return Object.freeze({kind:'day',label:'day',source:'Existing provider sunrise/sunset day classification fallback'});
- if(solarTime?.night===true)return Object.freeze({kind:'night',label:'night',source:'Existing provider sunrise/sunset night classification fallback'});
- return Object.freeze({kind:'unavailable',label:'unavailable',source:'Provider day/night classification unavailable'});
+ return Object.freeze({kind:'unavailable',label:'unavailable',source:'Geometric half-disc sunrise/sunset boundaries are incomplete; no day/night or twilight class is inferred from the separate apparent-horizon classification'});
 }
 function timeBonus(sign,period){
  if(period.kind==='day'&&SEERSHODAYA.has(sign))return 15;
@@ -84,7 +82,7 @@ export function calculateBphsBhavaBala({
   return Object.freeze({available:false,reason:'Bhava Bala requires 12 Sripati Madhya values, same-epoch graha positions, and temporal/angle inputs.'});
  const frameId=bhavas[0]?.referenceFrameId;
  if(typeof frameId!=='string'||!frameId||
-    bhavas.some(row=>row.referenceFrameId!==frameId)||
+    bhavas.some(row=>row.referenceFrameId!==frameId||row.epochJdUt!==birthJdUt)||
     !CLASSICAL.every(name=>planets.some(row=>row.name===name))||
     planets.some(row=>row.referenceFrameId!==frameId||row.epochJdUt!==birthJdUt))
   return Object.freeze({available:false,reason:'Bhava Bala withheld because the 12 Sripati Madhya and seven classical grahas do not share one verified frame and epoch.'});
