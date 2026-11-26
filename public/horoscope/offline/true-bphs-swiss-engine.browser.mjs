@@ -426,7 +426,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
 
       const tropicalByName={},equatorialByName={};
       for(const [tamil,english,body] of BODY_ROWS) {
-        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED),'Swiss '+english+' ecliptic position');
+        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' ecliptic position');
         const equatorial=requiredPosition(eph.calc(jdTt,body,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' equatorial position');
         tropicalByName[tamil]=tropical;
         equatorialByName[tamil]=equatorial;
