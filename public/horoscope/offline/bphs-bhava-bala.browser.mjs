@@ -61,9 +61,9 @@ function birthPeriod(solarTime,birthJdUt){
   windowStart:morning?afterRise-TWILIGHT_MS/DAY_MS:beforeSet,
   windowEnd:morning?afterRise:beforeSet+TWILIGHT_MS/DAY_MS
  });
- if(finite(beforeRise)&&finite(afterSet)&&birthJdUt>=beforeRise&&birthJdUt<afterSet)
+ if(finite(beforeRise)&&finite(beforeSet)&&finite(afterSet)&&beforeRise>beforeSet&&birthJdUt>=beforeRise&&birthJdUt<afterSet)
   return Object.freeze({kind:'day',label:'day',source:'Geometric half-disc sunrise to half-disc sunset'});
- if(finite(beforeRise)&&finite(beforeSet)&&birthJdUt>=beforeSet&&birthJdUt<beforeRise)
+ if(finite(beforeSet)&&finite(afterRise)&&birthJdUt>=beforeSet&&birthJdUt<afterRise)
   return Object.freeze({kind:'night',label:'night',source:'Outside geometric half-disc sunrise-to-sunset interval'});
  if(solarTime?.day===true)return Object.freeze({kind:'day',label:'day',source:'Existing provider sunrise/sunset day classification fallback'});
  if(solarTime?.night===true)return Object.freeze({kind:'night',label:'night',source:'Existing provider sunrise/sunset night classification fallback'});
