@@ -151,7 +151,10 @@ function meanObliquityToEquatorialDeclination(vector,epsilon){
 function geocentricState(bodyState,earthState){
  return {
   positionAu:sub(bodyState.positionAu,earthState.positionAu),
-  velocityAuPerDay:sub(bodyState.velocityAuPerDay,earthState.velocityAuPerDay)
+  velocityAuPerDay:sub(bodyState.velocityAuPerDay,earthState.velocityAuPerDay),
+  coordinateVelocityAuPerDay:sub(
+   bodyState.coordinateVelocityAuPerDay,earthState.coordinateVelocityAuPerDay
+  )
  };
 }
 function angularSpeedDegrees(position,velocity){
@@ -160,7 +163,7 @@ function angularSpeedDegrees(position,velocity){
  return ((position[0]*velocity[1]-position[1]*velocity[0])/denominator)*DEG;
 }
 function positionRow(tamilName,englishName,state,ayanamsa,ayanamsaRate,bhava,epochJdUt){
- const p=state.positionAu,v=state.velocityAuPerDay,r=norm(p);
+ const p=state.positionAu,v=state.coordinateVelocityAuPerDay||state.velocityAuPerDay,r=norm(p);
  if(!(r>0)||!finite(r))throw new RangeError('DE441 returned a zero geocentric distance for '+englishName);
  const longitude=norm360(Math.atan2(p[1],p[0])*DEG-ayanamsa);
  const eclipticLatitude=Math.asin(Math.max(-1,Math.min(1,p[2]/r)))*DEG;
@@ -348,7 +351,11 @@ function equatorialDeclination(position,epsilon){
 function createGeocentricStates(states){
  const earth=states.Earth;
  return {
-  Sun:{positionAu:scale(earth.positionAu,-1),velocityAuPerDay:scale(earth.velocityAuPerDay,-1)},
+  Sun:{
+   positionAu:scale(earth.positionAu,-1),
+   velocityAuPerDay:scale(earth.velocityAuPerDay,-1),
+   coordinateVelocityAuPerDay:scale(earth.coordinateVelocityAuPerDay,-1)
+  },
   Moon:geocentricState(states.Moon,earth),
   Mercury:geocentricState(states.Mercury,earth),
   Venus:geocentricState(states.Venus,earth),
