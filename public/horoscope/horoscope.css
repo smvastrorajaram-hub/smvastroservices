@@ -401,7 +401,7 @@ header .nav nav > #horoscopeNav, header .nav nav > #contentNav, header .nav nav 
 .home-section:where(:not(.smv-css-island,.smv-css-island *)), .homepage-section:where(:not(.smv-css-island,.smv-css-island *)){min-height:0px!important}}
 @media (max-width: 600px){
 #tamilHoroscopeResult .dasha-subtable, #englishHoroscopeResult .dasha-subtable{width:max-content!important;min-width:520px!important;max-width:none!important;table-layout:auto!important}
-#tamilHoroscopeResult .dasha-subtable th:first-child, #tamilHoroscopeResult .dasha-subtable td:first-child, #englishHoroscopeResult .dasha-subtable th:first-child, #englishHoroscopeResult .dasha-subtable td:first-child{width:44%!important;text-align:left!important;white-space:nowrap!important}
+#tamilHoroscopeResult .dasha-subtable th:first-child, #tamilHoroscopeResult .dasha-subtable td:first-child, #englishHoroscopeResult .dasha-subtable th:first-child, #englishHoroscopeResult .dasha-subtable td:first-child{width:auto!important;text-align:left!important;white-space:nowrap!important}
 #tamilHoroscopeResult .dasha-subtable th, #tamilHoroscopeResult .dasha-subtable td, #englishHoroscopeResult .dasha-subtable th, #englishHoroscopeResult .dasha-subtable td{padding:5px 4px!important;font-size:12px!important}}
 #englishHoroscopeResult .bhava-chart, #tamilHoroscopeResult .bhava-chart{display:grid!important;visibility:visible!important;opacity:1!important}
 #modal.modal{visibility:visible;position:fixed!important;inset:0px!important;width:100vw!important;height:100dvh!important;z-index:2147483000!important;display:grid!important;place-items:center!important}
@@ -1626,8 +1626,8 @@ header .brand-sub:where(:not(.smv-css-island,.smv-css-island *)){color:rgb(255, 
 #tamilHoroscopeResult .dasha-subtable, #englishHoroscopeResult .dasha-subtable{width:max-content!important;min-width:520px!important;max-width:none!important;table-layout:auto!important;font-size:11px!important}
 #tamilHoroscopeResult .dasha-subtable th, #englishHoroscopeResult .dasha-subtable th{padding:5px 3px!important;font-size:10px!important;line-height:1.05!important;white-space:nowrap!important}
 #tamilHoroscopeResult .dasha-subtable td, #englishHoroscopeResult .dasha-subtable td{padding:5px 3px!important;font-size:10px!important;line-height:1.1!important;white-space:nowrap!important}
-#tamilHoroscopeResult .dasha-subtable th:nth-child(2), #englishHoroscopeResult .dasha-subtable th:nth-child(2), #tamilHoroscopeResult .dasha-subtable td:nth-child(2){width:31%!important}
-#tamilHoroscopeResult .dasha-subtable th:nth-child(3), #englishHoroscopeResult .dasha-subtable th:nth-child(3), #tamilHoroscopeResult .dasha-subtable td:nth-child(3){width:31%!important}}
+#tamilHoroscopeResult .dasha-subtable th:nth-child(2), #englishHoroscopeResult .dasha-subtable th:nth-child(2), #tamilHoroscopeResult .dasha-subtable td:nth-child(2){width:auto!important}
+#tamilHoroscopeResult .dasha-subtable th:nth-child(3), #englishHoroscopeResult .dasha-subtable th:nth-child(3), #tamilHoroscopeResult .dasha-subtable td:nth-child(3){width:auto!important}}
 .advanced-astro-grid{width:100%;max-width:100%;box-sizing:border-box}
 .adv-section{width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
 .adv-table-wrap, .adv-scroll{width:100%;max-width:100%;overflow:auto hidden}
