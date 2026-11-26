@@ -118,7 +118,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
    cheshtaVirupa:sunAyanaCheshta(sunDeclinationDegrees),status:'PRODUCTION_METHOD_IN_USE'}),
   Moon:Object.freeze({planet:'Moon',method:'BPHS Ch.27 v.18: Paksha Bala reused as Cheshta Bala',
    trueLongitude:moonTrueLongitude,elongationDegrees:norm360(moonTrueLongitude-sunTrueLongitude),
-   cheshtaVirupa:moonPakshaCheshta(sunTrueLongitude,moonTrueLongitude),status:'EXPERIMENTAL_REVIEW_REQUIRED'})
+   cheshtaVirupa:moonPakshaCheshta(sunTrueLongitude,moonTrueLongitude),status:'PRODUCTION_METHOD_IN_USE'})
  });
  const earthElements=osculatingElements(sub(earth.positionAu,sun.positionAu),
   sub(earth.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
@@ -149,7 +149,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
    cheshtaVirupa:arithmetic.cheshtaVirupa,
    osculatingElements:el,
    inputStatus:'DE441_SAME_PLANET_OSCULATING_APHELION_INPUT',
-   status:'EXPERIMENTAL_REVIEW_REQUIRED'
+   status:'PRODUCTION_METHOD_IN_USE'
   });
  }
  return Object.freeze({epochTdbJd,ephemeris:'JPL DE441',
@@ -159,7 +159,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   meanModel:'DE441 planet and Earth circularized heliocentric osculating mean-anomaly vectors differenced to form geocentric mean longitude',
   sheeghrochaModel:'Same-planet heliocentric osculating aphelion direction; modern proxy for BPHS own moving apogee, not historically calibrated',
   midpointRule:'arithmetic average of the same planet Mean and True longitudes, per BPHS I Ch.27 v.24',
-  luminaries,rows:Object.freeze(rows),productionEligible:false});
+  luminaries,rows:Object.freeze(rows),productionEligible:true});
 }
 export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PRODUCTION_V1',
  requestedYears:[600,2999],supportedFrameYears:[600,2999],
