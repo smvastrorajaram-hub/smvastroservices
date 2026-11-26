@@ -195,30 +195,37 @@ function solarAltitude(jdUt,latitude,longitude,rightAscension,declination){
  const sine=Math.sin(phi)*Math.sin(delta)+Math.cos(phi)*Math.cos(delta)*Math.cos(hourAngle);
  return Math.asin(Math.max(-1,Math.min(1,sine)))*DEG;
 }
-function rootSolarCrossing(a,b,rising,birth,sunState,obliquity){
+function rootSolarCrossing(a,b,rising,birth,sunState,obliquity,horizonDegrees=SOLAR_HORIZON_DEGREES){
  let lo=a,hi=b;
  for(let i=0;i<36;i++){
   const mid=(lo+hi)/2,sun=solarStateAt(mid,birth.jdUt,sunState,obliquity);
-  const value=solarAltitude(mid,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-SOLAR_HORIZON_DEGREES;
+  const value=solarAltitude(mid,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-horizonDegrees;
   if((rising&&value>=0)||(!rising&&value<=0))hi=mid;else lo=mid;
  }
  return (lo+hi)/2;
 }
-function findSolarEvents(birth,sunState,obliquity){
+function findSolarEvents(birth,sunState,obliquity,horizonDegrees=SOLAR_HORIZON_DEGREES){
  const start=birth.jdUt-1.55,stop=birth.jdUt+1.55,step=20/1440,events=[];
  let prevJd=start,prevSun=solarStateAt(start,birth.jdUt,sunState,obliquity);
- let prev=solarAltitude(start,birth.latitude,birth.longitude,prevSun.rightAscension,prevSun.declination)-SOLAR_HORIZON_DEGREES;
+ let prev=solarAltitude(start,birth.latitude,birth.longitude,prevSun.rightAscension,prevSun.declination)-horizonDegrees;
  for(let jd=start+step;jd<=stop+step/2;jd+=step){
   const currentJd=Math.min(jd,stop),sun=solarStateAt(currentJd,birth.jdUt,sunState,obliquity);
-  const current=solarAltitude(currentJd,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-SOLAR_HORIZON_DEGREES;
-  if(prev<0&&current>=0)events.push({kind:'sunrise',jdUt:rootSolarCrossing(prevJd,currentJd,true,birth,sunState,obliquity)});
-  else if(prev>0&&current<=0)events.push({kind:'sunset',jdUt:rootSolarCrossing(prevJd,currentJd,false,birth,sunState,obliquity)});
+  const current=solarAltitude(currentJd,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-horizonDegrees;
+  if(prev<0&&current>=0)events.push({kind:'sunrise',jdUt:rootSolarCrossing(prevJd,currentJd,true,birth,sunState,obliquity,horizonDegrees)});
+  else if(prev>0&&current<=0)events.push({kind:'sunset',jdUt:rootSolarCrossing(prevJd,currentJd,false,birth,sunState,obliquity,horizonDegrees)});
   prevJd=currentJd;prev=current;if(currentJd>=stop)break;
  }
  return events.sort((a,b)=>a.jdUt-b.jdUt);
 }
 function calculateTemporalContext(birth,sunState,obliquity){
  const events=findSolarEvents(birth,sunState,obliquity);
+ const halfDiscEvents=findSolarEvents(birth,sunState,obliquity,0);
+ const halfRises=halfDiscEvents.filter(x=>x.kind==='sunrise');
+ const halfSets=halfDiscEvents.filter(x=>x.kind==='sunset');
+ const halfSunriseBefore=halfRises.filter(x=>x.jdUt<=birth.jdUt).at(-1);
+ const halfSunriseAfter=halfRises.find(x=>x.jdUt>birth.jdUt);
+ const halfSunsetBefore=halfSets.filter(x=>x.jdUt<=birth.jdUt).at(-1);
+ const halfSunsetAfter=halfSets.find(x=>x.jdUt>birth.jdUt);
  const rises=events.filter(x=>x.kind==='sunrise'),sets=events.filter(x=>x.kind==='sunset');
  const lastRise=rises.filter(x=>x.jdUt<=birth.jdUt).at(-1),nextRise=rises.find(x=>x.jdUt>birth.jdUt);
  if(!lastRise||!nextRise)fail('DE441 sunrise could not bracket the birth instant; polar no-rise dates are withheld');
@@ -242,7 +249,7 @@ function calculateTemporalContext(birth,sunState,obliquity){
   abdaMasaEpochVerified:owners.abdaMasaEpochVerified,abdaMasaEpochStatus:owners.abdaMasaEpochStatus,
   aharganaEpochAnchor:owners.aharganaEpochAnchor,aharganaAnchorDate:owners.aharganaAnchorDate,
   horaLord,tribhagaLord,ahargana:owners.ahargana,
-  sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
+  sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,\n  halfSunriseBeforeJdUt:halfSunriseBefore?.jdUt??null,halfSunriseAfterJdUt:halfSunriseAfter?.jdUt??null,\n  halfSunsetBeforeJdUt:halfSunsetBefore?.jdUt??null,halfSunsetAfterJdUt:halfSunsetAfter?.jdUt??null,
   sunriseApprox:true,solarTimeFrameId:EQUATORIAL_FRAME_ID,epochJdUt:birth.jdUt,
   solarTimeMethod:'DE441 geometric Sun/Earth vectors; linear state propagation across local solar day; mean equator of date and GMST; standard -0.8333 degree horizon',
   source:'JPL DE441 geometric Sun/Earth state vectors',
