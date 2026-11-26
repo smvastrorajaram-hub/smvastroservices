@@ -583,7 +583,10 @@
       const sthanaValues=keys.map(key=>c.sthana?.[key]);
       const kalaValues=kala.map(key=>c.kala?.[key]);
       const sum=values=>values.every(Number.isFinite)?values.reduce((total,value)=>total+value,0):null;
-      const values=[...sthanaValues,sum(sthanaValues),c.dig,...kalaValues,sum(kalaValues),c.cheshta,c.naisargika,c.drik,row.total];
+      const sthanaTotal=sum(sthanaValues);
+      const kalaTotal=sum(kalaValues);
+      const totalShadbala=sum([sthanaTotal,c.dig,kalaTotal,c.cheshta,c.naisargika,c.drik]);
+      const values=[...sthanaValues,sthanaTotal,c.dig,...kalaValues,kalaTotal,c.cheshta,c.naisargika,c.drik,totalShadbala];
       return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+values.map((value,index)=>'<td'+([5,15,19].includes(index)?' class="smv-shadbala-total-value"':'')+'>'+number(value)+'</td>').join('')+'</tr>';
     }).join('');
   }
