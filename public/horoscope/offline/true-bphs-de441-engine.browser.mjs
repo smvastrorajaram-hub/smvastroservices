@@ -62,7 +62,6 @@ const cross=(a,b)=>[
 const norm=v=>Math.hypot(...v);
 const sub=(a,b)=>a.map((value,index)=>value-b[index]);
 const scale=(a,value)=>a.map(component=>component*value);
-const add=(a,b)=>a.map((value,index)=>value+b[index]);
 
 function fail(message){throw new Error('[TRUE_BPHS_DE441] '+message);}
 
