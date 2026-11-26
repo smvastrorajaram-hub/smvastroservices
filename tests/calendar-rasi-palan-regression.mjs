@@ -836,8 +836,8 @@ test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the S
   assert.equal(p.sunrise, sunrise, 'Existing minute-precision sunrise field remains unchanged');
   assert.equal(p.sunriseDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, true));
   assert.equal(p.sunsetDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, false));
-  assert.match(p.sunriseDisplay, /^\\d{2}:\\d{2}:\\d{2}$/);
-  assert.match(p.sunsetDisplay, /^\\d{2}:\\d{2}:\\d{2}$/);
+  assert.match(p.sunriseDisplay, /^\d{2}:\d{2}:\d{2}$/);
+  assert.match(p.sunsetDisplay, /^\d{2}:\d{2}:\d{2}$/);
   assert.equal(p.nakshatra?.number, 22, 'Thiruvonam is the sunrise Nakshatra on this date');
   assert.equal(getTamilDayYoga(new Date(date + 'T12:00:00Z').getUTCDay(), p.nakshatra.number).key, 'amirtha');
 });
