@@ -71,10 +71,11 @@ function parseVectorResponse(payload,bodyName,jd){
  const row=result.match(/\$\$SOE\s*([^\n]+)\s*\$\$EOE/)?.[1];
  if(!row)throw new Error('Horizons '+bodyName+': no state-vector row');
  const cols=row.split(',').map(x=>x.trim());
- if(cols.length<8)throw new Error('Horizons '+bodyName+': malformed state-vector row');
- const values=cols.slice(0,8).map(Number);
- if(!values.every(finite)||Math.abs(values[0]-jd)>1e-8)throw new Error('Horizons '+bodyName+': invalid or mismatched epoch');
- return {position:[values[2],values[3],values[4]],velocity:[values[5],values[6],values[7]]};
+ const start=cols[1]&&finite(Number(cols[1]))?1:2; // CSV may include an empty or textual calendar-date column.
+ if(cols.length<start+6)throw new Error('Horizons '+bodyName+': malformed state-vector row');
+ const epoch=Number(cols[0]),values=cols.slice(start,start+6).map(Number);
+ if(!finite(epoch)||!values.every(finite)||Math.abs(epoch-jd)>1e-8)throw new Error('Horizons '+bodyName+': invalid or mismatched epoch');
+ return {position:values.slice(0,3),velocity:values.slice(3,6)};
 }
 export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
@@ -109,3 +110,78 @@ export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOME
  source:'JPL Horizons API',sourceFrame:'ICRF',
  outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
  includesGeocentricMoon:true,geometricOnly:true,lightTime:false,aberration:false,offlineKernelBundled:false});
+
+
+/**
+ * DE441 geocentric Sun track for the BPHS Kala Bala sunrise/sunset context.
+ * All requested epochs are simultaneous TDB dates; vectors are geometric
+ * Sun-centre relative to Earth's geocentre and transformed with the same
+ * IAU-1976/Owen mean-ecliptic-of-date selector as the natal state vectors.
+ * A single Horizons TLIST request supplies a dense local-day track.
+ */
+export async function fetchDe441GeocentricSolarTrack(epochTdbJd,{
+ fetchImpl=globalThis.fetch,signal,halfSpanDays=1.55,stepMinutes=20
+}={}){
+ if(!finite(epochTdbJd)||typeof fetchImpl!=='function'||
+    !finite(halfSpanDays)||halfSpanDays<1||halfSpanDays>2||
+    !finite(stepMinutes)||stepMinutes<5||stepMinutes>60)
+  throw new TypeError('DE441 solar track requires a finite epoch, fetch implementation and bounded sample interval');
+ const stepDays=stepMinutes/1440;
+ const count=Math.ceil(2*halfSpanDays/stepDays);
+ const epochs=Array.from({length:count+1},(_,i)=>epochTdbJd-halfSpanDays+i*(2*halfSpanDays/count));
+ const frameModel=selectDe441FrameModel(epochTdbJd);
+ const q=new URLSearchParams({
+  format:'json',COMMAND:"'10'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",
+  EPHEM_TYPE:"'VECTORS'",CENTER:"'500@399'",
+  TLIST:"'"+epochs.map(x=>x.toFixed(9)).join("' '")+"'",
+  TLIST_TYPE:"'JD'",TIME_TYPE:"'TDB'",REF_SYSTEM:"'ICRF'",REF_PLANE:"'FRAME'",
+  OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'",VEC_CORR:"'NONE'",
+  CSV_FORMAT:"'YES'",VEC_LABELS:"'NO'"
+ });
+ const response=await fetchImpl(API+'?'+q.toString(),{
+  signal,headers:{Accept:'application/json'}
+ });
+ if(!response.ok)throw new Error('JPL Horizons DE441 solar-track HTTP '+response.status);
+ const payload=await response.json(),result=payload?.result;
+ if(typeof result!=='string')throw new Error('Horizons Sun track: missing result payload');
+ const header=result.match(/Target body name: ([^\n]+)/)?.[1]||'';
+ if(!header.includes('{source: DE441}'))throw new Error('Horizons Sun track is not confirmed DE441: '+header);
+ if(!result.includes('Output type     : GEOMETRIC cartesian states')||
+    !result.includes('Reference frame : ICRF')||
+    !result.includes('Output units    : AU-D'))
+  throw new Error('Horizons Sun track returned an unexpected vector definition');
+ const block=result.match(/\$\$SOE([\s\S]*?)\$\$EOE/)?.[1];
+ if(!block)throw new Error('Horizons Sun track contains no state-vector rows');
+ const samples=[];
+ for(const line of block.split(/\r?\n/)){
+  const row=line.trim();
+  if(!row)continue;
+  const cols=row.split(',').map(x=>x.trim());
+  const start=cols[1]&&finite(Number(cols[1]))?1:2;
+  if(cols.length<start+6)continue;
+  const jd=Number(cols[0]),values=cols.slice(start,start+6).map(Number);
+  if(!finite(jd)||!values.every(finite))continue;
+  const transformed=transformState(values.slice(0,3),values.slice(3,6),jd);
+  const eps=frameModel==='IAU_1976'?meanObliquityIau76(jd):owenMeanObliquityRadians(jd);
+  const [x,y,z]=transformed.positionAu;
+  const ye=y*Math.cos(eps)-z*Math.sin(eps);
+  const ze=y*Math.sin(eps)+z*Math.cos(eps);
+  const ra=((Math.atan2(ye,x)*180/Math.PI)%360+360)%360;
+  const dec=Math.atan2(ze,Math.hypot(x,ye))*180/Math.PI;
+  samples.push(Object.freeze({
+   epochTdbJd:jd,positionAu:transformed.positionAu,
+   velocityAuPerDay:transformed.velocityAuPerDay,
+   rightAscensionDegrees:ra,declinationDegrees:dec
+  }));
+ }
+ samples.sort((a,b)=>a.epochTdbJd-b.epochTdbJd);
+ if(samples.length<3||samples[0].epochTdbJd>epochTdbJd-halfSpanDays+1e-6||
+    samples[samples.length-1].epochTdbJd<epochTdbJd+halfSpanDays-1e-6)
+  throw new Error('Horizons Sun track is incomplete; expected '+epochs.length+' samples, got '+samples.length);
+ return Object.freeze({
+  samples:Object.freeze(samples),epochTdbJd,halfSpanDays,stepMinutes,
+  ephemeris:'JPL DE441',origin:'Earth geocentre',inputFrame:'ICRF',
+  outputFrame:frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date',
+  frameModel,vectorType:'geometric geocentric Sun state vectors',corrections:'NONE'
+ });
+}
