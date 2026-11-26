@@ -3041,3 +3041,39 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
  #tamilHoroscopeResult .bhava-table th:nth-child(6)::after,#tamilHoroscopeResult.english-horoscope .bhava-table th:nth-child(6)::after,#englishHoroscopeResult .bhava-table th:nth-child(6)::after{content:none!important}
  #tamilHoroscopeResult .bhava-table th:nth-child(5),#englishHoroscopeResult .bhava-table th:nth-child(5){width:34%!important}
 }
+
+/* Shadbala sub-results: preserve readable 18-column widths and let the
+   dedicated wrapper scroll horizontally on phones. These scoped rules must
+   override the legacy global fixed-layout table rules above. */
+#tamilHoroscopeResult .data-table-wrap.smv-shadbala-scroll,
+#englishHoroscopeResult .data-table-wrap.smv-shadbala-scroll{
+  display:block!important;box-sizing:border-box!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+}
+#tamilHoroscopeResult .smv-shadbala-scroll > table.smv-shadbala-subtable,
+#englishHoroscopeResult .smv-shadbala-scroll > table.smv-shadbala-subtable{
+  display:table!important;box-sizing:border-box!important;
+  width:max-content!important;min-width:1760px!important;max-width:none!important;
+  table-layout:auto!important;font-size:14px!important;line-height:1.35!important;
+}
+#tamilHoroscopeResult .smv-shadbala-subtable th,
+#tamilHoroscopeResult .smv-shadbala-subtable td,
+#englishHoroscopeResult .smv-shadbala-subtable th,
+#englishHoroscopeResult .smv-shadbala-subtable td{
+  box-sizing:border-box!important;min-width:96px!important;max-width:none!important;
+  padding:8px 9px!important;font-size:14px!important;line-height:1.35!important;
+  white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;
+}
+#tamilHoroscopeResult .smv-shadbala-subtable thead th,
+#englishHoroscopeResult .smv-shadbala-subtable thead th{
+  min-width:112px!important;white-space:normal!important;
+  word-break:keep-all!important;overflow-wrap:normal!important;
+}
+#tamilHoroscopeResult .smv-shadbala-subtable th:first-child,
+#tamilHoroscopeResult .smv-shadbala-subtable td:first-child,
+#englishHoroscopeResult .smv-shadbala-subtable th:first-child,
+#englishHoroscopeResult .smv-shadbala-subtable td:first-child{
+  min-width:112px!important;text-align:start!important;white-space:nowrap!important;
+}
