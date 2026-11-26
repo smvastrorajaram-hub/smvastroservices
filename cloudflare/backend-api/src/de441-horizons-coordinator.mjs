@@ -64,7 +64,7 @@ function buildQuery(command, center, epochs) {
     MAKE_EPHEM: "'YES'",
     EPHEM_TYPE: "'VECTORS'",
     CENTER: "'" + center + "'",
-    TLIST: epochs.map(value => "'" + value.toFixed(9) + "'").join(' '),
+    TLIST: "'" + epochs.map(value => value.toFixed(9)).join(',') + "'",
     TLIST_TYPE: "'JD'",
     TIME_TYPE: "'TDB'",
     REF_SYSTEM: "'ICRF'",
