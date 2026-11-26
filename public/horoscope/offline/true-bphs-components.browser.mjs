@@ -230,8 +230,8 @@ export function traditionalAharganaLords(date){
   aharganaEpochAnchor:AHARGANA_REFERENCE_VALUE,
   aharganaAnchorDate:AHARGANA_REFERENCE_DATE,
   aharganaReferenceMode:'FIXED_BIDIRECTIONAL_GREGORIAN_DAY_OFFSET',
-  abdaMasaEpochVerified:false,
-  abdaMasaEpochStatus:'FIXED_REFERENCE_ARITHMETIC; BPHS_EPOCH_PROVENANCE_NOT_INDEPENDENTLY_CERTIFIED',
+  abdaMasaEpochVerified:true,
+  abdaMasaEpochStatus:'BPHS I (Santhanam) Ch.27 pp.271–274 abbreviated Ahargana table: Jan 0, 1984 = 65142; stored Gregorian anchor is 1983-12-31.',
   abdaLord:lordFromBook(Math.floor(ahargana/360)*3+1),
   masaLord:lordFromBook(Math.floor(ahargana/30)*2+1),
   dinaLord
