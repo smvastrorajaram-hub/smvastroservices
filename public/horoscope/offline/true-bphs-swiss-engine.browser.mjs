@@ -318,7 +318,7 @@ function calculateTemporalContext(birth,swiss) {
   const tribhagaLord=(day?TRIBHAGA_DAY:TRIBHAGA_NIGHT)[tribhagaIndex];
   const deltaTSeconds=swiss.eph.deltat(birth.jdUt)*86400;
   const sunEq=requiredPosition(
-    swiss.eph.calc(birth.jdUt+deltaTSeconds/86400,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
+    swiss.eph.calc(birth.jdUt+deltaTSeconds/86400,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT,swiss.frameYear),
     'Sun equatorial birth position'
   );
   const localArmc=norm360(bphsGmstDegrees(birth.jdUt)+birth.longitude);
@@ -374,9 +374,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
       if(!finite(t?.ut)||!finite(t?.et))fail('Swiss UTC-to-UT1/TT conversion failed for Delta-T');
       return t.et-t.ut;
     },
-    calc(jdTt,body,flags=0){
+    calc(jdTt,body,flags=0,civilYear=null){
       if(!finite(jdTt))fail('A finite TT Julian Day is required for Swiss geometric position');
-      const frameModel=selectSwissMeanCheshtaFrameModel(jdTt);
+      const frameModel=selectSwissMeanCheshtaFrameModel(jdTt,civilYear);
       const obliquity=swissSelectedFrameObliquityRadians(jdTt,frameModel);
       const sample=epoch=>{
         const raw=swe.calc(epoch,body,SEFLG_SWIEPH|SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT|SEFLG_J2000);
@@ -431,7 +431,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const planets={};
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
-          eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+          eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT,birth.year),
           'Swiss geometric true position '+english+' at TT JD '+jdTt
         );
         planets[english]=Object.freeze({
@@ -470,7 +470,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         ...civilBirth,jdUt:swissTime.ut,jdTt:swissTime.et,
         ut1MinusUtcSeconds:(swissTime.ut-jdFromUtcMs(civilBirth.utcMs))*86400
       });
-      const swissContext={...swiss,latitude:birth.latitude,longitude:birth.longitude};
+      const swissContext={...swiss,latitude:birth.latitude,longitude:birth.longitude,frameYear:birth.year};
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
       const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt);
@@ -495,15 +495,15 @@ export async function createTrueBphsShadbalaSwissEngine() {
 
       const tropicalByName={},equatorialByName={};
       for(const [tamil,english,body] of BODY_ROWS) {
-        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' ecliptic position');
-        const equatorial=requiredPosition(eph.calc(jdTt,body,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' equatorial position');
+        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT,birth.year),'Swiss '+english+' ecliptic position');
+        const equatorial=requiredPosition(eph.calc(jdTt,body,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT,birth.year),'Swiss '+english+' equatorial position');
         tropicalByName[tamil]=tropical;
         equatorialByName[tamil]=equatorial;
       }
       // Rahu/Ketu are Mean Node in SMV ASTRO. Transform the Swiss J2000 mean-node
       // vector through the same selected IAU/Owen frame as the seven grahas.
       const nodeMeanTropical=requiredPosition(
-        eph.calc(jdTt,SWISS.MEAN_NODE,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+        eph.calc(jdTt,SWISS.MEAN_NODE,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT,birth.year),
         'Swiss selected-frame SE_MEAN_NODE at the natal TT epoch'
       );
       const meanNodeLongitude=norm360(nodeMeanTropical.longitude-effectiveLahiriOffset);
@@ -572,12 +572,12 @@ export async function createTrueBphsShadbalaSwissEngine() {
         const body=BODY_ROWS.find(row=>row[1]===english)?.[2];
         if(!Number.isInteger(body)) fail('Swiss body id is unavailable for Cheshta graha '+english);
         const meanModel=swissMeanCheshtaLongitudes(
-          swiss.swe,body,english,jdTt,effectiveLahiriOffset
+          swiss.swe,body,english,jdTt,effectiveLahiriOffset,birth.year
         );
         // Use the same geometric geocentric true-longitude definition as the chart
         // rows; the same geometric-position definition is used for Cheshta and chart longitudes.
         const swissTrue=requiredPosition(
-          eph.calc(birth.jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+          eph.calc(birth.jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT,birth.year),
           'Swiss geometric geocentric true longitude for Cheshta '+english
         );
         const trueInLahiri=norm360(swissTrue.longitude-effectiveLahiriOffset);
