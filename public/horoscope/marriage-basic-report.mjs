@@ -215,7 +215,7 @@ function shadbala(c,ta){
  const subHead=ta?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்']:['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Cheshta Bala','Naisargika Bala','Drig Bala'];
  const subRows=fixed.map(p=>{const x=p.strength6.components||{},values=[...sk.map(k=>x.sthana?.[k]),x.dig,...kk.map(k=>x.kala?.[k]),x.cheshta,x.naisargika,x.drik];return tr([name(p.name,ta),...values.map(v=>val(v,1))]);});
  const head=ta?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']:['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
- return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+table(subHead,subRows,'smv-shadbala-subtable');
+ return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+table(subHead,subRows,'smv-shadbala-table smv-shadbala-subtable');
 }
 function dasha(c,ta,ref){
  const from=String(ref||new Date().toISOString().slice(0,10));
