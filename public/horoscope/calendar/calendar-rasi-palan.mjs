@@ -1,5 +1,5 @@
 import { getSwe, C as SWE } from '../offline/wasm-provider.mjs';
-import { solarNoaa } from '../offline/transit_panchang.browser.mjs';
+import { solarNoaaSeconds } from '../offline/transit_panchang.browser.mjs';
 import { offsetMinutesAt } from '../offline/places/timezone.mjs';
 import { signs, transitReading } from '../calendar-data.mjs';
 import { RASI_PALAN_PLANETS, RASI_PALAN_TITLES, signIndex, houseFromRasi, readingKey, selectReading } from '../calendar-rasi-palan-rules.mjs';
@@ -110,20 +110,20 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     ['Rahu', SWE.MEAN_NODE]
   ];
   async function chartAtLocalTime(date, time, cfg) {
-    const timeMatch = String(time || '').match(/^(\d{1,2}):(\d{2})$/);
+    const timeMatch = String(time || '').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !timeMatch) {
-      throw new Error('Transit date/time must use YYYY-MM-DD and HH:MM.');
+      throw new Error('Transit date/time must use YYYY-MM-DD and HH:MM[:SS].');
     }
     const offset = offsetAt(cfg, date);
     const key = [date, time, cfg.lat, cfg.lon, offset].join('|');
     if (transitChartCache.has(key)) return transitChartCache.get(key);
     const pending = (async () => {
-      const hour = Number(timeMatch[1]), minute = Number(timeMatch[2]);
-      const localTotal = hour * 60 + minute;
-      if (hour > 23 || minute > 59) throw new Error('Transit time must be within 00:00–23:59.');
-      const utcTotal = localTotal - offset;
-      const dayShift = Math.floor(utcTotal / 1440);
-      const normalized = ((utcTotal % 1440) + 1440) % 1440;
+      const hour = Number(timeMatch[1]), minute = Number(timeMatch[2]), second=Number(timeMatch[3]||0);
+      if (hour > 23 || minute > 59 || second > 59) throw new Error('Transit time must be within 00:00:00–23:59:59.');
+      const localTotalSeconds=hour*3600+minute*60+second;
+      const utcTotalSeconds=localTotalSeconds-offset*60;
+      const dayShift=Math.floor(utcTotalSeconds/86400);
+      const normalizedSeconds=((utcTotalSeconds%86400)+86400)%86400;
       const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
       utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
       const swe = await getSwe();
@@ -132,9 +132,9 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
         utcDate.getUTCFullYear(),
         utcDate.getUTCMonth() + 1,
         utcDate.getUTCDate(),
-        Math.floor(normalized / 60),
-        normalized % 60,
-        0
+        Math.floor(normalizedSeconds / 3600),
+        Math.floor(normalizedSeconds % 3600 / 60),
+        normalizedSeconds % 60
       );
       if (!jd || !Number.isFinite(Number(jd.et))) {
         throw new Error('Swiss Ephemeris could not calculate the local transit Julian date.');
@@ -165,8 +165,8 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   }
   async function sunriseFor(date, cfg) {
     const offset = offsetAt(cfg, date);
-    const rise = solarNoaa(date, cfg.lat, cfg.lon, offset, true);
-    if (rise && /^\d{1,2}:\d{2}/.test(String(rise))) return { time: String(rise).slice(0, 5), fallback: false };
+    const rise = solarNoaaSeconds(date, cfg.lat, cfg.lon, offset, true);
+    if (rise && /^\d{1,2}:\d{2}:\d{2}$/.test(String(rise))) return { time: String(rise), fallback: false };
     return { time: '12:00', fallback: true };
   }
   async function chartAtSunrise(date, cfg) {
@@ -233,17 +233,17 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const cacheKey = [date, cfg.lat, cfg.lon, offset].join('|');
     if (solarSignCache.has(cacheKey)) return solarSignCache.get(cacheKey);
     const sunrise = await sunriseFor(date, cfg);
-    const match = String(sunrise.time).match(/^(\d{1,2}):(\d{2})$/);
+    const match = String(sunrise.time).match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
     if (!match) throw new Error(L('A valid local sunrise is required to identify the Tamil month.', 'தமிழ் மாதத்தை அடையாளம் காணச் சரியான உள்ளூர் சூரிய உதயம் தேவை.'));
-    const hour = Number(match[1]), minute = Number(match[2]);
-    const utcTotal = hour * 60 + minute - offset;
-    const dayShift = Math.floor(utcTotal / 1440);
-    const normalized = ((utcTotal % 1440) + 1440) % 1440;
+    const hour=Number(match[1]),minute=Number(match[2]),second=Number(match[3]);
+    const utcTotalSeconds=hour*3600+minute*60+second-offset*60;
+    const dayShift=Math.floor(utcTotalSeconds/86400);
+    const normalizedSeconds=((utcTotalSeconds%86400)+86400)%86400;
     const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
     const swe = await getSwe();
     swe.setSiderealLahiri();
-    const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(), Math.floor(normalized / 60), normalized % 60, 0);
+    const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(), Math.floor(normalizedSeconds / 3600), Math.floor(normalizedSeconds % 3600 / 60), normalizedSeconds % 60);
     if (!jd || !Number.isFinite(Number(jd.et))) throw new Error('Swiss Ephemeris could not calculate the sunrise Julian date.');
     const result = swe.calc(jd.et, SWE.SUN, swe.siderealSpeedFlags());
     const longitude = Number(result && result.longitude);
