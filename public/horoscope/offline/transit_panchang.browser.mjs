@@ -16,7 +16,7 @@ const NAK_EN=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Puna
 const YOGA_TA=['விஷ்கம்பம்','ப்ரீதி','ஆயுஷ்மான்','சௌபாக்யம்','சோபனம்','அதிகண்டம்','சுகர்மம்','த்ருதி','சூலம்','கண்டம்','விருத்தி','த்ருவம்','வ்யாகாதம்','ஹர்ஷணம்','வஜ்ரம்','சித்தி','வ்யதீபாதம்','வரியான்','பரிகம்','சிவம்','சித்தம்','சாத்யம்','சுபம்','சுக்லம்','பிரம்மம்','ஐந்திரம்','வைத்ருதி'];
 const YOGA_EN=['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
 function norm360(x){x=Number(x)%360;return x<0?x+360:x;}
-function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm)-offset*60000);return {y,m,d,hh,mm,u};}
+function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm,ss=0]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm,ss)-offset*60000);return {y,m,d,hh,mm,ss,u};}
 function degText(x){x=norm360(x)%30;const d=Math.floor(x), min=Math.floor((x-d)*60), sec=Math.round((((x-d)*60)-min)*60);return `${String(d).padStart(2,'0')}°${String(min%60).padStart(2,'0')}'${String(sec%60).padStart(2,'0')}"`;}
 function transit(input, preCalculatedChart=null){
  const chart=preCalculatedChart || calculateSwissPositionsSync(input); const lang=input.language==='en'?'en':'ta';
@@ -371,7 +371,7 @@ function panchangEventState(input, ts, kind){
   const offset=Number(input.utcOffsetMinutes??330);
   const local=new Date(Number(ts)+offset*60000);
   const date=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`;
-  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}`;
+  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`;
   const key=[date,time,input.lat,input.lon,offset].join('|');
   let longitudes=panchangLongitudeCache.get(key);
   if(!longitudes){
@@ -453,9 +453,9 @@ export const NAKSHATRA_THYAJYAM_START_GHATIS = Object.freeze([
 // the following sunrise; Thyajyam must be measured against that full span.
 export function nakshatraIntervalsForLocalDay(input){
   const offset=Number(input.utcOffsetMinutes??330);
-  const sunrise=solarNoaa(input.date,input.lat,input.lon,offset,true);
+  const sunrise=solarNoaaSeconds(input.date,input.lat,input.lon,offset,true);
   const nextDate=new Date(Date.parse(String(input.date)+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextSunrise=solarNoaa(nextDate,input.lat,input.lon,offset,true);
+  const nextSunrise=solarNoaaSeconds(nextDate,input.lat,input.lon,offset,true);
   if(!sunrise||!nextSunrise)return {available:false,reason:'local-sunrise-unavailable',intervals:[]};
   const dayStart=localDateParts(input.date,sunrise,offset).u.getTime();
   const dayEnd=localDateParts(nextDate,nextSunrise,offset).u.getTime();
