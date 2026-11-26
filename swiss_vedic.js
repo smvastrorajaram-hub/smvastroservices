@@ -497,8 +497,8 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
 
 function calculateSwiss({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330}){
   const ds=String(date||''); const ts=String(time||'');
-  const m=ts.match(/^(\d{1,2}):(\d{2})$/); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பிறந்த தேதி / நேரம் சரியாக உள்ளிடவும்.');
-  const hh=Number(m[1]), mm=Number(m[2]); if(hh>23||mm>59) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும்.');
+  const m=ts.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பிறந்த தேதி / நேரம் சரியாக உள்ளிடவும்.');
+  const hh=Number(m[1]), mm=Number(m[2]), ss=Number(m[3]||0); if(hh>23||mm>59||ss>59) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும்.');
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const latitude=Number(rawLatitude), longitude=Number(rawLongitude); if(!Number.isFinite(latitude)||latitude<-90||latitude>90||!Number.isFinite(longitude)||longitude<-180||longitude>180) throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
@@ -508,15 +508,15 @@ function calculateSwiss({date,time,lat,lon,height=0,houseSystem,timezone='Asia/K
   if(y<1||y>9999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('பிறந்த தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const localTotal=hh*60+mm;
-  const utcTotal=localTotal-offsetMinutes;
-  const dayShift=Math.floor(utcTotal/1440);
-  const normalized=((utcTotal%1440)+1440)%1440;
+  const localTotalSeconds=hh*3600+mm*60+ss;
+  const utcTotalSeconds=localTotalSeconds-offsetMinutes*60;
+  const dayShift=Math.floor(utcTotalSeconds/86400);
+  const normalizedSeconds=((utcTotalSeconds%86400)+86400)%86400;
   const utcBase=new Date(Date.UTC(y,mo-1,d));
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
   const uy=utcBase.getUTCFullYear(), umo=utcBase.getUTCMonth()+1, ud=utcBase.getUTCDate();
-  const uhh=Math.floor(normalized/60), umm=normalized%60;
-  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,0,C.SE_GREG_CAL); fail(utc,'UTC/JD');
+  const uhh=Math.floor(normalizedSeconds/3600), umm=Math.floor(normalizedSeconds%3600/60), uss=normalizedSeconds%60;
+  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,uss,C.SE_GREG_CAL); fail(utc,'UTC/JD');
   const [jdEt,jdUt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
