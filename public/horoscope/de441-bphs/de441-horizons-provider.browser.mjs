@@ -14,7 +14,6 @@ const DEFAULT_BACKEND =
   'https://smvastroservices.astroservices.workers.dev/api/ephemeris/de441/natal-states';
 const ARCSEC=Math.PI/(180*3600);
 const DEG=180/Math.PI;
-const RAD=Math.PI/180;
 const GM_SUN_KM3_S2=132712440041.279419;
 const AU_KM=149597870.7;
 export const DE441_SOLAR_GM_AU3_DAY2 =
