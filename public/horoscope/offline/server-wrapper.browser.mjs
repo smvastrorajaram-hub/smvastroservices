@@ -184,7 +184,6 @@ function buildAntardasha(mdLord, fullStart, fullEnd, birthDate){
 }
 
 const TRUE_BPHS_RASIS=Object.freeze(['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']);
-const TRUE_BPHS_FRAME='SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
 let trueBphsSwissEnginePromise=null;
 let trueBphsDe441EnginePromise=null;
 async function getTrueBphsSwissEngine(){
