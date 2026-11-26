@@ -23,6 +23,7 @@ const FRAME_ID='DE441_GEOMETRIC_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
 const EQUATORIAL_FRAME_ID='DE441_GEOMETRIC_EQUATORIAL_OF_DATE_V1';
 const YEAR_MIN=600,YEAR_MAX=2999,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
 const RAD=Math.PI/180,DEG=180/Math.PI,SOLAR_HORIZON_DEGREES=-0.8333;
+const DE441_PROVIDER_TIMEOUT_MS=12000;
 const BODY_ROWS=Object.freeze([
  ['சூரியன்','Sun'],['சந்திரன்','Moon'],['செவ்வாய்','Mars'],
  ['புதன்','Mercury'],['குரு','Jupiter'],['சுக்கிரன்','Venus'],['சனி','Saturn']
@@ -59,6 +60,8 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   throw new RangeError('Finite latitude and east-positive longitude are required');
  let offset=utcOffsetMinutes;
  if(!finite(offset)){
+  if(year<1800||year>2399)
+   throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply an IANA timeZone or exact utcOffsetMinutes');
   offset=offsetMinutesAt(timeZone,date,time);
  }
@@ -98,14 +101,8 @@ function longitudeSpeed(position,velocity){
  return (position[0]*velocity[1]-position[1]*velocity[0])/den*DEG;
 }
 function geocentricState(states,name){
- return {
-  position:sub(states[name].positionAu,states.Earth.positionAu),
-  velocity:sub(states[name].velocityAuPerDay,states.Earth.velocityAuPerDay),
-  coordinateVelocity:sub(
-   states[name].coordinateVelocityAuPerDay||states[name].velocityAuPerDay,
-   states.Earth.coordinateVelocityAuPerDay||states.Earth.velocityAuPerDay
-  )
- };
+ return {position:sub(states[name].positionAu,states.Earth.positionAu),
+  velocity:sub(states[name].velocityAuPerDay,states.Earth.velocityAuPerDay)};
 }
 function nodeState(states,muSun){
  const moon=geocentricState(states,'Moon');
@@ -130,7 +127,7 @@ function createPlanetRows(states,ayanamsa,ayanamsaRate,epochJdUt,obliquity,muSun
  const rows=BODY_ROWS.map(([name,english])=>{
   const state=geocentricState(states,english),tropical=vectorLongitude(state.position);
   const longitude=norm360(tropical-ayanamsa);
-  const speed=longitudeSpeed(state.position,state.coordinateVelocity||state.velocity)-ayanamsaRate;
+  const speed=longitudeSpeed(state.position,state.velocity)-ayanamsaRate;
   const latitude=vectorLatitude(state.position),declination=vectorDeclination(state.position,obliquity);
   return {name,englishName:english,longitude,speed,eclipticLatitude:latitude,bhava:null,
    retrograde:speed<0,tropicalGeometricTrueLongitude:tropical,tropicalGeometricLatitude:latitude,
@@ -258,7 +255,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
  return Object.freeze({
   engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
   supportedCivilYears:Object.freeze([YEAR_MIN,YEAR_MAX]),
-  sourceEphemeris:'JPL DE441 geometric vectors via Horizons API',
+  sourceEphemeris:'JPL DE441 geometric vectors via Horizons API',providerTimeoutMs:DE441_PROVIDER_TIMEOUT_MS,
   productionIntegrationAllowed:true,researchOnly:false,
   async calculate(input={}){
    const civil=validateCivilInput(input),utcDate=new Date(civil.utcMs);
@@ -273,10 +270,19 @@ export async function createTrueBphsShadbalaDe441Engine(){
    const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt+0.5);
    const ayanRate=signedAngle(ayanAfter,ayanBefore);
    let stateData;
-   try{stateData=await fetchDe441BarycentricStates(jdTdb,{civilYear:birth.year});}
-   catch(error){
-    const unavailable=new Error('DE441 provider could not supply the requested epoch');
-    unavailable.name='DE441ProviderUnavailableError';unavailable.code='DE441_PROVIDER_UNAVAILABLE';unavailable.cause=error;
+   try{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),DE441_PROVIDER_TIMEOUT_MS);
+    try{
+     stateData=await fetchDe441BarycentricStates(jdTdb,{signal:controller.signal,civilYear:birth.year});
+    }finally{
+     clearTimeout(timeout);
+    }
+   }catch(error){
+    const unavailable=new Error('DE441 provider could not supply the requested epoch within '+DE441_PROVIDER_TIMEOUT_MS+' ms');
+    unavailable.name='DE441ProviderUnavailableError';
+    unavailable.code='DE441_PROVIDER_UNAVAILABLE';
+    unavailable.cause=error;
     throw unavailable;
    }
    const cheshtaResult=calculateDe441CheshtaInputs({
@@ -316,10 +322,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     });
    }
    const solarState=geocentricState(stateData.states,'Sun');
-   const temporal=calculateTemporalContext(birth,{
-    position:solarState.position,
-    velocity:solarState.coordinateVelocity||solarState.velocity
-   },stateData.meanObliquityRadians);
+   const temporal=calculateTemporalContext(birth,solarState,stateData.meanObliquityRadians);
    const result=assembleBphsShadbala({
     planetRows:derived.rows,bhavas,temporal,declinations:derived.declinations,
     cheshtaInputs,frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTt:birth.jdTt,epochJdTdb:stateData.epochTdbJd,
@@ -340,7 +343,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
      effectiveLahiriOffsetDegrees:ayanamsa,lahiriAyanamsaDegrees:ayanamsa,
      effectiveLahiriOffsetRateDegreesPerDay:ayanRate,
      frameModel:stateData.frameModel,outputFrame:stateData.outputFrame,
-     loadedEphemerisFiles:[],offlineAvailable:false
+     loadedEphemerisFiles:[],offlineAvailable:false,providerTimeoutMs:DE441_PROVIDER_TIMEOUT_MS
     }),
     bhava:Object.freeze({system:'Sripati',source:'DE441-derived tropical ascendant/MC and Porphyry trisectors; converted to same-epoch Lahiri',
      madhya:Object.freeze(sripati.madhya),arambha:Object.freeze(sripati.arambha),
