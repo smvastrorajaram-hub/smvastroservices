@@ -557,6 +557,7 @@ export function calculateAhasNazhigai(sunrise,sunset){
   return {
     available:true,
     sunrise:String(sunrise),sunset:String(sunset),
+    daylightSeconds,
     daylightMinutes,
     totalVighati,
     nazhigai:normalizedNazhigai,
