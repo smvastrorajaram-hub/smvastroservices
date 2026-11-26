@@ -259,13 +259,13 @@ if(lat===''||lon===''){
       // a partially populated Advanced tree. First build the core chart, copy only
       // that stable core result, rename the containers, then run ONE complete
       // Full calculation is routed directly to the bundled offline engine.
-      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:Number($('birthUtcOffset')?.value??5.5)*60,language:generationLanguage,gender:birthGender,name:String($('englishAstroName')?.value||'').trim(),village:String($('englishBirthVillage')?.value||'').trim(),motherName:String($('englishMotherName')?.value||'').trim(),fatherName:String($('englishFatherName')?.value||'').trim(),placeName:String(eplace.dataset.name||''),district:String(eplace.dataset.admin2||''),state:String(eplace.dataset.admin1||''),country:String(eplace.dataset.country||''),timezone:birthZone});
+      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,language:generationLanguage,gender:birthGender,name:String($('englishAstroName')?.value||'').trim(),village:String($('englishBirthVillage')?.value||'').trim(),motherName:String($('englishMotherName')?.value||'').trim(),fatherName:String($('englishFatherName')?.value||'').trim(),placeName:String(eplace.dataset.name||''),district:String(eplace.dataset.admin2||''),state:String(eplace.dataset.admin1||''),country:String(eplace.dataset.country||''),timezone:birthZone});
       phase='core-calculation';
       // Direct core calculation avoids the nested Tamil generator's own spinner,
       // reveal and cleanup. The same D1 chart is then reused by the full engine.
       const core=await window.SMVOffline.full({
         date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,
-        utcOffsetMinutes:Number($('birthUtcOffset')?.value??5.5)*60,
+        utcOffsetMinutes:historicalOffset,
         houseSystem:'S',language:'ta',
         name:String($('englishAstroName')?.value||'').trim(),basicOnly:true
       });
