@@ -38,6 +38,9 @@ const CORE=[
   
   './offline/true-bphs-swiss-engine.browser.mjs',
   './offline/bphs-shadbala-assembly.browser.mjs',
+  './offline/swiss-mean-orbit-cheshta.browser.mjs',
+  './offline/bphs-graha-yuddha.browser.mjs',
+  './offline/bphs-cheshta-input-audit.browser.mjs',
   './offline/true-bphs-de441-engine.browser.mjs',
   './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './de441-bphs/de441-horizons-provider.browser.mjs',
@@ -92,6 +95,9 @@ const REQUIRED_CORE=new Set([
   
   './offline/true-bphs-swiss-engine.browser.mjs',
   './offline/bphs-shadbala-assembly.browser.mjs',
+  './offline/swiss-mean-orbit-cheshta.browser.mjs',
+  './offline/bphs-graha-yuddha.browser.mjs',
+  './offline/bphs-cheshta-input-audit.browser.mjs',
   './offline/true-bphs-de441-engine.browser.mjs',
   './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './de441-bphs/de441-horizons-provider.browser.mjs',
