@@ -28,12 +28,6 @@ const BODY_ROWS=Object.freeze([
  ['புதன்','Mercury'],['குரு','Jupiter'],['சுக்கிரன்','Venus'],['சனி','Saturn']
 ]);
 const BPHS_PLANETS=Object.freeze(BODY_ROWS.map(x=>x[0]));
-const REQUIRED=BPHS_SHADBALA_REQUIRED_VIRUPA;
-const DIG_IDEAL_HOUSE=Object.freeze({
- 'சூரியன்':10,'செவ்வாய்':10,'சந்திரன்':4,'சுக்கிரன்':4,
- 'குரு':1,'புதன்':1,'சனி':7
-});
-const DAYTIME_GRAHAS=new Set(['சூரியன்','குரு','சுக்கிரன்']);
 const HORA_ORDER=Object.freeze(['சூரியன்','சுக்கிரன்','புதன்','சந்திரன்','சனி','குரு','செவ்வாய்']);
 const TRIBHAGA_DAY=Object.freeze(['புதன்','சூரியன்','சனி']);
 const TRIBHAGA_NIGHT=Object.freeze(['சந்திரன்','சுக்கிரன்','செவ்வாய்']);
@@ -41,7 +35,6 @@ const norm360=x=>((x%360)+360)%360;
 const norm24=x=>((x%24)+24)%24;
 const signedAngle=(a,b)=>((a-b+540)%360)-180;
 const circularDistance=(a,b)=>Math.abs(signedAngle(a,b));
-const round3=x=>Math.round((x+Number.EPSILON)*1000)/1000;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const norm3=v=>Math.hypot(v[0],v[1],v[2]);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]);
