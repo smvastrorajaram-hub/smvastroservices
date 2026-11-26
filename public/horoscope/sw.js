@@ -37,6 +37,7 @@ const CORE=[
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/bphs-shadbala-assembly.browser.mjs',
   './offline/true-bphs-de441-engine.browser.mjs',
   './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './de441-bphs/de441-horizons-provider.browser.mjs',
@@ -90,6 +91,7 @@ const REQUIRED_CORE=new Set([
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
+  './offline/bphs-shadbala-assembly.browser.mjs',
   './offline/true-bphs-de441-engine.browser.mjs',
   './de441-bphs/de441-unified-bphs-cheshta.mjs',
   './de441-bphs/de441-horizons-provider.browser.mjs',
