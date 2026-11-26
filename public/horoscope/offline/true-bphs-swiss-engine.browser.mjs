@@ -473,6 +473,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const swissContext={...swiss,latitude:birth.latitude,longitude:birth.longitude};
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
+      const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt);
+      const selectedMeanObliquity=swissSelectedFrameObliquityRadians(birth.jdTt,frameModel);
 
       // Keep Swiss geometric true positions and the matching five-planet mean/aphelion
       // inputs at the same epoch in the Effective Lahiri ecliptic-of-date frame.
@@ -545,8 +547,6 @@ export async function createTrueBphsShadbalaSwissEngine() {
       // Build Porphyry Bhava Madhya from the same selected mean ecliptic/equator
       // frame used by the DE441 online engine; derive Sripati Arambha as the
       // midpoint of adjacent Madhya cusps.
-      const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt);
-      const selectedMeanObliquity=swissSelectedFrameObliquityRadians(birth.jdTt,frameModel);
       const ascMc=calculateAscendantAndMc(
         birth.jdUt,birth.latitude,birth.longitude,selectedMeanObliquity,effectiveLahiriOffset
       );
