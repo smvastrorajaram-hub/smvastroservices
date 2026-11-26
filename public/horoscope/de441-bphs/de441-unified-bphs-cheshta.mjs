@@ -163,7 +163,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   midpointRule:'arithmetic average of the same planet Mean and True longitudes, per BPHS I Ch.27 v.24',
   luminaries,rows:Object.freeze(rows),productionEligible:false});
 }
-export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V3',
+export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V4',
  requestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
