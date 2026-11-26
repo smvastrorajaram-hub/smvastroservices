@@ -617,6 +617,19 @@
         '<td>'+shadbalaNumber(row.ratio,2)+'</td>'+
         '<td>'+(row.rank===null?'—':row.rank+' / '+(row.rankDenominator??shadbalaDisplayRows.length))+'</td></tr>';
     }).join('');
+    const bhavaBalaSection=(()=>{
+      const data=d.bhavaBala;
+      const ta=getHoroscopeLang()!=='en';
+      const periodLabel=kind=>kind==='twilight'?(ta?'அந்தி':'Twilight'):kind==='day'?(ta?'பகல்':'Day'):kind==='night'?(ta?'இரவு':'Night'):(ta?'கிடைக்கவில்லை':'Unavailable');
+      const heads=ta?['பாவம்','பாவ மத்திய ராசி','பாவாதிபதி','பாவ திக் பலம்','பார்வை காலாண்டு மாற்றம்','குரு/புதன் த்ரிக் பலம்','பாவாதிபதி ஷட்பலம்','கிரக இருப்பு மாற்றம்','நேரச் சேர்க்கை','மொத்த விரூபம்','ரூபா']:['House','Bhava Madhya Sign','Bhava Lord','Bhava Dig Bala','Aspect Quarter','Jupiter/Mercury Drik','Lord Shadbala','Occupant Adjustment','Time Addition','Total Virupa','Rupa'];
+      if(!Array.isArray(data?.rows))return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+esc(data?.reason||(ta?'பாவ பலத் தரவு கிடைக்கவில்லை.':'Bhava Bala data is unavailable.'))+'</p></section>';
+      const body=data.rows.map(row=>{
+        const aspects=(row.aspects||[]).map(a=>(ta?a.planet:(EN[a.planet]||a.planet))+' '+shadbalaNumber(a.virupa,1)).join(', ');
+        return '<tr><td><b>'+row.house+'</b></td><td>'+esc((ta?row.signName:(EN[row.signName]||row.signName))||'—')+' · '+shadbalaNumber(row.longitude,3)+'°</td><td>'+esc(ta?row.lord:(EN[row.lord]||row.lord))+'</td><td>'+shadbalaNumber(row.digBalaVirupa,2)+'</td><td title="'+esc(aspects)+'">'+shadbalaNumber(row.aspectQuarterAdjustmentVirupa,2)+'</td><td>'+shadbalaNumber(row.jupiterMercuryDrikBalaVirupa,2)+'</td><td>'+shadbalaNumber(row.lordShadbalaVirupa,2)+'</td><td>'+shadbalaNumber(row.occupantAdjustmentVirupa,2)+'</td><td>'+periodLabel(row.birthPeriod)+' · '+shadbalaNumber(row.timeBonusVirupa,0)+'</td><td><b>'+shadbalaNumber(row.totalVirupa,2)+'</b></td><td>'+shadbalaNumber(row.totalRupa,3)+'</td></tr>';
+      }).join('');
+      const period=periodLabel(data.birthPeriod?.kind);
+      return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+(ta?'BPHS அத்தியாயம் 27, ஸ்லோகங்கள் 26–31 அடிப்படையில் 12 Sripati Bhava Madhya-வைப் பயன்படுத்திய தனிக் கணக்கீடு. இது Shadbala-வின் ஏழாவது கூறு அல்ல.':'Separate calculation from the 12 Sripati Bhava Madhya values under BPHS Chapter 27, verses 26–31. This is not a seventh Shadbala component.')+'</p><p class="small">'+(ta?'பிறப்பு நேர வகை: ':'Birth period: ')+period+(data.birthPeriod?.kind==='twilight'?(ta?' · 3 நாடிகை (72 நிமிடம்), BPHS அத்தியாயம் 9, ஸ்லோகம் 14.':' · 3 Nadikas (72 minutes), BPHS Chapter 9, verse 14.'):'')+'</p><div class="data-table-wrap smv-bhava-bala-scroll"><table class="data-table smv-bhava-bala-table"><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="small">'+(ta?'குறிப்பு: குரு/புதன் த்ரிக் பலம் ஏற்கனவே கணக்கிடப்பட்ட Shadbala முடிவிலிருந்து பெறப்படுகிறது. Shadbala கணக்கீடு மாற்றப்படவில்லை.':'Note: Jupiter/Mercury Drik Bala is reused from the existing Shadbala result. No Shadbala calculation is changed.')+'</p></section>';
+    })();
     result.innerHTML=`<div class="card" style="background:linear-gradient(180deg,#fffaf0,#fff)">
       <div class="home-rule"><span>☾</span><span>தமிழ் ஜாதக கணக்கீடு</span><span>☀</span></div>
       <h2 class="smv-horoscope-person-name" style="text-align:center" data-name-ta="${esc(name)}" data-name-en="${esc($('englishAstroName')?.value||name)}">${esc(name)}</h2>
@@ -655,6 +668,7 @@
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map((label,index)=>'<th'+([6,16,20].includes(index)?' class="smv-shadbala-total-heading"':'')+'>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
+      ${bhavaBalaSection}
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
