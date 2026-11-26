@@ -3010,11 +3010,12 @@ if(lat===''||lon===''){
       if(!normalizedTime) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும். உதாரணம்: 22:05 (10:05 PM).');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
-      const {offsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
       if(!zone){zone=await approximateTimezoneAt(lat,lon);if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;}
-      const historicalOffset=offsetMinutesAt(zone,date,normalizedTime);
-      if($('birthUtcOffset'))$('birthUtcOffset').value=String(historicalOffset/60);
-      if($('tamilBirthUtcOffsetDisplay'))$('tamilBirthUtcOffsetDisplay').value=String(historicalOffset/60);
+      if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
+      const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
+      const historicalOffset=offsetResult.minutes;
+      window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
       for(const [sourceId,targetId] of [['tamilAstroName','englishAstroName'],['tamilBirthVillage','englishBirthVillage'],['tamilMotherName','englishMotherName'],['tamilFatherName','englishFatherName']]){
         const source=document.getElementById(sourceId),target=document.getElementById(targetId);
