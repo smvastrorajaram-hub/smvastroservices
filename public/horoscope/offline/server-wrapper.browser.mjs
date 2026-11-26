@@ -275,8 +275,10 @@ function trueBphsStrength6(row,frameId){
     ishtaKashta:row.ishtaKashta,
     warEvidence:row.warEvidence,
     warAdjustmentVirupa:row.warAdjustmentVirupa??0,
-    totalIncludesWarAdjustment:true,
-    note:'The six displayed Bala components exclude Graha Yuddha; the final total applies the BPHS I Chapter 27 verse 20 signed post-assembly adjustment separately.'
+    totalIncludesWarAdjustment:row.warEvidence?.unresolvedGraha!==true,
+    note:row.warEvidence?.unresolvedGraha===true
+      ?'The six Bala components and pre-war total are shown. A Graha Yuddha pair has no BPHS-determined winner, so no signed correction is invented.'
+      :'The six displayed Bala components exclude Graha Yuddha; the final total applies the BPHS I Chapter 27 verse 20 signed post-assembly adjustment separately.'
   };
 }
 function applyTrueBphsResultToChart(chart,result){
