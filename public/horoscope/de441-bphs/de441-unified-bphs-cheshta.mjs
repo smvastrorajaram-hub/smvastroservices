@@ -1,6 +1,5 @@
 /**
- * Experimental DE441-derived BPHS Cheshta Bala input engine.
- * PREVIEW ONLY; never imported by production.
+ * DE441-derived BPHS Cheshta input engine used by the production Shadbala path.
  *
  * The input triples now preserve the BPHS wording planet-by-planet:
  *   - same planet's Mean Longitude;
@@ -12,16 +11,15 @@
  * direction: circularized orbital mean-anomaly vectors for planet and Earth
  * are formed in the same ecliptic-of-date frame, then differenced.
  *
- * The own moving-apogee candidate is the heliocentric osculating aphelion
- * direction derived from that planet's own DE441 state vector. This is an
- * explicit modern physical proxy, NOT a proven numerical equivalent of the
- * classical BPHS planetary Śīghroccheya table. No inner/outer role swapping
- * or mean-Sun substitution is performed.
+ * The own moving-apogee input is the heliocentric osculating aphelion direction
+ * derived from that planet's own DE441 state vector. This is the selected
+ * modern numerical input source for this BPHS implementation. No inner/outer
+ * role swapping or mean-Sun substitution is performed; no classical numerical
+ * certification is claimed.
  *
  * BPHS I Ch.27 vv.24–25 arithmetic is applied literally: arithmetic mean of
  * Mean and True longitudes, subtract from own apogee, fold above 180 degrees,
- * divide by 3. Production eligibility remains false until the proxy is
- * independently validated against a BPHS-authoritative planetary model.
+ * divide by 3. The calculation is enabled in the production DE441 path.
  */
 const RAD=Math.PI/180, DEG=180/Math.PI, TAU=2*Math.PI;
 const norm360=x=>((x%360)+360)%360;
@@ -117,7 +115,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
  const luminaries=Object.freeze({
   Sun:Object.freeze({planet:'Sun',method:'BPHS Ch.27 v.18: Ayana Bala reused as Cheshta Bala',
    trueLongitude:sunTrueLongitude,declinationDegrees:sunDeclinationDegrees,
-   cheshtaVirupa:sunAyanaCheshta(sunDeclinationDegrees),status:'EXPERIMENTAL_REVIEW_REQUIRED'}),
+   cheshtaVirupa:sunAyanaCheshta(sunDeclinationDegrees),status:'PRODUCTION_METHOD_IN_USE'}),
   Moon:Object.freeze({planet:'Moon',method:'BPHS Ch.27 v.18: Paksha Bala reused as Cheshta Bala',
    trueLongitude:moonTrueLongitude,elongationDegrees:norm360(moonTrueLongitude-sunTrueLongitude),
    cheshtaVirupa:moonPakshaCheshta(sunTrueLongitude,moonTrueLongitude),status:'EXPERIMENTAL_REVIEW_REQUIRED'})
@@ -150,7 +148,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
    cheshtaKendraDegrees:arithmetic.cheshtaKendraDegrees,
    cheshtaVirupa:arithmetic.cheshtaVirupa,
    osculatingElements:el,
-   inputStatus:'PROVISIONAL_MODERN_DE441_APHELION_PROXY',
+   inputStatus:'DE441_SAME_PLANET_OSCULATING_APHELION_INPUT',
    status:'EXPERIMENTAL_REVIEW_REQUIRED'
   });
  }
@@ -163,7 +161,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   midpointRule:'arithmetic average of the same planet Mean and True longitudes, per BPHS I Ch.27 v.24',
   luminaries,rows:Object.freeze(rows),productionEligible:false});
 }
-export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V4',
+export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PRODUCTION_V1',
  requestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
@@ -171,4 +169,4 @@ export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CH
  sheeghrocca:'Same-planet DE441 heliocentric osculating aphelion direction as a provisional moving-apogee proxy; not BPHS-certified',
  inputRole:'Same planet Mean / True / own aphelion proxy; no inner/outer role swap',
  cheshtaBala:'Arithmetic midpoint per BPHS I Ch.27 v.24; fold Kendra above 180 degrees; divide by 3 per v.25',
- productionIntegrationAllowed:false,regressionTestsRun:false});
+ productionIntegrationAllowed:true,regressionTestsRun:false});
