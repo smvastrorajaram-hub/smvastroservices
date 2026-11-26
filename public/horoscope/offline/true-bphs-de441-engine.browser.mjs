@@ -313,7 +313,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
    const temporal=calculateTemporalContext(birth,solarState,stateData.meanObliquityRadians);
    const result=assembleBphsShadbala({
     planetRows:derived.rows,bhavas,temporal,declinations:derived.declinations,
-    cheshtaInputs,frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTdb:stateData.epochTdbJd,
+    cheshtaInputs,frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTt:birth.jdTt,epochJdTdb:stateData.epochTdbJd,
     method:'DE441_BPHS_SHADBALA_PRODUCTION',
     source:'Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti'
    });
