@@ -556,16 +556,38 @@
       const ratio=totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
       return {...row,ratio,totalRupa,requiredRupa};
     });
-    const sorted=displayRows.slice().sort((a,b)=>(b.ratio??-Infinity)-(a.ratio??-Infinity));
+    const ranked=displayRows.slice().sort((a,b)=>(b.ratio??-Infinity)-(a.ratio??-Infinity));
     const ranks=new Map();
     let lastRatio=null,rank=0;
-    sorted.forEach((row,index)=>{
+    ranked.forEach((row,index)=>{
       if(row.ratio!==null&&(lastRatio===null||Math.abs(row.ratio-lastRatio)>1e-9))rank=index+1;
       if(row.ratio!==null)ranks.set(row.planet.name,rank);
       lastRatio=row.ratio;
     });
-    return sorted.map(row=>({...row,rank:ranks.get(row.planet.name)??null,
-      ratioPercent:row.ratio===null?null:Math.round(row.ratio*100)}));
+    const order=new Map(['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'].map((name,index)=>[name,index]));
+    return displayRows.sort((a,b)=>(order.get(a.planet.name)??99)-(order.get(b.planet.name)??99))
+      .map(row=>({...row,rank:ranks.get(row.planet.name)??null,
+        ratioPercent:row.ratio===null?null:Math.round(row.ratio*100)}));
+  }
+  function smvShadbalaSubResultHeadings(ta){
+    return ta
+      ?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','மொத்த ஸ்தான பலம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','மொத்த கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம்']
+      :['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Total Sthana Bala','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Total Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala'];
+  }
+  function smvShadbalaSubResultRows(rows,ta,number){
+    const keys=['uccha','saptavargaja','ojayugma','kendradi','drekkana'];
+    const kala=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'];
+    return rows.map(row=>{
+      const c=row.components||{};
+      const sthanaValues=keys.map(key=>c.sthana?.[key]);
+      const kalaValues=kala.map(key=>c.kala?.[key]);
+      const sum=values=>values.every(Number.isFinite)?values.reduce((total,value)=>total+value,0):null;
+      const sthanaTotal=sum(sthanaValues);
+      const kalaTotal=sum(kalaValues);
+      const totalShadbala=sum([sthanaTotal,c.dig,kalaTotal,c.cheshta,c.naisargika,c.drik]);
+      const values=[...sthanaValues,sthanaTotal,c.dig,...kalaValues,kalaTotal,c.cheshta,c.naisargika,c.drik,totalShadbala];
+      return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+values.map((value,index)=>'<td'+([5,15,19].includes(index)?' class="smv-shadbala-total-value"':'')+'>'+number(value)+'</td>').join('')+'</tr>';
+    }).join('');
   }
   function render(d){
     const ta=getHoroscopeLang()!=='en';
@@ -618,7 +640,7 @@
       <h3 style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
       <div id="bhavaChart" class="south-indian-chart bhava-chart" aria-label="${ta?'பாவகக் கட்டம்':'Bhava Chart'}"></div>
       <h3 style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
-      <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=(longitude,fallback)=>{const value=Number(longitude);if(!Number.isFinite(value))return fallback||'—';const signs=ta?['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];const index=Math.floor((((value%360)+360)%360)/30);return signs[index]+' '+(fallback||'—');};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude,b.arambha))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude,b.madhya||b.degree))}</b></td><td>${esc(cuspLabel(b.antyaLongitude,b.antya))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
+      <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=longitude=>{const value=Number(longitude);if(!Number.isFinite(value))return '—';const normalized=((value%360)+360)%360;const signNumber=Math.floor(normalized/30);const arcSeconds=Math.round((normalized-signNumber*30)*3600);const degrees=Math.floor(arcSeconds/3600);const minutes=Math.floor((arcSeconds%3600)/60);const seconds=arcSeconds%60;const two=n=>String(n).padStart(2,'0');return signNumber+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude))}</b></td><td>${esc(cuspLabel(b.antyaLongitude))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
       <h3 style="margin-top:22px">🪷 நவாம்ச நிலைகள்</h3>
       <div class="data-table-wrap"><table class="data-table navamsa-table"><thead><tr><th>கிரகம்</th><th>Rasi Chart</th><th>D9 நவாம்ச ராசி</th><th>நவாம்ச பாதம்</th><th>பாவம்</th></tr></thead><tbody>${(d.planets||[]).map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.rasi)}</td><td>${esc(p.navamsa?.rasi||'—')}</td><td>${p.navamsa?.pada||'—'}</td><td>${esc(bhavaPositionLabel(p))}</td></tr>`).join('')}</tbody></table></div>
       <h3 style="margin-top:22px">🪐 கிரக நிலைகள்</h3><p class="small">ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.</p>
@@ -630,6 +652,8 @@
       <h3 class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
+      <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
+      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map((label,index)=>'<th'+([6,16,20].includes(index)?' class="smv-shadbala-total-heading"':'')+'>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
