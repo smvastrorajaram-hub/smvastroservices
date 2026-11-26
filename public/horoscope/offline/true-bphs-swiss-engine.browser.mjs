@@ -242,8 +242,8 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
     swiss.eph.calc(jdTt,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
     'Sun equatorial position at JDUT '+jdUt
   );
-  const houses=swiss.eph.houses(jdUt,latitude,swiss.longitude,'O');
-  const hourAngle=localHourAngleDegrees(houses.armc,sun.longitude)*RAD;
+  const armc=norm360(bphsGmstDegrees(jdUt)+swiss.longitude);
+  const hourAngle=localHourAngleDegrees(armc,sun.longitude)*RAD;
   const phi=latitude*RAD, declination=sun.latitude*RAD;
   const sine=Math.sin(phi)*Math.sin(declination) +
     Math.cos(phi)*Math.cos(declination)*Math.cos(hourAngle);
@@ -251,7 +251,7 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
     altitude:Math.asin(Math.max(-1,Math.min(1,sine)))*DEG,
     rightAscension:sun.longitude,
     declination:sun.latitude,
-    armc:houses.armc
+    armc
   };
 }
 function rootSolarCrossing(a,b,rising,latitude,swiss) {
@@ -321,11 +321,9 @@ function calculateTemporalContext(birth,swiss) {
     swiss.eph.calc(birth.jdUt+deltaTSeconds/86400,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
     'Sun equatorial birth position'
   );
-  const localHouses=swiss.eph.houses(
-    birth.jdUt,birth.latitude,birth.longitude,'O'
-  );
+  const localArmc=norm360(bphsGmstDegrees(birth.jdUt)+birth.longitude);
   const apparentSolarHour=norm24(
-    12+localHourAngleDegrees(localHouses.armc,sunEq.longitude)/15
+    12+localHourAngleDegrees(localArmc,sunEq.longitude)/15
   );
   return Object.freeze({
     solarCalendarDay,day,night:!day,tribhagaIndex,horaStep,
@@ -504,15 +502,12 @@ export async function createTrueBphsShadbalaSwissEngine() {
       // SE_MEAN_NODE at the exact natal TT epoch, then rotate its tropical
       // longitude into the same Effective Lahiri frame as the seven Swiss
       // true-longitude grahas. Do not substitute Swiss SE_TRUE_NODE here.
-      const nodeMeanTropical=swiss.swe.calc(
-        jdTt,SWISS.MEAN_NODE,SEFLG_SWIEPH|SEFLG_SPEED
+      const nodeMeanTropical=requiredPosition(
+        eph.calc(jdTt,SWISS.MEAN_NODE,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+        'Swiss selected-frame SE_MEAN_NODE at the natal TT epoch'
       );
-      if(!nodeMeanTropical||!finite(nodeMeanTropical.longitude)||
-         !finite(nodeMeanTropical.latitude)||!finite(nodeMeanTropical.speed)){
-        fail('Swiss Ephemeris SE_MEAN_NODE is unavailable at the natal TT epoch');
-      }
       const meanNodeLongitude=norm360(nodeMeanTropical.longitude-effectiveLahiriOffset);
-      const meanNodeSpeed=nodeMeanTropical.speed-effectiveLahiriOffsetRate;
+      const meanNodeSpeed=nodeMeanTropical.longitudeSpeed-effectiveLahiriOffsetRate;
       const planetRows=BODY_ROWS.map(([tamil,english])=>{
         const p=tropicalByName[tamil];
         const longitude=norm360(p.longitude-effectiveLahiriOffset);
@@ -553,8 +548,13 @@ export async function createTrueBphsShadbalaSwissEngine() {
       // the existing SMV Sripati construction. The Sripati Arambha boundaries
       // are the midpoints between adjacent Madhya cusps, as in the audited
       // Swiss S/O relationship; no Swiss planetary longitude enters here.
-      const porphyry=eph.houses(birth.jdUt,birth.latitude,birth.longitude,'O');
-      const sripati=createSripatiCusps(porphyry.cusps.map(value=>norm360(value-effectiveLahiriOffset)));
+      const frameModel=selectSwissMeanCheshtaFrameModel(birth.jdTt);
+      const selectedMeanObliquity=swissSelectedFrameObliquityRadians(birth.jdTt,frameModel);
+      const ascMc=calculateAscendantAndMc(
+        birth.jdUt,birth.latitude,birth.longitude,selectedMeanObliquity,effectiveLahiriOffset
+      );
+      const porphyryCusps=createPorphyryCusps(ascMc.ascendant,ascMc.midheaven);
+      const sripati=createSripatiCusps(porphyryCusps);
       for(const row of planetRows) {
         if(!BPHS_PLANETS.includes(row.name)) {row.bhava=null;continue;}
         row.bhava=housePlacement(row.longitude,sripati.arambha);
