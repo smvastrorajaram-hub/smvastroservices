@@ -18,9 +18,8 @@ const DEG=180/Math.PI, TAU=2*Math.PI;
 const norm360=x=>((x%360)+360)%360;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
-const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const norm=a=>Math.hypot(...a), add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const norm=a=>Math.hypot(...a), sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const scale=(a,s)=>a.map(x=>x*s), longitude=v=>norm360(Math.atan2(v[1],v[0])*DEG);
 function validateState(s,n){
  if(!s||!vec(s.positionAu)||!vec(s.velocityAuPerDay)||
@@ -53,15 +52,6 @@ function sunDeclinationFromEclipticVector(v,meanObliquityRadians){
   throw new RangeError('A valid same-epoch mean obliquity is required for Sun declination');
  const y=v[1],z=v[2],ze=y*Math.sin(meanObliquityRadians)+z*Math.cos(meanObliquityRadians);
  return Math.asin(Math.max(-1,Math.min(1,ze/norm(v))))*DEG;
-}
-function sunAyanaCheshta(declinationDegrees){
- const obliquity=23+27/60;
- return Math.max(0,Math.min(120,((obliquity+declinationDegrees)*60/(2*obliquity))*2));
-}
-function moonPakshaCheshta(sunLongitude,moonLongitude){
- const elongation=norm360(moonLongitude-sunLongitude);
- const distance=elongation>180?360-elongation:elongation;
- return Math.min(120,Math.min(60,distance/3)*2);
 }
 function orbitalPlaneVector(elements,x,y){
  const O=elements.ascendingNodeRad,w=elements.argumentPeriapsisRad,i=elements.inclinationRad;
