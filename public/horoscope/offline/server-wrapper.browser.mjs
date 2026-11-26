@@ -324,7 +324,7 @@ function applyTrueBphsResultToChart(chart,result){
     if(!bala)return {...planet,strength6:{
       available:false,classicalCertified:false,
       reason:'Rahu/Ketu are excluded from the seven-graha BPHS Shadbala model',
-      referenceFrameId:TRUE_BPHS_FRAME
+      referenceFrameId:frameId
     }};
     return {...planet,strength6:trueBphsStrength6(bala,frameId)};
   });
@@ -339,7 +339,7 @@ function applyTrueBphsResultToChart(chart,result){
     rasi:TRUE_BPHS_RASIS[ascRasi],
     nakshatra:ascNak.name,pada:ascNak.pada,
     navamsa:ascNavamsa,mc:Number(midheaven.toFixed(8)),
-    referenceFrameId:TRUE_BPHS_FRAME
+    referenceFrameId:frameId
   };
   chart.bhavas=result.bhava.madhya.map((madhyaValue,index)=>{
     const arambhaLongitude=norm360(arambha[index]);
@@ -358,7 +358,7 @@ function applyTrueBphsResultToChart(chart,result){
       nakshatra:nak.name,
       antyaLongitude:Number(antya.toFixed(8)),
       antya:degText(antya),
-      referenceFrameId:TRUE_BPHS_FRAME,
+      referenceFrameId:frameId,
       cuspKind:result.engine==='DE441_BPHS_SHADBALA_PRODUCTION'?'DE441_EFFECTIVE_LAHIRI_SRIPATI':'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
     };
   });
