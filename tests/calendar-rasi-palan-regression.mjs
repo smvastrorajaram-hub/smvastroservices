@@ -982,7 +982,7 @@ test('Calendar Date Details render sunrise Nethiram/Jeevan, direction, Dinantham
   assert.ok(dailyCalendarSource.includes('ஜீவன்'));
   assert.ok(dailyCalendarSource.includes('நட்சத்திர நோக்கு நாள்'));
   assert.ok(calendarCalculationWorkerSource.includes('sunStar:r.sunStar'));
-  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(p.sunrise,p.sunset,nextSunrise,actualDaySeconds,actualNightSeconds)'));
+  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds)'));
   assert.ok(calendarCalculationWorkerSource.includes("offsetMinutesAt(input.timezone,nextDate,'12:00')"));
 });
 test('Calendar Date Details uses one green hierarchy with paired Panchang values and balanced lower cards', () => {
@@ -1020,7 +1020,7 @@ test('Calendar date/time selection defaults to local sunrise and recalculates us
   assert.ok(dailyCalendarSource.includes("workerCall('sunrise',sunriseInput)"), 'The initial selected time must be resolved from local sunrise.');
   assert.ok(dailyCalendarSource.includes("input(requestedDate,true,selectedTime)"), 'Daily Panchang calculations must receive the selected date and time.');
   assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
-  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker must calculate sunrise from the selected date and location.');
+  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker must calculate sunrise from the selected date and location.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'The time control must remain directly below the date on desktop and mobile.');
 });
 test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', () => {
