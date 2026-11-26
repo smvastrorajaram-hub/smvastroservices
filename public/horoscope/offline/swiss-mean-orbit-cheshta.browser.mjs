@@ -44,8 +44,9 @@ function eclipticJ2000ToDate(v,jdTt){
  const [a,b,c]=equatorialDate;
  return [a,b*Math.cos(eps)+c*Math.sin(eps),-b*Math.sin(eps)+c*Math.cos(eps)];
 }
-export function selectSwissMeanCheshtaFrameModel(jdTt){
- const year=new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
+export function selectSwissMeanCheshtaFrameModel(jdTt,civilYear=null){
+ const year=Number.isInteger(civilYear)?civilYear:new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
+ if(year<600||year>2999)throw new RangeError('Swiss Shadbala frame selection supports civil years 600–2999');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
 export function swissSelectedFrameObliquityRadians(jdTt,frameModel=selectSwissMeanCheshtaFrameModel(jdTt)){
@@ -63,8 +64,8 @@ export function transformSwissJ2000EclipticVectorToDate(v,jdTt,frameModel=select
   y*Math.sin(EPSILON_J2000)+z*Math.cos(EPSILON_J2000)];
  return transformIcrfVectorToOwenMeanEclipticOfDate(equatorial,jdTt);
 }
-function transformEclipticJ2000ToDate(v,jdTt){
- return transformSwissJ2000EclipticVectorToDate(v,jdTt);
+function transformEclipticJ2000ToDate(v,jdTt,frameModel=selectSwissMeanCheshtaFrameModel(jdTt)){
+ return transformSwissJ2000EclipticVectorToDate(v,jdTt,frameModel);
 }
 function longitude(v){return norm(Math.atan2(v[1],v[0])*DEG);}
 function subtract(a,b){return a.map((x,i)=>x-b[i]);}
@@ -93,7 +94,7 @@ function aphelionVector(elements){
   throw new TypeError('Complete elliptic orbital elements are required for the own-aphelion vector');
  return orbitalPlaneVector(elements,-elements.semiMajorAxisAU*(1+elements.eccentricity),0);
 }
-export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effectiveLahiriOffsetDegrees){
+export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effectiveLahiriOffsetDegrees,civilYear=null){
  if(!swe||typeof swe.orbitalElements!=='function'||!finite(jdTt)||!finite(effectiveLahiriOffsetDegrees))
   throw new TypeError('Swiss orbital-elements provider, TT epoch and Lahiri offset required');
  const earthElements=swe.orbitalElements(jdTt,14),planetElements=swe.orbitalElements(jdTt,body);
@@ -102,12 +103,12 @@ export function swissMeanCheshtaLongitudes(swe,body,englishPlanet,jdTt,effective
    e.ascendingNodeDegrees,e.argumentOfPeriapsisDegrees].every(finite))
    throw new TypeError('Swiss complete osculating orbital elements unavailable for '+label);
  }
- const frameModel=selectSwissMeanCheshtaFrameModel(jdTt);
- const earthMean=transformEclipticJ2000ToDate(meanAnomalyVector(earthElements),jdTt);
- const planetMean=transformEclipticJ2000ToDate(meanAnomalyVector(planetElements),jdTt);
+ const frameModel=selectSwissMeanCheshtaFrameModel(jdTt,civilYear);
+ const earthMean=transformEclipticJ2000ToDate(meanAnomalyVector(earthElements),jdTt,frameModel);
+ const planetMean=transformEclipticJ2000ToDate(meanAnomalyVector(planetElements),jdTt,frameModel);
  const geocentricMean=subtract(planetMean,earthMean);
  if(Math.hypot(...geocentricMean)<=1e-14)throw new RangeError('Swiss geocentric mean-orbit vector is degenerate for '+englishPlanet);
- const aphelion=transformEclipticJ2000ToDate(aphelionVector(planetElements),jdTt);
+ const aphelion=transformEclipticJ2000ToDate(aphelionVector(planetElements),jdTt,frameModel);
  const meanLongitude=norm(longitude(geocentricMean)-effectiveLahiriOffsetDegrees);
  const sheeghroccheyaLongitude=norm(longitude(aphelion)-effectiveLahiriOffsetDegrees);
  const meanSunLongitude=norm(longitude(earthMean.map(x=>-x))-effectiveLahiriOffsetDegrees);
