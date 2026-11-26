@@ -127,11 +127,11 @@ export class De441HorizonsCoordinator {
       return Response.json({ ok: false, code: 'INVALID_JSON' }, { status: 400 });
     }
     const epochTdbJd = Number(body?.epochTdbJd);
-    if (!finite(epochTdbJd)) {
+    const civilYear = Number(body?.civilYear);
+    if (!finite(epochTdbJd)||!Number.isInteger(civilYear)) {
       return Response.json({ ok: false, code: 'INVALID_EPOCH' }, { status: 400 });
     }
-    const year = frameYearFromJd(epochTdbJd);
-    if (year < 600 || year > 2999) {
+    if (civilYear < 600 || civilYear > 2999) {
       return Response.json({ ok: false, code: 'EPOCH_OUT_OF_RANGE' }, { status: 400 });
     }
 
@@ -172,6 +172,7 @@ export class De441HorizonsCoordinator {
         ok: true,
         ephemeris: 'JPL DE441',
         epochTdbJd,
+        civilYear,
         origin: 'Sun-centred heliocentric state vectors',
         inputFrame: 'ICRF',
         vectorType: 'geometric cartesian state vectors',
