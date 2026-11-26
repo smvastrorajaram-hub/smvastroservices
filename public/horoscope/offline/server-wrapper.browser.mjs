@@ -237,7 +237,9 @@ function trueBphsStrength6(row,frameId){
     referenceFrameId:frameId,
     ishtaKashta:row.ishtaKashta,
     warEvidence:row.warEvidence,
-    note:'Swiss Ephemeris SWIEPH .se1 positions; BPHS numerical method and source are reported explicitly.'
+    warAdjustmentVirupa:row.warAdjustmentVirupa??0,
+    totalIncludesWarAdjustment:true,
+    note:'The six displayed Bala components exclude Graha Yuddha; the final total applies the BPHS I Chapter 27 verse 20 signed post-assembly adjustment separately.'
   };
 }
 function applyTrueBphsResultToChart(chart,result){
