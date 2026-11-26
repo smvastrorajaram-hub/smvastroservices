@@ -386,7 +386,15 @@ export async function calculateTrueBphsShadbalaDe441(input={}){
  // This is the only online boundary. Provider failures are handled by the
  // caller, which switches to the fully local Swiss engine. Calculation errors
  // after a valid DE441 payload are not silently converted to Swiss results.
- const de441=await fetchDe441HeliocentricStates(birth.jdTdb);
+ let de441;
+ try{
+  de441=await fetchDe441HeliocentricStates(birth.jdTdb);
+ }catch(cause){
+  const error=new Error('DE441 ephemeris provider is unavailable');
+  error.code='DE441_PROVIDER_UNAVAILABLE';
+  error.cause=cause;
+  throw error;
+ }
  const meanObliquityRadians=de441.meanObliquityRadians;
  const cheshta=calculateDe441CheshtaInputs({
   states:de441.states,muSunAu3Day2:DE441_SOLAR_GM_AU3_DAY2,
