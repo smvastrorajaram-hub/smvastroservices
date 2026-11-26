@@ -121,6 +121,9 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   }
   let offset = utcOffsetMinutes;
   if (!finite(offset)) {
+    if (year < 1800 || year > 2399) {
+      throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
+    }
     if (typeof timeZone !== 'string' || !timeZone.trim()) {
       throw new TypeError('Supply an IANA timeZone or an exact utcOffsetMinutes');
     }
