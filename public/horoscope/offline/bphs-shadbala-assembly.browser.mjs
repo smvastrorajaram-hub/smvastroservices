@@ -4,7 +4,8 @@
  * this boundary; all six Bala components and final totals are calculated here.
  */
 import {
-  SHADBALA_NATURAL, sthanaClassical, pakshaBala, ayanaBala, drikBalaClassical
+  SHADBALA_NATURAL, sthanaClassical, pakshaBala, ayanaBala, drikBalaClassical,
+  bphsCh28UchchaKendraDegrees
 } from './true-bphs-components.browser.mjs';
 import { bphsCheshtaFromOrbitalElements } from './bphs-swiss-solar-cheshta.browser.mjs';
 import { bphsGrahaYuddhaFromBaselines } from './bphs-shadbala-rectification.browser.mjs';
@@ -94,28 +95,45 @@ function calculateDigBala(planet,longitude,madhyaCusps){
  const idealLongitude=madhyaCusps[DIG_IDEAL_HOUSE[planet]-1];
  return round3(Math.max(0,Math.min(60,60-circularDistance(longitude,idealLongitude)/3)));
 }
-function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb}){
+function bphsCh28RasmiFromKendra(kendraDegrees){
+ if(!finite(kendraDegrees)||kendraDegrees<0||kendraDegrees>=360)
+  fail('BPHS Ch28 Rasmi requires a normalized Kendra in [0, 360) degrees');
+ const folded=kendraDegrees>180?360-kendraDegrees:kendraDegrees;
+ const signs=Math.floor(folded/30);
+ const remainingDegrees=folded-signs*30;
+ return 1+signs+(2*remainingDegrees/30);
+}
+function calculateIshtaKashta({planet,longitude,uchchaBala,sunLongitude,moonLongitude,
+ sayanaSunLongitude,cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb}){
  let kendra,source;
- if(planet==='சூரியன்'){kendra=90;source='BPHS I Ch28 vv3–4: Sayana Sun + three Rasis';}
- else if(planet==='சந்திரன்'){
+ if(planet==='சூரியன்'){
+  if(!finite(sayanaSunLongitude))fail('BPHS Ch28 Sun Cheshta Kendra requires same-epoch Sayana Sun longitude');
+  kendra=norm360(sayanaSunLongitude+90);
+  source='BPHS I Ch28 vv3–4: same-epoch Sayana Sun + three Rasis';
+ }else if(planet==='சந்திரன்'){
   const elongation=norm360(moonLongitude-sunLongitude);kendra=Math.min(elongation,360-elongation);
-  source='BPHS I Ch28 v4: Moon minus geocentric Sun in the selected Lahiri frame';
+  source='BPHS I Ch28 v4: sidereal Moon minus sidereal Sun, folded at 180 degrees';
  }else{
   const input=cheshtaInputs[planet];
   kendra=bphsCheshtaFromOrbitalElements(input.meanLongitude,input.truePlanetLongitude,
    input.sheeghroccheyaLongitude).cheshtaKendraDegrees;
-  source='BPHS I Ch27 vv24–25 using the same selected provider Mean / True / same-planet aphelion inputs';
+  source='BPHS I Ch27-defined Cheshta Kendra inputs for Mars through Saturn; Ch28 v3 Rasmi conversion';
  }
- const cheshtaForPhala=kendra/3,uchchaRasmi=1+uchchaBala/10,cheshtaRasmi=1+cheshtaForPhala/10;
+ const uchchaKendra=bphsCh28UchchaKendraDegrees(planet,longitude);
+ const cheshtaForPhala=kendra/3;
+ const uchchaRasmi=bphsCh28RasmiFromKendra(uchchaKendra);
+ const cheshtaRasmi=bphsCh28RasmiFromKendra(kendra);
  const subhaRasmi=(uchchaRasmi+cheshtaRasmi)/2;
  const ishtaPhala=(((uchchaRasmi-1)*10)+((cheshtaRasmi-1)*10))/2;
  return Object.freeze({available:true,method:'TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA',
   source:'Brihat Parashara Hora Shastra I, Chapter 28 verses 2–6',unit:'virupa',
-  uchchaBala:round3(uchchaBala),cheshtaForPhala:round3(cheshtaForPhala),
-  cheshtaKendraDegrees:round3(kendra),uchchaRasmi:Number(uchchaRasmi.toFixed(6)),
+  uchchaBala:round3(uchchaBala),uchchaKendraDegrees:round3(uchchaKendra),
+  cheshtaForPhala:round3(cheshtaForPhala),cheshtaKendraDegrees:round3(kendra),
+  uchchaRasmi:Number(uchchaRasmi.toFixed(6)),
   cheshtaRasmi:Number(cheshtaRasmi.toFixed(6)),subhaRasmi:Number(subhaRasmi.toFixed(6)),
   asubhaRasmi:Number((8-subhaRasmi).toFixed(6)),ishtaPhala:round3(ishtaPhala),
   kashtaPhala:round3(60-ishtaPhala),cheshtaKendraSource:source,
+  rasmiRule:'Fold Kendra above 180 degrees; add one Rasi; double only the remaining degree/minute/second part',
   referenceFrameId:frameId,epochJdUt,epochJdTt,epochJdTdb,
   classicalCertified:false,provisional:false});
 }
@@ -160,9 +178,11 @@ export function assembleBphsShadbala({
   const kala=calculateKalaBala(name,planetRows,temporal,declinationValues);
   const cheshta=calculateCheshtaBala(name,planetRows,declinationValues,cheshtaInputs);
   const naisargika=SHADBALA_NATURAL[name],drik=drikBalaClassical(name,planetRows);
-  const ishtaKashta=calculateIshtaKashta({planet:name,uchchaBala:sthana.uccha,
-   sunLongitude:byName.get('சூரியன்').longitude,moonLongitude:byName.get('சந்திரன்').longitude,
-   cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb});
+  const sunRow=byName.get('சூரியன்');
+  const sayanaSunLongitude=sunRow.tropicalGeometricTrueLongitude??sunRow.tropicalGeometricLongitude;
+  const ishtaKashta=calculateIshtaKashta({planet:name,longitude:planet.longitude,uchchaBala:sthana.uccha,
+   sunLongitude:sunRow.longitude,moonLongitude:byName.get('சந்திரன்').longitude,
+   sayanaSunLongitude,cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb});
   if(!finite(cheshta)||cheshta<0||cheshta>(name==='சூரியன்'||name==='சந்திரன்'?120:60))
    fail('Cheshta Bala outside its BPHS range for '+name);
   if(!finite(drik)||!finite(naisargika))fail('Drig/Naisargika Bala incomplete for '+name);
