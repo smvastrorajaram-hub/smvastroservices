@@ -617,6 +617,7 @@
       <div class="data-table-wrap"><table class="data-table strength-table"><thead><tr><th>கிரகம்</th><th>வக்கிரம்</th><th>அஸ்தமனம்</th><th>சூரிய தூரம்</th><th>ராசி நிலை</th></tr></thead><tbody>${(d.planets||[]).map(p=>{const s=p.strength||{};return `<tr><td><b>${esc(p.name)}</b></td><td>${s.retrograde?'ஆம்':'இல்லை'}</td><td>${s.combustion?'ஆம்':'இல்லை'}</td><td>${Number(s.sunDistance||0).toFixed(2)}°</td><td>${esc(smvV339Dignity(p))}</td></tr>`}).join('')}</tbody></table></div>
       <section class="smv-shadbala-section">
       <h3 class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
+      <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       </section>
       <div class="transit-before-vimsottari"></div>

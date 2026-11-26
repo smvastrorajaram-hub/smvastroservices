@@ -3,21 +3,18 @@
  *
  * Astronomy:
  *   - Swiss Ephemeris 2.10.03 SWIEPH `.se1` files covering civil years 600–2999.
- *   - Swiss apparent geocentric true ecliptic-of-date positions for the seven chart grahas; not used for five-graha Cheshta.
+ *   - Swiss local `.se1` geometric true geocentric positions for the seven chart grahas.
  *   - Equatorial-of-date declinations, solar time and house cusps from Swiss.
- *   - Rahu uses Swiss Ephemeris SE_MEAN_NODE; Ketu is exactly +180 degrees.
- *   - Both node positions are rotated into the same Effective Lahiri sidereal frame.
+ *   - Rahu/Ketu are the Swiss mean lunar node and its exact opposite.
+ *   - This is the offline provider fallback for the primary DE441 engine.
  *
  * Cheshta:
- *   - Five-graha True Longitude uses the same Swiss apparent geocentric true position
- *     definition as the chart rows, converted to Effective Lahiri.
- *   - Five-graha Mean Longitude uses Swiss orbitalElements().meanLongitude with
- *     one explicit inner/outer role convention; no Kepler equation is solved.
- *   - Mars/Jupiter/Saturn: Mean=planet mean, Śīghroccheya=mean Sun.
- *   - Mercury/Venus: Mean=mean Sun, Śīghroccheya=planet mean.
- *   - All three inputs are converted to the same-epoch Effective Lahiri frame.
- *   - These are explicit modern Swiss mean-orbit conventions, not a claim that
- *     BPHS itself prescribes Swiss numerical elements or the inner/outer selector.
+ *   - Five-graha True Longitude uses Swiss geometric geocentric true positions.
+ *   - Mean Longitude uses same-planet and Earth circularized mean-anomaly vectors,
+ *     differenced to form a geocentric mean direction.
+ *   - Śīghroccheya uses that same planet's heliocentric osculating aphelion direction.
+ *   - These are the same input-construction rules as the online DE441 path,
+ *     supplied by the local Swiss `.se1` ephemeris when offline.
  *
  * BPHS calculation:
  *   - Seven grahas × six Bala components.
@@ -32,31 +29,23 @@
 import { getSwe, C as SWISS } from './wasm-provider.mjs';
 
 import {
-  SHADBALA_NATURAL,
-  sthanaClassical,
-  pakshaBala,
-  ayanaBala,
-  drikBalaClassical,
   traditionalAharganaLords,
   bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
+import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 import { swissMeanCheshtaLongitudes } from './swiss-mean-orbit-cheshta.browser.mjs';
 import { BPHS_CHESHTA_INPUT_CONTRACT } from './bphs-cheshta-input-audit.browser.mjs';
 import {
   bphsCheshtaFromOrbitalElements
 } from './bphs-swiss-solar-cheshta.browser.mjs';
-import {
-  bphsGrahaYuddhaFromBaselines
-} from './bphs-shadbala-rectification.browser.mjs';
-import { resolveBphsGrahaYuddha } from './bphs-graha-yuddha.browser.mjs';
 import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.browser.mjs';
 
 
 const SE_SUN=SWISS.SUN, SE_MOON=SWISS.MOON, SE_MERCURY=SWISS.MERCURY,
   SE_VENUS=SWISS.VENUS, SE_MARS=SWISS.MARS, SE_JUPITER=SWISS.JUPITER,
   SE_SATURN=SWISS.SATURN;
-const SEFLG_SWIEPH=2, SEFLG_SPEED=256, SEFLG_EQUATORIAL=2048;
+const SEFLG_SWIEPH=2, SEFLG_SPEED=256, SEFLG_TRUEPOS=16, SEFLG_NONUT=64, SEFLG_EQUATORIAL=2048;
 function julday(year,month,day,hour=0){
   let y=Number(year),m=Number(month);
   if(m<=2){y-=1;m+=12;}
@@ -94,15 +83,6 @@ const FIVE_ROWS = Object.freeze([
 const BPHS_PLANETS = Object.freeze([
   'சூரியன்', 'சந்திரன்', 'செவ்வாய்', 'புதன்', 'குரு', 'சுக்கிரன்', 'சனி'
 ]);
-const BPHS_REQUIRED_VIRUPA = Object.freeze({
-  'சூரியன்':390, 'சந்திரன்':360, 'செவ்வாய்':300, 'புதன்':420,
-  'குரு':390, 'சுக்கிரன்':330, 'சனி':300
-});
-const DIG_IDEAL_HOUSE = Object.freeze({
-  'சூரியன்':10, 'செவ்வாய்':10, 'சந்திரன்':4, 'சுக்கிரன்':4,
-  'குரு':1, 'புதன்':1, 'சனி':7
-});
-const DAYTIME_GRAHAS = new Set(['சூரியன்','குரு','சுக்கிரன்']);
 const HORA_ORDER = Object.freeze(['சூரியன்','சுக்கிரன்','புதன்','சந்திரன்','சனி','குரு','செவ்வாய்']);
 const TRIBHAGA_DAY = Object.freeze(['புதன்','சூரியன்','சனி']);
 const TRIBHAGA_NIGHT = Object.freeze(['சந்திரன்','சுக்கிரன்','செவ்வாய்']);
@@ -205,7 +185,7 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
   const deltaTSeconds=swiss.eph.deltat(jdUt)*86400;
   const jdTt=jdUt+deltaTSeconds/86400;
   const sun=requiredPosition(
-    swiss.eph.calc(jdTt,SE_SUN,SEFLG_EQUATORIAL),
+    swiss.eph.calc(jdTt,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
     'Sun equatorial position at JDUT '+jdUt
   );
   const houses=swiss.eph.houses(jdUt,latitude,swiss.longitude,'O');
@@ -284,7 +264,7 @@ function calculateTemporalContext(birth,swiss) {
   const tribhagaLord=(day?TRIBHAGA_DAY:TRIBHAGA_NIGHT)[tribhagaIndex];
   const deltaTSeconds=swiss.eph.deltat(birth.jdUt)*86400;
   const sunEq=requiredPosition(
-    swiss.eph.calc(birth.jdUt+deltaTSeconds/86400,SE_SUN,SEFLG_EQUATORIAL),
+    swiss.eph.calc(birth.jdUt+deltaTSeconds/86400,SE_SUN,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),
     'Sun equatorial birth position'
   );
   const localHouses=swiss.eph.houses(
@@ -304,102 +284,13 @@ function calculateTemporalContext(birth,swiss) {
     horaLord,tribhagaLord,ahargana:owners.ahargana,
     sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
     sunriseApprox:true,
-    solarTimeMethod:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric Sun RA/Dec + Swiss apparent sidereal time; horizon −0.8333°; 32-step bisection',
+    solarTimeMethod:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geometric geocentric Sun RA/Dec + Swiss sidereal time; horizon −0.8333°; 32-step bisection',
     solarTimeFrameId:EQUATORIAL_FRAME_ID,
     epochJdUt:birth.jdUt,
     source:'Swiss Ephemeris 2.10.03 SWIEPH .se1 / Swiss Ephemeris 2.10.03 SWIEPH .se1',
     sunriseModelUncertainty:'Sea-level −0.8333° standard horizon; local elevation, pressure and weather are not modelled'
   });
 }
-function natonnathaBala(planet,apparentSolarHour) {
-  if(planet==='புதன்') return 60;
-  const distance=Math.abs(12-apparentSolarHour)/12;
-  const dayStrength=60*(1-distance);
-  return round3(DAYTIME_GRAHAS.has(planet)?dayStrength:60-dayStrength);
-}
-function calculateKalaBala(planet,planetRows,temporal,declinations) {
-  const sun=planetRows.find(row=>row.name==='சூரியன்');
-  const moon=planetRows.find(row=>row.name==='சந்திரன்');
-  const natonnatha=natonnathaBala(planet,temporal.apparentSolarHour);
-  const pakshaValue=pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
-  // BPHS Ch.27 lists Paksha in Kala Bala. For Moon, the same Paksha
-  // strength is also reused as Moon's special sixfold Cheshta Bala (v.18).
-  const paksha=pakshaValue;
-  const tribhaga=planet==='குரு'||temporal.tribhagaLord===planet?60:0;
-  const abda=temporal.abdaLord===planet?15:0;
-  const masa=temporal.masaLord===planet?30:0;
-  const vara=temporal.dinaLord===planet?45:0;
-  const hora=temporal.horaLord===planet?60:0;
-  const ayanaValue=ayanaBala(declinations[planet],planet);
-  if(!finite(ayanaValue)) fail('BPHS Ayana Bala unavailable for '+planet);
-  // BPHS Ch.27 lists Ayana in Kala Bala. Sun's Ayana strength is also
-  // reused as Sun's special sixfold Cheshta Bala (v.18).
-  const ayana=ayanaValue;
-  const total=natonnatha+paksha+tribhaga+abda+masa+vara+hora+ayana;
-  return Object.freeze({
-    natonnatha:round3(natonnatha),paksha:round3(paksha),tribhaga,abda,masa,vara,hora,
-    ayana:round3(ayana),yuddha:0,total:round3(total)
-  });
-}
-function calculateCheshtaBala(planet,planetRows,declinations,cheshtaInputs) {
-  // BPHS Ch.27 v.18 reuses Sun Ayana and Moon Paksha as their special
-  // sixfold Cheshta Bala values; both remain present in Kala Bala under
-  // vv.7–13. This intentional cross-component reuse is not suppressed.
-  // Chapter 28 Cheshta-for-Phala remains a separate calculation.
-  if(planet==='சூரியன்') return ayanaBala(declinations[planet],planet);
-  const sun=planetRows.find(row=>row.name==='சூரியன்');
-  const moon=planetRows.find(row=>row.name==='சந்திரன்');
-  if(planet==='சந்திரன்') return pakshaBala(planet,sun.longitude,moon.longitude,planetRows);
-  const input=cheshtaInputs[planet];
-  const cheshta=bphsCheshtaFromOrbitalElements(
-    input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
-  );
-  return cheshta.virupa;
-}
-function calculateDigBala(planet,longitude,madhyaCusps) {
-  const idealHouse=DIG_IDEAL_HOUSE[planet];
-  const idealLongitude=madhyaCusps[idealHouse-1];
-  return round3(Math.max(0,Math.min(60,60-circularDistance(longitude,idealLongitude)/3)));
-}
-
-function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,epochJdUt) {
-  const byName=new Map();
-  for(const row of planetRows) {
-    if(byName.has(row.name)) fail('Duplicate graha row '+row.name);
-    if(row.referenceFrameId!==FRAME_ID) fail(row.name+' is not in the common declared ecliptic frame');
-    for(const field of ['longitudeFrameId','speedFrameId','eclipticLatitudeFrameId']) {
-      if(row[field]!==FRAME_ID) fail(row.name+' '+field+' does not match the common frame');
-    }
-    if(row.epochJdUt!==epochJdUt) fail(row.name+' is not at the natal epoch');
-    if(!finite(row.longitude)||row.longitude<0||row.longitude>=360 ||
-       !finite(row.speed)||!finite(row.eclipticLatitude)) fail(row.name+' has incomplete astronomical input');
-    byName.set(row.name,row);
-  }
-  for(const name of BPHS_PLANETS) if(!byName.has(name)) fail('Missing required BPHS graha '+name);
-  if(planetRows.length<7) fail('Seven grahas are required');
-  if(bhavas.length!==12||bhavas.some((row,index)=>
-     row.house!==index+1||row.referenceFrameId!==FRAME_ID||row.epochJdUt!==epochJdUt||
-     !finite(row.longitude))) fail('All twelve Bhava Madhya cusps must match chart frame and epoch');
-  if(!temporal||temporal.epochJdUt!==epochJdUt||
-     temporal.solarTimeFrameId!==EQUATORIAL_FRAME_ID||
-     temporal.sunriseApprox!==true||!finite(temporal.apparentSolarHour)) fail('Swiss solar-time provenance is incomplete');
-  if(declinations.referenceFrameId!==EQUATORIAL_FRAME_ID||declinations.epochJdUt!==epochJdUt)
-    fail('Tropical declinations are not in the common Swiss equatorial-of-date frame');
-  for(const name of BPHS_PLANETS) if(!finite(declinations.values[name]))
-    fail('Missing Swiss tropical declination for '+name);
-  for(const [ta] of FIVE_ROWS) {
-    const row=cheshtaInputs[ta];
-    if(!row||row.epochJdUt!==epochJdUt||
-       ![row.meanSunFrameId,row.meanPlanetFrameId,row.truePlanetFrameId,row.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID)||
-       ![row.meanLongitude,row.truePlanetLongitude,row.sheeghroccheyaLongitude].every(finite)||
-       !String(row.meanLongitudeMethod||'').startsWith('Swiss swe_get_orbital_elements().meanLongitude; J2000 mean-ecliptic direction precessed to mean ecliptic of date')||
-       row.trueLongitudeMethod!=='Swiss Ephemeris SWIEPH|SPEED apparent geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri') {
-      fail('BPHS Mean / Swiss True / Sheeghroccheya frame/epoch mismatch for '+ta);
-    }
-  }
-  return byName;
-}
-
 /**
  * BPHS I Chapter 28 verses 2–6: Ishta/Kashta from Uchcha and Cheshta Rasmis.
  * Uchcha Rasmi = 1 + Uchcha Bala/10. Cheshta Rasmi = 1 + Cheshta-for-Phala/10.
@@ -407,169 +298,6 @@ function assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,
  * Sun and Moon use the separate Chapter 28 Cheshta-Kendra rules, not their
  * sixfold Shadbala Cheshta components.
  */
-function calculateBphsIshtaKashta({
-  planet,uchchaBala,sunLongitude,moonLongitude,cheshtaInputs,epochJdUt
-}) {
-  if(!finite(uchchaBala)||uchchaBala<0||uchchaBala>60)
-    fail('BPHS Chapter 28 Uchcha Bala input is unavailable for '+planet);
-  let cheshtaKendraDegrees,cheshtaKendraSource;
-  if(planet==='சூரியன்') {
-    // Ch28 vv3–4: Sayana Sun + three Rasis; the relative Kendra is 90°.
-    cheshtaKendraDegrees=90;
-    cheshtaKendraSource='BPHS I Ch28 vv3–4: Sayana Sun + 3 Rasis';
-  } else if(planet==='சந்திரன்') {
-    // Ch28 v4: deduct the effective-Lahiri sidereal Sun from Moon.
-    const elongation=norm360(moonLongitude-sunLongitude);
-    cheshtaKendraDegrees=Math.min(elongation,360-elongation);
-    cheshtaKendraSource='BPHS I Ch28 v4: Moon − effective-Lahiri sidereal Sun';
-  } else {
-    const input=cheshtaInputs?.[planet];
-    if(!input||input.epochJdUt!==epochJdUt||
-       ![input.meanSunFrameId,input.meanPlanetFrameId,input.truePlanetFrameId,input.sheeghroccaFrameId].every(id=>id===CHESHTA_FRAME_ID))
-      fail('BPHS Chapter 28 Cheshta Kendra source/frame/epoch is unavailable for '+planet);
-    const cheshta=bphsCheshtaFromOrbitalElements(
-      input.meanLongitude,input.truePlanetLongitude,input.sheeghroccheyaLongitude
-    );
-    cheshtaKendraDegrees=cheshta.cheshtaKendraDegrees;
-    cheshtaKendraSource='BPHS I Ch27 vv24–25 arithmetic using Swiss orbitalElements mean longitude with inner/outer role swap, apparent geocentric true longitude and Swiss-derived Śīghroccheya in Effective Lahiri';
-  }
-  const cheshtaForPhala=cheshtaKendraDegrees/3;
-  if(!finite(cheshtaForPhala)||cheshtaForPhala<0||cheshtaForPhala>60)
-    fail('BPHS Chapter 28 Cheshta-for-Phala outside 0–60 Virupas for '+planet);
-  const uchchaRasmi=1+uchchaBala/10;
-  const cheshtaRasmi=1+cheshtaForPhala/10;
-  const subhaRasmi=(uchchaRasmi+cheshtaRasmi)/2;
-  const asubhaRasmi=8-subhaRasmi;
-  const ishtaPhala=(((uchchaRasmi-1)*10)+((cheshtaRasmi-1)*10))/2;
-  const kashtaPhala=60-ishtaPhala;
-  return Object.freeze({
-    available:true,method:'TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA',
-    source:'Brihat Parashara Hora Shastra I, Chapter 28 verses 2–6',
-    unit:'virupa',
-    uchchaBala:round3(uchchaBala),
-    cheshtaForPhala:round3(cheshtaForPhala),
-    cheshtaKendraDegrees:round3(cheshtaKendraDegrees),
-    uchchaRasmi:Number(uchchaRasmi.toFixed(6)),
-    cheshtaRasmi:Number(cheshtaRasmi.toFixed(6)),
-    subhaRasmi:Number(subhaRasmi.toFixed(6)),
-    asubhaRasmi:Number(asubhaRasmi.toFixed(6)),
-    ishtaPhala:round3(ishtaPhala),
-    kashtaPhala:round3(kashtaPhala),
-    cheshtaKendraSource,
-    referenceFrameId:FIVE_ROWS.some(([name])=>name===planet)?CHESHTA_FRAME_ID:FRAME_ID,epochJdUt,
-    classicalCertified:false,provisional:true
-  });
-}
-
-function assembleBphsShadbala({planetRows,bhavas,temporal,declinations,cheshtaInputs,yuddha}={}) {
-  const byName=assertCoreInputs(planetRows,bhavas,temporal,declinations,cheshtaInputs,temporal.epochJdUt);
-  const rasiPositions=Object.fromEntries(BPHS_PLANETS.map(name=>
-    [name,Math.floor(norm360(byName.get(name).longitude)/30)]));
-  const preWar={};
-  const rows={};
-  for(const name of BPHS_PLANETS) {
-    const planet=byName.get(name);
-    const sthana=sthanaClassical(name,planet.longitude,planet.bhava,rasiPositions);
-    const dig=calculateDigBala(name,planet.longitude,bhavas.map(x=>x.longitude));
-    const kala=calculateKalaBala(name,planetRows,temporal,declinations.values);
-    const cheshta=calculateCheshtaBala(name,planetRows,declinations.values,cheshtaInputs);
-    const naisargika=SHADBALA_NATURAL[name];
-    const drik=drikBalaClassical(name,planetRows);
-    const ishtaKashta=calculateBphsIshtaKashta({
-      planet:name,uchchaBala:sthana.uccha,
-      sunLongitude:byName.get('சூரியன்').longitude,
-      moonLongitude:byName.get('சந்திரன்').longitude,
-      cheshtaInputs,epochJdUt:temporal.epochJdUt
-    });
-    if(!finite(cheshta)||cheshta<0||cheshta>(name==='சூரியன்'||name==='சந்திரன்'?120:60))
-      fail('BPHS Cheshta Bala outside its source range for '+name);
-    if(!finite(drik)) fail('BPHS Drig Bala unavailable for '+name);
-    const preWarTotal=sthana.total+dig+kala.total+cheshta+naisargika+drik;
-    preWar[name]=round3(preWarTotal);
-    rows[name]={
-      available:true,planet:name,method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
-      components:{sthana,dig,kala,cheshta:round3(cheshta),naisargika:round3(naisargika),drik:round3(drik)},
-      evidence:Object.freeze({
-        solarTimeMethod:temporal.solarTimeMethod,
-        solarTimeFrameId:temporal.solarTimeFrameId,
-        birthApparentSolarHour:temporal.apparentSolarHour,
-        sunriseJdUt:temporal.sunriseJdUt,
-        sunsetJdUt:temporal.sunsetJdUt,
-        epochJdUt:temporal.epochJdUt,
-        cheshtaSource:name==='சூரியன்'
-          ? Object.freeze({method:'BPHS_CH27_SUN_AYANA_IN_KALA_AND_CHESHTA',source:'Sun Ayana Bala is included in Kala Bala and reused as Sun sixfold Cheshta Bala per Chapter 27 verse 18',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
-          : name==='சந்திரன்'
-            ? Object.freeze({method:'BPHS_CH27_MOON_PAKSHA_IN_KALA_AND_CHESHTA',source:'Moon Paksha Bala is included in Kala Bala and reused as Moon sixfold Cheshta Bala per Chapter 27 verse 18',referenceFrameId:FRAME_ID,epochJdUt:temporal.epochJdUt})
-            : Object.freeze({
-                method:'BPHS_CH27_SWISS_ORBITAL_MEAN_ROLE_SWAP_APPARENT_TRUE',
-                source:cheshtaInputs[name].source,
-                referenceFrameId:CHESHTA_FRAME_ID,epochJdUt:temporal.epochJdUt,
-                meanSunFrameId:cheshtaInputs[name].meanSunFrameId,
-                meanPlanetFrameId:cheshtaInputs[name].meanPlanetFrameId,
-                truePlanetFrameId:cheshtaInputs[name].truePlanetFrameId,
-                sheeghroccaFrameId:cheshtaInputs[name].sheeghroccaFrameId,
-                meanLongitudeMethod:cheshtaInputs[name].meanLongitudeMethod,
-                meanLongitudeModel:cheshtaInputs[name].meanLongitudeModel,
-                meanFrameModel:cheshtaInputs[name].meanFrameModel,
-                meanFrameConversion:cheshtaInputs[name].meanFrameConversion,
-                trueLongitudeMethod:cheshtaInputs[name].trueLongitudeMethod,
-                swissMeanLongitudeTropical:cheshtaInputs[name].swissMeanLongitudeTropical,
-                swissTrueLongitudeTropical:cheshtaInputs[name].swissTrueLongitudeTropical
-              }),
-        source:temporal.source
-      }),
-      ishtaKashta,
-      preWarTotalVirupa:round3(preWarTotal),classicalCertified:false,provisional:true
-    };
-  }
-  const yuddhaResult=bphsGrahaYuddhaFromBaselines(yuddha.encounters,preWar);
-  for(const name of BPHS_PLANETS) {
-    const base=rows[name],adjustment=yuddhaResult.virupaByPlanet[name]??0;
-    const kala={...base.components.kala,yuddha:round3(adjustment)};
-    kala.total=round3(base.components.kala.total+adjustment);
-    const components={...base.components,kala};
-    const total=round3(
-      components.sthana.total+components.dig+components.kala.total+
-      components.cheshta+components.naisargika+components.drik
-    );
-    const unresolved=yuddha.unresolvedGrahas.includes(name);
-    base.components=Object.freeze(components);
-    base.totalVirupa=unresolved?null:total;
-    base.totalRupa=unresolved?null:round3(total/60);
-    base.requiredVirupa=BPHS_REQUIRED_VIRUPA[name];
-    base.ratio=unresolved?null:round3(total/BPHS_REQUIRED_VIRUPA[name]);
-    base.isStrong=unresolved?null:total>=BPHS_REQUIRED_VIRUPA[name];
-    base.warEvidence=Object.freeze({
-      unresolvedGraha:unresolved,
-      appliedAdjustmentVirupa:round3(adjustment),
-      rule:'BPHS I Chapter 27 verse 20, pre-war Shadbala difference'
-    });
-    Object.freeze(base);
-  }
-  const finiteTotals=Object.values(rows).filter(row=>finite(row.totalVirupa)).length;
-  return Object.freeze({
-    available:true,method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
-    source:'Brihat Parashara Hora Shastra, R. Santhanam Vol I, Chapter 27; Chapter 26 Drig source helpers',
-    referenceFrameId:FRAME_ID,frameConsistent:true,epochJdUt:temporal.epochJdUt,
-    planets:Object.freeze(rows),yuddhaEvidence:yuddha,
-    preWarTotals:Object.freeze(preWar),
-    finalTotalsComplete:finiteTotals===7,
-    classicalCertified:false,provisional:true,researchOnly:false,
-    productionIntegrationAllowed:true,
-    limitations:Object.freeze([
-      'Five-graha True Longitude uses Swiss apparent geocentric true positions, converted into the same-epoch Effective Lahiri frame.',
-      'Five-planet Mean Longitude uses Swiss orbitalElements().meanLongitude, precessed from mean ecliptic J2000 to mean ecliptic of date using IAU-1976 for 1799–2202 and Owen 1990 outside that interval, then converted to Effective Lahiri; no Kepler equation is solved.',
-      'Role convention: Mars/Jupiter/Saturn use planet mean with mean Sun as Śīghroccheya; Mercury/Venus use mean Sun with planet mean as Śīghroccheya. Swiss orbitalElements mean longitudes are modern osculating elements, not BPHS classical mean-motion tables.',
-      'Sunrise uses the standard −0.8333° sea-level horizon; local elevation, pressure and weather are unavailable.',
-      'Graha Yuddha eligibility and winner use BPHS II Chapter 79 verse 9; unresolved same-hemisphere or overlapping pair cases are withheld. BPHS I Chapter 27 verse 20 supplies the magnitude.',
-      'Abda/Masa Ahargana uses the R. Santhanam BPHS Ch.27 anchor 65142 through 1983-12-31; elapsed days are added inclusively by date difference. The operative solarCalendarDay is sunrise-to-next-sunrise. Dina lord is independently derived from that solar calendar day.',
-      'Drig Bala follows the literal R. Santhanam BPHS I Ch27 v19 wording (printed p.284): one-fourth of signed Drishti Pinda plus the full Mercury/Jupiter aspect. Translation and edition differences remain outside this source implementation.',
-      'A source-scoped arithmetic result is not independent certification of every Shadbala component for arbitrary natal epochs.',
-      'Swiss .se1 positions are calculated at the requested epoch; this engine embeds no external accuracy certificate.'
-    ])
-  });
-}
-
 export async function createTrueBphsShadbalaSwissEngine() {
   const swe=await getSwe();
   swe.setSiderealLahiri();
@@ -636,11 +364,11 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const planets={};
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
-          eph.calc(jdTt,body,SEFLG_SPEED),
-          'Swiss true position '+english+' at TT JD '+jdTt
+          eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+          'Swiss geometric true position '+english+' at TT JD '+jdTt
         );
         planets[english]=Object.freeze({
-          tropicalApparentTrueLongitude:position.longitude,
+          tropicalGeometricTrueLongitude:position.longitude,
           trueLongitudeLahiri:norm360(position.longitude-effectiveLahiriOffsetDegrees),
           eclipticLatitude:position.latitude,
           longitudeSpeed:position.longitudeSpeed,
@@ -660,10 +388,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
     },
     async calculate(input={}) {
       const civilBirth=validateCivilInput(input);
-      // Match the earlier Swiss numerical-validation pathway: convert the
-      // resolved civil UTC instant to UT1 + TT/ET once, then pass the identical
-      // TT epoch directly to Swiss calc() for the seven grahas. Swiss also
-      // supplies the SE_MEAN_NODE position; all nine rows share Effective Lahiri.
+      // Resolve one civil UTC instant to UT1 + TT. The local Swiss `.se1`
+      // provider supplies the offline planetary states and the same Lahiri frame;
+      // the shared assembler handles all seven grahas.
       const utcDate=new Date(civilBirth.utcMs);
       const swissTime=swiss.swe.utcToJd(
         utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
@@ -680,9 +407,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const deltaTSeconds=(birth.jdTt-birth.jdUt)*86400;
       const jdTt=birth.jdTt;
 
-      // Keep Swiss planetary positions and the new Swiss own-planet mean
-      // Keep Swiss true positions and Swiss mean-orbit-derived Cheshta
-      // longitudes in the same-epoch Effective Lahiri ecliptic-of-date frame.
+      // Keep Swiss geometric true positions and the matching five-planet mean/aphelion
+      // inputs at the same epoch in the Effective Lahiri ecliptic-of-date frame.
       const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
       if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const effectiveLahiriOffset=effectiveLahiriSiderealOffsetDegrees(
@@ -698,8 +424,8 @@ export async function createTrueBphsShadbalaSwissEngine() {
 
       const tropicalByName={},equatorialByName={};
       for(const [tamil,english,body] of BODY_ROWS) {
-        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED),'Swiss '+english+' ecliptic position');
-        const equatorial=requiredPosition(eph.calc(jdTt,body,SEFLG_EQUATORIAL),'Swiss '+english+' equatorial position');
+        const tropical=requiredPosition(eph.calc(jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' ecliptic position');
+        const equatorial=requiredPosition(eph.calc(jdTt,body,SEFLG_EQUATORIAL|SEFLG_TRUEPOS|SEFLG_NONUT),'Swiss '+english+' equatorial position');
         tropicalByName[tamil]=tropical;
         equatorialByName[tamil]=equatorial;
       }
@@ -729,7 +455,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
           referenceFrameId:FRAME_ID,longitudeFrameId:FRAME_ID,
           speedFrameId:FRAME_ID,eclipticLatitudeFrameId:FRAME_ID,
           epochJdUt:birth.jdUt,
-          positionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 / Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric true ecliptic of date'
+          positionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 / Swiss Ephemeris 2.10.03 SWIEPH .se1 geometric geocentric true ecliptic of date (TRUEPOS|NONUT)'
         };
         return row;
       });
@@ -780,11 +506,11 @@ export async function createTrueBphsShadbalaSwissEngine() {
         const meanModel=swissMeanCheshtaLongitudes(
           swiss.swe,body,english,jdTt,effectiveLahiriOffset
         );
-        // Use the same apparent geocentric true-longitude definition as the chart
-        // rows; the same apparent-position definition is used for Cheshta and chart longitudes.
+        // Use the same geometric geocentric true-longitude definition as the chart
+        // rows; the same geometric-position definition is used for Cheshta and chart longitudes.
         const swissTrue=requiredPosition(
-          eph.calc(birth.jdTt,body,SEFLG_SPEED),
-          'Swiss apparent geocentric true longitude for Cheshta '+english
+          eph.calc(birth.jdTt,body,SEFLG_SPEED|SEFLG_TRUEPOS|SEFLG_NONUT),
+          'Swiss geometric geocentric true longitude for Cheshta '+english
         );
         const trueInLahiri=norm360(swissTrue.longitude-effectiveLahiriOffset);
         cheshtaInputs[tamil]={
@@ -805,30 +531,32 @@ export async function createTrueBphsShadbalaSwissEngine() {
           meanFrameConversion:meanModel.frameConversion,
           roleConvention:meanModel.roleConvention,
           sheeghroccheyaMethod:meanModel.sheeghroccheyaMethod,
-          trueLongitudeMethod:'Swiss Ephemeris SWIEPH|SPEED apparent geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
+          trueLongitudeMethod:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS|NONUT geometric geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
           swissTrueLongitudeTropical:swissTrue.longitude,
           swissTrueLongitudeLatitude:swissTrue.latitude,
           swissTrueLongitudeSpeed:swissTrue.longitudeSpeed,
           swissMeanLongitudeFrame:'mean-ecliptic-J2000 -> mean-ecliptic-of-date -> Effective Lahiri',
-          trueLongitudeFrameConversion:'Swiss tropical apparent geocentric true longitude minus same-epoch Effective Lahiri offset',
+          trueLongitudeFrameConversion:'Swiss tropical geometric geocentric true longitude minus same-epoch Effective Lahiri offset',
           meanFrameConversion:meanModel.frameConversion,
           source:Object.freeze({
             meanLongitude:meanModel.meanLongitudeMethod,
             sheeghroccheya:meanModel.sheeghroccheyaMethod,
-            trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric true longitude, tropical ecliptic-of-date',
-            frameRelation:'Swiss orbital mean-longitude elements, Swiss apparent geocentric true longitude and Swiss-derived Śīghroccheya are represented in the same-epoch Effective Lahiri ecliptic-of-date frame'
+            trueLongitude:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geometric geocentric true longitude, tropical ecliptic-of-date (TRUEPOS|NONUT)',
+            frameRelation:'Swiss same-planet/Earth mean-anomaly vectors, Swiss geometric geocentric true longitude and same-planet osculating aphelion are represented in the same-epoch Effective Lahiri ecliptic-of-date frame'
           })
         };
       }
       const temporal=calculateTemporalContext(birth,swissContext);
-      const yuddha=resolveBphsGrahaYuddha(planetRows);
-      const result=assembleBphsShadbala({
-        planetRows,bhavas,temporal,declinations,cheshtaInputs,yuddha
+      const result=assembleUnifiedBphsShadbala({
+        planetRows,bhavas,temporal,declinations,cheshtaInputs,
+        frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTt:birth.jdTt,epochJdTdb:null,
+        method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
+        source:'Brihat Parashara Hora Shastra, R. Santhanam Vol I, Chapter 27; Chapter 26 Drig source helpers'
       });
       return Object.freeze({
         engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
         version:'1.0.0-swiss-se1',
-        status:'PROVISIONAL_PRODUCTION',
+        status:'PRODUCTION',
         researchOnly:false,productionIntegrationAllowed:true,
         classicalCertified:false,
         tableIntegrityVerified:true,
@@ -841,9 +569,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
         astronomy:Object.freeze({
           ephemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
           source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-          positionDefinition:'Swiss apparent geocentric true ecliptic-of-date for chart rows and five-graha Cheshta',
+          positionDefinition:'Swiss geometric geocentric true ecliptic-of-date for chart rows and five-graha Cheshta',
           timeScale:'Birth civil time is resolved from the supplied IANA timezone or exact UTC offset; Swiss swe_utc_to_jd supplies the UT1 and TT epochs; Swiss converts TT to TDB internally',
-          trueLongitudeFrame:'Chart planetary rows and five-graha Cheshta use Swiss tropical apparent geocentric true longitude, converted to the same-epoch Effective Lahiri ecliptic-of-date; mean and Śīghroccheya use Swiss orbitalElements mean longitude directions precessed from J2000 to date',
+          trueLongitudeFrame:'Chart planetary rows and five-graha Cheshta use Swiss tropical geometric geocentric true longitude, converted to the same-epoch Effective Lahiri ecliptic-of-date; mean and Śīghroccheya use same-planet/Earth orbital vectors and own-planet aphelion directions precessed from J2000 to date',
           effectiveLahiriOffsetDegrees:effectiveLahiriOffset,
           effectiveLahiriOffsetRateDegreesPerDay:effectiveLahiriOffsetRate,
           lahiriAyanamsaDegrees:ayanamsa,
@@ -863,15 +591,15 @@ export async function createTrueBphsShadbalaSwissEngine() {
         frame:Object.freeze({
           id:FRAME_ID,epochJdUt:birth.jdUt,
           coordinateSystem:'Chart/Bhava and five-graha Cheshta: Effective Lahiri sidereal ecliptic-of-date',
-          trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric chart positions',
-          cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED apparent geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
-          cheshtaMeanLongitudeSource:'Swiss orbitalElements().meanLongitude with inner/outer role swap; IAU-1976 precession for 1799–2202 and Owen 1990 long-term precession outside that interval; converted to same-epoch Effective Lahiri',
-          cheshtaSheeghroccheyaSource:'Swiss mean-orbit-derived Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn; J2000 directions precessed to date and converted to Effective Lahiri',
-          meanLongitudeSource:'Inner planets use the Swiss Earth mean longitude + 180° (mean Sun); outer planets use their own Swiss heliocentric orbitalElements mean longitude; J2000 directions precessed to date',
-          sheeghroccheyaSource:'Swiss role-specific Śīghroccheya: own planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn',
-          meanSunLongitudeSource:'Swiss Earth orbitalElements mean longitude + 180° (mean Sun), precessed from J2000 to date and converted to Effective Lahiri',
+          trueLongitudeSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geometric geocentric chart positions',
+          cheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH|SPEED|TRUEPOS|NONUT geometric geocentric tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
+          cheshtaMeanLongitudeSource:'same-planet and Earth mean-anomaly vectors differenced for geocentric Mean Longitude; own-planet aphelion direction for Śīghroccheya; IAU-1976 precession for 1799–2202 and Owen 1990 outside; Effective Lahiri',
+          cheshtaSheeghroccheyaSource:'Swiss same-planet own heliocentric osculating aphelion direction, J2000 vectors precessed to date and converted to Effective Lahiri',
+          meanLongitudeSource:'All five planets use the same-planet/Earth mean-anomaly vector difference to form a geocentric mean direction',
+          sheeghroccheyaSource:'Same planet own heliocentric osculating aphelion direction',
+          meanSunLongitudeSource:'Swiss Earth/planet vector calculation uses the same-planet geocentric mean-direction rule',
           cheshtaCalculationFrameId:CHESHTA_FRAME_ID,
-          swissTrueToEffectiveLahiri:'Swiss tropical apparent geocentric true longitude minus same-epoch Effective Lahiri offset',
+          swissTrueToEffectiveLahiri:'Swiss tropical geometric geocentric true longitude minus same-epoch Effective Lahiri offset',
           effectiveLahiriOnly:true,
           noAbsoluteKotiMinus:true
         }),
@@ -891,7 +619,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
             meanLongitudeModel:row.meanLongitudeModel,trueLongitudeMethod:row.trueLongitudeMethod,
             swissMeanLongitudeTropical:row.swissMeanLongitudeTropical,
             swissTrueLongitudeTropical:row.swissTrueLongitudeTropical,
-            referenceFrameId:CHESHTA_FRAME_ID,source:'BPHS I Ch27 vv24–25 arithmetic; Swiss orbitalElements mean longitude + apparent geocentric true longitude + role-swapped Śīghroccheya in Effective Lahiri'
+            referenceFrameId:CHESHTA_FRAME_ID,source:'BPHS I Ch27 vv24–25 arithmetic; same-planet/Earth Swiss mean-anomaly vectors + geometric geocentric true longitude + own-planet aphelion in Effective Lahiri'
           })];
         }))),
         ...result
@@ -904,10 +632,10 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
   version:'1.0.0-swiss-se1',
   authority:'BPHS I Chapter 27; BPHS Ch26 Sputa Drishti',
-  chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric positions',
-  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 apparent geocentric true tropical ecliptic-of-date, converted to same-epoch Effective Lahiri',
-  fiveGrahaMeanLongitudeSource:'Swiss orbitalElements().meanLongitude; J2000 mean-ecliptic directions precessed to mean ecliptic of date and converted to Effective Lahiri; inner/outer role swap; modern osculating elements, not classical BPHS-certified',
-  fiveGrahaSheeghroccheyaSource:'Swiss role-specific reference: own heliocentric planet mean for Mercury/Venus; mean Sun for Mars/Jupiter/Saturn; J2000-to-date precession and Effective Lahiri conversion',
+  chartPlanetPositionSource:'Swiss Ephemeris 2.10.03 SWIEPH .se1 geometric geocentric true positions (TRUEPOS|NONUT)',
+  fiveGrahaCheshtaTrueLongitudeSource:'Swiss Ephemeris SWIEPH .se1 geometric geocentric true tropical ecliptic-of-date (TRUEPOS|NONUT), converted to same-epoch Effective Lahiri',
+  fiveGrahaMeanLongitudeSource:'Swiss same-planet/Earth circularized mean-anomaly vectors differenced to geocentric Mean Longitude; modern osculating elements, not classical BPHS-certified',
+  fiveGrahaSheeghroccheyaSource:'Swiss same-planet heliocentric osculating aphelion direction; J2000-to-date precession and Effective Lahiri conversion',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
   scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})

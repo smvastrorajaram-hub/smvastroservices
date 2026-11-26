@@ -141,14 +141,19 @@ export function bphsSwissKalaContext({date,time,latitude,longitude,utcOffsetMinu
 export function bphsCheshtaFromOrbitalElements(meanLongitude,trueLongitude,sheeghrocha){
   if(![meanLongitude,trueLongitude,sheeghrocha].every(finite))
     throw new TypeError('Three independently computed longitudes required');
-  const diff=((trueLongitude-meanLongitude+540)%360+360)%360-180;
-  const midpoint=norm360(meanLongitude+diff/2);
+  if([meanLongitude,trueLongitude,sheeghrocha].some(value=>value<0||value>=360))
+    throw new RangeError('Cheshta longitudes must be normalized to [0, 360) degrees');
+  // BPHS I Ch.27 vv.24–25 says to add the Mean and True longitudes and
+  // divide that sum by two. Do not replace the printed arithmetic mean
+  // with the shortest-arc circular midpoint at the 0°/360° boundary.
+  const midpoint=norm360((meanLongitude+trueLongitude)/2);
   const angle=norm360(sheeghrocha-midpoint);
   const kendra=Math.min(angle,360-angle);
   return {meanTrueMidpoint:midpoint,cheshtaKendraDegrees:kendra,
     virupa:kendra/3,reference:'BPHS Santhanam Vol I Chapter 27 verses 24–25',
+    midpointRule:'arithmetic mean: normalize((Mean Longitude + True Longitude) / 2)',
     exactArithmeticGivenInputs:true,
-    natalCertified:false,note:'Mean longitude and Sheeghrocha MUST come from independent, documented classical ephemerides'};
+    natalCertified:false,note:'BPHS supplies the arithmetic but does not prescribe the numerical ephemeris used to obtain these three longitude inputs.'};
 }
 
 /**
