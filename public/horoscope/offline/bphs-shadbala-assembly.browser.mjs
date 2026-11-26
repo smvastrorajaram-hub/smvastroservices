@@ -120,13 +120,25 @@ function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,ches
   classicalCertified:false,provisional:false});
 }
 function rankRows(rows){
- const sorted=Object.values(rows).filter(x=>finite(x.ratio)).sort((a,b)=>b.ratio-a.ratio||a.planet.localeCompare(b.planet));
+ // A graha with an unresolved BPHS Yuddha pair has no determined final
+ // Shadbala total, so it must not receive a numeric rank from its pre-war
+ // subtotal. Rank only the grahas whose final totals are source-determined.
+ const all=Object.values(rows);
+ const sorted=all.filter(x=>finite(x.ratio)&&x.warEvidence?.unresolvedGraha!==true)
+  .sort((a,b)=>b.ratio-a.ratio||a.planet.localeCompare(b.planet));
  let prior=null,rank=0;
  sorted.forEach((row,index)=>{
   if(prior===null||Math.abs(row.ratio-prior)>1e-9)rank=index+1;
-  rows[row.planet].rank=rank;rows[row.planet].rankText=rank+' / 7';prior=row.ratio;
+  rows[row.planet].rank=rank;
+  rows[row.planet].rankDenominator=sorted.length;
+  rows[row.planet].rankText=rank+' / '+sorted.length;
+  prior=row.ratio;
  });
- for(const row of Object.values(rows))if(!finite(row.ratio)){row.rank=null;row.rankText='—';}
+ for(const row of all){
+  if(!finite(row.ratio)||row.warEvidence?.unresolvedGraha===true){
+   row.rank=null;row.rankDenominator=null;row.rankText='—';
+  }
+ }
 }
 export function assembleBphsShadbala({
  planetRows,bhavas,temporal,declinations,cheshtaInputs,frameId,epochJdUt,
@@ -177,19 +189,20 @@ export function assembleBphsShadbala({
  for(const name of PLANETS){
   const row=rows[name],war=adjustment.virupaByPlanet[name]??0;
   const unresolved=yuddha.unresolvedGrahas.includes(name);
-  const total=round3(row.preWarTotalVirupa+war);
+  const preWarTotal=round3(row.preWarTotalVirupa+war);
   row.warAdjustmentVirupa=round3(war);
-  // Keep all seven numeric totals visible. When a Yuddha pair has no
-  // BPHS-determined victor, no signed correction is invented; the displayed
-  // total remains the six-component pre-war total and its evidence flags it.
-  row.totalVirupa=total;
-  row.totalRupa=round3(total/60);
+  // An unresolved Yuddha winner means the final BPHS total is unknown.
+  // Keep the six-component pre-war subtotal visible, but do not mislabel it
+  // as final Total/Rupa/Ratio or rank it.
+  row.preWarTotalVirupa=round3(row.preWarTotalVirupa);
+  row.totalVirupa=unresolved?null:preWarTotal;
+  row.totalRupa=unresolved?null:round3(preWarTotal/60);
   row.requiredVirupa=REQUIRED[name];row.requiredRupa=round3(REQUIRED[name]/60);
-  row.ratio=row.totalRupa/row.requiredRupa;
-  row.isStrong=total>=REQUIRED[name];
+  row.ratio=unresolved?null:row.totalRupa/row.requiredRupa;
+  row.isStrong=unresolved?null:preWarTotal>=REQUIRED[name];
   row.warEvidence=Object.freeze({
    unresolvedGraha:unresolved,preWarTotalVirupa:row.preWarTotalVirupa,
-   appliedAdjustmentVirupa:round3(war),postWarTotalVirupa:total,
+   appliedAdjustmentVirupa:round3(war),postWarTotalVirupa:unresolved?null:preWarTotal,
    applicationStatus:unresolved?'NO_ADJUSTMENT_BPS_RULE_HAS_NO_DETERMINED_WINNER':'RESOLVED_ADJUSTMENT_APPLIED',
    rule:'BPHS I Chapter 27 verse 20: signed pre-war Shadbala difference is applied after the six Bala components when the BPHS II Chapter 79 verse 9 winner is determined'
   });
@@ -200,6 +213,7 @@ export function assembleBphsShadbala({
   epochJdUt,planets:Object.freeze(rows),preWarTotals:Object.freeze(preWar),
   yuddhaEvidence:yuddha,grahaYuddhaAdjustment:adjustment,
   finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)),
+  unresolvedFinalTotalGrahas:Object.freeze([...yuddha.unresolvedGrahas]),
   classicalCertified:false,productionIntegrationAllowed:true,
   limitations:Object.freeze([
    'Provider supplies same-epoch geometric positions and declared frame metadata; the common BPHS assembly calculates all six components and final ranking.',
