@@ -135,11 +135,11 @@
 .mm-basic-report table.smv-shadbala-table th:first-child,
 .mm-basic-report table.smv-shadbala-table td:first-child{min-width:100px!important}
 .mm-basic-report .smv-shadbala-method-note{font-size:.76rem;line-height:1.45;text-align:start;color:#62534a;margin:4px 0 8px}
-.mm-basic-report table.mm-base-table.smv-shadbala-subtable{min-width:520px!important;width:max-content!important;max-width:none!important;font-size:.72rem;line-height:1.3}
+.mm-basic-report table.mm-base-table.smv-shadbala-subtable{min-width:1180px!important;width:max-content!important;max-width:none!important;font-size:.68rem;line-height:1.25;table-layout:auto}
 .mm-basic-report table.smv-shadbala-subtable th,
-.mm-basic-report table.smv-shadbala-subtable td{min-width:90px!important;padding:5px 6px!important}
+.mm-basic-report table.smv-shadbala-subtable td{min-width:58px!important;max-width:82px;padding:4px 5px!important;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .mm-basic-report table.smv-shadbala-subtable th:first-child,
-.mm-basic-report table.smv-shadbala-subtable td:first-child{min-width:90px!important}
+.mm-basic-report table.smv-shadbala-subtable td:first-child{min-width:82px!important;text-align:start;white-space:nowrap}
 
 #smvMarriageMatching .mm-calculated-offset{background:#fff9ed;color:#382c22;font-weight:600}
 #smvMarriageMatching .mm-offset-message{display:block;font-size:.78rem;line-height:1.5;margin-top:3px;color:#694e36}
