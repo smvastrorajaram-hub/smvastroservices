@@ -169,15 +169,31 @@ function houseTable(c,ta,natal){
   const h=Number(p?.bhava);
   if(Number.isInteger(h)&&h>=1&&h<=12)byHouse[h-1].push(markedPlanetName(p,ta));
  }
+ const rasiNo=detail=>{
+  if(Number.isInteger(detail?.rasiIndex)&&detail.rasiIndex>=0&&detail.rasiIndex<12)return detail.rasiIndex;
+  if(finite(detail?.madhyaLongitude))return signIndex(Number(detail.madhyaLongitude));
+  const raw=String(detail?.rasi||'');
+  const index=SIGNS_EN.findIndex((x,i)=>x.toLowerCase()===raw.toLowerCase()||SIGNS_TA[i]===raw);
+  return index>=0?index:'—';
+ };
+ const cuspLabel=longitude=>{
+  if(!finite(longitude))return '—';
+  const normalized=((Number(longitude)%360)+360)%360;
+  let signNo=Math.floor(normalized/30);
+  let arcSeconds=Math.round((normalized-signNo*30)*3600);
+  if(arcSeconds>=108000){signNo=(signNo+1)%12;arcSeconds=0;}
+  const degrees=Math.floor(arcSeconds/3600);
+  const minutes=Math.floor((arcSeconds%3600)/60);
+  const seconds=arcSeconds%60;
+  const two=n=>String(n).padStart(2,'0');
+  return signNo+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';
+ };
  const rows=source.length===12?source:Array.from({length:12},(_,i)=>source[i]||{});
- return table(ta?['பாவம்','ராசி','ஆரம்பம்','மத்திமம்','முடிவு','கிரகங்கள்']:['House','Sign','Start','Midpoint','End','Planets'],
+ return table(ta?['பாவம்','ராசி எண்','ஆரம்பம்','மத்திமம்','முடிவு','கிரகங்கள்']:['House','Rasi No.','Start','Midpoint','End','Planets'],
    rows.map((detail,i)=>tr([
-    i+1,
-    detail.rasi?localizedSign(detail.rasi,ta):finite(detail.madhyaLongitude)
-       ?sign(signIndex(detail.madhyaLongitude),ta)
-       :finite(c.lagna?.longitude)?sign((signIndex(c.lagna.longitude)+i)%12,ta):'—',
-    detail.arambha||detail.degree||'—',detail.madhya||'—',
-    detail.antyaDegree||detail.antya||'—',byHouse[i].join(', ')||'—'
+    i+1,rasiNo(detail),
+    cuspLabel(detail.arambhaLongitude),cuspLabel(detail.madhyaLongitude),
+    cuspLabel(detail.antyaLongitude),byHouse[i].join(', ')||'—'
    ])));
 }
 function vargaFor(c,d){return (c?.advanced?.vargas||[]).find(x=>x.division==='D-'+d)||null;}
