@@ -56,17 +56,30 @@ function rotatePosition(vector,jd,model){
  if(model==='IAU_1976')return rotateToEcliptic(vector,jd);
  return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
 }
+/** Transform an inertial ICRF direction into the selected mean ecliptic-of-date axes. */
+export function transformDe441IcrfVectorToFrame(vector,jd,model){
+ if(!vec(vector)||!finite(jd)||!['IAU_1976','OWEN_1990'].includes(model))
+  throw new TypeError('A finite ICRF vector, epoch and selected DE441 reference frame are required');
+ return rotatePosition(vector,jd,model);
+}
 function transformState(position,velocity,jd,model){
  if(!vec(position)||!vec(velocity))throw new TypeError('DE441 position and velocity vectors are required');
  const p=rotatePosition(position,jd,model);
+ // This is the physical inertial velocity expressed in the instantaneous
+ // frame. Do not add frame rotation when deriving osculating orbital elements.
  const v=rotatePosition(velocity,jd,model);
- // The finite difference captures the derivative of the moving reference frame.
+ // A separate coordinate derivative is needed only for d(longitude)/dt in
+ // the moving mean-ecliptic-of-date frame.
  const pPlus=rotatePosition(position,jd+0.5,model);
  const pMinus=rotatePosition(position,jd-0.5,model);
  const frameRate=p.map((_,i)=>pPlus[i]-pMinus[i]);
+ const coordinateVelocity=v.map((x,i)=>x+frameRate[i]);
  return {
   positionAu:p,
-  velocityAuPerDay:v.map((x,i)=>x+frameRate[i])
+  velocityAuPerDay:v,
+  coordinateVelocityAuPerDay:coordinateVelocity,
+  icrfPositionAu:[...position],
+  icrfVelocityAuPerDay:[...velocity]
  };
 }
 function equatorialSunCoordinates(heliocentricEarthPosition,jd,frameModel){
