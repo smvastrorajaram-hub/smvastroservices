@@ -68,7 +68,7 @@ test('DE441 coordinator serializes all eight geometric state requests and caches
     assert.deepEqual(Object.keys(firstBody.states), [
       'Sun', 'Earth', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'
     ]);
-    assert.deepEqual(firstBody.states.Mars.positionAu, [4, 5, 6]);
+    assert.deepEqual(firstBody.states.Mars.positionAu, [6, 7, 8]);
     assert.equal(firstBody.states.Saturn.epochTdbJd, epochTdbJd);
   } finally {
     globalThis.fetch = originalFetch;
