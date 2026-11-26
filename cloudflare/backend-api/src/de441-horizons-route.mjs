@@ -1,11 +1,4 @@
 const finite = value => typeof value === 'number' && Number.isFinite(value);
-const JD_UNIX_EPOCH = 2440587.5;
-const DAY_MS = 86400000;
-
-function civilYearFromJd(jd) {
-  return new Date((jd - JD_UNIX_EPOCH) * DAY_MS).getUTCFullYear();
-}
-
 export function registerDe441HorizonsRoute({ app, env }) {
   app.post('/api/ephemeris/de441/natal-states', async (req, res) => {
     const epochTdbJd = Number(req.body?.epochTdbJd);
