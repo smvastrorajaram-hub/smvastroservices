@@ -274,7 +274,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),DE441_PROVIDER_TIMEOUT_MS);
     try{
-     stateData=await fetchDe441BarycentricStates(jdTdb,{signal:controller.signal});
+     stateData=await fetchDe441BarycentricStates(jdTdb,{signal:controller.signal,civilYear:birth.year});
     }finally{
      clearTimeout(timeout);
     }
