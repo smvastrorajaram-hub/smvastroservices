@@ -376,7 +376,7 @@ function assembleShadbala({planetRows,bhavas,temporal,declinations,cheshtaInputs
   referenceFrameId:FRAME_ID,frameConsistent:true,epochJdUt:temporal.epochJdUt,
   planets:Object.freeze(rows),yuddhaEvidence:yuddha,grahaYuddhaAdjustment:adjustment,
   preWarTotals:Object.freeze(preWar),finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)),
-  classicalCertified:false,provisional:true,researchOnly:false,productionIntegrationAllowed:true,
+  classicalCertified:false,researchOnly:false,productionIntegrationAllowed:true, status:'PRODUCTION',
   limitations:Object.freeze([
    'Online primary path: JPL DE441 geometric state vectors from Horizons.',
    'Five-planet Mean Longitude is derived from same-planet and Earth DE441 osculating mean-anomaly vectors; Śīghroccheya uses the same planet own heliocentric osculating aphelion direction.',
@@ -423,9 +423,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     stateData.meanObliquityRadians,stateData.solarGM_AU3_day2);
    const ascMc=calculateAscendantAndMc(birth.jdUt,birth.latitude,birth.longitude,
     stateData.meanObliquityRadians,ayanamsa);
-   const cusps=calculateAscendantAndMc(birth.jdUt,birth.latitude,birth.longitude,
-    stateData.meanObliquityRadians,ayanamsa);
-   const porphyry=createPorphyryCusps(cusps.ascendant,cusps.midheaven);
+    const porphyry=createPorphyryCusps(cusps.ascendant,cusps.midheaven);
    const sripati=createSripatiCusps(porphyry);
    for(const row of derived.rows){
     row.bhava=housePlacement(row.longitude,sripati.arambha);
@@ -459,7 +457,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     declinations:derived.declinations,cheshtaInputs,cheshtaResult});
    return Object.freeze({
     engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
-    available:true,status:'PROVISIONAL_PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
+    available:true,status:'PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
     classicalCertified:false,tableIntegrityVerified:true,
     birth:Object.freeze({date:birth.date,time:birth.time,timeZone:birth.timeZone,
      utcOffsetMinutes:birth.utcOffsetMinutes,latitude:birth.latitude,longitude:birth.longitude,
