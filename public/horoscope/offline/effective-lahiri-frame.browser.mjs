@@ -10,7 +10,7 @@
  * Lahiri ecliptic-of-date frame:
  *   Saura longitude + Saura native offset - Swiss Effective Lahiri offset.
  */
-const RADIAN_FLAGS = 2 | 256; // Swiss Ephemeris data + speed
+const RADIAN_FLAGS = 2 | 256 | 16 | 64; // SWIEPH | SPEED | TRUEPOS | NONUT
 const ARCSEC_TO_RAD = Math.PI / (180 * 3600);
 const RAD_TO_DEG = 180 / Math.PI;
 const BURGESS_SAURA_ZERO_POINT_1860 = 18 + 5 / 60 + 8.25 / 3600;
@@ -91,7 +91,7 @@ export function effectiveLahiriSiderealOffsetDegrees(swe, jdTt) {
     throw new TypeError('Swiss Ephemeris and a finite TT epoch are required for Lahiri frame calibration');
   }
   const tropicalSun = swe.calc(jdTt, 0, RADIAN_FLAGS);
-  const siderealSun = swe.calc(jdTt, 0, swe.siderealSpeedFlags());
+  const siderealSun = swe.calc(jdTt, 0, swe.siderealSpeedFlags() | 16 | 64);
   if (!Number.isFinite(tropicalSun?.longitude) || !Number.isFinite(siderealSun?.longitude)) {
     throw new Error('Effective Lahiri sidereal offset could not be computed from the same-epoch Sun');
   }
@@ -108,7 +108,7 @@ export function transferSauraMeanToEffectiveLahiri(longitude, sauraNativeOffsetD
 export const TRUE_BPHS_LAHIRI_FRAME_METADATA = Object.freeze({
   frameId: TRUE_BPHS_LAHIRI_FRAME_ID,
   coordinateSystem: 'effective Lahiri sidereal ecliptic-of-date',
-  calibration: 'same-epoch Swiss tropical apparent Sun longitude minus Swiss Lahiri sidereal apparent Sun longitude',
+  calibration: 'same-epoch Swiss geometric mean-ecliptic Sun longitude minus Swiss Lahiri sidereal geometric mean-ecliptic Sun longitude (TRUEPOS|NONUT)',
   truePlanetPositionProvider: 'Swiss Ephemeris 2.10.03 SWIEPH .se1',
   meanSourceFrame: 'traditional Saura-nirayana',
   meanSourceZeroPoint: 'Burgess 1860 Hindu sidereal-sphere zero point, propagated with IAU76 precession in longitude',
