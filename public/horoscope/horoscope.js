@@ -570,39 +570,19 @@
       .map(row=>({...row,rank:ranks.get(row.planet.name)??null,
         ratioPercent:row.ratio===null?null:Math.round(row.ratio*100)}));
   }
+  function smvShadbalaSubResultHeadings(ta){
+    return ta
+      ?['கிரகம்','உச்சம்','சப்தவர்க்கஜம்','ஓஜ-யுக்மம்','கேந்திராதி','த்ரேக்காணம்','திக் பலம்','நதோன்னதம்','பக்ஷம்','த்ரிபாகம்','அப்தம்','மாஸம்','வாரம்','ஹோரா','அயனம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்']
+      :['Planet','Uchcha','Saptavargaja','Oja-Yugma','Kendradi','Drekkana','Dig Bala','Natonnata','Paksha','Tribhaga','Abda','Masa','Vara','Hora','Ayana','Cheshta Bala','Naisargika Bala','Drig Bala'];
+  }
   function smvShadbalaSubResultRows(rows,ta,number){
-    const labels=ta?{
-      sthana:['உச்ச பலம்','சப்தவர்க்கஜ பலம்','ஓஜ-யுக்ம பலம்','கேந்திராதி பலம்','த்ரேக்காண பலம்'],
-      kala:['நதோன்னத பலம்','பக்ஷ பலம்','த்ரிபாக பலம்','அப்த பலம்','மாஸ பலம்','வார பலம்','ஹோரா பலம்','அயன பலம்'],
-      dig:'திக் பலம்',cheshta:'சேஷ்டா பலம்',naisargika:'நைசர்கிக பலம்',drik:'த்ரிக் பலம்'
-    }:{
-      sthana:['Uchcha Bala','Saptavargaja Bala','Oja-Yugma Bala','Kendradi Bala','Drekkana Bala'],
-      kala:['Natonnata Bala','Paksha Bala','Tribhaga Bala','Abda Bala','Masa Bala','Vara Bala','Hora Bala','Ayana Bala'],
-      dig:'Dig Bala',cheshta:'Cheshta Bala',naisargika:'Naisargika Bala',drik:'Drig Bala'
-    };
-    const keys={sthana:['uccha','saptavargaja','ojayugma','kendradi','drekkana'],
-      kala:['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana']};
-    const output=[];
-    for(const row of rows){
+    const keys=['uccha','saptavargaja','ojayugma','kendradi','drekkana'];
+    const kala=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'];
+    return rows.map(row=>{
       const c=row.components||{};
-      const groups=[
-        ['sthana',keys.sthana.map((key,i)=>[labels.sthana[i],c.sthana?.[key]])],
-        ['dig',[[labels.dig,c.dig]]],
-        ['kala',keys.kala.map((key,i)=>[labels.kala[i],c.kala?.[key]])],
-        ['cheshta',[[labels.cheshta,c.cheshta]]],
-        ['naisargika',[[labels.naisargika,c.naisargika]]],
-        ['drik',[[labels.drik,c.drik]]]
-      ];
-      for(const [component,items] of groups){
-        const componentLabel=component==='sthana'?(ta?'ஸ்தான பலம்':'Sthana Bala'):
-          component==='dig'?(ta?'திக் பலம்':'Dig Bala'):
-          component==='kala'?(ta?'கால பலம்':'Kala Bala'):
-          component==='cheshta'?(ta?'சேஷ்டா பலம்':'Cheshta Bala'):
-          component==='naisargika'?(ta?'நைசர்கிக பலம்':'Naisargika Bala'):(ta?'த்ரிக் பலம்':'Drig Bala');
-        for(const [subLabel,value] of items)output.push('<tr><td><b>'+esc(row.planet.name)+'</b></td><td>'+esc(componentLabel)+'</td><td>'+esc(subLabel)+'</td><td>'+number(value)+'</td></tr>');
-      }
-    }
-    return output.join('');
+      const values=[...keys.map(key=>c.sthana?.[key]),c.dig,...kala.map(key=>c.kala?.[key]),c.cheshta,c.naisargika,c.drik];
+      return '<tr><td><b>'+esc(row.planet.name)+'</b></td>'+values.map(value=>'<td>'+number(value)+'</td>').join('')+'</tr>';
+    }).join('');
   }
   function render(d){
     const ta=getHoroscopeLang()!=='en';
@@ -668,7 +648,7 @@
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
-      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table smv-shadbala-subtable"><thead><tr>${(shadbalaTa?['கிரகம்','பலம்','உள் கூறு','விரூபம்']:['Planet','Bala Component','Sub Component','Virupa']).map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
+      <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
