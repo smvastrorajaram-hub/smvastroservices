@@ -94,7 +94,7 @@ function calculateDigBala(planet,longitude,madhyaCusps){
  const idealLongitude=madhyaCusps[DIG_IDEAL_HOUSE[planet]-1];
  return round3(Math.max(0,Math.min(60,60-circularDistance(longitude,idealLongitude)/3)));
 }
-function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,cheshtaInputs,frameId,epochJdUt,epochJdTdb}){
+function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb}){
  let kendra,source;
  if(planet==='சூரியன்'){kendra=90;source='BPHS I Ch28 vv3–4: Sayana Sun + three Rasis';}
  else if(planet==='சந்திரன்'){
@@ -116,7 +116,7 @@ function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,ches
   cheshtaRasmi:Number(cheshtaRasmi.toFixed(6)),subhaRasmi:Number(subhaRasmi.toFixed(6)),
   asubhaRasmi:Number((8-subhaRasmi).toFixed(6)),ishtaPhala:round3(ishtaPhala),
   kashtaPhala:round3(60-ishtaPhala),cheshtaKendraSource:source,
-  referenceFrameId:frameId,epochJdUt,epochJdTdb,
+  referenceFrameId:frameId,epochJdUt,epochJdTt,epochJdTdb,
   classicalCertified:false,provisional:false});
 }
 function rankRows(rows){
@@ -130,7 +130,7 @@ function rankRows(rows){
 }
 export function assembleBphsShadbala({
  planetRows,bhavas,temporal,declinations,cheshtaInputs,frameId,epochJdUt,
- epochJdTdb=null,method='TRUE_BPHS_SHADBALA_PRODUCTION',
+ epochJdTt=null,epochJdTdb=null,method='TRUE_BPHS_SHADBALA_PRODUCTION',
  source='Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti'
 }={}){
  const {byName,declinationValues}=validateProviderInputs({
@@ -150,7 +150,7 @@ export function assembleBphsShadbala({
   const naisargika=SHADBALA_NATURAL[name],drik=drikBalaClassical(name,planetRows);
   const ishtaKashta=calculateIshtaKashta({planet:name,uchchaBala:sthana.uccha,
    sunLongitude:byName.get('சூரியன்').longitude,moonLongitude:byName.get('சந்திரன்').longitude,
-   cheshtaInputs,frameId,epochJdUt,epochJdTdb});
+   cheshtaInputs,frameId,epochJdUt,epochJdTt,epochJdTdb});
   if(!finite(cheshta)||cheshta<0||cheshta>(name==='சூரியன்'||name==='சந்திரன்'?120:60))
    fail('Cheshta Bala outside its BPHS range for '+name);
   if(!finite(drik)||!finite(naisargika))fail('Drig/Naisargika Bala incomplete for '+name);
@@ -182,7 +182,7 @@ export function assembleBphsShadbala({
   row.totalVirupa=unresolved?null:total;
   row.totalRupa=unresolved?null:round3(total/60);
   row.requiredVirupa=REQUIRED[name];row.requiredRupa=round3(REQUIRED[name]/60);
-  row.ratio=unresolved?null:round3(total/REQUIRED[name]);
+  row.ratio=unresolved?null:(row.totalRupa/row.requiredRupa);
   row.isStrong=unresolved?null:total>=REQUIRED[name];
   row.warEvidence=Object.freeze({
    unresolvedGraha:unresolved,preWarTotalVirupa:row.preWarTotalVirupa,
