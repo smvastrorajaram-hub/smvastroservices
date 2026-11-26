@@ -48,12 +48,12 @@ function localTimeStringFromTsPrecise(ts,offset){
  return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:${String(d.getUTCSeconds()).padStart(2,'0')}`;
 }
 function localClockToUtcMs(date,time,offset){
- const m=String(time??'').match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);if(!m)return NaN;
+ const m=String(time??'').match(/^([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?$/);if(!m)return NaN;
  const value=String(m[1]).padStart(2,'0')+':'+m[2]+':'+String(m[3]||'00').padStart(2,'0');
  const ts=Date.parse(String(date)+'T'+value+'Z');return Number.isFinite(ts)?ts-Number(offset??330)*60000:NaN;
 }
 function clockSeconds(value){
- const m=String(value??'').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);if(!m)return null;
+ const m=String(value??'').match(/^([0-9]{1,2}):([0-5][0-9])(?::([0-5][0-9]))?$/);if(!m)return null;
  const h=Number(m[1]),mi=Number(m[2]),se=Number(m[3]||0);return h<=23?h*3600+mi*60+se:null;
 }
 function dateDiffDays(a,b){
