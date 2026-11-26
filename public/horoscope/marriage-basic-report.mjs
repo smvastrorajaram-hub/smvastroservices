@@ -201,31 +201,22 @@ function shadbala(c,ta){
   return totalRupa!==null&&requiredRupa!==null&&requiredRupa>0?totalRupa/requiredRupa:null;
  };
  const ranked=[...ps].sort((a,b)=>(ratioFor(b)??-Infinity)-(ratioFor(a)??-Infinity));
- const rankByName=new Map();
- let last=null,rank=0;
- ranked.forEach((p,index)=>{
-  const ratio=ratioFor(p);
-  if(ratio===null)return;
-  if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;
-  rankByName.set(p.name,rank);last=ratio;
- });
- const rows=ranked.map(p=>{
+ const rankByName=new Map();let last=null,rank=0;
+ const rankableCount=ranked.filter(x=>ratioFor(x)!==null).length;
+ ranked.forEach((p,index)=>{const ratio=ratioFor(p);if(ratio===null)return;if(last===null||Math.abs(ratio-last)>1e-9)rank=index+1;rankByName.set(p.name,{rank,denominator:rankableCount});last=ratio;});
+ const fixedOrder=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'],order=new Map(fixedOrder.map((n,i)=>[n,i]));
+ const fixed=[...ps].sort((a,b)=>(order.get(a.name)??99)-(order.get(b.name)??99));
+ const rows=fixed.map(p=>{
   const r=p.strength6,cx=r.components||{},rupa=finite(r.totalRupa)?Number(r.totalRupa):finite(r.totalVirupa)?Number(r.totalVirupa)/60:null;
-  const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null;
-  const total=finite(r.totalVirupa)?Number(r.totalVirupa):null;
-  return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td>'+
-   '<td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td>'+
-   '<td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td>'+
-   '<td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td>'+
-   '<td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td>'+
-   '<td>'+val(requiredRupa,2)+'</td>'+
-   '<td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td>'+
-   '<td>'+(rankByName.has(p.name)?rankByName.get(p.name)+' / '+ps.length:'—')+'</td></tr>';
+  const requiredRupa=finite(r.requiredVirupa)?Number(r.requiredVirupa)/60:null,total=finite(r.totalVirupa)?Number(r.totalVirupa):null,ri=rankByName.get(p.name);
+  return '<tr><td><b>'+esc(name(p.name,ta))+'</b></td><td>'+val(cx.sthana?.total,1)+'</td><td>'+val(cx.dig,1)+'</td><td>'+val(cx.kala?.total,1)+'</td><td>'+val(cx.cheshta,1)+'</td><td>'+val(cx.naisargika,1)+'</td><td>'+val(cx.drik,1)+'</td><td><strong>'+val(total,1)+'</strong></td><td>'+val(rupa,3)+'</td><td>'+val(requiredRupa,2)+'</td><td>'+val(rupa!==null&&requiredRupa!==null&&requiredRupa>0?rupa/requiredRupa:null,2)+'</td><td>'+(ri?ri.rank+' / '+ri.denominator:'—')+'</td></tr>';
  });
- const head=ta
-  ?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']
-  :['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
- return table(head,rows,'mm-base-shad-components smv-shadbala-table');
+ const labels=ta?{sthana:['உச்ச பலம்','சப்தவர்க்கஜ பலம்','ஓஜ-யுக்ம பலம்','கேந்திராதி பலம்','த்ரேக்காண பலம்'],kala:['நதோன்னத பலம்','பக்ஷ பலம்','த்ரிபாக பலம்','அப்த பலம்','மாஸ பலம்','வார பலம்','ஹோரா பலம்','அயன பலம்'],dig:'திக் பலம்',cheshta:'சேஷ்டா பலம்',naisargika:'நைசர்கிக பலம்',drik:'த்ரிக் பலம்'}:{sthana:['Uchcha Bala','Saptavargaja Bala','Oja-Yugma Bala','Kendradi Bala','Drekkana Bala'],kala:['Natonnata Bala','Paksha Bala','Tribhaga Bala','Abda Bala','Masa Bala','Vara Bala','Hora Bala','Ayana Bala'],dig:'Dig Bala',cheshta:'Cheshta Bala',naisargika:'Naisargika Bala',drik:'Drig Bala'};
+ const sk=['uccha','saptavargaja','ojayugma','kendradi','drekkana'],kk=['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana'],subRows=[];
+ for(const p of fixed){const x=p.strength6.components||{},groups=[[ta?'ஸ்தான பலம்':'Sthana Bala',sk.map((k,i)=>[labels.sthana[i],x.sthana?.[k]])],[ta?'திக் பலம்':'Dig Bala',[[labels.dig,x.dig]]],[ta?'கால பலம்':'Kala Bala',kk.map((k,i)=>[labels.kala[i],x.kala?.[k]])],[ta?'சேஷ்டா பலம்':'Cheshta Bala',[[labels.cheshta,x.cheshta]]],[ta?'நைசர்கிக பலம்':'Naisargika Bala',[[labels.naisargika,x.naisargika]]],[ta?'த்ரிக் பலம்':'Drig Bala',[[labels.drik,x.drik]]]];for(const [component,items] of groups)for(const [sub,value] of items)subRows.push(tr([name(p.name,ta),component,sub,val(value,1)]));}
+ const head=ta?['கிரகம்','ஸ்தான பலம்','திக் பலம்','கால பலம்','சேஷ்டா பலம்','நைசர்கிக பலம்','த்ரிக் பலம்','மொத்த ஷட்பலம் (விரூபம்)','மொத்த ரூபா','தேவையான ரூபா','விகிதம்','தரவரிசை']:['Planet','Sthana Bala','Dig Bala','Kala Bala','Cheshta Bala','Naisargika Bala','Drig Bala','Total Shadbala (Virupa)','Total Rupa','Required Rupa','Ratio','Rank'];
+ const subHead=ta?['கிரகம்','பலம்','உள் கூறு','விரூபம்']:['Planet','Bala Component','Sub Component','Virupa'];
+ return table(head,rows,'mm-base-shad-components smv-shadbala-table')+'<h4>'+esc(title('Shadbala Six-Component Sub Results','ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்',ta?'ta':'en'))+'</h4>'+table(subHead,subRows,'smv-shadbala-subtable');
 }
 function dasha(c,ta,ref){
  const from=String(ref||new Date().toISOString().slice(0,10));
