@@ -395,7 +395,7 @@ export async function calculateTrueBphsShadbalaDe441(input={}){
  // after a valid DE441 payload are not silently converted to Swiss results.
  let de441;
  try{
-  de441=await fetchDe441HeliocentricStates(birth.jdTdb);
+  de441=await fetchDe441HeliocentricStates(birth.jdTdb,{civilYear:birth.year});
  }catch(cause){
   const error=new Error('DE441 ephemeris provider is unavailable');
   error.code='DE441_PROVIDER_UNAVAILABLE';
