@@ -1,5 +1,6 @@
 import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
+import {calculateTrueBphsShadbalaDe441} from './true-bphs-de441-engine.browser.mjs';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
 const NAK_LORDS = ["கேது","சுக்கிரன்","சூரியன்","சந்திரன்","செவ்வாய்","ராகு","குரு","சனி","புதன்"];
 const DASHA_YEARS = {"கேது":7,"சுக்கிரன்":20,"சூரியன்":6,"சந்திரன்":10,"செவ்வாய்":7,"ராகு":18,"குரு":16,"சனி":19,"புதன்":17};
@@ -187,10 +188,33 @@ const TRUE_BPHS_FRAME='SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1
 let trueBphsEnginePromise=null;
 async function getTrueBphsEngine(){
   if(!trueBphsEnginePromise){
-    trueBphsEnginePromise=createTrueBphsShadbalaSwissEngine().catch(error=>{
-      trueBphsEnginePromise=null;
-      throw error;
-    });
+    trueBphsEnginePromise=Promise.resolve(Object.freeze({
+      async calculate(input){
+        try{
+          return await calculateTrueBphsShadbalaDe441(input);
+        }catch(error){
+          if(error?.code!=='DE441_PROVIDER_UNAVAILABLE')throw error;
+          // The same BPHS component/total assembler is retained; only the
+          // astronomy provider changes to the existing local Swiss .se1 engine.
+          const swiss=await createTrueBphsShadbalaSwissEngine();
+          const local=await swiss.calculate(input);
+          const planets=Object.freeze(Object.fromEntries(
+            Object.entries(local.planets||{}).map(([name,row])=>[
+              name,Object.freeze({...row,method:'TRUE_BPHS_SHADBALA_UNIFIED'})
+            ])
+          ));
+          return Object.freeze({
+            ...local,
+            method:'TRUE_BPHS_SHADBALA_UNIFIED',
+            engine:'TRUE_BPHS_SHADBALA_UNIFIED',
+            engineProvider:'SWISS_LOCAL_FALLBACK',
+            providerFallback:true,
+            providerFallbackReason:'DE441_PROVIDER_UNAVAILABLE',
+            planets
+          });
+        }
+      }
+    }));
   }
   return trueBphsEnginePromise;
 }
@@ -222,7 +246,7 @@ function trueBphsHousePlacement(longitude,arambha){
 function trueBphsStrength6(row,frameId){
   return {
     available:row.available===true,
-    method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
+    method:'TRUE_BPHS_SHADBALA_UNIFIED',
     source:'Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti',
     components:row.components,
     evidence:row.evidence,
@@ -236,18 +260,20 @@ function trueBphsStrength6(row,frameId){
     classicalCertified:false,
     referenceFrameId:frameId,
     ishtaKashta:row.ishtaKashta,
+    warAdjustmentVirupa:row.warAdjustmentVirupa,
     warEvidence:row.warEvidence,
-    note:'Swiss Ephemeris SWIEPH .se1 positions; BPHS numerical method and source are reported explicitly.'
+    note:'One BPHS six-component Shadbala calculation path; astronomy provider is selected transparently in internal result metadata.'
   };
 }
 function applyTrueBphsResultToChart(chart,result){
+  const frameId=result?.referenceFrameId;
   if(result?.available!==true||result?.classicalCertified!==false||
-     result?.referenceFrameId!==TRUE_BPHS_FRAME||
+     typeof frameId!=='string'||!frameId||
      !Array.isArray(result.planetaryPositions)||!result.planets||!result.bhava)
-    throw new Error('TRUE BPHS Swiss returned an incomplete or mismatched Effective Lahiri chart result.');
+    throw new Error('Unified BPHS Shadbala returned an incomplete or mismatched Lahiri chart result.');
   const byName=new Map(result.planetaryPositions.map(row=>[row.name,row]));
   for(const name of ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது']){
-    if(!byName.has(name))throw new Error('TRUE BPHS Swiss planetary longitude is missing: '+name);
+    if(!byName.has(name))throw new Error('Unified BPHS planetary longitude is missing: '+name);
   }
   const arambha=result.bhava.arambha;
   const updatedRaw=chart.planets.map(original=>{
@@ -269,11 +295,11 @@ function applyTrueBphsResultToChart(chart,result){
       speed:Number(position.speed.toFixed(8)),
       retrograde:position.speed<0,
       eclipticLatitude:Number(position.eclipticLatitude.toFixed(8)),
-      referenceFrameId:TRUE_BPHS_FRAME,
-      longitudeFrameId:TRUE_BPHS_FRAME,
-      speedFrameId:TRUE_BPHS_FRAME,
+      referenceFrameId:frameId,
+      longitudeFrameId:frameId,
+      speedFrameId:frameId,
       ...(position.nodeModel?{englishName:position.englishName,nodeModel:position.nodeModel}:{}),
-      positionSource:position.positionSource||'Swiss Ephemeris 2.10.03 SWIEPH .se1 apparent geocentric true longitude'
+      positionSource:position.positionSource||'Unified BPHS astronomy provider'
     };
   });
   const stateful=enrichPlanetaryStatesForTruePositions(updatedRaw);
@@ -283,9 +309,9 @@ function applyTrueBphsResultToChart(chart,result){
     if(!bala)return {...planet,strength6:{
       available:false,classicalCertified:false,
       reason:'Rahu/Ketu are excluded from the seven-graha BPHS Shadbala model',
-      referenceFrameId:TRUE_BPHS_FRAME
+      referenceFrameId:frameId
     }};
-    return {...planet,strength6:trueBphsStrength6(bala,TRUE_BPHS_FRAME)};
+    return {...planet,strength6:trueBphsStrength6(bala,frameId)};
   });
   const ascendant=norm360(result.bhava.ascendant);
   const ascNak=nakshatraInfo(ascendant);
@@ -298,7 +324,7 @@ function applyTrueBphsResultToChart(chart,result){
     rasi:TRUE_BPHS_RASIS[ascRasi],
     nakshatra:ascNak.name,pada:ascNak.pada,
     navamsa:ascNavamsa,mc:Number(midheaven.toFixed(8)),
-    referenceFrameId:TRUE_BPHS_FRAME
+    referenceFrameId:frameId
   };
   chart.bhavas=result.bhava.madhya.map((madhyaValue,index)=>{
     const arambhaLongitude=norm360(arambha[index]);
@@ -317,8 +343,9 @@ function applyTrueBphsResultToChart(chart,result){
       nakshatra:nak.name,
       antyaLongitude:Number(antya.toFixed(8)),
       antya:degText(antya),
-      referenceFrameId:TRUE_BPHS_FRAME,
-      cuspKind:'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
+      referenceFrameId:frameId,
+      cuspKind:result.engineProvider==='JPL_DE441'
+       ?'DE441_SRIPATI_LAHIRI':'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
     };
   });
   chart.navamsa={
@@ -334,31 +361,47 @@ function applyTrueBphsResultToChart(chart,result){
     ]
   };
   const moon=chart.planets.find(planet=>planet.name==='சந்திரன்');
-  if(!moon||!Number.isFinite(moon.longitude))throw new Error('TRUE BPHS Swiss Moon longitude is unavailable for Vimshottari Dasha.');
+  if(!moon||!Number.isFinite(moon.longitude))
+    throw new Error('Unified BPHS Moon longitude is unavailable for Vimshottari Dasha.');
   chart.moonRasi=moon.rasi;chart.moonNakshatra=moon.nakshatra;chart.moonPada=moon.pada;
   chart.ayanamsa=Number(result.astronomy.lahiriAyanamsaDegrees);
-  chart.ayanamsaName='Effective Lahiri';
-  chart.engine='Swiss Ephemeris 2.10.03 SWIEPH .se1';
-  chart.engineVersion='TRUE_BPHS_SHADBALA_SWISS_EPHE 1.0.0-swiss-se1';
-  chart.ephemerisMode='SWIEPH';
+  chart.ayanamsaName='Lahiri Nirayana';
+  chart.engine='SMV ASTRO Unified BPHS Shadbala';
+  chart.engineVersion=result.version||'TRUE_BPHS_SHADBALA_UNIFIED';
+  chart.engineProvider=result.engineProvider||'SWISS_LOCAL';
+  chart.providerFallbackUsed=result.providerFallback===true;
+  chart.ephemerisMode=result.engineProvider==='JPL_DE441'?'DE441':'SWIEPH';
   chart.zodiac='Sidereal';chart.houseSystem='Sripati';
-  chart.referenceFrameId=TRUE_BPHS_FRAME;
+  chart.referenceFrameId=frameId;
   chart.classicalCertified=false;
-  chart.shadbalaMethod='TRUE_BPHS_SHADBALA_SWISS_EPHE';
+  chart.shadbalaMethod='TRUE_BPHS_SHADBALA_UNIFIED';
   chart.ishtaKashtaMethod='TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA';
-  chart.swissValidation={
-    source:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
-    referenceFrameId:TRUE_BPHS_FRAME,
-    ephemerisFilesLoaded:result.ephemerisFilesLoaded===true,
-    loadedEphemerisFiles:result.astronomy.loadedEphemerisFiles,
-    epochJdUt:result.epochJdUt,epochJdTt:result.birth.ttJd,
-    effectiveLahiriOffsetDegrees:result.astronomy.effectiveLahiriOffsetDegrees,
-    supportedCivilYears:[600,2999],
-    classicalCertified:false
-  };
+  if(result.engineProvider==='JPL_DE441'){
+    chart.de441Validation={
+      source:'JPL DE441 geometric state vectors via SMV Cloudflare backend',
+      referenceFrameId:frameId,
+      epochJdUt:result.epochJdUt,epochJdTdb:result.birth.tdbJd,
+      frameModel:result.astronomy.frameModel,
+      supportedCivilYears:[600,2999],
+      frameBiasApplied:false,nutationApplied:false,
+      classicalCertified:false
+    };
+    delete chart.swissValidation;
+  }else{
+    chart.swissValidation={
+      source:'Swiss Ephemeris 2.10.03 SWIEPH .se1 local fallback',
+      referenceFrameId:frameId,
+      ephemerisFilesLoaded:result.ephemerisFilesLoaded===true,
+      loadedEphemerisFiles:result.astronomy.loadedEphemerisFiles,
+      epochJdUt:result.epochJdUt,epochJdTt:result.birth.ttJd,
+      effectiveLahiriOffsetDegrees:result.astronomy.effectiveLahiriOffsetDegrees,
+      supportedCivilYears:[600,2999],
+      classicalCertified:false
+    };
+    delete chart.de441Validation;
+  }
   return chart;
 }
-
 function dashaAtBirth(moonSiderealLon,date,referenceDate,offsetMinutes=330){
   const n=nakshatraInfo(moonSiderealLon),span=360/27,progressed=(norm360(moonSiderealLon)%span)/span;
   const lord=n.lord,total=DASHA_YEARS[lord],balance=total*(1-progressed);
