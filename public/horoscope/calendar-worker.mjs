@@ -409,7 +409,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{const key=JSON.str
   ahasNazhigai=pramana.ahasNazhigai;
   ratriNazhigai=pramana.ratriNazhigai;
   if(Number.isFinite(actualNightMinutes)&&actualNightMinutes>0&&actualNightMinutes<1440){
-   dinantham=calculateDinantham(p.sunset,nextSunrise,actualNightMinutes);
+   dinantham=calculateDinantham(sunsetTime,nextSunrise,actualNightMinutes);
    if(dinantham.available){
     const dinanthamTimestamp=sunsetTimestamp+Math.round(actualNightSeconds*5/8*1000);
     let dinanthamLocal=localPartsFromTs(dinanthamTimestamp,input.utcOffsetMinutes);
