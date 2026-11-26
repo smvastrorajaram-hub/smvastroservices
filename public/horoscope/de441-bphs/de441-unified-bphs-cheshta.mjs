@@ -1,3 +1,5 @@
+import { transformDe441IcrfVectorToFrame } from './de441-horizons-provider.browser.mjs';
+
 /**
  * Shared DE441 Shadbala astronomical-input builder.
  *
@@ -20,7 +22,12 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>Math.hypot(...a), add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const scale=(a,s)=>a.map(x=>x*s), longitude=v=>norm360(Math.atan2(v[1],v[0])*DEG);
-function validateState(s,n){if(!s||!vec(s.positionAu)||!vec(s.velocityAuPerDay))throw new TypeError(n+' DE441 state requires positionAu and velocityAuPerDay vectors');}
+function validateState(s,n){
+ if(!s||!vec(s.positionAu)||!vec(s.velocityAuPerDay)||
+    !vec(s.icrfPositionAu)||!vec(s.icrfVelocityAuPerDay)||
+    !vec(s.coordinateVelocityAuPerDay))
+  throw new TypeError(n+' DE441 state requires ICRF position/velocity and selected-frame position/velocity derivatives');
+}
 /** Derive elliptic heliocentric osculating elements from simultaneous state vectors. */
 export function osculatingElements(position,velocity,mu){
  if(!vec(position)||!vec(velocity)||!finite(mu)||mu<=0)throw new TypeError('Valid state vectors and solar GM required');
@@ -90,8 +97,15 @@ export function calculateDe441CheshtaInputs({
  for(const body of ['Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[body],body);
 
  const earth=states.Earth;
- const earthElements=osculatingElements(earth.positionAu,earth.velocityAuPerDay,muSunAu3Day2);
- const earthMeanVector=heliocentricMeanDirection(earthElements);
+ // Osculating elements are derived from the physical inertial ICRF state.
+ // Only their resulting mean/aphelion direction vectors are then rotated
+ // into the selected mean-ecliptic-of-date coordinates.
+ const earthElements=osculatingElements(
+  earth.icrfPositionAu,earth.icrfVelocityAuPerDay,muSunAu3Day2
+ );
+ const earthMeanVector=transformDe441IcrfVectorToFrame(
+  heliocentricMeanDirection(earthElements),epochTdbJd,frameModel
+ );
  const sunGeo=scale(earth.positionAu,-1);
  const moonGeo=sub(states.Moon.positionAu,earth.positionAu);
  const sunTrueLongitude=sidereal(sunGeo,lahiriAyanamsaDegrees);
@@ -108,15 +122,21 @@ export function calculateDe441CheshtaInputs({
  const rows={};
  for(const body of ['Mercury','Venus','Mars','Jupiter','Saturn']){
   const state=states[body];
-  const elements=osculatingElements(state.positionAu,state.velocityAuPerDay,muSunAu3Day2);
+  const elements=osculatingElements(
+   state.icrfPositionAu,state.icrfVelocityAuPerDay,muSunAu3Day2
+  );
   const trueGeo=sub(state.positionAu,earth.positionAu);
   const trueLongitude=sidereal(trueGeo,lahiriAyanamsaDegrees);
-  const planetMeanVector=heliocentricMeanDirection(elements);
+  const planetMeanVector=transformDe441IcrfVectorToFrame(
+   heliocentricMeanDirection(elements),epochTdbJd,frameModel
+  );
   const geocentricMeanVector=sub(planetMeanVector,earthMeanVector);
   if(norm(geocentricMeanVector)<=1e-14)
     throw new RangeError(body+' geocentric DE441 mean vector is degenerate');
   const meanLongitude=sidereal(geocentricMeanVector,lahiriAyanamsaDegrees);
-  const aphelionVector=heliocentricAphelionDirection(elements);
+  const aphelionVector=transformDe441IcrfVectorToFrame(
+   heliocentricAphelionDirection(elements),epochTdbJd,frameModel
+  );
   const sheeghroccheya=sidereal(aphelionVector,lahiriAyanamsaDegrees);
   rows[body]=Object.freeze({
    planet:body,meanLongitude,trueLongitude,sheeghroccheya,
@@ -124,10 +144,10 @@ export function calculateDe441CheshtaInputs({
    planetHeliocentricMeanLongitude:elements.meanLongitudeDegrees,
    meanSunLongitude:sidereal(scale(earthMeanVector,-1),lahiriAyanamsaDegrees),
    role:'same-planet geocentric Mean / geometric True / own-planet osculating aphelion',
-   meanLongitudeMethod:'DE441 heliocentric osculating mean-anomaly vectors; planet minus Earth circularized mean-orbit vector; same-epoch Lahiri frame',
+   meanLongitudeMethod:'DE441 physical ICRF heliocentric osculating mean-anomaly vectors; planet minus Earth circularized mean-orbit vector, then transformed into the selected same-epoch Lahiri frame',
    meanLongitudeModel:'DE441-derived geocentric mean direction using one consistent mean-anomaly-vector subtraction method for all five planets',
    trueLongitudeMethod:'JPL DE441 geometric heliocentric planet state minus same-epoch Earth heliocentric state; no light-time or aberration',
-   sheeghroccheyaMethod:'Same planet heliocentric osculating aphelion direction, used as a modern moving-apogee input',
+   sheeghroccheyaMethod:'Same-planet heliocentric osculating aphelion direction derived in inertial ICRF, then transformed into the selected Lahiri frame as a modern moving-apogee input',
    osculatingElements:elements,
    source:'JPL DE441 geometric state vectors',
    inputStatus:'DE441_SAME_PLANET_MEAN_TRUE_APHELION',
