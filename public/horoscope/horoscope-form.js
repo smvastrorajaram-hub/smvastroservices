@@ -73,6 +73,43 @@
     return '';
   };
 
+  function manualBirthUtcOffsetMinutes(prefix){
+    const ids=prefix==='tamil'
+      ?['tamilBirthUtcOffsetDisplay','birthUtcOffset']
+      :['birthUtcOffset','tamilBirthUtcOffsetDisplay'];
+    for(const id of ids){
+      const field=$(id);
+      if(field?.dataset?.offsetManual!=='1')continue;
+      const raw=String(field.value||'').trim();
+      if(!raw)continue;
+      const hours=Number(raw);
+      if(!Number.isFinite(hours)||hours< -14||hours>14)
+        throw new RangeError('Manual UTC offset must be between −14 and +14 hours.');
+      return hours*60;
+    }
+    return null;
+  }
+  function setBirthUtcOffsetFields(minutes,{manual=false}={}){
+    const hours=String(Number(minutes)/60);
+    for(const id of ['birthUtcOffset','tamilBirthUtcOffsetDisplay']){
+      const field=$(id);if(!field)continue;
+      field.value=hours;
+      field.dataset.offsetVerified='1';
+      field.dataset.offsetManual=manual?'1':'0';
+    }
+  }
+  async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
+    const manual=manualBirthUtcOffsetMinutes(prefix);
+    if(manual!==null)return {minutes:manual,manual:true};
+    const year=Number(String(date).slice(0,4));
+    if(!Number.isInteger(year)||year<1800||year>2399)
+      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.');
+    const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
+    const minutes=offsetMinutesAt(zone,date,time);
+    if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
+    return {minutes,manual:false};
+  }
+
   // Payment report keys are built from the exact same birth fields and historical
   // IANA offset as the normal Generate flow. This prevents a second birth-details
   // prompt when the Customer opens either existing or quick payment box.
@@ -87,7 +124,7 @@
     const lon=String($(prefix==='tamil'?'tamilLon':'englishLon')?.value||'').trim();
     const fail=message=>{throw new Error(message);};
     const year=Number(date.slice(0,4));
-    if(!date||!Number.isInteger(year)||year<1800||year>2399)fail(text('Enter a supported birth date (1800–2399).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (1800–2399).'));
+    if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
     if(!time)fail(text('Enter a valid birth time, for example 22:05.','சரியான பிறந்த நேரத்தை உள்ளிடவும். உதாரணம்: 22:05.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
     if(lat===''||lon===''||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)fail(text('Enter a valid Place of Birth, Latitude and Longitude.','சரியான பிறந்த இடம், அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'));
@@ -96,11 +133,11 @@
     const zoneInput=$(prefix==='tamil'?'tamilBirthTimezone':'englishBirthTimezone');
     if(placeEl?.dataset?.timezoneSource==='unverified'&&!String(zoneInput?.value||'').trim())fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
     let zone=String(zoneInput?.value||placeEl?.dataset?.timezone||'').trim();
-    const {offsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+    const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
     if(!zone){zone=await approximateTimezoneAt(lat,lon);if(zoneInput)zoneInput.value=zone;}
-    const historicalOffset=offsetMinutesAt(zone,date,time);
-    if(!Number.isFinite(historicalOffset))fail(text('The birth timezone could not be verified.','பிறந்த இட நேர மண்டலத்தைச் சரிபார்க்க முடியவில்லை.'));
-    if($('birthUtcOffset'))$('birthUtcOffset').value=String(historicalOffset/60);if($('tamilBirthUtcOffsetDisplay'))$('tamilBirthUtcOffsetDisplay').value=String(historicalOffset/60);
+    const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
+    const historicalOffset=offsetResult.minutes;
+    setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
     const currentResidence=tamil?String($('tamilCurrentResidence')?.value||'').trim():'';
@@ -133,7 +170,7 @@
     const date=$('englishDob')?.value||'',time=$('englishTob')?.value||'',place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
-    if(Number(date.slice(0,4))<1800||Number(date.slice(0,4))>2399){alert(text('Supported birth years: 1800–2399.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 1800–2399.'));return;}
+    if(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
     // UTC offset is derived from the selected IANA zone and birth date/time below.
     // Never reject a new birth form because an old/default offset is still blank.
     if(!date||!time){alert(text('Enter the date and time of birth.','பிறந்த தேதி மற்றும் நேரத்தை உள்ளிடவும்.'));return;}
@@ -205,12 +242,13 @@ if(lat===''||lon===''){
       if(!normalizedTime)throw new Error('Enter a valid birth time, for example 22:05 (10:05 PM).');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
-      const {offsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
       // If place was manually entered with coordinates, infer IANA zone,
       // rather than applying the old Asia/Kolkata default worldwide.
       if(!birthZone){birthZone=await approximateTimezoneAt(lat,lon);if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;}
-      const historicalOffset=offsetMinutesAt(birthZone,date,normalizedTime);
-      $('birthUtcOffset').value=String(historicalOffset/60);
+      const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
+      const historicalOffset=offsetResult.minutes;
+      setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
       if(typeof window.__smvGenerateHoroscopeEngine!=='function')throw new Error('Horoscope engine is not ready. Please refresh the page.');
       // ENGLISH FLOW REPAIR:
       // Do NOT start a second Advanced request against the Tamil DOM and do NOT copy
