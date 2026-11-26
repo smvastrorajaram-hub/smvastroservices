@@ -369,7 +369,7 @@ function applyTrueBphsResultToChart(chart,result){
       nakshatra:nak.name,
       antyaLongitude:Number(antya.toFixed(8)),
       antya:degText(antya),
-      referenceFrameId:frameId,
+      referenceFrameId:frameId,epochJdUt:result.birth.utcJd,
       cuspKind:result.engine==='DE441_BPHS_SHADBALA_PRODUCTION'?'DE441_EFFECTIVE_LAHIRI_SRIPATI':'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
     };
   });
