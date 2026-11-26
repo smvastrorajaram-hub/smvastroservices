@@ -132,6 +132,7 @@ async function smvMountTurnstile(containerId){
    "expired-callback":()=>{smvTurnstileToken="";},
    "error-callback":()=>{smvTurnstileToken="";},
    theme:"auto",
+   size:"flexible",
    retry:"auto"
   });
   return true;
