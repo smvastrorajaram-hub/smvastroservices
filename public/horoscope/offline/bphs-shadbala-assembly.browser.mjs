@@ -189,19 +189,20 @@ export function assembleBphsShadbala({
  for(const name of PLANETS){
   const row=rows[name],war=adjustment.virupaByPlanet[name]??0;
   const unresolved=yuddha.unresolvedGrahas.includes(name);
-  const total=round3(row.preWarTotalVirupa+war);
+  const preWarTotal=round3(row.preWarTotalVirupa+war);
   row.warAdjustmentVirupa=round3(war);
-  // Keep all seven numeric totals visible. When a Yuddha pair has no
-  // BPHS-determined victor, no signed correction is invented; the displayed
-  // total remains the six-component pre-war total and its evidence flags it.
-  row.totalVirupa=total;
-  row.totalRupa=round3(total/60);
+  // An unresolved Yuddha winner means the final BPHS total is unknown.
+  // Keep the six-component pre-war subtotal visible, but do not mislabel it
+  // as final Total/Rupa/Ratio or rank it.
+  row.preWarTotalVirupa=round3(row.preWarTotalVirupa);
+  row.totalVirupa=unresolved?null:preWarTotal;
+  row.totalRupa=unresolved?null:round3(preWarTotal/60);
   row.requiredVirupa=REQUIRED[name];row.requiredRupa=round3(REQUIRED[name]/60);
-  row.ratio=row.totalRupa/row.requiredRupa;
-  row.isStrong=total>=REQUIRED[name];
+  row.ratio=unresolved?null:row.totalRupa/row.requiredRupa;
+  row.isStrong=unresolved?null:preWarTotal>=REQUIRED[name];
   row.warEvidence=Object.freeze({
    unresolvedGraha:unresolved,preWarTotalVirupa:row.preWarTotalVirupa,
-   appliedAdjustmentVirupa:round3(war),postWarTotalVirupa:total,
+   appliedAdjustmentVirupa:round3(war),postWarTotalVirupa:unresolved?null:preWarTotal,
    applicationStatus:unresolved?'NO_ADJUSTMENT_BPS_RULE_HAS_NO_DETERMINED_WINNER':'RESOLVED_ADJUSTMENT_APPLIED',
    rule:'BPHS I Chapter 27 verse 20: signed pre-war Shadbala difference is applied after the six Bala components when the BPHS II Chapter 79 verse 9 winner is determined'
   });
@@ -211,7 +212,7 @@ export function assembleBphsShadbala({
  return Object.freeze({available:true,method,source,referenceFrameId:frameId,frameConsistent:true,
   epochJdUt,planets:Object.freeze(rows),preWarTotals:Object.freeze(preWar),
   yuddhaEvidence:yuddha,grahaYuddhaAdjustment:adjustment,
-  finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)&&x.warEvidence?.unresolvedGraha!==true),
+  finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)),
   unresolvedFinalTotalGrahas:Object.freeze([...yuddha.unresolvedGrahas]),
   classicalCertified:false,productionIntegrationAllowed:true,
   limitations:Object.freeze([
