@@ -282,7 +282,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     stateData.meanObliquityRadians,stateData.solarGM_AU3_day2);
    const ascMc=calculateAscendantAndMc(birth.jdUt,birth.latitude,birth.longitude,
     stateData.meanObliquityRadians,ayanamsa);
-    const porphyry=createPorphyryCusps(cusps.ascendant,cusps.midheaven);
+    const porphyry=createPorphyryCusps(ascMc.ascendant,ascMc.midheaven);
    const sripati=createSripatiCusps(porphyry);
    for(const row of derived.rows){
     row.bhava=housePlacement(row.longitude,sripati.arambha);
