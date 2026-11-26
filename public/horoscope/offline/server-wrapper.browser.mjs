@@ -269,7 +269,7 @@ function trueBphsStrength6(row,frameId){
     rank:row.rank??null,
     rankText:row.rankText||null,
     isStrong:row.isStrong,
-    provisional:true,
+    provisional:row.provisional===true,
     classicalCertified:false,
     referenceFrameId:frameId,
     ishtaKashta:row.ishtaKashta,
