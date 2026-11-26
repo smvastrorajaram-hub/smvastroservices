@@ -73,7 +73,7 @@ const result=calculateDe441CheshtaInputs({
   frameModel:'IAU_1976'
 });
 assert.equal(result.ephemeris,'JPL DE441');
-assert.equal(result.productionEligible,false);
+assert.equal(result.productionEligible,true);
 assert.match(result.meanModel,/planet and Earth .*differenced/);
 assert.match(result.sheeghrochaModel,/same-planet heliocentric osculating aphelion/);
 assert.match(result.midpointRule,/arithmetic average/);
@@ -83,7 +83,7 @@ for(const [planet,row] of Object.entries(result.rows)){
     'meanTrueMidpoint','cheshtaKendraDegrees','cheshtaVirupa'])
     assert.ok(Number.isFinite(row[key]),planet+' '+key+' must be finite');
   assert.equal(row.role,'same-planet mean / same-planet true / same-planet heliocentric osculating aphelion proxy');
-  assert.equal(row.inputStatus,'PROVISIONAL_MODERN_DE441_APHELION_PROXY');
+  assert.equal(row.inputStatus,'DE441_SAME_PLANET_OSCULATING_APHELION_INPUT');
   assert.ok(row.cheshtaVirupa>=0&&row.cheshtaVirupa<=60,planet+' Cheshta range');
 }
 console.log('DE441 BPHS Ch27 Cheshta source-contract checks passed.');
