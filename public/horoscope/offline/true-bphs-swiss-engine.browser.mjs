@@ -551,7 +551,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
       const temporal=calculateTemporalContext(birth,swissContext);
       const result=assembleUnifiedBphsShadbala({
         planetRows,bhavas,temporal,declinations,cheshtaInputs,
-        frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTdb:birth.jdTt,
+        frameId:FRAME_ID,epochJdUt:birth.jdUt,epochJdTt:birth.jdTt,epochJdTdb:null,
         method:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
         source:'Brihat Parashara Hora Shastra, R. Santhanam Vol I, Chapter 27; Chapter 26 Drig source helpers'
       });
