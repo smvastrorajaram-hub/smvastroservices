@@ -261,10 +261,10 @@ export async function createTrueBphsShadbalaDe441Engine(){
    if(!finite(swissTime?.ut)||!finite(swissTime?.et))fail('UTC-to-UT1/TT time conversion failed');
    const birth=Object.freeze({...civil,jdUt:swissTime.ut,jdTt:swissTime.et});
    const jdTdb=ttToTdb(birth.jdTt);
-   const ayanamsa=effectiveLahiriSiderealOffsetDegrees(swe,jdTdb);
+   const ayanamsa=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt);
    if(!finite(ayanamsa))fail('Same-epoch Lahiri frame offset is unavailable');
-   const ayanBefore=effectiveLahiriSiderealOffsetDegrees(swe,jdTdb-0.5);
-   const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,jdTdb+0.5);
+   const ayanBefore=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt-0.5);
+   const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt+0.5);
    const ayanRate=signedAngle(ayanAfter,ayanBefore);
    let stateData;
    try{stateData=await fetchDe441BarycentricStates(jdTdb);}
