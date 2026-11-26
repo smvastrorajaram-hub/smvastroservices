@@ -59,6 +59,7 @@ import { createBackendSchemaInspector, registerBackendReadinessRoute } from './b
 import { resolveConfiguredAdminUids, resolveConfiguredAdminWalletUid } from './admin-identity-configuration.mjs';
 import { isProductionFinancialTrafficRoutingEnabled } from './production-financial-traffic-readiness.mjs';
 import { registerTurnstileVerificationRoute } from './turnstile-verification.mjs';
+import { registerDe441HorizonsRoute } from './de441-horizons-route.mjs';
 
 const app = express();
 const inspectSchema = createBackendSchemaInspector({ db: env.DB, ttlMs: 30_000, errorTtlMs: 30_000 });
@@ -106,6 +107,7 @@ app.use((req, res, next) => {
 });
 
 registerTurnstileVerificationRoute({ app, env });
+registerDe441HorizonsRoute({ app, env });
 
 registerPublicRuntimeReadRoutes({ app, env });
 registerRootRuntimeRoute({ app, env });
@@ -874,4 +876,5 @@ app.use((error, _req, res, _next) => {
 
 app.listen(3000);
 export { LiveSessionCoordinator, LiveUserEventHub } from './live-session-coordinator.mjs';
+export { De441HorizonsCoordinator } from './de441-horizons-coordinator.mjs';
 export default httpServerHandler({ port: 3000 });
