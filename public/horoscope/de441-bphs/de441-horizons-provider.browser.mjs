@@ -49,8 +49,7 @@ function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
  if(model==='IAU_1976')return rotateToEcliptic(precessIcrfToMeanEquator(vector,jd),jd);
  return transformIcrfVectorToOwenMeanEclipticOfDate(vector,jd);
 }
-function transformState(position,velocity,jd){
- const frameModel=selectDe441FrameModel(jd);
+function transformState(position,velocity,jd,frameModel=selectDe441FrameModel(jd)){
  const p=rotatePosition(position,jd,frameModel), v=rotatePosition(velocity,jd,frameModel);
  // Include the time derivative of the moving mean-ecliptic frame in velocity.
  // Lock the frame model during the finite difference so the IAU/Owen hand-off
@@ -161,7 +160,7 @@ export async function fetchDe441GeocentricSolarTrack(epochTdbJd,{
   if(cols.length<start+6)continue;
   const jd=Number(cols[0]),values=cols.slice(start,start+6).map(Number);
   if(!finite(jd)||!values.every(finite))continue;
-  const transformed=transformState(values.slice(0,3),values.slice(3,6),jd);
+  const transformed=transformState(values.slice(0,3),values.slice(3,6),jd,frameModel);
   const eps=frameModel==='IAU_1976'?meanObliquityIau76(jd):owenMeanObliquityRadians(jd);
   const [x,y,z]=transformed.positionAu;
   const ye=y*Math.cos(eps)-z*Math.sin(eps);
