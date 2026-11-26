@@ -14,7 +14,7 @@ import {
 } from '../public/horoscope/calendar-rasi-palan-rules.mjs';
 import { currentWeek, periodReference } from '../public/horoscope/calendar/rasi-palan-periods.mjs';
 import { calculateSwiss, calculateSunMoonSync } from '../public/horoscope/offline/swiss_vedic.browser.mjs';
-import { panchang, solarNoaa, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasNazhigai, calculateRatriNazhigai, calculateAhasRatriPramana, calculateDinantham, NAKSHATRA_THYAJYAM_START_GHATIS } from '../public/horoscope/offline/transit_panchang.browser.mjs';
+import { panchang, solarNoaa, solarNoaaSeconds, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasNazhigai, calculateRatriNazhigai, calculateAhasRatriPramana, calculateDinantham, NAKSHATRA_THYAJYAM_START_GHATIS } from '../public/horoscope/offline/transit_panchang.browser.mjs';
 import { calculateRasiManaForLocation, calculateSolarSignRasiMana, calculateRemainingRasiMana, calculateRemainingSolarSignRasiMana, meanObliquityAtJulianDay } from '../public/horoscope/offline/rasi-mana.browser.mjs';
 import { TAMIL_DAY_YOGA_TABLE, getTamilDayYoga, getTamilCalendarDayFlags, getThaniyaNaalDates, getNakshatraDirection, getNethiramJeevan } from '../public/horoscope/tamil-day-classifications.mjs';
 const dailyCalendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
@@ -810,6 +810,21 @@ test('Nakshatra Thyajyam uses the 27-star table, four ghatis, and carries Mula b
   assert.match(dailyCalendarSource,/ahasNazhigai/);
   assert.match(transitPanchangSource,/monthDays,/);
   assert.match(dailyCalendarSource,/dayFlags\.thaniyaAvailable/);
+});
+test('Panchang keeps existing minute calculation values and exposes seconds only for sunrise/sunset display', () => {
+  const date='1992-07-31',lat=11.23,lon=78.88,offset=330;
+  assert.equal(solarNoaa(date,lat,lon,offset,true),'06:02',
+    'Existing sunrise calculation value remains minute-rounded');
+  assert.equal(solarNoaa(date,lat,lon,offset,false),'18:39',
+    'Existing sunset calculation value remains minute-rounded');
+  assert.equal(solarNoaaSeconds(date,lat,lon,offset,true),'06:02:17');
+  assert.equal(solarNoaaSeconds(date,lat,lon,offset,false),'18:39:10');
+  assert.match(horoscopeRendererSource,/e\\(p\\?\\.sunriseDisplay\\|\\|p\\?\\.sunrise\\)/,
+    'Birth Panchang renders the display-only seconds value');
+  assert.match(horoscopeRendererSource,/esc2\\(p\\?\\.sunriseDisplay\\|\\|p\\?\\.sunrise\\|\\|'—'\\)/,
+    'Calendar Daily Panchang renders the display-only seconds value');
+  assert.match(horoscopeRendererSource,/e\\(p\\?\\.sunsetDisplay\\|\\|p\\?\\.sunset\\)/);
+  assert.match(horoscopeRendererSource,/esc2\\(p\\?\\.sunsetDisplay\\|\\|p\\?\\.sunset\\|\\|'—'\\)/);
 });
 test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the Siddha fallback', async () => {
   const input = { lat: 11.2342, lon: 78.8808, utcOffsetMinutes: 330, language: 'en', houseSystem: 'S' };
