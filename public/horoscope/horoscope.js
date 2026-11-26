@@ -536,7 +536,8 @@
         const strength=planet.strength6;
         return {planet,strength,components:strength.components||{},
           total:Number.isFinite(strength.totalVirupa)?strength.totalVirupa:null,
-          required:Number.isFinite(strength.requiredVirupa)?strength.requiredVirupa:null};
+          required:Number.isFinite(strength.requiredVirupa)?strength.requiredVirupa:null,
+          rankDenominator:Number.isInteger(strength.rankDenominator)?strength.rankDenominator:null};
       });
     const displayRows=data.map(row=>{
       const totalRupa=Number.isFinite(row.strength.totalRupa)?row.strength.totalRupa:
