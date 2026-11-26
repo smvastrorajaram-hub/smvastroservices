@@ -1,22 +1,16 @@
 /**
- * Experimental DE441-derived BPHS Cheshta Bala input engine.
- * PREVIEW ONLY; never imported by production.
+ * Shared DE441 Shadbala astronomical-input builder.
  *
- * Inputs: simultaneous DE441 barycentric state vectors already transformed
- * to IAU-1976 mean ecliptic-of-date axes, AU and AU/day.
+ * The proxy returns simultaneous Sun-centred heliocentric DE441 state vectors
+ * for Earth, Moon and the five planetary centres. State vectors are transformed
+ * into one selected mean-ecliptic-of-date frame before reaching this module.
+ * True longitudes are geocentric (body minus Earth). For the five non-luminaries
+ * the Mean direction is built consistently from circularized heliocentric
+ * mean-anomaly vectors (planet minus Earth); Śīghroccheya uses that same
+ * planet's heliocentric osculating aphelion direction as a modern physical
+ * moving-apogee input. No inner/outer role swap is used.
  *
- * True longitude: geometric planet-minus-Earth vector.
- * Planet mean longitude: heliocentric osculating mean longitude derived from
- * DE441 planet-minus-Sun state.
- * Mean Sun longitude: Earth heliocentric osculating mean longitude + 180 deg.
- * BPHS input-role candidate follows the traditional inner/outer role mapping
- * used in the repository's separate research adapter:
- *   Mars/Jupiter/Saturn: planet mean; mean Sun as Sheeghrocca.
- *   Mercury/Venus: mean Sun as mean; planet mean as Sheeghrocca.
- *
- * BPHS specifies the Cheshta arithmetic, but the exact numerical construction
- * of DE441-derived mean inputs and the role interpretation remain research
- * choices requiring source review. No production eligibility is asserted.
+ * BPHS midpoint/Kendra arithmetic is performed by the shared BPHS assembler.
  */
 const RAD=Math.PI/180, DEG=180/Math.PI, TAU=2*Math.PI;
 const norm360=x=>((x%360)+360)%360;
@@ -62,58 +56,104 @@ function moonPakshaCheshta(sunLongitude,moonLongitude){
  const distance=elongation>180?360-elongation:elongation;
  return Math.min(120,Math.min(60,distance/3)*2);
 }
-/**
- * states contains barycentric DE441 position/velocity for Sun, Earth and five
- * planet-system barycentres, all in identical mean ecliptic-of-date axes.
- * muSunAu3Day2 must be the DE441 solar GM converted to AU^3/day^2.
- */
-export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaDegrees,epochTdbJd,meanObliquityRadians,frameModel}){
- if(!states||!finite(epochTdbJd)||!finite(muSunAu3Day2)||!finite(lahiriAyanamsaDegrees)||!finite(meanObliquityRadians)||!['IAU_1976','OWEN_1990'].includes(frameModel))throw new TypeError('DE441 epoch, states, solar GM, same-epoch Lahiri ayanamsa and selected frame model/obliquity are required');
- for(const b of ['Sun','Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[b],b);
- const sun=states.Sun,earth=states.Earth;
- const earthEl=osculatingElements(sub(earth.positionAu,sun.positionAu),sub(earth.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
- const meanSunLongitude=norm360(earthEl.meanLongitudeDegrees+180-lahiriAyanamsaDegrees),rows={};
- const sunGeo=sub(sun.positionAu,earth.positionAu);
+function orbitalPlaneVector(elements,x,y){
+ const O=elements.ascendingNodeRad,w=elements.argumentPeriapsisRad,i=elements.inclinationRad;
+ const cO=Math.cos(O),sO=Math.sin(O),cw=Math.cos(w),sw=Math.sin(w),ci=Math.cos(i),si=Math.sin(i);
+ return [
+  (cO*cw-sO*sw*ci)*x+(-cO*sw-sO*cw*ci)*y,
+  (sO*cw+cO*sw*ci)*x+(-sO*sw+cO*cw*ci)*y,
+  (sw*si)*x+(cw*si)*y
+ ];
+}
+function heliocentricMeanDirection(elements){
+ if(!elements||![elements.aAu,elements.meanAnomalyRad,elements.inclinationRad,
+   elements.ascendingNodeRad,elements.argumentPeriapsisRad].every(finite)||elements.aAu<=0)
+  throw new TypeError('Complete DE441 osculating elements are required for a mean direction');
+ const M=elements.meanAnomalyRad;
+ return orbitalPlaneVector(elements,elements.aAu*Math.cos(M),elements.aAu*Math.sin(M));
+}
+function heliocentricAphelionDirection(elements){
+ if(!elements||![elements.aAu,elements.eccentricity,elements.inclinationRad,
+   elements.ascendingNodeRad,elements.argumentPeriapsisRad].every(finite)||
+   elements.aAu<=0||elements.eccentricity<0||elements.eccentricity>=1)
+  throw new TypeError('Complete elliptic DE441 elements are required for the own-aphelion vector');
+ return orbitalPlaneVector(elements,-elements.aAu*(1+elements.eccentricity),0);
+}
+export function calculateDe441CheshtaInputs({
+ states,muSunAu3Day2,lahiriAyanamsaDegrees,epochTdbJd,
+ meanObliquityRadians,frameModel
+}){
+ if(!states||!finite(epochTdbJd)||!finite(muSunAu3Day2)||
+    !finite(lahiriAyanamsaDegrees)||!finite(meanObliquityRadians)||
+    !['IAU_1976','OWEN_1990'].includes(frameModel))
+  throw new TypeError('DE441 epoch, heliocentric states, solar GM, Lahiri offset and frame metadata are required');
+ for(const body of ['Earth','Moon','Mercury','Venus','Mars','Jupiter','Saturn'])validateState(states[body],body);
+
+ const earth=states.Earth;
+ const earthElements=osculatingElements(earth.positionAu,earth.velocityAuPerDay,muSunAu3Day2);
+ const earthMeanVector=heliocentricMeanDirection(earthElements);
+ const sunGeo=scale(earth.positionAu,-1);
  const moonGeo=sub(states.Moon.positionAu,earth.positionAu);
  const sunTrueLongitude=sidereal(sunGeo,lahiriAyanamsaDegrees);
  const moonTrueLongitude=sidereal(moonGeo,lahiriAyanamsaDegrees);
  const sunDeclinationDegrees=sunDeclinationFromEclipticVector(sunGeo,meanObliquityRadians);
  const luminaries=Object.freeze({
-  Sun:Object.freeze({planet:'Sun',method:'BPHS Ch.27 v.18: Ayana Bala reused as Cheshta Bala',
-   trueLongitude:sunTrueLongitude,declinationDegrees:sunDeclinationDegrees,
-   cheshtaVirupa:sunAyanaCheshta(sunDeclinationDegrees),status:'EXPERIMENTAL_REVIEW_REQUIRED'}),
-  Moon:Object.freeze({planet:'Moon',method:'BPHS Ch.27 v.18: Paksha Bala reused as Cheshta Bala',
-   trueLongitude:moonTrueLongitude,elongationDegrees:norm360(moonTrueLongitude-sunTrueLongitude),
-   cheshtaVirupa:moonPakshaCheshta(sunTrueLongitude,moonTrueLongitude),status:'EXPERIMENTAL_REVIEW_REQUIRED'})
+  Sun:Object.freeze({planet:'Sun',trueLongitude:sunTrueLongitude,
+   declinationDegrees:sunDeclinationDegrees,
+   method:'BPHS Ch.27 v.18: DE441 geometric Sun declination -> Ayana Bala reused as Cheshta Bala'}),
+  Moon:Object.freeze({planet:'Moon',trueLongitude:moonTrueLongitude,
+   elongationDegrees:norm360(moonTrueLongitude-sunTrueLongitude),
+   method:'BPHS Ch.27 v.18: DE441 geometric Sun/Moon elongation -> Paksha Bala reused as Cheshta Bala'})
  });
+ const rows={};
  for(const body of ['Mercury','Venus','Mars','Jupiter','Saturn']){
-  const p=states[body],el=osculatingElements(sub(p.positionAu,sun.positionAu),sub(p.velocityAuPerDay,sun.velocityAuPerDay),muSunAu3Day2);
-  const trueGeo=sub(p.positionAu,earth.positionAu);
+  const state=states[body];
+  const elements=osculatingElements(state.positionAu,state.velocityAuPerDay,muSunAu3Day2);
+  const trueGeo=sub(state.positionAu,earth.positionAu);
   const trueLongitude=sidereal(trueGeo,lahiriAyanamsaDegrees);
-  const planetMeanLongitude=norm360(el.meanLongitudeDegrees-lahiriAyanamsaDegrees);
-  const outer=['Mars','Jupiter','Saturn'].includes(body);
-  const meanLongitude=outer?planetMeanLongitude:meanSunLongitude;
-  const sheeghrocha=outer?meanSunLongitude:planetMeanLongitude;
-  const delta=((trueLongitude-meanLongitude+540)%360)-180;
-  const midpoint=norm360(meanLongitude+delta/2);
-  const angle=norm360(sheeghrocha-midpoint),kendra=Math.min(angle,360-angle);
-  rows[body]=Object.freeze({meanLongitude,trueLongitude,sheeghrocha,planetMeanLongitude,meanSunLongitude,
-   role:outer?'outer: planet mean / mean Sun Sheeghrocca':'inner: mean Sun / planet mean Sheeghrocca',
-   meanTrueMidpoint:midpoint,cheshtaKendraDegrees:kendra,cheshtaVirupa:kendra/3,
-   osculatingElements:el,status:'EXPERIMENTAL_REVIEW_REQUIRED'});
+  const planetMeanVector=heliocentricMeanDirection(elements);
+  const geocentricMeanVector=sub(planetMeanVector,earthMeanVector);
+  if(norm(geocentricMeanVector)<=1e-14)
+    throw new RangeError(body+' geocentric DE441 mean vector is degenerate');
+  const meanLongitude=sidereal(geocentricMeanVector,lahiriAyanamsaDegrees);
+  const aphelionVector=heliocentricAphelionDirection(elements);
+  const sheeghroccheya=sidereal(aphelionVector,lahiriAyanamsaDegrees);
+  rows[body]=Object.freeze({
+   planet:body,meanLongitude,trueLongitude,sheeghroccheya,
+   meanTrueMidpoint:norm360((meanLongitude+trueLongitude)/2),
+   planetHeliocentricMeanLongitude:elements.meanLongitudeDegrees,
+   meanSunLongitude:sidereal(scale(earthMeanVector,-1),lahiriAyanamsaDegrees),
+   role:'same-planet geocentric Mean / geometric True / own-planet osculating aphelion',
+   meanLongitudeMethod:'DE441 heliocentric osculating mean-anomaly vectors; planet minus Earth circularized mean-orbit vector; same-epoch Lahiri frame',
+   meanLongitudeModel:'DE441-derived geocentric mean direction using one consistent mean-anomaly-vector subtraction method for all five planets',
+   trueLongitudeMethod:'JPL DE441 geometric heliocentric planet state minus same-epoch Earth heliocentric state; no light-time or aberration',
+   sheeghroccheyaMethod:'Same planet heliocentric osculating aphelion direction, used as a modern moving-apogee input',
+   osculatingElements:elements,
+   source:'JPL DE441 geometric state vectors',
+   inputStatus:'DE441_SAME_PLANET_MEAN_TRUE_APHELION',
+  });
  }
- return Object.freeze({epochTdbJd,ephemeris:'JPL DE441',
+ return Object.freeze({
+  epochTdbJd,ephemeris:'JPL DE441',
   frame:'Lahiri Nirayana / '+(frameModel==='IAU_1976'?'IAU-1976 mean ecliptic of date':'Owen 1990 mean ecliptic of date'),
   frameModel,meanObliquityRadians,
   geometricTruePosition:true,lightTimeCorrection:false,aberrationCorrection:false,
-  meanModel:'DE441 heliocentric osculating mean longitude; mean Sun from Earth osculating mean longitude + 180 deg',
-  sheeghrochaModel:'Traditional inner/outer role mapping; DE441-derived osculating mean inputs',
-  luminaries,rows:Object.freeze(rows),productionEligible:false});
+  meanModel:'One consistent DE441 circularized heliocentric mean-anomaly vector difference: planet minus Earth',
+  sheeghrochaModel:'Same planet heliocentric osculating aphelion direction',
+  midpointRule:'Arithmetic average of same-planet Mean and True longitudes; folded Kendra divided by 3 in shared BPHS assembler',
+  luminaries,rows:Object.freeze(rows),productionEligible:true
+ });
 }
-export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PREVIEW_V3',
+export const DE441_BPHs_ENGINE_METADATA=Object.freeze({
+ id:'DE441_UNIFIED_BPHS_SHADBALA_PRODUCTION_V1',
  requestedYears:[600,2999],supportedFrameYears:[600,2999],
  frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
- ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
- trueLongitude:'Geometric geocentric DE441 vector; includes Sun and Moon special Cheshta inputs',sunCheshta:'BPHS Ch.27 v.18 Ayana Bala',moonCheshta:'BPHS Ch.27 v.18 Paksha Bala',meanLongitude:'DE441-derived heliocentric osculating mean longitude and mean Sun',
- sheeghrocca:'Inner/outer role mapping; source interpretation still requires review',
- cheshtaBala:'Folded angular kendra divided by 3',productionIntegrationAllowed:false,regressionTestsRun:false});
+ ephemeris:'JPL DE441 geometric state vectors',
+ frame:'Lahiri Nirayana',
+ trueLongitude:'Geometric geocentric DE441: heliocentric body vector minus Earth vector',
+ meanLongitude:'Same-planet DE441 heliocentric mean-anomaly vector minus Earth heliocentric mean-anomaly vector',
+ sheeghrocca:'Same-planet heliocentric osculating aphelion direction',
+ inputRole:'Same-planet Mean / True / own aphelion input for Mars, Mercury, Jupiter, Venus and Saturn',
+ cheshtaBala:'Shared BPHS I Ch.27 v.24–25 arithmetic midpoint and folded Kendra divided by 3',
+ productionIntegrationAllowed:true
+});
