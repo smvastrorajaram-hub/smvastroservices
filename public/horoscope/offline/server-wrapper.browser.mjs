@@ -459,7 +459,9 @@ export async function calculateVedicChart(input){
     date:String(input?.date||''),time:String(input?.time||''),
     latitude:Number(input?.lat),longitude:Number(input?.lon),
     timeZone:String(input?.timeZone||input?.timezone||'Asia/Kolkata'),
-    utcOffsetMinutes:Number(input?.utcOffsetMinutes??330)
+    ...(input?.utcOffsetMinutes!==undefined&&input?.utcOffsetMinutes!==null&&
+       Number.isFinite(Number(input.utcOffsetMinutes))
+      ?{utcOffsetMinutes:Number(input.utcOffsetMinutes)}:{})
   });
   applyTrueBphsResultToChart(chart,swissResult);
   chart.birthName=String(input?.name||'').trim();
