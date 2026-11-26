@@ -491,7 +491,7 @@ export function nakshatraIntervalsForLocalDay(input){
   }
   if(!intervals.length||intervals[intervals.length-1].endTimestamp!==dayEnd)
     return {available:false,reason:'incomplete-nakshatra-timeline',intervals:[]};
-  return {available:true,sunrise,nextSunrise,dayStartTimestamp:dayStart,dayEndTimestamp:dayEnd,intervals};
+  return {available:true,sunrise:sunrise.slice(0,5),nextSunrise:nextSunrise.slice(0,5),sunriseDisplay:sunrise,nextSunriseDisplay:nextSunrise,dayStartTimestamp:dayStart,dayEndTimestamp:dayEnd,intervals};
 }
 
 // Nakshatra Thyajyam is the four-ghati window beginning at the star's
