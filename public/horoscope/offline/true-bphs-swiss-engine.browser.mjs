@@ -361,9 +361,9 @@ export async function createTrueBphsShadbalaSwissEngine() {
     async trueLongitudesAtTt(jdTt) {
       if(!finite(jdTt)||jdTt<julday(YEAR_MIN,1,1,0)||jdTt>=julday(YEAR_MAX+1,1,1,0))
         throw new RangeError('A TT Julian Day within calendar years 600–2999 is required');
-      const lahiriAyanamsaDegrees=swiss.swe.ayanamsa(jdTt);
-      if(!finite(lahiriAyanamsaDegrees)) fail('Lahiri ayanamsa at the requested TT epoch is unavailable');
       const effectiveLahiriOffsetDegrees=effectiveLahiriSiderealOffsetDegrees(swiss.swe,jdTt);
+      if(!finite(effectiveLahiriOffsetDegrees)) fail('Effective Lahiri offset at the requested TT epoch is unavailable');
+      const lahiriAyanamsaDegrees=effectiveLahiriOffsetDegrees;
       const planets={};
       for(const [tamil,english,body] of BODY_ROWS) {
         const position=requiredPosition(
@@ -412,11 +412,13 @@ export async function createTrueBphsShadbalaSwissEngine() {
 
       // Keep Swiss geometric true positions and the matching five-planet mean/aphelion
       // inputs at the same epoch in the Effective Lahiri ecliptic-of-date frame.
-      const ayanamsa=swiss.swe.ayanamsa(birth.jdTt);
-      if(!finite(ayanamsa)) fail('Date-specific Lahiri ayanamsa is unavailable');
       const effectiveLahiriOffset=effectiveLahiriSiderealOffsetDegrees(
         swiss.swe,birth.jdTt
       );
+      if(!finite(effectiveLahiriOffset)) fail('Date-specific Effective Lahiri offset is unavailable');
+      // Display/report ayanamsa must be the exact offset subtracted from every
+      // Swiss longitude, not a separate UT-only ayanamsa call at the TT epoch.
+      const ayanamsa=effectiveLahiriOffset;
       const offsetBefore=effectiveLahiriSiderealOffsetDegrees(
         swiss.swe,birth.jdTt-0.5
       );
