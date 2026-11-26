@@ -120,13 +120,25 @@ function calculateIshtaKashta({planet,uchchaBala,sunLongitude,moonLongitude,ches
   classicalCertified:false,provisional:false});
 }
 function rankRows(rows){
- const sorted=Object.values(rows).filter(x=>finite(x.ratio)).sort((a,b)=>b.ratio-a.ratio||a.planet.localeCompare(b.planet));
+ // A graha with an unresolved BPHS Yuddha pair has no determined final
+ // Shadbala total, so it must not receive a numeric rank from its pre-war
+ // subtotal. Rank only the grahas whose final totals are source-determined.
+ const all=Object.values(rows);
+ const sorted=all.filter(x=>finite(x.ratio)&&x.warEvidence?.unresolvedGraha!==true)
+  .sort((a,b)=>b.ratio-a.ratio||a.planet.localeCompare(b.planet));
  let prior=null,rank=0;
  sorted.forEach((row,index)=>{
   if(prior===null||Math.abs(row.ratio-prior)>1e-9)rank=index+1;
-  rows[row.planet].rank=rank;rows[row.planet].rankText=rank+' / 7';prior=row.ratio;
+  rows[row.planet].rank=rank;
+  rows[row.planet].rankDenominator=sorted.length;
+  rows[row.planet].rankText=rank+' / '+sorted.length;
+  prior=row.ratio;
  });
- for(const row of Object.values(rows))if(!finite(row.ratio)){row.rank=null;row.rankText='—';}
+ for(const row of all){
+  if(!finite(row.ratio)||row.warEvidence?.unresolvedGraha===true){
+   row.rank=null;row.rankDenominator=null;row.rankText='—';
+  }
+ }
 }
 export function assembleBphsShadbala({
  planetRows,bhavas,temporal,declinations,cheshtaInputs,frameId,epochJdUt,
@@ -199,7 +211,8 @@ export function assembleBphsShadbala({
  return Object.freeze({available:true,method,source,referenceFrameId:frameId,frameConsistent:true,
   epochJdUt,planets:Object.freeze(rows),preWarTotals:Object.freeze(preWar),
   yuddhaEvidence:yuddha,grahaYuddhaAdjustment:adjustment,
-  finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)),
+  finalTotalsComplete:Object.values(rows).every(x=>finite(x.totalVirupa)&&x.warEvidence?.unresolvedGraha!==true),
+  unresolvedFinalTotalGrahas:Object.freeze([...yuddha.unresolvedGrahas]),
   classicalCertified:false,productionIntegrationAllowed:true,
   limitations:Object.freeze([
    'Provider supplies same-epoch geometric positions and declared frame metadata; the common BPHS assembly calculates all six components and final ranking.',
