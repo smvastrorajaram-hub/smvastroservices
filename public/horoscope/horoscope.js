@@ -1397,6 +1397,113 @@
       }).join('');
       if(shadbalaRows) h+='<div class="adv-section part1-planetary-strength"><h4>'+caTitle('Shadbala','ஷட்பலம்')+'</h4><div class="adv-table-wrap smv-shadbala-scroll"><table class="adv-wide smv-shadbala-table"><thead><tr><th>'+caTitle('Planet','கிரகம்')+'</th><th>'+caTitle('Sthana','ஸ்தான பலம்')+'</th><th>'+caTitle('Dig','திக் பலம்')+'</th><th>'+caTitle('Kala','கால பலம்')+'</th><th>'+caTitle('Cheshta','சேஷ்டா பலம்')+'</th><th>'+caTitle('Naisargika','நைசர்கிக பலம்')+'</th><th>'+caTitle('Drig','த்ரிக் பலம்')+'</th><th>'+caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th><th>'+caTitle('Required Rupa','தேவையான ரூபா')+'</th><th>'+caTitle('Ratio','விகிதம்')+'</th><th>'+caTitle('Rank','தரவரிசை')+'</th></tr></thead><tbody>'+shadbalaRows+'</tbody></table></div></div>';
 
+      // Separate BPHS Ch.27 vv.26–31 Bhava Bala. This is deliberately
+      // downstream of the existing six-component Shadbala result and never
+      // mutates any planetary Shadbala component or total.
+      const bhavaBalaRows=(()=>{
+        const norm360=x=>((Number(x)%360)+360)%360;
+        const planets=caPlanets.filter(p=>p&&Number.isFinite(Number(p.longitude)));
+        const sun=planets.find(p=>p.name==='சூரியன்'),moon=planets.find(p=>p.name==='சந்திரன்');
+        const elongation=sun&&moon?norm360(Number(moon.longitude)-Number(sun.longitude)):null;
+        const waxing=elongation!==null&&elongation<180;
+        const solar=data?.solarTime||{};
+        const birthJd=Number(data?.birth?.utc_jd);
+        const sunriseJd=Number(solar.sunriseJdUt),sunsetJd=Number(solar.sunsetJdUt);
+        const minutesFrom=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?Math.abs(a-b)*1440:null;
+        const sunriseDistance=minutesFrom(birthJd,sunriseJd),sunsetDistance=minutesFrom(birthJd,sunsetJd);
+        const twilight=(sunriseDistance!==null&&sunriseDistance<=72)||(sunsetDistance!==null&&sunsetDistance<=72);
+        const day=solar.day===true;
+        const asc=Number(data?.lagna?.longitude),mc=Number(data?.lagna?.mc);
+        const lordTamil={Mars:'செவ்வாய்',Venus:'சுக்கிரன்',Mercury:'புதன்',Moon:'சந்திரன்',Sun:'சூரியன்',Jupiter:'குரு',Saturn:'சனி'};
+        const aspectTargets=planet=>{
+          const name=planet.name,from=Math.floor(norm360(planet.longitude)/30);
+          const toBySign=houseSign=>((houseSign-from+12)%12)+1;
+          const targetSigns=new Set([7]);
+          if(name==='செவ்வாய்')[4,8].forEach(n=>targetSigns.add(n));
+          if(name==='குரு')[5,9].forEach(n=>targetSigns.add(n));
+          if(name==='சனி')[3,10].forEach(n=>targetSigns.add(n));
+          return {from,toBySign,targetSigns};
+        };
+        const lordBySign=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+        const rows=[];
+        for(let i=0;i<12;i++){
+          const bhava=caRows.find(x=>Number(x?.house)===i+1)||caRows[i];
+          const lon=Number(bhava?.madhyaLongitude??bhava?.longitude);
+          if(!Number.isFinite(lon)||!Number.isFinite(asc)||!Number.isFinite(mc))continue;
+          const sign=Math.floor(norm360(lon)/30),degree=norm360(lon)%30;
+          let reference='Ascendant',anchorLongitude=asc;
+          if([2,5,6,10].includes(sign)||(sign===8&&degree<15)){
+            reference='Descendant';anchorLongitude=norm360(asc+180);
+          }else if([0,1,4].includes(sign)||(sign===9&&degree<15)||(sign===8&&degree>=15)){
+            reference='Nadir';anchorLongitude=norm360(mc+180);
+          }else if([3,7].includes(sign)){
+            reference='Ascendant';anchorLongitude=asc;
+          }else if((sign===9&&degree>=15)||sign===11){
+            reference='Meridian';anchorLongitude=mc;
+          }
+          let arc=norm360(lon-anchorLongitude);if(arc>180)arc=360-arc;
+          const base=arc/3;
+          let benefic=false,malefic=false,jupiterMercuryDrik=0,occupant=0;
+          const aspects=planets.map(planet=>({planet,...aspectTargets(planet)}));
+          for(const item of aspects){
+            const p=item.planet;
+            if(['ராகு','கேது'].includes(p.name))continue;
+            const aspectNumber=item.toBySign(sign);
+            if(!item.targetSigns.has(aspectNumber))continue;
+            const naturalBenefic=p.name==='குரு'||p.name==='சுக்கிரன்'||p.name==='புதன்'||(p.name==='சந்திரன்'&&waxing);
+            const naturalMalefic=p.name==='சூரியன்'||p.name==='செவ்வாய்'||p.name==='சனி'||(p.name==='சந்திரன்'&&!waxing);
+            if(naturalBenefic)benefic=true;
+            if(naturalMalefic)malefic=true;
+            if(p.name==='குரு'||p.name==='புதன்'){
+              const drik=Number(p.strength6?.components?.drik);
+              if(Number.isFinite(drik))jupiterMercuryDrik+=drik;
+            }
+            const occupiedHouse=Number(p.bhava);
+            if(occupiedHouse===i+1){
+              if(p.name==='குரு'||p.name==='புதன்')occupant+=60;
+              if(p.name==='சனி'||p.name==='செவ்வாய்'||p.name==='சூரியன்')occupant-=60;
+            }
+          }
+          const drishtiAdjustment=(benefic?base/4:0)-(malefic?base/4:0);
+          const lordName=lordTamil[lordBySign[sign]];
+          const lord=planets.find(p=>p.name===lordName);
+          const lordStrength=Number(lord?.strength6?.totalVirupa);
+          const lordBala=Number.isFinite(lordStrength)?lordStrength:0;
+          let timeAdjustment=0;
+          if(twilight){
+            if([2,5,8,11].includes(sign))timeAdjustment=15;
+          }else if(day){
+            if([2,4,5,6,7,10].includes(sign))timeAdjustment=15;
+          }else{
+            if([0,1,3,8,9].includes(sign))timeAdjustment=15;
+          }
+          const total=base+drishtiAdjustment+jupiterMercuryDrik+lordBala+occupant+timeAdjustment;
+          rows.push({house:i+1,sign,reference,base,drishtiAdjustment,jupiterMercuryDrik,lordBala,occupant,timeAdjustment,total});
+        }
+        const sorted=[...rows].sort((a,b)=>b.total-a.total);
+        const rank=new Map(sorted.map((row,index)=>[row.house,index+1]));
+        return rows.map(row=>({...row,rank:rank.get(row.house)}));
+      })();
+      const bhavaBalaTableRows=bhavaBalaRows.map(row=>{
+        const n=(value,d=2)=>Number.isFinite(value)?Number(value).toFixed(d):'—';
+        return '<tr><td><b>'+row.house+'</b></td><td>'+caRasiNames[row.sign]+'</td>'+
+          '<td>'+n(row.base)+'</td><td>'+n(row.drishtiAdjustment)+'</td>'+
+          '<td>'+n(row.jupiterMercuryDrik)+'</td><td>'+n(row.lordBala)+'</td>'+
+          '<td>'+n(row.occupant)+'</td><td>'+n(row.timeAdjustment)+'</td>'+
+          '<td><b>'+n(row.total)+'</b></td><td>'+n(row.total/60,3)+'</td>'+
+          '<td>'+row.rank+' / '+bhavaBalaRows.length+'</td></tr>';
+      }).join('');
+      const twilightLabel=twilight?caTitle('Twilight (72-minute window)','அந்தி நேரம் (72 நிமிட வரம்பு)'):day?caTitle('Day','பகல்'):caTitle('Night','இரவு');
+      h+='<div class="adv-section part1-bhava-bala"><h4>🏠 '+caTitle('Bhava Bala','பாவ பலம்')+'</h4>'+
+        '<p class="small">'+caTitle('BPHS Chapter 27, verses 26–31 · '+twilightLabel,'பிருஹத் பராசர ஹோரா சாஸ்திரம் அத்தியாயம் 27, ஸ்லோகங்கள் 26–31 · '+twilightLabel)+'</p>'+
+        '<div class="adv-table-wrap"><table class="adv-wide smv-bhava-bala-table"><thead><tr>'+
+        '<th>'+caTitle('Bhava','பாவம்')+'</th><th>'+caTitle('Rasi','ராசி')+'</th>'+
+        '<th>'+caTitle('Base Bala','அடிப்படை பலம்')+'</th><th>'+caTitle('Drishti ±¼','திருஷ்டி மாற்றம்')+'</th>'+
+        '<th>'+caTitle('Guru / Budha Drik','குரு / புதன் திருக்')+'</th><th>'+caTitle('Bhava Lord Shadbala','பாவாதிபதி ஷட்பலம்')+'</th>'+
+        '<th>'+caTitle('Occupant ±60','உள்ள கிரக மாற்றம்')+'</th><th>'+caTitle('Time +15','கால பலம்')+'</th>'+
+        '<th>'+caTitle('Total Virupa','மொத்த விரூபம்')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th>'+
+        '<th>'+caTitle('Rank','தரவரிசை')+'</th></tr></thead><tbody>'+bhavaBalaTableRows+'</tbody></table></div></div>';
+
       h+=`<div class="adv-section part1-natural-karakas"><h4>🪷 ${caTitle('Natural Karakas','இயற்கை காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Natural Karaka','இயற்கை காரகம்')}</th></tr></thead><tbody>${nkRows}</tbody></table></div></div>`;
       h+=`<div class="adv-section part1-chara-karakas"><h4>🔱 ${caTitle('Chara Karakas','சர காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Chara Karaka','சர காரகம்')}</th><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Degree in Sign','ராசி பாகை')}</th></tr></thead><tbody>${ckRows||`<tr><td colspan="3">${caTitle('No Chara Karaka data available.','சர காரக தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;
       h+=`<div class="adv-section part1-baadhaka"><h4>🚧 ${caTitle('Baadhaka','பாதக ஸ்தானம்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Reference','ஆதாரம்')}</th><th>${caTitle('Baadhaka Sthana','பாதக ஸ்தானம்')}</th><th>${caTitle('Baadhaka Sign','பாதக ராசி')}</th><th>${caTitle('Lord','அதிபதி')}</th><th>${caTitle('Occupants','உள்ள கிரகங்கள்')}</th></tr></thead><tbody><tr><td>${caTitle('Lagna','லக்னம்')}</td><td>${baadhakaNumber>0?baadhakaNumber:'—'}</td><td>${baadhakaR>=0?caRasiNames[baadhakaR]:'—'}</td><td>${baadhakaR>=0?caP(caLordNames[baadhakaR]):'—'}</td><td>${escSafe(baadhakaOccupants)}</td></tr></tbody></table></div></div>`;
