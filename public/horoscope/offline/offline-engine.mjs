@@ -31,7 +31,7 @@ export async function full(body){
  // reuse a cached calculation module after report-language changes.
  const [{advanced},{phase4Dasa}]=await Promise.all([
   import('./astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1'),
-  import('./dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1')
+  import('./dasa_engine.browser.mjs?v=20261127-historical-year-v1')
  ]);
  const adv=advanced(chart,lang);
  // Full Marriage Matching needs natal advanced evidence and Vimshottari Dasa,
