@@ -2308,10 +2308,21 @@ try{
   
   window.__smvLoadBasicPanchang=async function(payload,root){
     const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`,dailyTime=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`,daily={...payload,date:dailyDate,time:dailyTime};
-    await window.SMVEngineReady;const bp=window.SMVOffline.panchang(payload);const dp=window.SMVOffline.panchang(daily),trans=window.SMVOffline.transit(daily);
+    const natalChart=root?.__smvBirthChart;
+    const validCivilDate=value=>/^(?:\\d{2}\\/\\d{2}\\/\\d{3,4}|\\d{3,4}-\\d{2}-\\d{2})$/.test(String(value??'').trim());
+    const validCivilTime=value=>/^(?:\\d{2}:[0-5]\\d:[0-5]\\d|\\d{1,2}:[0-5]\\d:[0-5]\\d\\s*(?:A\\.?M\\.?|P\\.?M\\.?))$/i.test(String(value??'').trim());
+    const birthDate=[payload.date,natalChart?.birth?.date,natalChart?.birthDate].find(validCivilDate)||'';
+    const birthTime=[payload.time,natalChart?.birth?.time,natalChart?.birthTime].find(validCivilTime)||'';
+    if(!birthDate||!birthTime)throw new RangeError('Birth Panchang requires DD/MM/YYYY or DD/MM/YYY and HH:MM:SS or hh:mm:ss AM/PM.');
+    const birthPayload={...payload,date:birthDate,time:birthTime};
+    await window.SMVEngineReady;
+    // Reuse the exact natal epoch already used for the D1 chart. This avoids a
+    // second birth-chart computation with a separately reconstructed date/time payload.
+    const bp=window.SMVOffline.panchang(birthPayload,natalChart&&Array.isArray(natalChart.planets)&&natalChart.lagna?natalChart:undefined);
+    const dp=window.SMVOffline.panchang(daily),trans=window.SMVOffline.transit(daily);
     const {buildSubhaJanana}=await import('./subha-janana.mjs');
     const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};
-    const subhaJanana=await buildSubhaJanana(bp,root.__smvBirthChart||{},{...payload,...birthMetadata,date:payload.date,time:payload.time,lat:payload.lat,lon:payload.lon,timezone:birthMetadata.timezone||payload.timezone},payload.language);
+    const subhaJanana=await buildSubhaJanana(bp,natalChart||{},{...birthPayload,...birthMetadata,date:birthDate,time:birthTime,lat:payload.lat,lon:payload.lon,timezone:birthMetadata.timezone||payload.timezone},payload.language);
     const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=renderBirthTimePanchang(bp,payload.language,payload.date,payload.time,subhaJanana);
     const transitSlot=root.querySelector('.daily-transit-panchang-slot');if(transitSlot)renderTransitPanchang(trans,dp,payload.language,transitSlot.id);
     root.__smvBasicData={birthPanchang:bp,dailyPanchang:dp,transit:trans,subhaJanana,referenceDate:dailyDate,referenceTime:dailyTime,language:payload.language==='en'?'en':'ta'};
