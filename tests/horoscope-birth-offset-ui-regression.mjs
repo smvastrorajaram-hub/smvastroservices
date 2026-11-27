@@ -150,7 +150,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v60-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v61-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
 contains(html,'data-time-mode="AM"','AM selector button is shown below the English time input');
 contains(html,'data-time-mode="PM"','PM selector button is shown below the English time input');
 contains(html,'data-time-mode="24"','24-HR selector button is shown below the English time input');
@@ -188,6 +188,7 @@ const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
 contains(swiss,'const m=ts.match(/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/);','Swiss core safely accepts HH:MM:SS');
 contains(swiss,'function parseSwissCivilDate(value)','Swiss core has one validated civil-date parser for ISO and day-first dates');
 contains(swiss,'/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/','Swiss core accepts DD/MM/YYY and DD/MM/YYYY without changing the user-facing date');
+contains(swiss,'/^(\\d{3,4})-(\\d{2})-(\\d{2})$/','Swiss core accepts three- or four-digit years in internal year-first calculation dates');
 contains(swiss,'date=ds; // Swiss-only internal civil-date form','Only the Swiss internal calculation boundary converts day-first dates to ISO');
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
@@ -197,7 +198,7 @@ contains(horoscope,'const dailyTime=/^\\\\d{2}:[0-5]\\\\d:[0-5]\\\\d$/.test(cach
 contains(horoscope,'pad(now.getSeconds())','Advanced daily Panchang includes current seconds instead of passing HH:MM');
 contains(horoscope,'padStart(2,\'0\')}:${String(local.getUTCSeconds()).padStart(2,\'0\')}`','Basic daily Panchang and Transit include seconds');
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
-contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2'",'Transit and natal chart share the same Swiss WASM singleton module URL');
+contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v3'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
 const dasa=file('public/horoscope/offline/dasa_engine.browser.mjs');
 contains(engine,'chart.birthDate=birthDate','Full calculation restores birth date on reusable precomputed charts before Phase-4');
@@ -205,7 +206,7 @@ contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full 
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-panchang-dmy-v3','Offline engine loads the corrected day-first Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-panchang-dmy-v4','Offline engine loads the corrected day-first Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
