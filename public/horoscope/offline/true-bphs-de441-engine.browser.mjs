@@ -33,6 +33,8 @@ const HORA_ORDER=Object.freeze(['சூரியன்','சுக்கிர�
 const TRIBHAGA_DAY=Object.freeze(['புதன்','சூரியன்','சனி']);
 const TRIBHAGA_NIGHT=Object.freeze(['சந்திரன்','சுக்கிரன்','செவ்வாய்']);
 const norm360=x=>((x%360)+360)%360;
+// Date.UTC remaps years 0–99 to 1900–1999; preserve historical Gregorian years.
+function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0){const d=new Date(0);d.setUTCFullYear(Number(year),Number(monthIndex),Number(day));d.setUTCHours(Number(hour),Number(minute),Number(second),Number(millisecond));return d.getTime();}
 const norm24=x=>((x%24)+24)%24;
 const signedAngle=(a,b)=>((a-b+540)%360)-180;
 const circularDistance=(a,b)=>Math.abs(signedAngle(a,b));
@@ -53,7 +55,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  if(!match||!clock)throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
  const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]);
- const civil=new Date(Date.UTC(year,month-1,day));
+ const civil=new Date(civilUtcMs(year,month-1,day));
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
   throw new RangeError('DE441 BPHS Shadbala supports Gregorian civil years 600–2999');
@@ -68,7 +70,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),normalizedTime);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
- const utcMs=Date.UTC(year,month-1,day,hour,minute,second)-offset*60000;
+ const utcMs=civilUtcMs(year,month-1,day,hour,minute,second)-offset*60000;
  const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
  return Object.freeze({year,date:canonicalDate,inputDate:rawDate,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
   utcOffsetMinutes:offset,utcMs,jdUtc:utcMs/DAY_MS+JD_UNIX_EPOCH});
@@ -79,7 +81,7 @@ function ttToTdb(jdTt){
 }
 function previousCivilDate(date){
  const [y,m,d]=date.split('-').map(Number);
- return new Date(Date.UTC(y,m-1,d)-DAY_MS).toISOString().slice(0,10);
+ return new Date(civilUtcMs(y,m-1,d)-DAY_MS).toISOString().slice(0,10);
 }
 function vectorLongitude(v){return norm360(Math.atan2(v[1],v[0])*DEG);}
 function vectorLatitude(v){
