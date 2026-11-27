@@ -1,7 +1,7 @@
 // Browser port of the exact V10.7 source logic.
 
 import * as SwissModule from './swiss_vedic.browser.mjs';
-import {calculateSwissSync, calculateSunMoonSync} from './swiss_vedic.browser.mjs';
+import {calculateSwissSync, calculateSunMoonSync, calculateTraditionalSolarEvents} from './swiss_vedic.browser.mjs';
 // Positions-only Swiss calculation (no birth-only Shadbala work) for transit sampling. Fall back to the
 // full calculation if an older cached swiss_vedic module without this export is ever served.
 const calculateSwissPositionsSync=SwissModule.calculateSwissPositionsSync||calculateSwissSync;
@@ -24,6 +24,10 @@ function transit(input, preCalculatedChart=null){
  const rmap=Object.fromEntries(RASIS_TA.map((x,i)=>[x,RASIS_EN[i]])); const nmap=Object.fromEntries(NAK.map((x,i)=>[x,NAK_EN[i]]));
  const out=v=>lang==='en'?(pmap[v]||rmap[v]||nmap[v]||String(v??'')):String(v??'');
  return {ok:true,engine:chart.engine,ayanamsa:chart.ayanamsa,requested:{date:input.date,time:input.time,latitude:Number(input.lat),longitude:Number(input.lon)},planets:(chart.planets||[]).map(p=>({name:out(p.name),rasi:out(p.rasi),degree:p.degree||degText(p.longitude),longitude:p.longitude,nakshatra:out(p.nakshatra),pada:p.pada,lord:out(p.lord),retrograde:Number(p.speed||0)<0,combustion:Boolean(p?.strength?.combustion),speed:p.speed,navamsa:out(p.navamsa)})),maandi:chart.upagrahas?.maandi?{name:'Maandi',rasi:out(chart.upagrahas.maandi.rasi),degree:chart.upagrahas.maandi.degree,longitude:chart.upagrahas.maandi.longitude,nakshatra:out(chart.upagrahas.maandi.nakshatra),pada:chart.upagrahas.maandi.pada,localTime:chart.upagrahas.maandi.localTime,nazhigai:chart.upagrahas.maandi.nazhigai,method:chart.upagrahas.maandi.method}:null,lagna:{...chart.lagna,rasi:out(chart.lagna?.rasi)}};
+}
+function solarEventsForDay(date,lat,lon,offsetMinutes){
+ try{return calculateTraditionalSolarEvents({date,lat,lon,utcOffsetMinutes:offsetMinutes});}
+ catch(_error){return null;}
 }
 function solarNoaa(date,lat,lon,offsetMinutes, sunrise=true){
  const {y,m,d}=localDateParts(date,'12:00',offsetMinutes); const N=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000); const lngHour=lon/15; const t=N+((sunrise?6:18)-lngHour)/24; const M=(0.9856*t)-3.289; let L=M+1.916*Math.sin(M*Math.PI/180)+0.020*Math.sin(2*M*Math.PI/180)+282.634; L=norm360(L); let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=norm360(RA); RA=(RA/15); const Lq=Math.floor(L/90)*90,RAq=Math.floor(RA/6)*90; RA=RA+(Lq-RAq)/15; const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec)); const zenith=90.833; const cosH=(Math.cos(zenith*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180)); if(cosH>1||cosH< -1)return null; let H=(sunrise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI)/15; const T=H+RA-0.06571*t-6.622; let UT=(T-lngHour)%24; if(UT<0)UT+=24; const total=Math.round(UT*60+offsetMinutes); const mins=((total%1440)+1440)%1440; return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
@@ -646,7 +650,8 @@ function formatLocalRange(startMin,endMin){
   return `${fmt(startMin)} - ${fmt(endMin)}`;
 }
 function dayPartWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  const events=solarEventsForDay(date,lat,lon,offsetMinutes);
+  const rise=events?.sunrise||solarNoaa(date,lat,lon,offsetMinutes,true), set=events?.sunset||solarNoaa(date,lat,lon,offsetMinutes,false);
   if(!rise||!set) return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
   const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
   const sr=toMin(rise), ss=toMin(set), span=(ss-sr+1440)%1440, part=span/8;
@@ -656,11 +661,12 @@ function dayPartWindows(date,lat,lon,offsetMinutes,dow){
   return {rahu:rng(rahu),yamagandam:rng(yama),gulikai:rng(gulika),sunrise:rise,sunset:set};
 }
 function horaWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  const events=solarEventsForDay(date,lat,lon,offsetMinutes);
+  const rise=events?.sunrise||solarNoaa(date,lat,lon,offsetMinutes,true), set=events?.sunset||solarNoaa(date,lat,lon,offsetMinutes,false);
   if(!rise||!set) return [];
   const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
   const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
+  const nextRise=solarEventsForDay(nextDate,lat,lon,offsetMinutes)?.sunrise||solarNoaa(nextDate,lat,lon,offsetMinutes,true);
   if(!nextRise)return [];
   const sr=toMin(rise), ss=toMin(set), dayLen=(ss-sr+1440)%1440, nightLen=(toMin(nextRise)-ss+1440)%1440;
   const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'];
