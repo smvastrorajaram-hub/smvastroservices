@@ -3012,11 +3012,11 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
-    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-hms-strict-v1');
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-ampm-v1');
     const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
     if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
-    if(!time){alert('பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30.');return;}
+    if(!time){alert('பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.');return;}
    const placeValue=String($('tamilBirthPlace')?.value||'').trim(),currentWork=String($('tamilCurrentWork')?.value||'').trim(),maritalStatus=String($('tamilMaritalStatus')?.value||'').trim(),currentResidence=String($('tamilCurrentResidence')?.value||'').trim();
    const birthGender=String(document.querySelector('input[name="tamilBirthGender"]:checked')?.value||'').trim();
    if(!['male','female'].includes(birthGender)){alert('பாலினத்தைத் தேர்வு செய்யவும்.');return;}
