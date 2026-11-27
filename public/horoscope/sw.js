@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261128-v73-dev' : 'smv-de441-bphs-production-600-2999-20261128-v73-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261128-v74-dev' : 'smv-de441-bphs-production-600-2999-20261128-v74-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v325-no-stale-critical-shell-assets-bhava-specificity-20261128' : 'v324-no-stale-critical-shell-assets-bhava-specificity-20261128';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v326-fresh-root-shell-bhava-specificity-20261128' : 'v325-fresh-root-shell-bhava-specificity-20261128';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -84,7 +84,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./birth-input-format.mjs','./subha-janana.mjs',
+  './','./index.html','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./birth-input-format.mjs','./subha-janana.mjs',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs','./offline/swiss_vedic.browser.mjs',
   './offline/transit_panchang.browser.mjs','./offline/wasm-provider.mjs','./offline/places/timezone.mjs',
   './calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
