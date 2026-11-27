@@ -3104,43 +3104,43 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;
   -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
 }
-#tamilHoroscopeResult .smv-bhava-bala-table,
-#englishHoroscopeResult .smv-bhava-bala-table{
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table,
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table{
   display:table!important;width:1660px!important;min-width:1660px!important;max-width:none!important;
   table-layout:fixed!important;border-collapse:collapse!important;
 }
-#tamilHoroscopeResult .smv-bhava-bala-table th,
-#englishHoroscopeResult .smv-bhava-bala-table th{
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th,
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th{
   box-sizing:border-box!important;text-align:center!important;vertical-align:middle!important;
   white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;
   font-size:15px!important;font-weight:900!important;line-height:1.35!important;
   padding:12px 8px!important;min-height:64px!important;
 }
-#tamilHoroscopeResult .smv-bhava-bala-table td,
-#englishHoroscopeResult .smv-bhava-bala-table td{
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td,
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td{
   box-sizing:border-box!important;text-align:center!important;vertical-align:middle!important;
   white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
   line-height:1.35!important;padding:11px 8px!important;font-variant-numeric:tabular-nums!important;
 }
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(1),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(1),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(1),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(1){width:80px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(2),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(2),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(2),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(2){width:180px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(3),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(3),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(3),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(3){width:140px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(4),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(4),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(4),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(4){width:145px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(5),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(5),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(5),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(5){width:170px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(6),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(6),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(6),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(6){width:190px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(7),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(7),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(7),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(7){width:165px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(8),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(8),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(8),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(8){width:180px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(9),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(9),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(9),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(9){width:160px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(10),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(10),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(10),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(10){width:150px!important}
-#tamilHoroscopeResult .smv-bhava-bala-table th:nth-child(11),#tamilHoroscopeResult .smv-bhava-bala-table td:nth-child(11),
-#englishHoroscopeResult .smv-bhava-bala-table th:nth-child(11),#englishHoroscopeResult .smv-bhava-bala-table td:nth-child(11){width:100px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(1),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(1),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(1),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(1){width:80px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(2),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(2),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(2),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(2){width:180px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(3),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(3),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(3),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(3){width:140px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(4),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(4),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(4),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(4){width:145px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(5),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(5),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(5),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(5){width:170px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(6),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(6),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(6),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(6){width:190px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(7),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(7),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(7),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(7){width:165px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(8),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(8),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(8),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(8){width:180px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(9),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(9),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(9),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(9){width:160px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(10),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(10),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(10),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(10){width:150px!important}
+#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(11),#tamilHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(11),
+#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table th:nth-child(11),#englishHoroscopeResult .data-table-wrap.smv-bhava-bala-scroll > table.smv-bhava-bala-table td:nth-child(11){width:100px!important}
