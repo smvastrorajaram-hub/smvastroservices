@@ -3050,7 +3050,7 @@ if(lat===''||lon===''){
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       // Shared strict input normalization has already produced internal ISO date
-      // and exact 24-hour HH:MM:SS; seconds are never inferred or discarded.
+      // and either 24-hour HH:MM:SS or 12-hour hh:mm:ss AM/PM; shared normalization converts to 24-hour time.
       const normalizedTime=time;
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
