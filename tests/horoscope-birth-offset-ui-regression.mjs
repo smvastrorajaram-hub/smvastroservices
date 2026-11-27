@@ -100,8 +100,8 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs?v=20261127-iana-600-2999-v3"','Live IANA offset module is versioned for the expanded year range');
-contains(html,'600–2999 ஆண்டுகளுக்கு தேர்ந்தெடுத்த IANA நேர மண்டலத்திலிருந்து தானாகக் கணக்கிடப்படும்.','Tamil form says IANA offsets are automatic throughout the supported year range');
+contains(html,'src="./birth-offset-live.mjs?v=20261127-iana-600-2999-v4"','Live IANA offset module is versioned for the expanded year range');
+contains(html,'600–2999 ஆண்டுகளுக்கு கிடைக்கக்கூடிய IANA நேர மண்டல விதிகளைப் பயன்படுத்தி தானாகக் கணக்கிடப்படும்.','Tamil form says IANA offsets are automatic throughout the supported year range');
 assert.ok(!html.includes('600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு பிறந்த இடத்திற்கான சரியான வரலாற்று UTC offset-ஐ உள்ளிடவும்.'),'No manual offset requirement remains for older or far-future years');assertions++;
 contains(html,'id="birthUtcOffset" type="number" min="-14" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
@@ -134,7 +134,7 @@ const tamil=file('public/horoscope/horoscope.js');
 contains(tamil,'const normalizedTime=normalizeHoroscopeTime(time);','Tamil Horoscope normalizes HH:MM:SS before calculation');
 contains(tamil,'உதாரணம்: 22:05:30.','Tamil error example requires HH:MM:SS');
 contains(tamil,'m=s.match(/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$/);','Tamil normalizer reads hours, minutes and seconds safely');
-contains(tamil,'const historicalOffset=offsetMinutesAt(zone,date,normalizedTime)','Tamil birth-time calculation recomputes exact offset');
+contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil')",'Tamil birth-time calculation resolves the exact IANA offset');
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
   'Birth Time Zone (IANA)',
