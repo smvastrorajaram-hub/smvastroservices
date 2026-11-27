@@ -167,6 +167,8 @@ contains(de441,'const clock=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','DE441 provider
 contains(de441,'offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','DE441 provider normalizes day-first date before IANA timezone resolution');
 contains(de441,'DD/MM/YYY or DD/MM/YYYY','DE441 accepts day-first birth dates');
 contains(de441,'Date.UTC(year,month-1,day,hour,minute,second)','DE441 provider preserves birth seconds');
+contains(de441,"date:canonicalDate,inputDate:rawDate",'DE441 keeps ISO civil date internally while retaining original day-first input');
+contains(de441,'date:birth.inputDate||birth.date','DE441 result metadata preserves original user-entered date');
 contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','Swiss BPHS fallback accepts HH:MM:SS');
 contains(swissBphs,'offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','Swiss BPHS normalizes day-first date before IANA timezone resolution');
 contains(swissBphs,'DD/MM/YYY or DD/MM/YYYY','Swiss BPHS accepts day-first birth dates');
