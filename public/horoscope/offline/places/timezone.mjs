@@ -21,8 +21,6 @@ const STATUTORY_2026_ZONES=new Map([
 const STATUTORY_MOROCCO_ZONES=new Set(['Africa/Casablanca','Africa/El_Aaiun']);
 // IANA 2026d: POSIX compatibility IDs have fixed standard UTC offsets
 // before modern civil standardization. These are not geographic city IDs.
-// Preserve historical years: Date.UTC remaps years 0–99 into 1900–1999.
-function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0){const d=new Date(0);d.setUTCFullYear(Number(year),Number(monthIndex),Number(day));d.setUTCHours(Number(hour),Number(minute),Number(second),Number(millisecond));return d.getTime();}
 const POSIX_LEGACY_BASE=new Map([
  ['EST5EDT',-300],['CST6CDT',-360],['MST7MDT',-420],['PST8PDT',-480]
 ]);
@@ -35,7 +33,7 @@ function civilParts(date, time) {
  const t=/^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(String(time));
  if(!m||!t)throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and time must be HH:mm:ss');
  const [y,mo,d,h,mi,ss]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]];
- const utc=civilUtcMs(y,mo-1,d,h,mi,ss);
+ const utc=Date.UTC(y,mo-1,d,h,mi,ss);
  const check=new Date(utc);
  if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Birth date/time must be within Gregorian years 600–2999');
@@ -43,7 +41,7 @@ function civilParts(date, time) {
 }
 function zonedSeconds(formatter,milliseconds) {
  const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
- return civilUtcMs(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+ return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
 }
 export function offsetMinutesAt(timeZone,date,time){
  const zone=String(timeZone||'').trim();
