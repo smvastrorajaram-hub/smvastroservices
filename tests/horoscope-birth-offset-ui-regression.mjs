@@ -2,12 +2,23 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {calculatedOffsetHours,bindBirthOffsetUI} from '../public/horoscope/birth-offset-live.mjs';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from '../public/horoscope/birth-input-format.mjs';
 
 const languageListeners=new Map();
 globalThis.window={addEventListener(type,listener){languageListeners.set(type,listener)}};
 let assertions=0;
 function eq(actual,expected,note){assert.equal(actual,expected,note);assertions++;}
 function contains(value,fragment,note){assert.ok(String(value).includes(fragment),note);assertions++;}
+eq(normalizeBirthDate('31/07/1992'),'1992-07-31','DD/MM/YYYY manual date normalizes to ISO');
+eq(normalizeBirthDate('31-07-1992'),'1992-07-31','DD-MM-YYYY manual date is also accepted');
+eq(normalizeBirthDate('1992-07-31'),'1992-07-31','Legacy ISO date remains accepted');
+eq(normalizeBirthDate('31/02/1992'),'','Invalid calendar date is rejected');
+eq(normalizeBirthTime('22:05'),'22:05','24-hour HH:MM time is accepted');
+eq(normalizeBirthTime('10:05 PM'),'22:05','12-hour AM/PM time is normalized');
+eq(normalizeBirthTime('25:05'),'','Invalid hour is rejected');
+eq(formatBirthDateEntry('31071992'),'31/07/1992','Numeric date entry inserts DD/MM/YYYY separators');
+eq(formatBirthTimeEntry('2205'),'22:05','Numeric time entry inserts HH:MM separator');
+eq(calculatedOffsetHours('Europe/London','15/01/2026','12:00'),0,'Manual DD/MM/YYYY entry resolves historical London winter offset');
 class FakeNode{
   constructor(value=''){this.value=value;this.dataset={};this.listeners={};this.textContent='';}
   addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
@@ -30,7 +41,7 @@ function fill(prefix,date,time,zone){
     nodes[prefix+suffix].emit('input');
   }
 }
-fill('english','2026-01-15','12:00','Europe/London');
+fill('english','15/01/2026','12:00','Europe/London');
 eq(out.value,'0','London January uses GMT +0, not India +5.5');
 eq(out.dataset.offsetVerified,'1','London offset verified');
 root.documentElement.lang='ta';
@@ -83,12 +94,19 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs"','UI module included');
+contains(html,'src="./birth-offset-live.mjs?v=20261127-birth-text-v1"','UI module included with the manual-entry version');
 contains(html,'id="birthUtcOffset" type="number" min="-12" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
+contains(html,'id="englishDob" type="text" inputmode="numeric"','English Date of Birth is a text field, not a picker');
+contains(html,'id="tamilDob" type="text" inputmode="numeric"','Tamil Date of Birth is a text field, not a picker');
+contains(html,'placeholder="DD/MM/YYYY"','Date entry format is visible');
+contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a text field, not a picker');
+contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a text field, not a picker');
+contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
+contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the entered time');
 const form=file('public/horoscope/horoscope-form.js');
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
-contains(form,'const historicalOffset=offsetMinutesAt(birthZone,date,normalizedTime)','Birth-time calculation recomputes exact offset');
+contains(form,"resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'Birth-time calculation recomputes the exact IANA offset');
 const tamil=file('public/horoscope/horoscope.js');
 contains(tamil,'const historicalOffset=offsetMinutesAt(zone,date,normalizedTime)','Tamil birth-time calculation recomputes exact offset');
 const translations=file('public/horoscope/horoscope-language.js');
