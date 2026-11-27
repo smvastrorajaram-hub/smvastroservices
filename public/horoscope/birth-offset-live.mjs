@@ -4,10 +4,12 @@
  * No current-day DST value or fixed India offset is used as a fallback.
  */
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-birth-text-v1';
 
 export function calculatedOffsetHours(zone,date,time){
-  if(!String(zone||'').trim()||!date||!time)return null;
-  return offsetMinutesAt(String(zone).trim(),date,time)/60;
+  const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time);
+  if(!String(zone||'').trim()||!normalizedDate||!normalizedTime)return null;
+  return offsetMinutesAt(String(zone).trim(),normalizedDate,normalizedTime)/60;
 }
 
 export function bindBirthOffsetUI(root){
@@ -57,8 +59,8 @@ export function bindBirthOffsetUI(root){
   function refresh(prefix=activePrefix){
     if(prefix!=='english'&&prefix!=='tamil')return null;
     activePrefix=prefix;
-    const date=String(get(prefix+'Dob')?.value||'').trim();
-    const time=String(get(prefix+'Tob')?.value||'').trim();
+    const date=normalizeBirthDate(get(prefix+'Dob')?.value||'');
+    const time=normalizeBirthTime(get(prefix+'Tob')?.value||'');
     const zone=String(get(prefix+'BirthTimezone')?.value||'').trim();
     for(const target of fields){
       target.value='';
@@ -94,6 +96,15 @@ export function bindBirthOffsetUI(root){
     }
   }
   for(const prefix of ['english','tamil']){
+    const dateInput=get(prefix+'Dob'),timeInput=get(prefix+'Tob');
+    dateInput?.addEventListener('input',()=>{
+      const formatted=formatBirthDateEntry(dateInput.value);
+      if(formatted!==dateInput.value)dateInput.value=formatted;
+    });
+    timeInput?.addEventListener('input',()=>{
+      const formatted=formatBirthTimeEntry(timeInput.value);
+      if(formatted!==timeInput.value)timeInput.value=formatted;
+    });
     for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace']){
       const node=get(prefix+suffix);
       node?.addEventListener('input',()=>refresh(prefix));
