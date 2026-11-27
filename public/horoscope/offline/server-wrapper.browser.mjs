@@ -184,9 +184,35 @@ async function getTrueBphsDe441Engine(){
   }
   return trueBphsDe441EnginePromise;
 }
+function normalizeTrueBphsBirthDate(value){
+  const raw=String(value??'').trim();
+  const dayFirst=normalizeBirthDate(raw);
+  if(dayFirst)return dayFirst;
+  const match=/^(\\d{3,4})-(\\d{2})-(\\d{2})$/.exec(raw);
+  if(!match)return '';
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  if(year<600||year>2999||month<1||month>12||day<1||day>31)return '';
+  const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
+  return String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+String(year).padStart(year<1000?3:4,'0');
+}
+function normalizeTrueBphsBirthTime(value){
+  const raw=String(value??'').trim();
+  const normalized=normalizeBirthTime(raw);
+  if(normalized)return normalized;
+  // Compatibility for previously cached internal snapshots that stored HH:MM.
+  // User-facing entry remains HH:MM:SS or hh:mm:ss AM/PM.
+  if(/^\\d{2}:[0-5]\\d$/.test(raw))return normalizeBirthTime(raw+':00');
+  return '';
+}
 async function calculateProductionTrueBphs(input){
+  const normalizedDate=normalizeTrueBphsBirthDate(input?.date);
+  const normalizedTime=normalizeTrueBphsBirthTime(input?.time);
+  if(!normalizedDate||!normalizedTime){
+    throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and time must be HH:MM:SS or hh:mm:ss AM/PM');
+  }
   const request={
-    date:String(input?.date||''),time:String(input?.time||''),
+    date:normalizedDate,time:normalizedTime,
     latitude:Number(input?.lat),longitude:Number(input?.lon),
     timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
