@@ -219,7 +219,7 @@ export function fixedReferenceAhargana(date){
   (gregorianUtcDayNumber(year,month,day)-AHARGANA_REFERENCE_DAY);
 }
 export function traditionalAharganaLords(date){
- const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
+ const match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(String(date));
  if(!match)throw new RangeError('Ahargana requires YYYY-MM-DD');
  const [year,month,day]=match.slice(1).map(Number);
  const ms=gregorianUtcDayNumber(year,month,day)*86400000;
