@@ -1,4 +1,4 @@
-import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-upagraha-birth-text-v1';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-iana-600-2999-v2';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
 import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
@@ -210,8 +210,8 @@ async function calculateProductionTrueBphs(input){
   };
   // Never invent a +05:30 offset. Use the exact offset supplied by the
   // birth-place form; otherwise let the selected IANA time zone resolve it.
-  // For years outside the bundled IANA lookup's 1800–2399 range, callers
-  // must supply the historically applicable UTC offset explicitly.
+  // The selected IANA zone is resolved automatically across supported birth years 600–2999.
+  // Historical and far-future results follow the best timezone rules available in the browser's IANA data.
   const suppliedOffset=input?.utcOffsetMinutes;
   if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
     const numericOffset=Number(suppliedOffset);
