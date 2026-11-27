@@ -441,30 +441,32 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
-  const m=String(time||'').match(/^(\d{1,2}):(\d{2})/);
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(!m) return null;
-  const birthMin=Number(m[1])*60+Number(m[2]);
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
+  if(Number(m[1])>23||Number(m[2])>59||Number(m[3]||0)>59)return null;
   const [Y,M,D]=String(date).split('-').map(Number);
   const same=upgSolarRiseSet(date,lat,lon,offsetMinutes);
   let riseDate=date, rise=same;
   // For a birth before sunrise, Chapter 5's sunrise reference belongs to the
   // previous sunrise, not the sunrise later on the civil birth date.
-  if(birthMin<same.sunrise){
+  if(birthSeconds<Math.round(Number(same?.sunrise)*60)){
     const prev=new Date(Date.UTC(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
     riseDate=prev.toISOString().slice(0,10);
     rise=upgSolarRiseSet(riseDate,lat,lon,offsetMinutes);
   }
   const riseMinutes=Number(rise?.sunrise);
   if(!Number.isFinite(riseMinutes)) return null;
-  let elapsed=birthMin-riseMinutes;
-  if(riseDate!==date) elapsed=birthMin+1440-riseMinutes;
-  const hh=Math.floor(riseMinutes/60), mm=Math.floor(riseMinutes%60), sec=(riseMinutes-Math.floor(riseMinutes))*60;
-  const riseTime=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(Math.round(sec)).padStart(2,'0')}`;
+  const sunriseSeconds=((Math.round(riseMinutes*60)%86400)+86400)%86400;
+  let elapsedSeconds=birthSeconds-sunriseSeconds;
+  if(riseDate!==date) elapsedSeconds+=86400;
+  const hh=Math.floor(sunriseSeconds/3600),mm=Math.floor(sunriseSeconds%3600/60),sec=sunriseSeconds%60;
+  const riseTime=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(sec).padStart(2,'0');
   const jd=upgUtcJd(riseDate,riseTime,offsetMinutes);
   if(!jd) return null;
   const calc=calcPlanetSafe(jd[0],C.SE_SUN,flags,moshierFlags,'சூரியன்',useSwissFiles);
   const sunLon=norm360(calc.result.data[0]);
-  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(6)),approxSunrise:true};
+  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseSeconds,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number((elapsedSeconds/60).toFixed(6)),elapsedSeconds,approxSunrise:true};
 }
 
 function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false}){
