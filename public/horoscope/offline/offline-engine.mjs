@@ -1,5 +1,8 @@
 import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261127-ahargana-dmy-v3';
+import {initializeSwissEphemeris} from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4';
 export async function full(body){
+ // Keep the full report entry safe even when it is invoked outside the page boot.
+ await initializeSwissEphemeris();
  // Phase 4: the Horoscope UI already calculated this natal chart once for the
  // core result. Reuse that same-generation chart for Advanced Analysis instead
  // of running Swiss/WASM natal calculation a second time. Other callers (for
