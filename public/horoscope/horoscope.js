@@ -2364,7 +2364,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       ?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}
       :{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
     const birthTimeMinutes=(()=>{
-      const m=tm.match(/^(\d{1,2}):(\d{2})$/);
+      const m=tm.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
       if(!m)return null;
       const hh=Number(m[1]),mm=Number(m[2]);
       return hh>=0&&hh<24&&mm>=0&&mm<60?hh*60+mm:null;
