@@ -481,7 +481,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
   // Preserve the existing engine-specific Gulika reference position.
-  const gul=make('Gulika',0.5),maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
+  // Keep the established Tamil Maandi method at its original minute-level input precision.
+  const maandiTime=String(time||'').replace(/^(\d{1,2}:[0-5]\d):[0-5]\d$/,'$1');
+  const gul=make('Gulika',0.5),maa=traditionalTamilMaandi(date,maandiTime,lat,lon,offsetMinutes,houseSystem);
   const fmt=(x,withSeconds=false)=>{
     if(!x||!Number.isFinite(x.longitude))return null;
     const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
@@ -533,8 +535,10 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''); const ts=String(time||'');
-  const m=ts.match(/^(\d{1,2}):(\d{2})$/);
-  const hh=Number(m[1]), mm=Number(m[2]); if(hh>23||mm>59) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும்.');
+  const m=ts.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  if(!m)throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.');
+  const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]||0);
+  if(hh>23)throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.');
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const latitude=Number(rawLatitude), longitude=Number(rawLongitude); if(!Number.isFinite(latitude)||latitude<-90||latitude>90||!Number.isFinite(longitude)||longitude<-180||longitude>180) throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
@@ -544,15 +548,17 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const localTotal=hh*60+mm;
-  const utcTotal=localTotal-offsetMinutes;
-  const dayShift=Math.floor(utcTotal/1440);
-  const normalized=((utcTotal%1440)+1440)%1440;
+  // Preserve birth seconds and second-level historical IANA offsets while converting local civil time to UTC.
+  const utcOffsetSeconds=Math.round(offsetMinutes*60);
+  const localTotalSeconds=hh*3600+mm*60+ss;
+  const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;
+  const dayShift=Math.floor(utcTotalSeconds/86400);
+  const normalized=((utcTotalSeconds%86400)+86400)%86400;
   const utcBase=new Date(Date.UTC(y,mo-1,d));
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
-  const uy=utcBase.getUTCFullYear(), umo=utcBase.getUTCMonth()+1, ud=utcBase.getUTCDate();
-  const uhh=Math.floor(normalized/60), umm=normalized%60;
-  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,0,C.SE_GREG_CAL); fail(utc,'UTC/JD');
+  const uy=utcBase.getUTCFullYear(),umo=utcBase.getUTCMonth()+1,ud=utcBase.getUTCDate();
+  const uhh=Math.floor(normalized/3600),umm=Math.floor(normalized%3600/60),uss=normalized%60;
+  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,uss,C.SE_GREG_CAL); fail(utc,'UTC/JD');
   const [jdEt,jdUt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
@@ -609,7 +615,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const moon=enriched.find(p=>p.name==='சந்திரன்');
   return {
     ok:true, engine:'Swiss Ephemeris', engineVersion:'sweph 2.10.3-7 / Swiss Ephemeris 2.10.03', ephemerisMode:calculationMode, ephemerisFilesPresent:useSwissFiles, zodiac:'Sidereal', ayanamsa:ayanamsaValue, ayanamsaName:'Lahiri', houseSystem:hs==='S'?'Sripati':hs==='P'?'Placidus':hs, ephemerisPath:'/sweph',
-    birth:{date,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
+    birth:{date,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}:${String(uss).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
     lagna:{longitude:Number(ascLon.toFixed(8)),degree:degText(ascLon),rasi:ascZ.sign,nakshatra:ascNk.name,pada:ascNk.pada,mc:Number.isFinite(mc)?Number(norm360(mc).toFixed(8)):null},
     specialLagnaReference,
     moonRasi:moon.rasi,moonNakshatra:moon.nakshatra,moonPada:moon.pada,
