@@ -122,7 +122,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v49-prod','Horoscope shell cache release is bumped for the updated date form');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v50-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
@@ -159,8 +159,10 @@ contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full 
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-three-digit-civil-date-v2','Offline engine loads the corrected three-digit civil-date Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-ddmmyyyy-civil-date-v1','Offline engine loads the corrected three-digit civil-date Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
+contains(transit,'raw.match(/^(\\\\d{2})\\\\/(\\\\d{2})\\\\/(\\\\d{3,4})$/)','Panchang accepts DD/MM/YYY and DD/MM/YYYY with day-first parsing');
+contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
 contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
 contains(transit,'function civilDateUtcMillis(date,hour=0,minute=0,second=0)','Panchang date arithmetic uses numeric UTC components instead of Date.parse');
 contains(transit,'const nextDate=addDaysLocal(String(input.date),1);','Nakshatra intervals advance the local date without Date.parse');
