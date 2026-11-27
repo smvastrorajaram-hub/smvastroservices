@@ -606,7 +606,7 @@ function phase1SpecialLagnas(chart,lang='ta'){
   const sunSign=rasi(sunRise);
   const pranapadaCorrection=[0,1,2,3,4,5,6,7,8,9,10,11].includes(sunSign)
     ? ([0,3,6,9].includes(sunSign)?0:([1,4,7,10].includes(sunSign)?240:120)) : 0;
-  const pranapada=normLon(sunRise+pranapadaCorrection+elapsed*5);
+  const pranapada=normLon(sunRise+pranapadaCorrection+elapsedSeconds*5/60);
 
   // Arudha Lagna (A1) and Upapada (A12) are sign-based references.
   const al=specialArudhaSign(rasi(asc),chart);
