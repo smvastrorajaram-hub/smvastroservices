@@ -1,6 +1,6 @@
-import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-historical-year-v1';
-import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs?v=20261127-historical-year-v1';
-import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs?v=20261127-historical-year-v1';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2';
+import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2';
+import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
 const NAK_LORDS = ["கேது","சுக்கிரன்","சூரியன்","சந்திரன்","செவ்வாய்","ராகு","குரு","சனி","புதன்"];
 const DASHA_YEARS = {"கேது":7,"சுக்கிரன்":20,"சூரியன்":6,"சந்திரன்":10,"செவ்வாய்":7,"ராகு":18,"குரு":16,"சனி":19,"புதன்":17};
