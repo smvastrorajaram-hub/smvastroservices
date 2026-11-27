@@ -3090,11 +3090,7 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 }
 
 
-/* BPHS Bhava Bala is a separate report section; keep its table styles scoped. */
+/* Bhava Bala remains a separate report section; its table uses the shared report-table UI. */
 .smv-bhava-bala-section{margin:22px 0;padding:16px 0;border-top:1px solid var(--line,#d8c9b2)}
 .smv-bhava-bala-section h3{margin:0 0 10px}
-.smv-bhava-bala-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
-.smv-bhava-bala-table{min-width:1120px;width:100%;table-layout:auto}
-.smv-bhava-bala-table th,.smv-bhava-bala-table td{white-space:nowrap;vertical-align:middle}
-.smv-bhava-bala-table td:nth-child(2){white-space:normal;min-width:145px}
-@media(max-width:760px){.smv-bhava-bala-section{padding:12px 0}.smv-bhava-bala-table{min-width:1080px}}
+@media(max-width:760px){.smv-bhava-bala-section{padding:12px 0}}
