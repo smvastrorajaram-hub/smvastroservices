@@ -35,6 +35,9 @@ for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwis
   label+' retains the existing separate traditional Tamil Maandi calculation call');
 }
 ok(horoscopeSource.includes("esc(fullDms(x))")&&['kala','mrityu','yamagantaka','ardhaprahara'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),'Upagraha table renders full DMS and all four added Kala-Vela rows');
+ok(!horoscopeSource.includes('20261121-p2-yoga-localization-v2')&&
+  (horoscopeSource.match(/astro_advanced\\.browser\\.mjs\\?v=20261127-upagraha-birth-text-v1/g)||[]).length>=2,
+  'Initial and cached-language Advanced renders both load the refreshed module version');
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
 const advancedRendererPos=horoscopeSource.indexOf('function renderAdvancedAstrology(data, lang, rootId)');
