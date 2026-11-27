@@ -27,6 +27,7 @@
  * Browser production build: local Swiss `.se1` files; no Moshier or other ephemeris fallback.
  */
 import { getSwe, C as SWISS } from './wasm-provider.mjs';
+import { normalizeBirthTime } from '../birth-input-format.mjs?v=20261127-dayfirst-seconds-v5';
 
 import {
   traditionalAharganaLords,
@@ -112,8 +113,9 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
   if(match)match=[match[0],match[3],match[2],match[1]];
   else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
-  const clock = /^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(String(time || ''));
-  if (!match || !clock) throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
+  const normalizedTime=normalizeBirthTime(time),clock = /^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(normalizedTime);
+  if (!match || !clock) throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and time must be HH:MM:SS or hh:mm:ss AM/PM');
+  time=normalizedTime;
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const hour = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3]);
   const civil = new Date(Date.UTC(year,month-1,day));
