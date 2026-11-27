@@ -96,7 +96,7 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs?v=20261127-birth-text-v1"','UI module included with the manual-entry version');
+contains(html,'src="./birth-offset-live.mjs?v=20261127-birth-text-v2"','UI module included with the manual-entry version');
 contains(html,'id="birthUtcOffset" type="number" min="-12" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
 contains(html,'id="englishDob" type="text" inputmode="numeric"','English Date of Birth is a text field, not a picker');
