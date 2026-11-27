@@ -2364,10 +2364,10 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       ?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}
       :{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
     const birthTimeMinutes=(()=>{
-      const m=tm.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
+      const m=tm.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
       if(!m)return null;
-      const hh=Number(m[1]),mm=Number(m[2]);
-      return hh>=0&&hh<24&&mm>=0&&mm<60?hh*60+mm:null;
+      const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]||0);
+      return hh>=0&&hh<24&&mm>=0&&mm<60?hh*60+mm+ss/60:null;
     })();
     const horaForBirth=Array.isArray(p?.hora)&&birthTimeMinutes!=null
       ?p.hora.find(h=>{
