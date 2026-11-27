@@ -1,6 +1,6 @@
 import {getSwe} from './offline/wasm-provider.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
+import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4';
 import {panchang,transit,calendarTamil,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham,solarNoaaSeconds} from './offline/transit_panchang.browser.mjs';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
