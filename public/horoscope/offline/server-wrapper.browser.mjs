@@ -1,6 +1,6 @@
 import {calculateBphsBhavaBala} from './bphs-bhava-bala.browser.mjs?v=20261127-bhava-bala-v1';
-import {normalizeBirthDate,normalizeBirthTime} from '../birth-input-format.mjs?v=20261127-dayfirst-seconds-v5';
-import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4';
+import {normalizeBirthDate,normalizeBirthTime} from '../birth-input-format.mjs?v=20261128-dmy-hms-runtime-v6';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261128-dmy-hms-swiss-runtime-v6';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs?v=20261127-ahargana-dmy-v4';
 import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs?v=20261127-ahargana-dmy-v4';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
