@@ -1,7 +1,7 @@
 /* Full V10.7 browser port generated from authoritative SOURCE-swiss_vedic.js.
    Astrology formulas below are preserved; only Node sweph/fs/path bindings are replaced. */
 import { getSwe, C as WC } from './wasm-provider.mjs';
-import { normalizeBirthTime } from '../birth-input-format.mjs?v=20261127-dayfirst-seconds-v5';
+import { normalizeBirthTime } from '../birth-input-format.mjs?v=20261128-dmy-hms-runtime-v6';
 import { bphsSwissSolarEvents } from './bphs-swiss-solar-cheshta.browser.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
