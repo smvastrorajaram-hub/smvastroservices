@@ -72,6 +72,28 @@ export function getBirthTimeAmirthadiYoga(segments,timestamp){
   if(!Number.isFinite(value)||!Array.isArray(segments))return null;
   return segments.find(segment=>value>=Number(segment.startTimestamp)&&value<Number(segment.endTimestamp))?.yoga||null;
 }
+export function decomposeElapsedTharparai(elapsedMilliseconds){
+  const elapsed=Number(elapsedMilliseconds);
+  if(!Number.isFinite(elapsed)||elapsed<0)return null;
+  const totalTharparai=Math.round(elapsed/400);
+  return {
+    totalTharparai,
+    nazhigai:Math.floor(totalTharparai/3600),
+    vinazhigai:Math.floor((totalTharparai%3600)/60),
+    tharparai:totalTharparai%60
+  };
+}
+const ghatiTharparaiMarkup=(elapsedMilliseconds,ta)=>{
+  const parts=decomposeElapsedTharparai(elapsedMilliseconds);
+  if(!parts)return '—';
+  return sjTime(parts.nazhigai)+' '+(ta?'நாழிகை':'Nazhigai')+' '+
+    sjTime(String(parts.vinazhigai).padStart(2,'0'))+' '+(ta?'விநாழிகை':'Vinazhigai')+' '+
+    sjTime(String(parts.tharparai).padStart(2,'0'))+' '+(ta?'தற்பரை':'Tharparai');
+};
+const time12Seconds=time=>{
+  const value=time12(time);
+  return value==='—'?'—':(value.length===5?value+':00':value);
+};
 
 export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const ta=lang!=='en',date=String(meta.date||p?.requested?.date||''),time=String(meta.time||p?.requested?.time||'');
@@ -96,7 +118,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const cycleIndex=((startYear-1987)%60+60)%60,samvatsara=(ta?TA_CYCLE:EN_CYCLE)[cycleIndex]||'—';
   const monthName=(ta?solarDateInfo.monthTa:solarDateInfo.monthEn)||(ta?MONTH_TA:MONTH_EN)[monthIndex]||'—';
   const monthDay=solarDateInfo.day||'—',ayana=(ta?AYANA_TA:AYANA_EN)[monthIndex]||'—',ritu=getTamilRitu(solarDateInfo,lang);
-  const birthVighati=Math.round((birthTs-solar.riseTs)/24000);
+  const birthElapsedMs=birthTs-solar.riseTs;
   const thyajyam=(tya.available?tya.intervals:[]).map(w=>{
     const localize=ts=>{
       let offset=offsetMinutesAt(zone,solarDate,'12:00'),d=new Date(ts+offset*60000),dt=d.toISOString().slice(0,10);
@@ -138,7 +160,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const tyaLine=tyajyamText?(ta?'தியாஜ்யம்: ':'Thyajyam: ')+sjSafeValue(tyajyamText)+' ':'';
   const auspicious=inTyajyam?(ta?'(பிறந்த நேரம் தியாஜ்ய காலத்துடன் பொருந்துகிறது)':'(birth time overlaps Thyajyam)'):(ta?'(தியாஜ்யம் நீங்கிய சுப வேளையில்)':'(outside the Thyajyam interval)');
   const tithi=String(p?.tithi?.name||p?.tithi?.group||'—'),nak=String(p?.nakshatra?.name||'—'),yoga=String(p?.yoga?.name||'—'),karana=String(p?.karana?.name||'—');
-  const birthTimeGhati=ghatiMarkup(birthVighati,ta),birthClockMarkup=sjTime(time12(time));
+  const birthTimeGhati=ghatiTharparaiMarkup(birthElapsedMs,ta),birthClockMarkup=sjTime(time12Seconds(time));
   const child=ta?(gender==='female'?'புத்திரி பாக்கியமாக பெண் குழந்தை சுபஜெனனம் நிகழ்ந்தது.':'புத்திர பாக்கியமாக ஆண் குழந்தை சுபஜெனனம் நிகழ்ந்தது.'):(gender==='female'?'A baby girl was born as a blessed daughter.':'A baby boy was born as a blessed son.');
   const naming=name?(ta?'பெற்றோரால் இக்குழந்தைக்கு '+sjValue(name)+' எனத் திருநாமம் சூட்டப்பெற்றது.':'The child was given the auspicious name '+sjValue(name)+' by the parents.'):'';
   const blessing=ta?'இந்நன்னாளில் பிறந்த இக்குழந்தை சகல சௌபாக்கியங்களும், தீர்க்காயுளும், நிறைந்த கல்வியும், செல்வமும் பெற்று சீரும் சிறப்புமாக வாழ எல்லாம் வல்ல இறைவன் அருள் புரிவாராக!':'May the Almighty bless this child with every prosperity, long life, abundant learning and wealth, and a life of dignity and fulfilment.';
