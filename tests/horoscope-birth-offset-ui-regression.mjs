@@ -120,6 +120,9 @@ contains(html,'id="tamilDob" type="text" inputmode="numeric"','Tamil Date of Bir
 contains(html,'placeholder="DD/MM/YYY or DD/MM/YYYY"','Date entry explicitly shows the three- or four-digit year format');
 contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English accessible label states the exact date format');
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
+contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
+const serviceWorker=file('public/horoscope/sw.js');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v46-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
