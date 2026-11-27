@@ -653,7 +653,7 @@ function dayPartWindows(date,lat,lon,offsetMinutes,dow){
   const events=solarEventsForDay(date,lat,lon,offsetMinutes);
   const rise=events?.sunrise||solarNoaa(date,lat,lon,offsetMinutes,true), set=events?.sunset||solarNoaa(date,lat,lon,offsetMinutes,false);
   if(!rise||!set) return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
+  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})(?::(\d{2}))?/);return m?Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60:null;};
   const sr=toMin(rise), ss=toMin(set), span=(ss-sr+1440)%1440, part=span/8;
   // 0=Sunday ... 6=Saturday; 1-based daylight-part indexes.
   const rahu=[8,2,7,5,6,4,3][dow], yama=[5,4,3,2,1,7,6][dow], gulika=[7,6,5,4,3,2,1][dow];
@@ -664,7 +664,7 @@ function horaWindows(date,lat,lon,offsetMinutes,dow){
   const events=solarEventsForDay(date,lat,lon,offsetMinutes);
   const rise=events?.sunrise||solarNoaa(date,lat,lon,offsetMinutes,true), set=events?.sunset||solarNoaa(date,lat,lon,offsetMinutes,false);
   if(!rise||!set) return [];
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
+  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})(?::(\d{2}))?/);return m?Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60:null;};
   const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
   const nextRise=solarEventsForDay(nextDate,lat,lon,offsetMinutes)?.sunrise||solarNoaa(nextDate,lat,lon,offsetMinutes,true);
   if(!nextRise)return [];
