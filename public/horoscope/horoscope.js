@@ -1992,7 +1992,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const now=new Date();
     const pad=n=>String(n).padStart(2,'0');
     const dailyDate=cachedBasic?.referenceDate||`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-    const dailyTime=cachedBasic?.referenceTime||`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    // Transit/Panchang share the strict Swiss civil-time entry: always pass seconds.
+    // Older cached basic snapshots may contain HH:MM; preserve their minute and add :00.
+    const cachedClock=String(cachedBasic?.referenceTime||'');
+    const dailyTime=/^\\d{2}:[0-5]\\d:[0-5]\\d$/.test(cachedClock)?cachedClock:/^\\d{2}:[0-5]\\d$/.test(cachedClock)?`${cachedClock}:00`:`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     payload.referenceDate=dailyDate;
     const dailyPayload={...payload,date:dailyDate,time:dailyTime};
     const resultHost=root.closest('.horoscope-result')||root.parentElement;
@@ -2272,7 +2275,7 @@ try{
   }
   
   window.__smvLoadBasicPanchang=async function(payload,root){
-    const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=local.toISOString().slice(0,10),dailyTime=local.toISOString().slice(11,16),daily={...payload,date:dailyDate,time:dailyTime};
+    const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`,dailyTime=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`,daily={...payload,date:dailyDate,time:dailyTime};
     await window.SMVEngineReady;const bp=window.SMVOffline.panchang(payload);const dp=window.SMVOffline.panchang(daily),trans=window.SMVOffline.transit(daily);
     const {buildSubhaJanana}=await import('./subha-janana.mjs');
     const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};
