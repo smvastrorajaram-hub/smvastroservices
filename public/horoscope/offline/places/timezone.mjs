@@ -26,14 +26,14 @@ const POSIX_LEGACY_BASE=new Map([
 
 function civilParts(date, time) {
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
- const t=/^(\d{1,2}):([0-5]\d)$/.exec(String(time));
- if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm');
- const [y,mo,d,h,mi]=[+m[1],+m[2],+m[3],+t[1],+t[2]];
- const utc=Date.UTC(y,mo-1,d,h,mi,0);
+ const t=/^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(String(time));
+ if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
+ const [y,mo,d,h,mi,ss]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]];
+ const utc=Date.UTC(y,mo-1,d,h,mi,ss);
  const check=new Date(utc);
  if(y<1800||y>2399||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Invalid birth date or time');
- return {utc,y,mo,d,h,mi};
+ return {utc,y,mo,d,h,mi,ss};
 }
 function zonedSeconds(formatter,milliseconds) {
  const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
