@@ -9,13 +9,13 @@ globalThis.window={addEventListener(type,listener){languageListeners.set(type,li
 let assertions=0;
 function eq(actual,expected,note){assert.equal(actual,expected,note);assertions++;}
 function contains(value,fragment,note){assert.ok(String(value).includes(fragment),note);assertions++;}
-eq(normalizeBirthDate('31/07/1992'),'1992-07-31','DD/MM/YYYY manual date normalizes to internal ISO');
-eq(normalizeBirthDate('01/01/600'),'600-01-01','DD/MM/YYY keeps the three-digit year without zero-padding');
+eq(normalizeBirthDate('31/07/1992'),'31/07/1992','DD/MM/YYYY remains day-first');
+eq(normalizeBirthDate('01/01/600'),'01/01/600','DD/MM/YYY keeps the three-digit year');
 eq(normalizeBirthDate('600/15/15'),'','Year-first slash input is rejected; the required order is DD/MM/YYY or DD/MM/YYYY');
-eq(normalizeBirthDate('31/12/999'),'999-12-31','Three-digit year 999 is accepted');
-eq(normalizeBirthDate('01/01/1000'),'1000-01-01','Four-digit year 1000 is accepted');
-eq(normalizeBirthDate('01/01/0600'),'600-01-01','Four-digit year 0600 is accepted and normalized internally');
-eq(normalizeBirthDate('31/12/2999'),'2999-12-31','Four-digit ISO year is preserved for year 2999');
+eq(normalizeBirthDate('31/12/999'),'31/12/999','Three-digit year 999 is accepted');
+eq(normalizeBirthDate('01/01/1000'),'01/01/1000','Four-digit year 1000 is accepted');
+eq(normalizeBirthDate('01/01/0600'),'01/01/600','Four-digit year 0600 is normalized to three-digit year');
+eq(normalizeBirthDate('31/12/2999'),'31/12/2999','Four-digit year 2999 is preserved');
 eq(normalizeBirthDate('31-07-1992'),'','DD-MM-YYYY is rejected; only slash-separated DD/MM/YYYY is accepted');
 eq(normalizeBirthDate('1992-07-31'),'','ISO date is not accepted as user input');
 eq(normalizeBirthDate('31/02/1992'),'','Invalid calendar date is rejected');
@@ -136,7 +136,7 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'birth-offset-live.mjs?v=20261127-time-seconds-fix-v2','Live IANA offset module loads the seconds-entry fix');
+contains(html,'birth-offset-live.mjs?v=20261127-dayfirst-seconds-v3','Live IANA offset module loads the seconds-entry fix');
 contains(html,'id="englishTob" type="text" inputmode="numeric" maxlength="8"','English time field exposes a numeric keypad for HHMMSS entry');
 contains(html,'id="tamilTob" type="text" inputmode="numeric" maxlength="8"','Tamil time field exposes a numeric keypad for HHMMSS entry');
 contains(html,'600–2999 ஆண்டுகளுக்கு கிடைக்கக்கூடிய IANA நேர மண்டல விதிகளைப் பயன்படுத்தி தானாகக் கணக்கிடப்படும்.','Tamil form says IANA offsets are automatic throughout the supported year range');
@@ -150,7 +150,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v57-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v58-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
 contains(html,'data-time-mode="AM"','AM selector button is shown below the English time input');
 contains(html,'data-time-mode="PM"','PM selector button is shown below the English time input');
 contains(html,'data-time-mode="24"','24-HR selector button is shown below the English time input');
@@ -214,7 +214,7 @@ const form=file('public/horoscope/horoscope-form.js');
 contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
 contains(form,'const birthYear=Number(/^(\\d{3,4})-/.exec(date)?.[1]);','Generate validation extracts both three- and four-digit years');
 contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the entered time');
-contains(form,'birth-input-format.mjs?v=20261127-time-seconds-fix-v2','English Generate uses the corrected shared time parser');
+contains(form,'birth-input-format.mjs?v=20261127-dayfirst-seconds-v3','English Generate uses the corrected shared time parser');
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
 contains(form,"resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'Birth-time calculation recomputes the exact IANA offset');
 const tamil=file('public/horoscope/horoscope.js');
