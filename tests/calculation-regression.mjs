@@ -329,6 +329,23 @@ for(const [date,time] of birthCases){
  const solarUp=result.advanced.upagrahas?.items||[];
  ok(solarUp.length===5&&solarUp.every(x=>Number.isFinite(x.longitude)&&/^\d+°\d{2}′\d{2}″$/.test(x.degree||'')),
   date+' five solar-derived Upagrahas expose full degree-minute-second values');
+ const solarLon=c.planets.find(x=>x.name==='சூரியன்')?.longitude;
+ const solarPoint=key=>solarUp.find(x=>x.englishName===key)?.longitude;
+ const circularError=(a,b)=>Math.abs(((a-b+540)%360)-180);
+ const dhuma=solarPoint('Dhooma'),vyatipata=solarPoint('Vyatipata'),parivesha=solarPoint('Parivesha');
+ const indrachapa=solarPoint('Indrachapa'),upaketu=solarPoint('Upaketu');
+ ok([solarLon,dhuma,vyatipata,parivesha,indrachapa,upaketu].every(Number.isFinite),
+  date+' all five BPHS solar Upagraha longitudes are available');
+ ok(circularError(dhuma,solarLon+133+20/60)<1e-6,
+  date+' BPHS Ch.3 v.61 Dhooma = Sun + 133°20′');
+ ok(circularError(vyatipata,360-dhuma)<1e-6,
+  date+' BPHS Ch.3 v.62 Vyatipata = 360° − Dhooma');
+ ok(circularError(parivesha,vyatipata+180)<1e-6,
+  date+' BPHS Ch.3 v.62 Parivesha = Vyatipata + 180°');
+ ok(circularError(indrachapa,360-parivesha)<1e-6,
+  date+' BPHS Ch.3 v.63 Indrachapa = 360° − Parivesha');
+ ok(circularError(upaketu,indrachapa+16+40/60)<1e-6&&circularError(upaketu+30,solarLon)<1e-6,
+  date+' BPHS Ch.3 vv.63-64 Upaketu = Indrachapa + 16°40′ and Upaketu + 30° = Sun');
  for(const p of c.planets){
   ok(Number.isFinite(p.longitude)&&p.longitude>=0&&p.longitude<360,date+' '+p.name+' valid NAELOS longitude');
   ok((Number.isInteger(p.bhava)&&p.bhava>=1&&p.bhava<=12)||
