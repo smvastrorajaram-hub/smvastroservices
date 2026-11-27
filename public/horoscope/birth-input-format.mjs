@@ -1,6 +1,6 @@
 /* Shared manual birth date/time format for SMV HOROSCOPE.
-   User date input is day/month/year. Time accepts 24-hour HH:MM:SS
-   or 12-hour hh:mm:ss AM/PM; all calculation paths receive 24-hour HH:MM:SS.
+   User date input is day/month/year. Time mode is explicitly selected as 24-HR
+   or AM/PM; all calculation paths receive 24-hour HH:MM:SS.
    ISO conversion is an internal calculation boundary, never an accepted UI date format. */
 export function normalizeBirthDate(value){
   const raw=String(value??'').trim();
@@ -13,18 +13,16 @@ export function normalizeBirthDate(value){
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
   return String(year)+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
-export function normalizeBirthTime(value){
+export function normalizeBirthTime(value,format='24',period='AM'){
   const raw=String(value??'').trim().toUpperCase();
-  const ampm=/^(\d{1,2}):([0-5]\d):([0-5]\d)\s*(AM|PM)$/.exec(raw);
-  if(ampm){
-    const hour=Number(ampm[1]);
-    if(hour<1||hour>12)return '';
-    const converted=(hour%12)+(ampm[4]==='PM'?12:0);
-    return String(converted).padStart(2,'0')+':'+ampm[2]+':'+ampm[3];
-  }
-  const clock=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(raw);
-  if(!clock||Number(clock[1])>23)return '';
-  return raw;
+  const legacy=/^(\d{1,2}):([0-5]\d):([0-5]\d)\s*(AM|PM)$/.exec(raw);
+  if(legacy){const hour=Number(legacy[1]);if(hour<1||hour>12)return '';return String((hour%12)+(legacy[4]==='PM'?12:0)).padStart(2,'0')+':'+legacy[2]+':'+legacy[3];}
+  const clock=/^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(raw);
+  if(!clock)return '';
+  const hour=Number(clock[1]);
+  if(format==='12'){const suffix=String(period).toUpperCase();if(hour<1||hour>12||!['AM','PM'].includes(suffix))return '';return String((hour%12)+(suffix==='PM'?12:0)).padStart(2,'0')+':'+clock[2]+':'+clock[3];}
+  if(clock[1].length!==2||hour>23)return '';
+  return String(hour).padStart(2,'0')+':'+clock[2]+':'+clock[3];
 }
 export function formatBirthDateEntry(value){
   const raw=String(value??'');
