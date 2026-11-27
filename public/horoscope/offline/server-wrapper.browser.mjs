@@ -188,7 +188,7 @@ function normalizeTrueBphsBirthDate(value){
   const raw=String(value??'').trim();
   const dayFirst=normalizeBirthDate(raw);
   if(dayFirst)return dayFirst;
-  const match=/^(\\d{3,4})-(\\d{2})-(\\d{2})$/.exec(raw);
+  const match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(raw);
   if(!match)return '';
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   if(year<600||year>2999||month<1||month>12||day<1||day>31)return '';
@@ -202,7 +202,7 @@ function normalizeTrueBphsBirthTime(value){
   if(normalized)return normalized;
   // Compatibility for previously cached internal snapshots that stored HH:MM.
   // User-facing entry remains HH:MM:SS or hh:mm:ss AM/PM.
-  if(/^\\d{2}:[0-5]\\d$/.test(raw))return normalizeBirthTime(raw+':00');
+  if(/^\d{2}:[0-5]\d$/.test(raw))return normalizeBirthTime(raw+':00');
   return '';
 }
 async function calculateProductionTrueBphs(input){
