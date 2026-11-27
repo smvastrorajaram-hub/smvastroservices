@@ -16,7 +16,7 @@ function clampNum(v,min,max){ const n=Number(v); return Number.isFinite(n)&&n>=m
 function parseBirthDateTime(date,time){
   const ds=String(date||"").trim();
   const ts=String(time||"").trim();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return null;
+  if(!/^\d{3,4}-\d{2}-\d{2}$/.test(ds)) return null;
   let hh, mm;
   // Accept the native mobile <input type="time"> value (HH:mm), plus
   // human-entered 12-hour values such as "10:05 PM" / "10.05 PM".
@@ -441,7 +441,7 @@ function localDateFromJd(jdUt, offsetMinutes){
 
 async function findTajakaAnnualChart(input,targetYear){
   const birthDate=String(input?.date||'');
-  const bm=birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!bm)return null;
+  const bm=birthDate.match(/^(\d{3,4})-(\d{2})-(\d{2})$/); if(!bm)return null;
   const y=Number(targetYear), month=Number(bm[2]), day=Number(bm[3]);
   const natalSun=(await calculateSunMoon(input)).sunLongitude; if(!Number.isFinite(natalSun))return null;
   const offset=Number(input?.utcOffsetMinutes??330), base=new Date(Date.UTC(y,month-1,day,12,0,0));
