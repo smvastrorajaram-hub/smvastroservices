@@ -427,7 +427,7 @@ function dashaAtBirth(moonSiderealLon,date,referenceDate,offsetMinutes=330){
    }
    start=end;
   }
-  const asOf=/^\d{4}-\d{2}-\d{2}$/.test(String(referenceDate||''))?String(referenceDate):isoDate(new Date(Date.now()+Number(offsetMinutes??330)*60000));
+  const asOf=/^\d{3,4}-\d{2}-\d{2}$/.test(String(referenceDate||''))?String(referenceDate):isoDate(new Date(Date.now()+Number(offsetMinutes??330)*60000));
   const inRange=row=>row&&row.start<=asOf&&asOf<row.end;
   const md=periods.find(inRange),ad=md?.antardashas?.find(inRange),pd=ad?.pratyantars?.find(inRange);
   return {balanceYears:Number(balance.toFixed(5)),yearLengthDays:VIMSHOTTARI_YEAR_DAYS,yearConvention:'solar year (365.2422 days)',order:DASHA_ORDER,periods,current:{referenceDate:asOf,mahadasha:md?{lord:md.lord,start:md.start,end:md.end}:null,antardasha:ad?{lord:ad.lord,start:ad.start,end:ad.end}:null,pratyantardasha:pd?{lord:pd.lord,start:pd.start,end:pd.end}:null}};
