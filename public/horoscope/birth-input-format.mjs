@@ -1,9 +1,10 @@
-/* Shared strict manual birth date/time format for SMV HOROSCOPE.
-   User input is day/month/year and 24-hour hour:minute:second only.
-   ISO conversion is an internal calculation boundary, never an accepted UI format. */
+/* Shared manual birth date/time format for SMV HOROSCOPE.
+   User date input is day/month/year. Time accepts 24-hour HH:MM:SS
+   or 12-hour hh:mm:ss AM/PM; all calculation paths receive 24-hour HH:MM:SS.
+   ISO conversion is an internal calculation boundary, never an accepted UI date format. */
 export function normalizeBirthDate(value){
   const raw=String(value??'').trim();
-  const m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw);
+  const m=/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/.exec(raw);
   if(!m)return '';
   const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
   if(!Number.isInteger(year)||year<600||year>2999)return '';
@@ -13,25 +14,36 @@ export function normalizeBirthDate(value){
   return String(year)+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
 export function normalizeBirthTime(value){
-  const raw=String(value??'').trim();
-  const m=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(raw);
-  if(!m)return '';
-  const hour=Number(m[1]);
-  return hour<=23?raw:'';
+  const raw=String(value??'').trim().toUpperCase();
+  const ampm=/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)\\s*(AM|PM)$/.exec(raw);
+  if(ampm){
+    const hour=Number(ampm[1]);
+    if(hour<1||hour>12)return '';
+    const converted=(hour%12)+(ampm[4]==='PM'?12:0);
+    return String(converted).padStart(2,'0')+':'+ampm[2]+':'+ampm[3];
+  }
+  const clock=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/.exec(raw);
+  if(!clock||Number(clock[1])>23)return '';
+  return raw;
 }
 export function formatBirthDateEntry(value){
   const raw=String(value??'');
   if(/[^0-9/]/.test(raw))return raw;
-  const digits=raw.replace(/\//g,'').slice(0,8);
+  const digits=raw.replace(/\\//g,'').slice(0,8);
   if(digits.length<=2)return digits;
   if(digits.length<=4)return digits.slice(0,2)+'/'+digits.slice(2);
   return digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4);
 }
 export function formatBirthTimeEntry(value){
-  const raw=String(value??'');
-  if(/[^0-9:]/.test(raw))return raw;
-  const digits=raw.replace(/:/g,'').slice(0,6);
-  if(digits.length<=2)return digits;
-  if(digits.length<=4)return digits.slice(0,2)+':'+digits.slice(2);
-  return digits.slice(0,2)+':'+digits.slice(2,4)+':'+digits.slice(4);
+  const raw=String(value??'').toUpperCase();
+  const suffixMatch=/([AP]M?)\\s*$/.exec(raw);
+  const suffix=suffixMatch?suffixMatch[1]:'';
+  const timePart=suffix?raw.slice(0,suffixMatch.index):raw;
+  if(/[^0-9:]/.test(timePart))return raw;
+  const digits=timePart.replace(/:/g,'').slice(0,6);
+  let formatted=digits;
+  if(digits.length>2&&digits.length<=4)formatted=digits.slice(0,2)+':'+digits.slice(2);
+  else if(digits.length>4)formatted=digits.slice(0,2)+':'+digits.slice(2,4)+':'+digits.slice(4);
+  if(suffix)formatted+=' '+suffix;
+  return formatted;
 }
