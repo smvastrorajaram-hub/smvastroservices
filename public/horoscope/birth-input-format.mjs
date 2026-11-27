@@ -12,7 +12,7 @@ export function normalizeBirthDate(value){
   if(!Number.isInteger(year)||year<600||year>2999||!Number.isInteger(month)||!Number.isInteger(day))return '';
   const check=new Date(Date.UTC(year,month-1,day));
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
-  return year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
 export function normalizeBirthTime(value){
   const raw=String(value??'').trim();
