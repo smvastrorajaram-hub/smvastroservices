@@ -205,7 +205,7 @@ contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full 
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2','Offline engine loads the corrected three-digit civil-date Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-panchang-dmy-v3','Offline engine loads the corrected day-first Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
