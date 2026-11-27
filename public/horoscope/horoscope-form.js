@@ -173,7 +173,7 @@
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
     if(!date){alert(text('Enter Date of Birth as DD/MM/YYY or DD/MM/YYYY, for example 01/01/600 or 31/07/1992.','பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும். உதாரணம்: 01/01/600 அல்லது 31/07/1992.'));return;}
-    const birthYear=Number(/^(\d{3,4})-/.exec(date)?.[1]);
+    const birthYear=Number(/^\d{2}\/\d{2}\/(\d{3,4})$/.exec(date)?.[1]);
     if(birthYear<600||birthYear>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
     // UTC offset is derived from the selected IANA zone and normalized birth date/time below.
     if(!time){alert(text('Enter Time of Birth as HH:MM:SS (24-hour) or hh:mm:ss AM/PM, for example 22:05:30 or 10:05:30 PM.','பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.'));return;}
