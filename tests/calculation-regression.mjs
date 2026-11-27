@@ -363,6 +363,8 @@ for(const [date,time] of birthCases){
 }
 ok(charts[2].lagna.rasi==='மீனம்'&&charts[2].moonRasi==='சிம்மம்'&&charts[2].moonNakshatra==='மகம்','1992 golden case');
 let rejectDate=false;try{phase4Dasa({birthDate:'',planets:[],lagna:{}})}catch{rejectDate=true}ok(rejectDate,'Invalid Phase-4 default date');
+const threeDigitYearDasa=phase4Dasa({...dasaFixture(45),birthDate:'600-01-01',birth:{date:'600-01-01',time:'12:00',latitude:11.232,longitude:78.88}});
+ok(threeDigitYearDasa.narayana?.available===true&&threeDigitYearDasa.narayana.sequence[0].start.startsWith('0600-'),'Phase-4 accepts DD/MM/YYY year 600 and normalizes only its internal Gregorian date representation');
 const zeroSodhyaTarget=resolveSodhyaPindaTarget(0);
 ok(zeroSodhyaTarget.nakshatraNumber===27&&zeroSodhyaTarget.nakshatra==='Revati'&&zeroSodhyaTarget.rasiNumber===12&&zeroSodhyaTarget.rasi==='Pisces','PVR Sodhya Pinda modulo-zero means 27th nakshatra / 12th rasi');
 const historicalSodhyaTransit=await calculateSodhyaPindaTransitWindows([{
