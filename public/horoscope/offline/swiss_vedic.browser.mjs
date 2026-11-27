@@ -640,7 +640,7 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe();
-  const requestedYear=Number(String(date||'').slice(0,4));
+  const requestedYear=Number(/^(\d{3,4})-/.exec(String(date||''))?.[1]);
   if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
     throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
   const offset=Number(utcOffsetMinutes);
@@ -674,7 +674,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''), ts=String(time||'');
   const m=ts.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பஞ்சாங்க தேதி / நேரம் சரியாக உள்ளிடவும்.');
+  if(!/^\d{3,4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பஞ்சாங்க தேதி / நேரம் சரியாக உள்ளிடவும்.');
   const hh=Number(m[1]), mm=Number(m[2]), ss=Number(m[3]||0)+(m[4]?Number('0.'+m[4]):0);
   if(hh>23||mm>59||ss>=60) throw new Error('பஞ்சாங்க நேரம் சரியாக உள்ளிடவும்.');
   const latitude=Number(lat), longitude=Number(lon);
