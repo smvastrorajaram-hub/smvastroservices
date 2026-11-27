@@ -26,7 +26,7 @@ const POSIX_LEGACY_BASE=new Map([
 ]);
 
 function civilParts(date, time) {
- const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
+ const m=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(String(date));
  const t=/^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(String(time));
  if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
  const [y,mo,d,h,mi,ss]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]];
@@ -48,7 +48,7 @@ export function offsetMinutesAt(timeZone,date,time){
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
  const localClock=String(date)+'T'+String(time).padStart(5,'0');
- if(POSIX_LEGACY_BASE.has(zone)&&String(date)<'1883-11-18')
+ if(POSIX_LEGACY_BASE.has(zone)&&c.y<1883)
   return POSIX_LEGACY_BASE.get(zone);
  if(STATUTORY_2026_ZONES.has(zone)&&localClock>='2026-11-01T02:00')
   return STATUTORY_2026_ZONES.get(zone);
