@@ -17,13 +17,24 @@ const YOGA_TA=['விஷ்கம்பம்','ப்ரீதி','ஆயு�
 const YOGA_EN=['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
 function norm360(x){x=Number(x)%360;return x<0?x+360:x;}
 function parseCivilDate(date){
- const match=String(date??'').match(/^(\d{3,4})-(\d{2})-(\d{2})$/);
- if(!match)return null;
- const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+ const raw=String(date??'').trim();
+ let match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/);
+ let day,month,year;
+ if(match){
+  day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);
+ }else{
+  // Canonical numeric date is retained only at the internal module boundary.
+  match=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/);
+  if(!match)return null;
+  year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);
+ }
  if(!Number.isInteger(year)||year<600||year>3000||month<1||month>12||day<1||day>31)return null;
  const check=new Date(Date.UTC(year,month-1,day));
  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return null;
  return {year,month,day};
+}
+function displayCivilDate(year,month,day){
+ return String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+String(year).padStart(year<1000?3:4,'0');
 }
 function civilDateUtcMillis(date,hour=0,minute=0,second=0){
  const parts=parseCivilDate(date);
@@ -33,14 +44,14 @@ function formatCivilDateUtc(date){
  const year=date.getUTCFullYear();
  return String(year).padStart(year<1000?3:4,'0')+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0');
 }
-function localDateParts(date,time,offset=330){const parts=parseCivilDate(date);if(!parts)throw new RangeError('Panchang date must be YYYY-MM-DD with a three- or four-digit year.');const {year:y,month:m,day:d}=parts;const [hh,mm,ss=0]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm,ss)-offset*60000);return {y,m,d,hh,mm,ss,u};}
+function localDateParts(date,time,offset=330){const parts=parseCivilDate(date);if(!parts)throw new RangeError('Panchang date must be DD/MM/YYY or DD/MM/YYYY.');const {year:y,month:m,day:d}=parts;const [hh,mm,ss=0]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm,ss)-offset*60000);return {y,m,d,hh,mm,ss,u};}
 function degText(x){x=norm360(x)%30;const d=Math.floor(x), min=Math.floor((x-d)*60), sec=Math.round((((x-d)*60)-min)*60);return `${String(d).padStart(2,'0')}°${String(min%60).padStart(2,'0')}'${String(sec%60).padStart(2,'0')}"`;}
 function transit(input, preCalculatedChart=null){
  const chart=preCalculatedChart || calculateSwissPositionsSync(input); const lang=input.language==='en'?'en':'ta';
  const pmap={சூரியன்:'Sun',சந்திரன்:'Moon',செவ்வாய்:'Mars',புதன்:'Mercury',குரு:'Jupiter',சுக்கிரன்:'Venus',சனி:'Saturn',ராகு:'Rahu',கேது:'Ketu',மாந்தி:'Maandi'};
  const rmap=Object.fromEntries(RASIS_TA.map((x,i)=>[x,RASIS_EN[i]])); const nmap=Object.fromEntries(NAK.map((x,i)=>[x,NAK_EN[i]]));
  const out=v=>lang==='en'?(pmap[v]||rmap[v]||nmap[v]||String(v??'')):String(v??'');
- return {ok:true,engine:chart.engine,ayanamsa:chart.ayanamsa,requested:{date:input.date,time:input.time,latitude:Number(input.lat),longitude:Number(input.lon)},planets:(chart.planets||[]).map(p=>({name:out(p.name),rasi:out(p.rasi),degree:p.degree||degText(p.longitude),longitude:p.longitude,nakshatra:out(p.nakshatra),pada:p.pada,lord:out(p.lord),retrograde:Number(p.speed||0)<0,combustion:Boolean(p?.strength?.combustion),speed:p.speed,navamsa:out(p.navamsa)})),maandi:chart.upagrahas?.maandi?{name:'Maandi',rasi:out(chart.upagrahas.maandi.rasi),degree:chart.upagrahas.maandi.degree,longitude:chart.upagrahas.maandi.longitude,nakshatra:out(chart.upagrahas.maandi.nakshatra),pada:chart.upagrahas.maandi.pada,localTime:chart.upagrahas.maandi.localTime,nazhigai:chart.upagrahas.maandi.nazhigai,method:chart.upagrahas.maandi.method}:null,lagna:{...chart.lagna,rasi:out(chart.lagna?.rasi)}};
+ return {ok:true,engine:chart.engine,ayanamsa:chart.ayanamsa,requested:{date:(()=>{const p=parseCivilDate(input.date);return p?displayCivilDate(p.year,p.month,p.day):input.date})(),time:input.time,latitude:Number(input.lat),longitude:Number(input.lon)},planets:(chart.planets||[]).map(p=>({name:out(p.name),rasi:out(p.rasi),degree:p.degree||degText(p.longitude),longitude:p.longitude,nakshatra:out(p.nakshatra),pada:p.pada,lord:out(p.lord),retrograde:Number(p.speed||0)<0,combustion:Boolean(p?.strength?.combustion),speed:p.speed,navamsa:out(p.navamsa)})),maandi:chart.upagrahas?.maandi?{name:'Maandi',rasi:out(chart.upagrahas.maandi.rasi),degree:chart.upagrahas.maandi.degree,longitude:chart.upagrahas.maandi.longitude,nakshatra:out(chart.upagrahas.maandi.nakshatra),pada:chart.upagrahas.maandi.pada,localTime:chart.upagrahas.maandi.localTime,nazhigai:chart.upagrahas.maandi.nazhigai,method:chart.upagrahas.maandi.method}:null,lagna:{...chart.lagna,rasi:out(chart.lagna?.rasi)}};
 }
 function solarNoaa(date,lat,lon,offsetMinutes, sunrise=true){
  const {y,m,d}=localDateParts(date,'12:00',offsetMinutes); const N=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000); const lngHour=lon/15; const t=N+((sunrise?6:18)-lngHour)/24; const M=(0.9856*t)-3.289; let L=M+1.916*Math.sin(M*Math.PI/180)+0.020*Math.sin(2*M*Math.PI/180)+282.634; L=norm360(L); let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=norm360(RA); RA=(RA/15); const Lq=Math.floor(L/90)*90,RAq=Math.floor(RA/6)*90; RA=RA+(Lq-RAq)/15; const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec)); const zenith=90.833; const cosH=(Math.cos(zenith*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180)); if(cosH>1||cosH< -1)return null; let H=(sunrise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI)/15; const T=H+RA-0.06571*t-6.622; let UT=(T-lngHour)%24; if(UT<0)UT+=24; const total=Math.round(UT*60+offsetMinutes); const mins=((total%1440)+1440)%1440; return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
@@ -440,7 +451,7 @@ function panchangBoundary(input, ts, kind, direction){
 function formatPanchangBoundary(ts, offset, withDate=true){
   if(!Number.isFinite(Number(ts))) return '—';
   const d=new Date(Number(ts)+Number(offset??330)*60000);
-  const date=`${String(d.getUTCDate()).padStart(2,'0')}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${d.getUTCFullYear()}`;
+  const date=displayCivilDate(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
   const time=`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
   return withDate ? `${date} ${time}` : time;
 }
