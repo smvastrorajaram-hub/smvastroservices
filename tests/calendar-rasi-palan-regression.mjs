@@ -40,6 +40,8 @@ const scopedCalendarRasiPalanSource = await readFile(new URL('../public/horoscop
 const scopedCalendarRasiPalanCss = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.css', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const swissCalculationSource = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
+const nativeSwissCalculationSource = await readFile(new URL('../swiss_vedic.js', import.meta.url), 'utf8');
+const advancedCalculationSource = await readFile(new URL('../public/horoscope/offline/astro_advanced.browser.mjs', import.meta.url), 'utf8');
 const transitPanchangSource = await readFile(new URL('../public/horoscope/offline/transit_panchang.browser.mjs', import.meta.url), 'utf8');
 const horoscopeResultSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const rootTransitPanchangSource = await readFile(new URL('../transit_panchang.js', import.meta.url), 'utf8');
@@ -1097,4 +1099,28 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
   assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>small/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>strong/);
+});
+test('All Sunrise-dependent Calendar and Special Lagna calculations preserve seconds', () => {
+  assert.match(dailyCalendarSource, /function clockSeconds\(value\)/,
+    'Calendar parses local sunrise and sunset as HH:MM:SS');
+  assert.match(dailyCalendarSource, /type="time" step="1"/,
+    'Calendar time input accepts second precision');
+  assert.ok(dailyCalendarSource.includes("const sunriseClock=String(sunrise||'')"),
+    'Calendar preserves exact sunrise returned by its worker');
+  assert.match(dailyCalendarSource, /clockSeconds\(daily\.en\.p\.sunriseDisplay\|\|daily\.en\.p\.sunrise\)/,
+    'Calendar before-sunrise classification uses seconds');
+  assert.match(dailyCalendarSource, /Math\.round\(Number\(h\.start\)\*60\)/,
+    'Hora highlighting compares second-level period boundaries');
+  assert.match(dailyCalendarSource, /nightLength=sunrise!=null&&priorSunset!=null\?sunrise\+86400-priorSunset/,
+    'Brahma Muhurta uses night duration in seconds');
+  for (const source of [nativeSwissCalculationSource, swissCalculationSource]) {
+    assert.match(source, /sunriseSeconds,.*elapsedMinutes:.*elapsedSeconds/,
+      'Native and offline Special Lagna references expose elapsed seconds');
+    assert.match(source, /birthSeconds<Math\.round\(Number\(same\?\.sunrise\)\*60\)/,
+      'Pre-sunrise birth selection uses sunrise seconds');
+  }
+  assert.match(advancedCalculationSource, /elapsedSeconds\/240/,
+    'Bhava Lagna applies its rate without rounding to minutes');
+  assert.match(advancedCalculationSource, /elapsedSeconds\*1\.25/,
+    'Vighati Lagna applies its 24-second rate exactly');
 });
