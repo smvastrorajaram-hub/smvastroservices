@@ -10,7 +10,8 @@ let assertions=0;
 function eq(actual,expected,note){assert.equal(actual,expected,note);assertions++;}
 function contains(value,fragment,note){assert.ok(String(value).includes(fragment),note);assertions++;}
 eq(normalizeBirthDate('31/07/1992'),'1992-07-31','DD/MM/YYYY manual date normalizes to ISO');
-eq(normalizeBirthDate('01/01/600'),'600-01-01','Three-digit year 600 is preserved without zero-padding');
+eq(normalizeBirthDate('01/01/600'),'600-01-01','DD/MM/YYY keeps the three-digit year without zero-padding');
+eq(normalizeBirthDate('600/15/15'),'','Year-first slash input is rejected; the required order is DD/MM/YYY or DD/MM/YYYY');
 eq(normalizeBirthDate('31/12/999'),'999-12-31','Three-digit year 999 is accepted');
 eq(normalizeBirthDate('01/01/1000'),'1000-01-01','Four-digit year 1000 is accepted');
 eq(normalizeBirthDate('01/01/0600'),'0600-01-01','Four-digit year 0600 remains accepted');
@@ -25,7 +26,7 @@ eq(normalizeBirthTime('10:05:30 PM'),'22:05:30','12-hour AM/PM time with seconds
 eq(normalizeBirthTime('25:05:30'),'','Invalid hour is rejected');
 eq(normalizeBirthTime('22:05'),'','Minutes-only time is rejected');
 eq(normalizeBirthTime('22:05:61'),'','Invalid seconds are rejected');
-eq(formatBirthDateEntry('0101600'),'01/01/600','Numeric date entry accepts a three-digit year');
+eq(formatBirthDateEntry('0101600'),'01/01/600','Numeric date entry formats DD/MM/YYY with a three-digit year');
 eq(formatBirthDateEntry('01011800'),'01/01/1800','Numeric date entry accepts a four-digit year');
 eq(formatBirthDateEntry('31071992'),'31/07/1992','Numeric date entry inserts DD/MM/YYYY separators');
 eq(formatBirthTimeEntry('220530'),'22:05:30','Numeric time entry inserts HH:MM:SS separators');
@@ -116,7 +117,9 @@ contains(html,'id="birthUtcOffset" type="number" min="-14" max="14" step="any" v
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
 contains(html,'id="englishDob" type="text" inputmode="numeric"','English Date of Birth is a text field, not a picker');
 contains(html,'id="tamilDob" type="text" inputmode="numeric"','Tamil Date of Birth is a text field, not a picker');
-contains(html,'placeholder="DD/MM/YYYY"','Date entry format is visible');
+contains(html,'placeholder="DD/MM/YYY or DD/MM/YYYY"','Date entry explicitly shows the three- or four-digit year format');
+contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English accessible label states the exact date format');
+contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
