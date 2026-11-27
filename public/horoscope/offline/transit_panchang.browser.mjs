@@ -119,9 +119,9 @@ function preciseSunLongitudeAtTs(input,ts,offset){
 // occurs after local sunrise and before local sunset. An evening ingress starts
 // the next sunrise interval, matching the Tamil solar-date boundary rule.
 export function nextSolarIngress(input){
- const date=String(input.date||''),offset=Number(input.utcOffsetMinutes??330);
+ const date=canonicalCivilDate(input.date),offset=Number(input.utcOffsetMinutes??330);
  const lat=Number(input.lat),lon=Number(input.lon);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+ if(!date||!Number.isFinite(lat)||!Number.isFinite(lon))return null;
  const rise=solarNoaaSeconds(date,lat,lon,offset,true);
  const set=solarNoaaSeconds(date,lat,lon,offset,false);
  if(!rise||!set)return null;
@@ -187,8 +187,8 @@ function sunLongitudeAtTs(input,ts,offset){
  return Number(sample.sunLongitude);
 }
 function tamilSolarDate(input){
- const date=String(input.date||'');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+ const date=canonicalCivilDate(input.date);
+ if(!date) return null;
  const offset=Number(input.utcOffsetMinutes??330);
  const lat=Number(input.lat), lon=Number(input.lon);
  if(!Number.isFinite(lat)||!Number.isFinite(lon)) return null;
