@@ -385,8 +385,8 @@ if(host){
   return (tamil?tamilCycleTa:tamilCycleEn)[index]||'—';
  }
  function clockMinutes(value){
-  const match=String(value??'').match(/(\d{1,2}):(\d{2})/);
-  return match?Number(match[1])*60+Number(match[2]):null;
+  const match=String(value??'').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  return match?Number(match[1])*60+Number(match[2])+Number(match[3]||0)/60:null;
  }
  function clockText(value){
   const minute=((Math.round(Number(value))%1440)+1440)%1440;
