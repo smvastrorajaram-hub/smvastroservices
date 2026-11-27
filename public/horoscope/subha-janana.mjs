@@ -95,8 +95,20 @@ const time12Seconds=time=>{
   return value==='—'?'—':(value.length===5?value+':00':value);
 };
 
+const toIsoBirthDate=value=>{
+  const raw=String(value??'').trim();
+  let year,month,day,m;
+  if((m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw))){year=Number(m[1]);month=Number(m[2]);day=Number(m[3]);}
+  else if((m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw))){day=Number(m[1]);month=Number(m[2]);year=Number(m[3]);}
+  else return '';
+  if(!Number.isInteger(year)||year<600||year>2999)return '';
+  const check=new Date(0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+};
+
 export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
-  const ta=lang!=='en',date=String(meta.date||p?.requested?.date||''),time=String(meta.time||p?.requested?.time||'');
+  const ta=lang!=='en',date=toIsoBirthDate(meta.date||p?.requested?.date||''),time=String(meta.time||p?.requested?.time||'');
   const lat=Number(meta.lat??p?.requested?.latitude),lon=Number(meta.lon??p?.requested?.longitude),zone=String(meta.timezone||'Asia/Kolkata');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||mins(time)===null||!Number.isFinite(lat)||!Number.isFinite(lon)||!['male','female'].includes(String(meta.gender||'').toLowerCase()))return '';
   const requested=solarInfo(date,lat,lon,zone); if(!requested)return '';
