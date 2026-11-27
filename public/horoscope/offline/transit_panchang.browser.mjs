@@ -20,7 +20,7 @@ function parseCivilDate(date){
  const match=String(date??'').match(/^(\d{3,4})-(\d{2})-(\d{2})$/);
  if(!match)return null;
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
- if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return null;
+ if(!Number.isInteger(year)||year<600||year>3000||month<1||month>12||day<1||day>31)return null;
  const check=new Date(Date.UTC(year,month-1,day));
  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return null;
  return {year,month,day};
