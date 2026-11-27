@@ -3012,7 +3012,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
-    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-ampm-v1');
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-ampm-v2');
     const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
     if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
