@@ -532,7 +532,9 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
 function parseSwissCivilDate(value){
   const raw=String(value??'').trim();
   let year,month,day,match;
-  if((match=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/))){
+  // The year-first form is an internal calculation date only; it may contain 3-digit years (for example 699-07-31).
+  // User-entered dates remain strictly DD/MM/YYY or DD/MM/YYYY.
+  if((match=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/))){
     year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);
   }else if((match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/))){
     day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);
