@@ -112,6 +112,14 @@ contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
 contains(html,'placeholder="HH:MM:SS (24 மணி நேரம்)"','Tamil time format requires seconds');
+const de441=file('public/horoscope/offline/true-bphs-de441-engine.browser.mjs');
+const swissBphs=file('public/horoscope/offline/true-bphs-swiss-engine.browser.mjs');
+contains(de441,'const clock=/^(\\d{2}):([0-5]\\d)(?::([0-5]\\d))?$/;','DE441 provider accepts HH:MM:SS');
+contains(de441,'offset=offsetMinutesAt(timeZone,date,normalizedTime);','DE441 provider automatically calculates IANA offset for any supported year');
+contains(de441,'Date.UTC(year,month-1,day,hour,minute,second)','DE441 provider preserves birth seconds');
+contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d)(?::([0-5]\\d))?$/;','Swiss BPHS fallback accepts HH:MM:SS');
+contains(swissBphs,'offset = offsetMinutesAt(timeZone,date,normalizedTime);','Swiss BPHS fallback automatically calculates IANA offset');
+contains(swissBphs,'Date.UTC(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
 const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
 contains(swiss,'const m=ts.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);','Swiss core safely accepts HH:MM:SS');
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
