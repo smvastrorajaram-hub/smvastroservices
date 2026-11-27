@@ -529,12 +529,29 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
   return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseSeconds,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number((elapsedSeconds/60).toFixed(6)),elapsedSeconds,approxSunrise:true};
 }
 
+function parseSwissCivilDate(value){
+  const raw=String(value??'').trim();
+  let year,month,day,match;
+  if((match=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/))){
+    year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);
+  }else if((match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/))){
+    day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);
+  }else return null;
+  if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return null;
+  const check=new Date(0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return null;
+  return {year,month,day,iso:String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')};
+}
 function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false}){
   // positionsOnly: transit / return-search callers need planet positions, signs, speed and
   // combustion only. Skip the birth-only Shadbala/BPHS solar-event search, book Upagrahas and
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
-  const ds=String(date||''); const ts=String(time||'');
+  const parsedDate=parseSwissCivilDate(date);
+  if(!parsedDate)throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; DD/MM/YYY அல்லது DD/MM/YYYY தேதியைச் சரியாக உள்ளிடவும்.');
+  const {year:y,month:mo,day:d,iso:ds}=parsedDate;
+  date=ds; // Swiss-only internal civil-date form; the original UI/input value remains day-first.
+  const ts=String(time||'');
   const m=ts.match(/^(\d{2}):([0-5]\d):([0-5]\d)$/);
   if(!m)throw new Error('பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் சரியாக உள்ளிடவும்.');
   const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]);
@@ -542,10 +559,6 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const latitude=Number(rawLatitude), longitude=Number(rawLongitude); if(!Number.isFinite(latitude)||latitude<-90||latitude>90||!Number.isFinite(longitude)||longitude<-180||longitude>180) throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
-  const [y,mo,d]=ds.split('-').map(Number);
-  // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
-  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   // Preserve birth seconds and second-level historical IANA offsets while converting local civil time to UTC.
@@ -640,9 +653,9 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe();
-  const requestedYear=Number(/^(\d{3,4})-/.exec(String(date||''))?.[1]);
-  if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
-    throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
+  const parsedDate=parseSwissCivilDate(date);
+  if(!parsedDate)throw new RangeError('Swiss Ephemeris calendar range is 600–2999; date must be DD/MM/YYY, DD/MM/YYYY or YYYY-MM-DD.');
+  date=parsedDate.iso;
   const offset=Number(utcOffsetMinutes);
   if(!Number.isFinite(offset)||offset < -720||offset > 840){
     throw new Error('சூரிய ராசி மானக் கணக்கீட்டிற்கு UTC offset சரியாக இல்லை.');
@@ -672,9 +685,11 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
 // seven planets, houses, upagrahas, and vargas on hundreds of search samples.
 export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
-  const ds=String(date||''), ts=String(time||'');
+  const parsedDate=parseSwissCivilDate(date), ts=String(time||'');
+  if(!parsedDate)throw new Error('பஞ்சாங்க தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் சரியாக உள்ளிடவும்.');
+  const {year:y,month:mo,day:d}=parsedDate;
   const m=ts.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
-  if(!/^\d{3,4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பஞ்சாங்க தேதி / நேரம் சரியாக உள்ளிடவும்.');
+  if(!m) throw new Error('பஞ்சாங்க நேரம் சரியாக உள்ளிடவும்.');
   const hh=Number(m[1]), mm=Number(m[2]), ss=Number(m[3]||0)+(m[4]?Number('0.'+m[4]):0);
   if(hh>23||mm>59||ss>=60) throw new Error('பஞ்சாங்க நேரம் சரியாக உள்ளிடவும்.');
   const latitude=Number(lat), longitude=Number(lon);
@@ -682,10 +697,6 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
     throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const [y,mo,d]=ds.split('-').map(Number);
-  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
-    throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;
