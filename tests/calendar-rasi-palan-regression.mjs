@@ -1123,4 +1123,8 @@ test('All Sunrise-dependent Calendar and Special Lagna calculations preserve sec
     'Bhava Lagna applies its rate without rounding to minutes');
   assert.match(advancedCalculationSource, /elapsedSeconds\*1\.25/,
     'Vighati Lagna applies its 24-second rate exactly');
+  assert.match(advancedCalculationSource, /elapsedSeconds\*5\/60/,
+    'Pranapada Lagna applies its per-minute rate to exact elapsed seconds');
+  assert.match(horoscopeRendererSource, /const nowSeconds=deviceNow\.getHours\(\)\*3600/,
+    'Horoscope current-Hora highlighting uses seconds');
 });
