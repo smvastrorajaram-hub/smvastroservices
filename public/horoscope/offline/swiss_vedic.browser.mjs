@@ -535,9 +535,9 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''); const ts=String(time||'');
-  const m=ts.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
-  if(!m)throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.');
-  const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]||0);
+  const m=ts.match(/^(\d{2}):([0-5]\d):([0-5]\d)$/);
+  if(!m)throw new Error('பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் சரியாக உள்ளிடவும்.');
+  const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]);
   if(hh>23)throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.');
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
