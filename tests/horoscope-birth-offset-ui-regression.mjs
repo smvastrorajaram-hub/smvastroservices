@@ -155,7 +155,7 @@ contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
 contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi method keeps its original minute-level input');
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
-contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4'",'Transit and natal chart share the same Swiss WASM singleton module URL');
+contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-dmy-hms-strict-v1'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
 const dasa=file('public/horoscope/offline/dasa_engine.browser.mjs');
 contains(engine,'chart.birthDate=birthDate','Full calculation restores birth date on reusable precomputed charts before Phase-4');
@@ -163,7 +163,7 @@ contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full 
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-ddmmyyyy-civil-date-v1','Offline engine loads the corrected three-digit civil-date Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-dmy-hms-strict-v1','Offline engine loads the corrected three-digit civil-date Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
