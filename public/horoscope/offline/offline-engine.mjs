@@ -1,4 +1,4 @@
-import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261127-iana-600-2999-v2';
+import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261127-iana-600-2999-v3';
 export async function full(body){
  // Phase 4: the Horoscope UI already calculated this natal chart once for the
  // core result. Reuse that same-generation chart for Advanced Analysis instead
