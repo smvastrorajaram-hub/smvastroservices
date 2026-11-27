@@ -50,13 +50,13 @@ export function offsetMinutesAt(timeZone,date,time){
  const localClock=String(date)+'T'+String(time).padStart(5,'0');
  if(POSIX_LEGACY_BASE.has(zone)&&c.y<1883)
   return POSIX_LEGACY_BASE.get(zone);
- if(STATUTORY_2026_ZONES.has(zone)&&localClock>='2026-11-01T02:00')
+ if(STATUTORY_2026_ZONES.has(zone)&&(c.y>2026||(c.y===2026&&localClock>='2026-11-01T02:00')))
   return STATUTORY_2026_ZONES.get(zone);
- if(STATUTORY_MOROCCO_ZONES.has(zone)&&localClock>='2026-09-20T02:00')
+ if(STATUTORY_MOROCCO_ZONES.has(zone)&&(c.y>2026||(c.y===2026&&localClock>='2026-09-20T02:00')))
   return 0;
  // Moldova aligned DST transition instants with the EU since 2022 (IANA 2026a).
  // Bucharest uses the same EU clock shifts but may be newer than Chisinau in ICU.
- if((zone==='Europe/Chisinau'||zone==='Europe/Tiraspol')&&String(date)>='2022-01-01')
+ if((zone==='Europe/Chisinau'||zone==='Europe/Tiraspol')&&c.y>=2022)
   return offsetMinutesAt('Europe/Bucharest',date,time);
 
  const offsets=new Set();
