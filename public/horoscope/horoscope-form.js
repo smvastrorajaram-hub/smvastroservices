@@ -1,7 +1,7 @@
 
 (function(){
   const $=id=>document.getElementById(id);
-  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-birth-text-v1');
+  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-iana-600-2999-v3');
 
   function describeHoroscopeError(value){
     const seen=new WeakSet();
@@ -95,7 +95,7 @@
     if(manual!==null)return {minutes:manual,manual:true};
     const year=Number(String(date).slice(0,4));
     if(!Number.isInteger(year)||year<600||year>2999)
-      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.');
+      throw new RangeError('Birth year must be within the supported Gregorian range 600–2999.');
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
     const minutes=offsetMinutesAt(zone,date,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
@@ -130,7 +130,7 @@
     if(placeEl?.dataset?.timezoneSource==='unverified'&&!String(zoneInput?.value||'').trim())fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
     let zone=String(zoneInput?.value||placeEl?.dataset?.timezone||'').trim();
     const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-    if(!zone&&year>=1800&&year<=2399){zone=await approximateTimezoneAt(lat,lon);if(zoneInput)zoneInput.value=zone;}
+    if(!zone){zone=await approximateTimezoneAt(lat,lon);if(zoneInput)zoneInput.value=zone;}
     const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
     const historicalOffset=offsetResult.minutes;
     setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
@@ -237,7 +237,7 @@ if(lat===''||lon===''){
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
       // If place was manually entered with coordinates, infer IANA zone,
       // rather than applying the old Asia/Kolkata default worldwide.
-      if(!birthZone&&Number(date.slice(0,4))>=1800&&Number(date.slice(0,4))<=2399){birthZone=await approximateTimezoneAt(lat,lon);if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;}
+      if(!birthZone){birthZone=await approximateTimezoneAt(lat,lon);if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;}
       const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
       const historicalOffset=offsetResult.minutes;
       setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
