@@ -687,7 +687,7 @@ function upagrahas(chart,lang){
  ];
  const rows=specs.map(([en,taName,lon])=>{
    const L=normLon(lon), ri=rasi(L), ni=Math.floor(L/(360/27)), within=L%(360/27), pada=Math.floor(within/((360/27)/4))+1;
-   return {name:ta?taName:en,englishName:en,longitude:Number(L.toFixed(8)),rasi:signName(ri,lang),degree:Math.floor(L%30)+'°',nakshatra:lang==='en'?NAK_EN[ni]:NAK[ni],pada};
+   return {name:ta?taName:en,englishName:en,longitude:Number(L.toFixed(8)),rasi:signName(ri,lang),degree:dms(degIn(L)),nakshatra:lang==='en'?NAK_EN[ni]:NAK[ni],pada};
  });
  return {items:rows,method:''};
 }
