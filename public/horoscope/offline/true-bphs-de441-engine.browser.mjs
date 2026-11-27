@@ -14,7 +14,7 @@ import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provid
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
   traditionalAharganaLords, bphsHoraIndexFromSunriseInterval
-} from './true-bphs-components.browser.mjs';
+} from './true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1';
 import { bphsGmstDegrees } from './bphs-swiss-solar-cheshta.browser.mjs';
 import { assembleBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.browser.mjs';
