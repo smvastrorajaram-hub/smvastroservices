@@ -123,7 +123,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v52-prod','Horoscope shell cache release is bumped for the updated date form');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v53-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
@@ -154,6 +154,10 @@ contains(swiss,'const m=ts.match(/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/);','Swiss co
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
 contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi method keeps its original minute-level input');
+const horoscope=file('public/horoscope/horoscope.js');
+contains(horoscope,'const dailyTime=/^\\\\d{2}:[0-5]\\\\d:[0-5]\\\\d$/.test(cachedClock)?cachedClock:', 'Advanced daily Panchang normalizes cached clock values to HH:MM:SS');
+contains(horoscope,'pad(now.getSeconds())','Advanced daily Panchang includes current seconds instead of passing HH:MM');
+contains(horoscope,'padStart(2,\'0\')}:${String(local.getUTCSeconds()).padStart(2,\'0\')}`','Basic daily Panchang and Transit include seconds');
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
 contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-dmy-hms-strict-v1'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
