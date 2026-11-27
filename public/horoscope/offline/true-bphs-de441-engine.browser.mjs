@@ -65,11 +65,12 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  if(!finite(offset)){
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply a verified IANA timeZone or exact utcOffsetMinutes');
   const normalizedTime=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0');
-  offset=offsetMinutesAt(timeZone,date,normalizedTime);
+  offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),normalizedTime);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
  const utcMs=Date.UTC(year,month-1,day,hour,minute,second)-offset*60000;
- return Object.freeze({year,date,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
+ const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ return Object.freeze({year,date:canonicalDate,inputDate:rawDate,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
   utcOffsetMinutes:offset,utcMs,jdUtc:utcMs/DAY_MS+JD_UNIX_EPOCH});
 }
 function ttToTdb(jdTt){
@@ -335,7 +336,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
     available:true,status:'PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
     classicalCertified:false,tableIntegrityVerified:true,
-    birth:Object.freeze({date:birth.date,time:birth.time,timeZone:birth.timeZone,
+    birth:Object.freeze({date:birth.inputDate||birth.date,time:birth.time,timeZone:birth.timeZone,
      utcOffsetMinutes:birth.utcOffsetMinutes,latitude:birth.latitude,longitude:birth.longitude,
      utcJd:birth.jdUt,ttJd:birth.jdTt,tdbJd:jdTdb,ut1MinusUtcSeconds:(birth.jdUt-birth.jdUtc)*86400}),
     astronomy:Object.freeze({
