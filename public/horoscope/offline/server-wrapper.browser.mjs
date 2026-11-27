@@ -1,4 +1,4 @@
-import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-upagraha-birth-text-v1';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
 import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
