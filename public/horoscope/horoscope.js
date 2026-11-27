@@ -2309,8 +2309,8 @@ try{
   window.__smvLoadBasicPanchang=async function(payload,root){
     const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`,dailyTime=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`,daily={...payload,date:dailyDate,time:dailyTime};
     const natalChart=root?.__smvBirthChart;
-    const validCivilDate=value=>/^(?:\\d{2}\\/\\d{2}\\/\\d{3,4}|\\d{3,4}-\\d{2}-\\d{2})$/.test(String(value??'').trim());
-    const validCivilTime=value=>/^(?:\\d{2}:[0-5]\\d:[0-5]\\d|\\d{1,2}:[0-5]\\d:[0-5]\\d\\s*(?:A\\.?M\\.?|P\\.?M\\.?))$/i.test(String(value??'').trim());
+    const validCivilDate=value=>/^(?:\d{2}\/\d{2}\/\d{3,4}|\d{3,4}-\d{2}-\d{2})$/.test(String(value??'').trim());
+    const validCivilTime=value=>/^(?:\d{2}:[0-5]\d:[0-5]\d|\d{1,2}:[0-5]\d:[0-5]\d\s*(?:A\.?M\.?|P\.?M\.?))$/i.test(String(value??'').trim());
     const birthDate=[payload.date,natalChart?.birth?.date,natalChart?.birthDate].find(validCivilDate)||'';
     const birthTime=[payload.time,natalChart?.birth?.time,natalChart?.birthTime].find(validCivilTime)||'';
     if(!birthDate||!birthTime)throw new RangeError('Birth Panchang requires DD/MM/YYYY or DD/MM/YYY and HH:MM:SS or hh:mm:ss AM/PM.');
