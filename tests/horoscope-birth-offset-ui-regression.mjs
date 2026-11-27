@@ -133,11 +133,11 @@ contains(tzSource,'600–2999','IANA offset parser documents supported year rang
 contains(tzSource,'DD/MM/YYY or DD/MM/YYYY','IANA offset parser accepts day-first birth dates');
 const de441=file('public/horoscope/offline/true-bphs-de441-engine.browser.mjs');
 const swissBphs=file('public/horoscope/offline/true-bphs-swiss-engine.browser.mjs');
-contains(de441,'const clock=/^(\\d{2}):([0-5]\\d)(?::([0-5]\\d))?$/;','DE441 provider accepts HH:MM:SS');
+contains(de441,'const clock=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','DE441 provider accepts HH:MM:SS');
 contains(de441,'offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','DE441 provider normalizes day-first date before IANA timezone resolution');
 contains(de441,'DD/MM/YYY or DD/MM/YYYY','DE441 accepts day-first birth dates');
 contains(de441,'Date.UTC(year,month-1,day,hour,minute,second)','DE441 provider preserves birth seconds');
-contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d)(?::([0-5]\\d))?$/;','Swiss BPHS fallback accepts HH:MM:SS');
+contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','Swiss BPHS fallback accepts HH:MM:SS');
 contains(swissBphs,'offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','Swiss BPHS normalizes day-first date before IANA timezone resolution');
 contains(swissBphs,'DD/MM/YYY or DD/MM/YYYY','Swiss BPHS accepts day-first birth dates');
 contains(swissBphs,'Date.UTC(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
@@ -150,7 +150,7 @@ contains(swissEngine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4d
 const de441Engine=file('public/horoscope/offline/true-bphs-de441-engine.browser.mjs');
 contains(de441Engine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1','DE441 engine loads corrected Ahargana module');
 const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
-contains(swiss,'const m=ts.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);','Swiss core safely accepts HH:MM:SS');
+contains(swiss,'const m=ts.match(/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/);','Swiss core safely accepts HH:MM:SS');
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
 contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi method keeps its original minute-level input');
