@@ -25,6 +25,8 @@ eq(normalizeBirthTime('10:05:30 PM'),'22:05:30','12-hour AM/PM time with seconds
 eq(normalizeBirthTime('25:05:30'),'','Invalid hour is rejected');
 eq(normalizeBirthTime('22:05'),'','Minutes-only time is rejected');
 eq(normalizeBirthTime('22:05:61'),'','Invalid seconds are rejected');
+eq(formatBirthDateEntry('0101600'),'01/01/600','Numeric date entry accepts a three-digit year');
+eq(formatBirthDateEntry('01011800'),'01/01/1800','Numeric date entry accepts a four-digit year');
 eq(formatBirthDateEntry('31071992'),'31/07/1992','Numeric date entry inserts DD/MM/YYYY separators');
 eq(formatBirthTimeEntry('220530'),'22:05:30','Numeric time entry inserts HH:MM:SS separators');
 eq(calculatedOffsetHours('Europe/London','15/01/2026','12:00:00'),0,'Manual DD/MM/YYYY entry resolves historical London winter offset');
@@ -144,6 +146,7 @@ const wrapper=file('public/horoscope/offline/server-wrapper.browser.mjs');
 contains(wrapper,'600–2999','Server wrapper keeps the supported year range');
 const form=file('public/horoscope/horoscope-form.js');
 contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
+contains(form,'const birthYear=Number(/^(\\d{3,4})-/.exec(date)?.[1]);','Generate validation extracts both three- and four-digit years');
 contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the entered time');
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
 contains(form,"resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'Birth-time calculation recomputes the exact IANA offset');
