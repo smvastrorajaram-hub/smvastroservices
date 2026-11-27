@@ -39,6 +39,7 @@ eq(formatBirthDateEntry('31071992'),'31/07/1992','Numeric date entry inserts DD/
 eq(formatBirthTimeEntry('220530'),'22:05:30','Numeric 24-hour time entry inserts HH:MM:SS separators');
 eq(formatBirthTimeEntry('100534PM'),'10:05:34 PM','Numeric 12-hour time entry preserves AM/PM suffix');
 eq(formatBirthTimeEntry('100534am'),'10:05:34 AM','Numeric 12-hour time entry normalizes AM suffix');
+eq(formatBirthTimeEntry('10:05:34 PM'),'10:05:34 PM','Already formatted AM/PM entry remains readable');
 eq(calculatedOffsetHours('Europe/London','15/01/2026','12:00:00'),0,'Manual DD/MM/YYYY entry resolves historical London winter offset');
 const ancientOffset=calculatedOffsetHours('Asia/Kolkata','01/01/600','12:00:00');
 assert.ok(Number.isFinite(ancientOffset),'600 CE IANA offset is calculated without a manual override');assertions++;
@@ -131,7 +132,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v53-prod','Horoscope shell cache release is bumped for the updated date form');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v54-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="text" maxlength="11"','English Time of Birth accepts typed 24-hour or AM/PM input');
 contains(html,'id="tamilTob" type="text" inputmode="text" maxlength="11"','Tamil Time of Birth accepts typed 24-hour or AM/PM input');
 contains(html,'placeholder="HH:MM:SS or hh:mm:ss AM/PM"','English time format documents both 24-hour and AM/PM input');
