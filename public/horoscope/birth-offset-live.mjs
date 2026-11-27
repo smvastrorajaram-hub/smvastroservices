@@ -4,12 +4,15 @@
  * No current-day DST value or fixed India offset is used as a fallback.
  */
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-time-seconds-fix-v2';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-dayfirst-seconds-v3';
 
 export function calculatedOffsetHours(zone,date,time,format='24',period='AM'){
   const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time,format,period);
   if(!String(zone||'').trim()||!normalizedDate||!normalizedTime)return null;
-  return offsetMinutesAt(String(zone).trim(),normalizedDate,normalizedTime)/60;
+  const match=/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/.exec(normalizedDate);
+  if(!match)return null;
+  const isoDate=match[3]+'-'+match[2]+'-'+match[1];
+  return offsetMinutesAt(String(zone).trim(),isoDate,normalizedTime)/60;
 }
 
 export function bindBirthOffsetUI(root){
