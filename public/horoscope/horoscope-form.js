@@ -1,7 +1,7 @@
 
 (function(){
   const $=id=>document.getElementById(id);
-  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-dmy-ampm-v1');
+  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-dmy-ampm-v2');
 
   function describeHoroscopeError(value){
     const seen=new WeakSet();
