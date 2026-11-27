@@ -2455,8 +2455,19 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const clockMinutes=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(Number(m[1])*60+Number(m[2])):null;};
     // Current Hora must follow the visitor/device clock, not the horoscope/birth requested time.
     const deviceNow=new Date();
-    const nowMinutes=(deviceNow.getHours()*60)+deviceNow.getMinutes();
-    const isCurrentHora=h=>{const parts=String(h?.range||'').split('-').map(x=>clockMinutes(x.trim()));if(parts.length!==2||parts.some(x=>x==null)||nowMinutes==null)return false;let [a,b]=parts,n=nowMinutes;if(b<=a)b+=1440;if(n<a)n+=1440;return n>=a&&n<b;};
+    const nowSeconds=deviceNow.getHours()*3600+deviceNow.getMinutes()*60+deviceNow.getSeconds();
+    const isCurrentHora=h=>{
+      if(Number.isFinite(Number(h?.start))&&Number.isFinite(Number(h?.end))){
+        let a=Math.round(Number(h.start)*60),b=Math.round(Number(h.end)*60),n=nowSeconds;
+        if(b<=a)b+=86400;
+        if(n<a)n+=86400;
+        return n>=a&&n<b;
+      }
+      const parts=String(h?.range||'').split('-').map(x=>clockMinutes(x.trim()));
+      if(parts.length!==2||parts.some(x=>x==null))return false;
+      let [a,b]=parts,n=Math.floor(nowSeconds/60);
+      if(b<=a)b+=1440;if(n<a)n+=1440;return n>=a&&n<b;
+    };
     // Hora indication: waxing Moon/Mercury/Jupiter/Venus = green; waning Moon/Sun/Mars/Saturn = red.
     // The weekday's own Hora is shown brighter. Only the TIME result is coloured.
     const horaP=horaOverride&&Array.isArray(horaOverride.hora)&&horaOverride.hora.length?horaOverride:p;
