@@ -3008,9 +3008,12 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
-    const date=$('tamilDob')?.value||'', time=$('tamilTob')?.value||'';
+    const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-hms-strict-v1');
+    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
-    if(!date||!time){alert('பிறந்த தேதி மற்றும் பிறந்த நேரத்தை உள்ளிடவும்.');return;}
+    if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
+    if(!time){alert('பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30.');return;}
    const placeValue=String($('tamilBirthPlace')?.value||'').trim(),currentWork=String($('tamilCurrentWork')?.value||'').trim(),maritalStatus=String($('tamilMaritalStatus')?.value||'').trim(),currentResidence=String($('tamilCurrentResidence')?.value||'').trim();
    const birthGender=String(document.querySelector('input[name="tamilBirthGender"]:checked')?.value||'').trim();
    if(!['male','female'].includes(birthGender)){alert('பாலினத்தைத் தேர்வு செய்யவும்.');return;}
@@ -3043,18 +3046,9 @@ if(lat===''||lon===''){
     try{
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-      // Both Horoscope languages use exact 24-hour HH:MM:SS input.
-      // Normalize 12-hour text with seconds too; never discard the seconds.
-      function normalizeHoroscopeTime(value){
-        const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
-        if(m){ const h=Number(m[1]); if(h>=0&&h<=23) return `${String(h).padStart(2,'0')}:${m[2]}:${m[3]}`; }
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d):([0-5]\d)\s*(AM|PM)$/i);
-        if(m){ let h=Number(m[1]); const ap=m[4].toUpperCase(); if(h<1||h>12)return ''; if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12; return `${String(h).padStart(2,'0')}:${m[2]}:${m[3]}`; }
-        return '';
-      }
-      const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime) throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும். உதாரணம்: 22:05:30.');
+      // Shared strict input normalization has already produced internal ISO date
+      // and exact 24-hour HH:MM:SS; seconds are never inferred or discarded.
+      const normalizedTime=time;
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
