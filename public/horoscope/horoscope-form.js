@@ -231,7 +231,7 @@ if(lat===''||lon===''){
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       phase='birth-details';
       const normalizedTime=time;
-      if(!normalizedTime)throw new Error('Enter a valid birth time as HH:MM:SS, for example 22:05:30.');
+      if(!normalizedTime)throw new Error('Enter HH:MM:SS or hh:mm:ss AM/PM, for example 22:05:30 or 10:05:30 PM.');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
