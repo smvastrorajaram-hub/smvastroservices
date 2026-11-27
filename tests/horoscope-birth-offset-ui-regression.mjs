@@ -150,7 +150,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v59-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v60-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
 contains(html,'data-time-mode="AM"','AM selector button is shown below the English time input');
 contains(html,'data-time-mode="PM"','PM selector button is shown below the English time input');
 contains(html,'data-time-mode="24"','24-HR selector button is shown below the English time input');
@@ -171,12 +171,15 @@ contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','Swiss BP
 contains(swissBphs,'offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','Swiss BPHS normalizes day-first date before IANA timezone resolution');
 contains(swissBphs,'DD/MM/YYY or DD/MM/YYYY','Swiss BPHS accepts day-first birth dates');
 contains(swissBphs,'Date.UTC(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
+contains(swissBphs,"date:canonicalDate,inputDate:rawDate",'Swiss BPHS keeps ISO civil date internally while retaining the original day-first input');
+contains(swissBphs,'date:birth.inputDate||birth.date','Swiss BPHS result metadata preserves the original user-entered date');
 contains(de441,'600–2999','DE441 engine keeps the supported year range');
 contains(swissBphs,'600–2999','Swiss BPHS engine keeps the supported year range');
 const components=file('public/horoscope/offline/true-bphs-components.browser.mjs');
 contains(components,'/^(\\d{3,4})-(\\d{2})-(\\d{2})$/','Ahargana date parsers accept three- and four-digit years');
 const swissEngine=file('public/horoscope/offline/true-bphs-swiss-engine.browser.mjs');
 contains(swissEngine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1','Swiss engine loads corrected Ahargana module');
+contains(swissEngine,"const solarCalendarDay=day || birth.jdUt>=sunset.jdUt",'Ahargana receives the normalized ISO civil date from the Swiss BPHS engine');
 const de441Engine=file('public/horoscope/offline/true-bphs-de441-engine.browser.mjs');
 contains(de441Engine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1','DE441 engine loads corrected Ahargana module');
 const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
