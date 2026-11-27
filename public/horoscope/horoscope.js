@@ -236,7 +236,17 @@
     'அயன':'Ayana'
   });
 
-  function fmtDate(v){if(!v)return '—';try{return new Date(v+'T00:00:00').toLocaleDateString(getHoroscopeLang()==='ta'?'ta-IN':'en-IN',{day:'2-digit',month:'long',year:'numeric'});}catch{return v;}}
+  function fmtDate(value){
+    const raw=String(value??'').trim();
+    let day,month,year,match;
+    if((match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/))){day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);}
+    else if((match=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/))){year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);}
+    else return '—';
+    if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return '—';
+    const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '—';
+    return String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+String(year).padStart(year<1000?3:4,'0');
+  }
   function englishTextNode(text){
     let out=String(text||'');
     Object.keys(EN).sort((a,b)=>b.length-a.length).forEach(k=>{out=out.split(k).join(EN[k]);});
@@ -1994,7 +2004,16 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const contextWork=String(currentWork||reportContext.currentWork||dom('CurrentWork')?.value||'').trim(),contextMarital=String(maritalStatus||reportContext.maritalStatus||dom('MaritalStatus')?.value||'').trim(),contextResidence=String(currentResidence||reportContext.currentResidence||dom('CurrentResidence')?.value||'').trim(),contextBirthPlace=String(birthPlace||reportContext.birthPlace||dom('BirthPlace')?.value||'').trim();
     const placeField=dom('BirthPlace');
     const birthMetadata={gender:String(reportContext.gender||document.querySelector('input[name="tamilBirthGender"]:checked')?.value||''),name:String(reportContext.name||name||'').trim(),village:String(reportContext.village||dom('BirthVillage')?.value||'').trim(),motherName:String(reportContext.motherName||dom('MotherName')?.value||'').trim(),fatherName:String(reportContext.fatherName||dom('FatherName')?.value||'').trim(),placeName:String(reportContext.placeName||placeField?.dataset?.name||''),district:String(reportContext.district||placeField?.dataset?.admin2||''),state:String(reportContext.state||placeField?.dataset?.admin1||''),country:String(reportContext.country||placeField?.dataset?.country||''),timezone:String(reportContext.timezone||placeField?.dataset?.timezone||dom('BirthTimezone')?.value||''),birthPlace:contextBirthPlace};
-    const payload={date,time,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:lang,name:String(name||''),birthPlace:contextBirthPlace,currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,timezone:birthMetadata.timezone};
+    const birthChartHost=document.getElementById(useEnglish?'englishHoroscopeResult':'tamilHoroscopeResult');
+    const reusableBirthChart=[chart,birthChartHost?.__smvBirthChart].find(candidate=>
+      candidate&&Array.isArray(candidate.planets)&&candidate.planets.length>=7&&
+      candidate.lagna&&typeof candidate.lagna==='object'
+    )||null;
+    const validBirthDate=value=>/^(?:\d{2}\/\d{2}\/\d{3,4}|\d{3,4}-\d{2}-\d{2})$/.test(String(value??'').trim());
+    const validBirthTime=value=>/^(?:\d{2}:[0-5]\d:[0-5]\d|\d{1,2}:[0-5]\d:[0-5]\d\s*(?:A\.?M\.?|P\.?M\.?))$/i.test(String(value??'').trim());
+    const birthDateValue=[date,reportContext.date,reusableBirthChart?.birth?.date,reusableBirthChart?.birthDate].find(validBirthDate)||'';
+    const birthTimeValue=[time,reportContext.time,reusableBirthChart?.birth?.time,reusableBirthChart?.birthTime].find(validBirthTime)||'';
+    const payload={date:birthDateValue,time:birthTimeValue,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:lang,name:String(name||''),birthPlace:contextBirthPlace,currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,timezone:birthMetadata.timezone};
     // Keep the Advanced host hidden until the first advanced response is ready.
     // This prevents an old/partial module from flashing below the fresh horoscope.
     root.classList.add('hidden');
@@ -2013,7 +2032,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const dailyPayload={...payload,date:dailyDate,time:dailyTime};
     const resultHost=root.closest('.horoscope-result')||root.parentElement;
     const birthSlot=resultHost?.querySelector?.('#birthTimePanchangSlot');
-    if(birthSlot) birthSlot.innerHTML=renderBirthTimePanchang({requested:{date,time}},lang,date,time);
+    if(birthSlot) birthSlot.innerHTML=renderBirthTimePanchang({requested:{date:birthDateValue,time:birthTimeValue}},lang,birthDateValue,birthTimeValue);
     let transitSlot=resultHost?.querySelector?.('.daily-transit-panchang-slot');
     if(!transitSlot && birthSlot){
       transitSlot=document.createElement('div');
@@ -2030,7 +2049,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     // Render the entire horoscope as one server-side batch. The browser does
     // not reveal any section until core chart + advanced astrology + birth
     // panchang + daily panchang + transit + special dasha are all complete.
-    const response=cachedFull?Promise.resolve({...cachedFull,advanced:(await import('./offline/astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1')).advanced(cachedFull.chart,lang)}):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:(chart&&Array.isArray(chart.planets)&&chart.lagna)?chart:undefined,__smvPrecomputedBasic:cachedBasic||undefined});
+    const response=cachedFull?Promise.resolve({...cachedFull,advanced:(await import('./offline/astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1')).advanced(cachedFull.chart,lang)}):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:reusableBirthChart||undefined,__smvPrecomputedBasic:cachedBasic||undefined});
     return response.then(async (full)=>{
       if(full?.ok!==true || full?.meta?.complete!==true) throw new Error(full?.error||'Full horoscope calculation was not completed.');
       window.__smvLastFullReport=full;
@@ -3025,7 +3044,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
-    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-time-mode-v1');
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261128-dmy-hms-runtime-v6');
     const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime,$('tamilTimeFormat')?.value||'24',$('tamilTimePeriod')?.value||'AM');
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
     if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
