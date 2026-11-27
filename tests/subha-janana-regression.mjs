@@ -45,6 +45,12 @@ assert.deepEqual(decomposeElapsedTharparai(exact1054ElapsedMs),{
   totalTharparai:41040,nazhigai:11,vinazhigai:24,tharparai:0
 },'Sunrise elapsed 11 Nazhigai 24 Vinazhigai converts exactly to 00 Tharparai');
 checks++;
+const clock1054Ms=Date.parse('2026-11-27T10:54:00Z');
+const sunrise062024Ms=Date.parse('2026-11-27T06:20:24Z');
+assert.deepEqual(decomposeElapsedTharparai(clock1054Ms-sunrise062024Ms),{
+  totalTharparai:41040,nazhigai:11,vinazhigai:24,tharparai:0
+},'10:54:00 after 06:20:24 sunrise displays 11 Nazhigai 24 Vinazhigai 00 Tharparai');
+checks++;
 assert.deepEqual(decomposeElapsedTharparai(exact1054ElapsedMs+400),{
   totalTharparai:41041,nazhigai:11,vinazhigai:24,tharparai:1
 },'One additional 0.4-second Tharparai is retained');
