@@ -1118,6 +1118,12 @@ test('All Sunrise-dependent Calendar and Special Lagna calculations preserve sec
       'Native and offline Special Lagna references expose elapsed seconds');
     assert.match(source, /birthSeconds<Math\.round\(Number\(same\?\.sunrise\)\*60\)/,
       'Pre-sunrise birth selection uses sunrise seconds');
+    assert.match(source, /sunriseSecondsFloat=Number\(rs\.sunrise\)\*60/,
+      'Gulika day/night classification compares in seconds');
+    assert.match(source, /partSeconds=spanSeconds\/8/,
+      'Gulika eight-part intervals are computed in seconds');
+    assert.ok(source.includes('traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem)'),
+      'Maandi continues to use its separate unchanged function');
   }
   assert.match(advancedCalculationSource, /elapsedSeconds\/240/,
     'Bhava Lagna applies its rate without rounding to minutes');
