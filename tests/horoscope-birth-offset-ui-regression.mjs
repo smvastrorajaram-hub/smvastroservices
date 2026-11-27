@@ -143,7 +143,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v55-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v56-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
 contains(html,'data-time-mode="AM"','AM selector button is shown below the English time input');
 contains(html,'data-time-mode="PM"','PM selector button is shown below the English time input');
 contains(html,'data-time-mode="24"','24-HR selector button is shown below the English time input');
