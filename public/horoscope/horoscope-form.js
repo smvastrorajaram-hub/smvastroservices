@@ -1,7 +1,7 @@
 
 (function(){
   const $=id=>document.getElementById(id);
-  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-dmy-ampm-v2');
+  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-time-mode-v1');
 
   function describeHoroscopeError(value){
     const seen=new WeakSet();
@@ -113,7 +113,7 @@
     const tamil=String(language)==='ta',prefix=tamil?'tamil':'english';
     const {normalizeBirthDate,normalizeBirthTime}=await loadBirthInputFormat();
     const date=normalizeBirthDate($(prefix==='tamil'?'tamilDob':'englishDob')?.value||'');
-    const time=normalizeBirthTime($(prefix==='tamil'?'tamilTob':'englishTob')?.value||'');
+    const time=normalizeBirthTime($(prefix==='tamil'?'tamilTob':'englishTob')?.value||'',$(prefix+'TimeFormat')?.value||'24',$(prefix+'TimePeriod')?.value||'AM');
     const placeEl=$(prefix==='tamil'?'tamilBirthPlace':'englishBirthPlace');
     const place=String(placeEl?.value||'').trim();
     const lat=String($(prefix==='tamil'?'tamilLat':'englishLat')?.value||'').trim();
@@ -166,7 +166,7 @@
     const rawDate=$('englishDob')?.value||'',rawTime=$('englishTob')?.value||'';
     const place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
     const {normalizeBirthDate,normalizeBirthTime}=await loadBirthInputFormat();
-    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
+    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime,$('englishTimeFormat')?.value||'24',$('englishTimePeriod')?.value||'AM');
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
     if(!date){alert(text('Enter Date of Birth as DD/MM/YYY or DD/MM/YYYY, for example 01/01/600 or 31/07/1992.','பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும். உதாரணம்: 01/01/600 அல்லது 31/07/1992.'));return;}
@@ -187,7 +187,7 @@ if(lat===''||lon===''){
     // Its output is then translated into English; no second astronomical engine is introduced.
     const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
     const copy=(a,b,language=null)=>{if($(a)&&$(b))$(b).value=language?localizeTamilText($(a).value,language):$(a).value;};
-    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
+    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');if($('tamilTimeFormat'))$('tamilTimeFormat').value=$('englishTimeFormat')?.value||'24';if($('tamilTimePeriod'))$('tamilTimePeriod').value=$('englishTimePeriod')?.value||'AM';$('tamilTimeFormat')?.dispatchEvent(new Event('change'));copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
     const tplace=$('tamilBirthPlace'),eplace=$('englishBirthPlace');tplace.dataset.locationSelected='1';tplace.dataset.latitude=$('englishLat').value;tplace.dataset.longitude=$('englishLon').value;tplace.dataset.name=eplace.dataset.name||'';tplace.dataset.admin2=eplace.dataset.admin2||'';tplace.dataset.admin1=eplace.dataset.admin1||'';tplace.dataset.country=eplace.dataset.country||'';tplace.dataset.timezone=$('englishBirthTimezone')?.value||'';if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=tplace.dataset.timezone;
     try{localStorage.setItem('smvLanguage',lang);}catch(_e){}
     busy=true;
@@ -463,6 +463,6 @@ if(lat===''||lon===''){
       document.querySelectorAll('.smv-language-buttons button,#clearEnglishHoroscope').forEach(b=>b.disabled=false);
     }
   });
-  $('clearEnglishHoroscope')?.addEventListener('click',()=>{['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearEnglishHoroscope')?.addEventListener('click',()=>{if($('englishTimeFormat'))$('englishTimeFormat').value='24';if($('englishTimePeriod'))$('englishTimePeriod').value='AM';$('englishTimeFormat')?.dispatchEvent(new Event('change'));['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
 document.querySelectorAll('a[href="#english-horoscope"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();const section=$('english-horoscope');section?.classList.remove('hidden');section?.scrollIntoView({behavior:'auto',block:'start'});history.replaceState(null,'','#english-horoscope');}));
 })();
