@@ -24,6 +24,7 @@ let code=fs.readFileSync(new URL('../public/horoscope/marriage-matching.js',impo
 const transformed=code.replace(/\}\)\(\);\s*$/,'globalThis.TEST={porutham,kuja,getD9Sign,kujaSamyam,dashaSandhi,dashaDoshaSync,chartFacts,fullVerdict,marriageStrengthMatrix};})();');
 ok(code!==transformed,'Missing matching audit entry point');
 const horoscopeSource=fs.readFileSync(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
+ok(horoscopeSource.includes("esc(fullDms(x))")&&horoscopeSource.includes("addBookUpagrahaRow('yamagantaka'"),'Upagraha table renders full DMS for solar-derived and time-division Upagrahas');
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
 const advancedRendererPos=horoscopeSource.indexOf('function renderAdvancedAstrology(data, lang, rootId)');
@@ -308,6 +309,16 @@ for(const [date,time] of birthCases){
  ok(focus.niryaanaShoola.periods.length>0&&focus.niryaanaShoola.periods.every(x=>x.ageStartYears<expectedBand[1]&&x.ageEndYears>expectedBand[0]),date+' PVR Niryaana Shoola selects periods overlapping the relevant age range');
  ok(c.ephemerisMode==='NAELOS_DE440',date+' NAELOS DE440 ephemeris is selected');
  ok(c.planets.length===9,date+' all nine planetary rows');
+ const bookUp=c.upagrahas||{};
+ for(const key of ['kala','mrityu','yamagantaka','ardhaprahara']){
+  ok(Number.isFinite(bookUp[key]?.longitude)&&bookUp[key].longitude>=0&&bookUp[key].longitude<360,
+   date+' BPHS Kala Vela '+key+' has a valid ascendant longitude');
+  ok(Number.isInteger(bookUp[key]?.part)&&bookUp[key].part>=1&&bookUp[key].part<=8&&bookUp[key].localTime,
+   date+' BPHS Kala Vela '+key+' is attached to its calculated eighth-part start');
+ }
+ const solarUp=result.advanced.upagrahas?.items||[];
+ ok(solarUp.length===5&&solarUp.every(x=>Number.isFinite(x.longitude)&&/^\d+°\d{2}′\d{2}″$/.test(x.degree||'')),
+  date+' five solar-derived Upagrahas expose full degree-minute-second values');
  for(const p of c.planets){
   ok(Number.isFinite(p.longitude)&&p.longitude>=0&&p.longitude<360,date+' '+p.name+' valid NAELOS longitude');
   ok((Number.isInteger(p.bhava)&&p.bhava>=1&&p.bhava<=12)||
