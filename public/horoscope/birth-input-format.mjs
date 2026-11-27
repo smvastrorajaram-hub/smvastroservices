@@ -38,12 +38,15 @@ export function formatBirthTimeEntry(value){
   const raw=String(value??'').toUpperCase();
   const suffixMatch=/([AP]M?)\s*$/.exec(raw);
   const suffix=suffixMatch?suffixMatch[1]:'';
-  const timePart=suffix?raw.slice(0,suffixMatch.index):raw;
+  const timePart=(suffix?raw.slice(0,suffixMatch.index):raw).trimEnd();
   if(/[^0-9:]/.test(timePart))return raw;
-  const digits=timePart.replace(/:/g,'').slice(0,6);
-  let formatted=digits;
-  if(digits.length>2&&digits.length<=4)formatted=digits.slice(0,2)+':'+digits.slice(2);
-  else if(digits.length>4)formatted=digits.slice(0,2)+':'+digits.slice(2,4)+':'+digits.slice(4);
+  let formatted=timePart;
+  if(!timePart.includes(':')){
+    const digits=timePart.slice(0,6);
+    formatted=digits;
+    if(digits.length>2&&digits.length<=4)formatted=digits.slice(0,2)+':'+digits.slice(2);
+    else if(digits.length>4)formatted=digits.slice(0,2)+':'+digits.slice(2,4)+':'+digits.slice(4);
+  }
   if(suffix)formatted+=' '+suffix;
   return formatted;
 }
