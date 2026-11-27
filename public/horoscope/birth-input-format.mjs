@@ -4,7 +4,7 @@
    ISO conversion is an internal calculation boundary, never an accepted UI date format. */
 export function normalizeBirthDate(value){
   const raw=String(value??'').trim();
-  const m=/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/.exec(raw);
+  const m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw);
   if(!m)return '';
   const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
   if(!Number.isInteger(year)||year<600||year>2999)return '';
@@ -15,28 +15,28 @@ export function normalizeBirthDate(value){
 }
 export function normalizeBirthTime(value){
   const raw=String(value??'').trim().toUpperCase();
-  const ampm=/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)\\s*(AM|PM)$/.exec(raw);
+  const ampm=/^(\d{1,2}):([0-5]\d):([0-5]\d)\s*(AM|PM)$/.exec(raw);
   if(ampm){
     const hour=Number(ampm[1]);
     if(hour<1||hour>12)return '';
     const converted=(hour%12)+(ampm[4]==='PM'?12:0);
     return String(converted).padStart(2,'0')+':'+ampm[2]+':'+ampm[3];
   }
-  const clock=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/.exec(raw);
+  const clock=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(raw);
   if(!clock||Number(clock[1])>23)return '';
   return raw;
 }
 export function formatBirthDateEntry(value){
   const raw=String(value??'');
   if(/[^0-9/]/.test(raw))return raw;
-  const digits=raw.replace(/\\//g,'').slice(0,8);
+  const digits=raw.replace(/\//g,'').slice(0,8);
   if(digits.length<=2)return digits;
   if(digits.length<=4)return digits.slice(0,2)+'/'+digits.slice(2);
   return digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4);
 }
 export function formatBirthTimeEntry(value){
   const raw=String(value??'').toUpperCase();
-  const suffixMatch=/([AP]M?)\\s*$/.exec(raw);
+  const suffixMatch=/([AP]M?)\s*$/.exec(raw);
   const suffix=suffixMatch?suffixMatch[1]:'';
   const timePart=suffix?raw.slice(0,suffixMatch.index):raw;
   if(/[^0-9:]/.test(timePart))return raw;
