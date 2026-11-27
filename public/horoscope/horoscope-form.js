@@ -1,6 +1,7 @@
 
 (function(){
   const $=id=>document.getElementById(id);
+  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-birth-text-v1');
 
   function describeHoroscopeError(value){
     const seen=new WeakSet();
@@ -64,15 +65,6 @@
   let busy=false;
   window.__smvHoroscopeIsBusy=()=>busy||window.__smvSnapshotBusy;
 
-  const normalizePaymentBirthTime=value=>{
-    const s=String(value||'').trim();
-    let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-    if(m){const h=Number(m[1]);if(h>=0&&h<=23)return `${String(h).padStart(2,'0')}:${m[2]}`;}
-    m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-    if(m){let h=Number(m[1]);const ap=m[3].toUpperCase();if(h<1||h>12)return '';if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12;return `${String(h).padStart(2,'0')}:${m[2]}`;}
-    return '';
-  };
-
   function manualBirthUtcOffsetMinutes(prefix){
     const ids=prefix==='tamil'
       ?['tamilBirthUtcOffsetDisplay','birthUtcOffset']
@@ -119,9 +111,9 @@
   // prompt when the Customer opens either existing or quick payment box.
   window.__smvPrepareHoroscopePaymentContext=async(language='en')=>{
     const tamil=String(language)==='ta',prefix=tamil?'tamil':'english';
-    const date=$(prefix==='tamil'?'tamilDob':'englishDob')?.value||'';
-    const rawTime=$(prefix==='tamil'?'tamilTob':'englishTob')?.value||'';
-    const time=normalizePaymentBirthTime(rawTime);
+    const {normalizeBirthDate,normalizeBirthTime}=await loadBirthInputFormat();
+    const date=normalizeBirthDate($(prefix==='tamil'?'tamilDob':'englishDob')?.value||'');
+    const time=normalizeBirthTime($(prefix==='tamil'?'tamilTob':'englishTob')?.value||'');
     const placeEl=$(prefix==='tamil'?'tamilBirthPlace':'englishBirthPlace');
     const place=String(placeEl?.value||'').trim();
     const lat=String($(prefix==='tamil'?'tamilLat':'englishLat')?.value||'').trim();
@@ -171,13 +163,17 @@
     // V90: lock the language at Generate click. The generated report language remains immutable for this calculation.
     const generationLanguage=lang;
     let phase='startup';
-    const date=$('englishDob')?.value||'',time=$('englishTob')?.value||'',place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
+    const rawDate=$('englishDob')?.value||'',rawTime=$('englishTob')?.value||'';
+    const place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
+    const {normalizeBirthDate,normalizeBirthTime}=await loadBirthInputFormat();
+    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
-    if(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
-    // UTC offset is derived from the selected IANA zone and birth date/time below.
-    // Never reject a new birth form because an old/default offset is still blank.
-    if(!date||!time){alert(text('Enter the date and time of birth.','பிறந்த தேதி மற்றும் நேரத்தை உள்ளிடவும்.'));return;}
+    if(!date){alert(text('Enter Date of Birth as DD/MM/YYYY, for example 31/07/1992.','பிறந்த தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும். உதாரணம்: 31/07/1992.'));return;}
+    const birthYear=Number(date.slice(0,4));
+    if(birthYear<600||birthYear>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
+    // UTC offset is derived from the selected IANA zone and normalized birth date/time below.
+    if(!time){alert(text('Enter Time of Birth as HH:MM (24-hour), for example 22:05.','பிறந்த நேரத்தை HH:MM (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
@@ -234,15 +230,7 @@ if(lat===''||lon===''){
       }
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       phase='birth-details';
-      const normalizeHoroscopeTime=value=>{
-        const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-        if(m){const h=Number(m[1]);if(h>=0&&h<=23)return `${String(h).padStart(2,'0')}:${m[2]}`;}
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-        if(m){let h=Number(m[1]);const ap=m[3].toUpperCase();if(h<1||h>12)return '';if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12;return `${String(h).padStart(2,'0')}:${m[2]}`;}
-        return '';
-      };
-      const normalizedTime=normalizeHoroscopeTime(time);
+      const normalizedTime=time;
       if(!normalizedTime)throw new Error('Enter a valid birth time, for example 22:05 (10:05 PM).');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
