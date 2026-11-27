@@ -9,7 +9,7 @@ import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTi
 export function calculatedOffsetHours(zone,date,time,format='24',period='AM'){
   const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time,format,period);
   if(!String(zone||'').trim()||!normalizedDate||!normalizedTime)return null;
-  const match=/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/.exec(normalizedDate);
+  const match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(normalizedDate);
   if(!match)return null;
   const isoDate=match[3]+'-'+match[2]+'-'+match[1];
   return offsetMinutesAt(String(zone).trim(),isoDate,normalizedTime)/60;
