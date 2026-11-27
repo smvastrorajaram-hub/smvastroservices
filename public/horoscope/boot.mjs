@@ -5,8 +5,8 @@
 const SMV_ENGINE_IMPORTS=[
   {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261127-iana-600-2999-v3'},
   {stage:'place-search',url:'./offline/places/place-search.mjs'},
-  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs?v=20261127-iana-600-2999-v3'},
-  {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs?v=20261127-iana-600-2999-v3'}
+  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs?v=20261127-dmy-hms-strict-v1'},
+  {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs?v=20261127-dmy-hms-strict-v1'}
 ];
 async function importEngineModule(entry){
   const resolvedUrl=new URL(entry.url,import.meta.url).href;
