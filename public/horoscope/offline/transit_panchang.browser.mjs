@@ -1,7 +1,7 @@
 // Browser port of the exact V10.7 source logic.
 
-import * as SwissModule from './swiss_vedic.browser.mjs';
-import {calculateSwissSync, calculateSunMoonSync} from './swiss_vedic.browser.mjs';
+import * as SwissModule from './swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4';
+import {calculateSwissSync, calculateSunMoonSync} from './swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4';
 // Positions-only Swiss calculation (no birth-only Shadbala work) for transit sampling. Fall back to the
 // full calculation if an older cached swiss_vedic module without this export is ever served.
 const calculateSwissPositionsSync=SwissModule.calculateSwissPositionsSync||calculateSwissSync;
