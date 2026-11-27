@@ -122,7 +122,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v47-prod','Horoscope shell cache release is bumped for the updated date form');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v48-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
@@ -153,8 +153,9 @@ contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi 
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
 contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-three-digit-civil-date-v1','Offline engine loads the corrected three-digit civil-date Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-three-digit-civil-date-v2','Offline engine loads the corrected three-digit civil-date Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
+contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
 contains(transit,'function civilDateUtcMillis(date,hour=0,minute=0,second=0)','Panchang date arithmetic uses numeric UTC components instead of Date.parse');
 contains(transit,'const nextDate=addDaysLocal(String(input.date),1);','Nakshatra intervals advance the local date without Date.parse');
 contains(transit,'const nextDate=addDaysLocal(String(date),1);','Hora windows advance the local date without Date.parse');
