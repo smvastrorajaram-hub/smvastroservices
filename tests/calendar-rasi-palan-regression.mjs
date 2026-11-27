@@ -14,7 +14,7 @@ import {
 } from '../public/horoscope/calendar-rasi-palan-rules.mjs';
 import { currentWeek, periodReference } from '../public/horoscope/calendar/rasi-palan-periods.mjs';
 import { calculateSwiss, calculateSunMoonSync } from '../public/horoscope/offline/swiss_vedic.browser.mjs';
-import { panchang, solarNoaa, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasNazhigai, calculateRatriNazhigai, calculateAhasRatriPramana, calculateDinantham, NAKSHATRA_THYAJYAM_START_GHATIS } from '../public/horoscope/offline/transit_panchang.browser.mjs';
+import { panchang, solarNoaa, solarNoaaSeconds, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasNazhigai, calculateRatriNazhigai, calculateAhasRatriPramana, calculateDinantham, NAKSHATRA_THYAJYAM_START_GHATIS } from '../public/horoscope/offline/transit_panchang.browser.mjs';
 import { calculateRasiManaForLocation, calculateSolarSignRasiMana, calculateRemainingRasiMana, calculateRemainingSolarSignRasiMana, meanObliquityAtJulianDay } from '../public/horoscope/offline/rasi-mana.browser.mjs';
 import { TAMIL_DAY_YOGA_TABLE, getTamilDayYoga, getTamilCalendarDayFlags, getThaniyaNaalDates, getNakshatraDirection, getNethiramJeevan } from '../public/horoscope/tamil-day-classifications.mjs';
 const dailyCalendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
@@ -40,6 +40,8 @@ const scopedCalendarRasiPalanSource = await readFile(new URL('../public/horoscop
 const scopedCalendarRasiPalanCss = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.css', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const swissCalculationSource = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
+const nativeSwissCalculationSource = await readFile(new URL('../swiss_vedic.js', import.meta.url), 'utf8');
+const advancedCalculationSource = await readFile(new URL('../public/horoscope/offline/astro_advanced.browser.mjs', import.meta.url), 'utf8');
 const transitPanchangSource = await readFile(new URL('../public/horoscope/offline/transit_panchang.browser.mjs', import.meta.url), 'utf8');
 const horoscopeResultSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const rootTransitPanchangSource = await readFile(new URL('../transit_panchang.js', import.meta.url), 'utf8');
@@ -632,10 +634,14 @@ test('Missing Tamil solar dates render only an em dash in daily and birth Pancha
   assert.match(horoscopeResultSource, /else \{\s*text='—';\s*\}/);
   assert.doesNotMatch(horoscopeResultSource, /தமிழ் தேதி|Tamil date/);
 });
-test('Same-day solar ingress after sunset starts the Tamil month on the next sunrise', () => {
-  const expected = /if\(nextDate===referenceDate\)\{\s*const nextIngressTime=localTimeStringFromTs\(nextIngressTs,offset\);\s*\/\/ An ingress at or after local sunset belongs to the next sunrise interval\.\s*if\(nextIngressTime < refSunset\)\{/;
-  assert.match(transitPanchangSource, expected);
-  assert.match(rootTransitPanchangSource, expected);
+test('Tamil solar-date boundary comparisons preserve sunrise and sunset seconds', () => {
+  for (const source of [transitPanchangSource,rootTransitPanchangSource]) {
+    assert.match(source,/solarNoaaSeconds\(date,lat,lon,offset,true\)/);
+    assert.match(source,/ingressTimestamp >= sunriseTimestamp/);
+    assert.match(source,/ingressTimestamp>=sunsetTimestamp/);
+  }
+  assert.match(transitPanchangSource,/if\(nextIngressTs < refSunsetTs\)\{/);
+  assert.match(transitPanchangSource,/localTimeStringFromTsPrecise\(monthStartTs,offset\)/);
 });
 test('16 November 2026 is Aippasi 30 and 17 November begins Karthigai 1', async () => {
   const input = {
@@ -734,6 +740,15 @@ test('Amirthadi timeline uses Panchang Nakshatra boundaries from local sunrise t
   const timeline = nakshatraIntervalsForLocalDay(input);
   assert.equal(timeline.available, true);
   assert.ok(timeline.intervals.length >= 1 && timeline.intervals.length <= 3);
+  assert.match(timeline.sunriseDisplay,/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/);
+  assert.match(timeline.nextSunriseDisplay,/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/);
+  assert.equal(timeline.dayStartTimestamp,
+    Date.parse(input.date+'T'+timeline.sunriseDisplay+'Z')-input.utcOffsetMinutes*60000,
+    'Nakshatra timeline starts at the exact local sunrise second');
+  assert.ok(transitPanchangSource.includes('solarNoaaSeconds(input.date,input.lat,input.lon,offset,true)'),
+    'Nakshatra and Thyajyam timelines must not use minute-rounded sunrise');
+  assert.ok(transitPanchangSource.includes('local.getUTCSeconds()'),
+    'Panchang event-state sampling must retain the seconds portion of its timestamp');
   assert.ok(timeline.intervals[0].start.endsWith(' '+timeline.sunrise));
   assert.ok(timeline.intervals.at(-1).end.endsWith(' '+timeline.nextSunrise));
   for (let i=0;i<timeline.intervals.length;i++) {
@@ -753,13 +768,18 @@ test('Amirthadi timeline uses Panchang Nakshatra boundaries from local sunrise t
 });
 test('Ahas Pramana converts local sunrise-to-sunset duration to Nazhigai and Vinazhigai', () => {
   assert.deepEqual(calculateAhasNazhigai('06:00','18:00'), {
-    available:true,sunrise:'06:00',sunset:'18:00',daylightMinutes:720,totalVighati:1800,nazhigai:30,vinazhigai:0
+    available:true,sunrise:'06:00',sunset:'18:00',daylightSeconds:43200,daylightMinutes:720,totalVighati:1800,nazhigai:30,vinazhigai:0
   });
   assert.equal(calculateAhasNazhigai('06:00','19:00').nazhigai,32);
   assert.equal(calculateAhasNazhigai('06:00','19:00').vinazhigai,30);
   assert.equal(calculateAhasNazhigai('06:00','17:00').nazhigai,27);
   assert.equal(calculateAhasNazhigai('06:00','17:00').vinazhigai,30);
   assert.equal(calculateAhasNazhigai('—','18:00').available,false);
+  const exact=calculateAhasNazhigai('06:02:17','18:39:10');
+  assert.equal(exact.daylightSeconds,45413);
+  assert.equal(exact.daylightMinutes,45413/60);
+  assert.equal(exact.totalVighati,1892);
+  assert.deepEqual([exact.nazhigai,exact.vinazhigai],[31,32]);
 });
 test('Ahas and Ratri Pramana exactly partition sunrise-to-next-sunrise into 60 ghatis down to Tharparai', () => {
   const equal = calculateAhasRatriPramana('06:00','18:00','06:00',12*3600,12*3600);
@@ -782,7 +802,7 @@ test('Calendar Date Details use the requested Ahas day/night labels and show Tha
   assert.ok(dailyCalendarSource.includes("L('Ahas : Day length','அகஸ் :- பகல் மானம்')"));
   assert.ok(dailyCalendarSource.includes("L('Ahas : Night length','அகஸ் :- இரவு மானம்')"));
   assert.ok(dailyCalendarSource.includes("L('Tharparai','தற்பரை')"));
-  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(p.sunrise,p.sunset,nextSunrise,actualDaySeconds,actualNightSeconds)'));
+  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds)'));
 });
 test('Nakshatra Thyajyam uses the 27-star table, four ghatis, and carries Mula beyond the 60th ghati', async () => {
   assert.equal(NAKSHATRA_THYAJYAM_START_GHATIS.length,27);
@@ -811,6 +831,29 @@ test('Nakshatra Thyajyam uses the 27-star table, four ghatis, and carries Mula b
   assert.match(transitPanchangSource,/monthDays,/);
   assert.match(dailyCalendarSource,/dayFlags\.thaniyaAvailable/);
 });
+test('Panchang preserves the legacy minute API while calculating sunrise-based periods from seconds', () => {
+  const date='1992-07-31',lat=11.23,lon=78.88,offset=330;
+  assert.equal(solarNoaa(date,lat,lon,offset,true),'06:02',
+    'Existing sunrise calculation value remains minute-rounded');
+  assert.equal(solarNoaa(date,lat,lon,offset,false),'18:39',
+    'Existing sunset calculation value remains minute-rounded');
+  assert.equal(solarNoaaSeconds(date,lat,lon,offset,true),'06:02:17');
+  assert.equal(solarNoaaSeconds(date,lat,lon,offset,false),'18:39:10');
+  assert.match(horoscopeRendererSource,/e\(p\?\.sunriseDisplay\|\|p\?\.sunrise\)/,
+    'Birth Panchang renders the display-only seconds value');
+  assert.match(horoscopeRendererSource,/esc2\(p\?\.sunriseDisplay\|\|p\?\.sunrise\|\|'—'\)/,
+    'Calendar Daily Panchang renders the display-only seconds value');
+  assert.match(horoscopeRendererSource,/e\(p\?\.sunsetDisplay\|\|p\?\.sunset\)/);
+  assert.match(horoscopeRendererSource,/esc2\(p\?\.sunsetDisplay\|\|p\?\.sunset\|\|'—'\)/);
+  assert.match(transitPanchangSource,/const sr=clockSeconds\(rise\),ss=clockSeconds\(set\)/);
+  assert.match(transitPanchangSource,/const startSeconds=i<12\?sr\+i\*\(dayLen\/12\)/);
+  assert.match(calendarCalculationWorkerSource,/solarNoaaSeconds\(input\.date,input\.lat,input\.lon,input\.utcOffsetMinutes,true\)/);
+  assert.match(calendarCalculationWorkerSource,/calculateAhasRatriPramana\(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds\)/);
+  assert.match(publicRasiPalanSource,/solarNoaaSeconds/);
+  assert.match(publicRasiPalanSource,/normalizedSeconds % 60/);
+  assert.match(scopedCalendarRasiPalanSource,/solarNoaaSeconds/);
+  assert.match(scopedCalendarRasiPalanSource,/normalizedSeconds % 60/);
+});
 test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the Siddha fallback', async () => {
   const input = { lat: 11.2342, lon: 78.8808, utcOffsetMinutes: 330, language: 'en', houseSystem: 'S' };
   const date = '2026-11-16';
@@ -818,6 +861,11 @@ test('16 November 2026 sunrise weekday and Thiruvonam produce Amirtha, not the S
   assert.ok(sunrise, 'Perambalur sunrise must be available for the known-date regression');
   const chart = await calculateSwiss({ ...input, date, time: sunrise });
   const p = panchang({ ...input, date, time: sunrise }, chart);
+  assert.equal(p.sunrise, sunrise, 'Existing minute-precision sunrise field remains unchanged');
+  assert.equal(p.sunriseDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, true));
+  assert.equal(p.sunsetDisplay, solarNoaaSeconds(date, input.lat, input.lon, input.utcOffsetMinutes, false));
+  assert.match(p.sunriseDisplay, /^\d{2}:\d{2}:\d{2}$/);
+  assert.match(p.sunsetDisplay, /^\d{2}:\d{2}:\d{2}$/);
   assert.equal(p.nakshatra?.number, 22, 'Thiruvonam is the sunrise Nakshatra on this date');
   assert.equal(getTamilDayYoga(new Date(date + 'T12:00:00Z').getUTCDay(), p.nakshatra.number).key, 'amirtha');
 });
@@ -936,7 +984,7 @@ test('Calendar Date Details render sunrise Nethiram/Jeevan, direction, Dinantham
   assert.ok(dailyCalendarSource.includes('ஜீவன்'));
   assert.ok(dailyCalendarSource.includes('நட்சத்திர நோக்கு நாள்'));
   assert.ok(calendarCalculationWorkerSource.includes('sunStar:r.sunStar'));
-  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(p.sunrise,p.sunset,nextSunrise,actualDaySeconds,actualNightSeconds)'));
+  assert.ok(calendarCalculationWorkerSource.includes('calculateAhasRatriPramana(sunriseTime,sunsetTime,nextSunrise,actualDaySeconds,actualNightSeconds)'));
   assert.ok(calendarCalculationWorkerSource.includes("offsetMinutesAt(input.timezone,nextDate,'12:00')"));
 });
 test('Calendar Date Details uses one green hierarchy with paired Panchang values and balanced lower cards', () => {
@@ -974,7 +1022,7 @@ test('Calendar date/time selection defaults to local sunrise and recalculates us
   assert.ok(dailyCalendarSource.includes("workerCall('sunrise',sunriseInput)"), 'The initial selected time must be resolved from local sunrise.');
   assert.ok(dailyCalendarSource.includes("input(requestedDate,true,selectedTime)"), 'Daily Panchang calculations must receive the selected date and time.');
   assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
-  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker must calculate sunrise from the selected date and location.');
+  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaaSeconds(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker must calculate sunrise from the selected date and location.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'The time control must remain directly below the date on desktop and mobile.');
 });
 test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', () => {
@@ -1051,4 +1099,46 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
   assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>small/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>strong/);
+});
+test('All Sunrise-dependent Calendar and Special Lagna calculations preserve seconds', () => {
+  assert.match(dailyCalendarSource, /function clockSeconds\(value\)/,
+    'Calendar parses local sunrise and sunset as HH:MM:SS');
+  assert.match(dailyCalendarSource, /type="time" step="1"/,
+    'Calendar time input accepts second precision');
+  assert.ok(dailyCalendarSource.includes("const sunriseClock=String(sunrise||'')"),
+    'Calendar preserves exact sunrise returned by its worker');
+  assert.match(dailyCalendarSource, /clockSeconds\(daily\.en\.p\.sunriseDisplay\|\|daily\.en\.p\.sunrise\)/,
+    'Calendar before-sunrise classification uses seconds');
+  assert.match(dailyCalendarSource, /Math\.round\(Number\(h\.start\)\*60\)/,
+    'Hora highlighting compares second-level period boundaries');
+  assert.match(dailyCalendarSource, /nightLength=sunrise!=null&&priorSunset!=null\?sunrise\+86400-priorSunset/,
+    'Brahma Muhurta uses night duration in seconds');
+  for (const source of [nativeSwissCalculationSource, swissCalculationSource]) {
+    assert.match(source, /sunriseSeconds,.*elapsedMinutes:.*elapsedSeconds/,
+      'Native and offline Special Lagna references expose elapsed seconds');
+    assert.match(source, /birthSeconds<Math\.round\(Number\(same\?\.sunrise\)\*60\)/,
+      'Pre-sunrise birth selection uses sunrise seconds');
+    assert.match(source, /sunriseSecondsFloat=Number\(rs\.sunrise\)\*60/,
+      'Gulika day/night classification compares in seconds');
+    assert.match(source, /partSeconds=spanSeconds\/8/,
+      'Gulika eight-part intervals are computed in seconds');
+    assert.ok(source.includes('traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem)'),
+      'Maandi continues to use its separate unchanged function');
+  }
+  assert.match(advancedCalculationSource, /elapsedSeconds\/240/,
+    'Bhava Lagna applies its rate without rounding to minutes');
+  assert.match(advancedCalculationSource, /elapsedSeconds\*1\.25/,
+    'Vighati Lagna applies its 24-second rate exactly');
+  assert.match(advancedCalculationSource, /elapsedSeconds\*5\/60/,
+    'Pranapada Lagna applies its per-minute rate to exact elapsed seconds');
+  assert.match(horoscopeRendererSource, /const nowSeconds=deviceNow\.getHours\(\)\*3600/,
+    'Horoscope current-Hora highlighting uses seconds');
+});
+
+test('Dinantham applies the 5/8 night fraction at second precision', () => {
+  const result=calculateDinantham('18:00:17','06:00:29',43212/60);
+  assert.equal(result.available,true);
+  assert.equal(result.elapsedSeconds,27008);
+  assert.equal(result.timeDisplay,'01:30:25');
+  assert.equal(result.time,'01:30','The legacy HH:MM field remains compatible');
 });

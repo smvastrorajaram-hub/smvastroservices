@@ -1,4 +1,4 @@
-import { solarNoaa, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from './offline/transit_panchang.browser.mjs';
+import { solarNoaaSeconds, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from './offline/transit_panchang.browser.mjs';
 import { getTamilDayYoga } from './tamil-day-classifications.mjs';
 import { offsetMinutesAt } from './offline/places/timezone.mjs';
 import { formatOfflineIndiaAdministrativeAreas } from './offline/places/place-display.mjs';
@@ -33,9 +33,9 @@ const sjTime = value => '<span class="smv-sj-time">'+esc(value)+'</span>';
 const sjSafeValue = html => '<span class="smv-sj-result">'+String(html||'')+'</span>';
 const dateAdd = (date,n) => { const d = new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const dayOf = date => new Date(date+'T12:00:00Z').getUTCDay();
-const mins = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)$/); return m?Number(m[1])*60+Number(m[2]):null; };
-const stamp = (date,time,zone) => Date.parse(date+'T'+time+':00Z')-offsetMinutesAt(zone,date,time)*60000;
-const time12 = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)$/); if(!m)return '—'; return String(Number(m[1])).padStart(2,'0')+':'+m[2]; };
+const mins = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); return m?Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60:null; };
+const stamp = (date,time,zone) => { const value=String(time||''); const normalized=/^\d{1,2}:\d{2}$/.test(value)?value+':00':value; return Date.parse(date+'T'+normalized+'Z')-offsetMinutesAt(zone,date,value.slice(0,5))*60000; };
+const time12 = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); if(!m)return '—'; return String(Number(m[1])).padStart(2,'0')+':'+m[2]+(m[3]!==undefined?':'+m[3]:''); };
 const ghati = (v,ta) => { if(!Number.isFinite(v)||v<0)return '—'; const total=Math.round(v),n=Math.floor(total/60),r=String(total%60).padStart(2,'0'); return ta?n+' நாழிகை '+r+' விநாழிகை':n+' Nazhigai '+r+' Vinazhigai'; };
 const ghatiMarkup = (v,ta) => {
   if(!Number.isFinite(v)||v<0)return '—';
@@ -44,10 +44,10 @@ const ghatiMarkup = (v,ta) => {
 };
 const solarInfo = (date,lat,lon,zone) => {
   const offset=offsetMinutesAt(zone,date,'12:00');
-  let rise=solarNoaa(date,lat,lon,offset,true),set=solarNoaa(date,lat,lon,offset,false);
+  let rise=solarNoaaSeconds(date,lat,lon,offset,true),set=solarNoaaSeconds(date,lat,lon,offset,false);
   if(!rise||!set)return null;
-  rise=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,rise),true);
-  set=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,set),false);
+  rise=solarNoaaSeconds(date,lat,lon,offsetMinutesAt(zone,date,rise.slice(0,5)),true);
+  set=solarNoaaSeconds(date,lat,lon,offsetMinutesAt(zone,date,set.slice(0,5)),false);
   if(!rise||!set)return null;
   return {date,rise,set,riseTs:stamp(date,rise,zone),setTs:stamp(date,set,zone)};
 };
@@ -72,6 +72,28 @@ export function getBirthTimeAmirthadiYoga(segments,timestamp){
   if(!Number.isFinite(value)||!Array.isArray(segments))return null;
   return segments.find(segment=>value>=Number(segment.startTimestamp)&&value<Number(segment.endTimestamp))?.yoga||null;
 }
+export function decomposeElapsedTharparai(elapsedMilliseconds){
+  const elapsed=Number(elapsedMilliseconds);
+  if(!Number.isFinite(elapsed)||elapsed<0)return null;
+  const totalTharparai=Math.round(elapsed/400);
+  return {
+    totalTharparai,
+    nazhigai:Math.floor(totalTharparai/3600),
+    vinazhigai:Math.floor((totalTharparai%3600)/60),
+    tharparai:totalTharparai%60
+  };
+}
+const ghatiTharparaiMarkup=(elapsedMilliseconds,ta)=>{
+  const parts=decomposeElapsedTharparai(elapsedMilliseconds);
+  if(!parts)return '—';
+  return sjTime(parts.nazhigai)+' '+(ta?'நாழிகை':'Nazhigai')+' '+
+    sjTime(String(parts.vinazhigai).padStart(2,'0'))+' '+(ta?'விநாழிகை':'Vinazhigai')+' '+
+    sjTime(String(parts.tharparai).padStart(2,'0'))+' '+(ta?'தற்பரை':'Tharparai');
+};
+const time12Seconds=time=>{
+  const value=time12(time);
+  return value==='—'?'—':(value.length===5?value+':00':value);
+};
 
 export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const ta=lang!=='en',date=String(meta.date||p?.requested?.date||''),time=String(meta.time||p?.requested?.time||'');
@@ -82,7 +104,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const solar=solarInfo(solarDate,lat,lon,zone),next=solarInfo(dateAdd(solarDate,1),lat,lon,zone); if(!solar||!next)return '';
   const daySeconds=(solar.setTs-solar.riseTs)/1000,nightSeconds=(next.riseTs-solar.setTs)/1000;
   const pramana=calculateAhasRatriPramana(solar.rise,solar.set,next.rise,daySeconds,nightSeconds);
-  const dayInput={date:solarDate,time:solar.rise,lat,lon,timezone:zone,utcOffsetMinutes:offsetMinutesAt(zone,solarDate,solar.rise),language:lang};
+  const dayInput={date:solarDate,time:solar.rise,lat,lon,timezone:zone,utcOffsetMinutes:offsetMinutesAt(zone,solarDate,solar.rise.slice(0,5)),language:lang};
   const timeline=nakshatraIntervalsForLocalDay(dayInput),tya=thyajyamIntervalsForLocalDay(dayInput,timeline),weekday=dayOf(solarDate);
   const segments=timeline.available?timeline.intervals.map(x=>({...x,yoga:getTamilDayYoga(weekday,x.nakshatraNumber)})):[];
   const birthTs=stamp(date,time,zone);
@@ -96,7 +118,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const cycleIndex=((startYear-1987)%60+60)%60,samvatsara=(ta?TA_CYCLE:EN_CYCLE)[cycleIndex]||'—';
   const monthName=(ta?solarDateInfo.monthTa:solarDateInfo.monthEn)||(ta?MONTH_TA:MONTH_EN)[monthIndex]||'—';
   const monthDay=solarDateInfo.day||'—',ayana=(ta?AYANA_TA:AYANA_EN)[monthIndex]||'—',ritu=getTamilRitu(solarDateInfo,lang);
-  const birthVighati=Math.round((birthTs-solar.riseTs)/24000);
+  const birthElapsedMs=birthTs-solar.riseTs;
   const thyajyam=(tya.available?tya.intervals:[]).map(w=>{
     const localize=ts=>{
       let offset=offsetMinutesAt(zone,solarDate,'12:00'),d=new Date(ts+offset*60000),dt=d.toISOString().slice(0,10);
@@ -138,7 +160,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const tyaLine=tyajyamText?(ta?'தியாஜ்யம்: ':'Thyajyam: ')+sjSafeValue(tyajyamText)+' ':'';
   const auspicious=inTyajyam?(ta?'(பிறந்த நேரம் தியாஜ்ய காலத்துடன் பொருந்துகிறது)':'(birth time overlaps Thyajyam)'):(ta?'(தியாஜ்யம் நீங்கிய சுப வேளையில்)':'(outside the Thyajyam interval)');
   const tithi=String(p?.tithi?.name||p?.tithi?.group||'—'),nak=String(p?.nakshatra?.name||'—'),yoga=String(p?.yoga?.name||'—'),karana=String(p?.karana?.name||'—');
-  const birthTimeGhati=ghatiMarkup(birthVighati,ta),birthClockMarkup=sjTime(time12(time));
+  const birthTimeGhati=ghatiTharparaiMarkup(birthElapsedMs,ta),birthClockMarkup=sjTime(time12Seconds(time));
   const child=ta?(gender==='female'?'புத்திரி பாக்கியமாக பெண் குழந்தை சுபஜெனனம் நிகழ்ந்தது.':'புத்திர பாக்கியமாக ஆண் குழந்தை சுபஜெனனம் நிகழ்ந்தது.'):(gender==='female'?'A baby girl was born as a blessed daughter.':'A baby boy was born as a blessed son.');
   const naming=name?(ta?'பெற்றோரால் இக்குழந்தைக்கு '+sjValue(name)+' எனத் திருநாமம் சூட்டப்பெற்றது.':'The child was given the auspicious name '+sjValue(name)+' by the parents.'):'';
   const blessing=ta?'இந்நன்னாளில் பிறந்த இக்குழந்தை சகல சௌபாக்கியங்களும், தீர்க்காயுளும், நிறைந்த கல்வியும், செல்வமும் பெற்று சீரும் சிறப்புமாக வாழ எல்லாம் வல்ல இறைவன் அருள் புரிவாராக!':'May the Almighty bless this child with every prosperity, long life, abundant learning and wealth, and a life of dignity and fulfilment.';

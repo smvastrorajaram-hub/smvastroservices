@@ -31,7 +31,7 @@ import { getSwe, C as SWISS } from './wasm-provider.mjs';
 import {
   traditionalAharganaLords,
   bphsHoraIndexFromSunriseInterval
-} from './true-bphs-components.browser.mjs';
+} from './true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v2';
 import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 import {
@@ -108,11 +108,14 @@ function fail(message) {
   throw new Error('[TRUE_BPHS_SHADBALA] ' + message);
 }
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
-  const clock = /^(\d{2}):([0-5]\d)$/.exec(String(time || ''));
-  if (!match || !clock) throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm are required');
+  const rawDate=String(date||'').trim();
+  let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
+  if(match)match=[match[0],match[3],match[2],match[1]];
+  else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
+  const clock = /^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(String(time || ''));
+  if (!match || !clock) throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
-  const hour = Number(clock[1]), minute = Number(clock[2]);
+  const hour = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3]);
   const civil = new Date(Date.UTC(year,month-1,day));
   if (year < YEAR_MIN || year > YEAR_MAX ||
       civil.getUTCFullYear() !== year || civil.getUTCMonth() !== month-1 ||
@@ -126,21 +129,20 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   }
   let offset = utcOffsetMinutes;
   if (!finite(offset)) {
-    if (year < 1800 || year > 2399) {
-      throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
-    }
     if (typeof timeZone !== 'string' || !timeZone.trim()) {
-      throw new TypeError('Supply an IANA timeZone or an exact utcOffsetMinutes');
+      throw new TypeError('Supply a verified IANA timeZone or an exact utcOffsetMinutes');
     }
-    offset = offsetMinutesAt(timeZone,date,time);
+    const normalizedTime = String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0');
+    offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),normalizedTime);
   }
   if (!finite(offset) || Math.abs(offset) > 14*60) {
     throw new RangeError('UTC offset is outside the supported civil-time range');
   }
-  const localMs = Date.UTC(year,month-1,day,hour,minute,0,0);
+  const localMs = Date.UTC(year,month-1,day,hour,minute,second,0);
   const utcMs = localMs - offset*60000;
+  const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
   return Object.freeze({
-    year,date,time,hour,minute,latitude,longitude,
+    year,date:canonicalDate,inputDate:rawDate,time,hour,minute,second,latitude,longitude,
     timeZone:timeZone || null,utcOffsetMinutes:offset,
     utcMs,jdUt:jdFromUtcMs(utcMs)
   });
@@ -254,38 +256,35 @@ function apparentSolarAltitudeDegrees(jdUt,latitude,swiss) {
     armc
   };
 }
-function rootSolarCrossing(a,b,rising,latitude,swiss) {
+function rootSolarCrossing(a,b,rising,latitude,swiss,horizonDegrees=SOLAR_HORIZON_DEGREES) {
   let lo=a,hi=b;
   for(let i=0;i<32;i++) {
     const mid=(lo+hi)/2;
-    const value=apparentSolarAltitudeDegrees(mid,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
+    const value=apparentSolarAltitudeDegrees(mid,latitude,swiss).altitude-horizonDegrees;
     if ((rising && value>=0) || (!rising && value<=0)) hi=mid;
     else lo=mid;
   }
   return (lo+hi)/2;
 }
-function findSolarEvents(birthJdUt,latitude,swiss) {
+function findSolarEvents(birthJdUt,latitude,swiss,horizonDegrees=SOLAR_HORIZON_DEGREES) {
   const start=birthJdUt-1.55, stop=birthJdUt+1.55, step=20/1440;
   const events=[];
   let previousJd=start;
-  let previous=apparentSolarAltitudeDegrees(previousJd,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
+  let previous=apparentSolarAltitudeDegrees(previousJd,latitude,swiss).altitude-horizonDegrees;
   for(let currentJd=start+step;currentJd<=stop+step/2;currentJd+=step) {
     const bounded=Math.min(currentJd,stop);
-    const current=apparentSolarAltitudeDegrees(bounded,latitude,swiss).altitude-SOLAR_HORIZON_DEGREES;
-    if(previous<0 && current>=0) {
-      events.push({kind:'sunrise',jdUt:rootSolarCrossing(previousJd,bounded,true,latitude,swiss)});
-    } else if(previous>0 && current<=0) {
-      events.push({kind:'sunset',jdUt:rootSolarCrossing(previousJd,bounded,false,latitude,swiss)});
-    }
-    previousJd=bounded;
-    previous=current;
-    if(bounded>=stop) break;
+    const current=apparentSolarAltitudeDegrees(bounded,latitude,swiss).altitude-horizonDegrees;
+    if(previous<0 && current>=0) events.push({kind:'sunrise',jdUt:rootSolarCrossing(previousJd,bounded,true,latitude,swiss,horizonDegrees)});
+    else if(previous>0 && current<=0) events.push({kind:'sunset',jdUt:rootSolarCrossing(previousJd,bounded,false,latitude,swiss,horizonDegrees)});
+    previousJd=bounded;previous=current;if(bounded>=stop)break;
   }
-  events.sort((a,b)=>a.jdUt-b.jdUt);
-  return events;
+  events.sort((a,b)=>a.jdUt-b.jdUt);return events;
 }
 function calculateTemporalContext(birth,swiss) {
-  const events=findSolarEvents(birth.jdUt,birth.latitude,swiss);
+  const events=findSolarEvents(birth.jdUt,birth.latitude,swiss),halfDiscEvents=findSolarEvents(birth.jdUt,birth.latitude,swiss,0);
+  const halfRises=halfDiscEvents.filter(row=>row.kind==='sunrise'),halfSets=halfDiscEvents.filter(row=>row.kind==='sunset');
+  const halfSunriseBefore=halfRises.filter(row=>row.jdUt<=birth.jdUt).at(-1),halfSunriseAfter=halfRises.find(row=>row.jdUt>birth.jdUt);
+  const halfSunsetBefore=halfSets.filter(row=>row.jdUt<=birth.jdUt).at(-1),halfSunsetAfter=halfSets.find(row=>row.jdUt>birth.jdUt);
   const rises=events.filter(row=>row.kind==='sunrise');
   const sets=events.filter(row=>row.kind==='sunset');
   const lastRise=rises.filter(row=>row.jdUt<=birth.jdUt).at(-1);
@@ -335,6 +334,8 @@ function calculateTemporalContext(birth,swiss) {
     aharganaAnchorDate:owners.aharganaAnchorDate,
     horaLord,tribhagaLord,ahargana:owners.ahargana,
     sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
+    halfSunriseBeforeJdUt:halfSunriseBefore?.jdUt??null,halfSunriseAfterJdUt:halfSunriseAfter?.jdUt??null,
+    halfSunsetBeforeJdUt:halfSunsetBefore?.jdUt??null,halfSunsetAfterJdUt:halfSunsetAfter?.jdUt??null,
     sunriseApprox:true,
     solarTimeMethod:'Swiss .se1 J2000 geometric Sun vector transformed to the selected IAU-1976/Owen mean equator-of-date; GMST; standard −0.8333° horizon; 32-step bisection',
     solarTimeFrameId:EQUATORIAL_FRAME_ID,
@@ -629,7 +630,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         classicalCertified:false,
         tableIntegrityVerified:true,
         birth:Object.freeze({
-          date:birth.date,time:birth.time,timeZone:birth.timeZone,
+          date:birth.inputDate||birth.date,time:birth.time,timeZone:birth.timeZone,
           utcOffsetMinutes:birth.utcOffsetMinutes,latitude:birth.latitude,
           longitude:birth.longitude,utcJd:birth.jdUt,ttJd:jdTt,
           ut1MinusUtcSeconds:birth.ut1MinusUtcSeconds,deltaTSeconds

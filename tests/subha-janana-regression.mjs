@@ -2,16 +2,16 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { formatOfflineIndiaAdministrativeAreas } from '../public/horoscope/offline/places/place-display.mjs';
-import { buildSubhaJanana, getTamilRitu, getBirthTimeAmirthadiYoga } from '../public/horoscope/subha-janana.mjs';
+import { buildSubhaJanana, getTamilRitu, getBirthTimeAmirthadiYoga, decomposeElapsedTharparai } from '../public/horoscope/subha-janana.mjs';
 import { localizeTamilText, latinToTamil, tamilToLatin } from '../public/horoscope/offline/places/tamil-transliteration.mjs';
-import { solarNoaa, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from '../public/horoscope/offline/transit_panchang.browser.mjs';
+import { solarNoaa, solarNoaaSeconds, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from '../public/horoscope/offline/transit_panchang.browser.mjs';
 import { calculateSunMoon } from '../public/horoscope/offline/swiss_vedic.browser.mjs';
 import { getTamilDayYoga, TAMIL_DAY_YOGA_TABLE } from '../public/horoscope/tamil-day-classifications.mjs';
 import { offsetMinutesAt } from '../public/horoscope/offline/places/timezone.mjs';
 
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 let checks=0;
-for(const [name,fn] of Object.entries({buildSubhaJanana,solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateSunMoon,getTamilDayYoga,offsetMinutesAt,latinToTamil,tamilToLatin,localizeTamilText,getTamilRitu,getBirthTimeAmirthadiYoga})){
+for(const [name,fn] of Object.entries({buildSubhaJanana,solarNoaa,solarNoaaSeconds,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateSunMoon,getTamilDayYoga,offsetMinutesAt,latinToTamil,tamilToLatin,localizeTamilText,getTamilRitu,getBirthTimeAmirthadiYoga})){
   assert.equal(typeof fn,'function','Runtime module export is available: '+name);checks++;
 }
 const has=(source,part,message)=>{assert.ok(source.includes(part),message||part);checks++;};
@@ -40,6 +40,22 @@ for(let index=0;index<12;index++){
   equal(getTamilRitu(solarMonth,'en'),expectedRituEn[index],'English Ritu is derived from '+monthNamesEn[index]);
 }
 equal(getTamilRitu({index:2,monthTa:'தை',monthEn:'Thai'},'ta'),'ருது கணிக்க இயலவில்லை','A mismatched solar month cannot display a stale fixed Ritu');
+const exact1054ElapsedMs=(((11*60)+24)*24)*1000;
+assert.deepEqual(decomposeElapsedTharparai(exact1054ElapsedMs),{
+  totalTharparai:41040,nazhigai:11,vinazhigai:24,tharparai:0
+},'Sunrise elapsed 11 Nazhigai 24 Vinazhigai converts exactly to 00 Tharparai');
+checks++;
+const clock1054Ms=Date.parse('2026-11-27T10:54:00Z');
+const sunrise062024Ms=Date.parse('2026-11-27T06:20:24Z');
+assert.deepEqual(decomposeElapsedTharparai(clock1054Ms-sunrise062024Ms),{
+  totalTharparai:41040,nazhigai:11,vinazhigai:24,tharparai:0
+},'10:54:00 after 06:20:24 sunrise displays 11 Nazhigai 24 Vinazhigai 00 Tharparai');
+checks++;
+assert.deepEqual(decomposeElapsedTharparai(exact1054ElapsedMs+400),{
+  totalTharparai:41041,nazhigai:11,vinazhigai:24,tharparai:1
+},'One additional 0.4-second Tharparai is retained');
+checks++;
+equal(decomposeElapsedTharparai(-1),null,'Negative sunrise elapsed time is not formatted');
 const yogaClasses=new Map();
 for(let weekday=0;weekday<TAMIL_DAY_YOGA_TABLE.length;weekday++){
   for(let star=1;star<=27;star++){
@@ -82,6 +98,8 @@ for(const [date,monthIndex,ritu] of seasonSamples){
 
 const fixtureDate='2026-06-25',fixtureTime='10:30',fixtureLat=11.23,fixtureLon=78.88,fixtureZone='Asia/Kolkata';
 const fixtureSunrise=solarNoaa(fixtureDate,fixtureLat,fixtureLon,330,true);
+const fixtureSunriseSeconds=solarNoaaSeconds(fixtureDate,fixtureLat,fixtureLon,330,true);
+assert.match(fixtureSunriseSeconds,/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/,'Subha Janana calculation fixture carries seconds precision');checks++;
 assert.ok(fixtureSunrise,'Sunrise fixture is available for birth-time yoga');checks++;
 const fixtureTimeline=nakshatraIntervalsForLocalDay({
   date:fixtureDate,time:fixtureSunrise,lat:fixtureLat,lon:fixtureLon,
@@ -227,7 +245,9 @@ has(prose,'sjTime(time12(solar.rise))','Sunrise digits use the numeric time colo
 has(prose,'sjTime(time12(solar.set))','Sunset digits use the numeric time colour in railway time');
 has(prose,'ghatiMarkup(pramana?.ahasNazhigai?.totalVighati,ta)','Ahas digits are coloured separately from the plain Nazhigai/Vinazhigai words');
 has(prose,'ghatiMarkup(pramana?.ratriNazhigai?.totalVighati,ta)','Ratri digits are coloured separately from the plain Nazhigai/Vinazhigai words');
-has(prose,'String(Number(m[1])).padStart(2,\'0\')+\':\'+m[2]','Clock values are formatted as zero-padded 24-hour railway time');
+has(prose,`String(Number(m[1])).padStart(2,'0')+':'+m[2]+(m[3]!==undefined?':'+m[3]:'')`,'Clock values retain optional seconds in zero-padded 24-hour railway time');
+has(prose,'solarNoaaSeconds(date,lat,lon,offset,true)','Birth Subha Janana uses second-precision sunrise values');
+has(prose,'offsetMinutesAt(zone,date,rise.slice(0,5))','Timezone lookup uses the clock portion while the timestamp retains seconds');
 lacks(prose,'AM','No AM suffix appears anywhere in the statement builder');
 lacks(prose,'PM','No PM suffix appears anywhere in the statement builder');
 lacks(prose,'சூரிய உதயம் காலை','Sunrise has no morning word before 24-hour time');
@@ -235,7 +255,9 @@ lacks(prose,'அஸ்தமனம் மாலை','Sunset has no evening word 
 lacks(prose,'const t=mins(point.time),part=','Event boundaries have no morning/afternoon/evening prefix');
 has(prose,':father?(','Father-only input is rendered without an empty mother placeholder');
 has(prose,':mother?(','Mother-only input is rendered without an empty father placeholder');
-has(prose,"const birthTimeGhati=ghatiMarkup(birthVighati,ta),birthClockMarkup=sjTime(time12(time))",'Birth time uses separate Ghati number and 24-hour clock markup');
+has(prose,'const birthTimeGhati=ghatiTharparaiMarkup(birthElapsedMs,ta),birthClockMarkup=sjTime(time12Seconds(time))','Birth time uses second and Tharparai precision after sunrise');
+has(prose,'Math.round(elapsed/400)','Elapsed sunrise time is quantized to 0.4-second Tharparai units');
+has(prose,"(value.length===5?value+':00':value)",'Birth clock always displays seconds even for minute-only input');
 has(prose,"சூரிய உதயாதி '+birthTimeGhati+'க்கு (சரியாக '+birthClockMarkup+' மணிக்கு)",'Tamil birth time is displayed in railway time with no AM/PM or day-part label');
 
 has(css,'.smv-subha-janana{','Narrative has its own report styling');

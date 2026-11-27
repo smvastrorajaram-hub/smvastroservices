@@ -454,69 +454,141 @@ function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
   const x=extractPoint(pts,['ascendant','ASC','asc'],0); return Number.isFinite(x)?norm360(x):null;
 }
 function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
-  const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):(\d{2})$/); if(!m)return null;
-  const birthMin=Number(m[1])*60+Number(m[2]); const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
-  // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
-  // use the previous civil weekday for the day/night ruler table.
-  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
-  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
-  const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
-  const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  // Gulika is the Ascendant at the start of Saturn's part; Maandi is its midpoint.
-  const gul=make('Gulika',0), maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
-  const fmt=(x,withSeconds=false)=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};};
-  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged'};
+  const [Y,M,D]=String(date).split('-').map(Number);
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if(!m)return null;
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
+  const safeSolarEvents=dayDate=>{try{return upgAccurateSolarEvents(dayDate,lat,lon,offsetMinutes);}catch(_error){return null;}};
+  const rs=safeSolarEvents(date);
+  if(!rs)return null;
+  const sunriseSecondsFloat=Number(rs.sunriseMinutes)*60,sunsetSecondsFloat=Number(rs.sunsetMinutes)*60;
+  const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
+  // The weekday for the Hindu day changes at sunrise. A pre-sunrise birth
+  // belongs to the previous sunrise-day and its preceding sunset-to-sunrise span.
+  const dt=new Date(Date.UTC(Y,M-1,D));
+  let wd=dt.getUTCDay();
+  if(!day&&birthSeconds<sunriseSecondsFloat)wd=(wd+6)%7;
+  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd];
+  let solarAnchorDate=String(date),startSeconds,spanSeconds;
+  if(day){
+    startSeconds=sunriseSecondsFloat;
+    spanSeconds=sunsetSecondsFloat-sunriseSecondsFloat;
+  }else if(birthSeconds<sunriseSecondsFloat){
+    solarAnchorDate=upgAddDateDays(date,-1);
+    const previous=safeSolarEvents(solarAnchorDate);
+    if(!previous)return null;
+    startSeconds=Number(previous.sunsetMinutes)*60;
+    spanSeconds=(86400+sunriseSecondsFloat)-startSeconds;
+  }else{
+    const next=safeSolarEvents(upgAddDateDays(date,1));
+    if(!next)return null;
+    startSeconds=sunsetSecondsFloat;
+    spanSeconds=(86400+Number(next.sunriseMinutes)*60)-startSeconds;
+  }
+  if(!(Number.isFinite(startSeconds)&&Number.isFinite(spanSeconds)&&spanSeconds>0))return null;
+  const partSeconds=spanSeconds/8,partMinutes=partSeconds/60;
+  const make=(planet,offsetPart=0)=>{
+    const partIndex=planet==='Gulika'?rulers.indexOf('Saturn'):rulers.indexOf(planet);
+    if(partIndex<0)return null;
+    const absoluteSeconds=startSeconds+partSeconds*(partIndex+offsetPart);
+    const dayOffset=Math.floor(absoluteSeconds/86400);
+    let baseDate=upgAddDateDays(solarAnchorDate,dayOffset);
+    let localSeconds=Math.round(((absoluteSeconds%86400)+86400)%86400);
+    if(localSeconds>=86400){
+      localSeconds=0;
+      baseDate=upgAddDateDays(baseDate,1);
+    }
+    const hh=Math.floor(localSeconds/3600),mm=Math.floor(localSeconds%3600/60),sec=localSeconds%60;
+    const tm=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+    const jd=upgUtcJd(baseDate,tm,offsetMinutes);
+    const ascLon=upgAscAtJd(jd,lat,lon,houseSystem);
+    return {localTime:tm,part:partIndex+1,longitude:ascLon};
+  };
+  // BPHS Ch.3 vv.66-70: the Sun, Mars, Jupiter and Mercury portions
+  // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
+  const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
+  // Preserve the existing engine-specific Gulika reference position.
+  const gul=make('Gulika',0),maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
+  const fmt=(x,withSeconds=false)=>{
+    if(!x||!Number.isFinite(x.longitude))return null;
+    const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
+    return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),
+      degreeDms:degTextDms(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,
+      localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};
+  };
+  return {
+    kala:fmt(kala),mrityu:fmt(mrityu),yamagantaka:fmt(yamagantaka),ardhaprahara:fmt(ardhaprahara),
+    gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,
+    sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
+    sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),
+    partMinutes,partSeconds,maandiNazhigai:maa?.nazhigai??null,
+    method:'BPHS Kala Vela planetary portions; Traditional Tamil weekday-specific Maandi'
+  };
 }
-
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
-  const m=String(time||'').match(/^(\d{1,2}):(\d{2})/);
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(!m) return null;
-  const birthMin=Number(m[1])*60+Number(m[2]);
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
+  if(Number(m[1])>23||Number(m[2])>59||Number(m[3]||0)>59)return null;
   const [Y,M,D]=String(date).split('-').map(Number);
   const same=upgSolarRiseSet(date,lat,lon,offsetMinutes);
   let riseDate=date, rise=same;
   // For a birth before sunrise, Chapter 5's sunrise reference belongs to the
   // previous sunrise, not the sunrise later on the civil birth date.
-  if(birthMin<same.sunrise){
+  if(birthSeconds<Math.round(Number(same?.sunrise)*60)){
     const prev=new Date(Date.UTC(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
     riseDate=prev.toISOString().slice(0,10);
     rise=upgSolarRiseSet(riseDate,lat,lon,offsetMinutes);
   }
   const riseMinutes=Number(rise?.sunrise);
   if(!Number.isFinite(riseMinutes)) return null;
-  let elapsed=birthMin-riseMinutes;
-  if(riseDate!==date) elapsed=birthMin+1440-riseMinutes;
-  const hh=Math.floor(riseMinutes/60), mm=Math.floor(riseMinutes%60), sec=(riseMinutes-Math.floor(riseMinutes))*60;
-  const riseTime=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(Math.round(sec)).padStart(2,'0')}`;
+  const sunriseSeconds=((Math.round(riseMinutes*60)%86400)+86400)%86400;
+  let elapsedSeconds=birthSeconds-sunriseSeconds;
+  if(riseDate!==date) elapsedSeconds+=86400;
+  const hh=Math.floor(sunriseSeconds/3600),mm=Math.floor(sunriseSeconds%3600/60),sec=sunriseSeconds%60;
+  const riseTime=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(sec).padStart(2,'0');
   const jd=upgUtcJd(riseDate,riseTime,offsetMinutes);
   if(!jd) return null;
   const calc=calcPlanetSafe(jd[0],C.SE_SUN,flags,moshierFlags,'சூரியன்',useSwissFiles);
   const sunLon=norm360(calc.result.data[0]);
-  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(6)),approxSunrise:true};
+  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseSeconds,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number((elapsedSeconds/60).toFixed(6)),elapsedSeconds,approxSunrise:true};
 }
 
+function parseNativeBirthDate(value){
+ const raw=String(value??'').trim();let m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw),year,month,day;
+ if(m){day=Number(m[1]);month=Number(m[2]);year=Number(m[3]);}
+ else{m=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(raw);if(!m)return null;year=Number(m[1]);month=Number(m[2]);day=Number(m[3]);}
+ if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return null;
+ const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return null;
+ return {year,month,day,iso:String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')};
+}
+function normalizeNativeBirthTime(value){
+ const raw=String(value??'').trim();let m=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(raw);
+ if(m)return Number(m[1])<=23?raw:'';
+ m=/^(\d{1,2}):([0-5]\d):([0-5]\d)\s*(A\.?M\.?|P\.?M\.?)$/i.exec(raw);
+ if(!m)return '';const h=Number(m[1]);if(h<1||h>12)return '';
+ const pm=m[4].replace(/\./g,'').toUpperCase()==='PM';
+ return String((h%12)+(pm?12:0)).padStart(2,'0')+':'+m[2]+':'+m[3];
+}
 function calculateSwiss({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330}){
-  const ds=String(date||''); const ts=String(time||'');
-  const m=ts.match(/^(\d{1,2}):(\d{2})$/); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பிறந்த தேதி / நேரம் சரியாக உள்ளிடவும்.');
-  const hh=Number(m[1]), mm=Number(m[2]); if(hh>23||mm>59) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும்.');
+  const civil=parseNativeBirthDate(date),ts=normalizeNativeBirthTime(time);
+  if(!civil||!ts)throw new Error('பிறந்த தேதி DD/MM/YYY அல்லது DD/MM/YYYY மற்றும் நேரம் HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும்.');
+  const ds=civil.iso,m=ts.match(/^(\d{2}):([0-5]\d):([0-5]\d)$/),hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]);
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const latitude=Number(rawLatitude), longitude=Number(rawLongitude); if(!Number.isFinite(latitude)||latitude<-90||latitude>90||!Number.isFinite(longitude)||longitude<-180||longitude>180) throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
-  const [y,mo,d]=ds.split('-').map(Number);
-  // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
-  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<1||y>9999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('பிறந்த தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const localTotal=hh*60+mm;
-  const utcTotal=localTotal-offsetMinutes;
-  const dayShift=Math.floor(utcTotal/1440);
-  const normalized=((utcTotal%1440)+1440)%1440;
+  const localTotalSeconds=hh*3600+mm*60+ss;
+  const utcTotalSeconds=localTotalSeconds-offsetMinutes*60;
+  const dayShift=Math.floor(utcTotalSeconds/86400);
+  const normalizedSeconds=((utcTotalSeconds%86400)+86400)%86400;
   const utcBase=new Date(Date.UTC(y,mo-1,d));
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
   const uy=utcBase.getUTCFullYear(), umo=utcBase.getUTCMonth()+1, ud=utcBase.getUTCDate();
-  const uhh=Math.floor(normalized/60), umm=normalized%60;
-  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,0,C.SE_GREG_CAL); fail(utc,'UTC/JD');
+  const uhh=Math.floor(normalizedSeconds/3600), umm=Math.floor(normalizedSeconds%3600/60), uss=normalizedSeconds%60;
+  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,uss,C.SE_GREG_CAL); fail(utc,'UTC/JD');
   const [jdEt,jdUt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);

@@ -27,7 +27,7 @@ if(host){
    catch(error){console.warn('Calendar timezone unavailable',error)}
   }
   if(updateOffset)cfg.offset=offset;
-  const selectedClock=/^\d{2}:\d{2}$/.test(String(time||''))?String(time):'12:00';
+  const selectedClock=/^\d{2}:\d{2}(?::\d{2})?$/.test(String(time||''))?String(time):'12:00';
   return {date,time:selectedClock,lat:+cfg.lat,lon:+cfg.lon,utcOffsetMinutes:offset,timezone:cfg.timezone||'',language:'en'};
  }
  function syncBirthSelectors(){
@@ -100,7 +100,7 @@ if(host){
   if(host.dataset.placeOutsideBound!=='1'){host.dataset.placeOutsideBound='1';document.addEventListener('pointerdown',e=>{const b=document.getElementById('calPlaceResults'),i=document.getElementById('calPlace');if(b&&i&&e.target!==i&&!b.contains(e.target)){b.replaceChildren();b.classList.remove('is-open')}},{passive:true});}
  }
  // Keep the three-result summary immediately after Travel Shoolam and the Kari/Thaniya day flags.
- function shell(){const pagesDevHost=location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev');const calendarAppPage=location.hostname==='calendar.smvastroservices.in'||location.pathname.startsWith('/horoscope/calendar/');host.innerHTML=`<header class="cal-header"><div><p>SMV CALENDAR</p><h2>${L('Your day, guided by the sky','உங்கள் நாளுக்கான ஜோதிட வழிகாட்டி')}</h2><span>${L('Panchang · Hora · Transits · Tamil calendar','பஞ்சாங்கம் · ஹோரை · கோச்சாரம் · தமிழ் நாட்காட்டி')}</span></div><a class="cal-download-app-link"${calendarAppPage&&pagesDevHost?' hidden aria-hidden="true"':''} href="${calendarAppPage?'#smvCalendarAndroidApkSection':(location.hostname==='smvastroservices.pages.dev'?'/horoscope/calendar/?lang=':'https://calendar.smvastroservices.in/?lang=')+(ta()?'ta':'en')}"${calendarAppPage?'':' target="_blank" rel="noopener"'}><span class="cal-app-badge" aria-hidden="true">APK</span>${calendarAppPage?L('Download Android App','Android App பதிவிறக்கம்'):L('Open Calendar','காலண்டரைத் திறக்க')}</a></header><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="date" min="1800-01-01" max="2399-12-31" value="${selected}"></label><label>${L('Time','நேரம்')}<input id="calTime" type="time" step="60" value="${selectedTime||'06:00'}" ${selectedTime?'':'disabled'}></label></div><label>${L('Your Moon sign','உங்கள் சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Birth star','பிறந்த நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Birth Pada','பிறந்த பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><div id="calMonth"></div><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calMuhurtaLagna" class="cal-muhurta-lagna-section" aria-live="polite"></div><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calEvents"></section><div id="calDaily"></div></section>`;
+ function shell(){const pagesDevHost=location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev');const calendarAppPage=location.hostname==='calendar.smvastroservices.in'||location.pathname.startsWith('/horoscope/calendar/');host.innerHTML=`<header class="cal-header"><div><p>SMV CALENDAR</p><h2>${L('Your day, guided by the sky','உங்கள் நாளுக்கான ஜோதிட வழிகாட்டி')}</h2><span>${L('Panchang · Hora · Transits · Tamil calendar','பஞ்சாங்கம் · ஹோரை · கோச்சாரம் · தமிழ் நாட்காட்டி')}</span></div><a class="cal-download-app-link"${calendarAppPage&&pagesDevHost?' hidden aria-hidden="true"':''} href="${calendarAppPage?'#smvCalendarAndroidApkSection':(location.hostname==='smvastroservices.pages.dev'?'/horoscope/calendar/?lang=':'https://calendar.smvastroservices.in/?lang=')+(ta()?'ta':'en')}"${calendarAppPage?'':' target="_blank" rel="noopener"'}><span class="cal-app-badge" aria-hidden="true">APK</span>${calendarAppPage?L('Download Android App','Android App பதிவிறக்கம்'):L('Open Calendar','காலண்டரைத் திறக்க')}</a></header><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="date" min="1800-01-01" max="2399-12-31" value="${selected}"></label><label>${L('Time','நேரம்')}<input id="calTime" type="time" step="1" value="${selectedTime||'06:00'}" ${selectedTime?'':'disabled'}></label></div><label>${L('Your Moon sign','உங்கள் சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Birth star','பிறந்த நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Birth Pada','பிறந்த பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><div id="calMonth"></div><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calMuhurtaLagna" class="cal-muhurta-lagna-section" aria-live="polite"></div><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calEvents"></section><div id="calDaily"></div></section>`;
   if(calendarAppPage&&!pagesDevHost){const appLink=$('.cal-download-app-link');if(appLink)appLink.hidden=false;}
  syncBirthSelectors();
  bindPlaceSearch();
@@ -392,6 +392,17 @@ if(host){
   const minute=((Math.round(Number(value))%1440)+1440)%1440;
   return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  }
+ function clockSeconds(value){
+  const match=String(value??'').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if(!match)return null;
+  const hour=Number(match[1]),minute=Number(match[2]),second=Number(match[3]||0);
+  return hour<24&&minute<60&&second<60?hour*3600+minute*60+second:null;
+ }
+ function clockTextSeconds(value){
+  const seconds=((Math.round(Number(value))%86400)+86400)%86400;
+  const minute=Math.floor(seconds/60);
+  return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+ }
 
  function renderMuhurtaLagna(){
   const target=$('#calMuhurtaLagna');
@@ -473,14 +484,14 @@ if(host){
   const weekdayName=(ta()?['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[weekday];
   const yogaSegments=Array.isArray(daily.amirthadiYogaSegments)?daily.amirthadiYogaSegments:[];
   const dayFlags=getTamilCalendarDayFlags(solar);
-  const sunrise=clockMinutes(p?.sunrise),sunset=clockMinutes(p?.sunset);
-  const kariEndTime=dayFlags.kari&&sunrise!=null?clockText(sunrise+144):null;
-  const priorSunset=clockMinutes(daily.previousSunset);
-  const nightLength=sunrise!=null&&priorSunset!=null?sunrise+1440-priorSunset:null;
+  const sunrise=clockSeconds(p?.sunriseDisplay||p?.sunrise),sunset=clockSeconds(p?.sunsetDisplay||p?.sunset);
+  const kariEndTime=dayFlags.kari&&sunrise!=null?clockTextSeconds(sunrise+144*60):null;
+  const priorSunset=clockSeconds(daily.previousSunset);
+  const nightLength=sunrise!=null&&priorSunset!=null?sunrise+86400-priorSunset:null;
   const nightMuhurta=nightLength>0?nightLength/15:null;
-  const brahma=nightMuhurta? [clockText(sunrise+1440-nightMuhurta*2),clockText(sunrise+1440-nightMuhurta)]:null;
-  const daylight=sunrise!=null&&sunset!=null?(sunset-sunrise+1440)%1440:null;
-  const abhijit=daylight>0?[clockText(sunrise+daylight*7/15),clockText(sunrise+daylight*8/15)]:null;
+  const brahma=nightMuhurta? [clockTextSeconds(sunrise+86400-nightMuhurta*2),clockTextSeconds(sunrise+86400-nightMuhurta)]:null;
+  const daylight=sunrise!=null&&sunset!=null?(sunset-sunrise+86400)%86400:null;
+  const abhijit=daylight>0?[clockTextSeconds(sunrise+daylight*7/15),clockTextSeconds(sunrise+daylight*8/15)]:null;
   const shool=[
    {directionEn:'West',directionTa:'மேற்கு',remedyEn:'Jaggery',remedyTa:'வெல்லம்'},
    {directionEn:'East',directionTa:'கிழக்கு',remedyEn:'Curd',remedyTa:'தயிர்'},
@@ -604,7 +615,7 @@ if(host){
   card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
   root.after(card);
  }
- function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
+ function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedSeconds=clockSeconds(selectedTime),sunrise=clockSeconds(daily.en.p.sunriseDisplay||daily.en.p.sunrise),beforeSunrise=selectedSeconds!==null&&sunrise!==null&&selectedSeconds<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரச் சக்கரம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
@@ -612,19 +623,18 @@ if(host){
  }
  function updateHora(){
   if(!daily)return;
-  const now=localNow(),today=now.slice(0,10),min=+now.slice(11,13)*60+ +now.slice(14,16);
+  const now=localNow(),today=now.slice(0,10),nowSeconds=Number(now.slice(11,13))*3600+Number(now.slice(14,16))*60+Number(now.slice(17,19));
   const p=daily.en.p;
-  const minuteOf=value=>{const m=String(value??'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const sunrise=minuteOf(p.sunrise),beforeSunrise=selected===today&&sunrise!==null&&min<sunrise;
+  const sunrise=clockSeconds(p.sunriseDisplay||p.sunrise),beforeSunrise=selected===today&&sunrise!==null&&nowSeconds<sunrise;
   const horaP=beforeSunrise&&daily.en.previousNight?daily.en.previousNight:p;
-  const sunset=minuteOf(horaP.sunset)??0,timelineMinute=beforeSunrise?min+1440:min;
+  const sunset=clockSeconds(horaP.sunsetDisplay||horaP.sunset)??0,timelineSeconds=beforeSunrise?nowSeconds+86400:nowSeconds;
   const lord={Sunday:'Sun',Monday:'Moon',Tuesday:'Mars',Wednesday:'Mercury',Thursday:'Jupiter',Friday:'Venus',Saturday:'Saturn'}[horaP.vara];
   $('#calDaily').querySelectorAll('.hora-time').forEach((td,i)=>{
    const h=horaP.hora[i];if(!h)return;
-   let a=Number(h.start),b=Number(h.end);
-   if(i>=12&&a<sunset)a+=1440;
-   if(b<=a)b+=1440;
-   const current=selected===today&&timelineMinute>=a&&timelineMinute<b;
+   let a=Math.round(Number(h.start)*60),b=Math.round(Number(h.end)*60);
+   if(i>=12&&a<sunset)a+=86400;
+   if(b<=a)b+=86400;
+   const current=selected===today&&timelineSeconds>=a&&timelineSeconds<b;
    const green=['Mercury','Jupiter','Venus'].includes(h.planetEn)||(h.planetEn==='Moon'&&horaP.tithi.number<=15);
    td.className='hora-time smv-calendar-neutral-time'+(h.planetEn===lord?' smv-hora-bright-'+(green?'green':'red'):current?' smv-hora-current-'+(green?'green':'red'):'');
    td.closest('tr').classList.toggle('cal-current-hora',current);
@@ -687,7 +697,8 @@ if(host){
    if(!selectedTime){
     const sunrise=await workerCall('sunrise',sunriseInput);
     if(request!==dayRequest)return;
-    selectedTime=/^\d{2}:\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00';
+    const sunriseClock=String(sunrise||'');
+     selectedTime=/^\d{2}:\d{2}:\d{2}$/.test(sunriseClock)?sunriseClock:/^\d{2}:\d{2}$/.test(sunriseClock)?sunriseClock+':00':'12:00:00';
     const timeControl=$('#calTime');
     if(timeControl){timeControl.value=selectedTime;timeControl.disabled=false;}
    }

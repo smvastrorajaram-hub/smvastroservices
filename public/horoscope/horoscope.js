@@ -617,6 +617,18 @@
         '<td>'+shadbalaNumber(row.ratio,2)+'</td>'+
         '<td>'+(row.rank===null?'—':row.rank+' / '+(row.rankDenominator??shadbalaDisplayRows.length))+'</td></tr>';
     }).join('');
+    const bhavaBalaSection=(()=>{
+      const data=d.bhavaBala,ta=getHoroscopeLang()!=='en';
+      const periodLabel=kind=>kind==='twilight'?(ta?'அந்தி':'Twilight'):kind==='day'?(ta?'பகல்':'Day'):kind==='night'?(ta?'இரவு':'Night'):(ta?'கிடைக்கவில்லை':'Unavailable');
+      const heads=ta?['பாவம்','பாவ மத்திய ராசி','பாவாதிபதி','பாவ திக் பலம்','பார்வை காலாண்டு மாற்றம்','குரு/புதன் த்ரிக் பலம்','பாவாதிபதி ஷட்பலம்','கிரக இருப்பு மாற்றம்','நேரச் சேர்க்கை','மொத்த விரூபம்','ரூபா']:['House','Bhava Madhya Sign','Bhava Lord','Bhava Dig Bala','Aspect Quarter','Jupiter/Mercury Drik','Lord Shadbala','Occupant Adjustment','Time Addition','Total Virupa','Rupa'];
+      if(!Array.isArray(data?.rows))return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+esc(data?.reason||(ta?'பாவ பலத் தரவு கிடைக்கவில்லை.':'Bhava Bala data is unavailable.'))+'</p></section>';
+      const body=data.rows.map(row=>{
+        const aspects=(row.aspects||[]).map(a=>(ta?a.planet:(EN[a.planet]||a.planet))+' '+shadbalaNumber(a.virupa,1)).join(', ');
+        return '<tr><td><b>'+row.house+'</b></td><td>'+esc((ta?row.signName:(EN[row.signName]||row.signName))||'—')+' · '+shadbalaNumber(row.longitude,3)+'°</td><td>'+esc(ta?row.lord:(EN[row.lord]||row.lord))+'</td><td>'+shadbalaNumber(row.digBalaVirupa,2)+'</td><td title="'+esc(aspects)+'">'+shadbalaNumber(row.aspectQuarterAdjustmentVirupa,2)+'</td><td>'+shadbalaNumber(row.jupiterMercuryDrikBalaVirupa,2)+'</td><td>'+shadbalaNumber(row.lordShadbalaVirupa,2)+'</td><td>'+shadbalaNumber(row.occupantAdjustmentVirupa,2)+'</td><td>'+periodLabel(row.birthPeriod)+' · '+shadbalaNumber(row.timeBonusVirupa,0)+'</td><td><b>'+shadbalaNumber(row.totalVirupa,2)+'</b></td><td>'+shadbalaNumber(row.totalRupa,3)+'</td></tr>';
+      }).join('');
+      const period=periodLabel(data.birthPeriod?.kind);
+      return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+(ta?'BPHS அத்தியாயம் 27, ஸ்லோகங்கள் 26–31 அடிப்படையில் 12 Sripati Bhava Madhya-வைப் பயன்படுத்திய தனிக் கணக்கீடு. இது Shadbala-வின் ஏழாவது கூறு அல்ல.':'Separate calculation from the 12 Sripati Bhava Madhya values under BPHS Chapter 27, verses 26–31. This is not a seventh Shadbala component.')+'</p><p class="small">'+(ta?'பிறப்பு நேர வகை: ':'Birth period: ')+period+(data.birthPeriod?.kind==='twilight'?(ta?' · 3 நாடிகை (72 நிமிடம்), BPHS அத்தியாயம் 9, ஸ்லோகம் 14.':' · 3 Nadikas (72 minutes), BPHS Chapter 9, verse 14.'):'')+'</p><div class="data-table-wrap smv-bhava-bala-scroll"><table class="data-table smv-bhava-bala-table"><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="small">'+(ta?'குறிப்பு: குரு/புதன் த்ரிக் பலம் ஏற்கனவே கணக்கிடப்பட்ட Shadbala முடிவிலிருந்து பெறப்படுகிறது. Shadbala கணக்கீடு மாற்றப்படவில்லை.':'Note: Jupiter/Mercury Drik Bala is reused from the existing Shadbala result. No Shadbala calculation is changed.')+'</p></section>';
+    })();
     result.innerHTML=`<div class="card" style="background:linear-gradient(180deg,#fffaf0,#fff)">
       <div class="home-rule"><span>☾</span><span>தமிழ் ஜாதக கணக்கீடு</span><span>☀</span></div>
       <h2 class="smv-horoscope-person-name" style="text-align:center" data-name-ta="${esc(name)}" data-name-en="${esc($('englishAstroName')?.value||name)}">${esc(name)}</h2>
@@ -655,6 +667,7 @@
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table smv-shadbala-subtable"><thead><tr>${smvShadbalaSubResultHeadings(shadbalaTa).map((label,index)=>'<th'+([6,16,20].includes(index)?' class="smv-shadbala-total-heading"':'')+'>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${smvShadbalaSubResultRows(shadbalaDisplayRows,shadbalaTa,shadbalaNumber)}</tbody></table></div>
       </section>
+      ${bhavaBalaSection}
       <div class="transit-before-vimsottari"></div>
       <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
@@ -1052,10 +1065,7 @@
     const fmt=v=>Number.isFinite(v)?Number(v).toFixed(2):'—';
     const heads=ta?['கிரகம்','உச்ச பலம்','சேஷ்டா-பலன் உள்ளீடு','இஷ்ட பலம்','கஷ்ட பலம்']:['Planet','Uchcha Bala','Chesta-for-Phala input','Ishta Phala','Kashta Phala'];
     const body=rows.map(row=>'<tr><td><b>'+escText(ta?row.name:tamilToEnglish[row.name])+'</b></td><td>'+fmt(row.uchcha)+'</td><td>'+fmt(row.cheshta)+'</td><td><b>'+fmt(row.ishta)+'</b></td><td><b>'+fmt(row.kashta)+'</b></td></tr>').join('');
-    const note=ta
-      ?'BPHS அத்தியாயம் 28, சுலோகங்கள் 2–6: இஷ்ட பலம் = (உச்ச பலம் + சேஷ்டா-பலன் உள்ளீடு) ÷ 2; கஷ்ட பலம் = 60 − இஷ்ட பலம். சூரியனுக்கு தனி 90° விதியும், சந்திரனுக்கு சந்திரன் − நிரயண சூரியன் விதியும் உண்டு. செவ்வாய் முதல் சனி வரை BPHS அத்தியாயம் 27-இன் அதே Effective Lahiri சேஷ்டா கெந்திரம் பயன்படுத்தப்படுகிறது.'
-      :'BPHS Chapter 28, verses 2–6: Ishta = (Uchcha Bala + Cheshta-for-Phala) / 2; Kashta = 60 − Ishta. The Sun uses its separate 90° rule; the Moon uses Moon minus the effective-Lahiri sidereal Sun. Mars–Saturn use the same effective-Lahiri Cheshta Kendra as BPHS Chapter 27.';
-    const html='<div class="adv-section part1-ishta-kashta" data-smv-ishta-kashta="1" data-engine-source="TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA" data-reference-frame="NAELOS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1"><h4>🌗 '+(ta?'இஷ்ட பலம் / கஷ்ட பலம் (BPHS 28)':'Ishta Bala / Kashta Bala (BPHS Ch.28)')+'</h4><div class="adv-table-wrap smv-ishta-kashta-scroll"><table class="adv-wide smv-ishta-kashta-table"><thead><tr>'+heads.map(x=>'<th>'+escText(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="small smv-ishta-kashta-note">'+escText(note)+'</p></div>';
+    const html='<div class="adv-section part1-ishta-kashta" data-smv-ishta-kashta="1" data-engine-source="TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA" data-reference-frame="NAELOS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1"><h4>🌗 '+(ta?'இஷ்ட பலம் / கஷ்ட பலம்':'Ishta Bala / Kashta Bala')+'</h4><div class="adv-table-wrap smv-ishta-kashta-scroll"><table class="adv-wide smv-ishta-kashta-table"><thead><tr>'+heads.map(x=>'<th>'+escText(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div></div>';
     const shadbala=ishtaHost.querySelector('.part1-planetary-strength');
     if(shadbala)shadbala.insertAdjacentHTML('afterend',html);else ishtaHost.insertAdjacentHTML('beforeend',html);
   }
@@ -1194,9 +1204,19 @@
       h+=`<div class="adv-section phase1-module"><h3>⚖️ ${p1Title('Argala & Virodhargala','ஆர்கலா & விரோதார்கலா')}</h3>${simpleTable([p1Title('Target sign','இலக்கு ராசி'),p1Title('Argala sources','ஆர்கலா ஆதாரங்கள்'),p1Title('Obstructions','தடைகள்')],safeRows(p1.argala.items).map(x=>`<tr><td><b>${S(x.targetSign)}</b>${x.ketuReversed?`<br><span class="small">${p1Title('Ketu reversal','கேது எதிர்திசை கணக்கு')}</span>`:''}</td><td>${arr(x.argala).map(a=>`<div><b>${p1Esc(a.position)}</b>: ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td><td>${arr(x.virodhargala).map(a=>`<div>${p1Esc(a.blocksPosition)} ← ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td></tr>`))}<p class="small">${p1Esc(p1.argala.method)}</p></div>`;
     }
     const planetLabel=v=>P(v);
-    const baseUpRows=arr(vx.upagrahas?.items).map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(x.degree||'—')}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
-    if(vx.bookUpagrahas?.gulika) baseUpRows.push(`<tr><td><b>${title('Gulika','குளிகை')}</b></td><td>${S(vx.bookUpagrahas.gulika.rasi||'—')}</td><td>${esc(vx.bookUpagrahas.gulika.degree||'—')}</td><td>${esc(nakEnglish(vx.bookUpagrahas.gulika.nakshatra||'—'))}</td><td>${esc(vx.bookUpagrahas.gulika.pada??'—')}</td></tr>`);
-    if(vx.bookUpagrahas?.maandi) baseUpRows.push(`<tr><td><b>${title('Maandi','மாந்தி')}</b></td><td>${S(vx.bookUpagrahas.maandi.rasi||'—')}</td><td>${esc(vx.bookUpagrahas.maandi.degree||'—')}</td><td>${esc(nakEnglish(vx.bookUpagrahas.maandi.nakshatra||'—'))}</td><td>${esc(vx.bookUpagrahas.maandi.pada??'—')}</td></tr>`);
+    const baseUpRows=arr(vx.upagrahas?.items).map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
+    const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas||null;
+    const addBookUpagrahaRow=(key,en,taName)=>{
+      const x=bookUpagrahas?.[key];
+      if(!x)return;
+      baseUpRows.push(`<tr><td><b>${title(en,taName)}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
+    };
+    addBookUpagrahaRow('kala','Kala','காலன்');
+    addBookUpagrahaRow('mrityu','Mrityu','மிருத்யு');
+    addBookUpagrahaRow('yamagantaka','Yamagantaka','யமகண்டகன்');
+    addBookUpagrahaRow('ardhaprahara','Ardhaprahara','அர்த்தப்பிரஹரம்');
+    addBookUpagrahaRow('gulika','Gulika','குளிகை');
+    addBookUpagrahaRow('maandi','Maandi','மாந்தி');
     h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}</div>`;
 
     const sodhyaPindaRows=safeRows(vx.sodhyaPinda?.planetPindas).map(x=>`<tr><td>${P(x.planet)}</td><td>${S(x.rasi)}</td><td>${esc(x.bindus)}</td><td>${esc(x.rasiPinda)}</td><td>${esc(x.grahaPinda)}</td><td><b>${esc(x.sodyaPinda)}</b></td></tr>`);
@@ -1222,8 +1242,9 @@
 
 
     const p2=data.phase2||{}; const ys=Array.isArray(p2.yogas?.items)?p2.yogas.items:[];
-    h+=`<div class="adv-section v5-module phase2-yoga-engine"><h3>🕉️ ${title('Yogas','யோகங்கள்')}</h3>${simpleTable([title('Yoga','யோகம்'),title('Category','வகை'),title('Detected rule','கண்டறியப்பட்ட விதி'),title('Indication','குறிப்பு')],ys.length?ys.map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${esc(x.category||'—')}</td><td>${esc(ta?(x.reason||'—'):englishizePlanets(x.reason||'—'))}</td><td>${esc(x.meaning||'—')}</td></tr>`):[`<tr><td><b>—</b></td><td>—</td><td>${title('No fully matched Yoga condition','முழுமையாகப் பொருந்திய யோக விதி இல்லை')}</td><td>—</td></tr>`])}<p class="small"><b>${title('Detected','கண்டறியப்பட்டது')}:</b> ${esc(p2.yogas?.summary?.count??0)} · <b>${title('Seven-planet distinct signs','ஏழு கிரக தனித்த ராசிகள்')}:</b> ${esc(p2.yogas?.summary?.sevenPlanetDistinctSigns??'—')}</p></div>`;
-    h+=`<div class="adv-section v5-module"><h3>🔱 ${title('Jaimini / Karakamsha','ஜைமினி / காரகாம்சம்')}</h3>${simpleTable([title('Chara Karaka','சர காரகம்'),labels.planet,title('Degree in Sign','ராசி பாகை')],safeRows(p2.charaKarakas).map(x=>`<tr><td>${esc(x.karaka)}</td><td>${planetLabel(x.planet)}</td><td>${esc(x.degreeInSignDms??x.degreeInSign??'—')}</td></tr>`))}<p><b>${title('Atmakaraka → Karakamsha','ஆத்மகாரக → காரகாம்சம்')}:</b> ${S(p2.karakamsha||'—')}</p><p class="small">${title('Karakamsa is the Navamsa sign occupied by Atmakaraka, following the supplied reference.','வழங்கப்பட்ட reference படி, ஆத்மகாரகன் D-9 Navamsa-வில் இருக்கும் ராசியே காரகாம்சம்.')}</p></div>`;
+    const formatPhase2YogaName=name=>esc(name||'—').replace(/\s+(Yoga|யோகம்)$/iu,'<br>$1');
+    h+=`<div class="adv-section v5-module phase2-yoga-engine"><h3>🕉️ ${title('Yogas','யோகங்கள்')}</h3>${simpleTable([title('Yoga','யோகம்'),title('Category','வகை'),title('Detected rule','கண்டறியப்பட்ட விதி'),title('Indication','குறிப்பு')],ys.length?ys.map(x=>`<tr><td><b>${formatPhase2YogaName(x.name)}</b></td><td>${esc(x.category||'—')}</td><td>${esc(ta?(x.reason||'—'):englishizePlanets(x.reason||'—'))}</td><td>${esc(x.meaning||'—')}</td></tr>`):[`<tr><td><b>—</b></td><td>—</td><td>${title('No fully matched Yoga condition','முழுமையாகப் பொருந்திய யோக விதி இல்லை')}</td><td>—</td></tr>`])}<p class="small"><b>${title('Detected','கண்டறியப்பட்டது')}:</b> ${esc(p2.yogas?.summary?.count??0)} · <b>${title('Seven-planet distinct signs','ஏழு கிரக தனித்த ராசிகள்')}:</b> ${esc(p2.yogas?.summary?.sevenPlanetDistinctSigns??'—')}</p></div>`;
+    h+=`<div class="adv-section v5-module"><h3>🔱 ${title('Jaimini / Karakamsha','ஜைமினி / காரகாம்சம்')}</h3><p><b>${title('Atmakaraka → Karakamsha','ஆத்மகாரக → காரகாம்சம்')}:</b> ${S(p2.karakamsha||'—')}</p><p class="small">${title('Karakamsa is the Navamsa sign occupied by Atmakaraka, following the supplied reference.','வழங்கப்பட்ட reference படி, ஆத்மகாரகன் D-9 Navamsa-வில் இருக்கும் ராசியே காரகாம்சம்.')}</p></div>`;
 
     // V8.6 / Phase 4 — source-based Dasa expansion.
     // Kept inside the existing renderer so no backend change is required.
@@ -1323,7 +1344,6 @@
         const ql=q.toLowerCase();
         return caRasiMap[ql]!==undefined?caRasiMap[ql]:-1;
       };
-      const caLordNames=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
       const caPlanetTa={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
       const caP=v=>ta?(caPlanetTa[String(raw(v))]||String(raw(v)||'—')):(planetMap[String(raw(v))]||String(raw(v)||'—'));
       const caRows=Array.isArray(data.bhavas)?data.bhavas:[];
@@ -1340,17 +1360,7 @@
           if(idx>=0){lagnaR=idx;break;}
         }
       }
-      const baadhakaNumber=lagnaR>=0?([0,3,6,9].includes(lagnaR)?11:([1,4,7,10].includes(lagnaR)?9:7)):-1;
-      const baadhakaR=baadhakaNumber>0&&lagnaR>=0?(lagnaR+baadhakaNumber-1)%12:-1;
       const caPlanets=Array.isArray(data.planets)?data.planets:[];
-      const baadhakaOccupants=baadhakaR>=0?caPlanets.filter(p=>caNormR(p?.rasi??p?.sign??p)===baadhakaR).map(p=>caP(p?.planet??p?.name??p)).join(', '):'—';
-      const naturalKarakas=[
-        ['Sun','Atma / Father','ஆத்மா / தந்தை'],['Moon','Mind / Mother','மனம் / தாய்'],['Mars','Siblings / Property','சகோதரர்கள் / சொத்து'],
-        ['Mercury','Intelligence / Learning','அறிவு / கல்வி'],['Jupiter','Children / Wisdom','புத்திரர் / ஞானம்'],['Venus','Marriage / Vehicles','திருமணம் / வாகனங்கள்'],['Saturn','Longevity / Work','ஆயுள் / தொழில்']
-      ];
-      const nkRows=naturalKarakas.map(x=>`<tr><td><b>${caP(x[0])}</b></td><td>${caTitle(x[1],x[2])}</td></tr>`).join('');
-      const ck=Array.isArray(p2.charaKarakas)?p2.charaKarakas:[];
-      const ckRows=ck.map(x=>`<tr><td>${escSafe(x.karaka||'—')}</td><td><b>${caP(x.planet)}</b></td><td>${escSafe(x.degreeInSignDms??x.degreeInSign??'—')}</td></tr>`).join('');
       // House Classification is calculated directly from Bhava number, so it
       // remains populated even when the backend's bhavas array is absent or uses
       // a different field shape. The sign is taken from the actual Lagna sign
@@ -1397,9 +1407,9 @@
       }).join('');
       if(shadbalaRows) h+='<div class="adv-section part1-planetary-strength"><h4>'+caTitle('Shadbala','ஷட்பலம்')+'</h4><div class="adv-table-wrap smv-shadbala-scroll"><table class="adv-wide smv-shadbala-table"><thead><tr><th>'+caTitle('Planet','கிரகம்')+'</th><th>'+caTitle('Sthana','ஸ்தான பலம்')+'</th><th>'+caTitle('Dig','திக் பலம்')+'</th><th>'+caTitle('Kala','கால பலம்')+'</th><th>'+caTitle('Cheshta','சேஷ்டா பலம்')+'</th><th>'+caTitle('Naisargika','நைசர்கிக பலம்')+'</th><th>'+caTitle('Drig','த்ரிக் பலம்')+'</th><th>'+caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th><th>'+caTitle('Required Rupa','தேவையான ரூபா')+'</th><th>'+caTitle('Ratio','விகிதம்')+'</th><th>'+caTitle('Rank','தரவரிசை')+'</th></tr></thead><tbody>'+shadbalaRows+'</tbody></table></div></div>';
 
-      h+=`<div class="adv-section part1-natural-karakas"><h4>🪷 ${caTitle('Natural Karakas','இயற்கை காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Natural Karaka','இயற்கை காரகம்')}</th></tr></thead><tbody>${nkRows}</tbody></table></div></div>`;
-      h+=`<div class="adv-section part1-chara-karakas"><h4>🔱 ${caTitle('Chara Karakas','சர காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Chara Karaka','சர காரகம்')}</th><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Degree in Sign','ராசி பாகை')}</th></tr></thead><tbody>${ckRows||`<tr><td colspan="3">${caTitle('No Chara Karaka data available.','சர காரக தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;
-      h+=`<div class="adv-section part1-baadhaka"><h4>🚧 ${caTitle('Baadhaka','பாதக ஸ்தானம்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Reference','ஆதாரம்')}</th><th>${caTitle('Baadhaka Sthana','பாதக ஸ்தானம்')}</th><th>${caTitle('Baadhaka Sign','பாதக ராசி')}</th><th>${caTitle('Lord','அதிபதி')}</th><th>${caTitle('Occupants','உள்ள கிரகங்கள்')}</th></tr></thead><tbody><tr><td>${caTitle('Lagna','லக்னம்')}</td><td>${baadhakaNumber>0?baadhakaNumber:'—'}</td><td>${baadhakaR>=0?caRasiNames[baadhakaR]:'—'}</td><td>${baadhakaR>=0?caP(caLordNames[baadhakaR]):'—'}</td><td>${escSafe(baadhakaOccupants)}</td></tr></tbody></table></div></div>`;
+
+
+
       h+=`<div class="adv-section part1-house-classification"><h4>🏠 ${caTitle('House Classification','பாவ வகைப்பாடு')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Bhava','பாவம்')}</th><th>${caTitle('Rasi','ராசி')}</th><th>${caTitle('Classification','வகைப்பாடு')}</th></tr></thead><tbody>${bhClassRows||`<tr><td colspan="3">${caTitle('No Bhava data available.','பாவ தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;
     }catch(_part1ChartAnalysisError){ console.warn('Part 1 Chart Analysis additions failed:',_part1ChartAnalysisError); }
 
@@ -1409,7 +1419,7 @@
     /* SMV V8 NUMEROLOGY MODULE APPEND */
     try{
       const __numName=(lang==='ta'?document.getElementById('tamilAstroName')?.value:document.getElementById('englishAstroName')?.value)||'';
-      const __numDob=(lang==='ta'?document.getElementById('tamilDob')?.value:document.getElementById('englishDob')?.value)||data?.birthDate||data?.date||'';
+      const __numDob=data?.birthDate||data?.birth?.date||data?.date||(lang==='ta'?document.getElementById('tamilDob')?.value:document.getElementById('englishDob')?.value)||'';
       if(typeof window.__smvRenderNumerologyModule==='function') h+=window.__smvRenderNumerologyModule(__numName,__numDob,lang);
     }catch(__numErr){console.warn('Numerology section failed:',__numErr);}
 
@@ -1630,10 +1640,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         if(t.includes('upagraha')) return 14;
         if(t.includes('yogas')) return 15;
         if(t.includes('sahams')) return 16;
-        if(n.classList.contains('part1-natural-karakas')) return 17;
-        if(n.classList.contains('part1-chara-karakas')) return 18;
-        if(n.classList.contains('part1-baadhaka')||t.includes('baadhaka')) return 19;
-        if(n.classList.contains('part1-house-classification')||t.includes('house classification')) return 20;
+        if(n.classList.contains('part1-house-classification')||t.includes('house classification')) return 17;
         return 50;
       };
 
@@ -1761,7 +1768,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
   // "renderAdvancedAstrology is not defined".
   window.renderAdvancedAstrology = renderAdvancedAstrology;
   async function loadPhase4Dasa(chartOrPayload,lang,rootId){
-    const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs'),import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
+    const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1'),import('./offline/astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
   }
 
   async function completePvrTransitCalendar(data,lang,slot){
@@ -1998,7 +2005,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const now=new Date();
     const pad=n=>String(n).padStart(2,'0');
     const dailyDate=cachedBasic?.referenceDate||`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-    const dailyTime=cachedBasic?.referenceTime||`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    // Transit/Panchang share the strict Swiss civil-time entry: always pass seconds.
+    // Older cached basic snapshots may contain HH:MM; preserve their minute and add :00.
+    const cachedClock=String(cachedBasic?.referenceTime||'');
+    const dailyTime=/^\\d{2}:[0-5]\\d:[0-5]\\d$/.test(cachedClock)?cachedClock:/^\\d{2}:[0-5]\\d$/.test(cachedClock)?`${cachedClock}:00`:`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     payload.referenceDate=dailyDate;
     const dailyPayload={...payload,date:dailyDate,time:dailyTime};
     const resultHost=root.closest('.horoscope-result')||root.parentElement;
@@ -2020,7 +2030,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     // Render the entire horoscope as one server-side batch. The browser does
     // not reveal any section until core chart + advanced astrology + birth
     // panchang + daily panchang + transit + special dasha are all complete.
-    const response=cachedFull?Promise.resolve({...cachedFull,advanced:(await import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')).advanced(cachedFull.chart,lang)}):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:(chart&&Array.isArray(chart.planets)&&chart.lagna)?chart:undefined,__smvPrecomputedBasic:cachedBasic||undefined});
+    const response=cachedFull?Promise.resolve({...cachedFull,advanced:(await import('./offline/astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1')).advanced(cachedFull.chart,lang)}):post('full',{...payload,dailyDate,dailyTime,tajakaYear:new Date().getFullYear(),__smvPrecomputedChart:(chart&&Array.isArray(chart.planets)&&chart.lagna)?chart:undefined,__smvPrecomputedBasic:cachedBasic||undefined});
     return response.then(async (full)=>{
       if(full?.ok!==true || full?.meta?.complete!==true) throw new Error(full?.error||'Full horoscope calculation was not completed.');
       window.__smvLastFullReport=full;
@@ -2278,7 +2288,7 @@ try{
   }
   
   window.__smvLoadBasicPanchang=async function(payload,root){
-    const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=local.toISOString().slice(0,10),dailyTime=local.toISOString().slice(11,16),daily={...payload,date:dailyDate,time:dailyTime};
+    const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`,dailyTime=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`,daily={...payload,date:dailyDate,time:dailyTime};
     await window.SMVEngineReady;const bp=window.SMVOffline.panchang(payload);const dp=window.SMVOffline.panchang(daily),trans=window.SMVOffline.transit(daily);
     const {buildSubhaJanana}=await import('./subha-janana.mjs');
     const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};
@@ -2411,8 +2421,8 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       [ta?'நட்சத்திரம்':'Nakshatra',`${f(p?.nakshatra?.name)} · ${e(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
       [ta?'யோகம்':'Yoga',`${f(p?.yoga?.name)}${eventRangeHtml(p?.yoga)}`],
       [ta?'கரணம்':'Karana',`${f(p?.karana?.name)}${eventRangeHtml(p?.karana)}`],
-      [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result">${e(p?.sunrise)}</span>`],
-      [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result">${e(p?.sunset)}</span>`],
+      [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result">${e(p?.sunriseDisplay||p?.sunrise)}</span>`],
+      [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result">${e(p?.sunsetDisplay||p?.sunset)}</span>`],
       [ta?'அயனாம்சம்':'Ayanamsa',e(formatAyanamsa(p?.ayanamsa))],
       [ta?'ராகு காலம்':'Rahu Kalam',`<span class="panchang-time-result">${e(p?.rahuKalam)}</span>`],
       [ta?'எமகண்டம்':'Yamagandam',`<span class="panchang-time-result">${e(p?.yamagandam)}</span>`],
@@ -2455,8 +2465,19 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const clockMinutes=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(Number(m[1])*60+Number(m[2])):null;};
     // Current Hora must follow the visitor/device clock, not the horoscope/birth requested time.
     const deviceNow=new Date();
-    const nowMinutes=(deviceNow.getHours()*60)+deviceNow.getMinutes();
-    const isCurrentHora=h=>{const parts=String(h?.range||'').split('-').map(x=>clockMinutes(x.trim()));if(parts.length!==2||parts.some(x=>x==null)||nowMinutes==null)return false;let [a,b]=parts,n=nowMinutes;if(b<=a)b+=1440;if(n<a)n+=1440;return n>=a&&n<b;};
+    const nowSeconds=deviceNow.getHours()*3600+deviceNow.getMinutes()*60+deviceNow.getSeconds();
+    const isCurrentHora=h=>{
+      if(Number.isFinite(Number(h?.start))&&Number.isFinite(Number(h?.end))){
+        let a=Math.round(Number(h.start)*60),b=Math.round(Number(h.end)*60),n=nowSeconds;
+        if(b<=a)b+=86400;
+        if(n<a)n+=86400;
+        return n>=a&&n<b;
+      }
+      const parts=String(h?.range||'').split('-').map(x=>clockMinutes(x.trim()));
+      if(parts.length!==2||parts.some(x=>x==null))return false;
+      let [a,b]=parts,n=Math.floor(nowSeconds/60);
+      if(b<=a)b+=1440;if(n<a)n+=1440;return n>=a&&n<b;
+    };
     // Hora indication: waxing Moon/Mercury/Jupiter/Venus = green; waning Moon/Sun/Mars/Saturn = red.
     // The weekday's own Hora is shown brighter. Only the TIME result is coloured.
     const horaP=horaOverride&&Array.isArray(horaOverride.hora)&&horaOverride.hora.length?horaOverride:p;
@@ -2479,7 +2500,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
       [ta?'திதி':'Tithi',`${fmt(p?.tithi?.name||p?.tithi?.group||'')} · ${fmt(p?.tithi?.half||'')}${eventRangeHtml(p?.tithi)}`],
       [ta?'நட்சத்திரம்':'Nakshatra',`${fmt(p?.nakshatra?.name)} · ${esc2(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
       [ta?'யோகம்':'Yoga',`${fmt(p?.yoga?.name||'—')}${eventRangeHtml(p?.yoga)}`], [ta?'கரணம்':'Karana',`${fmt(p?.karana?.name||'—')}${eventRangeHtml(p?.karana)}`],
-      [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunrise||'—')}</span>`], [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunset||'—')}</span>`],
+      [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunriseDisplay||p?.sunrise||'—')}</span>`], [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunsetDisplay||p?.sunset||'—')}</span>`],
       [ta?'அயனாம்சம்':'Ayanamsa',esc2(formatAyanamsa(p?.ayanamsa))], [ta?'ராகு காலம்':'Rahu Kalam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.rahuKalam||'—')}</span>`],
       [ta?'எமகண்டம்':'Yamagandam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.yamagandam||'—')}</span>`], [ta?'குளிகை':'Gulikai',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.gulikai||'—')}</span>`],
       [ta?'நல்ல நேரம்':'Nalla Neram',`<span class="nalla-neram-time">${Array.isArray(p?.nallaNeram)?p.nallaNeram.map(esc2).join(' · '):esc2(p?.nallaNeram||'—')}</span>`]
@@ -3003,9 +3024,12 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
-    const date=$('tamilDob')?.value||'', time=$('tamilTob')?.value||'';
+    const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-time-mode-v1');
+    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime,$('tamilTimeFormat')?.value||'24',$('tamilTimePeriod')?.value||'AM');
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
-    if(!date||!time){alert('பிறந்த தேதி மற்றும் பிறந்த நேரத்தை உள்ளிடவும்.');return;}
+    if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
+    if(!time){alert('பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.');return;}
    const placeValue=String($('tamilBirthPlace')?.value||'').trim(),currentWork=String($('tamilCurrentWork')?.value||'').trim(),maritalStatus=String($('tamilMaritalStatus')?.value||'').trim(),currentResidence=String($('tamilCurrentResidence')?.value||'').trim();
    const birthGender=String(document.querySelector('input[name="tamilBirthGender"]:checked')?.value||'').trim();
    if(!['male','female'].includes(birthGender)){alert('பாலினத்தைத் தேர்வு செய்யவும்.');return;}
@@ -3038,18 +3062,9 @@ if(lat===''||lon===''){
     try{
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-      // Native mobile time inputs normally return HH:mm (for example 22:05 for 10:05 PM).
-      // Normalize common 12-hour text values too, so the API always receives HH:mm.
-      function normalizeHoroscopeTime(value){
-        const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-        if(m){ const h=Number(m[1]); if(h>=0&&h<=23) return `${String(h).padStart(2,'0')}:${m[2]}`; }
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-        if(m){ let h=Number(m[1]); const ap=m[3].toUpperCase(); if(h<1||h>12)return ''; if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12; return `${String(h).padStart(2,'0')}:${m[2]}`; }
-        return '';
-      }
-      const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும். உதாரணம்: 22:05 (10:05 PM).');
+      // Shared strict input normalization has already produced internal ISO date
+      // and either 24-hour HH:MM:SS or 12-hour hh:mm:ss AM/PM; shared normalization converts to 24-hour time.
+      const normalizedTime=time;
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
@@ -3126,7 +3141,7 @@ if(lat===''||lon===''){
     if($('englishHoroscopeResult'))$('englishHoroscopeResult').innerHTML='';
     generate(true,fullReportLaunch);
   });
-  $('clearTamilHoroscope')?.addEventListener('click',()=>{['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearTamilHoroscope')?.addEventListener('click',()=>{if($('tamilTimeFormat'))$('tamilTimeFormat').value='24';if($('tamilTimePeriod'))$('tamilTimePeriod').value='AM';$('tamilTimeFormat')?.dispatchEvent(new Event('change'));['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
   // V149: expose horoscope helpers so the separate English section can safely
   // reuse the renderer without relying on JavaScript lexical scope from another IIFE.
   window.__smvHoroscopeEnglishDictionary = EN;

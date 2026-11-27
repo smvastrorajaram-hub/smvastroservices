@@ -177,11 +177,13 @@ function ashtottariApplicabilityAudit(chart,planets,advancedContext=null){
  const elongation=Number.isFinite(moon)&&Number.isFinite(sun)?((moon-sun)%360+360)%360:null;
  const paksha=elongation==null?null:(elongation<180?'Shukla':'Krishna');
  const timeText=String(chart?.birth?.time||chart?.birthTime||chart?.time||'');
- const tm=timeText.match(/^(\d{1,2}):(\d{2})/),birthMinutes=tm?Number(tm[1])*60+Number(tm[2]):null;
- const clockMinutes=value=>{const m=String(value||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
- const sunrise=clockMinutes(advancedContext?.birthPanchang?.sunrise),sunset=clockMinutes(advancedContext?.birthPanchang?.sunset);
- const dayNightAvailable=birthMinutes!=null&&sunrise!=null&&sunset!=null&&sunrise<sunset;
- const birthPeriod=dayNightAvailable?(birthMinutes>=sunrise&&birthMinutes<sunset?'day':'night'):'unknown';
+ const parseClockSeconds=value=>{const m=String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):null;};
+ const birthSeconds=parseClockSeconds(timeText);
+ const sunriseText=advancedContext?.birthPanchang?.sunriseDisplay||advancedContext?.birthPanchang?.sunrise;
+ const sunsetText=advancedContext?.birthPanchang?.sunsetDisplay||advancedContext?.birthPanchang?.sunset;
+ const sunriseSeconds=parseClockSeconds(sunriseText),sunsetSeconds=parseClockSeconds(sunsetText);
+ const dayNightAvailable=birthSeconds!=null&&sunriseSeconds!=null&&sunsetSeconds!=null&&sunriseSeconds<sunsetSeconds;
+ const birthPeriod=dayNightAvailable?(birthSeconds>=sunriseSeconds&&birthSeconds<sunsetSeconds?'day':'night'):'unknown';
  const condition3=dayNightAvailable&&paksha?((birthPeriod==='day'&&paksha==='Krishna')||(birthPeriod==='night'&&paksha==='Shukla'))?'met':'not_met':'not_evaluated';
  const applicability=rule2==='met'?'applicable':rule2==='not_met'?'not_applicable':'undetermined';
  const status=rule2==='met'?'SELECTED_RULE_MET':rule2==='not_met'?'SELECTED_RULE_NOT_MET':'SELECTED_RULE_UNDETERMINED';
@@ -193,7 +195,7 @@ function ashtottariApplicabilityAudit(chart,planets,advancedContext=null){
   views:[
    {id:'universal',status:'alternative_not_selected',selected:false,rule:'Applicable in all charts.'},
    {id:'rahu_from_lagna_lord',status:rule2,selected:true,rule:'Rahu must not be in Lagna and must be in a quadrant or trine from Lagna lord.',rahuInLagna,lagnaLord,rahuHouseFromLagnaLord:houseFromLagnaLord,qualifyingHouses:qualifiesHouses,source:'BPHS chapter 46 verse 17'},
-   {id:'day_night_paksha',status:condition3,selected:false,rule:'Daytime birth in Krishna paksha or nighttime birth in Shukla paksha.',birthTimeAvailable:birthMinutes!=null,paksha,birthPeriod,birthTime:timeText||null,sunrise:advancedContext?.birthPanchang?.sunrise||null,sunset:advancedContext?.birthPanchang?.sunset||null,lunarElongationDegrees:elongation,reason:dayNightAvailable?null:'Local birth-time and sunrise/sunset evidence is incomplete; this alternate interpretation cannot be fully evaluated.'}
+   {id:'day_night_paksha',status:condition3,selected:false,rule:'Daytime birth in Krishna paksha or nighttime birth in Shukla paksha.',birthTimeAvailable:birthSeconds!=null,paksha,birthPeriod,birthTime:timeText||null,sunrise:sunriseText||null,sunset:sunsetText||null,lunarElongationDegrees:elongation,reason:dayNightAvailable?null:'Local birth-time and sunrise/sunset evidence is incomplete; this alternate interpretation cannot be fully evaluated.'}
   ],
   policy:'The primary applicability gate follows BPHS chapter 46 verse 17. The universal and day/night-paksha views remain visible as alternate lineages; they do not override this selected rule. If required chart data is missing, applicability remains undetermined.'
  };
@@ -306,10 +308,13 @@ function kalachakra(chart,startDate){
  return {available:true,title:'Kalachakra Dasa',nakshatraIndex:nak+1,pada:pada+1,group,sequence:withSubs,dehaRasi:savya?rows[0].rasi:rows[8].rasi,jeevaRasi:savya?rows[8].rasi:rows[0].rasi,paramayush:param,elapsedYearsBeforeBirth:elapsed,birthDasaRemainingYears:remaining,yearConvention:'Savana year = 360 days (PVR §16.2; Examples 95–97)',method:'PVR §24.2, Tables 43–48, Examples 95–97: continuous pada-row progression and nine-token Antardasa weighting. For subgroup labels, selected lineage uses the complete 15 Savya / 12 Apasavya distribution (Uttarabhadrapada and Revati in Savya-2), correcting the omission in the printed PVR Table 45 star list.'};
 }
 function phase4Dasa(chart,advancedContext=null,birthPanchang=null){
- const rawDate=chart?.birthDate||chart?.birth?.date||chart?.date;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(String(rawDate||'')))throw new Error('Birth date missing for Phase-4 Rasi Dasa');
- const start=new Date(`${rawDate}T00:00:00Z`);
- if(!Number.isFinite(+start)||start.toISOString().slice(0,10)!==rawDate)throw new Error('Invalid birth date for Phase-4 Rasi Dasa');
+ const rawDate=String(chart?.birthDate||chart?.birth?.date||chart?.date||'').trim();
+ const dateMatch=rawDate.match(/^(\d{3,4})-(\d{2})-(\d{2})$/);
+ if(!dateMatch)throw new Error('Birth date missing for Phase-4 Rasi Dasa');
+ const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
+ const start=new Date(Date.UTC(year,month-1,day));
+ const normalizedDate=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ if(!Number.isFinite(+start)||start.getUTCFullYear()!==year||start.getUTCMonth()!==month-1||start.getUTCDate()!==day||start.toISOString().slice(0,10)!==normalizedDate)throw new Error('Invalid birth date for Phase-4 Rasi Dasa');
  const sl=sreeLagnaLongitude(chart),c={...chart,__sreeLagnaLongitude:sl};
  const ayurDasa=niryaanaShoola(chart,start),shoolaDasa=shoola(chart,start);
  const pvrResearch=advancedContext?pvrLongevitySodhyaTiming(chart,advancedContext):null;

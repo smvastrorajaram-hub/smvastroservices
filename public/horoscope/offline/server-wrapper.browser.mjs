@@ -1,6 +1,8 @@
-import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
-import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
-import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs';
+import {calculateBphsBhavaBala} from './bphs-bhava-bala.browser.mjs?v=20261127-bhava-bala-v1';
+import {normalizeBirthDate,normalizeBirthTime} from '../birth-input-format.mjs?v=20261127-dayfirst-seconds-v5';
+import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4';
+import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs?v=20261127-ahargana-dmy-v4';
+import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs?v=20261127-ahargana-dmy-v4';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
 const NAK_LORDS = ["கேது","சுக்கிரன்","சூரியன்","சந்திரன்","செவ்வாய்","ராகு","குரு","சனி","புதன்"];
 const DASHA_YEARS = {"கேது":7,"சுக்கிரன்":20,"சூரியன்":6,"சந்திரன்":10,"செவ்வாய்":7,"ராகு":18,"குரு":16,"சனி":19,"புதன்":17};
@@ -13,34 +15,14 @@ const PLANETS = [
 const BODY_MAP = { Sun: "Sun", Moon: "Moon", Mars: "Mars", Mercury: "Mercury", Jupiter: "Jupiter", Venus: "Venus", Saturn: "Saturn" };
 function norm360(x){ x%=360; return x<0?x+360:x; }
 function clampNum(v,min,max){ const n=Number(v); return Number.isFinite(n)&&n>=min&&n<=max?n:null; }
-function parseBirthDateTime(date,time){
-  const ds=String(date||"").trim();
-  const ts=String(time||"").trim();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return null;
-  let hh, mm;
-  // Accept the native mobile <input type="time"> value (HH:mm), plus
-  // human-entered 12-hour values such as "10:05 PM" / "10.05 PM".
-  let m=ts.match(/^(\d{1,2})[:.](\d{2})$/);
-  if(m){ hh=Number(m[1]); mm=Number(m[2]); }
-  else {
-    m=ts.match(/^(\d{1,2})[:.](\d{2})\s*(AM|PM)$/i);
-    if(!m) return null;
-    hh=Number(m[1]); mm=Number(m[2]);
-    const ap=m[3].toUpperCase();
-    if(hh<1||hh>12) return null;
-    if(ap==='AM') hh=hh===12?0:hh;
-    else hh=hh===12?12:hh+12;
-  }
-  if(!Number.isInteger(hh)||!Number.isInteger(mm)||hh<0||hh>23||mm<0||mm>59) return null;
-  const [y,mo,d]=ds.split("-").map(Number);
-  const check=new Date(Date.UTC(y,mo-1,d));
-  if(check.getUTCFullYear()!==y || check.getUTCMonth()!==mo-1 || check.getUTCDate()!==d) return null;
-  // Project currently targets India; the frontend timezone is Asia/Kolkata.
-  // Build the UTC instant explicitly. Never rely on parsing a locale/time string.
-  const utcMillis = Date.UTC(y, mo - 1, d, hh, mm, 0, 0) - (330 * 60 * 1000);
-  const dt = new Date(utcMillis);
-  if (!Number.isFinite(dt.getTime())) return null;
-  return dt;
+function parseBirthDateTime(date,time,utcOffsetMinutes=330){
+ const raw=String(date??'').trim(),dmy=normalizeBirthDate(raw);let y,mo,d;
+ if(dmy){const m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(dmy);d=Number(m[1]);mo=Number(m[2]);y=Number(m[3]);}
+ else{const m=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(raw);if(!m)return null;y=Number(m[1]);mo=Number(m[2]);d=Number(m[3]);}
+ const t=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(normalizeBirthTime(time));if(!t||y<600||y>2999)return null;
+ const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(y,mo-1,d);if(check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)return null;
+ const offset=Number(utcOffsetMinutes);if(!Number.isFinite(offset)||Math.abs(offset)>840)return null;
+ const ms=Date.UTC(y,mo-1,d,Number(t[1]),Number(t[2]),Number(t[3]))-offset*60000;const result=new Date(ms);return Number.isFinite(result.getTime())?result:null;
 }
 function lahiriAyanamsa(date){
   const y=date.getUTCFullYear()+((date.getUTCMonth()+0.5)/12);
@@ -210,8 +192,8 @@ async function calculateProductionTrueBphs(input){
   };
   // Never invent a +05:30 offset. Use the exact offset supplied by the
   // birth-place form; otherwise let the selected IANA time zone resolve it.
-  // For years outside the bundled IANA lookup's 1800–2399 range, callers
-  // must supply the historically applicable UTC offset explicitly.
+  // The selected IANA zone is resolved automatically across supported birth years 600–2999.
+  // Historical and far-future results follow the best timezone rules available in the browser's IANA data.
   const suppliedOffset=input?.utcOffsetMinutes;
   if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
     const numericOffset=Number(suppliedOffset);
@@ -368,9 +350,16 @@ function applyTrueBphsResultToChart(chart,result){
       nakshatra:nak.name,
       antyaLongitude:Number(antya.toFixed(8)),
       antya:degText(antya),
-      referenceFrameId:frameId,
+      referenceFrameId:frameId,epochJdUt:result.birth.utcJd,
       cuspKind:result.engine==='DE441_BPHS_SHADBALA_PRODUCTION'?'DE441_EFFECTIVE_LAHIRI_SRIPATI':'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
     };
+  });
+  // Independent BPHS Bhava Bala: reuse same-epoch Bhava Madhya, graha positions,
+  // and already-calculated Shadbala rows without changing the six Bala components.
+  chart.bhavaBala=calculateBphsBhavaBala({
+    bhavas:chart.bhavas,planets:result.planetaryPositions,solarTime:result.solarTime,
+    birthJdUt:result.birth.utcJd,ascendant:result.bhava.ascendant,
+    midheaven:result.bhava.midheaven,shadbalaRows:result.planets
   });
   chart.navamsa={
     lagna:ascNavamsa,
@@ -427,7 +416,7 @@ function dashaAtBirth(moonSiderealLon,date,referenceDate,offsetMinutes=330){
    }
    start=end;
   }
-  const asOf=/^\d{4}-\d{2}-\d{2}$/.test(String(referenceDate||''))?String(referenceDate):isoDate(new Date(Date.now()+Number(offsetMinutes??330)*60000));
+  const asOf=/^\d{3,4}-\d{2}-\d{2}$/.test(String(referenceDate||''))?String(referenceDate):isoDate(new Date(Date.now()+Number(offsetMinutes??330)*60000));
   const inRange=row=>row&&row.start<=asOf&&asOf<row.end;
   const md=periods.find(inRange),ad=md?.antardashas?.find(inRange),pd=ad?.pratyantars?.find(inRange);
   return {balanceYears:Number(balance.toFixed(5)),yearLengthDays:VIMSHOTTARI_YEAR_DAYS,yearConvention:'solar year (365.2422 days)',order:DASHA_ORDER,periods,current:{referenceDate:asOf,mahadasha:md?{lord:md.lord,start:md.start,end:md.end}:null,antardasha:ad?{lord:ad.lord,start:ad.start,end:ad.end}:null,pratyantardasha:pd?{lord:pd.lord,start:pd.start,end:pd.end}:null}};
@@ -440,9 +429,11 @@ function localDateFromJd(jdUt, offsetMinutes){
 }
 
 async function findTajakaAnnualChart(input,targetYear){
-  const birthDate=String(input?.date||'');
-  const bm=birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!bm)return null;
-  const y=Number(targetYear), month=Number(bm[2]), day=Number(bm[3]);
+  const birthDate=String(input?.date||''),birthDmy=normalizeBirthDate(birthDate);
+  let birthYear,birthMonth,birthDay;
+  if(birthDmy){const bm=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(birthDmy);birthDay=Number(bm[1]);birthMonth=Number(bm[2]);birthYear=Number(bm[3]);}
+  else{const bm=birthDate.match(/^(\d{3,4})-(\d{2})-(\d{2})$/);if(!bm)return null;birthYear=Number(bm[1]);birthMonth=Number(bm[2]);birthDay=Number(bm[3]);}
+  const y=Number(targetYear),month=birthMonth,day=birthDay;
   const natalSun=(await calculateSunMoon(input)).sunLongitude; if(!Number.isFinite(natalSun))return null;
   const offset=Number(input?.utcOffsetMinutes??330), base=new Date(Date.UTC(y,month-1,day,12,0,0));
   // The solar-return search only compares the Sun's sidereal longitude. A full chart (houses,

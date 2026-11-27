@@ -1,6 +1,7 @@
-/* Historic birth-time DST conversion using the browser's IANA timezone database.
- * A coordinate alone does not identify a timezone. Caller must supply a verified
- * IANA timezone for international places, or an explicit user-provided UTC offset.
+/* Historic birth-time UTC offset conversion using the browser's IANA timezone database.
+ * The verified IANA zone is evaluated for every supported birth year (600–2999).
+ * For eras without reliable civil-time records, and far-future dates, the result is
+ * the best rule available in the browser's IANA data; unrecorded laws cannot be inferred.
  */
 
 /* IANA 2026e civil-time changes. Keep these narrow and remove/review them
@@ -25,15 +26,21 @@ const POSIX_LEGACY_BASE=new Map([
 ]);
 
 function civilParts(date, time) {
- const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
- const t=/^(\d{1,2}):([0-5]\d)$/.exec(String(time));
- if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm');
- const [y,mo,d,h,mi]=[+m[1],+m[2],+m[3],+t[1],+t[2]];
- const utc=Date.UTC(y,mo-1,d,h,mi,0);
- const check=new Date(utc);
- if(y<1800||y>2399||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
-  throw new RangeError('Invalid birth date or time');
- return {utc,y,mo,d,h,mi};
+ const raw=String(date??'').trim();
+ let m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw);
+ if(m)m=[m[0],m[3],m[2],m[1]];
+ else m=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(raw);
+ const clock=String(time??'').trim();
+ let t=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(clock),h,mi,ss;
+ if(t){h=Number(t[1]);mi=Number(t[2]);ss=Number(t[3]);}
+ else {
+  t=/^(\d{1,2}):([0-5]\d):([0-5]\d)\s*(A\.?M\.?|P\.?M\.?)$/i.exec(clock);
+  if(t){h=Number(t[1]);mi=Number(t[2]);ss=Number(t[3]);if(h<1||h>12)t=null;else{const pm=t[4].replace(/\./g,'').toUpperCase()==='PM';h=(h%12)+(pm?12:0);}}
+ }
+ if(!m||!t||!Number.isInteger(h))throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and time must be HH:MM:SS or hh:mm:ss AM/PM');
+ const [y,mo,d]=[+m[1],+m[2],+m[3]],utc=Date.UTC(y,mo-1,d,h,mi,ss),check=new Date(utc);
+ if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)throw new RangeError('Birth date/time must be within Gregorian years 600–2999');
+ return {utc,y,mo,d,h,mi,ss};
 }
 function zonedSeconds(formatter,milliseconds) {
  const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
@@ -46,16 +53,16 @@ export function offsetMinutesAt(timeZone,date,time){
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
- const localClock=String(date)+'T'+String(time).padStart(5,'0');
- if(POSIX_LEGACY_BASE.has(zone)&&String(date)<'1883-11-18')
+ const localClock=String(c.y).padStart(c.y<1000?3:4,'0')+'-'+String(c.mo).padStart(2,'0')+'-'+String(c.d).padStart(2,'0')+'T'+String(c.h).padStart(2,'0')+':'+String(c.mi).padStart(2,'0');
+ if(POSIX_LEGACY_BASE.has(zone)&&c.y<1883)
   return POSIX_LEGACY_BASE.get(zone);
- if(STATUTORY_2026_ZONES.has(zone)&&localClock>='2026-11-01T02:00')
+ if(STATUTORY_2026_ZONES.has(zone)&&(c.y>2026||(c.y===2026&&localClock>='2026-11-01T02:00')))
   return STATUTORY_2026_ZONES.get(zone);
- if(STATUTORY_MOROCCO_ZONES.has(zone)&&localClock>='2026-09-20T02:00')
+ if(STATUTORY_MOROCCO_ZONES.has(zone)&&(c.y>2026||(c.y===2026&&localClock>='2026-09-20T02:00')))
   return 0;
  // Moldova aligned DST transition instants with the EU since 2022 (IANA 2026a).
  // Bucharest uses the same EU clock shifts but may be newer than Chisinau in ICU.
- if((zone==='Europe/Chisinau'||zone==='Europe/Tiraspol')&&String(date)>='2022-01-01')
+ if((zone==='Europe/Chisinau'||zone==='Europe/Tiraspol')&&c.y>=2022)
   return offsetMinutesAt('Europe/Bucharest',date,time);
 
  const offsets=new Set();

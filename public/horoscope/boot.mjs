@@ -3,10 +3,10 @@
    Login/Register/Logout remains a separate online authentication concern.
    Every startup import is labelled so the original failing module is observable. */
 const SMV_ENGINE_IMPORTS=[
-  {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261124-fix-seflg-speed-fsdiag-v5'},
+  {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261127-ahargana-dmy-v3'},
   {stage:'place-search',url:'./offline/places/place-search.mjs'},
-  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs'},
-  {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs'}
+  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v3'},
+  {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs?v=20261127-panchang-dmy-v4'}
 ];
 async function importEngineModule(entry){
   const resolvedUrl=new URL(entry.url,import.meta.url).href;

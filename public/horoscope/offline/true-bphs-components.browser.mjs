@@ -211,17 +211,19 @@ function gregorianUtcDayNumber(year,month,day){
  return Math.floor(ms/86400000);
 }
 const AHARGANA_REFERENCE_DAY=gregorianUtcDayNumber(1983,12,31);
+function parseAharganaCivilDate(date){
+ const raw=String(date??'').trim();let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw),year,month,day;
+ if(match){day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);}
+ else{match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(raw);if(!match)throw new RangeError('Ahargana requires DD/MM/YYY or DD/MM/YYYY');year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);}
+ if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)throw new RangeError('Ahargana requires a valid Gregorian date in years 600–2999');
+ gregorianUtcDayNumber(year,month,day);return {year,month,day};
+}
 export function fixedReferenceAhargana(date){
- const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
- if(!match)throw new RangeError('Ahargana requires YYYY-MM-DD');
- const [year,month,day]=match.slice(1).map(Number);
- return AHARGANA_REFERENCE_VALUE+
-  (gregorianUtcDayNumber(year,month,day)-AHARGANA_REFERENCE_DAY);
+ const {year,month,day}=parseAharganaCivilDate(date);
+ return AHARGANA_REFERENCE_VALUE+(gregorianUtcDayNumber(year,month,day)-AHARGANA_REFERENCE_DAY);
 }
 export function traditionalAharganaLords(date){
- const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
- if(!match)throw new RangeError('Ahargana requires YYYY-MM-DD');
- const [year,month,day]=match.slice(1).map(Number);
+ const {year,month,day}=parseAharganaCivilDate(date);
  const ms=gregorianUtcDayNumber(year,month,day)*86400000;
  const ahargana=fixedReferenceAhargana(date);
  const ix=value=>((value%7)+7)%7;

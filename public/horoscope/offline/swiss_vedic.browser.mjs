@@ -1,6 +1,7 @@
 /* Full V10.7 browser port generated from authoritative SOURCE-swiss_vedic.js.
    Astrology formulas below are preserved; only Node sweph/fs/path bindings are replaced. */
 import { getSwe, C as WC } from './wasm-provider.mjs';
+import { normalizeBirthTime } from '../birth-input-format.mjs?v=20261127-dayfirst-seconds-v5';
 import { bphsSwissSolarEvents } from './bphs-swiss-solar-cheshta.browser.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
@@ -427,72 +428,154 @@ function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
   const x=extractPoint(pts,['ascendant','ASC','asc'],0); return Number.isFinite(x)?norm360(x):null;
 }
 function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
-  const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):(\d{2})$/); if(!m)return null;
-  const birthMin=Number(m[1])*60+Number(m[2]); const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
-  // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
-  // use the previous civil weekday for the day/night ruler table.
-  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
-  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
-  const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
-  const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  const gul=make('Gulika',0.5), maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
-  const fmt=(x,withSeconds=false)=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};};
-  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged'};
+  const [Y,M,D]=String(date).split('-').map(Number);
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if(!m)return null;
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
+  const safeSolarEvents=dayDate=>{try{return upgAccurateSolarEvents(dayDate,lat,lon,offsetMinutes);}catch(_error){return null;}};
+  const rs=safeSolarEvents(date);
+  if(!rs)return null;
+  const sunriseSecondsFloat=Number(rs.sunriseMinutes)*60,sunsetSecondsFloat=Number(rs.sunsetMinutes)*60;
+  const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
+  // The weekday for the Hindu day changes at sunrise. A pre-sunrise birth
+  // belongs to the previous sunrise-day and its preceding sunset-to-sunrise span.
+  const dt=new Date(Date.UTC(Y,M-1,D));
+  let wd=dt.getUTCDay();
+  if(!day&&birthSeconds<sunriseSecondsFloat)wd=(wd+6)%7;
+  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd];
+  let solarAnchorDate=String(date),startSeconds,spanSeconds;
+  if(day){
+    startSeconds=sunriseSecondsFloat;
+    spanSeconds=sunsetSecondsFloat-sunriseSecondsFloat;
+  }else if(birthSeconds<sunriseSecondsFloat){
+    solarAnchorDate=upgAddDateDays(date,-1);
+    const previous=safeSolarEvents(solarAnchorDate);
+    if(!previous)return null;
+    startSeconds=Number(previous.sunsetMinutes)*60;
+    spanSeconds=(86400+sunriseSecondsFloat)-startSeconds;
+  }else{
+    const next=safeSolarEvents(upgAddDateDays(date,1));
+    if(!next)return null;
+    startSeconds=sunsetSecondsFloat;
+    spanSeconds=(86400+Number(next.sunriseMinutes)*60)-startSeconds;
+  }
+  if(!(Number.isFinite(startSeconds)&&Number.isFinite(spanSeconds)&&spanSeconds>0))return null;
+  const partSeconds=spanSeconds/8,partMinutes=partSeconds/60;
+  const make=(planet,offsetPart=0)=>{
+    const partIndex=planet==='Gulika'?rulers.indexOf('Saturn'):rulers.indexOf(planet);
+    if(partIndex<0)return null;
+    const absoluteSeconds=startSeconds+partSeconds*(partIndex+offsetPart);
+    const dayOffset=Math.floor(absoluteSeconds/86400);
+    let baseDate=upgAddDateDays(solarAnchorDate,dayOffset);
+    let localSeconds=Math.round(((absoluteSeconds%86400)+86400)%86400);
+    if(localSeconds>=86400){
+      localSeconds=0;
+      baseDate=upgAddDateDays(baseDate,1);
+    }
+    const hh=Math.floor(localSeconds/3600),mm=Math.floor(localSeconds%3600/60),sec=localSeconds%60;
+    const tm=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+    const jd=upgUtcJd(baseDate,tm,offsetMinutes);
+    const ascLon=upgAscAtJd(jd,lat,lon,houseSystem);
+    return {localTime:tm,part:partIndex+1,longitude:ascLon};
+  };
+  // BPHS Ch.3 vv.66-70: the Sun, Mars, Jupiter and Mercury portions
+  // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
+  const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
+  // Preserve the existing engine-specific Gulika reference position.
+  // Keep the established Tamil Maandi method at its original minute-level input precision.
+  const maandiTime=String(time||'').replace(/^(\d{1,2}:[0-5]\d):[0-5]\d$/,'$1');
+  const gul=make('Gulika',0.5),maa=traditionalTamilMaandi(date,maandiTime,lat,lon,offsetMinutes,houseSystem);
+  const fmt=(x,withSeconds=false)=>{
+    if(!x||!Number.isFinite(x.longitude))return null;
+    const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
+    return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),
+      degreeDms:degTextDms(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,
+      localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};
+  };
+  return {
+    kala:fmt(kala),mrityu:fmt(mrityu),yamagantaka:fmt(yamagantaka),ardhaprahara:fmt(ardhaprahara),
+    gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,
+    sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
+    sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),
+    partMinutes,partSeconds,maandiNazhigai:maa?.nazhigai??null,
+    method:'BPHS Kala Vela planetary portions; Traditional Tamil weekday-specific Maandi'
+  };
 }
-
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
-  const m=String(time||'').match(/^(\d{1,2}):(\d{2})/);
+  const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(!m) return null;
-  const birthMin=Number(m[1])*60+Number(m[2]);
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
+  if(Number(m[1])>23||Number(m[2])>59||Number(m[3]||0)>59)return null;
   const [Y,M,D]=String(date).split('-').map(Number);
   const same=upgSolarRiseSet(date,lat,lon,offsetMinutes);
   let riseDate=date, rise=same;
   // For a birth before sunrise, Chapter 5's sunrise reference belongs to the
   // previous sunrise, not the sunrise later on the civil birth date.
-  if(birthMin<same.sunrise){
+  if(birthSeconds<Math.round(Number(same?.sunrise)*60)){
     const prev=new Date(Date.UTC(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
     riseDate=prev.toISOString().slice(0,10);
     rise=upgSolarRiseSet(riseDate,lat,lon,offsetMinutes);
   }
   const riseMinutes=Number(rise?.sunrise);
   if(!Number.isFinite(riseMinutes)) return null;
-  let elapsed=birthMin-riseMinutes;
-  if(riseDate!==date) elapsed=birthMin+1440-riseMinutes;
-  const hh=Math.floor(riseMinutes/60), mm=Math.floor(riseMinutes%60), sec=(riseMinutes-Math.floor(riseMinutes))*60;
-  const riseTime=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(Math.round(sec)).padStart(2,'0')}`;
+  const sunriseSeconds=((Math.round(riseMinutes*60)%86400)+86400)%86400;
+  let elapsedSeconds=birthSeconds-sunriseSeconds;
+  if(riseDate!==date) elapsedSeconds+=86400;
+  const hh=Math.floor(sunriseSeconds/3600),mm=Math.floor(sunriseSeconds%3600/60),sec=sunriseSeconds%60;
+  const riseTime=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(sec).padStart(2,'0');
   const jd=upgUtcJd(riseDate,riseTime,offsetMinutes);
   if(!jd) return null;
   const calc=calcPlanetSafe(jd[0],C.SE_SUN,flags,moshierFlags,'சூரியன்',useSwissFiles);
   const sunLon=norm360(calc.result.data[0]);
-  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(6)),approxSunrise:true};
+  return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseSeconds,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number((elapsedSeconds/60).toFixed(6)),elapsedSeconds,approxSunrise:true};
 }
 
+function parseSwissCivilDate(value){
+  const raw=String(value??'').trim();
+  let year,month,day,match;
+  // The year-first form is an internal calculation date only; it may contain 3-digit years (for example 699-07-31).
+  // User-entered dates remain strictly DD/MM/YYY or DD/MM/YYYY.
+  if((match=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/))){
+    year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);
+  }else if((match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/))){
+    day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);
+  }else return null;
+  if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return null;
+  const check=new Date(0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return null;
+  return {year,month,day,iso:String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')};
+}
 function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false}){
   // positionsOnly: transit / return-search callers need planet positions, signs, speed and
   // combustion only. Skip the birth-only Shadbala/BPHS solar-event search, book Upagrahas and
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
-  const ds=String(date||''); const ts=String(time||'');
-  const m=ts.match(/^(\d{1,2}):(\d{2})$/);
-  const hh=Number(m[1]), mm=Number(m[2]); if(hh>23||mm>59) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும்.');
+  const inputDate=String(date??'');
+  const parsedDate=parseSwissCivilDate(inputDate);
+  if(!parsedDate)throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; DD/MM/YYY அல்லது DD/MM/YYYY தேதியைச் சரியாக உள்ளிடவும்.');
+  const {year:y,month:mo,day:d,iso:ds}=parsedDate;
+  date=ds; // Swiss-only internal civil-date form; the original UI/input value remains day-first.
+  const ts=normalizeBirthTime(time);
+  const m=ts.match(/^(\d{2}):([0-5]\d):([0-5]\d)$/);
+  if(!m)throw new Error('பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் சரியாக உள்ளிடவும்.');
+  time=ts;const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]);
+  if(hh>23)throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.');
   const rawLatitude=lat, rawLongitude=lon;
   if(rawLatitude===null||rawLatitude===undefined||String(rawLatitude).trim()===''||rawLongitude===null||rawLongitude===undefined||String(rawLongitude).trim()==='') throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const latitude=Number(rawLatitude), longitude=Number(rawLongitude); if(!Number.isFinite(latitude)||latitude<-90||latitude>90||!Number.isFinite(longitude)||longitude<-180||longitude>180) throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
-  const [y,mo,d]=ds.split('-').map(Number);
-  // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
-  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const localTotal=hh*60+mm;
-  const utcTotal=localTotal-offsetMinutes;
-  const dayShift=Math.floor(utcTotal/1440);
-  const normalized=((utcTotal%1440)+1440)%1440;
+  // Preserve birth seconds and second-level historical IANA offsets while converting local civil time to UTC.
+  const utcOffsetSeconds=Math.round(offsetMinutes*60);
+  const localTotalSeconds=hh*3600+mm*60+ss;
+  const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;
+  const dayShift=Math.floor(utcTotalSeconds/86400);
+  const normalized=((utcTotalSeconds%86400)+86400)%86400;
   const utcBase=new Date(Date.UTC(y,mo-1,d));
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
-  const uy=utcBase.getUTCFullYear(), umo=utcBase.getUTCMonth()+1, ud=utcBase.getUTCDate();
-  const uhh=Math.floor(normalized/60), umm=normalized%60;
-  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,0,C.SE_GREG_CAL); fail(utc,'UTC/JD');
+  const uy=utcBase.getUTCFullYear(),umo=utcBase.getUTCMonth()+1,ud=utcBase.getUTCDate();
+  const uhh=Math.floor(normalized/3600),umm=Math.floor(normalized%3600/60),uss=normalized%60;
+  const utc=swe.utc_to_jd(uy,umo,ud,uhh,umm,uss,C.SE_GREG_CAL); fail(utc,'UTC/JD');
   const [jdEt,jdUt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
@@ -549,7 +632,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const moon=enriched.find(p=>p.name==='சந்திரன்');
   return {
     ok:true, engine:'Swiss Ephemeris', engineVersion:'sweph 2.10.3-7 / Swiss Ephemeris 2.10.03', ephemerisMode:calculationMode, ephemerisFilesPresent:useSwissFiles, zodiac:'Sidereal', ayanamsa:ayanamsaValue, ayanamsaName:'Lahiri', houseSystem:hs==='S'?'Sripati':hs==='P'?'Placidus':hs, ephemerisPath:'/sweph',
-    birth:{date,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
+    birth:{date:inputDate,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}:${String(uss).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
     lagna:{longitude:Number(ascLon.toFixed(8)),degree:degText(ascLon),rasi:ascZ.sign,nakshatra:ascNk.name,pada:ascNk.pada,mc:Number.isFinite(mc)?Number(norm360(mc).toFixed(8)):null},
     specialLagnaReference,
     moonRasi:moon.rasi,moonNakshatra:moon.nakshatra,moonPada:moon.pada,
@@ -574,9 +657,10 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe();
-  const requestedYear=Number(String(date||'').slice(0,4));
-  if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
-    throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
+  const inputDate=String(date??'');
+  const parsedDate=parseSwissCivilDate(inputDate);
+  if(!parsedDate)throw new RangeError('Swiss Ephemeris calendar range is 600–2999; date must be DD/MM/YYY, DD/MM/YYYY or YYYY-MM-DD.');
+  date=parsedDate.iso;
   const offset=Number(utcOffsetMinutes);
   if(!Number.isFinite(offset)||offset < -720||offset > 840){
     throw new Error('சூரிய ராசி மானக் கணக்கீட்டிற்கு UTC offset சரியாக இல்லை.');
@@ -593,7 +677,7 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
   return {
     ayanamsaDegrees:Number(ayanamsaDegrees.toFixed(8)),
     julianDayUt:Number(jd[0].toFixed(8)),
-    inputLocalDate:String(date),
+    inputLocalDate:inputDate,
     inputLocalTime:String(time),
     utcOffsetMinutesUsed:offset
   };
@@ -606,9 +690,11 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
 // seven planets, houses, upagrahas, and vargas on hundreds of search samples.
 export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
-  const ds=String(date||''), ts=String(time||'');
+  const parsedDate=parseSwissCivilDate(date), normalizedTime=normalizeBirthTime(time),ts=normalizedTime||String(time||'').trim();
+  if(!parsedDate)throw new Error('பஞ்சாங்க தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் சரியாக உள்ளிடவும்.');
+  const {year:y,month:mo,day:d}=parsedDate;
   const m=ts.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!m) throw new Error('பஞ்சாங்க தேதி / நேரம் சரியாக உள்ளிடவும்.');
+  if(!m) throw new Error('பஞ்சாங்க நேரம் சரியாக உள்ளிடவும்.');
   const hh=Number(m[1]), mm=Number(m[2]), ss=Number(m[3]||0)+(m[4]?Number('0.'+m[4]):0);
   if(hh>23||mm>59||ss>=60) throw new Error('பஞ்சாங்க நேரம் சரியாக உள்ளிடவும்.');
   const latitude=Number(lat), longitude=Number(lon);
@@ -616,10 +702,6 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
     throw new Error('Latitude / Longitude சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
-  const [y,mo,d]=ds.split('-').map(Number);
-  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
-    throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;

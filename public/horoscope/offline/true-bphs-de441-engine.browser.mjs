@@ -14,7 +14,7 @@ import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provid
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
   traditionalAharganaLords, bphsHoraIndexFromSunriseInterval
-} from './true-bphs-components.browser.mjs';
+} from './true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v2';
 import { bphsGmstDegrees } from './bphs-swiss-solar-cheshta.browser.mjs';
 import { assembleBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.browser.mjs';
@@ -45,11 +45,14 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 function fail(message){throw new Error('[DE441_BPHS_SHADBALA] '+message);}
 
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}){
- const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
- const clock=/^(\d{2}):([0-5]\d)$/.exec(String(time||''));
- if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm are required');
+ const rawDate=String(date||'').trim();
+ let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
+ if(match)match=[match[0],match[3],match[2],match[1]];
+ else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
+ const clock=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(String(time||''));
+ if(!match||!clock)throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
- const hour=Number(clock[1]),minute=Number(clock[2]);
+ const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]);
  const civil=new Date(Date.UTC(year,month-1,day));
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
@@ -60,14 +63,14 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   throw new RangeError('Finite latitude and east-positive longitude are required');
  let offset=utcOffsetMinutes;
  if(!finite(offset)){
-  if(year<1800||year>2399)
-   throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
-  if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply an IANA timeZone or exact utcOffsetMinutes');
-  offset=offsetMinutesAt(timeZone,date,time);
+  if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply a verified IANA timeZone or exact utcOffsetMinutes');
+  const normalizedTime=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0');
+  offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),normalizedTime);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
- const utcMs=Date.UTC(year,month-1,day,hour,minute)-offset*60000;
- return Object.freeze({year,date,time,hour,minute,latitude,longitude,timeZone:timeZone||null,
+ const utcMs=Date.UTC(year,month-1,day,hour,minute,second)-offset*60000;
+ const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ return Object.freeze({year,date:canonicalDate,inputDate:rawDate,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
   utcOffsetMinutes:offset,utcMs,jdUtc:utcMs/DAY_MS+JD_UNIX_EPOCH});
 }
 function ttToTdb(jdTt){
@@ -195,30 +198,33 @@ function solarAltitude(jdUt,latitude,longitude,rightAscension,declination){
  const sine=Math.sin(phi)*Math.sin(delta)+Math.cos(phi)*Math.cos(delta)*Math.cos(hourAngle);
  return Math.asin(Math.max(-1,Math.min(1,sine)))*DEG;
 }
-function rootSolarCrossing(a,b,rising,birth,sunState,obliquity){
+function rootSolarCrossing(a,b,rising,birth,sunState,obliquity,horizonDegrees=SOLAR_HORIZON_DEGREES){
  let lo=a,hi=b;
  for(let i=0;i<36;i++){
   const mid=(lo+hi)/2,sun=solarStateAt(mid,birth.jdUt,sunState,obliquity);
-  const value=solarAltitude(mid,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-SOLAR_HORIZON_DEGREES;
+  const value=solarAltitude(mid,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-horizonDegrees;
   if((rising&&value>=0)||(!rising&&value<=0))hi=mid;else lo=mid;
  }
  return (lo+hi)/2;
 }
-function findSolarEvents(birth,sunState,obliquity){
+function findSolarEvents(birth,sunState,obliquity,horizonDegrees=SOLAR_HORIZON_DEGREES){
  const start=birth.jdUt-1.55,stop=birth.jdUt+1.55,step=20/1440,events=[];
  let prevJd=start,prevSun=solarStateAt(start,birth.jdUt,sunState,obliquity);
- let prev=solarAltitude(start,birth.latitude,birth.longitude,prevSun.rightAscension,prevSun.declination)-SOLAR_HORIZON_DEGREES;
+ let prev=solarAltitude(start,birth.latitude,birth.longitude,prevSun.rightAscension,prevSun.declination)-horizonDegrees;
  for(let jd=start+step;jd<=stop+step/2;jd+=step){
   const currentJd=Math.min(jd,stop),sun=solarStateAt(currentJd,birth.jdUt,sunState,obliquity);
-  const current=solarAltitude(currentJd,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-SOLAR_HORIZON_DEGREES;
-  if(prev<0&&current>=0)events.push({kind:'sunrise',jdUt:rootSolarCrossing(prevJd,currentJd,true,birth,sunState,obliquity)});
-  else if(prev>0&&current<=0)events.push({kind:'sunset',jdUt:rootSolarCrossing(prevJd,currentJd,false,birth,sunState,obliquity)});
+  const current=solarAltitude(currentJd,birth.latitude,birth.longitude,sun.rightAscension,sun.declination)-horizonDegrees;
+  if(prev<0&&current>=0)events.push({kind:'sunrise',jdUt:rootSolarCrossing(prevJd,currentJd,true,birth,sunState,obliquity,horizonDegrees)});
+  else if(prev>0&&current<=0)events.push({kind:'sunset',jdUt:rootSolarCrossing(prevJd,currentJd,false,birth,sunState,obliquity,horizonDegrees)});
   prevJd=currentJd;prev=current;if(currentJd>=stop)break;
  }
  return events.sort((a,b)=>a.jdUt-b.jdUt);
 }
 function calculateTemporalContext(birth,sunState,obliquity){
- const events=findSolarEvents(birth,sunState,obliquity);
+ const events=findSolarEvents(birth,sunState,obliquity),halfDiscEvents=findSolarEvents(birth,sunState,obliquity,0);
+ const halfRises=halfDiscEvents.filter(x=>x.kind==='sunrise'),halfSets=halfDiscEvents.filter(x=>x.kind==='sunset');
+ const halfSunriseBefore=halfRises.filter(x=>x.jdUt<=birth.jdUt).at(-1),halfSunriseAfter=halfRises.find(x=>x.jdUt>birth.jdUt);
+ const halfSunsetBefore=halfSets.filter(x=>x.jdUt<=birth.jdUt).at(-1),halfSunsetAfter=halfSets.find(x=>x.jdUt>birth.jdUt);
  const rises=events.filter(x=>x.kind==='sunrise'),sets=events.filter(x=>x.kind==='sunset');
  const lastRise=rises.filter(x=>x.jdUt<=birth.jdUt).at(-1),nextRise=rises.find(x=>x.jdUt>birth.jdUt);
  if(!lastRise||!nextRise)fail('DE441 sunrise could not bracket the birth instant; polar no-rise dates are withheld');
@@ -243,6 +249,8 @@ function calculateTemporalContext(birth,sunState,obliquity){
   aharganaEpochAnchor:owners.aharganaEpochAnchor,aharganaAnchorDate:owners.aharganaAnchorDate,
   horaLord,tribhagaLord,ahargana:owners.ahargana,
   sunriseJdUt:lastRise.jdUt,sunsetJdUt:sunset.jdUt,nextSunriseJdUt:nextRise.jdUt,
+  halfSunriseBeforeJdUt:halfSunriseBefore?.jdUt??null,halfSunriseAfterJdUt:halfSunriseAfter?.jdUt??null,
+  halfSunsetBeforeJdUt:halfSunsetBefore?.jdUt??null,halfSunsetAfterJdUt:halfSunsetAfter?.jdUt??null,
   sunriseApprox:true,solarTimeFrameId:EQUATORIAL_FRAME_ID,epochJdUt:birth.jdUt,
   solarTimeMethod:'DE441 geometric Sun/Earth vectors; linear state propagation across local solar day; mean equator of date and GMST; standard -0.8333 degree horizon',
   source:'JPL DE441 geometric Sun/Earth state vectors',
@@ -333,7 +341,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
     available:true,status:'PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
     classicalCertified:false,tableIntegrityVerified:true,
-    birth:Object.freeze({date:birth.date,time:birth.time,timeZone:birth.timeZone,
+    birth:Object.freeze({date:birth.inputDate||birth.date,time:birth.time,timeZone:birth.timeZone,
      utcOffsetMinutes:birth.utcOffsetMinutes,latitude:birth.latitude,longitude:birth.longitude,
      utcJd:birth.jdUt,ttJd:birth.jdTt,tdbJd:jdTdb,ut1MinusUtcSeconds:(birth.jdUt-birth.jdUtc)*86400}),
     astronomy:Object.freeze({

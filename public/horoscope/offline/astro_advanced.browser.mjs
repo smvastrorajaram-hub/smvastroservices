@@ -310,7 +310,7 @@ function avSoundNumber(initial){
 function avNativeInitial(chart){const supplied=String(chart?.nameInitial||chart?.kota?.nameInitial||chart?.nativeInitial||'').trim();if(supplied)return supplied;const name=String(chart?.nativeName||chart?.name||chart?.kota?.nativeName||'').trim();if(!name)return '';try{const seg=new Intl.Segmenter(undefined,{granularity:'grapheme'});return seg.segment(name)[Symbol.iterator]().next().value?.segment||Array.from(name)[0]||'';}catch(e){return Array.from(name)[0]||'';}}
 function avNakIndex(p){const x=Number(p?.nakshatraIndex);if(Number.isFinite(x)&&x>=1&&x<=27)return Math.floor(x);const lon=Number(p?.longitude);return Number.isFinite(lon)?Math.floor((((lon%360)+360)%360)/(360/27))+1:null;}
 function avAmsaInRasi(p){const d=degIn(Number(p?.longitude)||0);return Math.min(9,Math.floor(d/(30/9))+1);}
-function avGhati(chart){const ref=chart?.specialLagnaReference;const elapsed=Number(ref?.elapsedMinutes);if(Number.isFinite(elapsed)&&elapsed>=0)return Math.floor(elapsed/24)+1;const b=chart?.birth||{};const t=String(b.time||'').match(/^(\d{1,2}):(\d{2})/);const rise=Number(ref?.sunriseMinutes);if(t&&Number.isFinite(rise)){let mins=Number(t[1])*60+Number(t[2])-rise;if(mins<0)mins+=1440;return Math.floor(mins/24)+1;}return null;}
+function avGhati(chart){const ref=chart?.specialLagnaReference;const elapsedSeconds=Number(ref?.elapsedSeconds);if(Number.isFinite(elapsedSeconds)&&elapsedSeconds>=0)return Math.floor(elapsedSeconds/1440)+1;const elapsed=Number(ref?.elapsedMinutes);if(Number.isFinite(elapsed)&&elapsed>=0)return Math.floor(elapsed/24)+1;const b=chart?.birth||{};const t=String(b.time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);const riseSeconds=Number.isFinite(Number(ref?.sunriseSeconds))?Number(ref.sunriseSeconds):Number(ref?.sunriseMinutes)*60;if(t&&Number.isFinite(riseSeconds)){let seconds=Number(t[1])*3600+Number(t[2])*60+Number(t[3]||0)-riseSeconds;if(seconds<0)seconds+=86400;return Math.floor(seconds/1440)+1;}return null;}
 const AV_RESULTS={
 Sayana:{சூரியன்:'Digestive and heart-related troubles, stout legs, bile/piles themes.',சந்திரன்:'Honour with sluggishness and sensuality; financial waste.',செவ்வாய்:'Troubles, wounds, ulcers and itching.',புதன்:'Pleasure-seeking, excessive appetite and licentious tendencies.',குரு:'Strong but weak voice; tawny complexion; fear of enemies.',சுக்கிரன்:'Strong yet dental trouble, temper, poverty or sensual excess.',சனி:'Hunger/thirst and childhood disease themes; wealth later.',ராகு:'Many miseries; in Aries/Taurus/Gemini/Virgo, wealth can arise.',கேது:'Many diseases; in Aries/Taurus/Gemini/Virgo, wealth can arise.'},
 Upavesana:{சூரியன்:'Poor, quarrelsome, hard-hearted; loss of money.',சந்திரன்:'Disease, poor judgment, poverty and harmful actions.',செவ்வாய்:'Strong, wealthy and eminent but sinful or untruthful tendencies.',புதன்:'Character and wealth depend strongly on benefic/malefic influence.',குரு:'Talkative; conflicts with enemies/authority; foot or hand ulcers.',சுக்கிரன்:'Gems, gold, royal honour, happiness and victory over enemies.',சனி:'Self-respect with dangers, enemies and ulcer themes.',ராகு:'Royal contacts and honour mixed with ulcer and financial troubles.',கேது:'Enemy/snake/thief troubles with windy diseases.'},
@@ -525,9 +525,11 @@ function specialLagnaSunriseReference(chart){
   const ref=chart?.specialLagnaReference||{};
   return {
     sunriseMinutes:Number(ref.sunriseMinutes),
+    sunriseSeconds:Number(ref.sunriseSeconds),
     sunriseDate:String(ref.sunriseDate||chart?.birth?.date||''),
     sunLongitudeAtSunrise:Number(ref.sunLongitudeAtSunrise),
-    elapsedMinutes:Number(ref.elapsedMinutes)
+    elapsedMinutes:Number(ref.elapsedMinutes),
+    elapsedSeconds:Number(ref.elapsedSeconds)
   };
 }
 function specialLagnaRow(name,lon,purpose,lang,extra={}){
@@ -566,15 +568,16 @@ function phase1SpecialLagnas(chart,lang='ta'){
   const asc=Number(chart?.lagna?.longitude), moon=Number(v5planet(chart,'சந்திரன்')?.longitude);
   if(!Number.isFinite(asc)||!Number.isFinite(moon)) throw new Error(ta?'லக்னம்/சந்திரன் நீளவியல் தரவு இல்லை.':'Lagna/Moon longitude is unavailable.');
   const ref=specialLagnaSunriseReference(chart);
-  const sunRise=Number(ref.sunLongitudeAtSunrise), elapsed=Number(ref.elapsedMinutes);
-  if(!Number.isFinite(sunRise)||!Number.isFinite(elapsed)) throw new Error(ta?'சூரிய உதய நேரம் அல்லது உதய சூரிய நீளவியல் இல்லை.':'Sunrise reference or sunrise Sun longitude is unavailable.');
+  const sunRise=Number(ref.sunLongitudeAtSunrise);
+  const elapsedSeconds=Number.isFinite(Number(ref.elapsedSeconds))?Number(ref.elapsedSeconds):Number(ref.elapsedMinutes)*60;
+  if(!Number.isFinite(sunRise)||!Number.isFinite(elapsedSeconds)) throw new Error(ta?'சூரிய உதய நேரம் அல்லது உதய சூரிய நீளவியல் இல்லை.':'Sunrise reference or sunrise Sun longitude is unavailable.');
 
-  // Book Chapter 5.2–5.4: BL + 1°/4 min, HL + 1°/2 min, GL + 5°/4 min.
-  const bl=normLon(sunRise+elapsed/4);
-  const hl=normLon(sunRise+elapsed/2);
-  const gl=normLon(sunRise+elapsed*5/4);
-  // Vighati Lagna: one rasi per vighati (24 seconds), i.e. 75°/minute.
-  const vl=normLon(sunRise+elapsed*75);
+  // Chapter 5.2–5.4: BL + 1°/4 min, HL + 1°/2 min, GL + 5°/4 min.
+  const bl=normLon(sunRise+elapsedSeconds/240);
+  const hl=normLon(sunRise+elapsedSeconds/120);
+  const gl=normLon(sunRise+elapsedSeconds*5/240);
+  // Vighati Lagna: one rasi per vighati (24 seconds) = 1.25°/second.
+  const vl=normLon(sunRise+elapsedSeconds*1.25);
 
   // Chapter 5.7: fraction of Moon's current 13°20' nakshatra traversed × 360°,
   // then added to natal Lagna.
@@ -603,7 +606,7 @@ function phase1SpecialLagnas(chart,lang='ta'){
   const sunSign=rasi(sunRise);
   const pranapadaCorrection=[0,1,2,3,4,5,6,7,8,9,10,11].includes(sunSign)
     ? ([0,3,6,9].includes(sunSign)?0:([1,4,7,10].includes(sunSign)?240:120)) : 0;
-  const pranapada=normLon(sunRise+pranapadaCorrection+elapsed*5);
+  const pranapada=normLon(sunRise+pranapadaCorrection+elapsedSeconds*5/60);
 
   // Arudha Lagna (A1) and Upapada (A12) are sign-based references.
   const al=specialArudhaSign(rasi(asc),chart);
@@ -665,7 +668,7 @@ function phase1SpecialLagnas(chart,lang='ta'){
     'If the malefic is exalted, wealth may be moderate in the beginning but considerable later in life.',
     'If a benefic and a malefic occupy or aspect Indu Lagna, wealth is moderate.'
   ];
-  return {items,method:'',induKalas,induSteps,induResults,sunrise:{source:'Swiss Ephemeris solar-rise reference using the same local date/location/UTC offset; previous sunrise is used for a pre-sunrise birth.',date:ref.sunriseDate,minutes:ref.sunriseMinutes,sunLongitudeAtSunrise:Number(sunRise.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(4))},indu:{ninthLords:lords9,kalaValues:lords9.map(x=>INDU_KALA[x]||0),kalaSum,kalaRemainder:induRemainder,moonSign:moonSign,resultSign:induSign,offset:induOffset},varnada:{sign:varnada},pranapada:{longitude:pranapada},arudha:{A1:al?.sign??null,A12:ul?.sign??null},karakamsha:{sign:karakamshaSign,atmakaraka:ak?.name||null}};
+  return {items,method:'',induKalas,induSteps,induResults,sunrise:{source:'Swiss Ephemeris solar-rise reference using the same local date/location/UTC offset; previous sunrise is used for a pre-sunrise birth.',date:ref.sunriseDate,minutes:ref.sunriseMinutes,seconds:ref.sunriseSeconds,sunLongitudeAtSunrise:Number(sunRise.toFixed(8)),elapsedMinutes:Number((elapsedSeconds/60).toFixed(4)),elapsedSeconds},indu:{ninthLords:lords9,kalaValues:lords9.map(x=>INDU_KALA[x]||0),kalaSum,kalaRemainder:induRemainder,moonSign:moonSign,resultSign:induSign,offset:induOffset},varnada:{sign:varnada},pranapada:{longitude:pranapada},arudha:{A1:al?.sign??null,A12:ul?.sign??null},karakamsha:{sign:karakamshaSign,atmakaraka:ak?.name||null}};
 }
 function v5weekday(date){const d=new Date(String(date||'')+'T00:00:00Z');return Number.isNaN(d.getTime())?0:d.getUTCDay();}
 function v5parseTime(t){const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])+Number(m[2])/60:12;}
@@ -674,17 +677,22 @@ function upagrahas(chart,lang){
  const sun=Number(v5planet(chart,'சூரியன்')?.longitude);
  if(!Number.isFinite(sun)) return {error:ta?'சூரியன் நீளவியல் தரவு இல்லை.':'Sun longitude is unavailable.'};
  const normLon=x=>((x%360)+360)%360;
- // Classical solar-derived Upagrahas: Dhooma, Vyatipata, Parivesha, Indrachapa and Upaketu.
+ // BPHS Ch.3 vv.61-64: calculate the solar-derived Upagrahas sequentially.
+ const dhuma=normLon(sun+133+20/60);
+ const vyatipata=normLon(360-dhuma);
+ const parivesha=normLon(vyatipata+180);
+ const indrachapa=normLon(360-parivesha);
+ const upaketu=normLon(indrachapa+16+40/60);
  const specs=[
-   ['Dhooma','தூம',sun+133+20/60],
-   ['Vyatipata','வ்யதீபாத',360-(sun+133+20/60)],
-   ['Parivesha','பரிவேஷ',360-(360-(sun+133+20/60))+180],
-   ['Indrachapa','இந்திரசாப',360-(360-(sun+133+20/60)+180)],
-   ['Upaketu','உபகேது',360-(360-(360-(sun+133+20/60)+180))+30]
+   ['Dhooma','தூம',dhuma],
+   ['Vyatipata','வ்யதீபாத',vyatipata],
+   ['Parivesha','பரிவேஷ',parivesha],
+   ['Indrachapa','இந்திரசாப',indrachapa],
+   ['Upaketu','உபகேது',upaketu]
  ];
  const rows=specs.map(([en,taName,lon])=>{
    const L=normLon(lon), ri=rasi(L), ni=Math.floor(L/(360/27)), within=L%(360/27), pada=Math.floor(within/((360/27)/4))+1;
-   return {name:ta?taName:en,englishName:en,longitude:Number(L.toFixed(8)),rasi:signName(ri,lang),degree:Math.floor(L%30)+'°',nakshatra:lang==='en'?NAK_EN[ni]:NAK[ni],pada};
+   return {name:ta?taName:en,englishName:en,longitude:Number(L.toFixed(8)),rasi:signName(ri,lang),degree:dms(degIn(L)),nakshatra:lang==='en'?NAK_EN[ni]:NAK[ni],pada};
  });
  return {items:rows,method:''};
 }
