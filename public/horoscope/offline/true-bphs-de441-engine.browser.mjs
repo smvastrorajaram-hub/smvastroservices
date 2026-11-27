@@ -45,9 +45,12 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 function fail(message){throw new Error('[DE441_BPHS_SHADBALA] '+message);}
 
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}){
- const match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(String(date||''));
+ const rawDate=String(date||'').trim();
+ let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
+ if(match)match=[match[0],match[3],match[2],match[1]];
+ else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
  const clock=/^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time||''));
- if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
+ if(!match||!clock)throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
  const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]||0);
  const civil=new Date(Date.UTC(year,month-1,day));
