@@ -22,7 +22,10 @@ eq(normalizeBirthDate('31/02/1992'),'','Invalid calendar date is rejected');
 eq(normalizeBirthDate('01/01/599'),'','Year 599 is rejected');
 eq(normalizeBirthDate('01/01/3000'),'','Year 3000 is rejected');
 eq(normalizeBirthTime('22:05:30'),'22:05:30','24-hour HH:MM:SS time is accepted');
+eq(normalizeBirthTime('22:05:34'),'22:05:34','24-hour HH:MM:SS with the reported seconds is accepted');
 eq(normalizeBirthTime('10:05:30 PM'),'22:05:30','12-hour PM time converts to 24-hour HH:MM:SS');
+eq(normalizeBirthTime('10:05:34 PM'),'22:05:34','Reported birth time in PM format converts to 22:05:34');
+eq(normalizeBirthTime('1:05:34 PM'),'13:05:34','One-digit 12-hour input with AM/PM is accepted');
 eq(normalizeBirthTime('10:05:30 AM'),'10:05:30','12-hour AM time remains morning in 24-hour HH:MM:SS');
 eq(normalizeBirthTime('12:05:30 AM'),'00:05:30','12 AM converts to midnight');
 eq(normalizeBirthTime('12:05:30 PM'),'12:05:30','12 PM remains noon');
@@ -43,6 +46,7 @@ eq(formatBirthTimeEntry('100534 PM'),'10:05:34 PM','Numeric time with a space be
 eq(formatBirthTimeEntry('1:05:34 PM'),'1:05:34 PM','One-digit 12-hour input with separators is preserved');
 eq(formatBirthTimeEntry('10:05:34 PM'),'10:05:34 PM','Already formatted AM/PM entry remains readable');
 eq(calculatedOffsetHours('Europe/London','15/01/2026','12:00:00'),0,'Manual DD/MM/YYYY entry resolves historical London winter offset');
+eq(calculatedOffsetHours('Asia/Kolkata','31/07/1992','10:05:34 PM'),5.5,'IANA timezone resolution accepts and normalizes AM/PM birth time');
 const ancientOffset=calculatedOffsetHours('Asia/Kolkata','01/01/600','12:00:00');
 assert.ok(Number.isFinite(ancientOffset),'600 CE IANA offset is calculated without a manual override');assertions++;
 const farFutureOffset=calculatedOffsetHours('Asia/Kolkata','15/07/2999','12:00:00');
