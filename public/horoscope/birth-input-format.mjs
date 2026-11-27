@@ -2,9 +2,9 @@
 export function normalizeBirthDate(value){
   const raw=String(value??'').trim();
   let year,month,day,m;
-  if((m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/))){
+  if((m=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/))){
     year=Number(m[1]);month=Number(m[2]);day=Number(m[3]);
-  }else if((m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))){
+  }else if((m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{3,4})$/))){
     day=Number(m[1]);month=Number(m[2]);year=Number(m[3]);
   }else{
     return '';
@@ -12,7 +12,7 @@ export function normalizeBirthDate(value){
   if(!Number.isInteger(year)||year<600||year>2999||!Number.isInteger(month)||!Number.isInteger(day))return '';
   const check=new Date(Date.UTC(year,month-1,day));
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
-  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  return String(year)+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
 export function normalizeBirthTime(value){
   const raw=String(value??'').trim();
