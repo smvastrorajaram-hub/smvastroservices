@@ -9,7 +9,7 @@ globalThis.window={addEventListener(type,listener){languageListeners.set(type,li
 let assertions=0;
 function eq(actual,expected,note){assert.equal(actual,expected,note);assertions++;}
 function contains(value,fragment,note){assert.ok(String(value).includes(fragment),note);assertions++;}
-eq(normalizeBirthDate('31/07/1992'),'31/07/1992','DD/MM/YYYY manual date normalizes to ISO');
+eq(normalizeBirthDate('31/07/1992'),'1992-07-31','DD/MM/YYYY manual date normalizes to internal ISO');
 eq(normalizeBirthDate('01/01/600'),'600-01-01','DD/MM/YYY keeps the three-digit year without zero-padding');
 eq(normalizeBirthDate('600/15/15'),'','Year-first slash input is rejected; the required order is DD/MM/YYY or DD/MM/YYYY');
 eq(normalizeBirthDate('31/12/999'),'999-12-31','Three-digit year 999 is accepted');
@@ -17,7 +17,7 @@ eq(normalizeBirthDate('01/01/1000'),'1000-01-01','Four-digit year 1000 is accept
 eq(normalizeBirthDate('01/01/0600'),'600-01-01','Four-digit year 0600 is accepted and normalized internally');
 eq(normalizeBirthDate('31/12/2999'),'2999-12-31','Four-digit ISO year is preserved for year 2999');
 eq(normalizeBirthDate('31-07-1992'),'','DD-MM-YYYY is rejected; only slash-separated DD/MM/YYYY is accepted');
-eq(normalizeBirthDate('31/07/1992'),'','ISO date is not accepted as user input');
+eq(normalizeBirthDate('1992-07-31'),'','ISO date is not accepted as user input');
 eq(normalizeBirthDate('31/02/1992'),'','Invalid calendar date is rejected');
 eq(normalizeBirthDate('01/01/599'),'','Year 599 is rejected');
 eq(normalizeBirthDate('01/01/3000'),'','Year 3000 is rejected');
@@ -183,9 +183,9 @@ contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
 contains(form,"resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'Birth-time calculation recomputes the exact IANA offset');
 const tamil=file('public/horoscope/horoscope.js');
-contains(tamil,'const normalizedTime=normalizeHoroscopeTime(time);','Tamil Horoscope normalizes HH:MM:SS before calculation');
+contains(tamil,'const normalizedTime=time;','Tamil Horoscope passes only the shared normalized HH:MM:SS time into calculation');
 contains(tamil,'உதாரணம்: 22:05:30.','Tamil error example requires HH:MM:SS');
-contains(tamil,'m=s.match(/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$/);','Tamil normalizer reads hours, minutes and seconds safely');
+contains(tamil,"normalizeBirthTime(rawTime)",'Tamil Horoscope uses the shared strict time parser');
 contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil')",'Tamil birth-time calculation resolves the exact IANA offset');
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
