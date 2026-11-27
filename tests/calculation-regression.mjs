@@ -24,6 +24,16 @@ let code=fs.readFileSync(new URL('../public/horoscope/marriage-matching.js',impo
 const transformed=code.replace(/\}\)\(\);\s*$/,'globalThis.TEST={porutham,kuja,getD9Sign,kujaSamyam,dashaSandhi,dashaDoshaSync,chartFacts,fullVerdict,marriageStrengthMatrix};})();');
 ok(code!==transformed,'Missing matching audit entry point');
 const horoscopeSource=fs.readFileSync(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
+const nativeSwissSource=fs.readFileSync(new URL('../swiss_vedic.js',import.meta.url),'utf8');
+const offlineSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs',import.meta.url),'utf8');
+for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
+ ok(source.includes('const rs=safeSolarEvents(date)')&&source.includes('Number(rs.sunriseMinutes)*60')&&source.includes('Number(rs.sunsetMinutes)*60'),
+  label+' timed Upagrahas use accurate Swiss rise/set events in second-based divisions');
+ ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
+  label+' timed Upagrahas include Kala, Mrityu, Yamagantaka and Ardhaprahara');
+ ok(source.includes("maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem)"),
+  label+' retains the existing separate traditional Tamil Maandi calculation call');
+}
 ok(horoscopeSource.includes("esc(fullDms(x))")&&horoscopeSource.includes("addBookUpagrahaRow('yamagantaka'"),'Upagraha table renders full DMS for solar-derived and time-division Upagrahas');
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
