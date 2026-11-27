@@ -4,10 +4,10 @@
  * No current-day DST value or fixed India offset is used as a fallback.
  */
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-dmy-ampm-v2';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-time-mode-v1';
 
-export function calculatedOffsetHours(zone,date,time){
-  const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time);
+export function calculatedOffsetHours(zone,date,time,format='24',period='AM'){
+  const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time,format,period);
   if(!String(zone||'').trim()||!normalizedDate||!normalizedTime)return null;
   return offsetMinutesAt(String(zone).trim(),normalizedDate,normalizedTime)/60;
 }
@@ -55,7 +55,7 @@ export function bindBirthOffsetUI(root){
     if(prefix!=='english'&&prefix!=='tamil')return null;
     activePrefix=prefix;
     const date=normalizeBirthDate(get(prefix+'Dob')?.value||'');
-    const time=normalizeBirthTime(get(prefix+'Tob')?.value||'');
+    const time=normalizeBirthTime(get(prefix+'Tob')?.value||'',get(prefix+'TimeFormat')?.value||'24',get(prefix+'TimePeriod')?.value||'AM');
     const zone=String(get(prefix+'BirthTimezone')?.value||'').trim();
     for(const target of fields){
       target.value='';
@@ -95,6 +95,11 @@ export function bindBirthOffsetUI(root){
       const formatted=formatBirthTimeEntry(timeInput.value);
       if(formatted!==timeInput.value)timeInput.value=formatted;
     });
+    const formatInput=get(prefix+'TimeFormat'),periodInput=get(prefix+'TimePeriod');
+    const syncTimeMode=()=>{const is12=formatInput?.value==='12';if(periodInput)periodInput.hidden=!is12;if(timeInput){timeInput.maxLength=8;timeInput.placeholder=is12?'hh:mm:ss':'HH:MM:SS';}refresh(prefix);};
+    formatInput?.addEventListener('change',syncTimeMode);
+    periodInput?.addEventListener('change',()=>refresh(prefix));
+    syncTimeMode();
     for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace']){
       const node=get(prefix+suffix);
       node?.addEventListener('input',()=>refresh(prefix));
