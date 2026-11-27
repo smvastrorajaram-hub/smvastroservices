@@ -24,8 +24,6 @@ const PLANETS = [
   ['குரு', C.SE_JUPITER], ['சுக்கிரன்', C.SE_VENUS], ['சனி', C.SE_SATURN]
 ];
 const nodeId = C.SE_MEAN_NODE;
-// Preserve historical years: Date.UTC remaps years 0–99 into 1900–1999.
-function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0){const d=new Date(0);d.setUTCFullYear(Number(year),Number(monthIndex),Number(day));d.setUTCHours(Number(hour),Number(minute),Number(second),Number(millisecond));return d.getTime();}
 function norm360(x){ x%=360; return x<0?x+360:x; }
 function zodiac(lon){ const x=norm360(lon), i=Math.floor(x/30), d=x-i*30; return {index:i,sign:RASIS[i],degree:d}; }
 function degText(x){ const z=zodiac(x), d=Math.floor(z.degree), m=Math.floor((z.degree-d)*60); return `${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′`; }
@@ -354,7 +352,7 @@ function upgUtcJd(date,time,offsetMinutes){
   // Convert seconds to fractional minutes. Adding the seconds integer
   // directly here shifts Swiss Ephemeris timestamps by up to 59 minutes.
   if(!m)return null; const local=Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60; const utcTotal=local-offsetMinutes;
-  const shift=Math.floor(utcTotal/1440), mins=((utcTotal%1440)+1440)%1440; const base=new Date(civilUtcMs(y,mo-1,d)); base.setUTCDate(base.getUTCDate()+shift);
+  const shift=Math.floor(utcTotal/1440), mins=((utcTotal%1440)+1440)%1440; const base=new Date(Date.UTC(y,mo-1,d)); base.setUTCDate(base.getUTCDate()+shift);
   const yy=base.getUTCFullYear(), mm=base.getUTCMonth()+1, dd=base.getUTCDate(), hh=Math.floor(mins/60), mi=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60;
   const r=swe.utc_to_jd(yy,mm,dd,hh,mi,sec,C.SE_GREG_CAL); return r&&r.data?[r.data[1],r.data[0]]:null;
 }
@@ -362,7 +360,7 @@ function upgSolarRiseSet(date,lat,lon,offsetMinutes){
   // NOAA solar-rise approximation; used only to establish the eight day/night
   // divisions. The actual Maandi/Gulika longitude is obtained from Swiss houses.
   const [Y,M,D]=String(date).split('-').map(Number); const rad=Math.PI/180;
-  const N=Math.floor((civilUtcMs(Y,M-1,D)-civilUtcMs(Y,0,1))/86400000)+1;
+  const N=Math.floor((Date.UTC(Y,M-1,D)-Date.UTC(Y,0,1))/86400000)+1;
   const g=2*Math.PI/365*(N-1); const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
   const decl=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
   const phi=Number(lat)*rad, zen=90.833*rad, c=(Math.cos(zen)/(Math.cos(phi)*Math.cos(decl))-Math.tan(phi)*Math.tan(decl));
@@ -440,7 +438,7 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
   // The weekday for the Hindu day changes at sunrise. A pre-sunrise birth
   // belongs to the previous sunrise-day and its preceding sunset-to-sunrise span.
-  const dt=new Date(civilUtcMs(Y,M-1,D));
+  const dt=new Date(Date.UTC(Y,M-1,D));
   let wd=dt.getUTCDay();
   if(!day&&birthSeconds<sunriseSecondsFloat)wd=(wd+6)%7;
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd];
@@ -513,7 +511,7 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
   // For a birth before sunrise, Chapter 5's sunrise reference belongs to the
   // previous sunrise, not the sunrise later on the civil birth date.
   if(birthSeconds<Math.round(Number(same?.sunrise)*60)){
-    const prev=new Date(civilUtcMs(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
+    const prev=new Date(Date.UTC(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
     riseDate=prev.toISOString().slice(0,10);
     rise=upgSolarRiseSet(riseDate,lat,lon,offsetMinutes);
   }
@@ -570,7 +568,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;
-  const utcBase=new Date(civilUtcMs(y,mo-1,d));
+  const utcBase=new Date(Date.UTC(y,mo-1,d));
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
   const uy=utcBase.getUTCFullYear(),umo=utcBase.getUTCMonth()+1,ud=utcBase.getUTCDate();
   const uhh=Math.floor(normalized/3600),umm=Math.floor(normalized%3600/60),uss=normalized%60;
@@ -704,7 +702,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;
-  const utcDate=new Date(civilUtcMs(y,mo-1,d));
+  const utcDate=new Date(Date.UTC(y,mo-1,d));
   utcDate.setUTCDate(utcDate.getUTCDate()+dayShift);
   const utc=swe.utc_to_jd(utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
     Math.floor(normalized/3600),Math.floor(normalized%3600/60),normalized%60,C.SE_GREG_CAL);
