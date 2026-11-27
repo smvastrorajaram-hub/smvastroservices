@@ -122,7 +122,7 @@ contains(html,'aria-label="Date of Birth (DD/MM/YYY or DD/MM/YYYY)"','English ac
 contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்லது DD/MM/YYYY)"','Tamil accessible label states the exact date format');
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
-contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v48-prod','Horoscope shell cache release is bumped for the updated date form');
+contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v49-prod','Horoscope shell cache release is bumped for the updated date form');
 contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
@@ -153,6 +153,12 @@ contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi 
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
 contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
+const dasa=file('public/horoscope/offline/dasa_engine.browser.mjs');
+contains(engine,'chart.birthDate=birthDate','Full calculation restores birth date on reusable precomputed charts before Phase-4');
+contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full calculation loads the corrected Phase-4 Dasa module');
+contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
+contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
+contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
 contains(engine,'transit_panchang.browser.mjs?v=20261127-three-digit-civil-date-v2','Offline engine loads the corrected three-digit civil-date Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
