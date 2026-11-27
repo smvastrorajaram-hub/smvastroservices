@@ -1,4 +1,4 @@
-import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs';
+import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261127-upagraha-birth-text-v1';
 export async function full(body){
  // Phase 4: the Horoscope UI already calculated this natal chart once for the
  // core result. Reuse that same-generation chart for Advanced Analysis instead
@@ -20,7 +20,7 @@ export async function full(body){
  // Keep the Advanced module URL versioned so deployed PWAs/WebViews do not
  // reuse a cached calculation module after report-language changes.
  const [{advanced},{phase4Dasa}]=await Promise.all([
-  import('./astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2'),
+  import('./astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1'),
   import('./dasa_engine.browser.mjs')
  ]);
  const adv=advanced(chart,lang);
@@ -32,7 +32,7 @@ export async function full(body){
   const phase4=phase4Dasa(chart,adv);
   return {ok:true,meta:{complete:true,matchingOnly:true,version:'SMV-matching-1'},chart,advanced:adv,phase4};
  }
- const {panchang,transit}=await import('./transit_panchang.browser.mjs');
+ const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261127-upagraha-birth-text-v1');
  const cachedBasic=body?.__smvPrecomputedBasic;
  const cacheLanguage=!cachedBasic?.language||cachedBasic.language===lang;
  const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang({...body,date:body.date,time:body.time});
