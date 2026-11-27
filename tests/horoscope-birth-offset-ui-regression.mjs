@@ -219,6 +219,7 @@ contains(transit,'const nextDate=addDaysLocal(String(input.date),1);','Nakshatra
 contains(transit,'const nextDate=addDaysLocal(String(date),1);','Hora windows advance the local date without Date.parse');
 assert.ok(!transit.includes('Date.parse('),'Panchang/Transit module no longer parses three-digit ISO years through Date.parse');assertions++;
 const wrapper=file('public/horoscope/offline/server-wrapper.browser.mjs');
+contains(wrapper,"from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v3'",'Server wrapper shares the corrected Swiss WASM singleton module URL with Transit and boot preload');
 contains(wrapper,'600–2999','Server wrapper keeps the supported year range');
 const form=file('public/horoscope/horoscope-form.js');
 contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
