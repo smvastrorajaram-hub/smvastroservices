@@ -547,7 +547,8 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   // combustion only. Skip the birth-only Shadbala/BPHS solar-event search, book Upagrahas and
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
-  const parsedDate=parseSwissCivilDate(date);
+  const inputDate=String(date??'');
+  const parsedDate=parseSwissCivilDate(inputDate);
   if(!parsedDate)throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; DD/MM/YYY அல்லது DD/MM/YYYY தேதியைச் சரியாக உள்ளிடவும்.');
   const {year:y,month:mo,day:d,iso:ds}=parsedDate;
   date=ds; // Swiss-only internal civil-date form; the original UI/input value remains day-first.
@@ -628,7 +629,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const moon=enriched.find(p=>p.name==='சந்திரன்');
   return {
     ok:true, engine:'Swiss Ephemeris', engineVersion:'sweph 2.10.3-7 / Swiss Ephemeris 2.10.03', ephemerisMode:calculationMode, ephemerisFilesPresent:useSwissFiles, zodiac:'Sidereal', ayanamsa:ayanamsaValue, ayanamsaName:'Lahiri', houseSystem:hs==='S'?'Sripati':hs==='P'?'Placidus':hs, ephemerisPath:'/sweph',
-    birth:{date,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}:${String(uss).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
+    birth:{date:inputDate,time,timezone,utcOffsetMinutes:offsetMinutes,utcDate:`${uy}-${String(umo).padStart(2,'0')}-${String(ud).padStart(2,'0')}`,utcTime:`${String(uhh).padStart(2,'0')}:${String(umm).padStart(2,'0')}:${String(uss).padStart(2,'0')}`,latitude,longitude,utc_jd:Number(jdUt.toFixed(8)),et_jd:Number(jdEt.toFixed(8))},
     lagna:{longitude:Number(ascLon.toFixed(8)),degree:degText(ascLon),rasi:ascZ.sign,nakshatra:ascNk.name,pada:ascNk.pada,mc:Number.isFinite(mc)?Number(norm360(mc).toFixed(8)):null},
     specialLagnaReference,
     moonRasi:moon.rasi,moonNakshatra:moon.nakshatra,moonPada:moon.pada,
@@ -653,7 +654,8 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe();
-  const parsedDate=parseSwissCivilDate(date);
+  const inputDate=String(date??'');
+  const parsedDate=parseSwissCivilDate(inputDate);
   if(!parsedDate)throw new RangeError('Swiss Ephemeris calendar range is 600–2999; date must be DD/MM/YYY, DD/MM/YYYY or YYYY-MM-DD.');
   date=parsedDate.iso;
   const offset=Number(utcOffsetMinutes);
@@ -672,7 +674,7 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
   return {
     ayanamsaDegrees:Number(ayanamsaDegrees.toFixed(8)),
     julianDayUt:Number(jd[0].toFixed(8)),
-    inputLocalDate:String(date),
+    inputLocalDate:inputDate,
     inputLocalTime:String(time),
     utcOffsetMinutesUsed:offset
   };
