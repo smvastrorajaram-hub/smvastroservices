@@ -634,13 +634,16 @@ export function calculateAhasRatriPramana(sunrise,sunset,nextSunrise,elapsedDayS
 export function calculateDinantham(sunset,nextSunrise,elapsedMinutes=null){
  const night=calculateRatriNazhigai(sunset,nextSunrise,elapsedMinutes);
  if(!night.available)return {available:false};
- const set=clockMinutesForDaylight(sunset);
- const elapsedMinutesToDinantham=Math.round(night.nightMinutes*5/8);
- const total=(set+elapsedMinutesToDinantham)%1440;
+ const setSeconds=clockSeconds(sunset);
+ const elapsedSecondsToDinantham=Math.round(night.nightMinutes*60*5/8);
+ const totalSeconds=((setSeconds+elapsedSecondsToDinantham)%86400+86400)%86400;
+ const hour=Math.floor(totalSeconds/3600),minute=Math.floor(totalSeconds%3600/60),second=totalSeconds%60;
  return {
   available:true,
-  time:String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0'),
-  elapsedMinutes:elapsedMinutesToDinantham,
+  time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'),
+  timeDisplay:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0'),
+  elapsedMinutes:elapsedSecondsToDinantham/60,
+  elapsedSeconds:elapsedSecondsToDinantham,
   nightMinutes:night.nightMinutes,
   thirdYamaFraction:5/8
  };
