@@ -136,7 +136,7 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'birth-offset-live.mjs?v=20261127-dayfirst-seconds-v3','Live IANA offset module loads the seconds-entry fix');
+contains(html,'birth-offset-live.mjs?v=20261127-dayfirst-seconds-v4','Live IANA offset module loads the seconds-entry fix');
 contains(html,'id="englishTob" type="text" inputmode="numeric" maxlength="8"','English time field exposes a numeric keypad for HHMMSS entry');
 contains(html,'id="tamilTob" type="text" inputmode="numeric" maxlength="8"','Tamil time field exposes a numeric keypad for HHMMSS entry');
 contains(html,'600–2999 ஆண்டுகளுக்கு கிடைக்கக்கூடிய IANA நேர மண்டல விதிகளைப் பயன்படுத்தி தானாகக் கணக்கிடப்படும்.','Tamil form says IANA offsets are automatic throughout the supported year range');
