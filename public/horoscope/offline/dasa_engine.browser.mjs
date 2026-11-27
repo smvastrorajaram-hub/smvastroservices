@@ -308,11 +308,13 @@ function kalachakra(chart,startDate){
  return {available:true,title:'Kalachakra Dasa',nakshatraIndex:nak+1,pada:pada+1,group,sequence:withSubs,dehaRasi:savya?rows[0].rasi:rows[8].rasi,jeevaRasi:savya?rows[8].rasi:rows[0].rasi,paramayush:param,elapsedYearsBeforeBirth:elapsed,birthDasaRemainingYears:remaining,yearConvention:'Savana year = 360 days (PVR §16.2; Examples 95–97)',method:'PVR §24.2, Tables 43–48, Examples 95–97: continuous pada-row progression and nine-token Antardasa weighting. For subgroup labels, selected lineage uses the complete 15 Savya / 12 Apasavya distribution (Uttarabhadrapada and Revati in Savya-2), correcting the omission in the printed PVR Table 45 star list.'};
 }
 function phase4Dasa(chart,advancedContext=null,birthPanchang=null){
- const rawDate=String(chart?.birthDate||chart?.birth?.date||chart?.date||'').trim();
+ // Date.UTC remaps years 0–99 into 1900–1999; preserve ancient Gregorian birth years.
+function civilUtcMs(year,monthIndex,day){const d=new Date(0);d.setUTCFullYear(Number(year),Number(monthIndex),Number(day));d.setUTCHours(0,0,0,0);return d.getTime();}
+const rawDate=String(chart?.birthDate||chart?.birth?.date||chart?.date||'').trim();
  const dateMatch=rawDate.match(/^(\d{3,4})-(\d{2})-(\d{2})$/);
  if(!dateMatch)throw new Error('Birth date missing for Phase-4 Rasi Dasa');
  const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
- const start=new Date(Date.UTC(year,month-1,day));
+ const start=new Date(civilUtcMs(year,month-1,day));
  const normalizedDate=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
  if(!Number.isFinite(+start)||start.getUTCFullYear()!==year||start.getUTCMonth()!==month-1||start.getUTCDate()!==day||start.toISOString().slice(0,10)!==normalizedDate)throw new Error('Invalid birth date for Phase-4 Rasi Dasa');
  const sl=sreeLagnaLongitude(chart),c={...chart,__sreeLagnaLongitude:sl};
