@@ -182,7 +182,7 @@ contains(de441Engine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4d
 const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
 contains(swiss,'const m=ts.match(/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/);','Swiss core safely accepts HH:MM:SS');
 contains(swiss,'function parseSwissCivilDate(value)','Swiss core has one validated civil-date parser for ISO and day-first dates');
-contains(swiss,'/^\\\\d{2}\\\\/(\\\\d{2})\\\\/(\\\\d{3,4})$/','Swiss core accepts DD/MM/YYY and DD/MM/YYYY without changing the user-facing date');
+contains(swiss,'/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/','Swiss core accepts DD/MM/YYY and DD/MM/YYYY without changing the user-facing date');
 contains(swiss,'date=ds; // Swiss-only internal civil-date form','Only the Swiss internal calculation boundary converts day-first dates to ISO');
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
