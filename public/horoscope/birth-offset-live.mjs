@@ -4,7 +4,7 @@
  * No current-day DST value or fixed India offset is used as a fallback.
  */
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-birth-text-v2';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-iana-600-2999-v3';
 
 export function calculatedOffsetHours(zone,date,time){
   const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time);
@@ -33,11 +33,6 @@ export function bindBirthOffsetUI(root){
       status.textContent=local(
         'Manual UTC offset will be used exactly as entered.',
         'நீங்கள் உள்ளிட்ட UTC offset அப்படியே கணக்கீட்டில் பயன்படுத்தப்படும்.'
-      );
-    }else if(statusKind==='manual-required'){
-      status.textContent=local(
-        'For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.',
-        '600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு சரியான வரலாற்று UTC offset-ஐ (மணி) கையால் உள்ளிடவும்.'
       );
     }else if(statusKind==='error'){
       const taError=/did not exist/i.test(statusError)
@@ -69,11 +64,6 @@ export function bindBirthOffsetUI(root){
     }
     if(!date||!time){
       statusKind='missing';statusError='';renderStatus();
-      return null;
-    }
-    const year=Number(date.slice(0,4));
-    if(!Number.isInteger(year)||year<1800||year>2399){
-      statusKind='manual-required';statusError='';renderStatus();
       return null;
     }
     if(!zone){
