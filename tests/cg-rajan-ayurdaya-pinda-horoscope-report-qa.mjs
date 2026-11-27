@@ -341,6 +341,8 @@ const analysisShadbalaSection=src.slice(analysisShadbalaSectionStart,analysisSha
 eq(src.includes('part1-natural-karakas'),false,'Chart Analysis removes the Natural Karakas section');
 eq(src.includes('part1-chara-karakas'),false,'Chart Analysis removes the Chara Karakas section');
 eq(src.includes('part1-baadhaka'),false,'Chart Analysis removes the Baadhaka section');
+eq(src.includes("title('Chara Karaka','சர காரகம்')"),false,'Jaimini / Karakamsha no longer repeats the Chara Karaka table');
+ok(src.includes('Atmakaraka → Karakamsha'),'Jaimini / Karakamsha retains the Atmakaraka-to-Karakamsha reference');
 ok(analysisShadbalaUi.includes('smv-shadbala-status')&&analysisShadbalaSection.includes('shadbalaRows')&&!analysisShadbalaSection.includes('யுத்தம் (UK)')&&!analysisShadbalaSection.includes('Shadbala · Uttara Kalamrita'),
  'Chart Analysis renders ratio-ranked Shadbala rows without source mixing or a war column');
 for(const heading of ["caTitle('Sthana','ஸ்தான பலம்')","caTitle('Dig','திக் பலம்')","caTitle('Kala','கால பலம்')","caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')","caTitle('Total Rupa','மொத்த ரூபா')","caTitle('Required Rupa','தேவையான ரூபா')","caTitle('Ratio','விகிதம்')","caTitle('Rank','தரவரிசை')"])ok(analysisShadbalaSection.includes(heading),'Chart Analysis column '+heading);
