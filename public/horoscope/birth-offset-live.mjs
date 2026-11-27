@@ -96,7 +96,9 @@ export function bindBirthOffsetUI(root){
       if(formatted!==timeInput.value)timeInput.value=formatted;
     });
     const formatInput=get(prefix+'TimeFormat'),periodInput=get(prefix+'TimePeriod');
-    const syncTimeMode=()=>{const is12=formatInput?.value==='12';if(periodInput)periodInput.hidden=!is12;if(timeInput){timeInput.maxLength=8;timeInput.placeholder=is12?'hh:mm:ss':'HH:MM:SS';}refresh(prefix);};
+    const modeButtons=[...root.querySelectorAll('[data-time-prefix="'+prefix+'"][data-time-mode]')];
+    const syncTimeMode=()=>{const is12=formatInput?.value==='12';if(periodInput)periodInput.hidden=true;if(timeInput){timeInput.maxLength=8;timeInput.placeholder=is12?'hh:mm:ss':'HH:MM:SS';}const selected=is12?(periodInput?.value||'AM'):'24';for(const button of modeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===selected));refresh(prefix);};
+    for(const button of modeButtons){button.addEventListener('click',()=>{const mode=button.dataset.timeMode;if(mode==='24'){if(formatInput)formatInput.value='24';if(periodInput)periodInput.value='AM';}else{if(formatInput)formatInput.value='12';if(periodInput)periodInput.value=mode;}syncTimeMode();});}
     formatInput?.addEventListener('change',syncTimeMode);
     periodInput?.addEventListener('change',()=>refresh(prefix));
     syncTimeMode();
