@@ -21,6 +21,10 @@ eq(normalizeBirthTime('22:05:61'),'','Invalid seconds are rejected');
 eq(formatBirthDateEntry('31071992'),'31/07/1992','Numeric date entry inserts DD/MM/YYYY separators');
 eq(formatBirthTimeEntry('220530'),'22:05:30','Numeric time entry inserts HH:MM:SS separators');
 eq(calculatedOffsetHours('Europe/London','15/01/2026','12:00:00'),0,'Manual DD/MM/YYYY entry resolves historical London winter offset');
+const ancientOffset=calculatedOffsetHours('Asia/Kolkata','0600-01-01','12:00:00');
+assert.ok(Number.isFinite(ancientOffset),'600 CE IANA offset is calculated without a manual override');assertions++;
+const farFutureOffset=calculatedOffsetHours('Asia/Kolkata','2999-07-15','12:00:00');
+assert.ok(Number.isFinite(farFutureOffset),'2999 CE IANA offset is calculated without a manual override');assertions++;
 class FakeNode{
   constructor(value=''){this.value=value;this.dataset={};this.listeners={};this.textContent='';}
   addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
@@ -96,7 +100,9 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs?v=20261127-birth-text-v2"','UI module included with the manual-entry version');
+contains(html,'src="./birth-offset-live.mjs?v=20261127-iana-600-2999-v3"','Live IANA offset module is versioned for the expanded year range');
+contains(html,'600–2999 ஆண்டுகளுக்கு தேர்ந்தெடுத்த IANA நேர மண்டலத்திலிருந்து தானாகக் கணக்கிடப்படும்.','Tamil form says IANA offsets are automatic throughout the supported year range');
+assert.ok(!html.includes('600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு பிறந்த இடத்திற்கான சரியான வரலாற்று UTC offset-ஐ உள்ளிடவும்.'),'No manual offset requirement remains for older or far-future years');assertions++;
 contains(html,'id="birthUtcOffset" type="number" min="-12" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
 contains(html,'id="englishDob" type="text" inputmode="numeric"','English Date of Birth is a text field, not a picker');
@@ -106,6 +112,11 @@ contains(html,'id="englishTob" type="text" inputmode="numeric"','English Time of
 contains(html,'id="tamilTob" type="text" inputmode="numeric"','Tamil Time of Birth is a manual HH:MM:SS text field, not a picker');
 contains(html,'placeholder="HH:MM:SS (24-hour)"','English time format requires seconds');
 contains(html,'placeholder="HH:MM:SS (24 மணி நேரம்)"','Tamil time format requires seconds');
+const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
+contains(swiss,'const m=ts.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);','Swiss core safely accepts HH:MM:SS');
+contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
+contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
+contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi method keeps its original minute-level input');
 contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
 contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the entered time');
 const form=file('public/horoscope/horoscope-form.js');
