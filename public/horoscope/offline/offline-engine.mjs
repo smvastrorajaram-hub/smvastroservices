@@ -55,8 +55,11 @@ export async function full(body){
  const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261128-dmy-hms-panchang-v5');
  const cachedBasic=body?.__smvPrecomputedBasic;
  const cacheLanguage=!cachedBasic?.language||cachedBasic.language===lang;
- const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang({...body,date:body.date,time:body.time});
- const dailyDate=String(body.dailyDate||body.date||''),dailyTime=String(body.dailyTime||body.time||'');
+ const birthDate=String(body?.date||body?.birthDate||body?.birth?.date||chart.birth?.date||chart.birthDate||'').trim();
+ const birthTime=String(body?.time||body?.birthTime||body?.birth?.time||chart.birth?.time||chart.birthTime||'').trim();
+ const birthInput={...body,date:birthDate,time:birthTime};
+ const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang(birthInput,chart);
+ const dailyDate=String(body.dailyDate||body.date||birthDate||''),dailyTime=String(body.dailyTime||body.time||birthTime||'');
  const sameDaily=cacheLanguage&&String(cachedBasic?.referenceDate||'')===dailyDate&&String(cachedBasic?.referenceTime||'')===dailyTime;
  const dailyPanchang=sameDaily&&cachedBasic?.dailyPanchang?cachedBasic.dailyPanchang:panchang({...body,date:dailyDate,time:dailyTime});
  const tr=sameDaily&&cachedBasic?.transit?cachedBasic.transit:transit({...body,date:dailyDate,time:dailyTime});
