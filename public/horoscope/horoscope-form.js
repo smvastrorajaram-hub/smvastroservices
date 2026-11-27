@@ -1,7 +1,7 @@
 
 (function(){
   const $=id=>document.getElementById(id);
-  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-time-seconds-fix-v2');
+  const loadBirthInputFormat=()=>import('./birth-input-format.mjs?v=20261127-dayfirst-seconds-v3');
 
   function describeHoroscopeError(value){
     const seen=new WeakSet();
@@ -93,11 +93,14 @@
   async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
     const manual=manualBirthUtcOffsetMinutes(prefix);
     if(manual!==null)return {minutes:manual,manual:true};
-    const year=Number(/^(\d{3,4})-/.exec(String(date))?.[1]);
+    const year=Number(/^\d{2}\/\d{2}\/(\d{3,4})$/.exec(String(date))?.[1]);
     if(!Number.isInteger(year)||year<600||year>2999)
       throw new RangeError('Birth year must be within the supported Gregorian range 600–2999.');
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
-    const minutes=offsetMinutesAt(zone,date,time);
+    const dateMatch=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(String(date));
+    if(!dateMatch)throw new RangeError('Birth date must remain DD/MM/YYY or DD/MM/YYYY.');
+    const isoDate=dateMatch[3]+'-'+dateMatch[2]+'-'+dateMatch[1];
+    const minutes=offsetMinutesAt(zone,isoDate,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
     return {minutes,manual:false};
   }
@@ -119,7 +122,7 @@
     const lat=String($(prefix==='tamil'?'tamilLat':'englishLat')?.value||'').trim();
     const lon=String($(prefix==='tamil'?'tamilLon':'englishLon')?.value||'').trim();
     const fail=message=>{throw new Error(message);};
-    const year=Number(/^(\d{3,4})-/.exec(date)?.[1]);
+    const year=Number(/^\d{2}\/\d{2}\/(\d{3,4})$/.exec(date)?.[1]);
     if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
     if(!time)fail(text('Enter HH:MM:SS or hh:mm:ss AM/PM, for example 22:05:30 or 10:05:30 PM.','பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
