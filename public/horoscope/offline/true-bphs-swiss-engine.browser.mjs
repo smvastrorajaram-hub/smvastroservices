@@ -108,9 +108,12 @@ function fail(message) {
   throw new Error('[TRUE_BPHS_SHADBALA] ' + message);
 }
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}) {
-  const match = /^(\d{3,4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  const rawDate=String(date||'').trim();
+  let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
+  if(match)match=[match[0],match[3],match[2],match[1]];
+  else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
   const clock = /^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time || ''));
-  if (!match || !clock) throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
+  if (!match || !clock) throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const hour = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3] || 0);
   const civil = new Date(Date.UTC(year,month-1,day));
@@ -130,7 +133,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
       throw new TypeError('Supply a verified IANA timeZone or an exact utcOffsetMinutes');
     }
     const normalizedTime = String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0');
-    offset = offsetMinutesAt(timeZone,date,normalizedTime);
+    offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),normalizedTime);
   }
   if (!finite(offset) || Math.abs(offset) > 14*60) {
     throw new RangeError('UTC offset is outside the supported civil-time range');
