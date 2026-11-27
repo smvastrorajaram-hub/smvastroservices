@@ -45,7 +45,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 function fail(message){throw new Error('[DE441_BPHS_SHADBALA] '+message);}
 
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}){
- const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
+ const match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(String(date||''));
  const clock=/^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time||''));
  if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
