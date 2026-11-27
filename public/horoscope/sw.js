@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261128-v71-dev' : 'smv-de441-bphs-production-600-2999-20261128-v71-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261128-v72-dev' : 'smv-de441-bphs-production-600-2999-20261128-v72-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v323-basic-panchang-input-validator-20261128' : 'v322-basic-panchang-input-validator-20261128';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v324-no-stale-critical-shell-assets-20261128' : 'v323-no-stale-critical-shell-assets-20261128';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -84,7 +84,10 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./birth-input-format.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
+  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./birth-input-format.mjs','./subha-janana.mjs',
+  './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs','./offline/swiss_vedic.browser.mjs',
+  './offline/transit_panchang.browser.mjs','./offline/wasm-provider.mjs','./offline/places/timezone.mjs',
+  './calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
@@ -192,7 +195,9 @@ async function preservePreviousHoroscopeShell(target){
       if(request.method!=='GET')continue;
       const url=new URL(request.url);
       if(!isStaticPresentationRequest(request,url)||isOfflineAsset(url))continue;
-      if(await target.match(request))continue;
+      // Core release assets were fetched afresh during install. Check without
+      // query strings too, otherwise an older ?v= URL can overwrite the new file.
+      if(await target.match(request,{ignoreSearch:true}))continue;
       const response=await source.match(request);
       if(response?.ok)await target.put(request,response.clone());
     }
@@ -251,17 +256,26 @@ async function cacheCore(concurrency=6){
     while(index<CORE.length){
       const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
       const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
-      const canReusePriorShellAsset=!path.startsWith('./offline/');
-      let saved=await target.match(request,{ignoreSearch:true})||
-        (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
-      if(saved?.ok)await target.put(request,saved.clone());
+      const mustFetchFreshForRelease=REQUIRED_CORE.has(path);
+      // Release-critical UI and calculation files must come from this deployment.
+      // Never copy their previous-release copy into the new cache: doing so lets a
+      // slow mobile fetch silently activate a new cache name with old JavaScript/CSS.
+      let saved=null;
+      if(!mustFetchFreshForRelease){
+        saved=await target.match(request,{ignoreSearch:true})||
+          (!path.startsWith('./offline/')?await caches.match(request,{ignoreSearch:true}):null);
+        if(saved?.ok)await target.put(request,saved.clone());
+      }
       try{
-        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
+        const timeoutMs=path.endsWith('.se1')?25000:
+          (path.startsWith('./offline/')||mustFetchFreshForRelease?15000:1800);
+        const response=await fetchWithTimeout(request,timeoutMs);
         if(response?.ok)await target.put(request,response.clone());
-        else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+        else if(mustFetchFreshForRelease)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
-        // Reuse already downloaded code/WASM if the online refresh is slow.
-        if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
+        // A new release must not activate with the previous release's required
+        // script, stylesheet, or engine module. Keep the old worker active instead.
+        if(mustFetchFreshForRelease)failures.push(path+' ('+String(error?.message||error)+')');
       }
     }
   });
