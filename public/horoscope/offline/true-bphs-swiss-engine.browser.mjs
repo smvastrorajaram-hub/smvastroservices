@@ -140,8 +140,9 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   }
   const localMs = Date.UTC(year,month-1,day,hour,minute,second,0);
   const utcMs = localMs - offset*60000;
+  const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
   return Object.freeze({
-    year,date,time,hour,minute,second,latitude,longitude,
+    year,date:canonicalDate,inputDate:rawDate,time,hour,minute,second,latitude,longitude,
     timeZone:timeZone || null,utcOffsetMinutes:offset,
     utcMs,jdUt:jdFromUtcMs(utcMs)
   });
@@ -630,7 +631,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
         classicalCertified:false,
         tableIntegrityVerified:true,
         birth:Object.freeze({
-          date:birth.date,time:birth.time,timeZone:birth.timeZone,
+          date:birth.inputDate||birth.date,time:birth.time,timeZone:birth.timeZone,
           utcOffsetMinutes:birth.utcOffsetMinutes,latitude:birth.latitude,
           longitude:birth.longitude,utcJd:birth.jdUt,ttJd:jdTt,
           ut1MinusUtcSeconds:birth.ut1MinusUtcSeconds,deltaTSeconds
