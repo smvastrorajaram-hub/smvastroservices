@@ -31,7 +31,7 @@ import { getSwe, C as SWISS } from './wasm-provider.mjs';
 import {
   traditionalAharganaLords,
   bphsHoraIndexFromSunriseInterval
-} from './true-bphs-components.browser.mjs';
+} from './true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1';
 import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 import {
