@@ -10,6 +10,8 @@ let assertions=0;
 function eq(actual,expected,note){assert.equal(actual,expected,note);assertions++;}
 function contains(value,fragment,note){assert.ok(String(value).includes(fragment),note);assertions++;}
 eq(normalizeBirthDate('31/07/1992'),'1992-07-31','DD/MM/YYYY manual date normalizes to ISO');
+eq(normalizeBirthDate('01/01/0600'),'0600-01-01','Four-digit ISO year is preserved for year 600');
+eq(normalizeBirthDate('31/12/2999'),'2999-12-31','Four-digit ISO year is preserved for year 2999');
 eq(normalizeBirthDate('31-07-1992'),'1992-07-31','DD-MM-YYYY manual date is also accepted');
 eq(normalizeBirthDate('1992-07-31'),'1992-07-31','Legacy ISO date remains accepted');
 eq(normalizeBirthDate('31/02/1992'),'','Invalid calendar date is rejected');
@@ -125,6 +127,10 @@ contains(swiss,'const m=ts.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);','S
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
 contains(swiss,'const utcTotalSeconds=localTotalSeconds-utcOffsetSeconds;','Swiss UTC conversion carries birth seconds and second-level offsets');
 contains(swiss,'traditionalTamilMaandi(date,maandiTime','The established Maandi method keeps its original minute-level input');
+const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
+contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-swiss-singleton-v4'",'Transit and natal chart share the same Swiss WASM singleton module URL');
+const engine=file('public/horoscope/offline/offline-engine.mjs');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-swiss-singleton-v2','Transit module URL is cache-versioned after the singleton fix');
 const form=file('public/horoscope/horoscope-form.js');
 contains(form,'normalizeBirthDate(rawDate)','Horoscope generation normalizes the entered date');
 contains(form,'normalizeBirthTime(rawTime)','Horoscope generation normalizes the entered time');
