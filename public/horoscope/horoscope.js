@@ -1448,6 +1448,11 @@
           for(const item of aspects){
             const p=item.planet;
             if(['ராகு','கேது'].includes(p.name))continue;
+            const occupiedHouse=Number(p.bhava);
+            if(occupiedHouse===i+1){
+              if(p.name==='குரு'||p.name==='புதன்')occupant+=60;
+              if(p.name==='சனி'||p.name==='செவ்வாய்'||p.name==='சூரியன்')occupant-=60;
+            }
             const aspectNumber=item.toBySign(sign);
             if(!item.targetSigns.has(aspectNumber))continue;
             const naturalBenefic=p.name==='குரு'||p.name==='சுக்கிரன்'||p.name==='புதன்'||(p.name==='சந்திரன்'&&waxing);
@@ -1457,11 +1462,6 @@
             if(p.name==='குரு'||p.name==='புதன்'){
               const drik=Number(p.strength6?.components?.drik);
               if(Number.isFinite(drik))jupiterMercuryDrik+=drik;
-            }
-            const occupiedHouse=Number(p.bhava);
-            if(occupiedHouse===i+1){
-              if(p.name==='குரு'||p.name==='புதன்')occupant+=60;
-              if(p.name==='சனி'||p.name==='செவ்வாய்'||p.name==='சூரியன்')occupant-=60;
             }
           }
           const drishtiAdjustment=(benefic?base/4:0)-(malefic?base/4:0);
