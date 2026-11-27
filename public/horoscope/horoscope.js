@@ -1191,9 +1191,18 @@
       h+=`<div class="adv-section phase1-module"><h3>⚖️ ${p1Title('Argala & Virodhargala','ஆர்கலா & விரோதார்கலா')}</h3>${simpleTable([p1Title('Target sign','இலக்கு ராசி'),p1Title('Argala sources','ஆர்கலா ஆதாரங்கள்'),p1Title('Obstructions','தடைகள்')],safeRows(p1.argala.items).map(x=>`<tr><td><b>${S(x.targetSign)}</b>${x.ketuReversed?`<br><span class="small">${p1Title('Ketu reversal','கேது எதிர்திசை கணக்கு')}</span>`:''}</td><td>${arr(x.argala).map(a=>`<div><b>${p1Esc(a.position)}</b>: ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td><td>${arr(x.virodhargala).map(a=>`<div>${p1Esc(a.blocksPosition)} ← ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td></tr>`))}<p class="small">${p1Esc(p1.argala.method)}</p></div>`;
     }
     const planetLabel=v=>P(v);
-    const baseUpRows=arr(vx.upagrahas?.items).map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(x.degree||'—')}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
-    if(vx.bookUpagrahas?.gulika) baseUpRows.push(`<tr><td><b>${title('Gulika','குளிகை')}</b></td><td>${S(vx.bookUpagrahas.gulika.rasi||'—')}</td><td>${esc(vx.bookUpagrahas.gulika.degree||'—')}</td><td>${esc(nakEnglish(vx.bookUpagrahas.gulika.nakshatra||'—'))}</td><td>${esc(vx.bookUpagrahas.gulika.pada??'—')}</td></tr>`);
-    if(vx.bookUpagrahas?.maandi) baseUpRows.push(`<tr><td><b>${title('Maandi','மாந்தி')}</b></td><td>${S(vx.bookUpagrahas.maandi.rasi||'—')}</td><td>${esc(vx.bookUpagrahas.maandi.degree||'—')}</td><td>${esc(nakEnglish(vx.bookUpagrahas.maandi.nakshatra||'—'))}</td><td>${esc(vx.bookUpagrahas.maandi.pada??'—')}</td></tr>`);
+    const baseUpRows=arr(vx.upagrahas?.items).map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
+    const addBookUpagrahaRow=(key,en,taName)=>{
+      const x=vx.bookUpagrahas?.[key];
+      if(!x)return;
+      baseUpRows.push(`<tr><td><b>${title(en,taName)}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
+    };
+    addBookUpagrahaRow('kala','Kala','காலன்');
+    addBookUpagrahaRow('mrityu','Mrityu','மிருத்யு');
+    addBookUpagrahaRow('yamagantaka','Yamagantaka','யமகண்டகன்');
+    addBookUpagrahaRow('ardhaprahara','Ardhaprahara','அர்த்தப்பிரஹரம்');
+    addBookUpagrahaRow('gulika','Gulika','குளிகை');
+    addBookUpagrahaRow('maandi','Maandi','மாந்தி');
     h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}</div>`;
 
     const sodhyaPindaRows=safeRows(vx.sodhyaPinda?.planetPindas).map(x=>`<tr><td>${P(x.planet)}</td><td>${S(x.rasi)}</td><td>${esc(x.bindus)}</td><td>${esc(x.rasiPinda)}</td><td>${esc(x.grahaPinda)}</td><td><b>${esc(x.sodyaPinda)}</b></td></tr>`);
