@@ -383,6 +383,16 @@ function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
 function upgAddDateDays(date,days){
   const d=new Date(String(date)+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(days));return d.toISOString().slice(0,10);
 }
+export function calculateTraditionalSolarEvents({date,lat,lon,utcOffsetMinutes=330}){
+  const events=upgAccurateSolarEvents(String(date),Number(lat),Number(lon),Number(utcOffsetMinutes));
+  if(!events)return null;
+  const rise=upgLocalPartsFromUtcMs(events.sunriseUtcMs,utcOffsetMinutes);
+  const set=upgLocalPartsFromUtcMs(events.sunsetUtcMs,utcOffsetMinutes);
+  return Object.freeze({...events,sunrise:rise.time,sunset:set.time,
+    sunriseDate:rise.date,sunsetDate:set.date,
+    sunriseSecondsOfDay:Math.round(events.sunriseMinutes*60),
+    sunsetSecondsOfDay:Math.round(events.sunsetMinutes*60)});
+}
 function upgLocalPartsFromUtcMs(utcMs,offsetMinutes){
   const d=new Date(Number(utcMs)+Number(offsetMinutes)*60000);
   return {date:d.toISOString().slice(0,10),
@@ -428,16 +438,26 @@ function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
 }
 function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):(\d{2})$/); if(!m)return null;
-  const birthMin=Number(m[1])*60+Number(m[2]); const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
+  const birthMin=Number(m[1])*60+Number(m[2]);
+  const rs=upgAccurateSolarEvents(date,lat,lon,offsetMinutes);
+  if(!rs)return null;
+  const birthUtcMs=Date.parse(String(date)+'T00:00:00Z')+birthMin*60000-Number(offsetMinutes)*60000;
+  const day=birthUtcMs>=rs.sunriseUtcMs&&birthUtcMs<rs.sunsetUtcMs;
   // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
   // use the previous civil weekday for the day/night ruler table.
   const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
-  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
+  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunsetMinutes-rs.sunriseMinutes:((rs.sunriseMinutes+1440)-rs.sunsetMinutes); const start=day?rs.sunriseMinutes:rs.sunsetMinutes;
   const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
   const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
   const gul=make('Gulika',0.5), maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
   const fmt=(x,withSeconds=false)=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};};
-  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged'};
+  const sunrise=upgLocalPartsFromUtcMs(rs.sunriseUtcMs,offsetMinutes).time;
+  const sunset=upgLocalPartsFromUtcMs(rs.sunsetUtcMs,offsetMinutes).time;
+  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,
+    sunrise,sunset,sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
+    sunriseUtcMs:rs.sunriseUtcMs,sunsetUtcMs:rs.sunsetUtcMs,
+    partMinutes:part,maandiNazhigai:maa?.nazhigai??null,
+    solarEventMethod:rs.model,method:'Traditional Tamil weekday-specific Maandi; sunrise/sunset use the same Swiss solar-event calculation'};
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
