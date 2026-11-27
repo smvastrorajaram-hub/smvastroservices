@@ -71,7 +71,7 @@ export function bindBirthOffsetUI(root){
       return null;
     }
     try{
-      const hours=calculatedOffsetHours(zone,date,time);
+      const hours=calculatedOffsetHours(zone,get(prefix+'Dob')?.value||'',get(prefix+'Tob')?.value||'',get(prefix+'TimeFormat')?.value||'24',get(prefix+'TimePeriod')?.value||'AM');
       if(hours===null)return null;
       for(const target of fields){
         target.value=String(hours);
