@@ -3067,3 +3067,24 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
  #tamilHoroscopeResult .bhava-table th:nth-child(6)::after,#tamilHoroscopeResult.english-horoscope .bhava-table th:nth-child(6)::after,#englishHoroscopeResult .bhava-table th:nth-child(6)::after{content:none!important}
  #tamilHoroscopeResult .bhava-table th:nth-child(5),#englishHoroscopeResult .bhava-table th:nth-child(5){width:34%!important}
 }
+
+/* Keep Phase-2 Yoga names readable without changing other Horoscope tables. */
+#tamilHoroscopeResult .phase2-yoga-engine .adv-wide th:first-child,
+#tamilHoroscopeResult .phase2-yoga-engine .adv-wide td:first-child,
+#englishHoroscopeResult .phase2-yoga-engine .adv-wide th:first-child,
+#englishHoroscopeResult .phase2-yoga-engine .adv-wide td:first-child{
+  width:155px!important;
+  min-width:155px!important;
+  max-width:155px!important;
+  white-space:normal!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+}
+#tamilHoroscopeResult .phase2-yoga-engine .adv-wide td:first-child b,
+#englishHoroscopeResult .phase2-yoga-engine .adv-wide td:first-child b{
+  display:block!important;
+  white-space:normal!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+  line-height:1.25!important;
+}
