@@ -173,7 +173,7 @@
     const birthYear=Number(/^(\d{3,4})-/.exec(date)?.[1]);
     if(birthYear<600||birthYear>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
     // UTC offset is derived from the selected IANA zone and normalized birth date/time below.
-    if(!time){alert(text('Enter Time of Birth as HH:MM:SS (24-hour) or hh:mm:ss AM/PM, for example 22:05:30 or 10:05:30 PM.','பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30.'));return;}
+    if(!time){alert(text('Enter Time of Birth as HH:MM:SS (24-hour) or hh:mm:ss AM/PM, for example 22:05:30 or 10:05:30 PM.','பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
