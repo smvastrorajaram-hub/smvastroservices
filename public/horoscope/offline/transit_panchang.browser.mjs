@@ -36,6 +36,10 @@ function parseCivilDate(date){
 function displayCivilDate(year,month,day){
  return String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+String(year).padStart(year<1000?3:4,'0');
 }
+function canonicalCivilDate(date){
+ const p=parseCivilDate(date);
+ return p?formatCivilDateUtc(new Date(Date.UTC(p.year,p.month-1,p.day))):'';
+}
 function civilDateUtcMillis(date,hour=0,minute=0,second=0){
  const parts=parseCivilDate(date);
  return parts?Date.UTC(parts.year,parts.month-1,parts.day,Number(hour),Number(minute),Number(second)):NaN;
