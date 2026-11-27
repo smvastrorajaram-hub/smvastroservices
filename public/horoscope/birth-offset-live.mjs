@@ -4,7 +4,7 @@
  * No current-day DST value or fixed India offset is used as a fallback.
  */
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-iana-600-2999-v3';
+import {normalizeBirthDate,normalizeBirthTime,formatBirthDateEntry,formatBirthTimeEntry} from './birth-input-format.mjs?v=20261127-iana-600-2999-v4';
 
 export function calculatedOffsetHours(zone,date,time){
   const normalizedDate=normalizeBirthDate(date),normalizedTime=normalizeBirthTime(time);
