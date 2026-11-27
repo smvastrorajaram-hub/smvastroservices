@@ -17,6 +17,12 @@ async function ensureSwe(){
   houses_ex2(jd,flags,lat,lon,hs){try{const h=w.houses(jd,lat,lon,hs);return {flag:0,error:null,data:{houses:[0,...h.cusps],points:{ascendant:h.ascendant,mc:h.mc},ascmc:h.ascmc}};}catch(e){return {flag:-1,error:e.message,data:null};}}
  }; return swe;
 }
+// Boot awaits this before resolving SMVEngineReady. Every synchronous
+// Panchang/Transit calculation then shares this module instance and is safe.
+export async function initializeSwissEphemeris(){
+ await ensureSwe();
+ return true;
+}
 const RASIS = ['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
 const NAKSHATRAS = ['அஸ்வினி','பரணி','கார்த்திகை','ரோகிணி','மிருகசீரிடம்','திருவாதிரை','புனர்பூசம்','பூசம்','ஆயில்யம்','மகம்','பூரம்','உத்திரம்','ஹஸ்தம்','சித்திரை','சுவாதி','விசாகம்','அனுஷம்','கேட்டை','மூலம்','பூராடம்','உத்திராடம்','திருவோணம்','அவிட்டம்','சதயம்','பூரட்டாதி','உத்திரட்டாதி','ரேவதி'];
 const NAK_LORDS = ['கேது','சுக்கிரன்','சூரியன்','சந்திரன்','செவ்வாய்','ராகு','குரு','சனி','புதன்'];

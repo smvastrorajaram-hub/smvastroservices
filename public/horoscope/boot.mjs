@@ -5,7 +5,7 @@
 const SMV_ENGINE_IMPORTS=[
   {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261127-ahargana-dmy-v3'},
   {stage:'place-search',url:'./offline/places/place-search.mjs'},
-  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v3'},
+  {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4'},
   {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs?v=20261127-panchang-dmy-v4'}
 ];
 async function importEngineModule(entry){
@@ -25,6 +25,18 @@ window.SMVEngineReady=(async()=>{
   const engine=await importEngineModule(SMV_ENGINE_IMPORTS[0]);
   const places=await importEngineModule(SMV_ENGINE_IMPORTS[1]);
   const swiss=await importEngineModule(SMV_ENGINE_IMPORTS[2]);
+  try{
+    if(typeof swiss.initializeSwissEphemeris!=='function')throw new Error('Swiss Ephemeris module does not expose initializeSwissEphemeris().');
+    await swiss.initializeSwissEphemeris();
+  }catch(cause){
+    const entry=SMV_ENGINE_IMPORTS[2],resolvedUrl=new URL(entry.url,import.meta.url).href;
+    const detail={stage:'swiss-wasm-initialize',requestedUrl:resolvedUrl,errorName:String(cause?.name||'Error'),errorMessage:String(cause?.message||cause||'Unknown Swiss WASM initialization failure'),causeStack:String(cause?.stack||'')};
+    window.__SMV_ENGINE_BOOT_FAILURE__=detail;
+    console.error('SMV HOROSCOPE Swiss WASM initialization failed:',detail,cause);
+    const failure=new Error('SMV HOROSCOPE engine bootstrap failed at swiss-wasm-initialize ('+resolvedUrl+'): '+detail.errorName+': '+detail.errorMessage);
+    failure.name='SMVEngineBootstrapError';failure.stage=detail.stage;failure.url=resolvedUrl;failure.cause=cause;
+    throw failure;
+  }
   const tp=await importEngineModule(SMV_ENGINE_IMPORTS[3]);
   window.SMVOffline={full:engine.full,searchPlaces:places.searchPlaces,calculateSwiss:swiss.calculateSwiss,panchang:tp.panchang,transit:tp.transit};
   window.__SMV_ENGINE_MODE__='offline';
