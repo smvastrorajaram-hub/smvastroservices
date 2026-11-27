@@ -1,6 +1,7 @@
-/* Historic birth-time DST conversion using the browser's IANA timezone database.
- * A coordinate alone does not identify a timezone. Caller must supply a verified
- * IANA timezone for international places, or an explicit user-provided UTC offset.
+/* Historic birth-time UTC offset conversion using the browser's IANA timezone database.
+ * The verified IANA zone is evaluated for every supported birth year (600–2999).
+ * For eras without reliable civil-time records, and far-future dates, the result is
+ * the best rule available in the browser's IANA data; unrecorded laws cannot be inferred.
  */
 
 /* IANA 2026e civil-time changes. Keep these narrow and remove/review them
@@ -31,8 +32,8 @@ function civilParts(date, time) {
  const [y,mo,d,h,mi,ss]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]];
  const utc=Date.UTC(y,mo-1,d,h,mi,ss);
  const check=new Date(utc);
- if(y<1800||y>2399||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
-  throw new RangeError('Invalid birth date or time');
+ if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
+  throw new RangeError('Birth date/time must be within Gregorian years 600–2999');
  return {utc,y,mo,d,h,mi,ss};
 }
 function zonedSeconds(formatter,milliseconds) {
