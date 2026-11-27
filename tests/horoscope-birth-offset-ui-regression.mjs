@@ -201,10 +201,10 @@ contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-historical-year-v1'",'Tr
 const engine=file('public/horoscope/offline/offline-engine.mjs');
 const dasa=file('public/horoscope/offline/dasa_engine.browser.mjs');
 contains(engine,'chart.birthDate=birthDate','Full calculation restores birth date on reusable precomputed charts before Phase-4');
-contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full calculation loads the corrected Phase-4 Dasa module');
+contains(engine,'dasa_engine.browser.mjs?v=20261127-historical-year-v1','Full calculation loads the corrected Phase-4 Dasa module');
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
-contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
+contains(tamil,'dasa_engine.browser.mjs?v=20261127-historical-year-v1','Direct Phase-4 fallback also loads the corrected module');
 contains(engine,'transit_panchang.browser.mjs?v=20261127-historical-year-v1','Offline engine loads the corrected day-first Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
