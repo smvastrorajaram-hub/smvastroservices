@@ -445,7 +445,7 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const day=birthUtcMs>=rs.sunriseUtcMs&&birthUtcMs<rs.sunsetUtcMs;
   // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
   // use the previous civil weekday for the day/night ruler table.
-  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
+  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthUtcMs<rs.sunriseUtcMs) wd=(wd+6)%7;
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunsetMinutes-rs.sunriseMinutes:((rs.sunriseMinutes+1440)-rs.sunsetMinutes); const start=day?rs.sunriseMinutes:rs.sunsetMinutes;
   const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
   const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
