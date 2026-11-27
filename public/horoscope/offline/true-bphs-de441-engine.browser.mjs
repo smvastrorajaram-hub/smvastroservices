@@ -49,10 +49,10 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  let match=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(rawDate);
  if(match)match=[match[0],match[3],match[2],match[1]];
  else match=/^(\d{3,4})-(\d{2})-(\d{2})$/.exec(rawDate);
- const clock=/^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time||''));
+ const clock=/^(\d{2}):([0-5]\d):([0-5]\d)$/.exec(String(time||''));
  if(!match||!clock)throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
- const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]||0);
+ const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]);
  const civil=new Date(Date.UTC(year,month-1,day));
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
