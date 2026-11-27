@@ -455,17 +455,35 @@ function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
 }
 function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):(\d{2})$/); if(!m)return null;
-  const birthMin=Number(m[1])*60+Number(m[2]); const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
+  const birthSeconds=Number(m[1])*3600+Number(m[2])*60;
+  const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes);
+  const sunriseSecondsFloat=Number(rs.sunrise)*60,sunsetSecondsFloat=Number(rs.sunset)*60;
+  const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
   // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
   // use the previous civil weekday for the day/night ruler table.
-  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
-  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd]; const span=day?rs.sunset-rs.sunrise:((rs.sunrise+1440)-rs.sunset); const start=day?rs.sunrise:rs.sunset;
-  const part=span/8; const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
-  const make=(kind,offsetPart)=>{const mins=(start+part*(sat+offsetPart))%1440; let baseDate=date; if(mins<start && !day) {const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+1);baseDate=b.toISOString().slice(0,10);} const hh=Math.floor(mins/60), mm=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60; const tm=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; const jd=upgUtcJd(baseDate,`${tm}:${String(Math.round(sec)).padStart(2,'0')}`,offsetMinutes); const ascLon=upgAscAtJd(jd,lat,lon,houseSystem); return {localTime:tm,part:sat+1,longitude:ascLon};};
-  // Gulika is the Ascendant at the start of Saturn's part; Maandi is its midpoint.
-  const gul=make('Gulika',0), maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
+  const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day&&birthSeconds<sunriseSecondsFloat)wd=(wd+6)%7;
+  const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd];
+  const spanSeconds=day?sunsetSecondsFloat-sunriseSecondsFloat:(sunriseSecondsFloat+86400)-sunsetSecondsFloat;
+  const startSeconds=day?sunriseSecondsFloat:sunsetSecondsFloat;
+  const partSeconds=spanSeconds/8,partMinutes=partSeconds/60;
+  const sat=rulers.findIndex(x=>x==='Saturn'); if(sat<0)return null;
+  const make=(kind,offsetPart)=>{
+    const absoluteSeconds=startSeconds+partSeconds*(sat+offsetPart),dayOffset=Math.floor(absoluteSeconds/86400);
+    let baseDate=date;
+    if(dayOffset>0&&!day){const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+dayOffset);baseDate=b.toISOString().slice(0,10);}
+    let localSeconds=Math.round(((absoluteSeconds%86400)+86400)%86400);
+    if(localSeconds>=86400){localSeconds=0;if(!day){const b=new Date(Date.UTC(Y,M-1,D));b.setUTCDate(b.getUTCDate()+dayOffset+1);baseDate=b.toISOString().slice(0,10);}}
+    const hh=Math.floor(localSeconds/3600),mm=Math.floor(localSeconds%3600/60),sec=localSeconds%60;
+    const tm=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+    const jd=upgUtcJd(baseDate,tm+':'+String(sec).padStart(2,'0'),offsetMinutes);
+    const ascLon=upgAscAtJd(jd,lat,lon,houseSystem);
+    return {localTime:tm,part:sat+1,longitude:ascLon};
+  };
+  // Gulika uses second-precision solar-day divisions. Maandi remains on its
+  // separate traditionalTamilMaandi() path and is not changed by this refactor.
+  const gul=make('Gulika',0),maa=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
   const fmt=(x,withSeconds=false)=>{if(!x||!Number.isFinite(x.longitude))return null; const z=zodiac(x.longitude), nk=nakshatra(x.longitude); return {longitude:Number(x.longitude.toFixed(8)),degree:withSeconds?degTextDms(x.longitude):degText(x.longitude),rasi:z.sign,nakshatra:nk.name,pada:nk.pada,localTime:x.localTime,part:x.part,nazhigai:x.nazhigai,method:x.method};};
-  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,partMinutes:part,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika calculation is unchanged'};
+  return {gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,sunriseMinutes:rs.sunrise,sunsetMinutes:rs.sunset,sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),partMinutes,partSeconds,maandiNazhigai:maa?.nazhigai??null,method:'Traditional Tamil weekday-specific Maandi; Gulika uses second-precision sunrise'};
 }
 
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
