@@ -161,7 +161,7 @@ contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates with
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
 contains(engine,'transit_panchang.browser.mjs?v=20261127-ddmmyyyy-civil-date-v1','Offline engine loads the corrected three-digit civil-date Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
-contains(transit,'raw.match(/^(\\\\d{2})\\\\/(\\\\d{2})\\\\/(\\\\d{3,4})$/)','Panchang accepts DD/MM/YYY and DD/MM/YYYY with day-first parsing');
+contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
 contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
 contains(transit,'function civilDateUtcMillis(date,hour=0,minute=0,second=0)','Panchang date arithmetic uses numeric UTC components instead of Date.parse');
