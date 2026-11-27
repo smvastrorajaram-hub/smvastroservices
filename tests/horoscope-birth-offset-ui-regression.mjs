@@ -144,10 +144,13 @@ contains(html,'aria-label="பிறந்த தேதி (DD/MM/YYY அல்�
 contains(html,'horoscope-form.js?v=20261127-iana-600-2999-v6','Corrected Horoscope form is cache-versioned');
 const serviceWorker=file('public/horoscope/sw.js');
 contains(serviceWorker,'smv-de441-bphs-production-600-2999-20261127-v55-prod','Horoscope shell cache release is bumped for the explicit time-format selector');
-contains(html,'id="englishTimeFormat"','English form exposes explicit 24-HR / AM/PM selector');
-contains(html,'id="englishTimePeriod"','English form exposes AM/PM period selector');
-contains(html,'id="tamilTimeFormat"','Tamil form exposes explicit 24-HR / AM/PM selector');
-contains(html,'id="tamilTimePeriod"','Tamil form exposes AM/PM period selector');
+contains(html,'data-time-mode="AM"','AM selector button is shown below the English time input');
+contains(html,'data-time-mode="PM"','PM selector button is shown below the English time input');
+contains(html,'data-time-mode="24"','24-HR selector button is shown below the English time input');
+contains(html,'data-time-prefix="tamil" data-time-mode="AM"','Tamil AM selector button is shown below the time input');
+contains(html,'data-time-prefix="tamil" data-time-mode="PM"','Tamil PM selector button is shown below the time input');
+contains(html,'data-time-prefix="tamil" data-time-mode="24"','Tamil 24-HR selector button is shown below the time input');
+contains(html,'.smv-birth-time-controls{display:grid;grid-template-columns:minmax(0,1fr);','Birth time input occupies a full-width row above the selectors');
 const tzSource=file('public/horoscope/offline/places/timezone.mjs');
 contains(tzSource,'600–2999','IANA offset parser documents supported year range');
 contains(tzSource,'DD/MM/YYY or DD/MM/YYYY','IANA offset parser accepts day-first birth dates');
