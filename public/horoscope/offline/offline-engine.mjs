@@ -31,7 +31,7 @@ export async function full(body){
  // reuse a cached calculation module after report-language changes.
  const [{advanced},{phase4Dasa}]=await Promise.all([
   import('./astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1'),
-  import('./dasa_engine.browser.mjs?v=20261127-ahargana-dmy-v3')
+  import('./dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1')
  ]);
  const adv=advanced(chart,lang);
  // Full Marriage Matching needs natal advanced evidence and Vimshottari Dasa,
@@ -42,7 +42,7 @@ export async function full(body){
   const phase4=phase4Dasa(chart,adv);
   return {ok:true,meta:{complete:true,matchingOnly:true,version:'SMV-matching-1'},chart,advanced:adv,phase4};
  }
- const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261127-ahargana-dmy-v3');
+ const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261127-panchang-dmy-v3');
  const cachedBasic=body?.__smvPrecomputedBasic;
  const cacheLanguage=!cachedBasic?.language||cachedBasic.language===lang;
  const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang({...body,date:body.date,time:body.time});
