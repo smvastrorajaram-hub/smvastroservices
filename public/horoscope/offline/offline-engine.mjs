@@ -1,5 +1,5 @@
-import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261127-ahargana-dmy-v3';
-import {initializeSwissEphemeris} from './swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v4';
+import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261128-precomputed-chart-reuse-v1';
+import {initializeSwissEphemeris} from './swiss_vedic.browser.mjs?v=20261128-dmy-hms-swiss-runtime-v6';
 export async function full(body){
  // Keep the full report entry safe even when it is invoked outside the page boot.
  await initializeSwissEphemeris();
@@ -13,13 +13,20 @@ export async function full(body){
  // The precomputed chart is a position-only object in some UI paths and may not
  // carry its civil birth date. Phase-4 Rasi Dasa must always receive the same
  // birth date used to calculate this chart; never substitute today's date.
- const birthDate=String(body?.date||body?.birthDate||body?.birth?.date||'').trim();
- if(/^\d{3,4}-\d{2}-\d{2}$/.test(birthDate)){
-  chart.birthDate=birthDate;
-  chart.birth=chart.birth&&typeof chart.birth==='object'?{...chart.birth,date:birthDate}:{date:birthDate};
- }else if(!chart.birthDate&&chart.birth?.date){
-  chart.birthDate=String(chart.birth.date);
- }
+ const birthDateRaw=String(body?.date||body?.birthDate||body?.birth?.date||chart.birthDate||chart.birth?.date||'').trim();
+ const toIsoBirthDate=value=>{
+  const raw=String(value??'').trim();
+  let day,month,year,match;
+  if((match=raw.match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/))){day=Number(match[1]);month=Number(match[2]);year=Number(match[3]);}
+  else if((match=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})$/))){year=Number(match[1]);month=Number(match[2]);day=Number(match[3]);}
+  else return '';
+  if(!Number.isInteger(year)||year<600||year>2999||month<1||month>12||day<1||day>31)return '';
+  const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ };
+ const internalBirthDate=toIsoBirthDate(birthDateRaw);
+ if(internalBirthDate)chart.birthDate=internalBirthDate;
  chart.nativeName=String(body.name||body.nativeName||'');
  chart.nameInitial=String(body.nameInitial||body.nativeNameInitial||'');
  if(!chart.nameInitial&&chart.nativeName){try{const seg=new Intl.Segmenter(undefined,{granularity:'grapheme'});chart.nameInitial=seg.segment(chart.nativeName)[Symbol.iterator]().next().value?.segment||Array.from(chart.nativeName)[0]||'';}catch{chart.nameInitial=Array.from(chart.nativeName)[0]||'';}}
@@ -45,7 +52,7 @@ export async function full(body){
   const phase4=phase4Dasa(chart,adv);
   return {ok:true,meta:{complete:true,matchingOnly:true,version:'SMV-matching-1'},chart,advanced:adv,phase4};
  }
- const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261127-panchang-dmy-v4');
+ const {panchang,transit}=await import('./transit_panchang.browser.mjs?v=20261128-dmy-hms-panchang-v5');
  const cachedBasic=body?.__smvPrecomputedBasic;
  const cacheLanguage=!cachedBasic?.language||cachedBasic.language===lang;
  const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang({...body,date:body.date,time:body.time});
