@@ -163,6 +163,8 @@ contains(engine,'transit_panchang.browser.mjs?v=20261127-ddmmyyyy-civil-date-v1'
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
+contains(transit,'const date=canonicalCivilDate(input.date)','Solar ingress and Tamil solar-date calculations accept day-first civil dates');
+contains(transit,'requested:{date:(()=>{const p=parseCivilDate(input.date)','Panchang birth date result is rendered in DD/MM/YYYY order');
 contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
 contains(transit,'function civilDateUtcMillis(date,hour=0,minute=0,second=0)','Panchang date arithmetic uses numeric UTC components instead of Date.parse');
 contains(transit,'const nextDate=addDaysLocal(String(input.date),1);','Nakshatra intervals advance the local date without Date.parse');
