@@ -133,6 +133,12 @@ contains(swissBphs,'offset = offsetMinutesAt(timeZone,date,normalizedTime);','Sw
 contains(swissBphs,'Date.UTC(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
 contains(de441,'600–2999','DE441 engine keeps the supported year range');
 contains(swissBphs,'600–2999','Swiss BPHS engine keeps the supported year range');
+const components=file('public/horoscope/offline/true-bphs-components.browser.mjs');
+contains(components,'/^(\\d{3,4})-(\\d{2})-(\\d{2})$/','Ahargana date parsers accept three- and four-digit years');
+const swissEngine=file('public/horoscope/offline/true-bphs-swiss-engine.browser.mjs');
+contains(swissEngine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1','Swiss engine loads corrected Ahargana module');
+const de441Engine=file('public/horoscope/offline/true-bphs-de441-engine.browser.mjs');
+contains(de441Engine,'true-bphs-components.browser.mjs?v=20261127-ahargana-3or4digit-v1','DE441 engine loads corrected Ahargana module');
 const swiss=file('public/horoscope/offline/swiss_vedic.browser.mjs');
 contains(swiss,'const m=ts.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);','Swiss core safely accepts HH:MM:SS');
 contains(swiss,'if(!m)throw new Error(\'பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும்.\');','Swiss core guards the regex before reading capture groups');
