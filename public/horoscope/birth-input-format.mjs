@@ -4,14 +4,14 @@
    ISO conversion is an internal calculation boundary, never an accepted UI date format. */
 export function normalizeBirthDate(value){
   const raw=String(value??'').trim();
-  const m=/^(\d{2})\/(\d{2})\/(\d{3,4})$/.exec(raw);
+  const m=/^(\\d{2})\\/(\\d{2})\\/(\\d{3,4})$/.exec(raw);
   if(!m)return '';
   const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
   if(!Number.isInteger(year)||year<600||year>2999)return '';
   const check=new Date(0);
   check.setUTCFullYear(year,month-1,day);
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
-  return String(year)+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  return String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+String(year).padStart(year<1000?3:4,'0');
 }
 export function normalizeBirthTime(value,format='24',period='AM'){
   const raw=String(value??'').trim().toUpperCase();
