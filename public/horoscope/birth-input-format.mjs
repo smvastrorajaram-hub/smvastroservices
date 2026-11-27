@@ -33,7 +33,7 @@ export function normalizeBirthTime(value){
 
 export function formatBirthDateEntry(value){
   const raw=String(value??'').trim();
-  if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
+  if(/^\d{3,4}-\d{2}-\d{2}$/.test(raw))return raw;
   const digits=raw.replace(/\D/g,'').slice(0,8);
   if(digits.length<=2)return digits;
   if(digits.length<=4)return digits.slice(0,2)+'/'+digits.slice(2);
