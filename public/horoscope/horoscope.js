@@ -3012,8 +3012,8 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
 
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const rawDate=$('tamilDob')?.value||'',rawTime=$('tamilTob')?.value||'';
-    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-dmy-ampm-v2');
-    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime);
+    const {normalizeBirthDate,normalizeBirthTime}=await import('./birth-input-format.mjs?v=20261127-time-mode-v1');
+    const date=normalizeBirthDate(rawDate),time=normalizeBirthTime(rawTime,$('tamilTimeFormat')?.value||'24',$('tamilTimePeriod')?.value||'AM');
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
     if(!date){alert('பிறந்த தேதியை DD/MM/YYY அல்லது DD/MM/YYYY வடிவில் உள்ளிடவும்.');return;}
     if(!time){alert('பிறந்த நேரத்தை HH:MM:SS அல்லது hh:mm:ss AM/PM வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30 அல்லது 10:05:30 PM.');return;}
@@ -3128,7 +3128,7 @@ if(lat===''||lon===''){
     if($('englishHoroscopeResult'))$('englishHoroscopeResult').innerHTML='';
     generate(true,fullReportLaunch);
   });
-  $('clearTamilHoroscope')?.addEventListener('click',()=>{['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearTamilHoroscope')?.addEventListener('click',()=>{if($('tamilTimeFormat'))$('tamilTimeFormat').value='24';if($('tamilTimePeriod'))$('tamilTimePeriod').value='AM';$('tamilTimeFormat')?.dispatchEvent(new Event('change'));['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
   // V149: expose horoscope helpers so the separate English section can safely
   // reuse the renderer without relying on JavaScript lexical scope from another IIFE.
   window.__smvHoroscopeEnglishDictionary = EN;
