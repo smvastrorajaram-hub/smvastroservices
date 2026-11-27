@@ -103,6 +103,8 @@ const circularDistance = (a,b) => Math.abs(signedAngle(a,b));
 const round3 = value => Math.round((value + Number.EPSILON) * 1000) / 1000;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const jdFromUtcMs = value => value / DAY_MS + JD_UNIX_EPOCH;
+// Date.UTC remaps years 0–99 to 1900–1999; use setUTCFullYear for historical years.
+function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0){const d=new Date(0);d.setUTCFullYear(Number(year),Number(monthIndex),Number(day));d.setUTCHours(Number(hour),Number(minute),Number(second),Number(millisecond));return d.getTime();}
 
 function fail(message) {
   throw new Error('[TRUE_BPHS_SHADBALA] ' + message);
@@ -116,7 +118,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   if (!match || !clock) throw new RangeError('Birth date must be DD/MM/YYY or DD/MM/YYYY and local time HH:mm:ss is required');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const hour = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3]);
-  const civil = new Date(Date.UTC(year,month-1,day));
+  const civil = new Date(civilUtcMs(year,month-1,day));
   if (year < YEAR_MIN || year > YEAR_MAX ||
       civil.getUTCFullYear() !== year || civil.getUTCMonth() !== month-1 ||
       civil.getUTCDate() !== day) {
@@ -138,7 +140,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   if (!finite(offset) || Math.abs(offset) > 14*60) {
     throw new RangeError('UTC offset is outside the supported civil-time range');
   }
-  const localMs = Date.UTC(year,month-1,day,hour,minute,second,0);
+  const localMs = civilUtcMs(year,month-1,day,hour,minute,second,0);
   const utcMs = localMs - offset*60000;
   const canonicalDate=String(year).padStart(year<1000?3:4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
   return Object.freeze({
@@ -149,7 +151,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
 }
 function previousCivilDate(date) {
   const [y,m,d]=date.split('-').map(Number);
-  const dt=new Date(Date.UTC(y,m-1,d)-DAY_MS);
+  const dt=new Date(civilUtcMs(y,m-1,d)-DAY_MS);
   return dt.toISOString().slice(0,10);
 }
 function midpointArc(a,b) {
