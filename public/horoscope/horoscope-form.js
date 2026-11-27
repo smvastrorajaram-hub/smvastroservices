@@ -121,7 +121,7 @@
     const fail=message=>{throw new Error(message);};
     const year=Number(date.slice(0,4));
     if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
-    if(!time)fail(text('Enter a valid birth time, for example 22:05.','சரியான பிறந்த நேரத்தை உள்ளிடவும். உதாரணம்: 22:05.'));
+    if(!time)fail(text('Enter a valid birth time, for example 22:05:30.','சரியான பிறந்த நேரத்தை உள்ளிடவும். உதாரணம்: 22:05.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
     if(lat===''||lon===''||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)fail(text('Enter a valid Place of Birth, Latitude and Longitude.','சரியான பிறந்த இடம், அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'));
     const gender=String(document.querySelector('input[name="'+prefix+'BirthGender"]:checked')?.value||'').trim();
@@ -173,7 +173,7 @@
     const birthYear=Number(date.slice(0,4));
     if(birthYear<600||birthYear>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
     // UTC offset is derived from the selected IANA zone and normalized birth date/time below.
-    if(!time){alert(text('Enter Time of Birth as HH:MM (24-hour), for example 22:05.','பிறந்த நேரத்தை HH:MM (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05.'));return;}
+    if(!time){alert(text('Enter Time of Birth as HH:MM (24-hour), for example 22:05:30.','பிறந்த நேரத்தை HH:MM:SS (24 மணி) வடிவில் உள்ளிடவும். உதாரணம்: 22:05:30.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
