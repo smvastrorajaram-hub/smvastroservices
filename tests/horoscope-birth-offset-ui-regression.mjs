@@ -166,13 +166,13 @@ const swissBphs=file('public/horoscope/offline/true-bphs-swiss-engine.browser.mj
 contains(de441,'const clock=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','DE441 provider accepts HH:MM:SS');
 contains(de441,'offset=offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','DE441 provider normalizes day-first date before IANA timezone resolution');
 contains(de441,'DD/MM/YYY or DD/MM/YYYY','DE441 accepts day-first birth dates');
-contains(de441,'Date.UTC(year,month-1,day,hour,minute,second)','DE441 provider preserves birth seconds');
+contains(de441,'civilUtcMs(year,month-1,day,hour,minute,second)','DE441 provider preserves birth seconds');
 contains(de441,"date:canonicalDate,inputDate:rawDate",'DE441 keeps ISO civil date internally while retaining original day-first input');
 contains(de441,'date:birth.inputDate||birth.date','DE441 result metadata preserves original user-entered date');
 contains(swissBphs,'const clock = /^(\\d{2}):([0-5]\\d):([0-5]\\d)$/;','Swiss BPHS fallback accepts HH:MM:SS');
 contains(swissBphs,'offset = offsetMinutesAt(timeZone,String(year).padStart(year<1000?3:4,\'0\')+\'-\'+String(month).padStart(2,\'0\')+\'-\'+String(day).padStart(2,\'0\'),normalizedTime);','Swiss BPHS normalizes day-first date before IANA timezone resolution');
 contains(swissBphs,'DD/MM/YYY or DD/MM/YYYY','Swiss BPHS accepts day-first birth dates');
-contains(swissBphs,'Date.UTC(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
+contains(swissBphs,'civilUtcMs(year,month-1,day,hour,minute,second,0)','Swiss BPHS fallback preserves birth seconds');
 contains(swissBphs,"date:canonicalDate,inputDate:rawDate",'Swiss BPHS keeps ISO civil date internally while retaining the original day-first input');
 contains(swissBphs,'date:birth.inputDate||birth.date','Swiss BPHS result metadata preserves the original user-entered date');
 contains(de441,'600–2999','DE441 engine keeps the supported year range');
@@ -197,7 +197,7 @@ contains(horoscope,'const dailyTime=/^\\\\d{2}:[0-5]\\\\d:[0-5]\\\\d$/.test(cach
 contains(horoscope,'pad(now.getSeconds())','Advanced daily Panchang includes current seconds instead of passing HH:MM');
 contains(horoscope,'padStart(2,\'0\')}:${String(local.getUTCSeconds()).padStart(2,\'0\')}`','Basic daily Panchang and Transit include seconds');
 const transit=file('public/horoscope/offline/transit_panchang.browser.mjs');
-contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-dmy-hms-swiss-dmy-v2'",'Transit and natal chart share the same Swiss WASM singleton module URL');
+contains(transit,"'./swiss_vedic.browser.mjs?v=20261127-historical-year-v1'",'Transit and natal chart share the same Swiss WASM singleton module URL');
 const engine=file('public/horoscope/offline/offline-engine.mjs');
 const dasa=file('public/horoscope/offline/dasa_engine.browser.mjs');
 contains(engine,'chart.birthDate=birthDate','Full calculation restores birth date on reusable precomputed charts before Phase-4');
@@ -205,7 +205,7 @@ contains(engine,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Full 
 contains(dasa,"rawDate.match(/^(\\d{3,4})-(\\d{2})-(\\d{2})$/)",'Phase-4 accepts internal ISO dates with three- or four-digit years');
 contains(dasa,'Date.UTC(year,month-1,day)','Phase-4 validates ancient dates without Date.parse string parsing');
 contains(tamil,'dasa_engine.browser.mjs?v=20261127-phase4-birth-date-v1','Direct Phase-4 fallback also loads the corrected module');
-contains(engine,'transit_panchang.browser.mjs?v=20261127-panchang-dmy-v3','Offline engine loads the corrected day-first Panchang module');
+contains(engine,'transit_panchang.browser.mjs?v=20261127-historical-year-v1','Offline engine loads the corrected day-first Panchang module');
 contains(transit,'function parseCivilDate(date)','Panchang parses three- and four-digit Gregorian civil dates explicitly');
 contains(transit,'let match=raw.match(/^(' ,'Panchang first parses dates in day/month/year order');
 contains(transit,'function displayCivilDate(year,month,day)','Panchang formats user-visible dates as DD/MM/YYYY');
@@ -213,6 +213,11 @@ contains(transit,'const date=canonicalCivilDate(input.date)','Solar ingress and 
 contains(transit,'requested:{date:(()=>{const p=parseCivilDate(input.date)','Panchang birth date result is rendered in DD/MM/YYYY order');
 contains(transit,'year>3000','Panchang permits the derived 3000-01-01 next-day boundary while birth-date validation remains capped at 2999');
 contains(transit,'function civilDateUtcMillis(date,hour=0,minute=0,second=0)','Panchang date arithmetic uses numeric UTC components instead of Date.parse');
+contains(transit,'function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0)','Panchang uses a year-safe UTC constructor for years below 1000');
+contains(swiss,'function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0)','Swiss core uses a year-safe UTC constructor for years below 1000');
+contains(tzSource,'function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0)','IANA timezone conversion uses a year-safe UTC constructor for years below 1000');
+contains(swissBphs,'function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0)','Swiss BPHS engine uses a year-safe UTC constructor for years below 1000');
+contains(de441,'function civilUtcMs(year,monthIndex,day,hour=0,minute=0,second=0,millisecond=0)','DE441 engine uses a year-safe UTC constructor for years below 1000');
 contains(transit,'const nextDate=addDaysLocal(String(input.date),1);','Nakshatra intervals advance the local date without Date.parse');
 contains(transit,'const nextDate=addDaysLocal(String(date),1);','Hora windows advance the local date without Date.parse');
 assert.ok(!transit.includes('Date.parse('),'Panchang/Transit module no longer parses three-digit ISO years through Date.parse');assertions++;
