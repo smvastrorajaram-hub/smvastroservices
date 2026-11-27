@@ -3043,18 +3043,18 @@ if(lat===''||lon===''){
     try{
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-      // Native mobile time inputs normally return HH:mm (for example 22:05 for 10:05 PM).
-      // Normalize common 12-hour text values too, so the API always receives HH:mm.
+      // Both Horoscope languages use exact 24-hour HH:MM:SS input.
+      // Normalize 12-hour text with seconds too; never discard the seconds.
       function normalizeHoroscopeTime(value){
         const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-        if(m){ const h=Number(m[1]); if(h>=0&&h<=23) return `${String(h).padStart(2,'0')}:${m[2]}`; }
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-        if(m){ let h=Number(m[1]); const ap=m[3].toUpperCase(); if(h<1||h>12)return ''; if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12; return `${String(h).padStart(2,'0')}:${m[2]}`; }
+        let m=s.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+        if(m){ const h=Number(m[1]); if(h>=0&&h<=23) return `${String(h).padStart(2,'0')}:${m[2]}:${m[3]}`; }
+        m=s.match(/^(\d{1,2})[.:]([0-5]\d):([0-5]\d)\s*(AM|PM)$/i);
+        if(m){ let h=Number(m[1]); const ap=m[4].toUpperCase(); if(h<1||h>12)return ''; if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12; return `${String(h).padStart(2,'0')}:${m[2]}:${m[3]}`; }
         return '';
       }
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும். உதாரணம்: 22:05 (10:05 PM).');
+      if(!normalizedTime) throw new Error('பிறந்த நேரத்தை HH:MM:SS வடிவில் சரியாக உள்ளிடவும். உதாரணம்: 22:05:30.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
