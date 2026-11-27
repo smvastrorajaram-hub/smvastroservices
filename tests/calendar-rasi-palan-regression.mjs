@@ -1128,3 +1128,11 @@ test('All Sunrise-dependent Calendar and Special Lagna calculations preserve sec
   assert.match(horoscopeRendererSource, /const nowSeconds=deviceNow\.getHours\(\)\*3600/,
     'Horoscope current-Hora highlighting uses seconds');
 });
+
+test('Dinantham applies the 5/8 night fraction at second precision', () => {
+  const result=calculateDinantham('18:00:17','06:00:29',43212/60);
+  assert.equal(result.available,true);
+  assert.equal(result.elapsedSeconds,27008);
+  assert.equal(result.timeDisplay,'01:30:25');
+  assert.equal(result.time,'01:30','The legacy HH:MM field remains compatible');
+});
