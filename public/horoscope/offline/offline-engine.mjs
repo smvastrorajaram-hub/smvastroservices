@@ -7,6 +7,16 @@ export async function full(body){
  // the original calculation path.
  const reusable=body?.__smvPrecomputedChart;
  const chart=(reusable&&Array.isArray(reusable.planets)&&reusable.lagna)?reusable:await calculateVedicChart(body);
+ // The precomputed chart is a position-only object in some UI paths and may not
+ // carry its civil birth date. Phase-4 Rasi Dasa must always receive the same
+ // birth date used to calculate this chart; never substitute today's date.
+ const birthDate=String(body?.date||body?.birthDate||body?.birth?.date||'').trim();
+ if(/^\d{3,4}-\d{2}-\d{2}$/.test(birthDate)){
+  chart.birthDate=birthDate;
+  chart.birth=chart.birth&&typeof chart.birth==='object'?{...chart.birth,date:birthDate}:{date:birthDate};
+ }else if(!chart.birthDate&&chart.birth?.date){
+  chart.birthDate=String(chart.birth.date);
+ }
  chart.nativeName=String(body.name||body.nativeName||'');
  chart.nameInitial=String(body.nameInitial||body.nativeNameInitial||'');
  if(!chart.nameInitial&&chart.nativeName){try{const seg=new Intl.Segmenter(undefined,{granularity:'grapheme'});chart.nameInitial=seg.segment(chart.nativeName)[Symbol.iterator]().next().value?.segment||Array.from(chart.nativeName)[0]||'';}catch{chart.nameInitial=Array.from(chart.nativeName)[0]||'';}}
