@@ -1192,8 +1192,9 @@
     }
     const planetLabel=v=>P(v);
     const baseUpRows=arr(vx.upagrahas?.items).map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
+    const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas||null;
     const addBookUpagrahaRow=(key,en,taName)=>{
-      const x=vx.bookUpagrahas?.[key];
+      const x=bookUpagrahas?.[key];
       if(!x)return;
       baseUpRows.push(`<tr><td><b>${title(en,taName)}</b></td><td>${S(x.rasi||'—')}</td><td>${esc(fullDms(x))}</td><td>${esc(nakEnglish(x.nakshatra||'—'))}</td><td>${esc(x.pada??'—')}</td></tr>`);
     };
@@ -1230,7 +1231,7 @@
     const p2=data.phase2||{}; const ys=Array.isArray(p2.yogas?.items)?p2.yogas.items:[];
     const formatPhase2YogaName=name=>esc(name||'—').replace(/\s+(Yoga|யோகம்)$/iu,'<br>$1');
     h+=`<div class="adv-section v5-module phase2-yoga-engine"><h3>🕉️ ${title('Yogas','யோகங்கள்')}</h3>${simpleTable([title('Yoga','யோகம்'),title('Category','வகை'),title('Detected rule','கண்டறியப்பட்ட விதி'),title('Indication','குறிப்பு')],ys.length?ys.map(x=>`<tr><td><b>${formatPhase2YogaName(x.name)}</b></td><td>${esc(x.category||'—')}</td><td>${esc(ta?(x.reason||'—'):englishizePlanets(x.reason||'—'))}</td><td>${esc(x.meaning||'—')}</td></tr>`):[`<tr><td><b>—</b></td><td>—</td><td>${title('No fully matched Yoga condition','முழுமையாகப் பொருந்திய யோக விதி இல்லை')}</td><td>—</td></tr>`])}<p class="small"><b>${title('Detected','கண்டறியப்பட்டது')}:</b> ${esc(p2.yogas?.summary?.count??0)} · <b>${title('Seven-planet distinct signs','ஏழு கிரக தனித்த ராசிகள்')}:</b> ${esc(p2.yogas?.summary?.sevenPlanetDistinctSigns??'—')}</p></div>`;
-    h+=`<div class="adv-section v5-module"><h3>🔱 ${title('Jaimini / Karakamsha','ஜைமினி / காரகாம்சம்')}</h3>${simpleTable([title('Chara Karaka','சர காரகம்'),labels.planet,title('Degree in Sign','ராசி பாகை')],safeRows(p2.charaKarakas).map(x=>`<tr><td>${esc(x.karaka)}</td><td>${planetLabel(x.planet)}</td><td>${esc(x.degreeInSignDms??x.degreeInSign??'—')}</td></tr>`))}<p><b>${title('Atmakaraka → Karakamsha','ஆத்மகாரக → காரகாம்சம்')}:</b> ${S(p2.karakamsha||'—')}</p><p class="small">${title('Karakamsa is the Navamsa sign occupied by Atmakaraka, following the supplied reference.','வழங்கப்பட்ட reference படி, ஆத்மகாரகன் D-9 Navamsa-வில் இருக்கும் ராசியே காரகாம்சம்.')}</p></div>`;
+    h+=`<div class="adv-section v5-module"><h3>🔱 ${title('Jaimini / Karakamsha','ஜைமினி / காரகாம்சம்')}</h3><p><b>${title('Atmakaraka → Karakamsha','ஆத்மகாரக → காரகாம்சம்')}:</b> ${S(p2.karakamsha||'—')}</p><p class="small">${title('Karakamsa is the Navamsa sign occupied by Atmakaraka, following the supplied reference.','வழங்கப்பட்ட reference படி, ஆத்மகாரகன் D-9 Navamsa-வில் இருக்கும் ராசியே காரகாம்சம்.')}</p></div>`;
 
     // V8.6 / Phase 4 — source-based Dasa expansion.
     // Kept inside the existing renderer so no backend change is required.
@@ -1405,7 +1406,7 @@
     /* SMV V8 NUMEROLOGY MODULE APPEND */
     try{
       const __numName=(lang==='ta'?document.getElementById('tamilAstroName')?.value:document.getElementById('englishAstroName')?.value)||'';
-      const __numDob=(lang==='ta'?document.getElementById('tamilDob')?.value:document.getElementById('englishDob')?.value)||data?.birthDate||data?.date||'';
+      const __numDob=data?.birthDate||data?.birth?.date||data?.date||(lang==='ta'?document.getElementById('tamilDob')?.value:document.getElementById('englishDob')?.value)||'';
       if(typeof window.__smvRenderNumerologyModule==='function') h+=window.__smvRenderNumerologyModule(__numName,__numDob,lang);
     }catch(__numErr){console.warn('Numerology section failed:',__numErr);}
 
@@ -1754,7 +1755,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
   // "renderAdvancedAstrology is not defined".
   window.renderAdvancedAstrology = renderAdvancedAstrology;
   async function loadPhase4Dasa(chartOrPayload,lang,rootId){
-    const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs'),import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
+    const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs'),import('./offline/astro_advanced.browser.mjs?v=20261127-upagraha-birth-text-v1')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
   }
 
   async function completePvrTransitCalendar(data,lang,slot){
