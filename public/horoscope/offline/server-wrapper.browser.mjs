@@ -394,6 +394,9 @@ function applyTrueBphsResultToChart(chart,result){
   chart.ephemerisMode=result.astronomy?.ephemeris||result.engine;
   chart.zodiac='Sidereal';chart.houseSystem='Sripati';
   chart.referenceFrameId=frameId;
+  // Preserve the exact same-epoch solar interval used by BPHS Kala Bala so
+  // the separate Bhava Bala module can classify day, night and twilight.
+  chart.solarTime=result.solarTime;
   chart.classicalCertified=false;
   chart.shadbalaMethod=result.method;
   chart.ishtaKashtaMethod='TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA';
