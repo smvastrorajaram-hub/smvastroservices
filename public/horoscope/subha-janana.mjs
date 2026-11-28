@@ -78,7 +78,7 @@ const rangeText = (obj,date,lat,lon,zone,ta) => {
     return timestamp==null?parsed:{...parsed,timestamp:Number(timestamp)};
   };
   const a=pointText(point('start','startTimestamp'),date,lat,lon,zone,ta),b=pointText(point('end','endTimestamp'),date,lat,lon,zone,ta);
-  return a&&b?a+(ta?' முதல் ':' to ')+b+(ta?' வரையும்'):'';
+  return a&&b?a+(ta?' முதல் ':' to ')+b+(ta?' வரையும்':'') : '';
 };
 const yogaName = (y,ta) => !y||y.key==='unknown'?(ta?'கிடைக்கவில்லை':'Unavailable'):(ta?y.ta:y.en);
 
