@@ -149,7 +149,7 @@
     }
     return null;
   }
-  function setBirthUtcOffsetFields(minutes,{manual=false}={}){
+  function setBirthUtcOffsetFields(minutes,{manual=false,prefix='english',date,time}={}){
     const hours=String(Number(minutes)/60);
     for(const id of ['birthUtcOffset','tamilBirthUtcOffsetDisplay']){
       const field=$(id);if(!field)continue;
@@ -157,8 +157,23 @@
       field.dataset.offsetVerified='1';
       field.dataset.offsetManual=manual?'1':'0';
     }
+    const birthDate=String(date||$(prefix+'Dob')?.value||'');
+    const year=Number(birthDate.slice(0,4));
+    if(Number.isInteger(year)&&(year<1800||year>2399)){
+      const row=$(prefix+'BirthUtcDateTimeRow');
+      const target=$(prefix+'BirthUtcDateTime');
+      if(row)row.hidden=false;
+      const rawTime=String(time||$(prefix+'Tob')?.value||'');
+      const d=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(birthDate);
+      const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(rawTime);
+      if(target&&d&&t&&Number.isFinite(Number(minutes))){
+        const instant=new Date(Date.UTC(Number(d[1]),Number(d[2])-1,Number(d[3]),Number(t[1]),Number(t[2]),Number(t[3]))-Number(minutes)*60000);
+        const pad=value=>String(value).padStart(2,'0');
+        target.value=pad(instant.getUTCDate())+'/'+pad(instant.getUTCMonth()+1)+'/'+String(instant.getUTCFullYear()).padStart(4,'0')+' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds())+' UTC';
+      }
+    }
   }
-  async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
+  async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix,latitude,longitude){
     const rawDate=String(date||'');
     const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
     const year=match?Number(match[1]):NaN;
@@ -183,6 +198,7 @@
       if(!Number.isFinite(minutes))throw new RangeError('The birth UTC offset could not be calculated.');
       return {minutes,manual:manual!==null,timezone:resolvedZone};
     }
+    // 1800–2399: preserve the existing IANA/DST calculation without changing its rules.
     if(manual!==null)return {minutes:manual,manual:true};
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
     const minutes=offsetMinutesAt(zone,rawDate,time);
@@ -228,7 +244,7 @@
     const historicalOffset=offsetResult.minutes;
     zone=offsetResult.timezone||zone;
     if(zoneInput&&zone)zoneInput.value=zone;
-    setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
+    setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual,prefix,date,time});
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
     const currentResidence=tamil?String($('tamilCurrentResidence')?.value||'').trim():'';
@@ -343,7 +359,7 @@ if(lat===''||lon===''){
       const historicalOffset=offsetResult.minutes;
       birthZone=offsetResult.timezone||birthZone;
       if($('englishBirthTimezone')&&birthZone)$('englishBirthTimezone').value=birthZone;
-      setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
+      setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual,prefix:'english',date,time:normalizedTime});
       if(typeof window.__smvGenerateHoroscopeEngine!=='function')throw new Error('Horoscope engine is not ready. Please refresh the page.');
       // ENGLISH FLOW REPAIR:
       // Do NOT start a second Advanced request against the Tamil DOM and do NOT copy
