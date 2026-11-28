@@ -120,8 +120,14 @@ export function bindBirthOffsetUI(root){
   field.addEventListener('input',()=>markManualOffset(field));
   field.addEventListener('change',()=>markManualOffset(field));
  }
- if(typeof window!=='undefined')window.__smvUpdateBirthOffset=refresh;
- refresh('english');
+ if(typeof window!=='undefined'){
+  window.__smvUpdateBirthOffset=refresh;
+  window.addEventListener?.('smv-language',()=>{
+   const prefix=/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english';
+   refresh(prefix);
+  });
+ }
+ refresh(/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english');
  return {refresh};
 }
 
