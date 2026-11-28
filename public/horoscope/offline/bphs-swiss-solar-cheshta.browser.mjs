@@ -94,17 +94,17 @@ export function bphsSwissSolarEvents(date,latitude,longitude,utcOffsetMinutes,ge
  */
 export function bphsSwissKalaContext({date,time,latitude,longitude,utcOffsetMinutes},
                                    getSunAtUtcMs,traditionalOwners){
-  const dm=parseDate(date),tm=/^(\d{1,2}):(\d{2})$/.exec(String(time));
-  if(!tm)throw new RangeError('HH:MM birth time required');
-  const minute=(+tm[1])*60+(+tm[2]);
-  if(+tm[1]>23||+tm[2]>59)throw new RangeError('invalid local birth time');
+  const dm=parseDate(date),tm=/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time));
+  if(!tm)throw new RangeError('HH:MM:SS birth time required');
+  const hour=+tm[1],minute=+tm[2],second=+(tm[3]||0);
+  if(hour>23)throw new RangeError('invalid local birth time');
   if(typeof traditionalOwners!=='function')throw new TypeError('traditionalOwners callback required');
   const prevDate=isoDate(dm-DAY),nextDate=isoDate(dm+DAY);
   const previous=bphsSwissSolarEvents(prevDate,latitude,longitude,utcOffsetMinutes,getSunAtUtcMs);
   const today=bphsSwissSolarEvents(date,latitude,longitude,utcOffsetMinutes,getSunAtUtcMs);
   const tomorrow=bphsSwissSolarEvents(nextDate,latitude,longitude,utcOffsetMinutes,getSunAtUtcMs);
   if(!previous||!today||!tomorrow)return null;
-  const birthUtcMs=dm+minute*MINUTE-utcOffsetMinutes*MINUTE;
+  const birthUtcMs=dm+(hour*3600+minute*60+second)*1000-utcOffsetMinutes*MINUTE;
   const beforeRise=birthUtcMs<today.sunriseUtcMs;
   const day=birthUtcMs>=today.sunriseUtcMs&&birthUtcMs<today.sunsetUtcMs;
   const solarCalendarDay=beforeRise?prevDate:date;
