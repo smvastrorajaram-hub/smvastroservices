@@ -206,10 +206,14 @@
     const gender=String(document.querySelector('input[name="'+prefix+'BirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(gender))fail(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));
     const zoneInput=$(prefix==='tamil'?'tamilBirthTimezone':'englishBirthTimezone');
-    if(placeEl?.dataset?.timezoneSource==='unverified'&&!String(zoneInput?.value||'').trim())fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
     let zone=String(zoneInput?.value||placeEl?.dataset?.timezone||'').trim();
-    const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-    if(!zone&&year>=1800&&year<=2399){zone=await approximateTimezoneAt(lat,lon);if(zoneInput)zoneInput.value=zone;}
+    const manualOffsetProvided=manualBirthUtcOffsetMinutes(prefix)!==null;
+    if(!manualOffsetProvided&&year>=1800&&year<=2399&&placeEl?.dataset?.timezoneSource==='unverified'&&!zone)fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
+    if(!zone&&year>=1800&&year<=2399&&!manualOffsetProvided){
+      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+      zone=await approximateTimezoneAt(lat,lon);
+      if(zoneInput)zoneInput.value=zone;
+    }
     const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
     const historicalOffset=offsetResult.minutes;
     setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
