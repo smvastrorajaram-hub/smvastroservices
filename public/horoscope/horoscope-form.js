@@ -160,7 +160,7 @@
   }
   async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
     const rawDate=String(date||'');
-    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(rawDate);
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
     const year=match?Number(match[1]):NaN;
     const month=match?Number(match[2]):NaN;
     const day=match?Number(match[3]):NaN;
@@ -168,7 +168,7 @@
     if(!match||!Number.isInteger(year)||year<600||year>2999||
        civil.getUTCFullYear()!==year||civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
       throw new RangeError('Enter a valid birth date in the supported 600–2999 range.');
-    if(!/^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$/.test(String(time||'')))
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(String(time||'')))
       throw new RangeError('Enter a valid birth time in HH:mm:ss format.');
     const manual=manualBirthUtcOffsetMinutes(prefix);
     if(manual!==null)return {minutes:manual,manual:true};
