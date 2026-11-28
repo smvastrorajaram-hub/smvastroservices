@@ -4,6 +4,7 @@ import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holida
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,buildPakshiDay,starBird,pakshaKey,pakshiAt} from './calendar-pancha-pakshi.mjs';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
@@ -552,9 +553,67 @@ if(host){
     '<article class="cal-day-flags-card"><div class="cal-day-flags"><div class="cal-day-flag '+(!dayFlags.available?'is-unknown':dayFlags.kari?'is-marked':'is-clear')+'"><small>'+L('Kari Naal','கரி நாள்')+'</small><strong>'+(!dayFlags.available?'—':dayFlags.kari?L('Yes','உள்ளது'):L('No','இல்லை'))+'</strong>'+(dayFlags.kari?'<small>'+L('Monthly Tyajyam ends ','மாதத் தியாஜ்ய முடிவு ')+esc(kariEndTime||'—')+'</small>':'')+'</div><div class="cal-day-flag '+(!dayFlags.thaniyaAvailable?'is-unknown':dayFlags.thaniya?'is-marked':'is-clear')+'"><small>'+L('Thaniya Naal','தனிய நாள்')+'</small><strong>'+(!dayFlags.thaniyaAvailable?'—':dayFlags.thaniya?L('Yes','உள்ளது'):L('No','இல்லை'))+'</strong><small>'+L('Sri Thanigai calculation','ஸ்ரீ தணிகை கணிதம்')+'</small></div></div></article>' +
     '<article class="cal-muhurta-card"><small>'+L('Abhijit Muhurtham','அபிஜித் முகூர்த்தம்')+'</small><strong>'+(abhijit?abhijit.join(' – '):'—')+'</strong><span>'+L('The 8th of 15 equal daytime Muhurtas','பகல் நேரத்தின் 15 சம முகூர்த்தங்களில் 8-வது')+'</span></article>' +
     '<article class="cal-shoolam-card"><div class="cal-shoolam-main"><small>'+L('Travel Shoolam','பயண சூலம்')+'</small><strong>'+(ta()?shool.directionTa:shool.directionEn)+'</strong><span>'+L('Pariharam','பரிகாரம்')+': '+(ta()?shool.remedyTa:shool.remedyEn)+'</span></div></article>' +
+   '<section id="calPanchaPakshi" class="cal-pancha-pakshi"></section>' +
    '</div>';
 
+
   renderMuhurtaLagna();
+ }
+
+ async function renderPanchaPakshi(request,dayInput){
+  const target=$('#calPanchaPakshi');
+  if(!target||!daily)return;
+  const p=daily.en?.p||{};
+  const tithiNumber=Number(p.tithi?.number);
+  const paksha=pakshaKey(tithiNumber);
+  const weekday=new Date(selected+'T12:00:00Z').getUTCDay();
+  const timeValue=value=>String(value||'').match(/^(\\d{1,2}):(\\d{2})/)?.[0]||'';
+  const sunrise=timeValue(p.sunrise),sunset=timeValue(p.sunset);
+  if(!sunrise||!sunset||!Number.isFinite(tithiNumber)){
+   target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi data is unavailable for this date.','இந்தத் தேதிக்கான பஞ்சபட்சி விவரங்கள் கிடைக்கவில்லை.')+'</p>';
+   return;
+  }
+  const nextDate=new Date(Date.parse(selected+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+  const nextInput=input(nextDate,false,'12:00');
+  try{
+   const nextSunrise=await workerCall('sunrise',nextInput);
+   if(request!==dayRequest||selected!==dayInput.date||!daily)return;
+   const nextClock=timeValue(nextSunrise);
+   if(!nextClock)throw new Error('Next sunrise is unavailable');
+   const stamp=(date,clock,offset)=>Date.parse(date+'T'+clock+':00Z')-Number(offset)*60000;
+   const model=buildPakshiDay({weekday,paksha,sunriseTs:stamp(selected,sunrise,dayInput.utcOffsetMinutes),sunsetTs:stamp(selected,sunset,dayInput.utcOffsetMinutes),nextSunriseTs:stamp(nextDate,nextClock,nextInput.utcOffsetMinutes)});
+   const referenceBird=starBird(Number(cfg.star)+1,paksha);
+   const referenceName=referenceBird>=0?BIRDS[referenceBird][ta()?'ta':'en']:'—';
+   const relation=referenceBird>=0?BIRD_RELATIONS[paksha][referenceBird]:null;
+   const friends=relation?.friend.map(index=>BIRDS[index][ta()?'ta':'en']).join(' · ')||'—';
+   const enemies=relation?.enemy.map(index=>BIRDS[index][ta()?'ta':'en']).join(' · ')||'—';
+   const paduName=BIRDS[model.paduPakshi]?.[ta()?'ta':'en']||'—';
+   const currentLocal=localNow();
+   const ts=selected===currentLocal.slice(0,10)?Date.now():stamp(selected,selectedTime||'12:00',dayInput.utcOffsetMinutes);
+   const current=referenceBird>=0?pakshiAt(model,referenceBird,ts):null;
+   const activityName=index=>ACTIVITIES[index]?.[ta()?'ta':'en']||'—';
+   const birdCards=model.birds.map(row=>{
+    const birdName=BIRDS[row.bird][ta()?'ta':'en'];
+    const periods=row.periods.map(period=>{
+     const range=(a,b)=>new Date(a).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',hour12:false})+' – '+new Date(b).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
+     const sub=period.sub.map(part=>'<li><span>'+esc(activityName(part.activity))+'</span><time>'+esc(range(part.startTs,part.endTs))+'</time></li>').join('');
+     return '<tr><td>'+esc(L(period.period==='day'?'Day ':'Night ')+(period.index+1))+'<small>'+esc(range(period.startTs,period.endTs))+'</small></td><td>'+esc(activityName(period.activity))+'</td><td><details><summary>'+L('Sub-activities','சூட்சும தொழில்கள்')+'</summary><ol>'+sub+'</ol></details></td></tr>';
+    }).join('');
+    return '<details class="cal-pp-bird" '+(row.bird===referenceBird?'open':'')+'><summary>'+esc(birdName)+(row.bird===referenceBird?' · '+L('Reference bird','தேர்ந்தெடுத்த பட்சி'):'')+'</summary><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Period','காலம்')+'</th><th>'+L('Main activity','முதன்மைத் தொழில்')+'</th><th>'+L('Sub-activities','சூட்சுமத் தொழில்கள்')+'</th></tr></thead><tbody>'+periods+'</tbody></table></div></details>';
+   }).join('');
+   const status=current?'<p><b>'+L('Current status','தற்போதைய நிலை')+':</b> '+esc(activityName(current.period.activity))+' · '+esc(activityName(current.sub.activity))+'</p>':'';
+   target.innerHTML='<h3>'+L('Pancha Pakshi · பஞ்சபட்சி','Pancha Pakshi · பஞ்சபட்சி')+'</h3>'+
+    '<div class="cal-pp-summary"><p><b>'+L('Reference star bird','தேர்ந்தெடுத்த நட்சத்திரப் பட்சி')+':</b> '+esc(referenceName)+'</p>'+
+    '<p><b>'+L('Paksha','பட்சம்')+':</b> '+L(paksha==='valar'?'Valarpirai':'Theipirai',paksha==='valar'?'வளர்பிறை':'தேய்பிறை')+'</p>'+
+    '<p><b>'+L('Padu Pakshi','படு பட்சி')+':</b> '+esc(paduName)+'</p>'+
+    '<p><b>'+L('Friends','மித்துரு')+':</b> '+esc(friends)+'</p>'+
+    '<p><b>'+L('Enemies','சத்துரு')+':</b> '+esc(enemies)+'</p>'+status+'</div>'+
+    '<div class="cal-pp-birds">'+birdCards+'</div>';
+  }catch(error){
+   if(request!==dayRequest)return;
+   target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi timetable unavailable: ','பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை: ')+esc(error?.message||error)+'</p>';
+   console.warn('Calendar Pancha Pakshi timetable unavailable.',error);
+  }
  }
 
 
@@ -697,6 +756,7 @@ if(host){
    daily=resultDay;
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
+   void renderPanchaPakshi(request,dayInput);
    void workerCall('solar-sign-rasi-mana',dayInput).then(balance=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
