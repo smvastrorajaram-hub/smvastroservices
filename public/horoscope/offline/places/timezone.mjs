@@ -79,6 +79,45 @@ export function offsetMinutesAt(timeZone,date,time){
  return valid[0].offset;
 }
 
+/** Automatically chooses a UTC offset for the complete supported birth-year range.
+ * 600–1799: local mean solar time from longitude.
+ * 1800–2399: the location's IANA civil-time rule on the birth date.
+ * 2400–2999: projection of the location's current standard (non-seasonal) offset.
+ */
+export function automaticOffsetMinutesAt(timeZone,date,time,longitude){
+ const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date||''));
+ if(!match)throw new RangeError('Birth date must be YYYY-MM-DD');
+ const year=Number(match[1]);
+ if(year<600||year>2999)throw new RangeError('Birth year must be between 600 and 2999');
+ const lon=Number(longitude);
+ const hasLongitude=Number.isFinite(lon)&&lon>=-180&&lon<=180;
+ if(year<1800){
+  if(!hasLongitude)throw new RangeError('A valid birth-place longitude is required');
+  return lon*4;
+ }
+ const zone=String(timeZone||'').trim();
+ if(!zone){
+  if(hasLongitude)return lon*4;
+  throw new RangeError('Birth-place timezone or longitude is required');
+ }
+ if(year<=2399)return offsetMinutesAt(zone,date,time);
+ // Future civil rules are not knowable. Use the most frequently occurring
+ // offset across the current calendar year as the location's standard offset.
+ const samples=new Map();
+ for(let month=1;month<=12;month++){
+  const sampleDate='2026-'+String(month).padStart(2,'0')+'-15';
+  try{
+   const minutes=offsetMinutesAt(zone,sampleDate,'12:00:00');
+   samples.set(minutes,(samples.get(minutes)||0)+1);
+  }catch(_){}
+ }
+ if(!samples.size){
+  if(hasLongitude)return lon*4;
+  throw new RangeError('Birth-place timezone could not be projected');
+ }
+ return [...samples.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+}
+
 /** Coordinate-derived fallback for manual locations.
  * This is an approximate geographic boundary lookup, not a DST calculation.
  * Historical DST correction still happens in offsetMinutesAt(). */
