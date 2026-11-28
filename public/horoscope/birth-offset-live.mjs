@@ -48,10 +48,7 @@ export function bindBirthOffsetUI(root){
         taError
       );
     }else{
-      status.textContent=local(
-        'Select a birth place, date and time to calculate the historical UTC offset.',
-        'பிறந்த இடம், தேதி, நேரம் தேர்வு செய்தவுடன் அன்றைய UTC நேர வேறுபாடு கணக்கிடப்படும்.'
-      );
+      status.textContent='';
     }
   }
   function refresh(prefix=activePrefix){
