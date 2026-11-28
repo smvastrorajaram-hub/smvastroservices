@@ -3,7 +3,7 @@
  * Independent of Shadbala: uses geocentric tropical Sun RA/Dec and a standard
  * -0.8333 degree apparent horizon (refraction + solar semidiameter).
  */
-import {getSwe,C} from './wasm-provider.mjs';
+import {getSwe,C,getSweSync} from './wasm-provider.mjs';
 const DAY=86400000, MINUTE=60000, RAD=Math.PI/180;
 let swePromise=null, swe=null;
 export async function initializeSwissSolarEvents(){
@@ -36,7 +36,8 @@ function root(a,b,rising,lat,lon){
   return (lo+hi)/2;
 }
 export function swissSolarEvents(date,latitude,longitude,utcOffsetMinutes){
-  if(!swe)throw new Error('Swiss solar ephemeris is not initialized');
+  if(!swe)swe=getSweSync();
+  if(!swe)throw new Error('Initialize the local Swiss Ephemeris provider before requesting solar events');
   const dateMs=validDate(date),lat=Number(latitude),lon=Number(longitude),offset=Number(utcOffsetMinutes);
   if(![lat,lon,offset].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180||Math.abs(offset)>900)throw new RangeError('Invalid solar location or UTC offset');
   const localStart=dateMs-offset*MINUTE;let rise=null,set=null,previous=altitude(localStart,lat,lon)+0.8333;
