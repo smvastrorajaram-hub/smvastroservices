@@ -363,7 +363,7 @@ function panchangEventState(input, ts, kind){
   const offset=Number(input.utcOffsetMinutes??330);
   const local=new Date(Number(ts)+offset*60000);
   const date=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`;
-  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}`;
+  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`;
   const key=[date,time,input.lat,input.lon,offset].join('|');
   let longitudes=panchangLongitudeCache.get(key);
   if(!longitudes){
