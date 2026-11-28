@@ -3047,11 +3047,13 @@ if(lat===''||lon===''){
       const normalizedTime=normalizeHoroscopeTime(time);
       if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
-      if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       const birthYear=Number(String(date).slice(0,4));
+      const manualOffsetField=$('tamilBirthUtcOffsetDisplay')||$('birthUtcOffset');
+      const manualOffsetProvided=manualOffsetField?.dataset?.offsetManual==='1'&&String(manualOffsetField.value||'').trim()!=='';
+      if(!manualOffsetProvided&&birthYear>=1800&&birthYear<=2399&&!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       // IANA lookup is only defined for 1800–2399. Outside that interval,
-      // the shared resolver requires the exact historical UTC offset entered by the user.
-      if(!zone&&birthYear>=1800&&birthYear<=2399){
+      // or whenever an exact manual offset is supplied, do not infer an IANA zone.
+      if(!zone&&birthYear>=1800&&birthYear<=2399&&!manualOffsetProvided){
         const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
         zone=await approximateTimezoneAt(lat,lon);
         if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;
