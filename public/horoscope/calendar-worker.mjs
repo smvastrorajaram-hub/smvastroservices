@@ -396,9 +396,9 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{await initializeSw
  const nextSunrise=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
  let ahasNazhigai={available:false},ratriNazhigai={available:false},dinantham={available:false};
  if(p.sunrise&&p.sunset&&nextSunrise){
-  const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const sunsetTimestamp=Date.parse(input.date+'T'+p.sunset+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const nextSunriseTimestamp=Date.parse(nextDate+'T'+nextSunrise+':00Z')-nextOffset*60000;
+  const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+'Z')-Number(input.utcOffsetMinutes??330)*60000;
+  const sunsetTimestamp=Date.parse(input.date+'T'+p.sunset+'Z')-Number(input.utcOffsetMinutes??330)*60000;
+  const nextSunriseTimestamp=Date.parse(nextDate+'T'+nextSunrise+'Z')-nextOffset*60000;
   const actualDaySeconds=(sunsetTimestamp-sunriseTimestamp)/1000;
   const actualNightSeconds=(nextSunriseTimestamp-sunsetTimestamp)/1000;
   const actualNightMinutes=actualNightSeconds/60;
