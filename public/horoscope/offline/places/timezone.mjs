@@ -96,7 +96,10 @@ export function automaticOffsetMinutesAt(timeZone,date,time,longitude){
   return lon*4;
  }
  const zone=String(timeZone||'').trim();
- if(!zone)throw new RangeError('Birth-place timezone is required');
+ if(!zone){
+  if(hasLongitude)return lon*4;
+  throw new RangeError('Birth-place timezone or longitude is required');
+ }
  if(year<=2399)return offsetMinutesAt(zone,date,time);
  const currentYear=new Date().getFullYear();
  const samples=new Map();
