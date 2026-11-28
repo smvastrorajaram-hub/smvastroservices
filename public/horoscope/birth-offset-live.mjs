@@ -1,140 +1,136 @@
-/* SMV ASTRO — automatic place-based UTC offset and UTC birth-time display. */
-import {automaticOffsetMinutesAt,approximateTimezoneAt} from './offline/places/timezone.mjs';
+/* SMV ASTRO — live historical UTC-offset display for Horoscope input forms.
+ * A verified IANA timezone is resolved from the chosen place; the browser's
+ * IANA rules calculate the offset for the actual birth date and local time.
+ * No current-day DST value or fixed India offset is used as a fallback.
+ */
+import {offsetMinutesAt} from './offline/places/timezone.mjs';
 
-const pad=value=>String(value).padStart(2,'0');
-function validBirthParts(date,time){
- const d=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
- const t=/^([0-9]{2}):([0-5][0-9])(?::([0-5][0-9]))?$/.exec(String(time||''));
- if(!d||!t)return null;
- const [year,month,day]=d.slice(1).map(Number);
- const [hour,minute,second]=[Number(t[1]),Number(t[2]),Number(t[3]||0)];
- const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
- if(year<600||year>2999||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||hour>23)return null;
- return {year,month,day,hour,minute,second};
-}
-function utcText(date,time,offsetMinutes){
- const p=validBirthParts(date,time);
- if(!p||!Number.isFinite(Number(offsetMinutes)))return '';
- const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
- const instant=new Date(Math.round(wall-Number(offsetMinutes)*60000));
- return pad(instant.getUTCDate())+'/'+pad(instant.getUTCMonth()+1)+'/'+String(instant.getUTCFullYear()).padStart(4,'0')+
-  ' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds())+' UTC';
-}
-const offsetHours=minutes=>String(Number((Number(minutes)/60).toFixed(8)));
-
-export function calculatedOffsetHours(zone,date,time,longitude){
- return automaticOffsetMinutesAt(zone,date,time,longitude)/60;
+export function calculatedOffsetHours(zone,date,time){
+  if(!String(zone||'').trim()||!date||!time)return null;
+  return offsetMinutesAt(String(zone).trim(),date,time)/60;
 }
 
 export function bindBirthOffsetUI(root){
- const get=id=>root.getElementById(id);
- const fields=[get('birthUtcOffset'),get('tamilBirthUtcOffsetDisplay')].filter(Boolean);
- if(!fields.length)return null;
- const status=get('smvBirthOffsetStatus');
- let activePrefix='english',revision=0;
- function showStatus(message){if(status)status.textContent=message||'';}
- function writeOffset(minutes,{manual=false}={}){
-  const value=offsetHours(minutes);
-  for(const field of fields){
-   field.value=value;
-   field.dataset.offsetVerified='1';
-   field.dataset.offsetManual=manual?'1':'0';
+  const get=id=>root.getElementById(id);
+  const field=get('birthUtcOffset');
+  const tamilField=get('tamilBirthUtcOffsetDisplay');
+  if(!field&&!tamilField)return null;
+  const fields=[field,tamilField].filter(Boolean);
+  const status=get('smvBirthOffsetStatus');
+  const local=(en,ta)=>/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?ta:en;
+  let activePrefix='english';
+  let statusKind='missing',statusError='';
+  function renderStatus(){
+    if(!status)return;
+    if(statusKind==='ready'){
+      status.textContent=local(
+        'Calculated for the selected birth date and time (including historical DST).',
+        'தேர்ந்தெடுத்த பிறந்த தேதி, நேரத்திற்கு ஏற்ற வரலாற்று DST விதிகளுடன் கணக்கிடப்பட்டது.'
+      );
+    }else if(statusKind==='manual'){
+      status.textContent=local(
+        'Manual UTC offset will be used exactly as entered.',
+        'நீங்கள் உள்ளிட்ட UTC offset அப்படியே கணக்கீட்டில் பயன்படுத்தப்படும்.'
+      );
+    }else if(statusKind==='manual-required'){
+      status.textContent=local(
+        'For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.',
+        '600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு சரியான வரலாற்று UTC offset-ஐ (மணி) கையால் உள்ளிடவும்.'
+      );
+    }else if(statusKind==='error'){
+      const taError=/did not exist/i.test(statusError)
+        ? 'DST நேர மாற்றத்தால் இந்த உள்ளூர் நேரம் நிகழவில்லை. பிறந்த நேரத்தைச் சரிபார்க்கவும்.'
+        : /invalid time zone|timeZone/i.test(statusError)
+          ? 'சரியான IANA நேர மண்டலத்தை உள்ளிடவும்.'
+          : 'பிறந்த தேதி, நேரம் அல்லது நேர மண்டலத்தைச் சரிபார்க்கவும். '+statusError;
+      status.textContent=local(
+        'Cannot calculate this local time: '+statusError,
+        taError
+      );
+    }else{
+      status.textContent='';
+    }
   }
- }
- function showUtc(prefix,date,time,minutes){
-  const target=get(prefix+'BirthUtcDateTime');
-  if(target)target.value=utcText(date,time,minutes);
- }
- async function refresh(prefix=activePrefix){
-  if(prefix!=='english'&&prefix!=='tamil')return null;
-  activePrefix=prefix;
-  const run=++revision;
-  const date=String(get(prefix+'Dob')?.value||'').trim();
-  const time=String(get(prefix+'Tob')?.value||'').trim();
-  const latText=String(get(prefix+'Lat')?.value||'').trim();
-  const lonText=String(get(prefix+'Lon')?.value||'').trim();
-  const lat=Number(latText),lon=Number(lonText);
-  const zoneInput=get(prefix+'BirthTimezone');
-  let zone=String(zoneInput?.value||'').trim();
-  for(const field of fields){
-   field.value='';
-   field.dataset.offsetVerified='0';
-   field.dataset.offsetManual='0';
-  }
-  showUtc(prefix,date,time,NaN);
-  showStatus('');
-  if(!validBirthParts(date,time)||!latText||!lonText||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
-  try{
-   if(!zone){
+  function refresh(prefix=activePrefix){
+    if(prefix!=='english'&&prefix!=='tamil')return null;
+    activePrefix=prefix;
+    const date=String(get(prefix+'Dob')?.value||'').trim();
+    const time=String(get(prefix+'Tob')?.value||'').trim();
+    const zone=String(get(prefix+'BirthTimezone')?.value||'').trim();
+    for(const target of fields){
+      target.value='';
+      target.dataset.offsetVerified='0';
+      target.dataset.offsetManual='0';
+    }
+    if(!date||!time){
+      statusKind='missing';statusError='';renderStatus();
+      return null;
+    }
+    const year=Number(date.slice(0,4));
+    if(!Number.isInteger(year)||year<1800||year>2399){
+      statusKind='manual-required';statusError='';renderStatus();
+      return null;
+    }
+    if(!zone){
+      statusKind='missing';statusError='';renderStatus();
+      return null;
+    }
     try{
-     zone=await approximateTimezoneAt(lat,lon);
-     if(zoneInput)zoneInput.value=zone;
-     const place=get(prefix+'BirthPlace');
-     if(place){place.dataset.timezone=zone;place.dataset.timezoneSource='coordinate';}
-    }catch(_){}
-   }
-   const minutes=automaticOffsetMinutesAt(zone,date,time,lon);
-   if(run!==revision)return null;
-   writeOffset(minutes);
-   showUtc(prefix,date,time,minutes);
-   return minutes/60;
-  }catch(error){
-   if(run===revision){
-    showStatus(String(error?.message||error));
-    showUtc(prefix,date,time,NaN);
-   }
-   return null;
+      const hours=calculatedOffsetHours(zone,date,time);
+      if(hours===null)return null;
+      for(const target of fields){
+        target.value=String(hours);
+        target.dataset.offsetVerified='1';
+        target.dataset.offsetManual='0';
+      }
+      statusKind='ready';statusError='';renderStatus();
+      return hours;
+    }catch(error){
+      statusKind='error';statusError=String(error.message||error);renderStatus();
+      return null;
+    }
   }
- }
- function markManualOffset(source){
-  const raw=String(source?.value||'').trim();
-  if(!raw){
-   for(const field of fields){field.dataset.offsetManual='0';field.dataset.offsetVerified='0';}
-   refresh(activePrefix);
-   return;
+  for(const prefix of ['english','tamil']){
+    for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace']){
+      const node=get(prefix+suffix);
+      node?.addEventListener('input',()=>refresh(prefix));
+      node?.addEventListener('change',()=>refresh(prefix));
+    }
+    const clear=get(prefix==='english'?'clearEnglishHoroscope':'clearTamilHoroscope');
+    clear?.addEventListener('click',()=>refresh(prefix));
   }
-  const hours=Number(raw);
-  if(!Number.isFinite(hours)||hours< -14||hours>14){
-   for(const field of fields)field.dataset.offsetVerified='0';
-   showStatus('Enter a UTC offset from −14 to +14 hours.');
-   return;
+  function markManualOffset(source){
+    const raw=String(source?.value||'').trim();
+    if(!raw)return;
+    const hours=Number(raw);
+    if(!Number.isFinite(hours)||hours< -14||hours>14){
+      statusKind='error';statusError='Enter a UTC offset from −14 to +14 hours.';
+      renderStatus();return;
+    }
+    for(const target of fields){
+      target.value=String(hours);
+      target.dataset.offsetManual='1';
+      target.dataset.offsetVerified='1';
+    }
+    statusKind='manual';statusError='';renderStatus();
   }
-  revision++;
-  const minutes=hours*60;
-  writeOffset(minutes,{manual:true});
-  const date=String(get(activePrefix+'Dob')?.value||'').trim();
-  const time=String(get(activePrefix+'Tob')?.value||'').trim();
-  showUtc(activePrefix,date,time,minutes);
-  showStatus('');
- }
- for(const prefix of ['english','tamil']){
-  for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace','Lat','Lon']){
-   const node=get(prefix+suffix);
-   node?.addEventListener('input',()=>refresh(prefix));
-   node?.addEventListener('change',()=>refresh(prefix));
+  for(const target of fields){
+    target.addEventListener('input',()=>markManualOffset(target));
+    target.addEventListener('change',()=>markManualOffset(target));
   }
-  const clear=get(prefix==='english'?'clearEnglishHoroscope':'clearTamilHoroscope');
-  clear?.addEventListener('click',()=>setTimeout(()=>refresh(prefix),0));
- }
- for(const field of fields){
-  field.addEventListener('input',()=>markManualOffset(field));
-  field.addEventListener('change',()=>markManualOffset(field));
- }
- if(typeof window!=='undefined'){
-  window.__smvUpdateBirthOffset=refresh;
-  window.addEventListener?.('smv-language',()=>{
-   const prefix=/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english';
-   refresh(prefix);
-  });
- }
- refresh(/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english');
- return {refresh};
+  if(typeof window!=='undefined'){
+    window.__smvUpdateBirthOffset=refresh;
+    // Language selection changes text only; never recalculate or alter the saved offset.
+    window.addEventListener?.('smv-language',renderStatus);
+  }
+  refresh('english');
+  return {refresh};
 }
 
 if(typeof document!=='undefined'){
- if(document.readyState==='loading'){
-  document.addEventListener('DOMContentLoaded',()=>bindBirthOffsetUI(document),{once:true});
- }else{
-  bindBirthOffsetUI(document);
- }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',()=>bindBirthOffsetUI(document),{once:true});
+  }else{
+    bindBirthOffsetUI(document);
+  }
 }
