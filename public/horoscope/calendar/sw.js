@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-owen-600-2999-20261125-v21-dev' : 'smv-de441-owen-600-2999-20261125-v21-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de441-bphs-production-600-2999-20261128-v43-transit-tamil-headings' : 'smv-de441-bphs-production-600-2999-20261128-v43-transit-tamil-headings-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
@@ -13,7 +13,7 @@ const CORE=[
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
- '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/transit_panchang.browser.mjs','../offline/rasi-mana.browser.mjs',
+ '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs','../offline/rasi-mana.browser.mjs',
  
  '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs',
@@ -42,7 +42,7 @@ const REQUIRED_CORE = new Set([
  RASI_PALAN_PERIODS_ASSET,'../daily-calendar.mjs','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../calendar-rasi-palan.mjs',
  '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css',
  '../calendar-data.mjs','../calendar-worker.mjs','../calendar-rasi-palan-manual.json',
- '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs',
+ '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
  '../offline/transit_panchang.browser.mjs',
  '../offline/bphs-shadbala-rectification.browser.mjs',
  '../offline/bphs-sputa-drishti.browser.mjs',

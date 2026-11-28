@@ -109,10 +109,10 @@ function fail(message) {
 }
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
-  const clock = /^(\d{2}):([0-5]\d)$/.exec(String(time || ''));
-  if (!match || !clock) throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm are required');
+  const clock = /^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time || ''));
+  if (!match || !clock) throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
-  const hour = Number(clock[1]), minute = Number(clock[2]);
+  const hour = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3] || 0);
   const civil = new Date(Date.UTC(year,month-1,day));
   if (year < YEAR_MIN || year > YEAR_MAX ||
       civil.getUTCFullYear() !== year || civil.getUTCMonth() !== month-1 ||
@@ -137,10 +137,10 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   if (!finite(offset) || Math.abs(offset) > 14*60) {
     throw new RangeError('UTC offset is outside the supported civil-time range');
   }
-  const localMs = Date.UTC(year,month-1,day,hour,minute,0,0);
+  const localMs = Date.UTC(year,month-1,day,hour,minute,second,0);
   const utcMs = localMs - offset*60000;
   return Object.freeze({
-    year,date,time,hour,minute,latitude,longitude,
+    year,date,time,hour,minute,second,latitude,longitude,
     timeZone:timeZone || null,utcOffsetMinutes:offset,
     utcMs,jdUt:jdFromUtcMs(utcMs)
   });

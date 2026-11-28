@@ -2,6 +2,7 @@
 
 import * as SwissModule from './swiss_vedic.browser.mjs';
 import {calculateSwissSync, calculateSunMoonSync} from './swiss_vedic.browser.mjs';
+import {swissSolarEventTime} from './swiss-solar-events.browser.mjs';
 // Positions-only Swiss calculation (no birth-only Shadbala work) for transit sampling. Fall back to the
 // full calculation if an older cached swiss_vedic module without this export is ever served.
 const calculateSwissPositionsSync=SwissModule.calculateSwissPositionsSync||calculateSwissSync;
@@ -16,7 +17,7 @@ const NAK_EN=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Puna
 const YOGA_TA=['விஷ்கம்பம்','ப்ரீதி','ஆயுஷ்மான்','சௌபாக்யம்','சோபனம்','அதிகண்டம்','சுகர்மம்','த்ருதி','சூலம்','கண்டம்','விருத்தி','த்ருவம்','வ்யாகாதம்','ஹர்ஷணம்','வஜ்ரம்','சித்தி','வ்யதீபாதம்','வரியான்','பரிகம்','சிவம்','சித்தம்','சாத்யம்','சுபம்','சுக்லம்','பிரம்மம்','ஐந்திரம்','வைத்ருதி'];
 const YOGA_EN=['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
 function norm360(x){x=Number(x)%360;return x<0?x+360:x;}
-function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm)-offset*60000);return {y,m,d,hh,mm,u};}
+function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm,ss]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm,ss||0)-offset*60000);return {y,m,d,hh,mm,ss:ss||0,u};}
 function degText(x){x=norm360(x)%30;const d=Math.floor(x), min=Math.floor((x-d)*60), sec=Math.round((((x-d)*60)-min)*60);return `${String(d).padStart(2,'0')}°${String(min%60).padStart(2,'0')}'${String(sec%60).padStart(2,'0')}"`;}
 function transit(input, preCalculatedChart=null){
  const chart=preCalculatedChart || calculateSwissPositionsSync(input); const lang=input.language==='en'?'en':'ta';
@@ -25,8 +26,8 @@ function transit(input, preCalculatedChart=null){
  const out=v=>lang==='en'?(pmap[v]||rmap[v]||nmap[v]||String(v??'')):String(v??'');
  return {ok:true,engine:chart.engine,ayanamsa:chart.ayanamsa,requested:{date:input.date,time:input.time,latitude:Number(input.lat),longitude:Number(input.lon)},planets:(chart.planets||[]).map(p=>({name:out(p.name),rasi:out(p.rasi),degree:p.degree||degText(p.longitude),longitude:p.longitude,nakshatra:out(p.nakshatra),pada:p.pada,lord:out(p.lord),retrograde:Number(p.speed||0)<0,combustion:Boolean(p?.strength?.combustion),speed:p.speed,navamsa:out(p.navamsa)})),maandi:chart.upagrahas?.maandi?{name:'Maandi',rasi:out(chart.upagrahas.maandi.rasi),degree:chart.upagrahas.maandi.degree,longitude:chart.upagrahas.maandi.longitude,nakshatra:out(chart.upagrahas.maandi.nakshatra),pada:chart.upagrahas.maandi.pada,localTime:chart.upagrahas.maandi.localTime,nazhigai:chart.upagrahas.maandi.nazhigai,method:chart.upagrahas.maandi.method}:null,lagna:{...chart.lagna,rasi:out(chart.lagna?.rasi)}};
 }
-function solarNoaa(date,lat,lon,offsetMinutes, sunrise=true){
- const {y,m,d}=localDateParts(date,'12:00',offsetMinutes); const N=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000); const lngHour=lon/15; const t=N+((sunrise?6:18)-lngHour)/24; const M=(0.9856*t)-3.289; let L=M+1.916*Math.sin(M*Math.PI/180)+0.020*Math.sin(2*M*Math.PI/180)+282.634; L=norm360(L); let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=norm360(RA); RA=(RA/15); const Lq=Math.floor(L/90)*90,RAq=Math.floor(RA/6)*90; RA=RA+(Lq-RAq)/15; const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec)); const zenith=90.833; const cosH=(Math.cos(zenith*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180)); if(cosH>1||cosH< -1)return null; let H=(sunrise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI)/15; const T=H+RA-0.06571*t-6.622; let UT=(T-lngHour)%24; if(UT<0)UT+=24; const total=Math.round(UT*60+offsetMinutes); const mins=((total%1440)+1440)%1440; return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
+function solarNoaa(date,lat,lon,offsetMinutes,sunrise=true){
+ return swissSolarEventTime(date,lat,lon,offsetMinutes,sunrise);
 }
 
 const KARANA60_EN=['Kimstughna','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti','Shakuni','Chatushpada','Naga','Kimstughna'];
@@ -72,8 +73,8 @@ export function nextSolarIngress(input){
  const rise=solarNoaa(date,lat,lon,offset,true);
  const set=solarNoaa(date,lat,lon,offset,false);
  if(!rise||!set)return null;
- const sunriseTs=Date.parse(date+'T'+rise+':00Z')-offset*60000;
- const sunsetTs=Date.parse(date+'T'+set+':00Z')-offset*60000;
+ const sunriseTs=Date.parse(date+'T'+rise+'Z')-offset*60000;
+ const sunsetTs=Date.parse(date+'T'+set+'Z')-offset*60000;
  const sunriseLongitude=norm360(preciseSunLongitudeAtTs(input,sunriseTs,offset));
  if(!Number.isFinite(sunriseLongitude))return null;
  const currentSign=Math.floor(sunriseLongitude/30);
@@ -151,13 +152,13 @@ function tamilSolarDate(input){
  let referenceDate=date;
  const referenceSunrise=solarNoaa(date,lat,lon,offset,true);
  if(!referenceSunrise) return null;
- if(input.mode==='birth' && /^\d{2}:\d{2}$/.test(String(input.time||''))){
-   if(String(input.time) < referenceSunrise) referenceDate=addDaysLocal(date,-1);
+ if(input.mode==='birth' && /^\d{2}:\d{2}(?::\d{2})?$/.test(String(input.time||''))){
+   if(clockSeconds(String(input.time)) < clockSeconds(referenceSunrise)) referenceDate=addDaysLocal(date,-1);
  }
  const refSunrise=solarNoaa(referenceDate,lat,lon,offset,true);
  const refSunset=solarNoaa(referenceDate,lat,lon,offset,false);
  if(!refSunrise||!refSunset) return null;
- const currentTs=Date.parse(`${referenceDate}T${refSunrise}:00Z`)-offset*60000;
+ const currentTs=Date.parse(`${referenceDate}T${refSunrise}Z`)-offset*60000;
  const sunAtRef=sunLongitudeAtTs(input,currentTs,offset);
  if(!Number.isFinite(sunAtRef)) return null;
  const currentSign=Math.floor(norm360(sunAtRef)/30);
@@ -362,7 +363,7 @@ function panchangEventState(input, ts, kind){
   const offset=Number(input.utcOffsetMinutes??330);
   const local=new Date(Number(ts)+offset*60000);
   const date=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`;
-  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}`;
+  const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`;
   const key=[date,time,input.lat,input.lon,offset].join('|');
   let longitudes=panchangLongitudeCache.get(key);
   if(!longitudes){
@@ -410,9 +411,9 @@ function panchangBoundary(input, ts, kind, direction){
 
 function formatPanchangBoundary(ts, offset, withDate=true){
   if(!Number.isFinite(Number(ts))) return '—';
-  const d=new Date(Number(ts)+Number(offset??330)*60000);
+  const d=new Date(Math.round(Number(ts)/1000)*1000+Number(offset??330)*60000);
   const date=`${String(d.getUTCDate()).padStart(2,'0')}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${d.getUTCFullYear()}`;
-  const time=`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
+  const time=`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:${String(d.getUTCSeconds()).padStart(2,'0')}`;
   return withDate ? `${date} ${time}` : time;
 }
 
@@ -424,7 +425,9 @@ function panchangEventTimes(input, kind){
   const end=panchangBoundary(input,ts,kind,1);
   return {
     start: start==null?'—':formatPanchangBoundary(start,offset,true),
-    end: end==null?'—':formatPanchangBoundary(end,offset,true)
+    end: end==null?'—':formatPanchangBoundary(end,offset,true),
+    startTimestamp:start,
+    endTimestamp:end
   };
 }
 
@@ -539,8 +542,8 @@ export function thyajyamIntervalsForLocalDay(input,providedTimeline=null){
 // location's local sunrise to sunset and expressed in Nazhigai/Vinazhigai.
 export function calculateAhasNazhigai(sunrise,sunset){
   const minutes=value=>{
-    const match=String(value??'').match(/^(\d{1,2}):(\d{2})$/);
-    return match?Number(match[1])*60+Number(match[2]):null;
+    const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+    return match?Number(match[1])*60+Number(match[2])+Number(match[3]||0)/60:null;
   };
   const rise=minutes(sunrise),set=minutes(sunset);
   if(rise==null||set==null||rise===set)return {available:false};
@@ -559,10 +562,10 @@ export function calculateAhasNazhigai(sunrise,sunset){
 }
 
 function clockMinutesForDaylight(value){
- const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)$/);
+ const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  if(!match)return null;
  const hour=Number(match[1]),minute=Number(match[2]);
- return hour<=23?hour*60+minute:null;
+ return hour<=23?hour*60+minute+Number(match[3]||0)/60:null;
 }
 
 // Night length from local sunset to the next local sunrise, in Nazhigai/Vinazhigai.
@@ -642,36 +645,36 @@ export function calculateDinantham(sunset,nextSunrise,elapsedMinutes=null){
 }
 
 function formatLocalRange(startMin,endMin){
-  const fmt=m=>{m=((Math.round(Number(m))%1440)+1440)%1440; const h=Math.floor(m/60), mi=m%60; return `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;};
+  const fmt=m=>{m=((Number(m)%1440)+1440)%1440;const total=Math.round(m*60)%86400,h=Math.floor(total/3600),mi=Math.floor(total%3600/60),s=total%60;return [h,mi,s].map(x=>String(x).padStart(2,'0')).join(':');};
   return `${fmt(startMin)} - ${fmt(endMin)}`;
 }
+function clockSeconds(value){
+ const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+ if(!match)return null;
+ const h=Number(match[1]);return h<=23?h*3600+Number(match[2])*60+Number(match[3]||0):null;
+}
 function dayPartWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const sr=toMin(rise), ss=toMin(set), span=(ss-sr+1440)%1440, part=span/8;
-  // 0=Sunday ... 6=Saturday; 1-based daylight-part indexes.
-  const rahu=[8,2,7,5,6,4,3][dow], yama=[5,4,3,2,1,7,6][dow], gulika=[7,6,5,4,3,2,1][dow];
-  const rng=i=>formatLocalRange(sr+(i-1)*part,sr+i*part);
+  const rise=solarNoaa(date,lat,lon,offsetMinutes,true),set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
+  const sr=clockSeconds(rise),ss=clockSeconds(set);if(sr==null||ss==null)return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise,sunset:set};
+  const span=(ss-sr+86400)%86400,part=span/8;
+  const rahu=[8,2,7,5,6,4,3][dow],yama=[5,4,3,2,1,7,6][dow],gulika=[7,6,5,4,3,2,1][dow];
+  const rng=i=>formatLocalRange((sr+(i-1)*part)/60,(sr+i*part)/60);
   return {rahu:rng(rahu),yamagandam:rng(yama),gulikai:rng(gulika),sunrise:rise,sunset:set};
 }
 function horaWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return [];
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
+  const rise=solarNoaa(date,lat,lon,offsetMinutes,true),set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return [];
+  const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10),nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
   if(!nextRise)return [];
-  const sr=toMin(rise), ss=toMin(set), dayLen=(ss-sr+1440)%1440, nightLen=(toMin(nextRise)-ss+1440)%1440;
-  const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'];
-  const dayRuler=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'][dow];
-  let idx=seq.indexOf(dayRuler); if(idx<0)idx=0;
+  const sr=clockSeconds(rise),ss=clockSeconds(set),nr=clockSeconds(nextRise);if(sr==null||ss==null||nr==null)return [];
+  const dayLen=(ss-sr+86400)%86400,nightLen=(nr-ss+86400)%86400;
+  const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'],dayRuler=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'][dow];
+  let idx=seq.indexOf(dayRuler);if(idx<0)idx=0;
   const out=[];
   for(let i=0;i<24;i++){
-    const start=i<12 ? sr + i*(dayLen/12) : ss + (i-12)*(nightLen/12);
-    const len=i<12 ? dayLen/12 : nightLen/12;
-    const end=start+len;
-    out.push({number:i+1,planet:seq[(idx+i)%7],start:((start%1440)+1440)%1440,end:((end%1440)+1440)%1440});
+    const start=i<12?sr+i*(dayLen/12):ss+(i-12)*(nightLen/12),len=i<12?dayLen/12:nightLen/12,end=start+len;
+    out.push({number:i+1,planet:seq[(idx+i)%7],start:(((start%86400)+86400)%86400)/60,end:(((end%86400)+86400)%86400)/60});
   }
   return out;
 }

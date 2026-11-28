@@ -304,7 +304,7 @@
     return nums.length?`${Math.floor(Number(nums[0]))}°00'00\"`:'—';
   }
   function statusMarks(p){ const s=p?.strength||{}; return `${s.combustion?'<span class="status-combust">(C)</span>':''}${s.retrograde?'<span class="status-retro">(R)</span>':''}`; }
-  function planetDisplayName(p,lang){return `${esc(shortPlanetName(p.name,lang))}${statusMarks(p)}`;}
+  function planetDisplayName(p,lang){return `${esc(p.name||'—')}${statusMarks(p)}`;}
   function rows(items,lagna,maandi){
     const asc=lagna?{...lagna,name:'லக்னம்',rasi:lagna.rasi,longitude:lagna.longitude,degree:lagna.degree,nakshatra:lagna.nakshatra,pada:lagna.pada,strength:{}}:null;
     const md=maandi?{...maandi,name:'மாந்தி',displayShort:'Md',rasi:maandi.rasi,longitude:maandi.longitude,degree:maandi.degree,nakshatra:maandi.nakshatra,pada:maandi.pada,strength:{}}:null;
@@ -637,14 +637,12 @@
       <p class="small">${ta?'ஒவ்வொரு கிரகத்தின் D9 நவாம்ச ராசி, லக்ன நவாம்சம் உட்பட.':'D9 Navamsa sign for each planet, including the Navamsa Ascendant.'}</p>
       <div id="navamsaChart" class="south-indian-chart" aria-label="${ta?'நவாம்சக் கட்டம்':'Navamsa Chart'}"></div>
       <div id="specialLagnasNextToNavamsa"></div>
+      <h3 style="margin-top:22px">🪐 ${ta?'கிரக நிலைகள்':'Planetary Positions'}</h3><p class="small">${ta?'ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.':'Each planet is listed separately: Rasi · Degree · Nakshatra · Pada.'}</p>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${ta?'கிரகம்':'Planet'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th></tr></thead><tbody>${rows(d.planets,d.lagna,d.upagrahas?.maandi)}</tbody></table></div>
       <h3 style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
       <div id="bhavaChart" class="south-indian-chart bhava-chart" aria-label="${ta?'பாவகக் கட்டம்':'Bhava Chart'}"></div>
       <h3 style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
       <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=longitude=>{const value=Number(longitude);if(!Number.isFinite(value))return '—';const normalized=((value%360)+360)%360;const signNumber=Math.floor(normalized/30);const arcSeconds=Math.round((normalized-signNumber*30)*3600);const degrees=Math.floor(arcSeconds/3600);const minutes=Math.floor((arcSeconds%3600)/60);const seconds=arcSeconds%60;const two=n=>String(n).padStart(2,'0');return signNumber+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude))}</b></td><td>${esc(cuspLabel(b.antyaLongitude))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
-      <h3 style="margin-top:22px">🪷 நவாம்ச நிலைகள்</h3>
-      <div class="data-table-wrap"><table class="data-table navamsa-table"><thead><tr><th>கிரகம்</th><th>Rasi Chart</th><th>D9 நவாம்ச ராசி</th><th>நவாம்ச பாதம்</th><th>பாவம்</th></tr></thead><tbody>${(d.planets||[]).map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.rasi)}</td><td>${esc(p.navamsa?.rasi||'—')}</td><td>${p.navamsa?.pada||'—'}</td><td>${esc(bhavaPositionLabel(p))}</td></tr>`).join('')}</tbody></table></div>
-      <h3 style="margin-top:22px">🪐 கிரக நிலைகள்</h3><p class="small">ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.</p>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>கிரகம்</th><th>ராசி</th><th>பாகை</th><th>நட்சத்திரம்</th><th>பாதம்</th></tr></thead><tbody>${rows(d.planets,d.lagna,d.upagrahas?.maandi)}</tbody></table></div>
       <h3 class="base-planet-strength" style="margin-top:22px">💪 கிரக வலிமை & நிலை</h3>
       <p class="small">வக்கிரம், அஸ்தமனம் (Combustion), உச்சம்/நீசம், சுய ராசி மற்றும் மூலத்திரிகோணம் ஆகிய அடிப்படை நிலைகள்.</p>
       <div class="data-table-wrap"><table class="data-table strength-table"><thead><tr><th>கிரகம்</th><th>வக்கிரம்</th><th>அஸ்தமனம்</th><th>சூரிய தூரம்</th><th>ராசி நிலை</th></tr></thead><tbody>${(d.planets||[]).map(p=>{const s=p.strength||{};return `<tr><td><b>${esc(p.name)}</b></td><td>${s.retrograde?'ஆம்':'இல்லை'}</td><td>${s.combustion?'ஆம்':'இல்லை'}</td><td>${Number(s.sunDistance||0).toFixed(2)}°</td><td>${esc(smvV339Dignity(p))}</td></tr>`}).join('')}</tbody></table></div>
@@ -695,7 +693,7 @@
         const rasiPlanetCount=items.length;
         const rasiCompactClass=rasiPlanetCount>=3?' smv-chart-cell-compact':'';
         const chartLang=getHoroscopeLang();
-        const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':planetDisplayName(p,chartLang); return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
+        const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':`${esc(shortPlanetName(p.name,chartLang))}${statusMarks(p)}`; return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
         html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${planetLines}</div>`;
       });
       chart.innerHTML=html;
@@ -2354,10 +2352,10 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       ?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}
       :{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
     const birthTimeMinutes=(()=>{
-      const m=tm.match(/^(\d{1,2}):(\d{2})$/);
+      const m=tm.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
       if(!m)return null;
-      const hh=Number(m[1]),mm=Number(m[2]);
-      return hh>=0&&hh<24&&mm>=0&&mm<60?hh*60+mm:null;
+      const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]||0);
+      return hh>=0&&hh<24?hh*60+mm+ss/60:null;
     })();
     const horaForBirth=Array.isArray(p?.hora)&&birthTimeMinutes!=null
       ?p.hora.find(h=>{
@@ -2366,8 +2364,8 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
         return st<=en?birthTimeMinutes>=st&&birthTimeMinutes<en:birthTimeMinutes>=st||birthTimeMinutes<en;
       }):null;
     const horaHtml=`<span class="birth-hora-result">${e(horaNames[horaForBirth?.planetEn]||horaForBirth?.planetEn||'—')}</span>`;
-    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);return m?{date:`${m[3]}/${m[2]}/${m[1]}`,time:m[4]}:{date:String(v??'—'),time:''};};
-    const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(a.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.time)}</span> <strong class="event-to">to</strong> <span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(b.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.time)}</span></small>`;};
+    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?/);return m?{date:`${m[3]}-${m[2]}-${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`}:{date:String(v??'—'),time:''};};
+    const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-range-line"><strong class="event-label">${ta?'தொடக்கம் :':'Start :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.date)}</span> <span class="event-time" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(a.time)}</span></span><br/><span class="event-range-line"><strong class="event-label">${ta?'முடிவு :':'End :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.date)}</span> <span class="event-time" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(b.time)}</span></span></small>`;};
 
     const ts=p?.tamilSolar||{};
     const tamilDate=(ts?.monthTa&&Number.isFinite(Number(ts?.day)))
@@ -2404,7 +2402,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
 
     const birthRows=[
       [ta?'தேதி':'Date',`<span class="panchang-date-result" style="color:#111!important;-webkit-text-fill-color:#111!important">${e(text)}</span>`],
-      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(tm)}</span>`],
+      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(tm)}</span>`],
       [ta?'வாரம்':'Vara',f(p?.vara)], [ta?'சூரிய ராசி':'Sun Sign',f(p?.solarSign)],
       [ta?'சந்திர ராசி':'Moon Sign',f(p?.moonSign)],
       [ta?'திதி':'Tithi',`${f(p?.tithi?.name||p?.tithi?.group)} · ${f(p?.tithi?.half)}${eventRangeHtml(p?.tithi)}`],
@@ -2439,7 +2437,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const varamap={ஞாயிறு:'Sunday',திங்கள்:'Monday',செவ்வாய்:'Tuesday',புதன்:'Wednesday',வியாழன்:'Thursday',வெள்ளி:'Friday',சனி:'Saturday'};
     const karanamap={கிம்ஸ்துக்னம்:'Kimstughna',பவம்:'Bava',பாலவம்:'Balava',கௌலவம்:'Kaulava',தைத்திலம்:'Taitila',கரசை:'Garaja',வணிஜம்:'Vanija',விஷ்டி:'Vishti',சகுனி:'Shakuni',சதுஷ்பாதம்:'Chatushpada',நாகம்:'Naga'};
     const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const splitDateTime=v=>{const raw=String(v??'—').trim();const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);if(m)return {date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}`};const legacy=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})[, T]+(\d{1,2}):(\d{2})/);return legacy?{date:`${String(Number(legacy[1])).padStart(2,'0')}/${String(Number(legacy[2])).padStart(2,'0')}/${legacy[3]}`,time:`${legacy[4]}:${legacy[5]}`}:{date:raw,time:''};};
+    const splitDateTime=v=>{const raw=String(v??'—').trim();const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):([0-5]\d)(?::([0-5]\d))?/);if(m)return {date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`};const legacy=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})[, T]+(\d{1,2}):([0-5]\d)(?::([0-5]\d))?/);return legacy?{date:`${String(Number(legacy[1])).padStart(2,'0')}/${String(Number(legacy[2])).padStart(2,'0')}/${legacy[3]}`,time:`${legacy[4]}:${legacy[5]}:${legacy[6]||'00'}`}:{date:raw,time:''};};
     const calendarPresentation = rootId === 'calDaily';
     const eventDateClass=calendarPresentation?'event-date smv-calendar-neutral-date-time':'event-date';
     const eventTimeClass=calendarPresentation?'event-time smv-calendar-neutral-date-time':'event-time';
@@ -2500,13 +2498,13 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     let transitChart=''; order.forEach((si,pos)=>{if(si===null){if(pos===5)transitChart+=`<div class="south-chart-center">${ta?'கோச்சாரம்':'Transit'}</div>`;return;}const isLagna=si===lagnaIndex;const houseNo=lagnaIndex>=0?((si-lagnaIndex+12)%12)+1:null;const ps=bySign[si].map(x=>{const enName=transitPlanetEn(x.name);const nm=ta?(enName==='Maandi'?'மா':(short[x.name]||short[fmt(x.name)]||esc2(fmt(x.name)))):(short[enName]||esc2(enName));const isCombust=Boolean(x?.combustion??x?.strength?.combustion);const c=isCombust?`<span class="rasi-status-marker status-c">(${calendarPresentation&&ta?'அ':'C'})</span>`:'';const isNode=['Rahu','Ketu'].includes(enName);const isRetrograde=Boolean(x.retrograde||isNode);const r=isRetrograde?`<span class="rasi-status-marker status-r">(${calendarPresentation&&ta?'வ':'R'})</span>`:'';const lon=Number(x.longitude??x.lon??x.degreeLongitude);let deg='';if(Number.isFinite(lon)){const d=((lon%30)+30)%30,dd=Math.floor(d);deg=`<span class="rasi-degree transit-degree">${dd}°</span>`;}else if(x.degree!=null&&String(x.degree).trim()){deg=`<span class="rasi-degree transit-degree">${esc2(x.degree)}</span>`;}return `<div class="planet-line"><span class="planet-glyph"><span class="planet-short">${nm}</span>${c?'<span class="planet-status-slot">'+c+'</span>':''}${r?'<span class="planet-status-slot">'+r+'</span>':''}${deg}</span></div>`;}).join('');const transitPlanetCount=bySign[si].length;const compactPlanetCell=transitPlanetCount>=3;transitChart+=`<div class="south-rasi-cell${compactPlanetCell?' south-rasi-cell-compact smv-chart-cell-compact':''}" data-transit-planet-count="${transitPlanetCount}" data-chart-planet-count="${transitPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'')}</div><div class="transit-cell-planets${compactPlanetCell?' transit-cell-planets-compact':''}">${isLagna?'<div class="planet-line transit-lagna-line"><span class="planet-glyph"><span class="planet-short" data-transit-lagna="true">'+(document.documentElement.lang==='ta'?'ல':'As')+'</span></span></div>':''}${ps}</div></div>`;});
     const dms=v=>{const n=Number(v);if(!Number.isFinite(n))return esc2(v??'—');let d=((n%30)+30)%30,dd=Math.floor(d),mf=(d-dd)*60,mm=Math.floor(mf),ss=Math.round((mf-mm)*60);if(ss>=60){ss=0;mm+=1}if(mm>=60){mm=0;dd=(dd+1)%30}return `${String(dd).padStart(2,'0')}° ${String(mm).padStart(2,'0')}′ ${String(ss).padStart(2,'0')}″`;};
     const transitRows=[];
-    if(t?.lagna){const ll=Number(t.lagna.longitude??t.lagna.lon??t.lagna.degreeLongitude??t.lagna.degree);transitRows.push({rank:-1,name:calendarPresentation?(ta?'லக்னம்':'Ascendant'):'Asc',rasi:transitRasiEn(t.lagna.rasi),degree:dms(ll),nak:transitNakEn(t.lagna.nakshatra?.name||t.lagna.nakshatra),pada:t.lagna.nakshatra?.pada||t.lagna.pada||'—'});}
-    planets.forEach(x=>{const enName=transitPlanetEn(x.name);const isNode=['Rahu','Ketu'].includes(enName);const isRetrograde=Boolean(x.retrograde||isNode);const isCombust=Boolean(x?.combustion??x?.strength?.combustion);const lon=Number(x.longitude??x.lon??x.degreeLongitude??x.degree);const enRasi=transitRasiEn(x.rasi);const rawNak=x.nakshatra?.name||x.nakshatra||'—';const enNak=transitNakEn(rawNak);const fullPlanetTamil={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது',Maandi:'மாந்தி'};const planetLabel=calendarPresentation?(ta?(fullPlanetTamil[enName]||String(x.name||enName)):enName):(short[enName]||enName);const combustionMarker=calendarPresentation&&isCombust?(ta?'(அ)':'(C)'):'';const retroMarker=isRetrograde?(calendarPresentation&&ta?'(வ)':'(R)'):'';const name=calendarPresentation?planetLabel+combustionMarker+retroMarker:planetLabel+retroMarker;transitRows.push({rank:planetRank[enName]??99,name,rasi:enRasi,degree:dms(lon),nak:enNak,pada:x.nakshatra?.pada||x.pada||'—',status:isRetrograde?'Retrograde':'Direct'});});
+    if(t?.lagna){const ll=Number(t.lagna.longitude??t.lagna.lon??t.lagna.degreeLongitude??t.lagna.degree);transitRows.push({rank:-1,name:ta?'லக்னம்':'Ascendant',rasi:transitRasiEn(t.lagna.rasi),degree:dms(ll),nak:transitNakEn(t.lagna.nakshatra?.name||t.lagna.nakshatra),pada:t.lagna.nakshatra?.pada||t.lagna.pada||'—'});}
+    planets.forEach(x=>{const enName=transitPlanetEn(x.name);const isNode=['Rahu','Ketu'].includes(enName);const isRetrograde=Boolean(x.retrograde||isNode);const isCombust=Boolean(x?.combustion??x?.strength?.combustion);const lon=Number(x.longitude??x.lon??x.degreeLongitude??x.degree);const enRasi=transitRasiEn(x.rasi);const rawNak=x.nakshatra?.name||x.nakshatra||'—';const enNak=transitNakEn(rawNak);const fullPlanetTamil={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது',Maandi:'மாந்தி'};const planetLabel=ta?(fullPlanetTamil[enName]||String(x.name||enName)):enName;const combustionMarker=calendarPresentation&&isCombust?(ta?'(அ)':'(C)'):'';const retroMarker=isRetrograde?(calendarPresentation&&ta?'(வ)':'(R)'):'';const name=calendarPresentation?planetLabel+combustionMarker+retroMarker:planetLabel+retroMarker;transitRows.push({rank:planetRank[enName]??99,name,rasi:enRasi,degree:dms(lon),nak:enNak,pada:x.nakshatra?.pada||x.pada||'—',status:isRetrograde?'Retrograde':'Direct'});});
     transitRows.sort((a,b)=>a.rank-b.rank);
     const transitHeaderCells=calendarPresentation?`<th>${ta?'கிரகங்கள்':'Planets'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th>`:'<th>Planet</th><th>Rasi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th><th>Status</th>';
     const transitBodyRows=transitRows.map(r=>`<tr><td><b>${esc2(r.name)}</b></td><td>${esc2(r.rasi)}</td><td class="transit-table-degree${rootId==='calDaily'?' smv-calendar-degree-normal':''}">${r.degree}</td><td>${esc2(r.nak)}</td><td>${esc2(r.pada)}</td>${calendarPresentation?'':`<td>${esc2(r.status||'—')}</td>`}</tr>`).join('');
     const transitTable=`<section class="transit-table-card"><h3 class="cal-centered-heading">🪐 ${calendarPresentation&&ta?'கோச்சார கிரக நிலைகள்':'Transit Planetary Positions'}</h3><div class="adv-scroll"><table class="data-table transit-position-table"><thead><tr>${transitHeaderCells}</tr></thead><tbody>${transitBodyRows}</tbody></table></div></section>`;
-    h+=`<div class="${calendarPresentation?'transit-card':'card transit-card'}"><h3 class="cal-centered-heading">🪐 ${ta?'Transit Chart':'Transit Chart'}</h3><div class="south-indian-chart transit-chart${transitChartDensity}">${transitChart}</div><p class="small">${calendarPresentation&&ta?'கோச்சார தேதி/நேரம்:':ta?'Transit தேதி/நேரம்:':'Transit date/time:'} ${esc2(t?.requested?.date||'')} ${esc2(t?.requested?.time||'')}</p>${transitTable}</div></div>`;
+    h+=`<div class="${calendarPresentation?'transit-card':'card transit-card'}"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சாரக் கட்டம்':'Transit Chart'}</h3><div class="south-indian-chart transit-chart${transitChartDensity}">${transitChart}</div><p class="small">${calendarPresentation&&ta?'கோச்சார தேதி/நேரம்:':ta?'Transit தேதி/நேரம்:':'Transit date/time:'} ${esc2(t?.requested?.date||'')} ${esc2(t?.requested?.time||'')}</p>${transitTable}</div></div>`;
     // IMPORTANT: replace the slot instead of appending. The Daily Panchang
     // response can arrive before Transit; appending both versions created
     // duplicate Daily Panchang / Planetary Transit cards on mobile.
@@ -3005,7 +3003,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const date=$('tamilDob')?.value||'', time=$('tamilTob')?.value||'';
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
-    if(!date||!time){alert('பிறந்த தேதி மற்றும் பிறந்த நேரத்தை உள்ளிடவும்.');return;}
+    if(!date||!time){alert('பிறந்த தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை hh:mm:ss வடிவிலும் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');return;}
    const placeValue=String($('tamilBirthPlace')?.value||'').trim(),currentWork=String($('tamilCurrentWork')?.value||'').trim(),maritalStatus=String($('tamilMaritalStatus')?.value||'').trim(),currentResidence=String($('tamilCurrentResidence')?.value||'').trim();
    const birthGender=String(document.querySelector('input[name="tamilBirthGender"]:checked')?.value||'').trim();
    if(!['male','female'].includes(birthGender)){alert('பாலினத்தைத் தேர்வு செய்யவும்.');return;}
@@ -3042,14 +3040,12 @@ if(lat===''||lon===''){
       // Normalize common 12-hour text values too, so the API always receives HH:mm.
       function normalizeHoroscopeTime(value){
         const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-        if(m){ const h=Number(m[1]); if(h>=0&&h<=23) return `${String(h).padStart(2,'0')}:${m[2]}`; }
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-        if(m){ let h=Number(m[1]); const ap=m[3].toUpperCase(); if(h<1||h>12)return ''; if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12; return `${String(h).padStart(2,'0')}:${m[2]}`; }
+        if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
+        if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
         return '';
       }
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime) throw new Error('பிறந்த நேரம் சரியாக உள்ளிடவும். உதாரணம்: 22:05 (10:05 PM).');
+      if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
@@ -3126,7 +3122,7 @@ if(lat===''||lon===''){
     if($('englishHoroscopeResult'))$('englishHoroscopeResult').innerHTML='';
     generate(true,fullReportLaunch);
   });
-  $('clearTamilHoroscope')?.addEventListener('click',()=>{['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearTamilHoroscope')?.addEventListener('click',()=>{['tamilAstroName','tamilBirthVillage','tamilMotherName','tamilFatherName','tamilBirthUtcOffsetDisplay','tamilDob','tamilTob','tamilDobDisplay','tamilTobClock','tamilBirthPlace','tamilBirthTimezone','tamilNakshatra','tamilLat','tamilLon','tamilCurrentResidence'].forEach(id=>{if($(id))$(id).value='';});if($('tamilTobMeridiem'))$('tamilTobMeridiem').value='AM';document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=false;});if($('tamilBirthPlace')){const p=$('tamilBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('tamilRasi'))$('tamilRasi').value='மேஷம்';if($('tamilCurrentWork'))$('tamilCurrentWork').value='';if($('tamilMaritalStatus'))$('tamilMaritalStatus').value='';if($('tamilHoroscopeResult')){$('tamilHoroscopeResult').classList.add('hidden');$('tamilHoroscopeResult').innerHTML='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
   // V149: expose horoscope helpers so the separate English section can safely
   // reuse the renderer without relying on JavaScript lexical scope from another IIFE.
   window.__smvHoroscopeEnglishDictionary = EN;

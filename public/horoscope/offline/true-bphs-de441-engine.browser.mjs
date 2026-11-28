@@ -46,10 +46,10 @@ function fail(message){throw new Error('[DE441_BPHS_SHADBALA] '+message);}
 
 function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinutes}={}){
  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
- const clock=/^(\d{2}):([0-5]\d)$/.exec(String(time||''));
- if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm are required');
+ const clock=/^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time||''));
+ if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
- const hour=Number(clock[1]),minute=Number(clock[2]);
+ const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]||0);
  const civil=new Date(Date.UTC(year,month-1,day));
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
@@ -66,8 +66,8 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   offset=offsetMinutesAt(timeZone,date,time);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
- const utcMs=Date.UTC(year,month-1,day,hour,minute)-offset*60000;
- return Object.freeze({year,date,time,hour,minute,latitude,longitude,timeZone:timeZone||null,
+ const utcMs=Date.UTC(year,month-1,day,hour,minute,second)-offset*60000;
+ return Object.freeze({year,date,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
   utcOffsetMinutes:offset,utcMs,jdUtc:utcMs/DAY_MS+JD_UNIX_EPOCH});
 }
 function ttToTdb(jdTt){

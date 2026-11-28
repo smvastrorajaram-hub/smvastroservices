@@ -1,4 +1,5 @@
 import {getSwe} from './offline/wasm-provider.mjs';
+import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
 import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs';
@@ -26,6 +27,7 @@ async function sample(input,time){
  catch(error){if(sampleCache.get(key)===pendingSample)sampleCache.delete(key);throw error;}
 }
 function minute(t){return +t.slice(0,2)*60+ +t.slice(3,5)}
+function clockSecond(t){const m=String(t||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0):NaN;}
 function clock(n){n=(Math.round(n)%1440+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 
 function localPartsFromTs(ts,offset){
@@ -381,12 +383,12 @@ async function attachTamilSolarDates(input,entries){
  return entries;
 }
 
-self.onmessage=async({data})=>{const {id,kind,input}=data;try{const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
+self.onmessage=async({data})=>{const {id,kind,input}=data;try{await initializeSwissSolarEvents();const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
  if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
  else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];for(let d=1;d<=days;d++){result.push(await events({...input,date:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}));}result=await attachTamilSolarDates(input,result);}
- else {const chart=await calculateSwiss(input);const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input);const beforeSunrise=minute(input.time)<minute(p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaa(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+ else {const chart=await calculateSwiss(input);const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input);const beforeSunrise=clockSecond(input.time)<clockSecond(p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaa(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
  let nextOffset=Number(input.utcOffsetMinutes??330);
  if(input.timezone){
   try{nextOffset=offsetMinutesAt(input.timezone,nextDate,'12:00');}
@@ -395,9 +397,9 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{const key=JSON.str
  const nextSunrise=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
  let ahasNazhigai={available:false},ratriNazhigai={available:false},dinantham={available:false};
  if(p.sunrise&&p.sunset&&nextSunrise){
-  const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const sunsetTimestamp=Date.parse(input.date+'T'+p.sunset+':00Z')-Number(input.utcOffsetMinutes??330)*60000;
-  const nextSunriseTimestamp=Date.parse(nextDate+'T'+nextSunrise+':00Z')-nextOffset*60000;
+  const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+'Z')-Number(input.utcOffsetMinutes??330)*60000;
+  const sunsetTimestamp=Date.parse(input.date+'T'+p.sunset+'Z')-Number(input.utcOffsetMinutes??330)*60000;
+  const nextSunriseTimestamp=Date.parse(nextDate+'T'+nextSunrise+'Z')-nextOffset*60000;
   const actualDaySeconds=(sunsetTimestamp-sunriseTimestamp)/1000;
   const actualNightSeconds=(nextSunriseTimestamp-sunsetTimestamp)/1000;
   const actualNightMinutes=actualNightSeconds/60;
@@ -411,11 +413,11 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{const key=JSON.str
     let dinanthamLocal=localPartsFromTs(dinanthamTimestamp,input.utcOffsetMinutes);
     if(input.timezone){
      try{
-      const dinanthamOffset=offsetMinutesAt(input.timezone,dinanthamLocal.date,dinanthamLocal.time.slice(0,5));
+      const dinanthamOffset=offsetMinutesAt(input.timezone,dinanthamLocal.date,dinanthamLocal.time);
       dinanthamLocal=localPartsFromTs(dinanthamTimestamp,dinanthamOffset);
      }catch(error){}
     }
-    dinantham={...dinantham,time:dinanthamLocal.time.slice(0,5),date:dinanthamLocal.date};
+    dinantham={...dinantham,time:dinanthamLocal.time,date:dinanthamLocal.date};
    }
   }
  }

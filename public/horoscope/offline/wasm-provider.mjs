@@ -54,3 +54,6 @@ export async function getSwe(){
     instancePromise=null;
   }
 }
+
+// Synchronous access for already-initialized offline calculation modules.
+export function getSweSync(){return instance;}
