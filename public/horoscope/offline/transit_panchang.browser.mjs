@@ -643,36 +643,36 @@ export function calculateDinantham(sunset,nextSunrise,elapsedMinutes=null){
 }
 
 function formatLocalRange(startMin,endMin){
-  const fmt=m=>{m=((Math.round(Number(m))%1440)+1440)%1440; const h=Math.floor(m/60), mi=m%60; return `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;};
+  const fmt=m=>{m=((Number(m)%1440)+1440)%1440;const total=Math.round(m*60)%86400,h=Math.floor(total/3600),mi=Math.floor(total%3600/60),s=total%60;return [h,mi,s].map(x=>String(x).padStart(2,'0')).join(':');};
   return `${fmt(startMin)} - ${fmt(endMin)}`;
 }
+function clockSeconds(value){
+ const match=String(value??'').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+ if(!match)return null;
+ const h=Number(match[1]);return h<=23?h*3600+Number(match[2])*60+Number(match[3]||0):null;
+}
 function dayPartWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const sr=toMin(rise), ss=toMin(set), span=(ss-sr+1440)%1440, part=span/8;
-  // 0=Sunday ... 6=Saturday; 1-based daylight-part indexes.
-  const rahu=[8,2,7,5,6,4,3][dow], yama=[5,4,3,2,1,7,6][dow], gulika=[7,6,5,4,3,2,1][dow];
-  const rng=i=>formatLocalRange(sr+(i-1)*part,sr+i*part);
+  const rise=solarNoaa(date,lat,lon,offsetMinutes,true),set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise||'—',sunset:set||'—'};
+  const sr=clockSeconds(rise),ss=clockSeconds(set);if(sr==null||ss==null)return {rahu:'—',yamagandam:'—',gulikai:'—',sunrise:rise,sunset:set};
+  const span=(ss-sr+86400)%86400,part=span/8;
+  const rahu=[8,2,7,5,6,4,3][dow],yama=[5,4,3,2,1,7,6][dow],gulika=[7,6,5,4,3,2,1][dow];
+  const rng=i=>formatLocalRange((sr+(i-1)*part)/60,(sr+i*part)/60);
   return {rahu:rng(rahu),yamagandam:rng(yama),gulikai:rng(gulika),sunrise:rise,sunset:set};
 }
 function horaWindows(date,lat,lon,offsetMinutes,dow){
-  const rise=solarNoaa(date,lat,lon,offsetMinutes,true), set=solarNoaa(date,lat,lon,offsetMinutes,false);
-  if(!rise||!set) return [];
-  const toMin=x=>{const m=String(x).match(/^(\d{2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-  const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
+  const rise=solarNoaa(date,lat,lon,offsetMinutes,true),set=solarNoaa(date,lat,lon,offsetMinutes,false);
+  if(!rise||!set)return [];
+  const nextDate=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10),nextRise=solarNoaa(nextDate,lat,lon,offsetMinutes,true);
   if(!nextRise)return [];
-  const sr=toMin(rise), ss=toMin(set), dayLen=(ss-sr+1440)%1440, nightLen=(toMin(nextRise)-ss+1440)%1440;
-  const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'];
-  const dayRuler=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'][dow];
-  let idx=seq.indexOf(dayRuler); if(idx<0)idx=0;
+  const sr=clockSeconds(rise),ss=clockSeconds(set),nr=clockSeconds(nextRise);if(sr==null||ss==null||nr==null)return [];
+  const dayLen=(ss-sr+86400)%86400,nightLen=(nr-ss+86400)%86400;
+  const seq=['Sun','Venus','Mercury','Moon','Saturn','Jupiter','Mars'],dayRuler=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'][dow];
+  let idx=seq.indexOf(dayRuler);if(idx<0)idx=0;
   const out=[];
   for(let i=0;i<24;i++){
-    const start=i<12 ? sr + i*(dayLen/12) : ss + (i-12)*(nightLen/12);
-    const len=i<12 ? dayLen/12 : nightLen/12;
-    const end=start+len;
-    out.push({number:i+1,planet:seq[(idx+i)%7],start:((start%1440)+1440)%1440,end:((end%1440)+1440)%1440});
+    const start=i<12?sr+i*(dayLen/12):ss+(i-12)*(nightLen/12),len=i<12?dayLen/12:nightLen/12,end=start+len;
+    out.push({number:i+1,planet:seq[(idx+i)%7],start:(((start%86400)+86400)%86400)/60,end:(((end%86400)+86400)%86400)/60});
   }
   return out;
 }
