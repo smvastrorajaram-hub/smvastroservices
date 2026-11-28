@@ -17,7 +17,7 @@ const NAK_EN=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Puna
 const YOGA_TA=['விஷ்கம்பம்','ப்ரீதி','ஆயுஷ்மான்','சௌபாக்யம்','சோபனம்','அதிகண்டம்','சுகர்மம்','த்ருதி','சூலம்','கண்டம்','விருத்தி','த்ருவம்','வ்யாகாதம்','ஹர்ஷணம்','வஜ்ரம்','சித்தி','வ்யதீபாதம்','வரியான்','பரிகம்','சிவம்','சித்தம்','சாத்யம்','சுபம்','சுக்லம்','பிரம்மம்','ஐந்திரம்','வைத்ருதி'];
 const YOGA_EN=['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
 function norm360(x){x=Number(x)%360;return x<0?x+360:x;}
-function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm)-offset*60000);return {y,m,d,hh,mm,u};}
+function localDateParts(date,time,offset=330){const [y,m,d]=String(date).split('-').map(Number);const [hh,mm,ss]=String(time).split(':').map(Number);const u=new Date(Date.UTC(y,m-1,d,hh,mm,ss||0)-offset*60000);return {y,m,d,hh,mm,ss:ss||0,u};}
 function degText(x){x=norm360(x)%30;const d=Math.floor(x), min=Math.floor((x-d)*60), sec=Math.round((((x-d)*60)-min)*60);return `${String(d).padStart(2,'0')}°${String(min%60).padStart(2,'0')}'${String(sec%60).padStart(2,'0')}"`;}
 function transit(input, preCalculatedChart=null){
  const chart=preCalculatedChart || calculateSwissPositionsSync(input); const lang=input.language==='en'?'en':'ta';
@@ -73,8 +73,8 @@ export function nextSolarIngress(input){
  const rise=solarNoaa(date,lat,lon,offset,true);
  const set=solarNoaa(date,lat,lon,offset,false);
  if(!rise||!set)return null;
- const sunriseTs=Date.parse(date+'T'+rise+':00Z')-offset*60000;
- const sunsetTs=Date.parse(date+'T'+set+':00Z')-offset*60000;
+ const sunriseTs=Date.parse(date+'T'+rise+'Z')-offset*60000;
+ const sunsetTs=Date.parse(date+'T'+set+'Z')-offset*60000;
  const sunriseLongitude=norm360(preciseSunLongitudeAtTs(input,sunriseTs,offset));
  if(!Number.isFinite(sunriseLongitude))return null;
  const currentSign=Math.floor(sunriseLongitude/30);
@@ -152,13 +152,13 @@ function tamilSolarDate(input){
  let referenceDate=date;
  const referenceSunrise=solarNoaa(date,lat,lon,offset,true);
  if(!referenceSunrise) return null;
- if(input.mode==='birth' && /^\d{2}:\d{2}$/.test(String(input.time||''))){
-   if(String(input.time) < referenceSunrise) referenceDate=addDaysLocal(date,-1);
+ if(input.mode==='birth' && /^\d{2}:\d{2}(?::\d{2})?$/.test(String(input.time||''))){
+   if(clockSeconds(String(input.time)) < clockSeconds(referenceSunrise)) referenceDate=addDaysLocal(date,-1);
  }
  const refSunrise=solarNoaa(referenceDate,lat,lon,offset,true);
  const refSunset=solarNoaa(referenceDate,lat,lon,offset,false);
  if(!refSunrise||!refSunset) return null;
- const currentTs=Date.parse(`${referenceDate}T${refSunrise}:00Z`)-offset*60000;
+ const currentTs=Date.parse(`${referenceDate}T${refSunrise}Z`)-offset*60000;
  const sunAtRef=sunLongitudeAtTs(input,currentTs,offset);
  if(!Number.isFinite(sunAtRef)) return null;
  const currentSign=Math.floor(norm360(sunAtRef)/30);
