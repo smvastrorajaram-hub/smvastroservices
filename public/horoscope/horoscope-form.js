@@ -171,9 +171,19 @@
     if(!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(String(time||'')))
       throw new RangeError('Enter a valid birth time in HH:mm:ss format.');
     const manual=manualBirthUtcOffsetMinutes(prefix);
+    if(year<1800||year>2399){
+      const {automaticOffsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+      let resolvedZone=String(zone||'').trim();
+      if(year>2399&&!resolvedZone){
+        resolvedZone=await approximateTimezoneAt(latitude,longitude);
+      }
+      const minutes=manual!==null
+        ? manual
+        : automaticOffsetMinutesAt(resolvedZone,rawDate,time,Number(longitude));
+      if(!Number.isFinite(minutes))throw new RangeError('The birth UTC offset could not be calculated.');
+      return {minutes,manual:manual!==null,timezone:resolvedZone};
+    }
     if(manual!==null)return {minutes:manual,manual:true};
-    if(year<1800||year>2399)
-      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually. IANA automatic lookup is limited to 1800–2399.');
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
     const minutes=offsetMinutesAt(zone,rawDate,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
@@ -214,8 +224,10 @@
       zone=await approximateTimezoneAt(lat,lon);
       if(zoneInput)zoneInput.value=zone;
     }
-    const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
+    const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix,lat,lon);
     const historicalOffset=offsetResult.minutes;
+    zone=offsetResult.timezone||zone;
+    if(zoneInput&&zone)zoneInput.value=zone;
     setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
@@ -327,8 +339,10 @@ if(lat===''||lon===''){
         birthZone=await approximateTimezoneAt(lat,lon);
         if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;
       }
-      const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
+      const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english',lat,lon);
       const historicalOffset=offsetResult.minutes;
+      birthZone=offsetResult.timezone||birthZone;
+      if($('englishBirthTimezone')&&birthZone)$('englishBirthTimezone').value=birthZone;
       setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
       if(typeof window.__smvGenerateHoroscopeEngine!=='function')throw new Error('Horoscope engine is not ready. Please refresh the page.');
       // ENGLISH FLOW REPAIR:
