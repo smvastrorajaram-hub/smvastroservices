@@ -609,10 +609,27 @@ if(host){
     const factor=mainJobStrength*subStrength;
     const relationType=row.bird===referenceBird?'self':relation?.friend.includes(row.bird)?'friend':relation?.enemy.includes(row.bird)?'enemy':'';
     const relationLabel=relationType==='self'?L('Self','சுயம்'):relationType==='friend'?L('Friend','நட்பு'):relationType==='enemy'?L('Enemy','பகை'):'—';
-    const rating=factor>=0.999?L('Very Good','மிகவும் நல்லது'):factor>=0.599?L('Good','நல்லது'):L('Average','சுமாரானது');
+    const ratingByFactor={
+     '1.00':{self:'Very Good'},
+     '0.80':{friend:'Very Good',enemy:'Good'},
+     '0.64':{self:'Good'},
+     '0.60':{friend:'Good',enemy:'Average'},
+     '0.48':{friend:'Good',enemy:'Average'},
+     '0.40':{friend:'Average',enemy:'Average'},
+     '0.36':{self:'Average'},
+     '0.32':{friend:'Average',enemy:'Bad'},
+     '0.24':{friend:'Average',enemy:'Very Bad'},
+     '0.20':{friend:'Average',enemy:'Very Bad'},
+     '0.16':{self:'Bad',friend:'Average',enemy:'Very Bad'},
+     '0.12':{friend:'Bad',enemy:'Very Bad'},
+     '0.08':{friend:'Bad',enemy:'Very Bad'},
+     '0.04':{self:'Very Bad'}
+    };
+    const ratingKey=ratingByFactor[factor.toFixed(2)]?.[relationType]||'';
+    const rating=ratingKey?L(ratingKey,({'Very Good':'மிகவும் நல்லது','Good':'நல்லது','Average':'சுமாரானது','Bad':'மோசமானது','Very Bad':'மிகவும் மோசமானது'})[ratingKey]):'—';
     return '<tr><td>'+esc(BIRDS[row.bird][ta()?'ta':'en'])+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td>'+esc(relationLabel)+'</td><td>'+factor.toFixed(2)+'</td><td>'+esc(rating)+'</td></tr>';
    }).join(''):'';
-   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = Reference bird main-activity strength × each bird sub-activity strength. Friend/enemy relation is shown separately and does not add a multiplier.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை. நட்பு/பகை உறவு தனியாகக் காட்டப்படும்; அதற்குக் கூடுதல் பெருக்கி கிடையாது.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>'+L('Power Factor','சக்தி காரணி')+'</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
+   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = reference bird main-activity strength × each bird sub-activity strength. Self keeps the base rating; Friend raises it one level; Enemy lowers it one level. Relation changes the rating, not the Power Factor multiplier.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் உபதொழில் வலிமை. சுயம் அடிப்படை மதிப்பீட்டையே பெறும்; நட்பு ஒரு நிலை உயர்த்தும்; பகை ஒரு நிலை குறைக்கும். உறவு மதிப்பீட்டை மாற்றும்; சக்தி காரணி பெருக்கியை மாற்றாது.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>'+L('Power Factor','சக்தி காரணி')+'</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
 
    const birdCards=model.birds.map(row=>{
     const birdName=BIRDS[row.bird][ta()?'ta':'en'];
