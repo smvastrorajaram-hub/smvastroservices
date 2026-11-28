@@ -88,7 +88,7 @@
     return !!(dateField.value&&timeField.value);
   }
   function formatDigitGroups(value,groups,separator){
-    const digits=String(value||'').replace(/\\D/g,'').slice(0,groups.reduce((a,b)=>a+b,0));
+    const digits=String(value||'').replace(/\D/g,'').slice(0,groups.reduce((a,b)=>a+b,0));
     let out='',offset=0;
     groups.forEach((size,index)=>{
       const part=digits.slice(offset,offset+size);
@@ -103,12 +103,12 @@
     field.addEventListener('input',()=>{
       const before=field.value;
       const caret=field.selectionStart??before.length;
-      const digitsBefore=before.slice(0,caret).replace(/\\D/g,'').length;
+      const digitsBefore=before.slice(0,caret).replace(/\D/g,'').length;
       const after=formatDigitGroups(before,groups,separator);
       if(after===before)return;
       field.value=after;
       let seen=0,next=0;
-      while(next<after.length&&seen<digitsBefore){if(/\\d/.test(after[next]))seen++;next++;}
+      while(next<after.length&&seen<digitsBefore){if(/\d/.test(after[next]))seen++;next++;}
       if(digitsBefore===0)next=0;
       try{field.setSelectionRange(next,next);}catch(_){}
     });
