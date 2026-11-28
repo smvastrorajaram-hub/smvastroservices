@@ -577,7 +577,7 @@ if(host){
   const weekday=new Date(selected+'T12:00:00Z').getUTCDay();
   const timeValue=value=>String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/)?.[0]||'';
   const sunrise=timeValue(p.sunrise),sunset=timeValue(p.sunset);
-  if(!sunrise||!sunset||!Number.isFinite(tithiNumber)){
+  if(!sunrise||!sunset||!Number.isInteger(tithiNumber)||tithiNumber<1||tithiNumber>30){
    target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi data is unavailable for this date.','இந்தத் தேதிக்கான பஞ்சபட்சி விவரங்கள் கிடைக்கவில்லை.')+'</p>';
    return;
   }
@@ -612,7 +612,7 @@ if(host){
     const rating=factor>=0.999?L('Very Good','மிகவும் நல்லது'):factor>=0.599?L('Good','நல்லது'):L('Average','சுமாரானது');
     return '<tr><td>'+esc(BIRDS[row.bird][ta()?'ta':'en'])+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td>'+esc(relationLabel)+'</td><td>'+factor.toFixed(2)+'</td><td>'+esc(rating)+'</td></tr>';
    }).join(''):'';
-   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = Reference bird main-activity strength × each bird sub-activity strength.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>Power Factor</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
+   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = Reference bird main-activity strength × each bird sub-activity strength. Friend/enemy relation is shown separately and does not add a multiplier.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை. நட்பு/பகை உறவு தனியாகக் காட்டப்படும்; அதற்குக் கூடுதல் பெருக்கி கிடையாது.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>Power Factor</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
 
    const birdCards=model.birds.map(row=>{
     const birdName=BIRDS[row.bird][ta()?'ta':'en'];
