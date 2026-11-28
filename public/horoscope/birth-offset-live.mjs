@@ -32,7 +32,8 @@ export function bindBirthOffsetUI(root){
   const status=get('smvBirthOffsetStatus');
   const local=(en,ta)=>/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?ta:en;
   let activePrefix='english';
-  let statusKind='missing',statusError='';\n  let refreshRevision=0;
+  let statusKind='missing',statusError='';
+  let refreshRevision=0;
   function renderStatus(){
     if(!status)return;
     if(statusKind==='ready'){
