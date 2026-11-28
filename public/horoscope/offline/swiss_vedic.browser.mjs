@@ -358,16 +358,11 @@ function upgUtcJd(date,time,offsetMinutes){
   const r=swe.utc_to_jd(yy,mm,dd,hh,mi,sec,C.SE_GREG_CAL); return r&&r.data?[r.data[1],r.data[0]]:null;
 }
 function upgSolarRiseSet(date,lat,lon,offsetMinutes){
-  // NOAA solar-rise approximation; used only to establish the eight day/night
-  // divisions. The actual Maandi/Gulika longitude is obtained from Swiss houses.
-  const [Y,M,D]=String(date).split('-').map(Number); const rad=Math.PI/180;
-  const N=Math.floor((Date.UTC(Y,M-1,D)-Date.UTC(Y,0,1))/86400000)+1;
-  const g=2*Math.PI/365*(N-1); const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
-  const decl=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
-  const phi=Number(lat)*rad, zen=90.833*rad, c=(Math.cos(zen)/(Math.cos(phi)*Math.cos(decl))-Math.tan(phi)*Math.tan(decl));
-  if(c>=1||c<=-1)return {sunrise:360,sunset:1080,approx:true};
-  const H=Math.acos(c)/rad, noon=720-4*Number(lon)-eq+Number(offsetMinutes), rise=noon-4*H, set=noon+4*H;
-  return {sunrise:((rise%1440)+1440)%1440,sunset:((set%1440)+1440)%1440,approx:true};
+  const events=upgAccurateSolarEvents(date,lat,lon,offsetMinutes);
+  if(!events)return null;
+  const toMinutes=value=>{const m=String(value||'').match(/^(\\d{2}):(\\d{2}):(\\d{2})$/);return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;};
+  const sunrise=toMinutes(events.sunrise),sunset=toMinutes(events.sunset);
+  return sunrise==null||sunset==null?null:{sunrise,sunset,ephemerisBased:true,model:events.model};
 }
 
 const MAANDI_DAY_NAZHIGAI = [26,22,18,14,10,6,2];
@@ -428,8 +423,8 @@ function upgAscAtJd(jdUt,lat,lon,houseSystem='S'){
   const x=extractPoint(pts,['ascendant','ASC','asc'],0); return Number.isFinite(x)?norm360(x):null;
 }
 function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
-  const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):(\d{2})$/); if(!m)return null;
-  const birthMin=Number(m[1])*60+Number(m[2]); const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
+  const [Y,M,D]=String(date).split('-').map(Number); const m=String(time).match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); if(!m)return null;
+  const birthMin=Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60; const rs=upgSolarRiseSet(date,lat,lon,offsetMinutes); if(!rs)return null; const day=birthMin>=rs.sunrise&&birthMin<=rs.sunset;
   // The weekday for the Hindu day changes at sunrise. For a pre-sunrise birth,
   // use the previous civil weekday for the day/night ruler table.
   const dt=new Date(Date.UTC(Y,M-1,D)); let wd=dt.getUTCDay(); if(!day && birthMin<rs.sunrise) wd=(wd+6)%7;
