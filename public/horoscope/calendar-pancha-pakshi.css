@@ -15,3 +15,8 @@
 .cal-pp-table-wrap li{display:flex;justify-content:space-between;gap:.8rem;padding:.18rem 0}
 .cal-pp-table-wrap time{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.cal-pancha-pakshi{padding:.7rem}.cal-pp-table-wrap table{min-width:430px}.cal-pp-summary{grid-template-columns:1fr}}
+
+.cal-pp-power{margin-top:.85rem;padding:.8rem;border:1px solid var(--cal-border,#d7dfdc);border-radius:10px;background:var(--cal-card,#fff)}
+.cal-pp-power h4{margin:0 0 .4rem;font-size:1rem}
+.cal-pp-power>p{margin:.25rem 0 .65rem;line-height:1.5;font-size:.88rem;color:var(--cal-muted,#59645f)}
+.cal-pp-power .cal-pp-table-wrap table{min-width:560px}
