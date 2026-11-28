@@ -19,6 +19,7 @@
   'Optional':'விருப்பம்','Select':'தேர்வு செய்யவும்',
 
 'SMV HOROSCOPE':'SMV ஜாதகம்','Sri Maduraveerayah Horoscope':'ஸ்ரீ மதுரை வீரையா ஜாதகம்','Horoscope interpretations are for reflection and personal guidance.':'ஜாதக விளக்கங்கள் சிந்தனைக்கும் தனிப்பட்ட வழிகாட்டலுக்கும் உரியவை.','Birth Time Zone (IANA)':'பிறந்த இட நேர மண்டலம் (IANA)',
+  'Automatically calculates historical DST from your birth date and local birth time. For multi-zone countries, verify the IANA zone.':'பிறந்த தேதி மற்றும் உள்ளூர் பிறந்த நேரத்தின் அடிப்படையில் வரலாற்று DST நேர மாற்றம் தானாகக் கணக்கிடப்படும். பல நேர மண்டலங்களைக் கொண்ட நாடுகளில், சரியான IANA நேர மண்டலத்தை உறுதிப்படுத்தவும்.',
  'UTC Offset (hours)':'UTC நேர வேறுபாடு (மணி)',
  'Birth years 600–2999 are supported. IANA auto-calculation is available for 1800–2399; for 600–1799 and 2400–2999, enter the exact historical local UTC offset. You may also edit it to resolve a repeated DST hour.':'பிறந்த ஆண்டு 600–2999 வரை ஆதரிக்கப்படுகிறது. IANA தானியங்கிக் கணக்கீடு 1800–2399 ஆண்டுகளுக்கு மட்டுமே கிடைக்கும்; 600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு பிறந்த இடத்திற்கான சரியான வரலாற்று UTC offset-ஐ உள்ளிடவும். DST இரட்டை நேரத்திற்கும் இதைத் திருத்தலாம்.',
  'Calculated automatically for a valid IANA zone. During a repeated DST hour, verify the recorded offset.':'சரியான IANA நேர மண்டலத்தின் அடிப்படையில் UTC நேர வேறுபாடு தானாகக் கணக்கிடப்படும். DST முடிவின்போது ஒரு மணி நேரம் இருமுறை நிகழ்ந்தால் பிறப்புப் பதிவில் உள்ள நேர வேறுபாட்டைச் சரிபார்க்கவும்.',
