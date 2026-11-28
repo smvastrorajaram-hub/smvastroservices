@@ -159,7 +159,7 @@
     const fail=message=>{throw new Error(message);};
     const year=Number(date.slice(0,4));
     if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
-    if(!time)fail(text('Enter a valid birth time, for example 22:05.','சரியான பிறந்த நேரத்தை உள்ளிடவும். உதாரணம்: 22:05.'));
+    if(!time)fail(text('Enter time as hh:mm:ss and choose AM or PM.','நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
     if(lat===''||lon===''||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)fail(text('Enter a valid Place of Birth, Latitude and Longitude.','சரியான பிறந்த இடம், அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'));
     const gender=String(document.querySelector('input[name="'+prefix+'BirthGender"]:checked')?.value||'').trim();
@@ -204,10 +204,10 @@
     const date=$('englishDob')?.value||'',time=$('englishTob')?.value||'',place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
-    if(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
+    if(date&&(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999)){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
     // UTC offset is derived from the selected IANA zone and birth date/time below.
     // Never reject a new birth form because an old/default offset is still blank.
-    if(!date||!time){alert(text('Enter the date and time of birth.','பிறந்த தேதி மற்றும் நேரத்தை உள்ளிடவும்.'));return;}
+    if(!date||!time){alert(text('Enter Date as DD/MM/YYYY and Time as hh:mm:ss, then choose AM or PM.','தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை hh:mm:ss வடிவிலும் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
@@ -271,7 +271,7 @@ if(lat===''||lon===''){
         return '';
       };
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime)throw new Error('Enter a valid birth time, for example 22:05 (10:05 PM).');
+      if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
       const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
