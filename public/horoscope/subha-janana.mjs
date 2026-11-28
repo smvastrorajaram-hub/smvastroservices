@@ -63,15 +63,22 @@ const parsePoint = raw => { const m=String(raw||'').match(/^(\d{2})-(\d{2})-(\d{
 const pointText = (point,baseDate,lat,lon,zone,ta) => {
   if(!point)return '';
   const info=solarInfo(point.date,lat,lon,zone); if(!info)return '';
-  const anchorDate=mins(point.time)<mins(info.rise)?dateAdd(point.date,-1):point.date;
+  const eventTimestamp=Number.isFinite(point.timestamp)?point.timestamp:stamp(point.date,point.time,zone);
+  const anchorDate=eventTimestamp<info.riseTs?dateAdd(point.date,-1):point.date;
   const anchor=solarInfo(anchorDate,lat,lon,zone); if(!anchor)return '';
-  const elapsed=stamp(point.date,point.time,zone)-anchor.riseTs; if(elapsed<0)return '';
+  const elapsed=eventTimestamp-anchor.riseTs; if(elapsed<0)return '';
   const relation=anchorDate<baseDate?(ta?'முந்தைய நாள் ':'Previous day '):anchorDate>baseDate?(ta?'மறுநாள் ':'Following day '):(ta?'அன்றைய ':'That day ');
   return relation+ghatiMarkup(elapsed/24000,ta)+' ('+sjTime(time12(point.time))+')';
 };
 const rangeText = (obj,date,lat,lon,zone,ta) => {
-  const a=pointText(parsePoint(obj?.start),date,lat,lon,zone,ta),b=pointText(parsePoint(obj?.end),date,lat,lon,zone,ta);
-  return a&&b?a+(ta?' முதல் ':' to ')+b+(ta?' வரையும்':''):'';
+  const point=(key,timestampKey)=>{
+    const parsed=parsePoint(obj?.[key]);
+    if(!parsed)return null;
+    const timestamp=obj?.[timestampKey];
+    return timestamp==null?parsed:{...parsed,timestamp:Number(timestamp)};
+  };
+  const a=pointText(point('start','startTimestamp'),date,lat,lon,zone,ta),b=pointText(point('end','endTimestamp'),date,lat,lon,zone,ta);
+  return a&&b?a+(ta?' முதல் ':' to ')+b+(ta?' வரையும்'):'';
 };
 const yogaName = (y,ta) => !y||y.key==='unknown'?(ta?'கிடைக்கவில்லை':'Unavailable'):(ta?y.ta:y.en);
 
@@ -111,13 +118,13 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
       let offset=offsetMinutesAt(zone,solarDate,'12:00'),d=new Date(ts+offset*60000),dt=d.toISOString().slice(0,10);
       let tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0');
       offset=offsetMinutesAt(zone,dt,tm);d=new Date(ts+offset*60000);dt=d.toISOString().slice(0,10);
-      tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0');
       return {date:dt,time:tm};
     };
     return {start:localize(w.startTimestamp),end:localize(w.endTimestamp),startTimestamp:w.startTimestamp,endTimestamp:w.endTimestamp};
   });
   const inTyajyam=thyajyam.some(w=>birthTs>=w.startTimestamp&&birthTs<w.endTimestamp);
-  const tyajyamText=thyajyam.map(w=>pointText(w.start,solarDate,lat,lon,zone,ta)+' '+(ta?'முதல்':'to')+' '+pointText(w.end,solarDate,lat,lon,zone,ta)).filter(Boolean).join('; ');
+  const tyajyamText=thyajyam.map(w=>pointText({...w.start,timestamp:w.startTimestamp},solarDate,lat,lon,zone,ta)+' '+(ta?'முதல்':'to')+' '+pointText({...w.end,timestamp:w.endTimestamp},solarDate,lat,lon,zone,ta)).filter(Boolean).join('; ');
   const targetLanguage=ta?'ta':'en';
   const placeParts=[];
   const administrativeAreas=formatOfflineIndiaAdministrativeAreas(meta.state,meta.district,targetLanguage);
