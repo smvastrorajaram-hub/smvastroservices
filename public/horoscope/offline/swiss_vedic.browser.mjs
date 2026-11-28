@@ -360,7 +360,7 @@ function upgUtcJd(date,time,offsetMinutes){
 function upgSolarRiseSet(date,lat,lon,offsetMinutes){
   const events=upgAccurateSolarEvents(date,lat,lon,offsetMinutes);
   if(!events)return null;
-  const toMinutes=value=>{const m=String(value||'').match(/^(\\d{2}):(\\d{2}):(\\d{2})$/);return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;};
+  const toMinutes=value=>{const m=String(value||'').match(/^(\d{2}):(\d{2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;};
   const sunrise=toMinutes(events.sunrise),sunset=toMinutes(events.sunset);
   return sunrise==null||sunset==null?null:{sunrise,sunset,ephemerisBased:true,model:events.model};
 }
