@@ -3063,7 +3063,7 @@ if(lat===''||lon===''){
       const historicalOffset=offsetResult.minutes;
       zone=offsetResult.timezone||zone;
       if($('tamilBirthTimezone')&&zone)$('tamilBirthTimezone').value=zone;
-      window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
+      window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual,prefix:'tamil',date,time:normalizedTime});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
       for(const [sourceId,targetId] of [['tamilAstroName','englishAstroName'],['tamilBirthVillage','englishBirthVillage'],['tamilMotherName','englishMotherName'],['tamilFatherName','englishFatherName']]){
         const source=document.getElementById(sourceId),target=document.getElementById(targetId);
