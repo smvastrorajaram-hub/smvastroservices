@@ -32,7 +32,7 @@ export function bindBirthOffsetUI(root){
   const status=get('smvBirthOffsetStatus');
   const local=(en,ta)=>/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?ta:en;
   let activePrefix='english';
-  let statusKind='missing',statusError='';
+  let statusKind='missing',statusError='';\n  let refreshRevision=0;
   function renderStatus(){
     if(!status)return;
     if(statusKind==='ready'){
@@ -174,7 +174,13 @@ export function bindBirthOffsetUI(root){
       const utc=get(activePrefix+'BirthUtcDateTime');
       if(utc)utc.value=utcDateTimeText(date,time,hours*60);
     }
-    statusKind='manual';statusError='';renderStatus();
+    const activeYear=Number(String(get(activePrefix+'Dob')?.value||'').slice(0,4));
+    if(activeYear<1800||activeYear>2399){
+      statusKind='missing';statusError='';
+      if(status)status.textContent='';
+    }else{
+      statusKind='manual';statusError='';renderStatus();
+    }
   }
   for(const target of fields){
     target.addEventListener('input',()=>markManualOffset(target));
