@@ -159,13 +159,23 @@
     }
   }
   async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
+    const rawDate=String(date||'');
+    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(rawDate);
+    const year=match?Number(match[1]):NaN;
+    const month=match?Number(match[2]):NaN;
+    const day=match?Number(match[3]):NaN;
+    const civil=new Date(Date.UTC(year,month-1,day));
+    if(!match||!Number.isInteger(year)||year<600||year>2999||
+       civil.getUTCFullYear()!==year||civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
+      throw new RangeError('Enter a valid birth date in the supported 600–2999 range.');
+    if(!/^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$/.test(String(time||'')))
+      throw new RangeError('Enter a valid birth time in HH:mm:ss format.');
     const manual=manualBirthUtcOffsetMinutes(prefix);
     if(manual!==null)return {minutes:manual,manual:true};
-    const year=Number(String(date).slice(0,4));
-    if(!Number.isInteger(year)||year<600||year>2999)
-      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.');
+    if(year<1800||year>2399)
+      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually. IANA automatic lookup is limited to 1800–2399.');
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
-    const minutes=offsetMinutesAt(zone,date,time);
+    const minutes=offsetMinutesAt(zone,rawDate,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
     return {minutes,manual:false};
   }
