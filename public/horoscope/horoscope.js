@@ -2366,7 +2366,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
         return st<=en?birthTimeMinutes>=st&&birthTimeMinutes<en:birthTimeMinutes>=st||birthTimeMinutes<en;
       }):null;
     const horaHtml=`<span class="birth-hora-result">${e(horaNames[horaForBirth?.planetEn]||horaForBirth?.planetEn||'—')}</span>`;
-    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?/);return m?{date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`}:{date:String(v??'—'),time:''};};
+    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?/);return m?{date:`${m[3]}-${m[2]}-${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`}:{date:String(v??'—'),time:''};};
     const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(a.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.time)}</span> <strong class="event-to">to</strong> <span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(b.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.time)}</span></small>`;};
 
     const ts=p?.tamilSolar||{};
