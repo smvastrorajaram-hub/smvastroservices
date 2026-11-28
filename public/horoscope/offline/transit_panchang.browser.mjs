@@ -647,7 +647,7 @@ function formatLocalRange(startMin,endMin){
   return `${fmt(startMin)} - ${fmt(endMin)}`;
 }
 function clockSeconds(value){
- const match=String(value??'').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+ const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  if(!match)return null;
  const h=Number(match[1]);return h<=23?h*3600+Number(match[2])*60+Number(match[3]||0):null;
 }
