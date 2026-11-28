@@ -87,9 +87,40 @@
     clock.setAttribute('aria-invalid',clock.value.trim()&&!timeField.value?'true':'false');
     return !!(dateField.value&&timeField.value);
   }
-  ['english','tamil'].forEach(prefix=>[ $(prefix+'DobDisplay'),$(prefix+'TobClock'),$(prefix+'TobMeridiem') ].forEach(el=>{
-    if(el){el.addEventListener('input',()=>syncBirthFields(prefix));el.addEventListener('change',()=>syncBirthFields(prefix));}
-  }));
+  function formatDigitGroups(value,groups,separator){
+    const digits=String(value||'').replace(/\\D/g,'').slice(0,groups.reduce((a,b)=>a+b,0));
+    let out='',offset=0;
+    groups.forEach((size,index)=>{
+      const part=digits.slice(offset,offset+size);
+      if(part)out+=(out?separator:'')+part;
+      offset+=size;
+    });
+    return out;
+  }
+  function formatMaskedInput(field,groups,separator){
+    if(!field||field.dataset.smvAutoSeparator==='1')return;
+    field.dataset.smvAutoSeparator='1';
+    field.addEventListener('input',()=>{
+      const before=field.value;
+      const caret=field.selectionStart??before.length;
+      const digitsBefore=before.slice(0,caret).replace(/\\D/g,'').length;
+      const after=formatDigitGroups(before,groups,separator);
+      if(after===before)return;
+      field.value=after;
+      let seen=0,next=0;
+      while(next<after.length&&seen<digitsBefore){if(/\\d/.test(after[next]))seen++;next++;}
+      if(digitsBefore===0)next=0;
+      try{field.setSelectionRange(next,next);}catch(_){}
+    });
+  }
+  ['english','tamil'].forEach(prefix=>{
+    const dateInput=$(prefix+'DobDisplay'),timeInput=$(prefix+'TobClock');
+    formatMaskedInput(dateInput,[2,2,4],'/');
+    formatMaskedInput(timeInput,[2,2,2],':');
+    [dateInput,timeInput,$(prefix+'TobMeridiem')].forEach(el=>{
+      if(el){el.addEventListener('input',()=>syncBirthFields(prefix));el.addEventListener('change',()=>syncBirthFields(prefix));}
+    });
+  });
   window.__smvSyncBirthFields=syncBirthFields;
   document.addEventListener('click',event=>{const b=event.target?.closest?.('#generateEnglishHoroscope,#generateTamilHoroscope');if(b)syncBirthFields(b.id==='generateTamilHoroscope'?'tamil':'english');},true);
   let busy=false;
