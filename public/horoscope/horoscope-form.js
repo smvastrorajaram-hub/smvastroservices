@@ -317,12 +317,16 @@ if(lat===''||lon===''){
       };
       const normalizedTime=normalizeHoroscopeTime(time);
       if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
-      if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
+      const birthYear=Number(String(date).slice(0,4));
+      const manualOffsetProvided=manualBirthUtcOffsetMinutes('english')!==null;
+      if(!manualOffsetProvided&&birthYear>=1800&&birthYear<=2399&&$('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
-      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-      // If place was manually entered with coordinates, infer IANA zone,
-      // rather than applying the old Asia/Kolkata default worldwide.
-      if(!birthZone&&Number(date.slice(0,4))>=1800&&Number(date.slice(0,4))<=2399){birthZone=await approximateTimezoneAt(lat,lon);if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;}
+      // If no exact offset was entered, infer the IANA zone only within its supported years.
+      if(!birthZone&&birthYear>=1800&&birthYear<=2399&&!manualOffsetProvided){
+        const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+        birthZone=await approximateTimezoneAt(lat,lon);
+        if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;
+      }
       const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
       const historicalOffset=offsetResult.minutes;
       setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
