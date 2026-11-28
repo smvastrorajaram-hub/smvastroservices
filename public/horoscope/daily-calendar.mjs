@@ -56,6 +56,7 @@ if(host){
   syncBirthSelectors();
   storage.set(cfg);
   renderExtra();
+  refreshPanchaPakshi();
  }
  function changeBirthRasi(){
   cfg.rasi=+$('#calRasi').value;
@@ -63,6 +64,7 @@ if(host){
   syncBirthSelectors();
   storage.set(cfg);
   renderExtra();
+  refreshPanchaPakshi();
  }
  function changeBirthStar(){
   cfg.star=+$('#calStar').value;
@@ -70,6 +72,12 @@ if(host){
   syncBirthSelectors();
   storage.set(cfg);
   renderExtra();
+  refreshPanchaPakshi();
+ }
+ function refreshPanchaPakshi(){
+  if(!daily)return;
+  const dayInput=input(selected,false,selectedTime||'12:00');
+  void renderPanchaPakshi(dayRequest,dayInput);
  }
  function viewportAnchor(selector){const el=selector?$(selector):null;return el?{selector,top:el.getBoundingClientRect().top}:null}
  function restoreViewport(anchor){if(!anchor)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{const el=$(anchor.selector);if(!el)return;const delta=el.getBoundingClientRect().top-anchor.top;if(Math.abs(delta)>1)window.scrollBy(0,delta)}))}
