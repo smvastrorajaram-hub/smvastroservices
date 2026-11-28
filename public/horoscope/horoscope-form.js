@@ -61,15 +61,44 @@
   setupLocation('english');
   setupLocation('tamil');
   const text=(en,ta)=>document.documentElement.lang==='ta'?ta:en;
+  const parseBirthDate=value=>{
+    const m=String(value||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{3,4})$/);
+    if(!m)return '';
+    const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
+    if(year<600||year>2999||month<1||month>12||day<1)return '';
+    const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
+    return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  };
+  const parseBirthTime=(value,meridiem)=>{
+    const m=String(value||'').trim().match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+    if(!m)return '';
+    let hour=Number(m[1]);if(hour<1||hour>12)return '';
+    const ap=String(meridiem||'').toUpperCase();if(ap!=='AM'&&ap!=='PM')return '';
+    if(ap==='AM')hour=hour===12?0:hour;else hour=hour===12?12:hour+12;
+    return String(hour).padStart(2,'0')+':'+m[2]+':'+m[3];
+  };
+  function syncBirthFields(prefix){
+    const dd=$(prefix+'DobDisplay'),clock=$(prefix+'TobClock'),ampm=$(prefix+'TobMeridiem');
+    const dateField=$(prefix+'Dob'),timeField=$(prefix+'Tob');
+    if(!dd||!clock||!ampm||!dateField||!timeField)return false;
+    dateField.value=parseBirthDate(dd.value);timeField.value=parseBirthTime(clock.value,ampm.value);
+    dd.setAttribute('aria-invalid',dd.value.trim()&&!dateField.value?'true':'false');
+    clock.setAttribute('aria-invalid',clock.value.trim()&&!timeField.value?'true':'false');
+    return !!(dateField.value&&timeField.value);
+  }
+  ['english','tamil'].forEach(prefix=>[ $(prefix+'DobDisplay'),$(prefix+'TobClock'),$(prefix+'TobMeridiem') ].forEach(el=>{
+    if(el){el.addEventListener('input',()=>syncBirthFields(prefix));el.addEventListener('change',()=>syncBirthFields(prefix));}
+  }));
+  window.__smvSyncBirthFields=syncBirthFields;
+  document.addEventListener('click',event=>{const b=event.target?.closest?.('#generateEnglishHoroscope,#generateTamilHoroscope');if(b)syncBirthFields(b.id==='generateTamilHoroscope'?'tamil':'english');},true);
   let busy=false;
   window.__smvHoroscopeIsBusy=()=>busy||window.__smvSnapshotBusy;
 
   const normalizePaymentBirthTime=value=>{
     const s=String(value||'').trim();
-    let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-    if(m){const h=Number(m[1]);if(h>=0&&h<=23)return `${String(h).padStart(2,'0')}:${m[2]}`;}
-    m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-    if(m){let h=Number(m[1]);const ap=m[3].toUpperCase();if(h<1||h>12)return '';if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12;return `${String(h).padStart(2,'0')}:${m[2]}`;}
+    if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
+    if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
     return '';
   };
 
@@ -119,6 +148,7 @@
   // prompt when the Customer opens either existing or quick payment box.
   window.__smvPrepareHoroscopePaymentContext=async(language='en')=>{
     const tamil=String(language)==='ta',prefix=tamil?'tamil':'english';
+    syncBirthFields(prefix);
     const date=$(prefix==='tamil'?'tamilDob':'englishDob')?.value||'';
     const rawTime=$(prefix==='tamil'?'tamilTob':'englishTob')?.value||'';
     const time=normalizePaymentBirthTime(rawTime);
@@ -191,7 +221,7 @@ if(lat===''||lon===''){
     // Its output is then translated into English; no second astronomical engine is introduced.
     const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
     const copy=(a,b,language=null)=>{if($(a)&&$(b))$(b).value=language?localizeTamilText($(a).value,language):$(a).value;};
-    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
+    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');copy('englishDobDisplay','tamilDobDisplay');copy('englishTobClock','tamilTobClock');copy('englishTobMeridiem','tamilTobMeridiem');copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
     const tplace=$('tamilBirthPlace'),eplace=$('englishBirthPlace');tplace.dataset.locationSelected='1';tplace.dataset.latitude=$('englishLat').value;tplace.dataset.longitude=$('englishLon').value;tplace.dataset.name=eplace.dataset.name||'';tplace.dataset.admin2=eplace.dataset.admin2||'';tplace.dataset.admin1=eplace.dataset.admin1||'';tplace.dataset.country=eplace.dataset.country||'';tplace.dataset.timezone=$('englishBirthTimezone')?.value||'';if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=tplace.dataset.timezone;
     try{localStorage.setItem('smvLanguage',lang);}catch(_e){}
     busy=true;
@@ -236,10 +266,8 @@ if(lat===''||lon===''){
       phase='birth-details';
       const normalizeHoroscopeTime=value=>{
         const s=String(value||'').trim();
-        let m=s.match(/^(\d{1,2}):([0-5]\d)$/);
-        if(m){const h=Number(m[1]);if(h>=0&&h<=23)return `${String(h).padStart(2,'0')}:${m[2]}`;}
-        m=s.match(/^(\d{1,2})[.:]([0-5]\d)\s*(AM|PM)$/i);
-        if(m){let h=Number(m[1]);const ap=m[3].toUpperCase();if(h<1||h>12)return '';if(ap==='AM')h=h===12?0:h;else h=h===12?12:h+12;return `${String(h).padStart(2,'0')}:${m[2]}`;}
+        if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
+        if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
         return '';
       };
       const normalizedTime=normalizeHoroscopeTime(time);
@@ -475,6 +503,6 @@ if(lat===''||lon===''){
       document.querySelectorAll('.smv-language-buttons button,#clearEnglishHoroscope').forEach(b=>b.disabled=false);
     }
   });
-  $('clearEnglishHoroscope')?.addEventListener('click',()=>{['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearEnglishHoroscope')?.addEventListener('click',()=>{['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishDobDisplay','englishTobClock','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
 document.querySelectorAll('a[href="#english-horoscope"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();const section=$('english-horoscope');section?.classList.remove('hidden');section?.scrollIntoView({behavior:'auto',block:'start'});history.replaceState(null,'','#english-horoscope');}));
 })();
