@@ -600,6 +600,20 @@ if(host){
    const ts=selected===currentLocal.slice(0,10)?Date.now():stamp(selected,selectedTime||'12:00',dayInput.utcOffsetMinutes);
    const current=referenceBird>=0?pakshiAt(model,referenceBird,ts):null;
    const activityName=index=>ACTIVITIES[index]?.[ta()?'ta':'en']||'—';
+   const activityStrength=[0.80,0.60,1.00,0.40,0.20];
+   const mainJobStrength=current?activityStrength[current.period.activity]:0;
+   const powerFactorRows=current?model.birds.map(row=>{
+    const at=pakshiAt(model,row.bird,ts);
+    if(!at)return '';
+    const subStrength=activityStrength[at.sub.activity]??0;
+    const factor=mainJobStrength*subStrength;
+    const relationType=row.bird===referenceBird?'self':relation?.friend.includes(row.bird)?'friend':relation?.enemy.includes(row.bird)?'enemy':'';
+    const relationLabel=relationType==='self'?L('Self','சுயம்'):relationType==='friend'?L('Friend','நட்பு'):relationType==='enemy'?L('Enemy','பகை'):'—';
+    const rating=factor>=0.999?L('Very Good','மிகவும் நல்லது'):factor>=0.599?L('Good','நல்லது'):L('Average','சுமாரானது');
+    return '<tr><td>'+esc(BIRDS[row.bird][ta()?'ta':'en'])+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td>'+esc(relationLabel)+'</td><td>'+factor.toFixed(2)+'</td><td>'+esc(rating)+'</td></tr>';
+   }).join(''):'';
+   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = Reference bird main-activity strength × each bird sub-activity strength.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>Power Factor</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
+
    const birdCards=model.birds.map(row=>{
     const birdName=BIRDS[row.bird][ta()?'ta':'en'];
     const periods=row.periods.map(period=>{
@@ -615,7 +629,7 @@ if(host){
     '<p><b>'+L('Paksha','பட்சம்')+':</b> '+L(paksha==='valar'?'Valarpirai':'Theipirai',paksha==='valar'?'வளர்பிறை':'தேய்பிறை')+'</p>'+
     '<p><b>'+L('Padu Pakshi','படு பட்சி')+':</b> '+esc(paduName)+'</p>'+
     '<p><b>'+L('Friends','மித்துரு')+':</b> '+esc(friends)+'</p>'+
-    '<p><b>'+L('Enemies','சத்துரு')+':</b> '+esc(enemies)+'</p>'+status+'</div>'+
+    '<p><b>'+L('Enemies','சத்துரு')+':</b> '+esc(enemies)+'</p>'+status+'</div>'+powerFactorHtml+
     '<div class="cal-pp-birds">'+birdCards+'</div>';
   }catch(error){
    if(request!==dayRequest)return;
