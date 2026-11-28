@@ -2404,7 +2404,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
 
     const birthRows=[
       [ta?'தேதி':'Date',`<span class="panchang-date-result" style="color:#111!important;-webkit-text-fill-color:#111!important">${e(text)}</span>`],
-      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(tm)}</span>`],
+      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(tm)}</span>`],
       [ta?'வாரம்':'Vara',f(p?.vara)], [ta?'சூரிய ராசி':'Sun Sign',f(p?.solarSign)],
       [ta?'சந்திர ராசி':'Moon Sign',f(p?.moonSign)],
       [ta?'திதி':'Tithi',`${f(p?.tithi?.name||p?.tithi?.group)} · ${f(p?.tithi?.half)}${eventRangeHtml(p?.tithi)}`],
