@@ -88,7 +88,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <div><label class="small"><b>Latitude</b></label><input id="englishLat" max="90" min="-90" placeholder="e.g. 11.230000" step="0.000001" type="number"></div>
 <div><label class="small"><b>Longitude</b></label><input id="englishLon" max="180" min="-180" placeholder="e.g. 78.879997" step="0.000001" type="number"></div>
 <div class="smv-chart-style-choice"><label class="small" for="englishChartStyle"><b>Chart Style</b></label><select id="englishChartStyle" aria-label="Horoscope chart style"><option value="south">South Indian Chart</option><option value="north">North Indian Chart</option><option value="east">East Indian Chart</option></select></div>
-<input id="englishBirthTimezone" type="hidden" value="">
+<div><label class="small"><b>Birth Time Zone</b></label><input id="englishBirthTimezone" type="text" value="" readonly aria-readonly="true"></div>
 <div><label class="small"><b>UTC Offset (hours)</b></label><input id="birthUtcOffset" type="number" min="-14" max="14" step="any" value=""></div>
 <div><label class="small"><b>UTC Date &amp; Time</b></label><input id="englishBirthUtcDateTime" type="text" readonly aria-readonly="true"></div>
 <div><label class="small"><b>Village</b></label><input id="englishBirthVillage" maxlength="100" placeholder="Optional village"></div>
@@ -118,7 +118,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <div><label class="small"><b>அட்சரேகை (Latitude)</b></label><input id="tamilLat" max="90" min="-90" placeholder="எ.கா. 11.230000" step="0.000001" type="number"></div>
 <div class="smv-chart-style-choice"><label class="small" for="tamilChartStyle"><b>ஜாதகக் கட்ட அமைப்பு</b></label><select id="tamilChartStyle" aria-label="ஜாதகக் கட்ட அமைப்பு"><option value="south">தென் இந்தியக் கட்டம்</option><option value="north">வட இந்தியக் கட்டம்</option><option value="east">கிழக்கு இந்தியக் கட்டம்</option></select></div>
 <div><label class="small"><b>தீர்க்கரேகை (Longitude)</b></label><input id="tamilLon" max="180" min="-180" placeholder="எ.கா. 78.879997" step="0.000001" type="number"></div>
-<input id="tamilBirthTimezone" type="hidden" value="">
+<div><label class="small"><b>பிறந்த இட நேர மண்டலம்</b></label><input id="tamilBirthTimezone" type="text" value="" readonly aria-readonly="true"></div>
 <div><label class="small"><b>UTC Offset (மணி)</b></label><input id="tamilBirthUtcOffsetDisplay" type="number" min="-14" max="14" step="any"></div>
 <div><label class="small"><b>UTC தேதி மற்றும் நேரம்</b></label><input id="tamilBirthUtcDateTime" type="text" readonly aria-readonly="true"></div>
 <div><label class="small"><b>கிராமம்</b></label><input id="tamilBirthVillage" maxlength="100" placeholder="விருப்பம்"></div>
