@@ -3048,8 +3048,14 @@ if(lat===''||lon===''){
       if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
-      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-      if(!zone){zone=await approximateTimezoneAt(lat,lon);if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;}
+      const birthYear=Number(String(date).slice(0,4));
+      // IANA lookup is only defined for 1800–2399. Outside that interval,
+      // the shared resolver requires the exact historical UTC offset entered by the user.
+      if(!zone&&birthYear>=1800&&birthYear<=2399){
+        const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+        zone=await approximateTimezoneAt(lat,lon);
+        if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;
+      }
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
       const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
       const historicalOffset=offsetResult.minutes;
