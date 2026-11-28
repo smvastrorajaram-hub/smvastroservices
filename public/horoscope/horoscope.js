@@ -3047,21 +3047,12 @@ if(lat===''||lon===''){
       const normalizedTime=normalizeHoroscopeTime(time);
       if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
-      const birthYear=Number(String(date).slice(0,4));
-      const manualOffsetField=$('tamilBirthUtcOffsetDisplay')||$('birthUtcOffset');
-      const manualOffsetProvided=manualOffsetField?.dataset?.offsetManual==='1'&&String(manualOffsetField.value||'').trim()!=='';
-      if(!manualOffsetProvided&&birthYear>=1800&&birthYear<=2399&&!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
-      // IANA lookup is only defined for 1800–2399. Outside that interval,
-      // or whenever an exact manual offset is supplied, do not infer an IANA zone.
-      if(!zone&&birthYear>=1800&&birthYear<=2399&&!manualOffsetProvided){
-        const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-        zone=await approximateTimezoneAt(lat,lon);
-        if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;
-      }
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
-      const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
+      const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil',lat,lon);
       const historicalOffset=offsetResult.minutes;
-      window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
+      zone=offsetResult.timezone||zone;
+      if($('tamilBirthTimezone')&&zone)$('tamilBirthTimezone').value=zone;
+      window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual,prefix:'tamil',date,time:normalizedTime});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
       for(const [sourceId,targetId] of [['tamilAstroName','englishAstroName'],['tamilBirthVillage','englishBirthVillage'],['tamilMotherName','englishMotherName'],['tamilFatherName','englishFatherName']]){
         const source=document.getElementById(sourceId),target=document.getElementById(targetId);
