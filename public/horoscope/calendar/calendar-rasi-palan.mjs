@@ -166,7 +166,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   async function sunriseFor(date, cfg) {
     const offset = offsetAt(cfg, date);
     const rise = solarNoaa(date, cfg.lat, cfg.lon, offset, true);
-    if (rise && /^\d{1,2}:\d{2}/.test(String(rise))) return { time: String(rise).slice(0, 5), fallback: false };
+    if (rise && /^\d{1,2}:\d{2}/.test(String(rise))) return { time: String(rise), fallback: false };
     return { time: '12:00', fallback: true };
   }
   async function chartAtSunrise(date, cfg) {
