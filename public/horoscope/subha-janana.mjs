@@ -84,7 +84,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const solar=solarInfo(solarDate,lat,lon,zone),next=solarInfo(dateAdd(solarDate,1),lat,lon,zone); if(!solar||!next)return '';
   const daySeconds=(solar.setTs-solar.riseTs)/1000,nightSeconds=(next.riseTs-solar.setTs)/1000;
   const pramana=calculateAhasRatriPramana(solar.rise,solar.set,next.rise,daySeconds,nightSeconds);
-  const dayInput={date:solarDate,time:solar.rise,lat,lon,timezone:zone,utcOffsetMinutes:offsetMinutesAt(zone,solarDate,String(solar.rise).slice(0,5)),language:lang};
+  const dayInput={date:solarDate,time:solar.rise,lat,lon,timezone:zone,utcOffsetMinutes:offsetMinutesAt(zone,solarDate,String(solar.rise)),language:lang};
   const timeline=nakshatraIntervalsForLocalDay(dayInput),tya=thyajyamIntervalsForLocalDay(dayInput,timeline),weekday=dayOf(solarDate);
   const segments=timeline.available?timeline.intervals.map(x=>({...x,yoga:getTamilDayYoga(weekday,x.nakshatraNumber)})):[];
   const birthTs=stamp(date,time,zone);
