@@ -3059,8 +3059,10 @@ if(lat===''||lon===''){
         if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;
       }
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
-      const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
+      const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil',lat,lon);
       const historicalOffset=offsetResult.minutes;
+      zone=offsetResult.timezone||zone;
+      if($('tamilBirthTimezone')&&zone)$('tamilBirthTimezone').value=zone;
       window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
       for(const [sourceId,targetId] of [['tamilAstroName','englishAstroName'],['tamilBirthVillage','englishBirthVillage'],['tamilMotherName','englishMotherName'],['tamilFatherName','englishFatherName']]){
