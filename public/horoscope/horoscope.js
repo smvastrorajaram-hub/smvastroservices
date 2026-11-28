@@ -2001,7 +2001,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const dailyPayload={...payload,date:dailyDate,time:dailyTime};
     const resultHost=root.closest('.horoscope-result')||root.parentElement;
     const birthSlot=resultHost?.querySelector?.('#birthTimePanchangSlot');
-    if(birthSlot) birthSlot.innerHTML=renderBirthTimePanchang({requested:{date,time}},lang,date,time);
+    if(birthSlot) birthSlot.innerHTML=await renderBirthTimePanchang({requested:{date,time}},lang,date,time);
     let transitSlot=resultHost?.querySelector?.('.daily-transit-panchang-slot');
     if(!transitSlot && birthSlot){
       transitSlot=document.createElement('div');
@@ -2089,7 +2089,7 @@ try{
       // Prepare every section first; do not reveal any individual result.
       const {buildSubhaJanana}=await import('./subha-janana.mjs');
       const subhaJanana=await buildSubhaJanana(bp||{requested:{date,time}},fullChart,{...birthMetadata,date,time,lat:Number(lat),lon:Number(lon)},lang);
-      if(birthSlot) birthSlot.innerHTML=renderBirthTimePanchang(bp||{requested:{date,time}},lang,date,time,subhaJanana);
+      if(birthSlot) birthSlot.innerHTML=await renderBirthTimePanchang(bp||{requested:{date,time}},lang,date,time,subhaJanana);
       if(bp) mountBhavaSpecialFeatures({...((chart&&typeof chart==='object')?chart:{}), ...((bp&&typeof bp==='object')?bp:{})},bp,rootId);
 
       window.__smvAdvancedDataByRoot=window.__smvAdvancedDataByRoot||{};
@@ -2281,11 +2281,11 @@ try{
     const {buildSubhaJanana}=await import('./subha-janana.mjs');
     const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};
     const subhaJanana=await buildSubhaJanana(bp,root.__smvBirthChart||{},{...payload,...birthMetadata,date:payload.date,time:payload.time,lat:payload.lat,lon:payload.lon,timezone:birthMetadata.timezone||payload.timezone},payload.language);
-    const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=renderBirthTimePanchang(bp,payload.language,payload.date,payload.time,subhaJanana);
+    const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=await renderBirthTimePanchang(bp,payload.language,payload.date,payload.time,subhaJanana);
     const transitSlot=root.querySelector('.daily-transit-panchang-slot');if(transitSlot)renderTransitPanchang(trans,dp,payload.language,transitSlot.id);
     root.__smvBasicData={birthPanchang:bp,dailyPanchang:dp,transit:trans,subhaJanana,referenceDate:dailyDate,referenceTime:dailyTime,language:payload.language==='en'?'en':'ta'};
   };
-function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJananaHtml=''){
+async function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJananaHtml=''){
     const ta=lang==='ta',
       enM=['January','February','March','April','May','June','July','August','September','October','November','December'],
       taM=['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'];
@@ -2417,6 +2417,15 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       [ta?'குளிகை':'Gulikai',`<span class="panchang-time-result">${e(p?.gulikai)}</span>`],
       [ta?'நல்ல நேரம்':'Nalla Neram',`<span class="nalla-neram-time">${Array.isArray(p?.nallaNeram)?p.nallaNeram.map(e).join(' · '):e(p?.nallaNeram)}</span>`]
     ];
+    const {BIRDS,starBird}=await import('./calendar-pancha-pakshi.mjs');
+    const birthStarNumber=Number(p?.nakshatra?.number);
+    const birthTithiNumber=Number(p?.tithi?.number);
+    if(Number.isInteger(birthStarNumber)&&birthStarNumber>=1&&birthStarNumber<=27&&Number.isInteger(birthTithiNumber)&&birthTithiNumber>=1&&birthTithiNumber<=30){
+      const birthPaksha=birthTithiNumber<=15?'valar':'thei';
+      const birthBirdIndex=starBird(birthStarNumber,birthPaksha);
+      const birthBird=BIRDS[birthBirdIndex];
+      if(birthBird)birthRows.push([ta?'ஜென்ம நட்சத்திரப் பட்சி':'Janma Nakshatra Bird',e(ta?birthBird.ta:birthBird.en)]);
+    }
     const birthTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${birthRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
     return `${prelude}<div class="card birth-time-panchang" style="margin:0 0 18px"><h3>📅 ${ta?'பிறந்த பஞ்சாங்கம்':'Birth Panchang'}</h3><div class="small">${ta?'திருக்கணித பஞ்சாங்க கணிப்பு':'Thirukanitha Panchang calculation'}</div>${birthTable}<div class="hora-section birth-current-hora"><b>${ta?'ஹோரா :':'Hora :'}</b>${horaHtml}</div></div>`;
   }
@@ -3130,5 +3139,5 @@ if(lat===''||lon===''){
   window.__smvBindHoroscopeInteractions = bindHoroscopeInteractions;
   window.__smvGenerateHoroscopeEngine=generate;
   window.__smvRenderCachedCore=render;
-  window.__smvRenderBasicSnapshot=async(data,root,lang,birth)=>{const {buildSubhaJanana}=await import('./subha-janana.mjs');const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};const subha=await buildSubhaJanana(data.birthPanchang,root.__smvBirthChart||{},{...birthMetadata,...birth},lang);const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=renderBirthTimePanchang(data.birthPanchang,lang,birth.date,birth.time,subha);const tr=root.querySelector('.daily-transit-panchang-slot');if(tr)renderTransitPanchang(data.transit,data.dailyPanchang,lang,tr.id);};
+  window.__smvRenderBasicSnapshot=async(data,root,lang,birth)=>{const {buildSubhaJanana}=await import('./subha-janana.mjs');const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};const subha=await buildSubhaJanana(data.birthPanchang,root.__smvBirthChart||{},{...birthMetadata,...birth},lang);const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=await renderBirthTimePanchang(data.birthPanchang,lang,birth.date,birth.time,subha);const tr=root.querySelector('.daily-transit-panchang-slot');if(tr)renderTransitPanchang(data.transit,data.dailyPanchang,lang,tr.id);};
 })();
