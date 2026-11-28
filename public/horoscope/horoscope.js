@@ -2354,10 +2354,10 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       ?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}
       :{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
     const birthTimeMinutes=(()=>{
-      const m=tm.match(/^(\d{1,2}):(\d{2})$/);
+      const m=tm.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
       if(!m)return null;
-      const hh=Number(m[1]),mm=Number(m[2]);
-      return hh>=0&&hh<24&&mm>=0&&mm<60?hh*60+mm:null;
+      const hh=Number(m[1]),mm=Number(m[2]),ss=Number(m[3]||0);
+      return hh>=0&&hh<24?hh*60+mm+ss/60:null;
     })();
     const horaForBirth=Array.isArray(p?.hora)&&birthTimeMinutes!=null
       ?p.hora.find(h=>{
@@ -2366,7 +2366,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
         return st<=en?birthTimeMinutes>=st&&birthTimeMinutes<en:birthTimeMinutes>=st||birthTimeMinutes<en;
       }):null;
     const horaHtml=`<span class="birth-hora-result">${e(horaNames[horaForBirth?.planetEn]||horaForBirth?.planetEn||'—')}</span>`;
-    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);return m?{date:`${m[3]}/${m[2]}/${m[1]}`,time:m[4]}:{date:String(v??'—'),time:''};};
+    const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?/);return m?{date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`}:{date:String(v??'—'),time:''};};
     const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(a.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.time)}</span> <strong class="event-to">to</strong> <span class="event-date" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(b.date)}</span> <span class="event-time" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.time)}</span></small>`;};
 
     const ts=p?.tamilSolar||{};
@@ -2439,7 +2439,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const varamap={ஞாயிறு:'Sunday',திங்கள்:'Monday',செவ்வாய்:'Tuesday',புதன்:'Wednesday',வியாழன்:'Thursday',வெள்ளி:'Friday',சனி:'Saturday'};
     const karanamap={கிம்ஸ்துக்னம்:'Kimstughna',பவம்:'Bava',பாலவம்:'Balava',கௌலவம்:'Kaulava',தைத்திலம்:'Taitila',கரசை:'Garaja',வணிஜம்:'Vanija',விஷ்டி:'Vishti',சகுனி:'Shakuni',சதுஷ்பாதம்:'Chatushpada',நாகம்:'Naga'};
     const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const splitDateTime=v=>{const raw=String(v??'—').trim();const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);if(m)return {date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}`};const legacy=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})[, T]+(\d{1,2}):(\d{2})/);return legacy?{date:`${String(Number(legacy[1])).padStart(2,'0')}/${String(Number(legacy[2])).padStart(2,'0')}/${legacy[3]}`,time:`${legacy[4]}:${legacy[5]}`}:{date:raw,time:''};};
+    const splitDateTime=v=>{const raw=String(v??'—').trim();const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):([0-5]\d)(?::([0-5]\d))?/);if(m)return {date:`${m[3]}/${m[2]}/${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`};const legacy=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})[, T]+(\d{1,2}):([0-5]\d)(?::([0-5]\d))?/);return legacy?{date:`${String(Number(legacy[1])).padStart(2,'0')}/${String(Number(legacy[2])).padStart(2,'0')}/${legacy[3]}`,time:`${legacy[4]}:${legacy[5]}:${legacy[6]||'00'}`}:{date:raw,time:''};};
     const calendarPresentation = rootId === 'calDaily';
     const eventDateClass=calendarPresentation?'event-date smv-calendar-neutral-date-time':'event-date';
     const eventTimeClass=calendarPresentation?'event-time smv-calendar-neutral-date-time':'event-time';
