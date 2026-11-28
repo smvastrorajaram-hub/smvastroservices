@@ -38,7 +38,7 @@
       place.dataset.name=String(x.name||'');place.dataset.admin2=String(x.admin2||'');place.dataset.admin1=String(x.admin1||'');place.dataset.country=String(x.country||'');
       place.dataset.timezone='';place.dataset.timezoneSource='unverified';if(tzInput)tzInput.value='';
       window.__smvUpdateBirthOffset?.(prefix);
-      clear();statusText('');
+      clear();statusText(text('Verifying timezone with GeoNames…','GeoNames மூலம் நேர மண்டலம் சரிபார்க்கப்படுகிறது…'));
       try{
         const resolved=await window.__smvResolvePlaceTimezone(x);
         if(place.value!==selected||place.dataset.locationSelected!=='1')return;
@@ -49,15 +49,7 @@
         statusText('');
       }catch(e){
         if(place.value!==selected)return;
-        try{
-          const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-          const timezone=await approximateTimezoneAt(x.latitude,x.longitude);
-          if(tzInput)tzInput.value=timezone;
-          place.dataset.timezone=timezone;
-          place.dataset.timezoneSource='coordinate';
-        }catch(_){}
-        window.__smvUpdateBirthOffset?.(prefix);
-        statusText('');
+        statusText(text('GeoNames timezone unavailable. Enter the correct IANA timezone manually before calculation.','GeoNames நேர மண்டலம் கிடைக்கவில்லை. கணக்கிடும் முன் சரியான IANA நேர மண்டலத்தை உள்ளிடவும்.'),'err');
       }
     }
     function render(items){clear();if(!items.length){statusText(text('No matching location found. Please type a little more.','பொருத்தமான இடம் கிடைக்கவில்லை. மேலும் சில எழுத்துகளை உள்ளிடவும்.'),'err');return;}items.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='smv-location-suggestion';b.setAttribute('role','option');b.textContent=x.place;b.addEventListener('click',()=>choose(x));list.appendChild(b);});list.classList.add('show');statusText(text('Select your exact place from the list.','பட்டியலிலிருந்து சரியான இடத்தைத் தேர்ந்தெடுக்கவும்.'),'');}
@@ -157,17 +149,7 @@
     }
     return null;
   }
-  function renderBirthUtcDateTime(prefix,date,time,offsetMinutes){
-    const target=$(prefix+'BirthUtcDateTime');
-    if(!target)return;
-    const m=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
-    const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(String(time||''));
-    if(!m||!t||!Number.isFinite(Number(offsetMinutes))){target.value='';return;}
-    const instant=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(t[1]),Number(t[2]),Number(t[3]))-Number(offsetMinutes)*60000);
-    const pad=value=>String(value).padStart(2,'0');
-    target.value=pad(instant.getUTCDate())+'/'+pad(instant.getUTCMonth()+1)+'/'+String(instant.getUTCFullYear()).padStart(4,'0')+' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds())+' UTC';
-  }
-  function setBirthUtcOffsetFields(minutes,{manual=false,prefix='english',date,time}={}){
+  function setBirthUtcOffsetFields(minutes,{manual=false}={}){
     const hours=String(Number(minutes)/60);
     for(const id of ['birthUtcOffset','tamilBirthUtcOffsetDisplay']){
       const field=$(id);if(!field)continue;
@@ -175,11 +157,10 @@
       field.dataset.offsetVerified='1';
       field.dataset.offsetManual=manual?'1':'0';
     }
-    renderBirthUtcDateTime(prefix,date||$(prefix+'Dob')?.value,time||$(prefix+'Tob')?.value,minutes);
   }
-  async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix,latitude,longitude){
+  async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
     const rawDate=String(date||'');
-    const match=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(rawDate);
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
     const year=match?Number(match[1]):NaN;
     const month=match?Number(match[2]):NaN;
     const day=match?Number(match[3]):NaN;
@@ -187,18 +168,16 @@
     if(!match||!Number.isInteger(year)||year<600||year>2999||
        civil.getUTCFullYear()!==year||civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
       throw new RangeError('Enter a valid birth date in the supported 600–2999 range.');
-    if(!/^([0-1][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/.test(String(time||'')))
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(String(time||'')))
       throw new RangeError('Enter a valid birth time in HH:mm:ss format.');
-    const {automaticOffsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-    let resolvedZone=String(zone||'').trim();
-    if(!resolvedZone){
-      try{resolvedZone=await approximateTimezoneAt(latitude,longitude);}catch(_){}
-    }
     const manual=manualBirthUtcOffsetMinutes(prefix);
-    if(manual!==null)return {minutes:manual,manual:true,timezone:resolvedZone};
-    const minutes=automaticOffsetMinutesAt(resolvedZone,rawDate,String(time),Number(longitude));
-    if(!Number.isFinite(minutes))throw new RangeError('The birth UTC offset could not be calculated.');
-    return {minutes,manual:false,timezone:resolvedZone};
+    if(manual!==null)return {minutes:manual,manual:true};
+    if(year<1800||year>2399)
+      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually. IANA automatic lookup is limited to 1800–2399.');
+    const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
+    const minutes=offsetMinutesAt(zone,rawDate,time);
+    if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
+    return {minutes,manual:false};
   }
   // Shared with the Tamil Generate flow so both language paths resolve exactly
   // the same manual/automatic offset and never fall back to a fixed country offset.
@@ -228,11 +207,16 @@
     if(!['male','female'].includes(gender))fail(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));
     const zoneInput=$(prefix==='tamil'?'tamilBirthTimezone':'englishBirthTimezone');
     let zone=String(zoneInput?.value||placeEl?.dataset?.timezone||'').trim();
-    const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix,lat,lon);
+    const manualOffsetProvided=manualBirthUtcOffsetMinutes(prefix)!==null;
+    if(!manualOffsetProvided&&year>=1800&&year<=2399&&placeEl?.dataset?.timezoneSource==='unverified'&&!zone)fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
+    if(!zone&&year>=1800&&year<=2399&&!manualOffsetProvided){
+      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+      zone=await approximateTimezoneAt(lat,lon);
+      if(zoneInput)zoneInput.value=zone;
+    }
+    const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
     const historicalOffset=offsetResult.minutes;
-    zone=offsetResult.timezone||zone;
-    if(zoneInput&&zone)zoneInput.value=zone;
-    setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual,prefix,date,time});
+    setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
     const currentResidence=tamil?String($('tamilCurrentResidence')?.value||'').trim():'';
@@ -333,12 +317,19 @@ if(lat===''||lon===''){
       };
       const normalizedTime=normalizeHoroscopeTime(time);
       if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
-      let birthZone=String($('englishBirthTimezone')?.value||$('englishBirthPlace')?.dataset?.timezone||'').trim();
-      const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english',lat,lon);
+      const birthYear=Number(String(date).slice(0,4));
+      const manualOffsetProvided=manualBirthUtcOffsetMinutes('english')!==null;
+      if(!manualOffsetProvided&&birthYear>=1800&&birthYear<=2399&&$('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
+      let birthZone=String($('englishBirthTimezone')?.value||'').trim();
+      // If no exact offset was entered, infer the IANA zone only within its supported years.
+      if(!birthZone&&birthYear>=1800&&birthYear<=2399&&!manualOffsetProvided){
+        const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
+        birthZone=await approximateTimezoneAt(lat,lon);
+        if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;
+      }
+      const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
       const historicalOffset=offsetResult.minutes;
-      birthZone=offsetResult.timezone||birthZone;
-      if($('englishBirthTimezone')&&birthZone)$('englishBirthTimezone').value=birthZone;
-      setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual,prefix:'english',date,time:normalizedTime});
+      setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
       if(typeof window.__smvGenerateHoroscopeEngine!=='function')throw new Error('Horoscope engine is not ready. Please refresh the page.');
       // ENGLISH FLOW REPAIR:
       // Do NOT start a second Advanced request against the Tamil DOM and do NOT copy
