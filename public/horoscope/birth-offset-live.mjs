@@ -89,12 +89,13 @@ export function bindBirthOffsetUI(root){
     const year=Number(date.slice(0,4));
     if(Number.isInteger(year)&&(year<1800||year>2399)){
       if(utcRow)utcRow.hidden=false;
-      if(year<1800&&zoneRow)zoneRow.hidden=true;
-      if(year>2399&&zoneInput)zoneInput.readOnly=true;
+      if(zoneRow)zoneRow.hidden=true;
+      if(zoneInput)zoneInput.readOnly=true;
       if(status)status.textContent='';
       const lat=Number(get(prefix+'Lat')?.value);
       const lon=Number(get(prefix+'Lon')?.value);
-      if(!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
+      if(!Number.isFinite(lon)||lon< -180||lon>180)return null;
+      if(year>2399&&(!Number.isFinite(lat)||lat< -90||lat>90))return null;
       let resolvedZone=zone;
       try{
         if(year>2399&&!resolvedZone){
@@ -147,7 +148,7 @@ export function bindBirthOffsetUI(root){
     }
   }
   for(const prefix of ['english','tamil']){
-    for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace']){
+    for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace','Lat','Lon']){
       const node=get(prefix+suffix);
       node?.addEventListener('input',()=>refresh(prefix));
       node?.addEventListener('change',()=>refresh(prefix));
@@ -156,8 +157,17 @@ export function bindBirthOffsetUI(root){
     clear?.addEventListener('click',()=>refresh(prefix));
   }
   function markManualOffset(source){
+    if(source?.id==='tamilBirthUtcOffsetDisplay')activePrefix='tamil';
+    else if(source?.id==='birthUtcOffset')activePrefix='english';
     const raw=String(source?.value||'').trim();
-    if(!raw)return;
+    if(!raw){
+      for(const target of fields){
+        target.dataset.offsetManual='0';
+        target.dataset.offsetVerified='0';
+      }
+      refresh(activePrefix);
+      return;
+    }
     const hours=Number(raw);
     if(!Number.isFinite(hours)||hours< -14||hours>14){
       statusKind='error';statusError='Enter a UTC offset from −14 to +14 hours.';
