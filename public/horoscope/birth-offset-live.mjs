@@ -3,11 +3,24 @@
  * IANA rules calculate the offset for the actual birth date and local time.
  * No current-day DST value or fixed India offset is used as a fallback.
  */
-import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {offsetMinutesAt,automaticOffsetMinutesAt,approximateTimezoneAt} from './offline/places/timezone.mjs';
 
 export function calculatedOffsetHours(zone,date,time){
   if(!String(zone||'').trim()||!date||!time)return null;
   return offsetMinutesAt(String(zone).trim(),date,time)/60;
+}
+
+function utcDateTimeText(date,time,offsetMinutes){
+  const d=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
+  const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(String(time||''));
+  if(!d||!t||!Number.isFinite(Number(offsetMinutes)))return '';
+  const [year,month,day]=d.slice(1).map(Number);
+  const [hour,minute,second]=[Number(t[1]),Number(t[2]),Number(t[3])];
+  const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
+  const instant=new Date(Date.UTC(year,month-1,day,hour,minute,second)-Number(offsetMinutes)*60000);
+  const pad=value=>String(value).padStart(2,'0');
+  return pad(instant.getUTCDate())+'/'+pad(instant.getUTCMonth()+1)+'/'+String(instant.getUTCFullYear()).padStart(4,'0')+' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds())+' UTC';
 }
 
 export function bindBirthOffsetUI(root){
@@ -51,24 +64,66 @@ export function bindBirthOffsetUI(root){
       status.textContent='';
     }
   }
-  function refresh(prefix=activePrefix){
+  async function refresh(prefix=activePrefix){
     if(prefix!=='english'&&prefix!=='tamil')return null;
     activePrefix=prefix;
+    const run=++refreshRevision;
     const date=String(get(prefix+'Dob')?.value||'').trim();
     const time=String(get(prefix+'Tob')?.value||'').trim();
-    const zone=String(get(prefix+'BirthTimezone')?.value||'').trim();
+    const zoneInput=get(prefix+'BirthTimezone');
+    const zone=String(zoneInput?.value||'').trim();
+    const utcRow=get(prefix+'BirthUtcDateTimeRow');
+    const zoneRow=get(prefix+'BirthTimezoneRow');
     for(const target of fields){
       target.value='';
       target.dataset.offsetVerified='0';
       target.dataset.offsetManual='0';
     }
+    if(utcRow)utcRow.hidden=true;
+    if(zoneRow){zoneRow.hidden=false;if(zoneInput)zoneInput.readOnly=false;}
     if(!date||!time){
       statusKind='missing';statusError='';renderStatus();
       return null;
     }
     const year=Number(date.slice(0,4));
+    if(Number.isInteger(year)&&(year<1800||year>2399)){
+      if(utcRow)utcRow.hidden=false;
+      if(year<1800&&zoneRow)zoneRow.hidden=true;
+      if(year>2399&&zoneInput)zoneInput.readOnly=true;
+      if(status)status.textContent='';
+      const lat=Number(get(prefix+'Lat')?.value);
+      const lon=Number(get(prefix+'Lon')?.value);
+      if(!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
+      let resolvedZone=zone;
+      try{
+        if(year>2399&&!resolvedZone){
+          resolvedZone=await approximateTimezoneAt(lat,lon);
+          if(run!==refreshRevision)return null;
+          if(zoneInput)zoneInput.value=resolvedZone;
+        }
+        const minutes=automaticOffsetMinutesAt(resolvedZone,date,time,lon);
+        if(run!==refreshRevision)return null;
+        const hours=String(Number((minutes/60).toFixed(8)));
+        for(const target of fields){
+          target.value=hours;
+          target.dataset.offsetVerified='1';
+          target.dataset.offsetManual='0';
+        }
+        const utc=get(prefix+'BirthUtcDateTime');
+        if(utc)utc.value=utcDateTimeText(date,time,minutes);
+        statusKind='missing';statusError='';
+        return minutes/60;
+      }catch(_){
+        if(run===refreshRevision){
+          const utc=get(prefix+'BirthUtcDateTime');
+          if(utc)utc.value='';
+        }
+        return null;
+      }
+    }
+    if(utcRow)utcRow.hidden=true;
     if(!Number.isInteger(year)||year<1800||year>2399){
-      statusKind='manual-required';statusError='';renderStatus();
+      statusKind='missing';statusError='';renderStatus();
       return null;
     }
     if(!zone){
@@ -111,6 +166,13 @@ export function bindBirthOffsetUI(root){
       target.value=String(hours);
       target.dataset.offsetManual='1';
       target.dataset.offsetVerified='1';
+    }
+    const year=Number(String(get(activePrefix+'Dob')?.value||'').slice(0,4));
+    if(year<1800||year>2399){
+      const date=String(get(activePrefix+'Dob')?.value||'').trim();
+      const time=String(get(activePrefix+'Tob')?.value||'').trim();
+      const utc=get(activePrefix+'BirthUtcDateTime');
+      if(utc)utc.value=utcDateTimeText(date,time,hours*60);
     }
     statusKind='manual';statusError='';renderStatus();
   }
