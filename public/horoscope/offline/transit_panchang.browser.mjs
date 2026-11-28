@@ -540,8 +540,8 @@ export function thyajyamIntervalsForLocalDay(input,providedTimeline=null){
 // location's local sunrise to sunset and expressed in Nazhigai/Vinazhigai.
 export function calculateAhasNazhigai(sunrise,sunset){
   const minutes=value=>{
-    const match=String(value??'').match(/^(\d{1,2}):(\d{2})$/);
-    return match?Number(match[1])*60+Number(match[2]):null;
+    const match=String(value??'').match(/^(\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+    return match?Number(match[1])*60+Number(match[2])+Number(match[3]||0)/60:null;
   };
   const rise=minutes(sunrise),set=minutes(sunset);
   if(rise==null||set==null||rise===set)return {available:false};
@@ -560,10 +560,10 @@ export function calculateAhasNazhigai(sunrise,sunset){
 }
 
 function clockMinutesForDaylight(value){
- const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)$/);
+ const match=String(value??'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  if(!match)return null;
  const hour=Number(match[1]),minute=Number(match[2]);
- return hour<=23?hour*60+minute:null;
+ return hour<=23?hour*60+minute+Number(match[3]||0)/60:null;
 }
 
 // Night length from local sunset to the next local sunrise, in Nazhigai/Vinazhigai.
