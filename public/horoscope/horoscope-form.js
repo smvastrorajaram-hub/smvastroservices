@@ -37,6 +37,12 @@
       place.dataset.locationSelected='1';place.dataset.latitude=String(x.latitude);place.dataset.longitude=String(x.longitude);
       place.dataset.name=String(x.name||'');place.dataset.admin2=String(x.admin2||'');place.dataset.admin1=String(x.admin1||'');place.dataset.country=String(x.country||'');
       place.dataset.timezone='';place.dataset.timezoneSource='unverified';if(tzInput)tzInput.value='';
+      const birthYear=Number(String($(prefix+'Dob')?.value||'').slice(0,4));
+      if(Number.isInteger(birthYear)&&(birthYear<1800||birthYear>2399)){
+        window.__smvUpdateBirthOffset?.(prefix);
+        clear();statusText('');
+        return;
+      }
       window.__smvUpdateBirthOffset?.(prefix);
       clear();statusText(text('Verifying timezone with GeoNames…','GeoNames மூலம் நேர மண்டலம் சரிபார்க்கப்படுகிறது…'));
       try{
