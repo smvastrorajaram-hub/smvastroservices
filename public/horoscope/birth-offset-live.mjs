@@ -153,6 +153,15 @@ export function bindBirthOffsetUI(root){
       node?.addEventListener('input',()=>refresh(prefix));
       node?.addEventListener('change',()=>refresh(prefix));
     }
+    const syncAndRefresh=()=>{
+      window.__smvSyncBirthFields?.(prefix);
+      refresh(prefix);
+    };
+    for(const suffix of ['DobDisplay','TobClock','TobMeridiem']){
+      const node=get(prefix+suffix);
+      node?.addEventListener('input',syncAndRefresh);
+      node?.addEventListener('change',syncAndRefresh);
+    }
     const clear=get(prefix==='english'?'clearEnglishHoroscope':'clearTamilHoroscope');
     clear?.addEventListener('click',()=>refresh(prefix));
   }
