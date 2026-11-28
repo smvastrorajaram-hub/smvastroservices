@@ -575,7 +575,7 @@ if(host){
   const tithiNumber=Number(p.tithi?.number);
   const paksha=pakshaKey(tithiNumber);
   const weekday=new Date(selected+'T12:00:00Z').getUTCDay();
-  const timeValue=value=>String(value||'').match(/^(\\d{1,2}):(\\d{2})/)?.[0]||'';
+  const timeValue=value=>String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/)?.[0]||'';
   const sunrise=timeValue(p.sunrise),sunset=timeValue(p.sunset);
   if(!sunrise||!sunset||!Number.isFinite(tithiNumber)){
    target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi data is unavailable for this date.','இந்தத் தேதிக்கான பஞ்சபட்சி விவரங்கள் கிடைக்கவில்லை.')+'</p>';
@@ -603,7 +603,7 @@ if(host){
    const birdCards=model.birds.map(row=>{
     const birdName=BIRDS[row.bird][ta()?'ta':'en'];
     const periods=row.periods.map(period=>{
-     const range=(a,b)=>new Date(a).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',hour12:false})+' – '+new Date(b).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
+     const range=(a,b)=>new Date(a).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' – '+new Date(b).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
      const sub=period.sub.map(part=>'<li><span>'+esc(activityName(part.activity))+'</span><time>'+esc(range(part.startTs,part.endTs))+'</time></li>').join('');
      return '<tr><td>'+esc(L(period.period==='day'?'Day ':'Night ')+(period.index+1))+'<small>'+esc(range(period.startTs,period.endTs))+'</small></td><td>'+esc(activityName(period.activity))+'</td><td><details><summary>'+L('Sub-activities','சூட்சும தொழில்கள்')+'</summary><ol>'+sub+'</ol></details></td></tr>';
     }).join('');
