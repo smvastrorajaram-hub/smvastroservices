@@ -1,11 +1,12 @@
 /* Full V10.7 browser port generated from authoritative SOURCE-swiss_vedic.js.
    Astrology formulas below are preserved; only Node sweph/fs/path bindings are replaced. */
 import { getSwe, C as WC } from './wasm-provider.mjs';
-import { bphsSwissSolarEvents } from './bphs-swiss-solar-cheshta.browser.mjs';
+import {initializeSwissSolarEvents,swissSolarEvents} from './swiss-solar-events.browser.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
 async function ensureSwe(){
- if(swe)return swe; const w=await getSwe();
+ if(swe){await initializeSwissSolarEvents();return swe;} const w=await getSwe();
+ await initializeSwissSolarEvents();
  swe={
   loadedEphemerisFiles:w.loadedEphemerisFiles||[],
   set_ephe_path(){return w.ephemerisPath||'/sweph';},
@@ -375,7 +376,7 @@ const UPAGRAHA_SOLAR_EVENT_CACHE = new Map();
 function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
   const key=[date,Number(lat).toFixed(6),Number(lon).toFixed(6),Number(offsetMinutes)].join('|');
   if(UPAGRAHA_SOLAR_EVENT_CACHE.has(key))return UPAGRAHA_SOLAR_EVENT_CACHE.get(key);
-  const result=bphsSwissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes),swissSunEquatorialAtUtcMs);
+  const result=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
   UPAGRAHA_SOLAR_EVENT_CACHE.set(key,result);
   if(UPAGRAHA_SOLAR_EVENT_CACHE.size>96)UPAGRAHA_SOLAR_EVENT_CACHE.delete(UPAGRAHA_SOLAR_EVENT_CACHE.keys().next().value);
   return result;
@@ -389,9 +390,9 @@ function upgLocalPartsFromUtcMs(utcMs,offsetMinutes){
     time:String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0')};
 }
 function traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem='S'){
-  const m=String(time||'').match(/^(\d{1,2}):(\d{2})$/);
-  if(!m)return null;
-  const birthUtcMs=Date.parse(String(date)+'T00:00:00Z')+(Number(m[1])*60+Number(m[2]))*60000-Number(offsetMinutes)*60000;
+  const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  if(!m||Number(m[1])>23)return null;
+  const birthUtcMs=Date.parse(String(date)+'T00:00:00Z')+(Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0))*1000-Number(offsetMinutes)*60000;
   const safeSolarEvents=day=>{try{return upgAccurateSolarEvents(day,lat,lon,offsetMinutes);}catch(_error){return null;}};
   const today=safeSolarEvents(date);
   if(!today||!Number.isFinite(birthUtcMs))return null;
