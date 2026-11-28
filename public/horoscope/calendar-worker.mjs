@@ -413,11 +413,11 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{await initializeSw
     let dinanthamLocal=localPartsFromTs(dinanthamTimestamp,input.utcOffsetMinutes);
     if(input.timezone){
      try{
-      const dinanthamOffset=offsetMinutesAt(input.timezone,dinanthamLocal.date,dinanthamLocal.time.slice(0,5));
+      const dinanthamOffset=offsetMinutesAt(input.timezone,dinanthamLocal.date,dinanthamLocal.time);
       dinanthamLocal=localPartsFromTs(dinanthamTimestamp,dinanthamOffset);
      }catch(error){}
     }
-    dinantham={...dinantham,time:dinanthamLocal.time.slice(0,5),date:dinanthamLocal.date};
+    dinantham={...dinantham,time:dinanthamLocal.time,date:dinanthamLocal.date};
    }
   }
  }
