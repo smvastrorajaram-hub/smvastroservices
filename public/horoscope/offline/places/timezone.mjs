@@ -79,41 +79,6 @@ export function offsetMinutesAt(timeZone,date,time){
  return valid[0].offset;
 }
 
-/** Automatic offset selection for the supported birth-year range.
- * 600–1799: local mean solar time derived from the selected birthplace longitude.
- * 1800–2399: IANA civil-time rules for the selected birthplace and birth instant.
- * 2400–2999: project the birthplace's most common UTC offset in the current year.
- */
-export function automaticOffsetMinutesAt(timeZone,date,time,longitude){
- const match=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
- if(!match)throw new RangeError('Birth date must be YYYY-MM-DD');
- const year=Number(match[1]);
- if(year<600||year>2999)throw new RangeError('Birth year must be between 600 and 2999');
- const lon=Number(longitude);
- const hasLongitude=Number.isFinite(lon)&&lon>=-180&&lon<=180;
- if(year<1800){
-  if(!hasLongitude)throw new RangeError('A valid birth-place longitude is required');
-  return lon*4;
- }
- const zone=String(timeZone||'').trim();
- if(!zone){
-  if(hasLongitude)return lon*4;
-  throw new RangeError('Birth-place timezone or longitude is required');
- }
- if(year<=2399)return offsetMinutesAt(zone,date,time);
- const currentYear=new Date().getFullYear();
- const samples=new Map();
- for(let month=1;month<=12;month++){
-  const sampleDate=String(currentYear).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-15';
-  try{
-   const minutes=offsetMinutesAt(zone,sampleDate,'12:00:00');
-   samples.set(minutes,(samples.get(minutes)||0)+1);
-  }catch(_){}
- }
- if(!samples.size)throw new RangeError('Birth-place timezone could not be projected');
- return [...samples.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
-}
-
 /** Coordinate-derived fallback for manual locations.
  * This is an approximate geographic boundary lookup, not a DST calculation.
  * Historical DST correction still happens in offsetMinutesAt(). */
