@@ -411,9 +411,9 @@ function panchangBoundary(input, ts, kind, direction){
 
 function formatPanchangBoundary(ts, offset, withDate=true){
   if(!Number.isFinite(Number(ts))) return '—';
-  const d=new Date(Number(ts)+Number(offset??330)*60000);
+  const d=new Date(Math.round(Number(ts)/1000)*1000+Number(offset??330)*60000);
   const date=`${String(d.getUTCDate()).padStart(2,'0')}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${d.getUTCFullYear()}`;
-  const time=`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
+  const time=`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:${String(d.getUTCSeconds()).padStart(2,'0')}`;
   return withDate ? `${date} ${time}` : time;
 }
 
@@ -425,7 +425,9 @@ function panchangEventTimes(input, kind){
   const end=panchangBoundary(input,ts,kind,1);
   return {
     start: start==null?'—':formatPanchangBoundary(start,offset,true),
-    end: end==null?'—':formatPanchangBoundary(end,offset,true)
+    end: end==null?'—':formatPanchangBoundary(end,offset,true),
+    startTimestamp:start,
+    endTimestamp:end
   };
 }
 
