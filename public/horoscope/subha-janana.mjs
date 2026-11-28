@@ -35,7 +35,7 @@ const sjSafeValue = html => '<span class="smv-sj-result">'+String(html||'')+'</s
 const dateAdd = (date,n) => { const d = new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const dayOf = date => new Date(date+'T12:00:00Z').getUTCDay();
 const mins = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); return m&&Number(m[1])<=23?Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60:null; };
-const stamp = (date,time,zone) => Date.parse(date+'T'+time)-offsetMinutesAt(zone,date,String(time).slice(0,5))*60000;
+const stamp = (date,time,zone) => Date.parse(date+'T'+time)-offsetMinutesAt(zone,date,String(time))*60000;
 const time12 = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); if(!m)return '—'; return String(Number(m[1])).padStart(2,'0')+':'+m[2]+':'+String(Number(m[3]||0)).padStart(2,'0'); };
 const ghati = (v,ta) => { if(!Number.isFinite(v)||v<0)return '—'; const total=Math.round(v),n=Math.floor(total/60),r=String(total%60).padStart(2,'0'); return ta?n+' நாழிகை '+r+' விநாழிகை':n+' Nazhigai '+r+' Vinazhigai'; };
 const ghatiMarkup = (v,ta) => {
@@ -47,8 +47,8 @@ const solarInfo = (date,lat,lon,zone) => {
   const offset=offsetMinutesAt(zone,date,'12:00');
   let rise=solarNoaa(date,lat,lon,offset,true),set=solarNoaa(date,lat,lon,offset,false);
   if(!rise||!set)return null;
-  rise=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(rise).slice(0,5)),true);
-  set=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(set).slice(0,5)),false);
+  rise=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(rise)),true);
+  set=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(set)),false);
   if(!rise||!set)return null;
   return {date,rise,set,riseTs:stamp(date,rise,zone),setTs:stamp(date,set,zone)};
 };
@@ -89,7 +89,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const segments=timeline.available?timeline.intervals.map(x=>({...x,yoga:getTamilDayYoga(weekday,x.nakshatraNumber)})):[];
   const birthTs=stamp(date,time,zone);
   const birthYoga=getBirthTimeAmirthadiYoga(segments,birthTs);
-  const solarDateInfo=tamilSolarDate({date,time,lat,lon,utcOffsetMinutes:offsetMinutesAt(zone,date,String(time).slice(0,5)),timezone:zone,mode:'birth'})||p?.tamilSolar||{};
+  const solarDateInfo=tamilSolarDate({date,time,lat,lon,utcOffsetMinutes:offsetMinutesAt(zone,date,String(time)),timezone:zone,mode:'birth'})||p?.tamilSolar||{};
   const monthIndex=Number(solarDateInfo.index);
   // Keep the exact same April 14 Tamil-year boundary used by the existing
   // Traditional Year Reckoning table in renderBirthTimePanchang().
