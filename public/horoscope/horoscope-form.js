@@ -38,7 +38,7 @@
       place.dataset.name=String(x.name||'');place.dataset.admin2=String(x.admin2||'');place.dataset.admin1=String(x.admin1||'');place.dataset.country=String(x.country||'');
       place.dataset.timezone='';place.dataset.timezoneSource='unverified';if(tzInput)tzInput.value='';
       window.__smvUpdateBirthOffset?.(prefix);
-      clear();statusText(text('Verifying timezone with GeoNames…','GeoNames மூலம் நேர மண்டலம் சரிபார்க்கப்படுகிறது…'));
+      clear();statusText('');
       try{
         const resolved=await window.__smvResolvePlaceTimezone(x);
         if(place.value!==selected||place.dataset.locationSelected!=='1')return;
