@@ -79,6 +79,37 @@ export function offsetMinutesAt(timeZone,date,time){
  return valid[0].offset;
 }
 
+/** Automatic UTC-offset fallback used ONLY outside the established 1800–2399 path.
+ * 600–1799: local mean solar time from longitude.
+ * 2400–2999: current IANA offset pattern projected forward.
+ */
+export function automaticOffsetMinutesAt(timeZone,date,time,longitude){
+ const m=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
+ const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(String(time||''));
+ if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
+ const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),hour=Number(t[1]);
+ const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
+ if(year<600||year>2999||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||hour>23)
+  throw new RangeError('Invalid birth date or time');
+ const lon=Number(longitude);
+ if(!Number.isFinite(lon)||lon< -180||lon>180)throw new RangeError('Valid birth-place longitude is required');
+ if(year<1800)return lon*4;
+ const zone=String(timeZone||'').trim();
+ if(!zone)throw new RangeError('Birth-place timezone is required for future UTC projection');
+ const currentYear=new Date().getFullYear();
+ const counts=new Map();
+ for(let month=1;month<=12;month++){
+  const sampleDate=String(currentYear).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-15';
+  try{
+   const value=offsetMinutesAt(zone,sampleDate,'12:00:00');
+   counts.set(value,(counts.get(value)||0)+1);
+  }catch(_){}
+ }
+ if(!counts.size)throw new RangeError('Birth-place timezone could not be projected');
+ // The modal annual offset preserves the location's prevailing standard-time rule.
+ return [...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+}
+
 /** Coordinate-derived fallback for manual locations.
  * This is an approximate geographic boundary lookup, not a DST calculation.
  * Historical DST correction still happens in offsetMinutesAt(). */
