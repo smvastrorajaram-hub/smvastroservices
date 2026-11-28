@@ -1,4 +1,5 @@
 import { solarNoaa, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from './offline/transit_panchang.browser.mjs';
+import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import { getTamilDayYoga } from './tamil-day-classifications.mjs';
 import { offsetMinutesAt } from './offline/places/timezone.mjs';
 import { formatOfflineIndiaAdministrativeAreas } from './offline/places/place-display.mjs';
@@ -33,9 +34,9 @@ const sjTime = value => '<span class="smv-sj-time">'+esc(value)+'</span>';
 const sjSafeValue = html => '<span class="smv-sj-result">'+String(html||'')+'</span>';
 const dateAdd = (date,n) => { const d = new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const dayOf = date => new Date(date+'T12:00:00Z').getUTCDay();
-const mins = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)$/); return m?Number(m[1])*60+Number(m[2]):null; };
-const stamp = (date,time,zone) => Date.parse(date+'T'+time+':00Z')-offsetMinutesAt(zone,date,time)*60000;
-const time12 = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)$/); if(!m)return '—'; return String(Number(m[1])).padStart(2,'0')+':'+m[2]; };
+const mins = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); return m&&Number(m[1])<=23?Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60:null; };
+const stamp = (date,time,zone) => Date.parse(date+'T'+time)-offsetMinutesAt(zone,date,String(time).slice(0,5))*60000;
+const time12 = time => { const m=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/); if(!m)return '—'; return String(Number(m[1])).padStart(2,'0')+':'+m[2]+':'+String(Number(m[3]||0)).padStart(2,'0'); };
 const ghati = (v,ta) => { if(!Number.isFinite(v)||v<0)return '—'; const total=Math.round(v),n=Math.floor(total/60),r=String(total%60).padStart(2,'0'); return ta?n+' நாழிகை '+r+' விநாழிகை':n+' Nazhigai '+r+' Vinazhigai'; };
 const ghatiMarkup = (v,ta) => {
   if(!Number.isFinite(v)||v<0)return '—';
@@ -46,12 +47,12 @@ const solarInfo = (date,lat,lon,zone) => {
   const offset=offsetMinutesAt(zone,date,'12:00');
   let rise=solarNoaa(date,lat,lon,offset,true),set=solarNoaa(date,lat,lon,offset,false);
   if(!rise||!set)return null;
-  rise=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,rise),true);
-  set=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,set),false);
+  rise=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(rise).slice(0,5)),true);
+  set=solarNoaa(date,lat,lon,offsetMinutesAt(zone,date,String(set).slice(0,5)),false);
   if(!rise||!set)return null;
   return {date,rise,set,riseTs:stamp(date,rise,zone),setTs:stamp(date,set,zone)};
 };
-const parsePoint = raw => { const m=String(raw||'').match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})$/); return m?{date:m[3]+'-'+m[2]+'-'+m[1],time:m[4]+':'+m[5]}:null; };
+const parsePoint = raw => { const m=String(raw||'').match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?$/); return m?{date:m[3]+'-'+m[2]+'-'+m[1],time:m[4]+':'+m[5]+':'+String(Number(m[6]||0)).padStart(2,'0')}:null; };
 const pointText = (point,baseDate,lat,lon,zone,ta) => {
   if(!point)return '';
   const info=solarInfo(point.date,lat,lon,zone); if(!info)return '';
@@ -74,6 +75,7 @@ export function getBirthTimeAmirthadiYoga(segments,timestamp){
 }
 
 export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
+  await initializeSwissSolarEvents();
   const ta=lang!=='en',date=String(meta.date||p?.requested?.date||''),time=String(meta.time||p?.requested?.time||'');
   const lat=Number(meta.lat??p?.requested?.latitude),lon=Number(meta.lon??p?.requested?.longitude),zone=String(meta.timezone||'Asia/Kolkata');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||mins(time)===null||!Number.isFinite(lat)||!Number.isFinite(lon)||!['male','female'].includes(String(meta.gender||'').toLowerCase()))return '';
@@ -100,7 +102,7 @@ export async function buildSubhaJanana(p,chart,meta={},lang='ta'){
   const thyajyam=(tya.available?tya.intervals:[]).map(w=>{
     const localize=ts=>{
       let offset=offsetMinutesAt(zone,solarDate,'12:00'),d=new Date(ts+offset*60000),dt=d.toISOString().slice(0,10);
-      let tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      let tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0');
       offset=offsetMinutesAt(zone,dt,tm);d=new Date(ts+offset*60000);dt=d.toISOString().slice(0,10);
       tm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
       return {date:dt,time:tm};
