@@ -693,7 +693,7 @@
         const rasiPlanetCount=items.length;
         const rasiCompactClass=rasiPlanetCount>=3?' smv-chart-cell-compact':'';
         const chartLang=getHoroscopeLang();
-        const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':planetDisplayName(p,chartLang); return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
+        const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':`${esc(shortPlanetName(p.name,chartLang))}${statusMarks(p)}`; return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
         html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${planetLines}</div>`;
       });
       chart.innerHTML=html;
