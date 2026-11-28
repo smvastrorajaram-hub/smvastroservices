@@ -2367,7 +2367,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
       }):null;
     const horaHtml=`<span class="birth-hora-result">${e(horaNames[horaForBirth?.planetEn]||horaForBirth?.planetEn||'—')}</span>`;
     const splitDateTime=v=>{const m=String(v??'—').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):([0-5]\d)(?::([0-5]\d))?/);return m?{date:`${m[3]}-${m[2]}-${m[1]}`,time:`${m[4]}:${m[5]}:${m[6]||'00'}`}:{date:String(v??'—'),time:''};};
-    const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-range-line"><strong class="event-label">${ta?'தொடக்கம் :':'Start :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.date)}</span> <span class="event-time">${e(a.time)}</span></span><br/><span class="event-range-line"><strong class="event-label">${ta?'முடிவு :':'End :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.date)}</span> <span class="event-time">${e(b.time)}</span></span></small>`;};
+    const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);return `<small class="panchang-event-range"><span class="event-range-line"><strong class="event-label">${ta?'தொடக்கம் :':'Start :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(a.date)}</span> <span class="event-time" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(a.time)}</span></span><br/><span class="event-range-line"><strong class="event-label">${ta?'முடிவு :':'End :'}</strong> <span class="event-date" style="color:#FF1493!important;-webkit-text-fill-color:#FF1493!important">${e(b.date)}</span> <span class="event-time" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(b.time)}</span></span></small>`;};
 
     const ts=p?.tamilSolar||{};
     const tamilDate=(ts?.monthTa&&Number.isFinite(Number(ts?.day)))
@@ -2404,7 +2404,7 @@ function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJan
 
     const birthRows=[
       [ta?'தேதி':'Date',`<span class="panchang-date-result" style="color:#111!important;-webkit-text-fill-color:#111!important">${e(text)}</span>`],
-      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#00BFFF!important;-webkit-text-fill-color:#00BFFF!important">${e(tm)}</span>`],
+      [ta?'பிறந்த நேரம்':'Birth Time',`<span class="panchang-time-result" style="color:#4B0082!important;-webkit-text-fill-color:#4B0082!important">${e(tm)}</span>`],
       [ta?'வாரம்':'Vara',f(p?.vara)], [ta?'சூரிய ராசி':'Sun Sign',f(p?.solarSign)],
       [ta?'சந்திர ராசி':'Moon Sign',f(p?.moonSign)],
       [ta?'திதி':'Tithi',`${f(p?.tithi?.name||p?.tithi?.group)} · ${f(p?.tithi?.half)}${eventRangeHtml(p?.tithi)}`],
