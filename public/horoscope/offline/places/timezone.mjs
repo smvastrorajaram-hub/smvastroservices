@@ -88,6 +88,7 @@ export function automaticOffsetMinutesAt(timeZone,date,time,longitude){
  const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(String(time||''));
  if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
  const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),hour=Number(t[1]);
+ if(year>=1800&&year<=2399)throw new RangeError('Use the existing IANA/DST offset calculation for 1800–2399');
  const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
  if(year<600||year>2999||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||hour>23)
   throw new RangeError('Invalid birth date or time');
