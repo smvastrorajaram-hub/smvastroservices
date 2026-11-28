@@ -160,12 +160,12 @@
   function renderBirthUtcDateTime(prefix,date,time,offsetMinutes){
     const target=$(prefix+'BirthUtcDateTime');
     if(!target)return;
-    const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date||''));
-    const t=/^(\\d{2}):([0-5]\\d):([0-5]\\d)$/.exec(String(time||''));
+    const m=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
+    const t=/^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$/.exec(String(time||''));
     if(!m||!t||!Number.isFinite(Number(offsetMinutes))){target.value='';return;}
     const instant=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(t[1]),Number(t[2]),Number(t[3]))-Number(offsetMinutes)*60000);
     const pad=value=>String(value).padStart(2,'0');
-    target.value=String(instant.getUTCFullYear()).padStart(4,'0')+'-'+pad(instant.getUTCMonth()+1)+'-'+pad(instant.getUTCDate())+' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds());
+    target.value=pad(instant.getUTCDate())+'/'+pad(instant.getUTCMonth()+1)+'/'+String(instant.getUTCFullYear()).padStart(4,'0')+' '+pad(instant.getUTCHours())+':'+pad(instant.getUTCMinutes())+':'+pad(instant.getUTCSeconds())+' UTC';
   }
   function setBirthUtcOffsetFields(minutes,{manual=false,prefix='english',date,time}={}){
     const hours=String(Number(minutes)/60);
@@ -179,7 +179,7 @@
   }
   async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix,latitude,longitude){
     const rawDate=String(date||'');
-    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate);
+    const match=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(rawDate);
     const year=match?Number(match[1]):NaN;
     const month=match?Number(match[2]):NaN;
     const day=match?Number(match[3]):NaN;
@@ -187,17 +187,16 @@
     if(!match||!Number.isInteger(year)||year<600||year>2999||
        civil.getUTCFullYear()!==year||civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
       throw new RangeError('Enter a valid birth date in the supported 600–2999 range.');
-    if(!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(String(time||'')))
+    if(!/^([0-1][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/.test(String(time||'')))
       throw new RangeError('Enter a valid birth time in HH:mm:ss format.');
-    const manual=manualBirthUtcOffsetMinutes(prefix);
-    if(manual!==null)return {minutes:manual,manual:true,timezone:String(zone||'').trim()};
     const {automaticOffsetMinutesAt,approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
     let resolvedZone=String(zone||'').trim();
-    if(year>=1800&&!resolvedZone){
+    if(!resolvedZone){
       try{resolvedZone=await approximateTimezoneAt(latitude,longitude);}catch(_){}
     }
-    const lon=Number(longitude);
-    const minutes=automaticOffsetMinutesAt(resolvedZone,rawDate,time,lon);
+    const manual=manualBirthUtcOffsetMinutes(prefix);
+    if(manual!==null)return {minutes:manual,manual:true,timezone:resolvedZone};
+    const minutes=automaticOffsetMinutesAt(resolvedZone,rawDate,String(time),Number(longitude));
     if(!Number.isFinite(minutes))throw new RangeError('The birth UTC offset could not be calculated.');
     return {minutes,manual:false,timezone:resolvedZone};
   }
