@@ -53,8 +53,10 @@ export function bindBirthOffsetUI(root){
   const run=++revision;
   const date=String(get(prefix+'Dob')?.value||'').trim();
   const time=String(get(prefix+'Tob')?.value||'').trim();
-  const lat=Number(get(prefix+'Lat')?.value);
-  const lon=Number(get(prefix+'Lon')?.value);
+  const latRaw=String(get(prefix+'Lat')?.value||'').trim();
+  const lonRaw=String(get(prefix+'Lon')?.value||'').trim();
+  const lat=Number(latRaw);
+  const lon=Number(lonRaw);
   const zoneInput=get(prefix+'BirthTimezone');
   let zone=String(zoneInput?.value||'').trim();
   for(const field of fields){
@@ -64,7 +66,7 @@ export function bindBirthOffsetUI(root){
   }
   showUtc(prefix,date,time,NaN);
   showStatus('');
-  if(!validBirthParts(date,time)||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
+  if(!validBirthParts(date,time)||latRaw===''||lonRaw===''||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
   try{
    if(!zone){
     try{
@@ -121,8 +123,14 @@ export function bindBirthOffsetUI(root){
   field.addEventListener('input',()=>markManualOffset(field));
   field.addEventListener('change',()=>markManualOffset(field));
  }
- if(typeof window!=='undefined')window.__smvUpdateBirthOffset=refresh;
- refresh('english');
+ if(typeof window!=='undefined'){
+  window.__smvUpdateBirthOffset=refresh;
+  window.addEventListener?.('smv-language',()=>{
+   const prefix=/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english';
+   refresh(prefix);
+  });
+ }
+ refresh(/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english');
  return {refresh};
 }
 
