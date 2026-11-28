@@ -3,8 +3,8 @@ import {automaticOffsetMinutesAt,approximateTimezoneAt} from './offline/places/t
 
 const pad=value=>String(value).padStart(2,'0');
 function validBirthParts(date,time){
- const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
- const t=/^(\d{2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time||''));
+ const d=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(date||''));
+ const t=/^([0-9]{2}):([0-5][0-9])(?::([0-5][0-9]))?$/.exec(String(time||''));
  if(!d||!t)return null;
  const [year,month,day]=d.slice(1).map(Number);
  const [hour,minute,second]=[Number(t[1]),Number(t[2]),Number(t[3]||0)];
@@ -32,9 +32,7 @@ export function bindBirthOffsetUI(root){
  if(!fields.length)return null;
  const status=get('smvBirthOffsetStatus');
  let activePrefix='english',revision=0;
- function showStatus(message){
-  if(status)status.textContent=message||'';
- }
+ function showStatus(message){if(status)status.textContent=message||'';}
  function writeOffset(minutes,{manual=false}={}){
   const value=offsetHours(minutes);
   for(const field of fields){
@@ -53,10 +51,9 @@ export function bindBirthOffsetUI(root){
   const run=++revision;
   const date=String(get(prefix+'Dob')?.value||'').trim();
   const time=String(get(prefix+'Tob')?.value||'').trim();
-  const latRaw=String(get(prefix+'Lat')?.value||'').trim();
-  const lonRaw=String(get(prefix+'Lon')?.value||'').trim();
-  const lat=Number(latRaw);
-  const lon=Number(lonRaw);
+  const latText=String(get(prefix+'Lat')?.value||'').trim();
+  const lonText=String(get(prefix+'Lon')?.value||'').trim();
+  const lat=Number(latText),lon=Number(lonText);
   const zoneInput=get(prefix+'BirthTimezone');
   let zone=String(zoneInput?.value||'').trim();
   for(const field of fields){
@@ -66,7 +63,7 @@ export function bindBirthOffsetUI(root){
   }
   showUtc(prefix,date,time,NaN);
   showStatus('');
-  if(!validBirthParts(date,time)||latRaw===''||lonRaw===''||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
+  if(!validBirthParts(date,time)||!latText||!lonText||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return null;
   try{
    if(!zone){
     try{
@@ -108,7 +105,7 @@ export function bindBirthOffsetUI(root){
   const date=String(get(activePrefix+'Dob')?.value||'').trim();
   const time=String(get(activePrefix+'Tob')?.value||'').trim();
   showUtc(activePrefix,date,time,minutes);
-  showStatus('UTC offset manually set.');
+  showStatus('');
  }
  for(const prefix of ['english','tamil']){
   for(const suffix of ['Dob','Tob','BirthTimezone','BirthPlace','Lat','Lon']){
@@ -123,14 +120,8 @@ export function bindBirthOffsetUI(root){
   field.addEventListener('input',()=>markManualOffset(field));
   field.addEventListener('change',()=>markManualOffset(field));
  }
- if(typeof window!=='undefined'){
-  window.__smvUpdateBirthOffset=refresh;
-  window.addEventListener?.('smv-language',()=>{
-   const prefix=/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english';
-   refresh(prefix);
-  });
- }
- refresh(/^ta(?:-|$)/i.test(root.documentElement?.lang||'')?'tamil':'english');
+ if(typeof window!=='undefined')window.__smvUpdateBirthOffset=refresh;
+ refresh('english');
  return {refresh};
 }
 
