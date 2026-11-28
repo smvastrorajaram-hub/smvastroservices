@@ -588,7 +588,7 @@ if(host){
    if(request!==dayRequest||selected!==dayInput.date||!daily)return;
    const nextClock=timeValue(nextSunrise);
    if(!nextClock)throw new Error('Next sunrise is unavailable');
-   const stamp=(date,clock,offset)=>Date.parse(date+'T'+clock+':00Z')-Number(offset)*60000;
+   const stamp=(date,clock,offset)=>Date.parse(date+'T'+clock+(clock.length===5?':00':'')+'Z')-Number(offset)*60000;
    const model=buildPakshiDay({weekday,paksha,sunriseTs:stamp(selected,sunrise,dayInput.utcOffsetMinutes),sunsetTs:stamp(selected,sunset,dayInput.utcOffsetMinutes),nextSunriseTs:stamp(nextDate,nextClock,nextInput.utcOffsetMinutes)});
    const referenceBird=starBird(Number(cfg.star)+1,paksha);
    const referenceName=referenceBird>=0?BIRDS[referenceBird][ta()?'ta':'en']:'—';
