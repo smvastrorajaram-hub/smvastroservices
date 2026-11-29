@@ -24,10 +24,10 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime='',monthKey=selected.slice(0,7);
  const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=()=>{for(const p of pending.values())p.reject(new Error('Calendar engine unavailable'));pending.clear();worker.terminate();worker=null;}}const id=++seq;pending.set(id,{resolve,reject});worker.postMessage({id,kind,input});});
  function input(date,updateOffset=true,time='12:00'){
-  const selectedClock=/^\d{2}:\d{2}$/.test(String(time||''))?String(time):'12:00';
+  const selectedClock=/^\d{2}:\d{2}(?::\d{2})?$/.test(String(time||''))?String(time):'12:00';
   let offset=Number(cfg.offset);
   if(cfg.timezone){
-   try{offset=offsetMinutesAt(cfg.timezone,date,selectedClock)}
+   try{offset=offsetMinutesAt(cfg.timezone,date,selectedClock.slice(0,5))}
    catch(error){console.warn('Calendar timezone unavailable',error)}
   }
   if(updateOffset)cfg.offset=offset;
