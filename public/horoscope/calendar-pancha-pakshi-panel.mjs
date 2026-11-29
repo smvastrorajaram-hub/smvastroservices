@@ -83,7 +83,7 @@ export function createPanchaPakshiPanel(api){
    const activityTime=clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset);
    const factorTime=clock(validStart,offset)+' – '+clock(validEnd,offset);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   return '<tr><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(activityTime)+'</td><td>'+esc(label)+'</td><td>'+factor.toFixed(2)+'</td><td class="cal-pp-time-cell">'+esc(factorTime)+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
+   return '<tr'+(type==='self'?' class="cal-pp-self-row"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(activityTime)+'</td><td>'+esc(label)+'</td><td>'+factor.toFixed(2)+'</td><td class="cal-pp-time-cell">'+esc(factorTime)+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
   }).join('');
  }
  async function render(){
