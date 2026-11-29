@@ -51,11 +51,12 @@ function firstRow(paksha,period,weekday){
  throw new Error('Invalid weekday '+weekday);
 }
 
-// Sub-activity (சூட்சும தொழில்) minutes within one 144-minute period, by the sub-activity itself.
-const SUB_MINUTES={
- valar:{day:[30,36,48,18,12],night:[30,30,24,24,36]},
- thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}
-};
+// Bogar Pancha Pakshi Sasthiram (1927), p.148: the sukshma sequence is
+// Oon -> Nadai -> Arasu -> Thuyil -> Saavu, with durations
+// 1 1/4, 1 1/2, 2, 3/4, 1/2 nazhigai respectively (6 nazhigai total).
+// These source-defined proportions apply in both pakshas and both day/night periods.
+const SUB_CYCLE=a('ஊண் நடை அரசு துயில் சாவு');
+const SUB_NAZHIGAI=[1.25,1.5,2,0.75,0.5];
 
 // Birth star (1..27) -> bird index for Valarpirai / Theipirai births.
 const STAR_BIRD_GROUPS=[
@@ -161,16 +162,16 @@ export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}
  return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
 }
 function subPeriods(paksha,period,main,startTs,endTs){
- const cycle=CYCLE[paksha][period];
- const minutes=SUB_MINUTES[paksha][period];
- const total=minutes.reduce((x,y)=>x+y,0);
+ const cycle=SUB_CYCLE;
+ const durations=SUB_NAZHIGAI;
+ const total=durations.reduce((x,y)=>x+y,0);
  const startIndex=cycle.indexOf(main);
  const length=endTs-startTs;
  let cursor=startTs;
  const out=[];
  for(let i=0;i<5;i++){
   const activity=cycle[(startIndex+i)%5];
-  const part=length*minutes[activity]/total;
+  const part=length*durations[activity]/total;
   out.push({activity,startTs:cursor,endTs:i===4?endTs:cursor+part});
   cursor+=part;
  }
