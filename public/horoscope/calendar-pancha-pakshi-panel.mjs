@@ -1,7 +1,7 @@
 // SMV CALENDAR - Pancha Pakshi panel.
 // Uses the Calendar's saved Janma star (cfg.star) and the selected Calendar date.
 // The selected date's sunrise paksha drives the star-to-bird mapping and relation table.
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,BIRD_ORDER,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
 
 const MINUTE=60000;
@@ -79,7 +79,7 @@ export function createPanchaPakshiPanel(api){
   return all.find(sub=>sub.startTs>ts)||null;
  }
  function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
-  return model.birds.map(row=>{
+  return BIRD_ORDER[model.paksha].map(bird=>model.birds[bird]).map(row=>{
    const next=nextSubAt(model,row.bird,ts);if(!next)return '';
    const factor=STRENGTH[main]*STRENGTH[next.activity];
    const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
