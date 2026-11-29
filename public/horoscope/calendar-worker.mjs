@@ -385,7 +385,7 @@ async function attachTamilSolarDates(input,entries){
 
 self.onmessage=async({data})=>{const {id,kind,input}=data;try{await initializeSwissSolarEvents();const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
  if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
- else if(kind==='panchang-at'){const chart=await calculateSwiss(input);result=panchang(input,chart);}
+ else if(kind==='panchang-at'){const sm=await calculateSunMoon(input);const elong=norm(sm.moonLongitude-sm.sunLongitude);result={tithi:{number:Math.floor(elong/12)+1},nakshatra:{number:Math.floor(norm(sm.moonLongitude)/(360/27))+1},sunrise:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),sunset:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false)};}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
  else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];for(let d=1;d<=days;d++){result.push(await events({...input,date:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}));}result=await attachTamilSolarDates(input,result);}
