@@ -46,21 +46,6 @@ export function createPanchaPakshiPanel(api){
   cache.set(key,task);while(cache.size>8)cache.delete(cache.keys().next().value);
   try{return await task;}catch(e){if(cache.get(key)===task)cache.delete(key);throw e;}
  }
- function ratingFor(factor,type){
-  const key=factor.toFixed(2),known=RATINGS[key]?.[type];
-  if(known)return known;
-  const base={
-   '1.00':'Very Good','0.80':'Very Good','0.64':'Good','0.60':'Good','0.48':'Good',
-   '0.40':'Average','0.36':'Average','0.32':'Average','0.24':'Average','0.20':'Average',
-   '0.16':'Bad','0.12':'Bad','0.08':'Bad','0.04':'Very Bad'
-  }[key];
-  if(!base)return '';
-  const levels=['Very Bad','Bad','Average','Good','Very Good'];
-  let index=levels.indexOf(base);
-  if(type==='friend')index=Math.min(4,index+1);
-  else if(type==='enemy')index=Math.max(0,index-1);
-  return levels[index];
- }
  async function render(){
   const target=$('#calPanchaPakshi'),daily=api.getDaily();if(!target||!daily)return;
   const myToken=++token,selected=api.getSelected(),cfg=api.getCfg();
