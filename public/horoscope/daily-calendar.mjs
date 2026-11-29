@@ -39,7 +39,8 @@ if(host){
   const selected=validStars.find(item=>item.index===Number(cfg.star));
   const validPadas=selected?.padas||[];
   if(Number(cfg.starPada)!==0&&!validPadas.includes(Number(cfg.starPada)))cfg.starPada=0;
-  const starSelect=$('#calStar'),padaSelect=$('#calStarPada');
+  const rasiSelect=$('#calRasi'),starSelect=$('#calStar'),padaSelect=$('#calStarPada');
+  if(rasiSelect)rasiSelect.value=String(rasiIndex);
   if(starSelect){
    starSelect.innerHTML=validStars.map(item=>'<option value="'+item.index+'">'+esc(item.star[ta()?1:0])+'</option>').join('');
    starSelect.value=String(cfg.star);
