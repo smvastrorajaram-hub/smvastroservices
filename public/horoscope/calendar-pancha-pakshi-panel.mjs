@@ -71,15 +71,22 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
+ function nextSubAt(model,bird,ts){
+  const periods=model.birds[bird]?.periods||[];
+  const all=periods.flatMap(period=>period.sub.map(sub=>({...sub,period})));
+  const current=all.findIndex(sub=>ts>=sub.startTs&&ts<sub.endTs);
+  if(current>=0)return all[current+1]||null;
+  return all.find(sub=>sub.startTs>ts)||null;
+ }
  function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
   return model.birds.map(row=>{
-   const at=pakshiAt(model,row.bird,ts);if(!at)return '';
-   const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
+   const next=nextSubAt(model,row.bird,ts);if(!next)return '';
+   const factor=STRENGTH[main]*STRENGTH[next.activity];
    const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
    const rating=ratingFor(factor,type);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
    const isLive=live&&row.bird===referenceBird;
-   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
+   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(next.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(next.startTs,offset)+' – '+clock(next.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
   }).join('');
  }
  async function render(){
