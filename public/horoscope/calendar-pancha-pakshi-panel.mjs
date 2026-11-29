@@ -23,7 +23,7 @@ export function createPanchaPakshiPanel(api){
  let token=0;
  const birdName=i=>BIRDS[i]?.[ta()?'ta':'en']||'—';
  const activityName=i=>ACTIVITIES[i]?.[ta()?'ta':'en']||'—';
- const clock=(ts,offset)=>new Date(Number(ts)+Number(offset)*MINUTE).toISOString().slice(11,19);
+ const clock=(ts,offset)=>new Date(Math.round((Number(ts)+Number(offset)*MINUTE)/1000)*1000).toISOString().slice(11,19);
  const addDays=(date,days)=>new Date(Date.parse(date+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
  const stamp=(date,time,offset)=>{
   const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
