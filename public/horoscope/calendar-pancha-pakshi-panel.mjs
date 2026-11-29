@@ -93,7 +93,7 @@ export function createPanchaPakshiPanel(api){
    const referenceBird=starBird(star,entry.paksha);
    if(referenceBird<0)throw new Error('Janma bird unavailable');
    const input=api.input(selected.date,false,selected.time||'12:00');
-   const live=selected.date===api.getLocalNow().slice(0,10);const ts=live?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
+   const live=Boolean(selected.live);const ts=live?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
    const relation=BIRD_RELATIONS[entry.paksha][referenceBird],at=pakshiAt(entry.model,referenceBird,ts);
    const offset=input.utcOffsetMinutes;
    const starName=stars[star-1]?.[ta()?1:0]||'—';
