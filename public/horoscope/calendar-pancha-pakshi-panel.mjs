@@ -71,19 +71,15 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt){
+ function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
   return model.birds.map(row=>{
    const at=pakshiAt(model,row.bird,ts);if(!at)return '';
    const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
    const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
-   const label=type==='self'?L('Self','சுயம்'):type==='friend'?L('Friend','நட்பு'):type==='enemy'?L('Enemy','பகை'):'—';
    const rating=ratingFor(factor,type);
-   const validStart=Math.max(janmaAt.period.startTs,at.sub.startTs);
-   const validEnd=Math.min(janmaAt.period.endTs,at.sub.endTs);
-   const activityTime=clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset);
-   const factorTime=clock(validStart,offset)+' – '+clock(validEnd,offset);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   return '<tr'+(type==='self'?' class="cal-pp-self-row"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(activityTime)+'</td><td>'+esc(label)+'</td><td>'+factor.toFixed(2)+'</td><td class="cal-pp-time-cell">'+esc(factorTime)+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
+   const isLive=live&&row.bird===referenceBird;
+   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
   }).join('');
  }
  async function render(){
@@ -97,14 +93,14 @@ export function createPanchaPakshiPanel(api){
    const referenceBird=starBird(star,entry.paksha);
    if(referenceBird<0)throw new Error('Janma bird unavailable');
    const input=api.input(selected.date,false,selected.time||'12:00');
-   const ts=selected.date===api.getLocalNow().slice(0,10)&&!selected.time?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
+   const live=selected.date===api.getLocalNow().slice(0,10);const ts=live?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
    const relation=BIRD_RELATIONS[entry.paksha][referenceBird],at=pakshiAt(entry.model,referenceBird,ts);
    const offset=input.utcOffsetMinutes;
    const starName=stars[star-1]?.[ta()?1:0]||'—';
    const friends=relation.friend.map(birdName).join(' · '),enemies=relation.enemy.map(birdName).join(' · ');
    const padu=birdName(entry.model.paduPakshi);
    const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+'</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span></div>':'';
-   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at)+'</tbody></table></div></section>':'';
+   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at,live)+'</tbody></table></div></section>':'';
    target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
     current+power;
