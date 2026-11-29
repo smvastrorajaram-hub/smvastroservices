@@ -4,7 +4,7 @@ import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holida
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,buildPakshiDay,starBird,pakshaKey,pakshiAt} from './calendar-pancha-pakshi.mjs';
+import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
@@ -12,6 +12,8 @@ if(host){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
  let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
+ let panchaPakshiPanel=null;
+ if(!cfg.panchaPakshi||typeof cfg.panchaPakshi!=='object')cfg.panchaPakshi={dob:'',tob:'',star:0,paksha:''};
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
@@ -22,13 +24,13 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime='',monthKey=selected.slice(0,7);
  const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=()=>{for(const p of pending.values())p.reject(new Error('Calendar engine unavailable'));pending.clear();worker.terminate();worker=null;}}const id=++seq;pending.set(id,{resolve,reject});worker.postMessage({id,kind,input});});
  function input(date,updateOffset=true,time='12:00'){
+  const selectedClock=/^\d{2}:\d{2}$/.test(String(time||''))?String(time):'12:00';
   let offset=Number(cfg.offset);
   if(cfg.timezone){
-   try{offset=offsetMinutesAt(cfg.timezone,date,'12:00')}
+   try{offset=offsetMinutesAt(cfg.timezone,date,selectedClock)}
    catch(error){console.warn('Calendar timezone unavailable',error)}
   }
   if(updateOffset)cfg.offset=offset;
-  const selectedClock=/^\d{2}:\d{2}$/.test(String(time||''))?String(time):'12:00';
   return {date,time:selectedClock,lat:+cfg.lat,lon:+cfg.lon,utcOffsetMinutes:offset,timezone:cfg.timezone||'',language:'en'};
  }
  function syncBirthSelectors(){
@@ -157,7 +159,7 @@ if(host){
    return '<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+esc(name)+'</option>';
   }).join('');
   const titleHtml='<div class="cal-month-title"><button type="button" data-month="-1" aria-label="'+L('Previous month','முந்தைய மாதம்')+'">‹</button><button type="button" class="cal-month-current" data-open-jump aria-expanded="false" aria-controls="calMonthJump"><strong>'+esc(monthTitle)+'</strong>'+(solarTitle?'<small>'+esc(solarTitle)+'</small>':'')+'</button><button type="button" data-month="1" aria-label="'+L('Next month','அடுத்த மாதம்')+'">›</button></div>';
-  const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="date" min="600-01-01" max="2999-12-31" value="'+selected+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
+  const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="date" min="0600-01-01" max="2999-12-31" value="'+selected+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
    const names=[...holidays(d.date),...d.events.map(e=>e.name)];
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
@@ -568,93 +570,9 @@ if(host){
   renderMuhurtaLagna();
  }
 
- async function renderPanchaPakshi(request,dayInput){
-  const target=$('#calPanchaPakshi');
-  if(!target||!daily)return;
-  const p=daily.en?.p||{};
-  const tithiNumber=Number(p.tithi?.number);
-  const paksha=pakshaKey(tithiNumber);
-  const weekday=new Date(selected+'T12:00:00Z').getUTCDay();
-  const timeValue=value=>String(value||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/)?.[0]||'';
-  const sunrise=timeValue(p.sunrise),sunset=timeValue(p.sunset);
-  if(!sunrise||!sunset||!Number.isInteger(tithiNumber)||tithiNumber<1||tithiNumber>30){
-   target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi data is unavailable for this date.','இந்தத் தேதிக்கான பஞ்சபட்சி விவரங்கள் கிடைக்கவில்லை.')+'</p>';
-   return;
-  }
-  const nextDate=new Date(Date.parse(selected+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-  const nextInput=input(nextDate,false,'12:00');
-  try{
-   const nextSunrise=await workerCall('sunrise',nextInput);
-   if(request!==dayRequest||selected!==dayInput.date||!daily)return;
-   const nextClock=timeValue(nextSunrise);
-   if(!nextClock)throw new Error('Next sunrise is unavailable');
-   const stamp=(date,clock,offset)=>Date.parse(date+'T'+clock+(clock.length===5?':00':'')+'Z')-Number(offset)*60000;
-   const model=buildPakshiDay({weekday,paksha,sunriseTs:stamp(selected,sunrise,dayInput.utcOffsetMinutes),sunsetTs:stamp(selected,sunset,dayInput.utcOffsetMinutes),nextSunriseTs:stamp(nextDate,nextClock,nextInput.utcOffsetMinutes)});
-   const referenceBird=starBird(Number(cfg.star)+1,paksha);
-   const referenceName=referenceBird>=0?BIRDS[referenceBird][ta()?'ta':'en']:'—';
-   const relation=referenceBird>=0?BIRD_RELATIONS[paksha][referenceBird]:null;
-   const friends=relation?.friend.map(index=>BIRDS[index][ta()?'ta':'en']).join(' · ')||'—';
-   const enemies=relation?.enemy.map(index=>BIRDS[index][ta()?'ta':'en']).join(' · ')||'—';
-   const paduName=BIRDS[model.paduPakshi]?.[ta()?'ta':'en']||'—';
-   const currentLocal=localNow();
-   const ts=selected===currentLocal.slice(0,10)?Date.now():stamp(selected,selectedTime||'12:00',dayInput.utcOffsetMinutes);
-   const current=referenceBird>=0?pakshiAt(model,referenceBird,ts):null;
-   const activityName=index=>ACTIVITIES[index]?.[ta()?'ta':'en']||'—';
-   const activityStrength=[0.80,0.60,1.00,0.40,0.20];
-   const mainJobStrength=current?activityStrength[current.period.activity]:0;
-   const powerFactorRows=current?model.birds.map(row=>{
-    const at=pakshiAt(model,row.bird,ts);
-    if(!at)return '';
-    const subStrength=activityStrength[at.sub.activity]??0;
-    const factor=mainJobStrength*subStrength;
-    const relationType=row.bird===referenceBird?'self':relation?.friend.includes(row.bird)?'friend':relation?.enemy.includes(row.bird)?'enemy':'';
-    const relationLabel=relationType==='self'?L('Self','சுயம்'):relationType==='friend'?L('Friend','நட்பு'):relationType==='enemy'?L('Enemy','பகை'):'—';
-    const ratingByFactor={
-     '1.00':{self:'Very Good'},
-     '0.80':{friend:'Very Good',enemy:'Good'},
-     '0.64':{self:'Good'},
-     '0.60':{friend:'Good',enemy:'Average'},
-     '0.48':{friend:'Good',enemy:'Average'},
-     '0.40':{friend:'Average',enemy:'Average'},
-     '0.36':{self:'Average'},
-     '0.32':{friend:'Average',enemy:'Bad'},
-     '0.24':{friend:'Average',enemy:'Very Bad'},
-     '0.20':{friend:'Average',enemy:'Very Bad'},
-     '0.16':{self:'Bad',friend:'Average',enemy:'Very Bad'},
-     '0.12':{friend:'Bad',enemy:'Very Bad'},
-     '0.08':{friend:'Bad',enemy:'Very Bad'},
-     '0.04':{self:'Very Bad'}
-    };
-    const ratingKey=ratingByFactor[factor.toFixed(2)]?.[relationType]||'';
-    const rating=ratingKey?L(ratingKey,({'Very Good':'மிகவும் நல்லது','Good':'நல்லது','Average':'சுமாரானது','Bad':'மோசமானது','Very Bad':'மிகவும் மோசமானது'})[ratingKey]):'—';
-    return '<tr><td>'+esc(BIRDS[row.bird][ta()?'ta':'en'])+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td>'+esc(relationLabel)+'</td><td>'+factor.toFixed(2)+'</td><td>'+esc(rating)+'</td></tr>';
-   }).join(''):'';
-   const powerFactorHtml=powerFactorRows?'<section class="cal-pp-power"><h4>'+L('Current Power Factor rating','தற்போதைய சக்தி காரணி மதிப்பீடு')+'</h4><p>'+L('Power Factor = reference bird main-activity strength × each bird sub-activity strength. Self keeps the base rating; Friend raises it one level; Enemy lowers it one level. Relation changes the rating, not the Power Factor multiplier.','சக்தி காரணி = தேர்ந்தெடுத்த நட்சத்திரப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் உபதொழில் வலிமை. சுயம் அடிப்படை மதிப்பீட்டையே பெறும்; நட்பு ஒரு நிலை உயர்த்தும்; பகை ஒரு நிலை குறைக்கும். உறவு மதிப்பீட்டை மாற்றும்; சக்தி காரணி பெருக்கியை மாற்றாது.')+' ('+esc(activityName(current.period.activity))+' × '+mainJobStrength.toFixed(2)+')</p><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Bird','பட்சி')+'</th><th>'+L('Sub-activity','சூட்சுமத் தொழில்')+'</th><th>'+L('Relation','உறவு')+'</th><th>'+L('Power Factor','சக்தி காரணி')+'</th><th>'+L('Rating','மதிப்பீடு')+'</th></tr></thead><tbody>'+powerFactorRows+'</tbody></table></div></section>':'';
-
-   const birdCards=model.birds.map(row=>{
-    const birdName=BIRDS[row.bird][ta()?'ta':'en'];
-    const periods=row.periods.map(period=>{
-     const range=(a,b)=>new Date(a).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' – '+new Date(b).toLocaleTimeString(ta()?'ta-IN':'en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-     const sub=period.sub.map(part=>'<li><span>'+esc(activityName(part.activity))+'</span><time>'+esc(range(part.startTs,part.endTs))+'</time></li>').join('');
-     return '<tr><td>'+esc(L(period.period==='day'?'Day ':'Night ')+(period.index+1))+'<small>'+esc(range(period.startTs,period.endTs))+'</small></td><td>'+esc(activityName(period.activity))+'</td><td><details><summary>'+L('Sub-activities','சூட்சும தொழில்கள்')+'</summary><ol>'+sub+'</ol></details></td></tr>';
-    }).join('');
-    return '<details class="cal-pp-bird" '+(row.bird===referenceBird?'open':'')+'><summary>'+esc(birdName)+(row.bird===referenceBird?' · '+L('Reference bird','தேர்ந்தெடுத்த பட்சி'):'')+'</summary><div class="cal-pp-table-wrap"><table><thead><tr><th>'+L('Period','காலம்')+'</th><th>'+L('Main activity','முதன்மைத் தொழில்')+'</th><th>'+L('Sub-activities','சூட்சுமத் தொழில்கள்')+'</th></tr></thead><tbody>'+periods+'</tbody></table></div></details>';
-   }).join('');
-   const status=current?'<p><b>'+L('Current status','தற்போதைய நிலை')+':</b> '+esc(activityName(current.period.activity))+' · '+esc(activityName(current.sub.activity))+'</p>':'';
-   target.innerHTML='<h3>'+L('Pancha Pakshi · பஞ்சபட்சி','Pancha Pakshi · பஞ்சபட்சி')+'</h3>'+
-    '<div class="cal-pp-summary"><p><b>'+L('Reference star bird','தேர்ந்தெடுத்த நட்சத்திரப் பட்சி')+':</b> '+esc(referenceName)+'</p>'+
-    '<p><b>'+L('Paksha','பட்சம்')+':</b> '+L(paksha==='valar'?'Valarpirai':'Theipirai',paksha==='valar'?'வளர்பிறை':'தேய்பிறை')+'</p>'+
-    '<p><b>'+L('Padu Pakshi','படு பட்சி')+':</b> '+esc(paduName)+'</p>'+
-    '<p><b>'+L('Friends','மித்துரு')+':</b> '+esc(friends)+'</p>'+
-    '<p><b>'+L('Enemies','சத்துரு')+':</b> '+esc(enemies)+'</p>'+status+'</div>'+powerFactorHtml+
-    '<div class="cal-pp-birds">'+birdCards+'</div>';
-  }catch(error){
-   if(request!==dayRequest)return;
-   target.innerHTML='<p class="cal-note">'+L('Pancha Pakshi timetable unavailable: ','பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை: ')+esc(error?.message||error)+'</p>';
-   console.warn('Calendar Pancha Pakshi timetable unavailable.',error);
-  }
+ function renderPanchaPakshi(){
+  if(panchaPakshiPanel)void panchaPakshiPanel.render();
  }
-
 
  function renderAnnualGrahaPeriods(){
   const root=$('#calDaily');if(!root)return;
@@ -824,7 +742,8 @@ if(host){
    }
   }
  }
+ panchaPakshiPanel=createPanchaPakshiPanel({$: $,L,esc,ta,getCfg:()=>cfg,saveCfg:()=>storage.set(cfg),getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime}),getLocalNow:()=>localNow(),input,workerCall});
  shell();load();window.addEventListener('smv-language',()=>{shell();renderDaily();renderMonth()});
- let lastDate=localNow().slice(0,10);setInterval(()=>{if(document.hidden)return;const date=localNow().slice(0,10);if(lastDate!==date&&selected===lastDate){selected=date;selectedTime='';$('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;lastDate=date;load()}else{updateHora();if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna()}},60000);
+ let lastDate=localNow().slice(0,10);setInterval(()=>{if(document.hidden)return;const date=localNow().slice(0,10);if(lastDate!==date&&selected===lastDate){selected=date;selectedTime='';$('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;lastDate=date;load()}else{updateHora();if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();panchaPakshiPanel?.tick()}},60000);
  addEventListener('pagehide',()=>{locationSearchAbort?.abort();clearTimeout(locationSearchTimer);try{worker?.terminate()}catch{}worker=null;pending.clear()},{once:true});
 }
