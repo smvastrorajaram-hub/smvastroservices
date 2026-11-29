@@ -24,38 +24,21 @@ const [OON,NADAI,ARASU,THUYIL,SAAVU]=[0,1,2,3,4];
 const A={ஊண்:OON,நடை:NADAI,அரசு:ARASU,துயில்:THUYIL,சாவு:SAAVU};
 const a=s=>s.split(' ').map(x=>A[x]);
 
-// Order in which a bird passes through its five activities (one after another, each for one fifth of
-// the day / night). It is different for day and night and reversed in Theipirai.
-const CYCLE={
- valar:{day:a('ஊண் நடை அரசு துயில் சாவு'),night:a('ஊண் அரசு சாவு நடை துயில்')},
- thei:{day:a('ஊண் சாவு துயில் அரசு நடை'),night:a('ஊண் துயில் நடை சாவு அரசு')}
-};
-// The printed tables list the birds in a different order for the two pakshas.
-export const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
+// Exact weekday / paksha / day-night row order and first-jamam activity,
+// transcribed from the selected 700-combination Panchapatchi.com table.
+// Bird indexes: 0 Vallur/Eagle, 1 Aanthai, 2 Kaagam, 3 Kozhi, 4 Mayil.
+export const BIRD_ORDER={"valar":{"day":[[0,1,2,3,4],[1,2,3,4,0],[0,1,2,3,4],[1,2,3,4,0],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3]],"night":[[2,3,4,0,1],[3,4,0,1,2],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3],[0,1,2,3,4],[1,2,3,4,0]]},"thei":{"day":[[3,2,1,0,4],[4,3,2,1,0],[3,2,1,0,4],[2,1,0,4,3],[1,0,4,3,2],[0,4,3,2,1],[4,3,2,1,0]],"night":[[0,4,3,2,1],[3,2,1,0,4],[0,4,3,2,1],[1,0,4,3,2],[2,1,0,4,3],[4,3,2,1,0],[3,2,1,0,4]]}};
+const FIRST_ACTIVITY={"valar":{"day":[[0,1,2,3,4],[4,0,1,2,3],[0,1,2,3,4],[4,0,1,2,3],[3,4,0,1,2],[2,3,4,0,1],[1,2,3,4,0]],"night":[[1,3,0,2,4],[4,1,3,0,2],[1,3,0,2,4],[4,1,3,0,2],[2,4,1,3,0],[0,2,4,1,3],[3,0,2,4,1]]},"thei":{"day":[[2,3,4,0,1],[1,2,3,4,0],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3],[0,1,2,3,4],[1,2,3,4,0]],"night":[[0,2,4,1,3],[4,1,3,0,2],[0,2,4,1,3],[3,0,2,4,1],[1,3,0,2,4],[2,4,1,3,0],[4,1,3,0,2]]}};
 
-// Activity of each bird (in BIRD_ORDER) in the FIRST period of the day / night, per weekday group.
-// Weekday: 0 Sun 1 Mon 2 Tue 3 Wed 4 Thu 5 Fri 6 Sat
-const FIRST={
- valar:{
-  day:{'0,2':a('ஊண் நடை அரசு துயில் சாவு'),'1,3':a('சாவு ஊண் நடை அரசு துயில்'),'4':a('துயில் சாவு ஊண் நடை அரசு'),'5':a('அரசு துயில் சாவு ஊண் நடை'),'6':a('நடை அரசு துயில் சாவு ஊண்')},
-  night:{'0,2':a('சாவு அரசு ஊண் துயில் நடை'),'1,3':a('நடை சாவு அரசு ஊண் துயில்'),'4':a('துயில் நடை சாவு அரசு ஊண்'),'5':a('ஊண் துயில் நடை சாவு அரசு'),'6':a('அரசு ஊண் துயில் நடை சாவு')}
- },
- thei:{
-  day:{'0,2':a('ஊண் நடை சாவு துயில் அரசு'),'1,6':a('அரசு துயில் நடை ஊண் சாவு'),'3':a('துயில் சாவு அரசு நடை ஊண்'),'4':a('நடை அரசு ஊண் சாவு துயில்'),'5':a('சாவு ஊண் துயில் அரசு நடை')},
-  night:{'0,2':a('நடை ஊண் அரசு துயில் சாவு'),'1,6':a('ஊண் சாவு நடை அரசு துயில்'),'3':a('சாவு துயில் ஊண் நடை அரசு'),'4':a('அரசு நடை துயில் சாவு ஊண்'),'5':a('துயில் அரசு சாவு ஊண் நடை')}
- }
-};
-function firstRow(paksha,period,weekday){
- const table=FIRST[paksha][period];
- for(const key of Object.keys(table))if(key.split(',').map(Number).includes(weekday))return table[key];
- throw new Error('Invalid weekday '+weekday);
+// Each bird advances through the source's five-activity cycle over the five jamams.
+const CYCLE={valar:{day:[0,1,2,3,4],night:[0,2,4,1,3]},thei:{day:[0,4,3,2,1],night:[0,3,1,4,2]}};
+function firstActivity(paksha,period,weekday,bird){
+ const value=FIRST_ACTIVITY[paksha]?.[period]?.[weekday]?.[bird];
+ if(!Number.isInteger(value))throw new Error('Invalid Pancha Pakshi source mapping');
+ return value;
 }
-
-// Sub-activity (சூட்சும தொழில்) minutes within one 144-minute period, by the sub-activity itself.
-const SUB_MINUTES={
- valar:{day:[30,36,48,18,12],night:[30,30,24,24,36]},
- thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}
-};
+// Activity ratio weights from the same 700-row source table; index order Oon,Nadai,Arasu,Thuyil,Saavu.
+const ACTIVITY_WEIGHTS={valar:{day:[30,36,48,18,12],night:[30,36,48,18,12]},thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}};
 
 // Birth star (1..27) -> bird index for Valarpirai / Theipirai births.
 const STAR_BIRD_GROUPS=[
@@ -130,15 +113,13 @@ export const BIRD_RELATIONS={
 
 export const pakshaKey=tithiNumber=>(Number(tithiNumber)>=1&&Number(tithiNumber)<=15)?'valar':'thei';
 
-// Activity of `bird` in period slot 0..4 of the day/night.
+// Activity of a bird in jamam slot 0..4, directly from the 700-row source mapping.
 export function mainActivity(paksha,period,weekday,bird,slot){
- const order=BIRD_ORDER[paksha];
- const pos=order.indexOf(bird);
- if(pos<0)throw new Error('Invalid bird');
- const cycle=CYCLE[paksha][period];
- const first=firstRow(paksha,period,weekday)[pos];
- const startIndex=cycle.indexOf(first);
- return cycle[(startIndex+slot)%5];
+ const cycle=CYCLE[paksha]?.[period];
+ if(!cycle||!Number.isInteger(slot)||slot<0||slot>4)throw new Error('Invalid Pancha Pakshi period');
+ const first=firstActivity(paksha,period,Number(weekday),Number(bird));
+ const index=cycle.indexOf(first);
+ return cycle[(index+slot)%5];
 }
 
 // Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise).
@@ -147,66 +128,47 @@ export function mainActivity(paksha,period,weekday,bird,slot){
 export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}){
  const w=Number(weekday);
  const slots=[];
+ const birds=[0,1,2,3,4].map(bird=>({bird,periods:[]}));
  for(const [period,from,to] of [['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]]){
-  // Split each real solar interval independently into five samams. Round each
-  // cumulative boundary to the nearest millisecond so the five slots are
-  // contiguous and the first/last boundaries remain exactly sunrise/sunset.
   const length=to-from;
   for(let i=0;i<5;i++){
-   const startTs=from+Math.round(length*i/5);
-   const endTs=i===4?to:from+Math.round(length*(i+1)/5);
-   slots.push({period,index:i,number:slots.length,startTs,endTs});
+   const samamStart=from+Math.round(length*i/5);
+   const samamEnd=i===4?to:from+Math.round(length*(i+1)/5);
+   const slot={period,index:i,number:slots.length,startTs:samamStart,endTs:samamEnd,segments:[]};
+   const order=BIRD_ORDER[paksha][period][w];
+   let cursor=samamStart,elapsedWeight=0;
+   for(let rowIndex=0;rowIndex<order.length;rowIndex++){
+    const bird=order[rowIndex];
+    const activity=mainActivity(paksha,period,w,bird,i);
+    const weight=ACTIVITY_WEIGHTS[paksha][period][activity];
+    elapsedWeight+=weight;
+    const boundary=rowIndex===order.length-1?samamEnd:samamStart+Math.round((samamEnd-samamStart)*elapsedWeight/144);
+    const segment={period,index:i,number:slot.number,bird,rowIndex,activity,weight,samamStartTs:samamStart,samamEndTs:samamEnd,startTs:cursor,endTs:boundary};
+    slot.segments.push(segment);
+    birds[bird].periods.push(segment);
+    cursor=boundary;
+   }
+   if(elapsedWeight!==144)throw new Error('Pancha Pakshi source ratios must total 144');
+   slots.push(slot);
   }
  }
- const birds=[0,1,2,3,4].map(bird=>({
-  bird,
-  periods:slots.map(s=>{
-   const main=mainActivity(paksha,s.period,w,bird,s.index);
-   return {...s,activity:main,sub:subPeriods(paksha,s.period,main,s.startTs,s.endTs)};
-  })
- }));
  return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
 }
-function subPeriods(paksha,period,main,startTs,endTs){
- const minutes=SUB_MINUTES[paksha][period];
- const total=minutes.reduce((x,y)=>x+y,0);
- // Theipirai's printed sukshma table is read top-to-bottom in this fixed
- // activity order. The bird order is independently fixed by BIRD_ORDER.thei.
- // Keep the Valarpirai sequence on its existing paksha/period CYCLE.
- const sequence=paksha==='thei'
-  ?[ARASU,THUYIL,NADAI,OON,SAAVU]
-  :CYCLE[paksha][period].slice(CYCLE[paksha][period].indexOf(main)).concat(CYCLE[paksha][period].slice(0,CYCLE[paksha][period].indexOf(main)));
- const length=endTs-startTs;
- let cursor=startTs;
- let elapsedWeight=0;
- const out=[];
- for(let i=0;i<5;i++){
-  const activity=sequence[i];
-  elapsedWeight+=minutes[activity];
-  // Use cumulative weighted boundaries rather than repeatedly adding
-  // floating-point durations. This avoids drift and guarantees that every
-  // sukshma interval touches the next one without gaps or overlap.
-  const boundary=i===4?endTs:startTs+Math.round(length*elapsedWeight/total);
-  out.push({activity,startTs:cursor,endTs:boundary});
-  cursor=boundary;
- }
- return out;
-}
-// What a bird is doing at `ts` (null when ts lies outside the Pakshi-day).
+
+// The one bird whose source-defined consecutive interval contains ts.
 export function pakshiAt(model,bird,ts){
- const row=model.birds[bird].periods;
+ const row=model.birds[bird]?.periods||[];
  const period=row.find(p=>ts>=p.startTs&&ts<p.endTs);
  if(!period)return null;
- const sub=period.sub.find(s=>ts>=s.startTs&&ts<s.endTs)||period.sub[4];
- const next=row[period.number+1]||null;
- return {period,sub,next};
+ const next=row.find(p=>p.number===period.number+1)||null;
+ return {period,sub:null,next};
 }
 // The bird that is "ruling" (Arasu) at ts, and the relation of the user's bird to it.
 export function rulingBirds(model,ts){
  const out=[];
  for(let b=0;b<5;b++){
   const at=pakshiAt(model,b,ts);
-  if(at)out.push({bird:b,activity:at.period.activity,subActivity:at.sub.activity});
+  if(at)out.push({bird:b,activity:at.period.activity});
  }
  return out;
 }
