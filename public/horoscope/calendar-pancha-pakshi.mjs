@@ -142,8 +142,8 @@ export function mainActivity(paksha,period,weekday,bird,slot){
 }
 
 // Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise).
-// All timestamps are epoch milliseconds. Day periods split sunrise->sunset into five equal parts and night periods
-// split sunset->next sunrise into five equal parts (6:00 / 18:00 gives the printed 2h24m periods exactly).
+// All timestamps are epoch milliseconds. Daylight uses the measured sunrise->sunset duration; night uses
+// sunset->the following sunrise. Each is split independently; no fixed clock-hour or akasu duration is used.
 export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}){
  const w=Number(weekday);
  const slots=[];
