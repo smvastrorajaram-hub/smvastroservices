@@ -87,7 +87,7 @@ export function createPanchaPakshiPanel(api){
   const myToken=++token,selected=api.getSelected(),cfg=api.getCfg();
   const star=Number(cfg.star)+1;
   if(!Number.isInteger(star)||star<1||star>27){target.replaceChildren();return;}
-  target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3>';
+  target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>';
   try{
    const entry=await modelFor(selected.date);if(myToken!==token)return;
    const referenceBird=starBird(star,entry.paksha);
@@ -101,10 +101,10 @@ export function createPanchaPakshiPanel(api){
    const padu=birdName(entry.model.paduPakshi);
    const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+'</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span></div>':'';
    const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at,live)+'</tbody></table></div></section>':'';
-   target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3>'+
+   target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
     current+power;
-  }catch(error){if(myToken!==token)return;target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3><p>'+esc(String(error?.message||error))+'</p>';console.warn('Calendar Pancha Pakshi calculation failed.',error);}
+  }catch(error){if(myToken!==token)return;target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div><p>'+esc(String(error?.message||error))+'</p>';console.warn('Calendar Pancha Pakshi calculation failed.',error);}
  }
  return {render,tick(){if($('#calPanchaPakshi')&&api.getDaily())void render();}};
 }
