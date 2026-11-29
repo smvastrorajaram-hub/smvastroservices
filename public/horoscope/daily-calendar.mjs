@@ -12,7 +12,7 @@ if(host){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
  let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
- let panchaPakshiPanel=null;
+ let panchaPakshiPanel=null,todaySelectorsPending=false;
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
@@ -116,7 +116,7 @@ if(host){
  bindPlaceSearch();
  $('#calDate').onchange=()=>{if(!$('#calDate').checkValidity()||!$('#calDate').value)return;selected=$('#calDate').value;selectedTime='';$('#calTime').value='06:00';$('#calTime').disabled=true;loadFrom('#calDate')};
  $('#calTime').onchange=()=>{if(!$('#calTime').checkValidity()||!$('#calTime').value)return;selectedTime=$('#calTime').value;loadFrom('#calTime')};
- $('#calToday').onclick=()=>{selected=localNow().slice(0,10);selectedTime='';$('#calDate').value=selected;$('#calTime').value='06:00';$('#calTime').disabled=true;loadFrom('.cal-controls')};
+ $('#calToday').onclick=()=>{selected=localNow().slice(0,10);selectedTime='';todaySelectorsPending=true;$('#calDate').value=selected;$('#calTime').value='06:00';$('#calTime').disabled=true;loadFrom('.cal-controls')};
  $('#calRasi').onchange=changeBirthRasi;$('#calStar').onchange=changeBirthStar;$('#calStarPada').onchange=settings;
  $('#calLocation').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
@@ -618,11 +618,12 @@ if(host){
   card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
   root.after(card);
  }
- function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
+ function renderTodaySelectors(){if(!todaySelectorsPending||!daily?.en?.p)return;todaySelectorsPending=false;const p=daily.en.p,moonSign=String(p.moonSign||''),nakName=String(p.nakshatra?.name||'');const rasiIndex=signs.findIndex(x=>String(x[0]).toLowerCase()===moonSign.toLowerCase()),starIndex=stars.findIndex(x=>String(x[0]).toLowerCase()===nakName.toLowerCase());const rasiSelect=$('#calRasi'),starSelect=$('#calStar'),padaSelect=$('#calStarPada');if(rasiSelect&&rasiIndex>=0)rasiSelect.value=String(rasiIndex);if(starSelect&&starIndex>=0){starSelect.innerHTML=stars.map((x,i)=>'<option value="'+i+'">'+esc(x[ta()?1:0])+'</option>').join('');starSelect.value=String(starIndex);}if(padaSelect){padaSelect.innerHTML='<option value="0">'+L('All padas','அனைத்து பாதங்களும்')+'</option>';padaSelect.value='0';}}
+  function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
- renderAnnualGrahaPeriods();updateHora();renderExtra();renderPanchaPakshi();if(month&&monthKey===selected.slice(0,7))renderMonth();
+ renderAnnualGrahaPeriods();updateHora();renderExtra();renderTodaySelectors();renderPanchaPakshi();if(month&&monthKey===selected.slice(0,7))renderMonth();
  }
  function updateHora(){
   if(!daily)return;
