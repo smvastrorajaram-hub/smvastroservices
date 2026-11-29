@@ -53,7 +53,7 @@ function firstRow(paksha,period,weekday){
 
 // Sub-activity (சூட்சும தொழில்) minutes within one 144-minute period, by the sub-activity itself.
 const SUB_MINUTES={
- valar:{day:[36,30,48,18,12],night:[30,30,24,24,36]},
+ valar:{day:[30,36,48,18,12],night:[30,30,24,24,36]},
  thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}
 };
 
@@ -148,8 +148,15 @@ export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}
  const w=Number(weekday);
  const slots=[];
  for(const [period,from,to] of [['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]]){
-  const length=(to-from)/5;
-  for(let i=0;i<5;i++)slots.push({period,index:i,number:slots.length,startTs:from+length*i,endTs:from+length*(i+1)});
+  // Split each real solar interval independently into five samams. Round each
+  // cumulative boundary to the nearest millisecond so the five slots are
+  // contiguous and the first/last boundaries remain exactly sunrise/sunset.
+  const length=to-from;
+  for(let i=0;i<5;i++){
+   const startTs=from+Math.round(length*i/5);
+   const endTs=i===4?to:from+Math.round(length*(i+1)/5);
+   slots.push({period,index:i,number:slots.length,startTs,endTs});
+  }
  }
  const birds=[0,1,2,3,4].map(bird=>({
   bird,
@@ -167,12 +174,17 @@ function subPeriods(paksha,period,main,startTs,endTs){
  const startIndex=cycle.indexOf(main);
  const length=endTs-startTs;
  let cursor=startTs;
+ let elapsedWeight=0;
  const out=[];
  for(let i=0;i<5;i++){
   const activity=cycle[(startIndex+i)%5];
-  const part=length*minutes[activity]/total;
-  out.push({activity,startTs:cursor,endTs:i===4?endTs:cursor+part});
-  cursor+=part;
+  elapsedWeight+=minutes[activity];
+  // Use cumulative weighted boundaries rather than repeatedly adding
+  // floating-point durations. This avoids drift and guarantees that every
+  // sukshma interval touches the next one without gaps or overlap.
+  const boundary=i===4?endTs:startTs+Math.round(length*elapsedWeight/total);
+  out.push({activity,startTs:cursor,endTs:boundary});
+  cursor=boundary;
  }
  return out;
 }
