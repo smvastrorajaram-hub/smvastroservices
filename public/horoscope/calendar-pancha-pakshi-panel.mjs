@@ -73,7 +73,14 @@ export function createPanchaPakshiPanel(api){
  }
  function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
   return model.birds.map(row=>{
-   const at=pakshiAt(model,row.bird,ts);if(!at)return '';
+   // Use the Janma bird's exact current samam number for every bird. This
+   // keeps every displayed sukshma interval inside the same sunrise/sunset
+   // samam, rather than independently searching another period.
+   const period=row.periods.find(item=>item.number===janmaAt.period.number);
+   if(!period||ts<period.startTs||ts>=period.endTs)return '';
+   const sub=period.sub.find(item=>ts>=item.startTs&&ts<item.endTs);
+   if(!sub)return '';
+   const at={period,sub};
    const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
    const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
    const rating=ratingFor(factor,type);
