@@ -126,9 +126,9 @@ if(host){
    status(message,true);return;
   }
   cfg={...cfg,place:f.get('place'),lat:Number(latitude),lon:Number(longitude),offset:Number(raw)*60,timezone:$('#calPlace')?.dataset.timezone||''};
-  selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load();
+  liveMode=false;selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load();
  };
- $('#calGeo').onclick=()=>{if(!navigator.geolocation)return;$('#calStatus').textContent=L('Finding your location…','உங்கள் இருப்பிடம் தேடப்படுகிறது…');navigator.geolocation.getCurrentPosition(pos=>{cfg={...cfg,lat:+pos.coords.latitude.toFixed(5),lon:+pos.coords.longitude.toFixed(5),offset:-new Date().getTimezoneOffset(),place:L('Current location','தற்போதைய இடம்')};selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load()},()=>{$('#calStatus').textContent=L('Location permission unavailable. Enter coordinates above.','இருப்பிடம் கிடைக்கவில்லை. மேலே விவரங்களை உள்ளிடவும்.')},{timeout:10000});};
+ $('#calGeo').onclick=()=>{if(!navigator.geolocation)return;$('#calStatus').textContent=L('Finding your location…','உங்கள் இருப்பிடம் தேடப்படுகிறது…');navigator.geolocation.getCurrentPosition(pos=>{cfg={...cfg,lat:+pos.coords.latitude.toFixed(5),lon:+pos.coords.longitude.toFixed(5),offset:-new Date().getTimezoneOffset(),place:L('Current location','தற்போதைய இடம்')};liveMode=false;selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load()},()=>{$('#calStatus').textContent=L('Location permission unavailable. Enter coordinates above.','இருப்பிடம் கிடைக்கவில்லை. மேலே விவரங்களை உள்ளிடவும்.')},{timeout:10000});};
  }
  const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):[];
  const additionalGovernmentLocalHolidays=date=>date.startsWith('2026-')?(additionalGovernmentHolidays2026[date.slice(5)]||[]):[];
@@ -176,7 +176,7 @@ if(host){
     if(status)status.textContent=L('Choose a date from 600 to 2999.','600 முதல் 2999 வரையிலான தேதியைத் தேர்வு செய்யவும்.');
     return;
    }
-   if(date!==selected){selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value='06:00';timeControl.disabled=true;}}
+   if(date!==selected){liveMode=false;selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value='06:00';timeControl.disabled=true;}}
    selected=date;$('#calDate').value=date;load(anchor);
   };
   const shiftMonth=delta=>{
