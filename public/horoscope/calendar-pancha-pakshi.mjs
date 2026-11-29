@@ -53,7 +53,7 @@ function firstRow(paksha,period,weekday){
 
 // Sub-activity (சூட்சும தொழில்) minutes within one 144-minute period, by the sub-activity itself.
 const SUB_MINUTES={
- valar:{day:[30,36,48,18,12],night:[30,30,24,24,36]},
+ valar:{day:[36,30,48,18,12],night:[30,30,24,24,36]},
  thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}
 };
 
