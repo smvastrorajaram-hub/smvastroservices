@@ -209,7 +209,7 @@ export function createPanchaPakshiPanel(api) {
    const model=entry.model;
    const referenceBird=starBird(birth.star,birth.paksha);
    if(referenceBird<0)throw new Error('ஜென்ம நட்சத்திரப் பட்சியைக் கண்டறிய முடியவில்லை.');
-   const relation=BIRD_RELATIONS[birth.paksha]?.[referenceBird];
+   const relation=BIRD_RELATIONS[model.paksha]?.[referenceBird];
    if(!relation)throw new Error('ஜென்மப் பட்சிக்கான நட்பு / பகை அட்டவணை கிடைக்கவில்லை.');
    const offset=api.input(selected.date,false,selected.time||'12:00').utcOffsetMinutes;
    const current=pakshiAt(model,referenceBird,referenceTs);
@@ -218,7 +218,7 @@ export function createPanchaPakshiPanel(api) {
    const dayPakshaLabel=model.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை');
    const friends=relation.friend.map(birdName).join(' · ');
    const enemies=relation.enemy.map(birdName).join(' · ');
-   const padu=birdName(model.model.paduPakshi);
+   const padu=birdName(model.paduPakshi);
    const birthSource=birth.source==='birth'
     ?L('Calculated from birth date and time','பிறந்த தேதி, நேரத்திலிருந்து கணிக்கப்பட்டது')
     :L('Selected birth star and paksha','தேர்ந்தெடுத்த பிறந்த நட்சத்திரம், பட்சம்');
@@ -227,7 +227,7 @@ export function createPanchaPakshiPanel(api) {
    if(current) {
     status='<p><b>'+esc(L('Janma bird now','ஜென்மப் பட்சியின் தற்போதைய நிலை'))+':</b> '+esc(activityName(current.period.activity))+' · '+esc(activityName(current.sub.activity))+'</p>';
     power='<section class="cal-pp-power"><h4>'+esc(L('Power Factor and strength results','சக்தி காரணி மற்றும் பலன்'))+'</h4>'+
-     '<p>'+esc(L('Power Factor = Janma bird main-activity strength × each bird sub-activity strength. Friend / Enemy changes the result rating only; it does not multiply or reduce the Power Factor.','சக்தி காரணி = ஜென்மப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை. நட்பு / பகை மதிப்பீட்டு பலனை மட்டுமே மாற்றும்; சக்தி காரணியைப் பெருக்கவோ குறைக்கவோ செய்யாது.'))+' ('+esc(activityName(current.period.activity))+' × '+ACTIVITY_STRENGTH[current.period.activity].toFixed(2)+')</p>'+
+     '<p>'+esc(L('Power Factor = Janma bird main-activity strength × each bird sub-activity strength. The current paksha selects the Friend / Enemy table. Friend / Enemy changes the result rating only; it does not multiply or reduce the Power Factor.','சக்தி காரணி = ஜென்மப் பட்சியின் முதன்மைத் தொழில் வலிமை × ஒவ்வொரு பட்சியின் சூட்சுமத் தொழில் வலிமை. அன்றைய பட்சம் நட்பு / பகை அட்டவணையைத் தீர்மானிக்கும். நட்பு / பகை மதிப்பீட்டு பலனை மட்டுமே மாற்றும்; சக்தி காரணியைப் பெருக்கவோ குறைக்கவோ செய்யாது.'))+' ('+esc(activityName(current.period.activity))+' × '+ACTIVITY_STRENGTH[current.period.activity].toFixed(2)+')</p>'+
      '<div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Bird','பட்சி'))+'</th><th>'+esc(L('Current sub-activity','தற்போதைய சூட்சுமத் தொழில்'))+'</th><th>'+esc(L('Janma relation','ஜென்மப் பட்சியுடனான உறவு'))+'</th><th>'+esc(L('Power Factor','சக்தி காரணி'))+'</th><th>'+esc(L('Strength result','வலிமைப் பலன்'))+'</th></tr></thead><tbody>'+renderPowerRows(model,referenceBird,relation,referenceTs,current.period.activity)+'</tbody></table></div></section>';
    }
    result.innerHTML=
