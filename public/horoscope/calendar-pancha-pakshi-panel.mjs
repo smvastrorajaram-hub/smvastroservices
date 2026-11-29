@@ -114,12 +114,12 @@ export function createPanchaPakshiPanel(api) {
  }
 
  async function sunriseAt(date) {
-  const noonInput=api.input(date,false,'12:00');
-  let value=await api.workerCall('sunrise',noonInput);
+  let value=await api.workerCall('sunrise',api.input(date,false,'12:00'));
   if(!value)throw new Error('சூரிய உதயத்தைக் கணக்கிட முடியவில்லை.');
   let exactInput=api.input(date,false,value);
-  const refined=await api.workerCall('sunrise',exactInput);
-  if(refined&&refined!==value) {
+  for(let i=0;i<2;i++) {
+   const refined=await api.workerCall('sunrise',exactInput);
+   if(!refined||refined===value)break;
    value=refined;
    exactInput=api.input(date,false,value);
   }
@@ -210,7 +210,7 @@ export function createPanchaPakshiPanel(api) {
    const referenceBird=starBird(birth.star,birth.paksha);
    if(referenceBird<0)throw new Error('ஜென்ம நட்சத்திரப் பட்சியைக் கண்டறிய முடியவில்லை.');
    const relation=BIRD_RELATIONS[model.paksha]?.[referenceBird];
-   if(!relation)throw new Error('ஜென்மப் பட்சிக்கான நட்பு / பகை அட்டவணை கிடைக்கவில்லை.');
+   if(!relation)throw new Error('அன்றைய பட்சிக்கான நட்பு / பகை அட்டவணை கிடைக்கவில்லை.');
    const offset=api.input(selected.date,false,selected.time||'12:00').utcOffsetMinutes;
    const current=pakshiAt(model,referenceBird,referenceTs);
    const birthStarName=stars[birth.star-1]?.[ta()?1:0]||'—';
