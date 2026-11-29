@@ -741,7 +741,7 @@ if(host){
    }
   }
  }
- panchaPakshiPanel=createPanchaPakshiPanel({$: $,L,esc,ta,getCfg:()=>cfg,saveCfg:()=>storage.set(cfg),getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime}),getLocalNow:()=>localNow(),input,workerCall});
+ panchaPakshiPanel=createPanchaPakshiPanel({$: $,L,esc,ta,getCfg:()=>cfg,saveCfg:()=>storage.set(cfg),getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getLocalNow:()=>localNow(),input,workerCall});
  shell();load();window.addEventListener('smv-language',()=>{shell();renderDaily();renderMonth()});
  let lastDate=localNow().slice(0,10);setInterval(()=>{if(document.hidden)return;const now=localNow(),date=now.slice(0,10),time=now.slice(11,16);if(liveMode&&selected===date&&selectedTime!==time){selectedTime=time;$('#calDate').value=date;$('#calTime').value=time;lastDate=date;load();return;}if(lastDate!==date&&selected===lastDate){selected=date;selectedTime='';liveMode=false;$('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;lastDate=date;load()}else{updateHora();if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();panchaPakshiPanel?.tick()}},60000);
  addEventListener('pagehide',()=>{locationSearchAbort?.abort();clearTimeout(locationSearchTimer);try{worker?.terminate()}catch{}worker=null;pending.clear()},{once:true});
