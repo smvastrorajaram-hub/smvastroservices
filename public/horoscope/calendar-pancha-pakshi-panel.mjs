@@ -1,8 +1,17 @@
 // SMV CALENDAR - Pancha Pakshi panel.
 // Uses the Calendar's saved Janma star (cfg.star) and the selected Calendar date.
 // The selected date's sunrise paksha drives the star-to-bird mapping and relation table.
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay} from './calendar-pancha-pakshi.mjs';
+// Time division follows the book: five day periods of exactly 2h 24m from the local sunrise and five night periods of
+// exactly 2h 24m from the local sunset; the five sookshma activities of every period last exactly 30/36/48/18/12
+// minutes (see calendar-pancha-pakshi.mjs). Before sunrise the previous day's night is used.
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
+import {sideWorkerCall} from './calendar-side-worker.mjs';
+
+// The stylesheet is normally linked from the page; add it once if it is not.
+if(typeof document!=='undefined'&&!document.querySelector('link[href*="calendar-pancha-pakshi.css"]')){
+ const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./calendar-pancha-pakshi.css',import.meta.url).href;document.head.appendChild(link);
+}
 
 const MINUTE=60000;
 const STRENGTH=[0.80,0.60,1.00,0.40,0.20];
@@ -23,35 +32,26 @@ export function createPanchaPakshiPanel(api){
  let token=0;
  const birdName=i=>BIRDS[i]?.[ta()?'ta':'en']||'—';
  const activityName=i=>ACTIVITIES[i]?.[ta()?'ta':'en']||'—';
- const clock=(ts,offset)=>new Date(Math.round((Number(ts)+Number(offset)*MINUTE)/1000)*1000).toISOString().slice(11,19);
+ const clock=(ts,offset)=>{const s=new Date(Math.round(Number(ts)/1000)*1000+Number(offset)*MINUTE).toISOString();return s.slice(17,19)==='00'?s.slice(11,16):s.slice(11,19);};
  const addDays=(date,days)=>new Date(Date.parse(date+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
  const stamp=(date,time,offset)=>{
   const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(!m)throw new Error('Invalid solar time');
   return Date.parse(date+'T'+String(m[1]).padStart(2,'0')+':'+m[2]+':'+(m[3]||'00')+'Z')-Number(offset)*MINUTE;
  };
- async function sunriseAt(date){
-  let value=await api.workerCall('sunrise',api.input(date,false,'12:00'));
-  if(!value)throw new Error('Sunrise unavailable');
-  let input=api.input(date,false,value);
-  for(let i=0;i<2;i++){const refined=await api.workerCall('sunrise',input);if(!refined||refined===value)break;value=refined;input=api.input(date,false,value);}
-  return {time:String(value),input};
- }
+ // Sunrise, sunset, next sunrise and the tithi at sunrise come from the side worker (NOAA sunrise to the minute, so every
+ // period boundary is a whole minute). Cached per date / place.
  async function modelFor(date){
   const cfg=api.getCfg(),key=[date,cfg.lat,cfg.lon,cfg.timezone||'',cfg.offset].join('|');
   if(cache.has(key))return cache.get(key);
   const task=(async()=>{
-   const input=api.input(date,false,'12:00'),p=await api.workerCall('panchang-at',input);
-   if(!p?.sunrise||!p?.sunset)throw new Error('Sunrise / sunset unavailable');
-   const riseInput=api.input(date,false,p.sunrise),setInput=api.input(date,false,p.sunset);
-   const riseP=await api.workerCall('panchang-at',riseInput),nextDate=addDays(date,1),next=await sunriseAt(nextDate);
-   const tithi=Number(riseP?.tithi?.number);
+   const call=api.pakshiDay||(d=>sideWorkerCall('pakshi-day',api.input(d,false,'12:00')));
+   const r=await call(date);
+   const tithi=Number(r?.tithiAtSunrise);
+   if(!r||!Number.isFinite(r.sunriseTs)||!Number.isFinite(r.sunsetTs)||!Number.isFinite(r.nextSunriseTs))throw new Error('Sunrise / sunset unavailable');
    if(!Number.isInteger(tithi)||tithi<1||tithi>30)throw new Error('Sunrise tithi unavailable');
-   const sunriseTs=stamp(date,p.sunrise,riseInput.utcOffsetMinutes);
-   const sunsetTs=stamp(date,p.sunset,setInput.utcOffsetMinutes);
-   const nextSunriseTs=stamp(nextDate,next.time,next.input.utcOffsetMinutes);
-   const paksha=pakshaKey(tithi),weekday=new Date(date+'T12:00:00Z').getUTCDay();
-   return {paksha,sunriseTs,sunsetTs,nextSunriseTs,model:buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs})};
+   const paksha=pakshaKey(tithi),weekday=Number(r.weekday);
+   return {date,paksha,weekday,sunriseTs:r.sunriseTs,sunsetTs:r.sunsetTs,nextSunriseTs:r.nextSunriseTs,model:buildPakshiDay({weekday,paksha,sunriseTs:r.sunriseTs,sunsetTs:r.sunsetTs,nextSunriseTs:r.nextSunriseTs})};
   })();
   cache.set(key,task);while(cache.size>8)cache.delete(cache.keys().next().value);
   try{return await task;}catch(e){if(cache.get(key)===task)cache.delete(key);throw e;}
@@ -71,21 +71,26 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function powerRows(slot,referenceBird,relation,offset,janmaAt,activeBird){
-  return slot.segments.map(segment=>{
-   const bird=segment.bird;
-   const type=bird===referenceBird?'self':relation.friend.includes(bird)?'friend':relation.enemy.includes(bird)?'enemy':'';
-   const isSelf=type==='self';
-   const factor=STRENGTH[janmaAt.activity]*STRENGTH[segment.activity];
+ function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
+  return model.birds.map(row=>{
+   const at=pakshiAt(model,row.bird,ts);if(!at)return '';
+   const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
+   const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
    const rating=ratingFor(factor,type);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   return '<tr class="cal-pp-sukshma-row'+(isSelf?' cal-pp-self-row':'')+(bird===activeBird?' cal-pp-active-row':'')+'">'+
-    '<td class="cal-pp-bird-cell">'+esc(ICON[bird]+' '+birdName(bird))+(isSelf?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td>'+
-    '<td>'+esc(activityName(segment.activity))+'</td>'+
-    '<td class="cal-pp-time-cell">'+esc(clock(segment.startTs,offset)+' – '+clock(segment.endTs,offset))+'</td>'+
-    '<td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td>'+
-    '</tr>';
+   const isLive=live&&row.bird===referenceBird;
+   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
   }).join('');
+ }
+ function timetable(entry,bird,ts,offset){
+  const at=pakshiAt(entry.model,bird,ts);
+  const rows=entry.model.birds[bird].periods.map(p=>{
+   const current=Boolean(at)&&at.period.number===p.number;
+   const label=(p.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(p.index+1);
+   const subs=p.sub.map(s=>{const live=current&&at.sub===s;return '<span class="cal-pp-sub'+(live?' is-live':'')+'"><b>'+esc(activityName(s.activity))+'</b> '+esc(clock(s.startTs,offset)+'–'+clock(s.endTs,offset))+'</span>';}).join('');
+   return '<tr'+(current?' class="is-current"':'')+'><td class="cal-pp-pmeta"><b>'+esc(label)+'</b><br><span class="cal-pp-time-cell">'+esc(clock(p.startTs,offset)+' – '+clock(p.endTs,offset))+'</span><br><b class="cal-pp-main">'+esc(activityName(p.activity))+'</b></td><td class="cal-pp-subs">'+subs+'</td></tr>';
+  }).join('');
+  return '<details class="cal-pp-timetable"><summary>'+esc(L('Full day timetable with sookshma start / end times','முழு நாள் அட்டவணை – சூட்சும தொடக்க / முடிவு நேரம்'))+'</summary><div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Period · time · main activity','பகுதி · நேரம் · தொழில்'))+'</th><th>'+esc(L('Sookshma activities (start–end)','சூட்சும தொழில்கள் (தொடக்கம்–முடிவு)'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
  }
  async function render(){
   const target=$('#calPanchaPakshi'),daily=api.getDaily();if(!target||!daily)return;
@@ -94,26 +99,27 @@ export function createPanchaPakshiPanel(api){
   if(!Number.isInteger(star)||star<1||star>27){target.replaceChildren();return;}
   target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>';
   try{
-   const entry=await modelFor(selected.date);if(myToken!==token)return;
+   let entry=await modelFor(selected.date);if(myToken!==token)return;
+   const input=api.input(selected.date,false,selected.time||'12:00');
+   const live=Boolean(selected.live);const ts=live?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
+   // Before today's sunrise the Pakshi-day (weekday, paksha, night periods) still belongs to the previous date.
+   let beforeSunrise=false;
+   if(ts<entry.sunriseTs){entry=await modelFor(addDays(selected.date,-1));beforeSunrise=true;if(myToken!==token)return;}
    const referenceBird=starBird(star,entry.paksha);
    if(referenceBird<0)throw new Error('Janma bird unavailable');
-   const input=api.input(selected.date,false,selected.time||'12:00');
-   const todayLocal=new Date(Date.now()+Number(input.utcOffsetMinutes)*MINUTE).toISOString().slice(0,10);
-   const live=Boolean(selected.live)&&selected.date===todayLocal;
-   const ts=live?Date.now():stamp(selected.date,selected.time||'12:00',input.utcOffsetMinutes);
-   const relation=BIRD_RELATIONS[entry.paksha][referenceBird];
-   const slot=entry.model.slots.find(item=>ts>=item.startTs&&ts<item.endTs)||null;
-   const janmaAt=slot?entry.model.birds[referenceBird].periods.find(item=>item.number===slot.number):null;
-   const activeAt=slot?.segments.find(item=>ts>=item.startTs&&ts<item.endTs)||null;
+   const relation=BIRD_RELATIONS[entry.paksha][referenceBird],at=pakshiAt(entry.model,referenceBird,ts);
    const offset=input.utcOffsetMinutes;
    const starName=stars[star-1]?.[ta()?1:0]||'—';
    const friends=relation.friend.map(birdName).join(' · '),enemies=relation.enemy.map(birdName).join(' · ');
    const padu=birdName(entry.model.paduPakshi);
-   const current=janmaAt?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Janma bird activity','ஜென்மப் பட்சியின் தொழில்'))+': '+esc(activityName(janmaAt.activity))+' · '+esc(clock(janmaAt.startTs,offset)+' – '+clock(janmaAt.endTs,offset))+'</span>'+(activeAt?'<span>'+esc(L('Active bird now','தற்போது செயல்படும் பட்சி'))+': '+esc(ICON[activeAt.bird]+' '+birdName(activeAt.bird))+' · '+esc(activityName(activeAt.activity))+'</span>':'')+'</div>':'';
-   const power=slot&&janmaAt?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Bird','பட்சி'))+'</th><th>'+esc(L('Activity','தொழில்'))+'</th><th>'+esc(L('Time','நேரம்'))+'</th><th>'+esc(L('Result','பலன்'))+'</th></tr></thead><tbody>'+powerRows(slot,referenceBird,relation,offset,janmaAt,activeAt?.bird??-1)+'</tbody></table></div></section>':'';
+   const nextSub=at?at.period.sub[at.period.sub.indexOf(at.sub)+1]:null;
+   const periodName=at?((at.period.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(at.period.index+1)):'';
+   const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+' ('+esc(periodName)+')</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span>'+(nextSub?'<span>'+esc(L('Next sub-activity','அடுத்த சூட்சுமம்'))+': '+esc(activityName(nextSub.activity))+' · '+esc(clock(nextSub.startTs,offset)+' – '+clock(nextSub.endTs,offset))+'</span>':(at.next?'<span>'+esc(L('Next main activity','அடுத்த தொழில்'))+': '+esc(activityName(at.next.activity))+' · '+esc(clock(at.next.startTs,offset))+'</span>':''))+'</div>':'';
+   const method='<p class="cal-pp-method">'+esc(L('Pakshi day','பட்சி நாள்'))+': '+esc(entry.date)+' · '+esc(L('Sunrise','சூரிய உதயம்'))+' '+esc(clock(entry.sunriseTs,offset))+' · '+esc(L('Sunset','அஸ்தமனம்'))+' '+esc(clock(entry.sunsetTs,offset))+(beforeSunrise?' · '+esc(L('before sunrise – previous Pakshi day','சூரிய உதயத்திற்கு முன் – முந்தைய பட்சி நாள்')):'')+'<br>'+esc(L('Each period is exactly 2 h 24 m from sunrise (day) / sunset (night); sookshma activities last 30/36/48/18/12 minutes as in the book.','ஒவ்வொரு பகுதியும் சூரிய உதயம் (பகல்) / அஸ்தமனம் (இரவு) முதல் சரியாக 2 மணி 24 நிமிடம்; சூட்சும தொழில்கள் புத்தகப்படி 30/36/48/18/12 நிமிடங்கள்.'))+'</p>';
+   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at,live)+'</tbody></table></div></section>':'';
    target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
-    current+power;
+    current+method+power+(at?timetable(entry,referenceBird,ts,offset):'');
   }catch(error){if(myToken!==token)return;target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div><p>'+esc(String(error?.message||error))+'</p>';console.warn('Calendar Pancha Pakshi calculation failed.',error);}
  }
  return {render,tick(){if($('#calPanchaPakshi')&&api.getDaily())void render();}};

@@ -1,0 +1,25 @@
+/* SMV CALENDAR - Panchangam karyangal and Sarva Muhurtha sections (follows the active Calendar theme). */
+#calSmvSections{grid-column:1/-1;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#calSmvSections .smv-sec{box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:1.1rem 0;padding:12px;border:1px solid var(--cal-border,#d7dfdc);border-radius:12px;background:var(--cal-card,#fff);color:var(--cal-text,inherit);overflow:hidden}
+#calSmvSections .smv-sec>h3{margin:0 0 10px;text-align:center;color:var(--cal-accent,var(--cal-primary,#176b55));font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+#calSmvSections .smv-help{margin:0 0 8px!important;font-size:12px!important;line-height:1.5!important;opacity:.88;overflow-wrap:anywhere}
+#calSmvSections .smv-warn{margin:6px 0!important;padding:6px 8px;border-radius:7px;background:#fff1ef;color:#7a1f14;font-size:12px!important;line-height:1.5!important;overflow-wrap:anywhere}
+#calSmvSections .smv-tamil-note{opacity:.7}
+#calSmvSections .smv-group{margin:0 0 8px;border:1px solid var(--cal-border,#d7dfdc);border-radius:10px;background:var(--cal-card,#fff)}
+#calSmvSections .smv-group>summary{cursor:pointer;padding:9px 10px;font-size:13px;font-weight:700;color:var(--cal-accent,var(--cal-primary,#176b55));overflow-wrap:anywhere}
+#calSmvSections .smv-seg{margin:0;padding:8px 10px;border-top:1px solid var(--cal-border,#d7dfdc);font-size:13px;line-height:1.55}
+#calSmvSections .smv-seg p{margin:4px 0 0!important;font-size:13px!important;line-height:1.55!important;overflow-wrap:anywhere}
+#calSmvSections .smv-seg p.smv-warn{font-size:12px!important}
+#calSmvSections .smv-seg.is-current{background:var(--cal-accent-soft,var(--cal-soft,#f4f7f6))}
+#calSmvSections .smv-time{font-variant-numeric:tabular-nums;opacity:.85;font-size:12px}
+#calSmvSections .smv-badge{display:inline-block;padding:1px 6px;border-radius:5px;background:var(--cal-accent,var(--cal-primary,#176b55));color:#fff;font-size:10px;font-weight:800;white-space:nowrap}
+#calSmvSections .smv-acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+#calSmvSections .smv-act{min-width:0;padding:10px;border:1px solid var(--cal-border,#d7dfdc);border-radius:10px;background:var(--cal-card,#fff)}
+#calSmvSections .smv-act h4{margin:0 0 6px;color:var(--cal-accent,var(--cal-primary,#176b55));font-size:14px;font-weight:700;overflow-wrap:anywhere}
+#calSmvSections .smv-act ul{margin:0 0 6px;padding:0;list-style:none}
+#calSmvSections .smv-act li{margin:0 0 6px;padding:6px 8px;border-radius:7px;background:var(--cal-accent-soft,var(--cal-soft,#f4f7f6));font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#calSmvSections .smv-tags{opacity:.9}
+#calSmvSections .smv-act details>summary{cursor:pointer;font-size:12px;font-weight:600}
+#calSmvSections .smv-act details p{margin:6px 0 0!important;font-size:12px!important;line-height:1.55!important;overflow-wrap:anywhere}
+#calSmvSections .smv-reasons{margin:0;padding:0 10px 10px 26px;font-size:12px;line-height:1.55}
+@media(max-width:680px){#calSmvSections .smv-sec{padding:10px}#calSmvSections .smv-sec>h3{font-size:15px}}

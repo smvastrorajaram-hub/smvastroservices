@@ -163,7 +163,14 @@
     if(manual!==null)return {minutes:manual,manual:true};
     const year=Number(String(date).slice(0,4));
     if(!Number.isInteger(year)||year<600||year>2999)
-      throw new RangeError('For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.');
+      throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
+    // The browser IANA timezone database is reliable only for civil years 1800–2399 (timezone.mjs rejects other
+    // years). Outside that range there is no safe automatic offset, so the user must enter it manually; say so
+    // clearly instead of letting timezone.mjs fail with the generic "Invalid birth date or time".
+    if(year<1800||year>2399)
+      throw new RangeError(text(
+        'For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually in the "UTC offset" box (for example 5.5 for India), then generate again.',
+        '600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு, "UTC offset" பெட்டியில் அந்தக் காலத்திற்குரிய சரியான UTC offset-ஐ (மணி) கையால் உள்ளிடவும் (இந்தியாவிற்கு 5.5), பின்னர் மீண்டும் கணிக்கவும்.'));
     const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
     const minutes=offsetMinutesAt(zone,date,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');

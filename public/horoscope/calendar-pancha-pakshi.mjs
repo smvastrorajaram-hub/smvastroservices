@@ -24,21 +24,38 @@ const [OON,NADAI,ARASU,THUYIL,SAAVU]=[0,1,2,3,4];
 const A={ஊண்:OON,நடை:NADAI,அரசு:ARASU,துயில்:THUYIL,சாவு:SAAVU};
 const a=s=>s.split(' ').map(x=>A[x]);
 
-// Exact weekday / paksha / day-night row order and first-jamam activity,
-// transcribed from the selected 700-combination Panchapatchi.com table.
-// Bird indexes: 0 Vallur/Eagle, 1 Aanthai, 2 Kaagam, 3 Kozhi, 4 Mayil.
-export const BIRD_ORDER={"valar":{"day":[[0,1,2,3,4],[1,2,3,4,0],[0,1,2,3,4],[1,2,3,4,0],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3]],"night":[[2,3,4,0,1],[3,4,0,1,2],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3],[0,1,2,3,4],[1,2,3,4,0]]},"thei":{"day":[[3,2,1,0,4],[4,3,2,1,0],[3,2,1,0,4],[2,1,0,4,3],[1,0,4,3,2],[0,4,3,2,1],[4,3,2,1,0]],"night":[[0,4,3,2,1],[3,2,1,0,4],[0,4,3,2,1],[1,0,4,3,2],[2,1,0,4,3],[4,3,2,1,0],[3,2,1,0,4]]}};
-const FIRST_ACTIVITY={"valar":{"day":[[0,1,2,3,4],[4,0,1,2,3],[0,1,2,3,4],[4,0,1,2,3],[3,4,0,1,2],[2,3,4,0,1],[1,2,3,4,0]],"night":[[1,3,0,2,4],[4,1,3,0,2],[1,3,0,2,4],[4,1,3,0,2],[2,4,1,3,0],[0,2,4,1,3],[3,0,2,4,1]]},"thei":{"day":[[2,3,4,0,1],[1,2,3,4,0],[2,3,4,0,1],[3,4,0,1,2],[4,0,1,2,3],[0,1,2,3,4],[1,2,3,4,0]],"night":[[0,2,4,1,3],[4,1,3,0,2],[0,2,4,1,3],[3,0,2,4,1],[1,3,0,2,4],[2,4,1,3,0],[4,1,3,0,2]]}};
+// Order in which a bird passes through its five activities (one after another, each for one fifth of
+// the day / night). It is different for day and night and reversed in Theipirai.
+const CYCLE={
+ valar:{day:a('ஊண் நடை அரசு துயில் சாவு'),night:a('ஊண் அரசு சாவு நடை துயில்')},
+ thei:{day:a('ஊண் சாவு துயில் அரசு நடை'),night:a('ஊண் துயில் நடை சாவு அரசு')}
+};
+// The printed tables list the birds in a different order for the two pakshas.
+const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
 
-// Each bird advances through the source's five-activity cycle over the five jamams.
-const CYCLE={valar:{day:[0,1,2,3,4],night:[0,2,4,1,3]},thei:{day:[0,4,3,2,1],night:[0,3,1,4,2]}};
-function firstActivity(paksha,period,weekday,bird){
- const value=FIRST_ACTIVITY[paksha]?.[period]?.[weekday]?.[bird];
- if(!Number.isInteger(value))throw new Error('Invalid Pancha Pakshi source mapping');
- return value;
+// Activity of each bird (in BIRD_ORDER) in the FIRST period of the day / night, per weekday group.
+// Weekday: 0 Sun 1 Mon 2 Tue 3 Wed 4 Thu 5 Fri 6 Sat
+const FIRST={
+ valar:{
+  day:{'0,2':a('ஊண் நடை அரசு துயில் சாவு'),'1,3':a('சாவு ஊண் நடை அரசு துயில்'),'4':a('துயில் சாவு ஊண் நடை அரசு'),'5':a('அரசு துயில் சாவு ஊண் நடை'),'6':a('நடை அரசு துயில் சாவு ஊண்')},
+  night:{'0,2':a('சாவு அரசு ஊண் துயில் நடை'),'1,3':a('நடை சாவு அரசு ஊண் துயில்'),'4':a('துயில் நடை சாவு அரசு ஊண்'),'5':a('ஊண் துயில் நடை சாவு அரசு'),'6':a('அரசு ஊண் துயில் நடை சாவு')}
+ },
+ thei:{
+  day:{'0,2':a('ஊண் நடை சாவு துயில் அரசு'),'1,6':a('அரசு துயில் நடை ஊண் சாவு'),'3':a('துயில் சாவு அரசு நடை ஊண்'),'4':a('நடை அரசு ஊண் சாவு துயில்'),'5':a('சாவு ஊண் துயில் அரசு நடை')},
+  night:{'0,2':a('நடை ஊண் அரசு துயில் சாவு'),'1,6':a('ஊண் சாவு நடை அரசு துயில்'),'3':a('சாவு துயில் ஊண் நடை அரசு'),'4':a('அரசு நடை துயில் சாவு ஊண்'),'5':a('துயில் அரசு சாவு ஊண் நடை')}
+ }
+};
+function firstRow(paksha,period,weekday){
+ const table=FIRST[paksha][period];
+ for(const key of Object.keys(table))if(key.split(',').map(Number).includes(weekday))return table[key];
+ throw new Error('Invalid weekday '+weekday);
 }
-// Activity ratio weights from the same 700-row source table; index order Oon,Nadai,Arasu,Thuyil,Saavu.
-const ACTIVITY_WEIGHTS={valar:{day:[30,36,48,18,12],night:[30,36,48,18,12]},thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}};
+
+// Sub-activity (சூட்சும தொழில்) minutes within one 144-minute period, by the sub-activity itself.
+const SUB_MINUTES={
+ valar:{day:[30,36,48,18,12],night:[30,30,24,24,36]},
+ thei:{day:[48,36,18,12,30],night:[42,42,18,18,24]}
+};
 
 // Birth star (1..27) -> bird index for Valarpirai / Theipirai births.
 const STAR_BIRD_GROUPS=[
@@ -113,62 +130,101 @@ export const BIRD_RELATIONS={
 
 export const pakshaKey=tithiNumber=>(Number(tithiNumber)>=1&&Number(tithiNumber)<=15)?'valar':'thei';
 
-// Activity of a bird in jamam slot 0..4, directly from the 700-row source mapping.
+// Activity of `bird` in period slot 0..4 of the day/night.
 export function mainActivity(paksha,period,weekday,bird,slot){
- const cycle=CYCLE[paksha]?.[period];
- if(!cycle||!Number.isInteger(slot)||slot<0||slot>4)throw new Error('Invalid Pancha Pakshi period');
- const first=firstActivity(paksha,period,Number(weekday),Number(bird));
- const index=cycle.indexOf(first);
- return cycle[(index+slot)%5];
+ const order=BIRD_ORDER[paksha];
+ const pos=order.indexOf(bird);
+ if(pos<0)throw new Error('Invalid bird');
+ const cycle=CYCLE[paksha][period];
+ const first=firstRow(paksha,period,weekday)[pos];
+ const startIndex=cycle.indexOf(first);
+ return cycle[(startIndex+slot)%5];
 }
 
-// Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise).
-// All timestamps are epoch milliseconds. Daylight uses the measured sunrise->sunset duration; night uses
-// sunset->the following sunrise. Each is split independently; no fixed clock-hour or akasu duration is used.
-export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}){
+// Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise). All timestamps are epoch ms.
+//
+// mode 'book' (default) follows the book exactly: "ஒவ்வொரு 6.00 நாழிகை (2 மணி 24 நிமிடம்) க்கும் சூரிய உதயம் /
+// அஸ்தமனத்திலிருந்து". Five day periods of exactly 144 minutes start at the local sunrise and five night periods of
+// exactly 144 minutes start at the local sunset (the printed table is for sunrise 6:00 and sunset 18:00; every
+// time is moved by the local difference). Inside a period the five sookshma activities last exactly 30/36/48/18/12
+// minutes (the book's "சூட்சுமத் தொழில்" table), so every start / end time is a whole minute.
+//   - If the 12 hours run past the next anchor (day shorter / night shorter than 12 h) the last period is cut there,
+//     because the night / the next day starts afresh at sunset / sunrise.
+//   - If the 12 hours end before the next anchor (day / night longer than 12 h) the last period is extended to that
+//     anchor so that no moment is left without an activity.
+// mode 'proportional' splits sunrise->sunset and sunset->sunrise into five equal parts instead (kept only as an option).
+const PERIOD_MS=144*60000;
+export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs,mode='book'}){
  const w=Number(weekday);
+ const parts=[['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]];
+ // The book method needs room for five periods starting before the anchor; fall back for extreme latitudes.
+ const bookOk=parts.every(([,from,to])=>to-from>=4*PERIOD_MS+60000&&to-from<=6*PERIOD_MS);
+ const useBook=mode==='book'&&bookOk;
  const slots=[];
- const birds=[0,1,2,3,4].map(bird=>({bird,periods:[]}));
- for(const [period,from,to] of [['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]]){
-  const length=to-from;
+ for(const [period,from,to] of parts){
+  const length=(to-from)/5;
   for(let i=0;i<5;i++){
-   const samamStart=from+Math.round(length*i/5);
-   const samamEnd=i===4?to:from+Math.round(length*(i+1)/5);
-   const slot={period,index:i,number:slots.length,startTs:samamStart,endTs:samamEnd,segments:[]};
-   const order=BIRD_ORDER[paksha][period][w];
-   let cursor=samamStart,elapsedWeight=0;
-   for(let rowIndex=0;rowIndex<order.length;rowIndex++){
-    const bird=order[rowIndex];
-    const activity=mainActivity(paksha,period,w,bird,i);
-    const weight=ACTIVITY_WEIGHTS[paksha][period][activity];
-    elapsedWeight+=weight;
-    const boundary=rowIndex===order.length-1?samamEnd:samamStart+Math.round((samamEnd-samamStart)*elapsedWeight/144);
-    const segment={period,index:i,number:slot.number,bird,rowIndex,activity,weight,samamStartTs:samamStart,samamEndTs:samamEnd,startTs:cursor,endTs:boundary};
-    slot.segments.push(segment);
-    birds[bird].periods.push(segment);
-    cursor=boundary;
-   }
-   if(elapsedWeight!==144)throw new Error('Pancha Pakshi source ratios must total 144');
-   slots.push(slot);
+   let startTs,endTs,kind;
+   if(useBook){
+    startTs=from+i*PERIOD_MS;
+    endTs=i===4?to:Math.min(from+(i+1)*PERIOD_MS,to);
+    kind=i===4?((from+5*PERIOD_MS>to)?'clipped':(from+5*PERIOD_MS<to)?'extended':'fixed'):'fixed';
+   }else{startTs=from+length*i;endTs=from+length*(i+1);kind='proportional';}
+   slots.push({period,index:i,number:slots.length,startTs,endTs,kind});
   }
  }
- return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
+ const birds=[0,1,2,3,4].map(bird=>({
+  bird,
+  periods:slots.map(s=>{
+   const main=mainActivity(paksha,s.period,w,bird,s.index);
+   return {...s,activity:main,sub:subPeriods(paksha,s.period,main,s.startTs,s.endTs,useBook)};
+  })
+ }));
+ return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha),mode:useBook?'book':'proportional'};
 }
-
-// The one bird whose source-defined consecutive interval contains ts.
+function subPeriods(paksha,period,main,startTs,endTs,exact){
+ const cycle=CYCLE[paksha][period];
+ const minutes=SUB_MINUTES[paksha][period];
+ const total=minutes.reduce((x,y)=>x+y,0);
+ const startIndex=cycle.indexOf(main);
+ const out=[];
+ if(exact){
+  // Exact book minutes from the start of the period; cut at the period end, or the last one runs on to the end.
+  let cursor=startTs;
+  for(let i=0;i<5&&cursor<endTs;i++){
+   const activity=cycle[(startIndex+i)%5];
+   // The fifth sookshma always runs to the end of the period (this is the exact 144th minute for a normal period).
+   const next=i===4?endTs:Math.min(cursor+minutes[activity]*60000,endTs);
+   out.push({activity,startTs:cursor,endTs:next,minutes:(next-cursor)/60000});
+   cursor=next;
+  }
+  return out;
+ }
+ const length=endTs-startTs;
+ let cursor=startTs;
+ for(let i=0;i<5;i++){
+  const activity=cycle[(startIndex+i)%5];
+  const part=length*minutes[activity]/total;
+  out.push({activity,startTs:cursor,endTs:i===4?endTs:cursor+part,minutes:part/60000});
+  cursor+=part;
+ }
+ return out;
+}
+// What a bird is doing at `ts` (null when ts lies outside the Pakshi-day).
 export function pakshiAt(model,bird,ts){
- const row=model.birds[bird]?.periods||[];
+ const row=model.birds[bird].periods;
  const period=row.find(p=>ts>=p.startTs&&ts<p.endTs);
  if(!period)return null;
- const next=row.find(p=>p.number===period.number+1)||null;
- return {period,sub:null,next};
+ const sub=period.sub.find(s=>ts>=s.startTs&&ts<s.endTs)||period.sub[period.sub.length-1];
+ const next=row[period.number+1]||null;
+ return {period,sub,next};
 }
 // The bird that is "ruling" (Arasu) at ts, and the relation of the user's bird to it.
 export function rulingBirds(model,ts){
  const out=[];
  for(let b=0;b<5;b++){
   const at=pakshiAt(model,b,ts);
-  if(at)out.push({bird:b,activity:at.period.activity});
+  if(at)out.push({bird:b,activity:at.period.activity,subActivity:at.sub.activity});
  }
  return out;
 }
