@@ -168,16 +168,20 @@ export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}
  return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
 }
 function subPeriods(paksha,period,main,startTs,endTs){
- const cycle=CYCLE[paksha][period];
  const minutes=SUB_MINUTES[paksha][period];
  const total=minutes.reduce((x,y)=>x+y,0);
- const startIndex=cycle.indexOf(main);
+ // Theipirai's printed sukshma table is read top-to-bottom in this fixed
+ // activity order. The bird order is independently fixed by BIRD_ORDER.thei.
+ // Keep the Valarpirai sequence on its existing paksha/period CYCLE.
+ const sequence=paksha==='thei'
+  ?[ARASU,THUYIL,NADAI,OON,SAAVU]
+  :CYCLE[paksha][period].slice(CYCLE[paksha][period].indexOf(main)).concat(CYCLE[paksha][period].slice(0,CYCLE[paksha][period].indexOf(main)));
  const length=endTs-startTs;
  let cursor=startTs;
  let elapsedWeight=0;
  const out=[];
  for(let i=0;i<5;i++){
-  const activity=cycle[(startIndex+i)%5];
+  const activity=sequence[i];
   elapsedWeight+=minutes[activity];
   // Use cumulative weighted boundaries rather than repeatedly adding
   // floating-point durations. This avoids drift and guarantees that every
