@@ -71,16 +71,19 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function nextSubAt(model,bird,ts){
-  const periods=model.birds[bird]?.periods||[];
-  const all=periods.flatMap(period=>period.sub.map(sub=>({...sub,period})));
-  const current=all.findIndex(sub=>ts>=sub.startTs&&ts<sub.endTs);
-  if(current>=0)return all[current+1]||null;
-  return all.find(sub=>sub.startTs>ts)||null;
+ function nextSubAt(model,bird,periodNumber,ts){
+  // Never cross the current main-activity samam boundary. All five birds must
+  // be evaluated inside the Janma bird's current 2h24m (day/night fifth) slot.
+  const period=model.birds[bird]?.periods?.find(item=>item.number===periodNumber);
+  if(!period||ts<period.startTs||ts>=period.endTs)return null;
+  const subs=period.sub||[];
+  const current=subs.findIndex(sub=>ts>=sub.startTs&&ts<sub.endTs);
+  if(current>=0)return subs[current+1]||null;
+  return subs.find(sub=>sub.startTs>ts)||null;
  }
  function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
   return BIRD_ORDER[model.paksha].map(bird=>model.birds[bird]).map(row=>{
-   const next=nextSubAt(model,row.bird,ts);if(!next)return '';
+   const next=nextSubAt(model,row.bird,janmaAt.period.number,ts);if(!next)return '';
    const factor=STRENGTH[main]*STRENGTH[next.activity];
    const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
    const rating=ratingFor(factor,type);
