@@ -31,7 +31,7 @@ const CYCLE={
  thei:{day:a('ஊண் சாவு துயில் அரசு நடை'),night:a('ஊண் துயில் நடை சாவு அரசு')}
 };
 // The printed tables list the birds in a different order for the two pakshas.
-const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
+export const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
 
 // Activity of each bird (in BIRD_ORDER) in the FIRST period of the day / night, per weekday group.
 // Weekday: 0 Sun 1 Mon 2 Tue 3 Wed 4 Thu 5 Fri 6 Sat
