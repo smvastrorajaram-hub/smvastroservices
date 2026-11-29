@@ -56,14 +56,23 @@ export function createPanchaPakshiPanel(api){
   cache.set(key,task);while(cache.size>8)cache.delete(cache.keys().next().value);
   try{return await task;}catch(e){if(cache.get(key)===task)cache.delete(key);throw e;}
  }
- function birdCards(model,referenceBird,offset){
-  return model.birds.map(row=>{
-   const periods=row.periods.map(period=>{
-    const parts=period.sub.map(s=>'<li><span>'+esc(activityName(s.activity))+'</span><time>'+esc(clock(s.startTs,offset))+'–'+esc(clock(s.endTs,offset))+'</time></li>').join('');
-    return '<section class="cal-pp-period"><h5>'+esc((period.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(period.index+1))+' <time>'+esc(clock(period.startTs,offset)+'–'+clock(period.endTs,offset))+'</time></h5><strong>'+esc(activityName(period.activity))+'</strong><details><summary>'+esc(L('Sub-activities','சூட்சுமத் தொழில்கள்'))+'</summary><ol>'+parts+'</ol></details></section>';
+ function periodTable(model,periodType,referenceBird,offset){
+  const isDay=periodType==='day',base=isDay?0:5;
+  const heading=isDay?L('Day','பகல்'):L('Night','இரவு');
+  const range=isDay
+   ?clock(model.sunriseTs,offset)+' – '+clock(model.sunsetTs,offset)
+   :clock(model.sunsetTs,offset)+' – '+clock(model.nextSunriseTs,offset);
+  const rows=Array.from({length:5},(_,slot)=>{
+   const periods=model.birds.map(row=>row.periods[base+slot]);
+   const first=periods[0];
+   const cells=periods.map(p=>{
+    const sub=p.sub.map(item=>'<li><span>'+esc(activityName(item.activity))+'</span><time>'+esc(clock(item.startTs,offset))+'–'+esc(clock(item.endTs,offset))+'</time></li>').join('');
+    return '<td><div class="cal-pp-main-activity">'+esc(activityName(p.activity))+'</div><div class="cal-pp-time">'+esc(clock(p.startTs,offset)+' – '+clock(p.endTs,offset))+'</div><details><summary>'+esc(L('Sub-activities','சூட்சுமத் தொழில்கள்'))+'</summary><ol>'+sub+'</ol></details></td>';
    }).join('');
-   return '<article class="cal-pp-bird'+(row.bird===referenceBird?' is-janma':'')+'"><h4>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(row.bird===referenceBird?' · '+esc(L('Janma bird','ஜென்மப் பட்சி')):'')+'</h4><div class="cal-pp-periods">'+periods+'</div></article>';
+   return '<tr><th scope="row">'+(slot+1)+'<small>'+esc(clock(first.startTs,offset)+' – '+clock(first.endTs,offset))+'</small></th>'+cells+'</tr>';
   }).join('');
+  const headers=model.birds.map(row=>'<th scope="col"'+(row.bird===referenceBird?' class="is-janma"':'')+'>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(row.bird===referenceBird?'<small>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+'</small>':'')+'</th>').join('');
+  return '<section class="cal-pp-session"><div class="cal-pp-session-heading"><h4>'+esc(heading)+'</h4><time>'+esc(range)+'</time></div><div class="cal-pp-table-wrap"><table class="cal-pp-schedule"><thead><tr><th scope="col">'+esc(L('Period','காலம்'))+'</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
  }
  function powerRows(model,referenceBird,relation,ts,main){
   return model.birds.map(row=>{
@@ -96,7 +105,7 @@ export function createPanchaPakshiPanel(api){
    const power=at?'<section class="cal-pp-power"><h4>'+esc(L('Power Factor and strength results','சக்தி காரணி மற்றும் பலன்'))+'</h4><div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Bird','பட்சி'))+'</th><th>'+esc(L('Current sub-activity','தற்போதைய சூட்சுமத் தொழில்'))+'</th><th>'+esc(L('Janma relation','ஜென்மப் பட்சியுடனான உறவு'))+'</th><th>'+esc(L('Power Factor','சக்தி காரணி'))+'</th><th>'+esc(L('Strength result','வலிமைப் பலன்'))+'</th></tr></thead><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity)+'</tbody></table></div></section>':'';
    target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
-    current+power+'<div class="cal-pp-birds">'+birdCards(entry.model,referenceBird,offset)+'</div>';
+    current+'<div class="cal-pp-schedule-pair">'+periodTable(entry.model,'day',referenceBird,offset)+periodTable(entry.model,'night',referenceBird,offset)+'</div>'+power;
   }catch(error){if(myToken!==token)return;target.innerHTML='<h3>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</h3><p>'+esc(String(error?.message||error))+'</p>';console.warn('Calendar Pancha Pakshi calculation failed.',error);}
  }
  return {render,tick(){if($('#calPanchaPakshi')&&api.getDaily())void render();}};
