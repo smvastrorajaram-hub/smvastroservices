@@ -1,6 +1,9 @@
 // SMV CALENDAR - Janma Nakshatra Pancha Pakshi panel.
 // Uses only the authoritative Calendar Pancha Pakshi tables. Name-based bird selection
 // intentionally remains exclusive to SMV HOROSCOPE.
+// The supplied Pancha Pakshi PDF (pp. 143-145) is the source for bird activities,
+// sub-activity timings and separate Valarpirai/Theipirai relation tables. The numeric
+// activity strengths and five-band Power Factor lookup are the separately agreed model.
 import {
  BIRDS, ACTIVITIES, BIRD_RELATIONS, starBird, pakshaKey,
  buildPakshiDay, pakshiAt
