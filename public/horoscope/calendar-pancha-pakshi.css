@@ -7,4 +7,5 @@
 .cal-pp-current strong,.cal-pp-current span{display:block;max-width:100%;overflow-wrap:anywhere}
 .cal-pp-current strong{color:var(--cal-accent,var(--cal-primary,#176b55));font-weight:800}
 .cal-pp-current span{font-variant-numeric:tabular-nums}
-@media(max-width:680px){.cal-pancha-pakshi{padding:10px}.cal-pancha-pakshi>.cal-pp-heading{font-size:15px}.cal-pp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cal-pp-summary p{font-size:12px}.cal-pp-current{font-size:12px}@media(max-width:380px){.cal-pp-summary{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.cal-pancha-pakshi{padding:10px}.cal-pancha-pakshi>.cal-pp-heading{font-size:15px}.cal-pp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cal-pp-summary p{font-size:12px}.cal-pp-current{font-size:12px}}
+@media(max-width:380px){.cal-pp-summary{grid-template-columns:1fr 1fr}}
