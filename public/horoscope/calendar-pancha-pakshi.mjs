@@ -122,53 +122,63 @@ export function mainActivity(paksha,period,weekday,bird,slot){
  return cycle[(index+slot)%5];
 }
 
-// Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise).
-// All timestamps are epoch milliseconds. Daylight uses the measured sunrise->sunset duration; night uses
-// sunset->the following sunrise. Each is split independently; no fixed clock-hour or akasu duration is used.
+// Builds each jamam and the five birds' own sub-activity timelines within it.
+// The 700-table ratio belongs to the activity duration for each bird; it is not a
+// set of five consecutive bird-only intervals. Each bird advances through all five
+// activities inside the same jamam, so the five birds' sub-intervals can overlap.
 export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}){
  const w=Number(weekday);
  const slots=[];
- const birds=[0,1,2,3,4].map(bird=>({bird,periods:[]}));
  for(const [period,from,to] of [['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]]){
   const length=to-from;
   for(let i=0;i<5;i++){
-   const samamStart=from+Math.round(length*i/5);
-   const samamEnd=i===4?to:from+Math.round(length*(i+1)/5);
-   const slot={period,index:i,number:slots.length,startTs:samamStart,endTs:samamEnd,segments:[]};
-   const order=BIRD_ORDER[paksha][period][w];
-   let cursor=samamStart,elapsedWeight=0;
-   for(let rowIndex=0;rowIndex<order.length;rowIndex++){
-    const bird=order[rowIndex];
-    const activity=mainActivity(paksha,period,w,bird,i);
-    const weight=ACTIVITY_WEIGHTS[paksha][period][activity];
-    elapsedWeight+=weight;
-    const boundary=rowIndex===order.length-1?samamEnd:samamStart+Math.round((samamEnd-samamStart)*elapsedWeight/144);
-    const segment={period,index:i,number:slot.number,bird,rowIndex,activity,weight,samamStartTs:samamStart,samamEndTs:samamEnd,startTs:cursor,endTs:boundary};
-    slot.segments.push(segment);
-    birds[bird].periods.push(segment);
-    cursor=boundary;
-   }
-   if(elapsedWeight!==144)throw new Error('Pancha Pakshi source ratios must total 144');
-   slots.push(slot);
+   const startTs=from+Math.round(length*i/5);
+   const endTs=i===4?to:from+Math.round(length*(i+1)/5);
+   slots.push({period,index:i,number:slots.length,startTs,endTs});
   }
  }
+ const birds=[0,1,2,3,4].map(bird=>({
+  bird,
+  periods:slots.map(slot=>{
+   const activity=mainActivity(paksha,slot.period,w,bird,slot.index);
+   return {...slot,activity,sub:subPeriods(paksha,slot.period,activity,slot.startTs,slot.endTs)};
+  })
+ }));
  return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
 }
-
+function subPeriods(paksha,period,main,startTs,endTs){
+ const cycle=CYCLE[paksha]?.[period];
+ const weights=ACTIVITY_WEIGHTS[paksha]?.[period];
+ if(!cycle||!weights||cycle.length!==5||weights.reduce((sum,value)=>sum+value,0)!==144)throw new Error('Invalid Pancha Pakshi sub-period ratios');
+ const startIndex=cycle.indexOf(main);
+ if(startIndex<0)throw new Error('Invalid Pancha Pakshi main activity');
+ const length=endTs-startTs;
+ let cursor=startTs,elapsedWeight=0;
+ return Array.from({length:5},(_,i)=>{
+  const activity=cycle[(startIndex+i)%5];
+  elapsedWeight+=weights[activity];
+  const end=i===4?endTs:startTs+Math.round(length*elapsedWeight/144);
+  const sub={activity,startTs:cursor,endTs:end};
+  cursor=end;
+  return sub;
+ });
+}
 // The one bird whose source-defined consecutive interval contains ts.
 export function pakshiAt(model,bird,ts){
  const row=model.birds[bird]?.periods||[];
  const period=row.find(p=>ts>=p.startTs&&ts<p.endTs);
  if(!period)return null;
+ const sub=period.sub.find(item=>ts>=item.startTs&&ts<item.endTs)||null;
+ if(!sub)return null;
  const next=row.find(p=>p.number===period.number+1)||null;
- return {period,sub:null,next};
+ return {period,sub,next};
 }
 // The bird that is "ruling" (Arasu) at ts, and the relation of the user's bird to it.
 export function rulingBirds(model,ts){
  const out=[];
  for(let b=0;b<5;b++){
   const at=pakshiAt(model,b,ts);
-  if(at)out.push({bird:b,activity:at.period.activity});
+  if(at)out.push({bird:b,activity:at.period.activity,subActivity:at.sub.activity});
  }
  return out;
 }
