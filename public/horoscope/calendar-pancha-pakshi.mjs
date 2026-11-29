@@ -163,7 +163,7 @@ function subPeriods(paksha,period,main,startTs,endTs){
   return sub;
  });
 }
-// The one bird whose source-defined consecutive interval contains ts.
+// The selected bird's main period and its active sub-activity at ts.
 export function pakshiAt(model,bird,ts){
  const row=model.birds[bird]?.periods||[];
  const period=row.find(p=>ts>=p.startTs&&ts<p.endTs);
