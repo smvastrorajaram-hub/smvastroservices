@@ -1,7 +1,7 @@
 // SMV CALENDAR - Pancha Pakshi panel.
 // Uses the Calendar's saved Janma star (cfg.star) and the selected Calendar date.
 // The selected date's sunrise paksha drives the star-to-bird mapping and relation table.
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,BIRD_ORDER,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
 
 const MINUTE=60000;
@@ -71,22 +71,32 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
-  return model.birds.map(row=>{
-   // Use the Janma bird's exact current samam number for every bird. This
-   // keeps every displayed sukshma interval inside the same sunrise/sunset
-   // samam, rather than independently searching another period.
-   const period=row.periods.find(item=>item.number===janmaAt.period.number);
-   if(!period||ts<period.startTs||ts>=period.endTs)return '';
-   const sub=period.sub.find(item=>ts>=item.startTs&&ts<item.endTs);
-   if(!sub)return '';
-   const at={period,sub};
-   const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
-   const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
-   const rating=ratingFor(factor,type);
-   const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   const isLive=live&&row.bird===referenceBird;
-   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
+ function powerRows(model,referenceBird,relation,offset,janmaAt,main){
+  // Render the complete five-step sukshma sequence for every bird, but only
+  // from the Janma bird's currently active samam. The authoritative printed
+  // bird order is paksha-specific (especially Theipirai).
+  const order=BIRD_ORDER[model.paksha]||[0,1,2,3,4];
+  return order.map(bird=>{
+   const row=model.birds[bird];
+   const period=row?.periods.find(item=>item.number===janmaAt.period.number);
+   if(!period)return '';
+   const type=bird===referenceBird?'self':relation.friend.includes(bird)?'friend':relation.enemy.includes(bird)?'enemy':'';
+   const isSelf=type==='self';
+   const birdCell='<td rowspan="5" class="cal-pp-bird-cell'+(isSelf?' cal-pp-self-row':'')+'">'+
+    esc(ICON[bird]+' '+birdName(bird))+
+    (isSelf?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+
+    '</td>';
+   return period.sub.map((sub,index)=>{
+    const factor=STRENGTH[main]*STRENGTH[sub.activity];
+    const rating=ratingFor(factor,type);
+    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
+    return '<tr class="cal-pp-sukshma-row'+(isSelf?' cal-pp-self-row':'')+(index===0?' cal-pp-sukshma-first':'')+'">'+
+     (index===0?birdCell:'')+
+     '<td>'+esc(activityName(sub.activity))+'</td>'+
+     '<td class="cal-pp-time-cell">'+esc(clock(sub.startTs,offset)+' – '+clock(sub.endTs,offset))+'</td>'+
+     '<td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td>'+
+     '</tr>';
+   }).join('');
   }).join('');
  }
  async function render(){
@@ -107,7 +117,7 @@ export function createPanchaPakshiPanel(api){
    const friends=relation.friend.map(birdName).join(' · '),enemies=relation.enemy.map(birdName).join(' · ');
    const padu=birdName(entry.model.paduPakshi);
    const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+'</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span></div>':'';
-   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at,live)+'</tbody></table></div></section>':'';
+   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Bird','பட்சி'))+'</th><th>'+esc(L('Sukshma activity','சூட்சுமத் தொழில்'))+'</th><th>'+esc(L('Time','நேரம்'))+'</th><th>'+esc(L('Result','பலன்'))+'</th></tr></thead><tbody>'+powerRows(entry.model,referenceBird,relation,offset,at,at.period.activity)+'</tbody></table></div></section>':'';
    target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
     current+power;
