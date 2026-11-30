@@ -27,8 +27,8 @@ function localParts(input,ts,withSeconds=false){
  return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
 export function tsFromLocal(date,clockText,offset){
- const dateMatch=String(date||'').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
- const timeMatch=String(clockText||'').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+ const dateMatch=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const timeMatch=String(clockText||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  const utcOffsetMinutes=Number(offset);
  if(!dateMatch||!timeMatch)throw new RangeError('Calendar local date/time must be YYYY-MM-DD and HH:MM[:SS].');
  const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
