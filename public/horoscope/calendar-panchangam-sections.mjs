@@ -168,7 +168,11 @@ export function createSmvSections(api){
    renderMuhurta(ctx,off,date,myToken);
   }catch(error){
    console.warn('Muhurtha sections unavailable',error);
-   if(myToken===token){const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p>`;if(a)a.innerHTML=msg;if(b)b.innerHTML='';}
+   if(myToken===token){
+    const detail=String(error?.message||error||'Unknown error').slice(0,600);
+    const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p><p class="smv-help"><b>${esc(L('Technical detail:','தொழில்நுட்பப் பிழை:'))}</b> <code>${esc(detail)}</code></p>`;
+    if(a)a.innerHTML=msg;if(b)b.innerHTML='';
+   }
   }
  }
  return {render};
