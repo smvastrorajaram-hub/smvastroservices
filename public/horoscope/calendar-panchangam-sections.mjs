@@ -8,6 +8,7 @@ import {BIRDS,ACTIVITIES,starBird,nameBird,paduPakshi,buildPakshiDay,pakshiAt,pa
 import {TITHI_KARYANGAL,AMAVASAI_KARYANGAL,YOGA_KARYANGAL,KARANA_KARYANGAL,karanaKeyFromNumber,NAKSHATRA_KARYANGAL,NO_LENDING_NAKSHATRAS,NO_LENDING_TEXT,MRUTA_NAKSHATRA_TEXT,SARVA_MUHURTA_RULES,TAMIL_MONTHS} from './calendar-karyangal-data.mjs';
 import {evaluateDay,tithiIndex15} from './calendar-muhurta-engine.mjs';
 
+
 const TITHI_EN=['Prathamai','Dwithiyai','Thrithiyai','Chathurthi','Panchami','Shashti','Sapthami','Ashtami','Navami','Dasami','Ekadasi','Dwadasi','Thrayodasi','Chathurdasi','Pournami'];
 const YOGA_EN=['Vishkambha','Preeti','Ayushman','Saubhagya','Sobhana','Atiganda','Sukarma','Dhriti','Shoola','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyan','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Mahendra','Vaidhriti'];
 const KARANA_EN=['Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti (Bhadra)','Shakuni','Chatushpada','Naga','Kimstughna'];
@@ -271,6 +272,11 @@ export function createSmvSections(api){
    renderMuhurta(ctx,off,date,myToken);
   }catch(error){
    console.warn('Muhurtha sections unavailable',error);
+   if(myToken===token){
+    const detail=String(error?.message||error||'Unknown error').slice(0,600);
+    const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p><p class="smv-help"><b>${esc(L('Technical detail:','தொழில்நுட்பப் பிழை:'))}</b> <code>${esc(detail)}</code></p>`;
+    if(a)a.innerHTML=msg;if(b)b.innerHTML='';
+   }
    if(myToken===token){const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p>`;const a=$('#smvKaryangalResult'),b=$('#smvMuhurtaResult');if(a)a.innerHTML=msg;if(b)b.innerHTML='';}
   }
  }

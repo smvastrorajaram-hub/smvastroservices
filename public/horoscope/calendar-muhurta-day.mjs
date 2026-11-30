@@ -26,7 +26,25 @@ function localParts(input,ts,withSeconds=false){
  const p=n=>String(n).padStart(2,'0');
  return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
-const tsFromLocal=(date,hhmm,offset)=>Date.parse(date+'T'+hhmm+':00Z')-offset*MIN;
+export function tsFromLocal(date,clockText,offset){
+ const dateMatch=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const timeMatch=String(clockText||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+ const utcOffsetMinutes=Number(offset);
+ if(!dateMatch||!timeMatch)throw new RangeError('Calendar local date/time must be YYYY-MM-DD and HH:MM[:SS].');
+ const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
+ const hour=Number(timeMatch[1]),minute=Number(timeMatch[2]),second=Number(timeMatch[3]||0);
+ if(year<600||year>2999)
+  throw new RangeError('Calendar local date year '+year+' is outside the supported range 600–2999.');
+ if(month<1||month>12||day<1||day>31||hour>23)
+  throw new RangeError('Calendar local date/time fields are invalid: date='+String(date)+' time='+String(clockText)+'.');
+ if(!Number.isFinite(utcOffsetMinutes))
+  throw new RangeError('Calendar UTC offset is not finite: '+String(offset)+'.');
+ const localAsUtc=Date.UTC(year,month-1,day,hour,minute,second);
+ const check=new Date(localAsUtc);
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
+  throw new RangeError('Calendar local date is invalid.');
+ return localAsUtc-utcOffsetMinutes*MIN;
+}
 const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
 
 function baseInputFor(input){
@@ -134,7 +152,7 @@ export async function muhurtaDay(input){
  const chartNoon=await calculateSwiss({...input,time:'12:00'});
  const p=panchang({...input,time:'12:00'},chartNoon);
  const tamil=p.tamilSolar||tamilSolarDate({...input,time:'12:00'});
- const parseRange=text=>{const m=String(text||'').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);return m?[tsFromLocal(date,m[1],offset),tsFromLocal(date,m[2],offset)]:null;};
+ const parseRange=text=>{const m=String(text||'').trim().match(/^(\d{2}:\d{2}(?::\d{2})?)\s*-\s*(\d{2}:\d{2}(?::\d{2})?)$/);return m?[tsFromLocal(date,m[1],offset),tsFromLocal(date,m[2],offset)]:null;};
  const bad=[];
  const rahu=parseRange(p.rahuKalam),yama=parseRange(p.yamagandam),gulikai=parseRange(p.gulikai);
  if(rahu)bad.push(rahu);if(yama)bad.push(yama);
