@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v23' : 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v23-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v24' : 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v24-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -28,7 +28,7 @@ const CORE=[
   './report-print.js','./report-print.css','./report-cover-dynamic.js','./report-cover-professional.css',
   './saved-compat.mjs','./prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./calendar-pancha-pakshi.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
@@ -83,7 +83,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./calendar-pancha-pakshi.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
+  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
@@ -147,6 +147,19 @@ function isOfflineAsset(url){
   if(url.origin!==self.location.origin)return false;
   const scopePath=new URL(self.registration.scope).pathname;
   return url.pathname.startsWith(scopePath+'offline/');
+}
+
+// Calendar's live date/Moon selectors use these modules at runtime. Always
+// prefer current code online, while retaining a cache fallback for offline use.
+const CALENDAR_RUNTIME_PATHS=new Set([
+  './daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs',
+  './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs',
+  './offline/transit_panchang.browser.mjs','./offline/rasi-mana.browser.mjs',
+  './offline/wasm-provider.mjs','./offline/places/timezone.mjs',
+  './offline/vendor/smv-swisseph-local.mjs'
+].map(path=>new URL(path,self.registration.scope).pathname));
+function isCalendarRuntimeAsset(url){
+  return url.origin===self.location.origin&&CALENDAR_RUNTIME_PATHS.has(url.pathname);
 }
 
 function isOnlineOnlyRequest(url){
@@ -293,6 +306,26 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET')return;
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
+
+  // The Calendar runtime modules are network-first so an older Horoscope
+  // shell cache cannot keep the live Moon selectors on stale JavaScript.
+  // Keep the last successful module in its existing shell/offline cache for offline use.
+  if(isCalendarRuntimeAsset(url)){
+    event.respondWith((async()=>{
+      const offlineAsset=isOfflineAsset(url);
+      const cache=await caches.open(offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
+      const cacheKey=new Request(url.origin+url.pathname);
+      try{
+        const network=await fetch(req,{cache:'no-store'});
+        if(network?.ok){await cache.put(cacheKey,network.clone());return network;}
+        if(network)return network;
+      }catch(_){}
+      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
+      if(saved)return saved;
+      return new Response('SMV CALENDAR runtime module is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    })());
+    return;
+  }
 
   // Local astronomy/WASM and place-index files are returned from their
   // dedicated caches immediately. Versioned India shards stay exact-version.
