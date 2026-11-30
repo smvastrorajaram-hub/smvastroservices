@@ -386,7 +386,7 @@ async function attachTamilSolarDates(input,entries){
 
 self.onmessage=async({data})=>{const {id,kind,input}=data;try{await initializeSwissSolarEvents();const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
  if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
- else if(kind==='panchang-at'){const sm=await calculateSunMoon(input);const elong=norm(sm.moonLongitude-sm.sunLongitude);result={tithi:{number:Math.floor(elong/12)+1},nakshatra:{number:Math.floor(norm(sm.moonLongitude)/(360/27))+1},sunrise:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),sunset:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false)};}
+ else if(kind==='panchang-at'){const sm=await calculateSunMoon(input);const elong=norm(sm.moonLongitude-sm.sunLongitude),moonLongitude=norm(sm.moonLongitude),nakshatraArc=360/27;result={tithi:{number:Math.floor(elong/12)+1},nakshatra:{number:Math.floor(moonLongitude/nakshatraArc)+1},moonRasiIndex:Math.floor(moonLongitude/30),nakshatraIndex:Math.floor(moonLongitude/nakshatraArc),nakshatraPada:Math.floor((moonLongitude%nakshatraArc)/(nakshatraArc/4))+1,sunrise:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),sunset:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false)};}
  else if(kind==='muhurta-day'){result=await muhurtaDay(input);}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
