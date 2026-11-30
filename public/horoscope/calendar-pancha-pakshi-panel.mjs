@@ -46,16 +46,6 @@ export function createPanchaPakshiPanel(api){
   cache.set(key,task);while(cache.size>8)cache.delete(cache.keys().next().value);
   try{return await task;}catch(e){if(cache.get(key)===task)cache.delete(key);throw e;}
  }
- function timetable(entry,bird,ts,offset){
-  const at=pakshiAt(entry.model,bird,ts);
-  const rows=entry.model.birds[bird].periods.map(p=>{
-   const current=Boolean(at)&&at.period.number===p.number;
-   const label=(p.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(p.index+1);
-   const subs=p.sub.map(s=>{const live=current&&at.sub===s;return '<span class="cal-pp-sub'+(live?' is-live':'')+'"><b>'+esc(activityName(s.activity))+'</b> '+esc(clock(s.startTs,offset)+'–'+clock(s.endTs,offset))+'</span>';}).join('');
-   return '<tr'+(current?' class="is-current"':'')+'><td class="cal-pp-pmeta"><b>'+esc(label)+'</b><br><span class="cal-pp-time-cell">'+esc(clock(p.startTs,offset)+' – '+clock(p.endTs,offset))+'</span><br><b class="cal-pp-main">'+esc(activityName(p.activity))+'</b></td><td class="cal-pp-subs">'+subs+'</td></tr>';
-  }).join('');
-  return '<details class="cal-pp-timetable"><summary>'+esc(L('Full day timetable with sookshma start / end times','முழு நாள் அட்டவணை – சூட்சும தொடக்க / முடிவு நேரம்'))+'</summary><div class="cal-pp-table-wrap"><table><thead><tr><th>'+esc(L('Period · time · main activity','பகுதி · நேரம் · தொழில்'))+'</th><th>'+esc(L('Sookshma activities (start–end)','சூட்சும தொழில்கள் (தொடக்கம்–முடிவு)'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
- }
  async function render(){
   const target=$('#calPanchaPakshi'),daily=api.getDaily();if(!target||!daily)return;
   const myToken=++token,selected=api.getSelected(),cfg=api.getCfg();
@@ -80,7 +70,7 @@ export function createPanchaPakshiPanel(api){
    const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+' ('+esc(periodName)+')</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span>'+(nextSub?'<span>'+esc(L('Next sub-activity','அடுத்த சூட்சுமம்'))+': '+esc(activityName(nextSub.activity))+' · '+esc(clock(nextSub.startTs,offset)+' – '+clock(nextSub.endTs,offset))+'</span>':(at.next?'<span>'+esc(L('Next main activity','அடுத்த தொழில்'))+': '+esc(activityName(at.next.activity))+' · '+esc(clock(at.next.startTs,offset))+'</span>':''))+'</div>':'';
    target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
-    current+(at?timetable(entry,referenceBird,ts,offset):'');
+    current;
   }catch(error){if(myToken!==token)return;target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div><p>'+esc(String(error?.message||error))+'</p>';console.warn('Calendar Pancha Pakshi calculation failed.',error);}
  }
  return {render,tick(){if($('#calPanchaPakshi')&&api.getDaily())void render();}};
