@@ -13,7 +13,7 @@ if(host){
  const $=s=>host.querySelector(s),ta=()=>document.documentElement.lang==='ta',L=(en,tamil)=>ta()?tamil:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
- let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
+ let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,monthWorker=null,monthSeq=0,monthPending=new Map(),dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
  let panchaPakshiPanel=null,smvSections=null,liveMode=false;
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
@@ -24,7 +24,23 @@ if(host){
  const localNowAt=offset=>new Date(Date.now()+Number(offset)*60000).toISOString();
  const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime='',monthKey=selected.slice(0,7);
  const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(data?.type==='boot-error'){const error=new Error('Calendar worker module import failed: '+String(data.error||'Unknown module error'));for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;return;}const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=event=>{const detail=[event?.message,event?.filename,event?.lineno?'line '+event.lineno:null,event?.colno?'column '+event.colno:null].filter(Boolean).join(' · ')||'Worker script failed to load or execute';const error=new Error('Calendar worker failed: '+detail);for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};worker.onmessageerror=()=>{const error=new Error('Calendar worker message could not be decoded');for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};}const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({id,kind,input})}catch(error){pending.delete(id);reject(error)}});
- function input(date,updateOffset=true,time='12:00'){
+ function monthWorkerCall(kind,input){
+ return new Promise((resolve,reject)=>{
+  if(!monthWorker){
+   monthWorker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});
+   const fail=error=>{for(const item of monthPending.values())item.reject(error);monthPending.clear();try{monthWorker?.terminate()}catch{}monthWorker=null;};
+   monthWorker.onmessage=({data})=>{
+    if(data?.type==='boot-error'){fail(new Error('Calendar month worker module import failed: '+String(data.error||'Unknown module error')));return;}
+    const item=monthPending.get(data.id);if(!item)return;monthPending.delete(data.id);data.error?item.reject(new Error(data.error)):item.resolve(data.result);
+   };
+   monthWorker.onerror=event=>fail(new Error('Calendar month worker failed: '+String(event?.message||'Worker script failed to load or execute')));
+   monthWorker.onmessageerror=()=>fail(new Error('Calendar month worker message could not be decoded'));
+  }
+  const id=++monthSeq;monthPending.set(id,{resolve,reject});
+  try{monthWorker.postMessage({id,kind,input})}catch(error){monthPending.delete(id);reject(error)}
+ });
+}
+function input(date,updateOffset=true,time='12:00'){
   const selectedClock=/^\d{2}:\d{2}(?::\d{2})?$/.test(String(time||''))?String(time):'12:00';
   let offset=Number(cfg.offset);
   if(cfg.timezone){
@@ -674,7 +690,7 @@ if(host){
   const target=$('#calMonth');
   target.setAttribute('aria-busy','true');
   target.textContent=L('Loading monthly calendar…','மாத நாட்காட்டி தயாராகிறது…');
-  const promise=workerCall('month',monthInput).then(result=>{
+  const promise=monthWorkerCall('month',monthInput).then(result=>{
    if(request!==monthRequest)return null;
    month=result;monthKey=key;rememberMonth(cacheKey,result);renderMonth();
    return result;
@@ -696,27 +712,27 @@ if(host){
   return promise;
  }
  async function load(anchor=null){
-  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);
+  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7),needsSunrise=!selectedTime;
+  const initialTime=selectedTime||'06:00';
+  if(needsSunrise)selectedTime=initialTime;
   daily=null;
   host.setAttribute('aria-busy','true');
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
   const sunriseInput=input(requestedDate,true,'12:00');
+  // Calculate a usable daily Panchangam immediately at the visible default time.
+  // Sunrise is resolved independently and may refine the selected time afterwards.
+  const sunrisePromise=needsSunrise?workerCall('sunrise',sunriseInput).catch(error=>{console.warn('Calendar sunrise unavailable during initial render.',error);return null;}):null;
   try{
-   if(!selectedTime){
-    const sunrise=await workerCall('sunrise',sunriseInput);
-    if(request!==dayRequest)return;
-    selectedTime=/^\d{2}:\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00';
-    const timeControl=$('#calTime');
-    if(timeControl){timeControl.value=selectedTime;timeControl.disabled=false;}
-   }
-   const dayInput=input(requestedDate,true,selectedTime);
+   const dayInput=input(requestedDate,true,initialTime);
    const resultDay=await workerCall('day',dayInput);
    if(request!==dayRequest)return;
    daily=resultDay;
+   const timeControl=$('#calTime');
+   if(timeControl){timeControl.value=initialTime;timeControl.disabled=needsSunrise;}
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
-   // Prioritize the selected day's Panchangam before starting the heavier month-wide event scan.
-   const monthPromise=ensureMonth(key);
+   // Run the month-wide scan on its own worker so it cannot occupy the daily Panchang worker.
+   void ensureMonth(key);
    void workerCall('solar-sign-rasi-mana',dayInput).then(balance=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
@@ -730,8 +746,18 @@ if(host){
     console.warn('Calendar solar-sign Rasi Mana unavailable.',error);
    });
    host.removeAttribute('aria-busy');
-   await monthPromise;
-   if(request===dayRequest)restoreViewport(anchor);
+   if(needsSunrise){
+    void sunrisePromise.then(sunrise=>{
+     if(request!==dayRequest||selected!==requestedDate)return;
+     const resolved=/^\\d{2}:\\d{2}$/.test(String(sunrise||''))?String(sunrise):'';
+     if(resolved&&resolved!==selectedTime){
+      selectedTime=resolved;
+      if(timeControl){timeControl.value=resolved;timeControl.disabled=false;}
+      load(anchor);
+     }else if(timeControl)timeControl.disabled=false;
+    });
+   }
+   restoreViewport(anchor);
   }catch(error){
    if(request===dayRequest){
     host.removeAttribute('aria-busy');
