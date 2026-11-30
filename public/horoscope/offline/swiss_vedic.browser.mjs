@@ -523,18 +523,39 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const hs=houseSystem || 'S';
   const hres=swe.houses_ex2(jdUt, C.SEFLG_SIDEREAL, latitude, longitude, hs);
   const {data:hd,cusps}=houseCuspsFromResult(hres,'பாவ/லக்னம்');
-  // Sripati ('S') returns the shifted Arambha boundaries.  Swiss Ephemeris
-  // defines each Bhava Madhya as the corresponding original Porphyry ('O')
-  // cusp.  Calculate it independently at the exact same UT and coordinates.
-  const madhyaCusps=hs==='S'
-    ?houseCuspsFromResult(swe.houses_ex2(jdUt,C.SEFLG_SIDEREAL,latitude,longitude,'O'),'Sripati Porphyry Bhava Madhya').cusps
-    :cusps.map((c,i)=>midpointArc(c,cusps[(i+1)%12]));
   const points=hd.points||hd.ascmc||{}; const asc=extractPoint(points,['ascendant','ASC','asc'],0); const mc=extractPoint(points,['mc','MC','mediumCoeli'],1);
   const ascLon=Number.isFinite(asc)?norm360(asc):cusps[0];
   const ascZ=zodiac(ascLon), ascNk=nakshatra(ascLon);
+
+  // Calendar minute-by-minute muhurta sampling needs only the nine geocentric
+  // sidereal longitudes, their basic combustion state, and the Ascendant.
+  // Return before the second Porphyry-cusp calculation, Bhava construction,
+  // and Phase-2 enrichment. This keeps every astronomical input identical
+  // while avoiding a full natal-chart build for each five-minute sample.
+  if(positionsOnly){
+    const positionPlanets=enrichPlanetaryStates(planets);
+    const moon=positionPlanets.find(p=>p.name==='சந்திரன்');
+    return {
+      ok:true,engine:'Swiss Ephemeris',engineVersion:'sweph 2.10.3-7 / Swiss Ephemeris 2.10.03',
+      ephemerisMode:calculationMode,ephemerisFilesPresent:useSwissFiles,
+      zodiac:'Sidereal',ayanamsa:ayanamsaValue,ayanamsaName:'Lahiri',
+      houseSystem:hs==='S'?'Sripati':hs==='P'?'Placidus':hs,
+      ephemerisPath:'/sweph',
+      lagna:{longitude:Number(ascLon.toFixed(8)),degree:degText(ascLon),rasi:ascZ.sign,nakshatra:ascNk.name,pada:ascNk.pada,mc:Number.isFinite(mc)?Number(norm360(mc).toFixed(8)):null},
+      moonRasi:moon.rasi,moonNakshatra:moon.nakshatra,moonPada:moon.pada,
+      planets:positionPlanets,
+      upagrahas:null
+    };
+  }
+
+  // Sripati ('S') returns the shifted Arambha boundaries. Swiss Ephemeris
+  // defines each Bhava Madhya as the corresponding original Porphyry ('O') cusp.
+  const madhyaCusps=hs==='S'
+    ?houseCuspsFromResult(swe.houses_ex2(jdUt,C.SEFLG_SIDEREAL,latitude,longitude,'O'),'Sripati Porphyry Bhava Madhya').cusps
+    :cusps.map((c,i)=>midpointArc(c,cusps[(i+1)%12]));
   const bhavas=bhavaDetails(cusps,madhyaCusps);
-  const bookUpagraha=positionsOnly?null:bookUpagrahas(date,time,latitude,longitude,offsetMinutes,hs);
-  const specialLagnaReference=positionsOnly?null:specialLagnaSunriseReference(date,time,latitude,longitude,offsetMinutes,flags,moshierFlags,useSwissFiles);
+  const bookUpagraha=bookUpagrahas(date,time,latitude,longitude,offsetMinutes,hs);
+  const specialLagnaReference=specialLagnaSunriseReference(date,time,latitude,longitude,offsetMinutes,flags,moshierFlags,useSwissFiles);
   const enriched0=enrichPlanetaryStates(planets.map(p=>{
     const placement=housePlacementFromCusps(p.longitude,cusps);
     return {...p,bhava:placement.house,bhavaSandhi:placement.bhavaSandhi};

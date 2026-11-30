@@ -26,7 +26,21 @@ function localParts(input,ts,withSeconds=false){
  const p=n=>String(n).padStart(2,'0');
  return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
-const tsFromLocal=(date,hhmm,offset)=>Date.parse(date+'T'+hhmm+':00Z')-offset*MIN;
+export function tsFromLocal(date,clockText,offset){
+ const dateMatch=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const timeMatch=String(clockText||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+ const utcOffsetMinutes=Number(offset);
+ if(!dateMatch||!timeMatch)throw new RangeError('Calendar local date/time must be YYYY-MM-DD and HH:MM[:SS].');
+ const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
+ const hour=Number(timeMatch[1]),minute=Number(timeMatch[2]),second=Number(timeMatch[3]||0);
+ if(year<600||year>2999||month<1||month>12||day<1||day>31||hour>23||!Number.isFinite(utcOffsetMinutes))
+  throw new RangeError('Calendar local date/time or UTC offset is outside the supported range.');
+ const localAsUtc=Date.UTC(year,month-1,day,hour,minute,second);
+ const check=new Date(localAsUtc);
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
+  throw new RangeError('Calendar local date is invalid.');
+ return localAsUtc-utcOffsetMinutes*MIN;
+}
 const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
 
 function baseInputFor(input){
