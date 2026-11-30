@@ -2,7 +2,8 @@
 // Runs inside calendar-worker.mjs and reuses the Calendar's own Swiss Ephemeris engine, so every tithi, nakshatra,
 // yoga, karana, lagna and graha value matches what the rest of the Calendar shows.
 import {calculateSunMoon,calculateSunMoonSync,calculateSwissPositionsSync,calculateSwiss} from './offline/swiss_vedic.browser.mjs';
-import {solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
+import {tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
+import {swissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 
@@ -97,12 +98,17 @@ const SOOLAM=[3,1,0,0,2,3,1]; // direction index per weekday (Sun..Sat): 0 North
 export async function muhurtaDay(input){
  await calculateSunMoon({...baseInputFor(input),date:input.date,time:'12:00',utcOffsetMinutes:input.utcOffsetMinutes});
  const date=input.date,offset=Number(input.utcOffsetMinutes??330);
- const sunriseText=solarNoaa(date,input.lat,input.lon,offset,true),sunsetText=solarNoaa(date,input.lat,input.lon,offset,false);
- if(!sunriseText||!sunsetText)throw new Error('Sunrise or sunset is not available for this place and date.');
+ const todaySolarEvents=swissSolarEvents(date,input.lat,input.lon,offset);
+ if(!todaySolarEvents||!Number.isFinite(Number(todaySolarEvents.sunriseUtcMs))||!Number.isFinite(Number(todaySolarEvents.sunsetUtcMs)))
+  throw new Error('Swiss Ephemeris sunrise or sunset is unavailable for this place and date.');
  const nextDate=addDays(date,1);
  const nextOffset=tzOffsetAt(input,Date.parse(nextDate+'T12:00:00Z')-offset*MIN);
- const nextSunriseText=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
- const sunriseTs=tsFromLocal(date,sunriseText,offset),sunsetTs=tsFromLocal(date,sunsetText,offset),nextSunriseTs=tsFromLocal(nextDate,nextSunriseText,nextOffset);
+ const nextSolarEvents=swissSolarEvents(nextDate,input.lat,input.lon,nextOffset);
+ if(!nextSolarEvents||!Number.isFinite(Number(nextSolarEvents.sunriseUtcMs)))
+  throw new Error('Swiss Ephemeris next sunrise is unavailable for this place and date.');
+ // Use the solar-event UTC instants directly. Formatting a local clock and parsing it
+ // back can create an invalid >23:59 clock at a date/offset boundary.
+ const sunriseTs=Number(todaySolarEvents.sunriseUtcMs),sunsetTs=Number(todaySolarEvents.sunsetUtcMs),nextSunriseTs=Number(nextSolarEvents.sunriseUtcMs);
  // Muhurtas are shown from 90 minutes before sunrise (Brahma Muhurtham) for 24 hours.
  const t0=sunriseTs-90*MIN,t1=nextSunriseTs-90*MIN;
 
@@ -197,12 +203,15 @@ export async function muhurtaDay(input){
 export async function pakshiDay(input){
  await calculateSunMoon({...baseInputFor(input),date:input.date,time:'12:00',utcOffsetMinutes:input.utcOffsetMinutes});
  const date=input.date,offset=Number(input.utcOffsetMinutes??330);
- const sr=solarNoaa(date,input.lat,input.lon,offset,true),ss=solarNoaa(date,input.lat,input.lon,offset,false);
- if(!sr||!ss)throw new Error('Sunrise or sunset is not available for this place and date.');
+ const todaySolarEvents=swissSolarEvents(date,input.lat,input.lon,offset);
+ if(!todaySolarEvents||!Number.isFinite(Number(todaySolarEvents.sunriseUtcMs))||!Number.isFinite(Number(todaySolarEvents.sunsetUtcMs)))
+  throw new Error('Swiss Ephemeris sunrise or sunset is unavailable for this place and date.');
  const nextDate=addDays(date,1);
  const nextOffset=tzOffsetAt(input,Date.parse(nextDate+'T12:00:00Z')-offset*MIN);
- const nsr=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
- const sunriseTs=tsFromLocal(date,sr,offset),sunsetTs=tsFromLocal(date,ss,offset),nextSunriseTs=tsFromLocal(nextDate,nsr,nextOffset);
+ const nextSolarEvents=swissSolarEvents(nextDate,input.lat,input.lon,nextOffset);
+ if(!nextSolarEvents||!Number.isFinite(Number(nextSolarEvents.sunriseUtcMs)))
+  throw new Error('Swiss Ephemeris next sunrise is unavailable for this place and date.');
+ const sunriseTs=Number(todaySolarEvents.sunriseUtcMs),sunsetTs=Number(todaySolarEvents.sunsetUtcMs),nextSunriseTs=Number(nextSolarEvents.sunriseUtcMs);
  const s=sunMoonAt(input,sunriseTs);
  const tithiAtSunrise=Math.floor(norm(s.moonLongitude-s.sunLongitude)/12)+1;
  return {date,weekday:new Date(date+'T12:00:00Z').getUTCDay(),sunriseTs,sunsetTs,nextSunriseTs,tithiAtSunrise};
