@@ -24,19 +24,19 @@ if(host){
  const localNowAt=offset=>new Date(Date.now()+Number(offset)*60000).toISOString();
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16),monthKey=selected.slice(0,7);
  const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(data?.type==='boot-error'){const error=new Error('Calendar worker module import failed: '+String(data.error||'Unknown module error'));for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;return;}const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=event=>{const detail=[event?.message,event?.filename,event?.lineno?'line '+event.lineno:null,event?.colno?'column '+event.colno:null].filter(Boolean).join(' · ')||'Worker script failed to load or execute';const error=new Error('Calendar worker failed: '+detail);for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};worker.onmessageerror=()=>{const error=new Error('Calendar worker message could not be decoded');for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};}const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({id,kind,input})}catch(error){pending.delete(id);reject(error)}});
- function monthWorkerCall(kind,input){
+ function monthWorkerCall(kind,input,onProgress=null){
  return new Promise((resolve,reject)=>{
   if(!monthWorker){
    monthWorker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});
    const fail=error=>{for(const item of monthPending.values())item.reject(error);monthPending.clear();try{monthWorker?.terminate()}catch{}monthWorker=null;};
    monthWorker.onmessage=({data})=>{
     if(data?.type==='boot-error'){fail(new Error('Calendar month worker module import failed: '+String(data.error||'Unknown module error')));return;}
-    const item=monthPending.get(data.id);if(!item)return;monthPending.delete(data.id);data.error?item.reject(new Error(data.error)):item.resolve(data.result);
+    const item=monthPending.get(data.id);if(!item)return;if(data.progress){item.onProgress?.(data.progress);return;}monthPending.delete(data.id);data.error?item.reject(new Error(data.error)):item.resolve(data.result);
    };
    monthWorker.onerror=event=>fail(new Error('Calendar month worker failed: '+String(event?.message||'Worker script failed to load or execute')));
    monthWorker.onmessageerror=()=>fail(new Error('Calendar month worker message could not be decoded'));
   }
-  const id=++monthSeq;monthPending.set(id,{resolve,reject});
+  const id=++monthSeq;monthPending.set(id,{resolve,reject,onProgress});
   try{monthWorker.postMessage({id,kind,input})}catch(error){monthPending.delete(id);reject(error)}
  });
 }
@@ -690,7 +690,14 @@ function input(date,updateOffset=true,time='12:00'){
   const target=$('#calMonth');
   target.setAttribute('aria-busy','true');
   target.textContent=L('Loading monthly calendar…','மாத நாட்காட்டி தயாராகிறது…');
-  const promise=monthWorkerCall('month',monthInput).then(result=>{
+  const promise=monthWorkerCall('month',monthInput,progress=>{
+   if(request!==monthRequest)return;
+   if(progress?.phase==='init')target.textContent=L('Preparing monthly calendar…','மாத நாட்காட்டி கணக்கீடு தயாராகிறது…');
+   else if(progress?.phase==='days'){
+    const completed=Math.max(0,Number(progress.completed)||0),total=Math.max(0,Number(progress.total)||0);
+    target.textContent=L('Loading monthly calendar…','மாத நாட்காட்டி தயாராகிறது…')+(total?' '+completed+'/'+total:'');
+   }else if(progress?.phase==='solar')target.textContent=L('Resolving Tamil solar-month dates…','தமிழ் சூரிய மாதத் தேதிகள் கணக்கிடப்படுகின்றன…');
+  }).then(result=>{
    if(request!==monthRequest)return null;
    month=result;monthKey=key;rememberMonth(cacheKey,result);renderMonth();
    return result;
@@ -732,10 +739,10 @@ function input(date,updateOffset=true,time='12:00'){
    // Resolve live Moon selectors independently. Never make the full daily
    // Panchangam wait for this secondary worker response.
    if(liveMode){
-    $('#calStatus').textContent=L('Calculating Panchang and updating Moon selectors…','பஞ்சாங்கமும் சந்திர ராசி / நட்சத்திரமும் கணக்கிடப்படுகிறது…');
+    $('#calStatus').textContent=L('Starting Panchang calculation…','பஞ்சாங்கக் கணக்கீடு தொடங்குகிறது…');
     void workerCall('panchang-at',dayInput).then(lunar=>{
      if(request!==dayRequest||selected!==requestedDate||!liveMode)return;
-     if(!applyLiveSelectors(lunar))throw new Error('Swiss Ephemeris returned an incomplete Moon selector position.');
+     if(!applyLiveSelectors(lunar))throw new Error('Swiss Ephemeris returned an incomplete Moon selector position.');else if(daily===null&&request===dayRequest)$('#calStatus').textContent=L('Calculating Panchang…','பஞ்சாங்கக் கணக்கீடு நடைபெறுகிறது…');
     }).catch(error=>{
      if(request===dayRequest)console.warn('Live Moon selectors unavailable; daily Panchang fallback remains active.',error);
     });
