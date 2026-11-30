@@ -153,7 +153,7 @@ if('serviceWorker'in navigator){
    if(targetPath===adminPath)adminNavigationPending=true;
   }catch(_){}
  },true);
- const reloadKey='smv-calendar-controller-reload-v217';
+ const reloadKey='smv-calendar-controller-reload-v220';
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   const url=navigator.serviceWorker.controller?.scriptURL||'';
   if(reloading||adminNavigationPending||!url.includes('/horoscope/calendar/sw.js'))return;
