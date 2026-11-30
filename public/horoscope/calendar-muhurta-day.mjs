@@ -33,8 +33,12 @@ export function tsFromLocal(date,clockText,offset){
  if(!dateMatch||!timeMatch)throw new RangeError('Calendar local date/time must be YYYY-MM-DD and HH:MM[:SS].');
  const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
  const hour=Number(timeMatch[1]),minute=Number(timeMatch[2]),second=Number(timeMatch[3]||0);
- if(year<600||year>2999||month<1||month>12||day<1||day>31||hour>23||!Number.isFinite(utcOffsetMinutes))
-  throw new RangeError('Calendar local date/time or UTC offset is outside the supported range.');
+ if(year<600||year>2999)
+  throw new RangeError('Calendar local date year '+year+' is outside the supported range 600–2999.');
+ if(month<1||month>12||day<1||day>31||hour>23)
+  throw new RangeError('Calendar local date/time fields are invalid: date='+String(date)+' time='+String(clockText)+'.');
+ if(!Number.isFinite(utcOffsetMinutes))
+  throw new RangeError('Calendar UTC offset is not finite: '+String(offset)+'.');
  const localAsUtc=Date.UTC(year,month-1,day,hour,minute,second);
  const check=new Date(localAsUtc);
  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
