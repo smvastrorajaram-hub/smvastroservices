@@ -701,7 +701,6 @@ if(host){
   host.setAttribute('aria-busy','true');
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
   const sunriseInput=input(requestedDate,true,'12:00');
-  const monthPromise=ensureMonth(key);
   try{
    if(!selectedTime){
     const sunrise=await workerCall('sunrise',sunriseInput);
@@ -716,7 +715,8 @@ if(host){
    daily=resultDay;
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
-   
+   // Prioritize the selected day's Panchangam before starting the heavier month-wide event scan.
+   const monthPromise=ensureMonth(key);
    void workerCall('solar-sign-rasi-mana',dayInput).then(balance=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
