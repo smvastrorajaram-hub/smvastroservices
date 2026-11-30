@@ -45,7 +45,6 @@ export function tsFromLocal(date,clockText,offset){
   throw new RangeError('Calendar local date is invalid.');
  return localAsUtc-utcOffsetMinutes*MIN;
 }
-const tsFromLocal=(date,hhmm,offset)=>Date.parse(date+'T'+hhmm+':00Z')-offset*MIN;
 const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
 
 function baseInputFor(input){
