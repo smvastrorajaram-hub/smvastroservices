@@ -14,7 +14,7 @@ if(host){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
  let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,monthWorker=null,monthSeq=0,monthPending=new Map(),dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
- let panchaPakshiPanel=null,smvSections=null,liveMode=false;
+ let panchaPakshiPanel=null,smvSections=null,liveMode=true;
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
@@ -22,7 +22,7 @@ if(host){
  const monthCacheKey=(key,offset=cfg.offset)=>[Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),key].join('|');
  const rememberMonth=(key,value)=>{monthCache.set(key,value);while(monthCache.size>6)monthCache.delete(monthCache.keys().next().value);};
  const localNowAt=offset=>new Date(Date.now()+Number(offset)*60000).toISOString();
- const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime='',monthKey=selected.slice(0,7);
+ const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime=localNow().slice(11,16),monthKey=selected.slice(0,7);
  const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(data?.type==='boot-error'){const error=new Error('Calendar worker module import failed: '+String(data.error||'Unknown module error'));for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;return;}const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=event=>{const detail=[event?.message,event?.filename,event?.lineno?'line '+event.lineno:null,event?.colno?'column '+event.colno:null].filter(Boolean).join(' · ')||'Worker script failed to load or execute';const error=new Error('Calendar worker failed: '+detail);for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};worker.onmessageerror=()=>{const error=new Error('Calendar worker message could not be decoded');for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};}const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({id,kind,input})}catch(error){pending.delete(id);reject(error)}});
  function monthWorkerCall(kind,input){
  return new Promise((resolve,reject)=>{
@@ -638,7 +638,7 @@ function input(date,updateOffset=true,time='12:00'){
   card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
   root.after(card);
  }
- function applyLiveSelectors(){if(!liveMode||!daily?.en?.p)return;const p=daily.en.p,moonSign=String(p.moonSign||''),nakName=String(p.nakshatra?.name||''),pada=Number(p.nakshatra?.pada);const rasiIndex=signs.findIndex(x=>String(x[0]).toLowerCase()===moonSign.toLowerCase()),starIndex=stars.findIndex(x=>String(x[0]).toLowerCase()===nakName.toLowerCase());if(rasiIndex<0||starIndex<0||!Number.isInteger(pada)||pada<1||pada>4)return;cfg.rasi=rasiIndex;cfg.star=starIndex;cfg.starPada=pada;syncBirthSelectors();}
+ function applyLiveSelectors(source=daily?.en?.p){if(!liveMode||!source)return;const p=source,moonSign=String(p.moonSign||''),nakName=String(p.nakshatra?.name||''),rasiFromLongitude=Number(p.moonRasiIndex),starFromLongitude=Number(p.nakshatraIndex),padaFromLongitude=Number(p.nakshatraPada),rasiIndex=Number.isInteger(rasiFromLongitude)&&rasiFromLongitude>=0&&rasiFromLongitude<12?rasiFromLongitude:signs.findIndex(x=>String(x[0]).toLowerCase()===moonSign.toLowerCase()),starIndex=Number.isInteger(starFromLongitude)&&starFromLongitude>=0&&starFromLongitude<27?starFromLongitude:stars.findIndex(x=>String(x[0]).toLowerCase()===nakName.toLowerCase()),pada=Number.isInteger(padaFromLongitude)?padaFromLongitude:Number(p.nakshatra?.pada);if(rasiIndex<0||starIndex<0||!Number.isInteger(pada)||pada<1||pada>4)return;cfg.rasi=rasiIndex;cfg.star=starIndex;cfg.starPada=pada;syncBirthSelectors();storage.set(cfg);}
   function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
@@ -712,25 +712,28 @@ function input(date,updateOffset=true,time='12:00'){
   return promise;
  }
  async function load(anchor=null){
-  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7),needsSunrise=!selectedTime;
-  const initialTime=selectedTime||'06:00';
-  if(needsSunrise)selectedTime=initialTime;
+  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);
+  // Live mode always uses the current local clock; manual date selection defaults to noon.
+  const initialTime=selectedTime||(liveMode?localNow().slice(11,16):'12:00');
+  selectedTime=initialTime;
   daily=null;
   host.setAttribute('aria-busy','true');
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
-  const sunriseInput=input(requestedDate,true,'12:00');
-  // Calculate a usable daily Panchangam immediately at the visible default time.
-  // Queue the day task first so the shared daily worker cannot make it wait behind Sunrise.
   try{
    const dayInput=input(requestedDate,true,initialTime);
-   const dayPromise=workerCall('day',dayInput);
-   // Resolve Sunrise independently after the first day task has been queued.
-   const sunrisePromise=needsSunrise?workerCall('sunrise',sunriseInput).catch(error=>{console.warn('Calendar sunrise unavailable during initial render.',error);return null;}):null;
-   const resultDay=await dayPromise;
+   // Resolve Moon Rasi / Nakshatra / Pada with the lightweight ephemeris task first.
+   // Do not make the selectors wait for the full daily Panchangam render.
+   if(liveMode){
+    void workerCall('panchang-at',dayInput).then(result=>{
+     if(request!==dayRequest||selected!==requestedDate||!liveMode)return;
+     applyLiveSelectors(result);
+    }).catch(error=>console.warn('Live Moon selectors unavailable.',error));
+   }
+   const resultDay=await workerCall('day',dayInput);
    if(request!==dayRequest)return;
    daily=resultDay;
    const timeControl=$('#calTime');
-   if(timeControl){timeControl.value=initialTime;timeControl.disabled=needsSunrise;}
+   if(timeControl){timeControl.value=initialTime;timeControl.disabled=false;}
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
    // Run the month-wide scan on its own worker so it cannot occupy the daily Panchang worker.
@@ -748,22 +751,11 @@ function input(date,updateOffset=true,time='12:00'){
     console.warn('Calendar solar-sign Rasi Mana unavailable.',error);
    });
    host.removeAttribute('aria-busy');
-   if(needsSunrise){
-    void sunrisePromise.then(sunrise=>{
-     if(request!==dayRequest||selected!==requestedDate)return;
-     const resolved=/^\d{2}:\d{2}$/.test(String(sunrise||''))?String(sunrise):'';
-     if(resolved&&resolved!==selectedTime){
-      selectedTime=resolved;
-      if(timeControl){timeControl.value=resolved;timeControl.disabled=false;}
-      load(anchor);
-     }else if(timeControl)timeControl.disabled=false;
-    });
-   }
    restoreViewport(anchor);
   }catch(error){
    if(request===dayRequest){
     host.removeAttribute('aria-busy');
-    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.')+'\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
+    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.')+'\\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
     const button=document.createElement('button');
     button.textContent=L('Retry','மீண்டும் முயல்க');
     button.onclick=()=>load(anchor);
