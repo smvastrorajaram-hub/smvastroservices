@@ -31,7 +31,7 @@ const CYCLE={
  thei:{day:a('ஊண் சாவு துயில் அரசு நடை'),night:a('ஊண் துயில் நடை சாவு அரசு')}
 };
 // The printed tables list the birds in a different order for the two pakshas.
-const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
+export const BIRD_ORDER={valar:[0,1,2,3,4],thei:[3,0,1,4,2]};
 
 // Activity of each bird (in BIRD_ORDER) in the FIRST period of the day / night, per weekday group.
 // Weekday: 0 Sun 1 Mon 2 Tue 3 Wed 4 Thu 5 Fri 6 Sat
@@ -219,6 +219,20 @@ export function pakshiAt(model,bird,ts){
  const next=row[period.number+1]||null;
  return {period,sub,next};
 }
+// Return only the birds active at ts, ordered by the start of their current
+// sookshma interval. Equal start times keep the printed paksha-specific book order.
+export function orderedBirdIntervalsAt(model,ts){
+ const order=BIRD_ORDER[model?.paksha]||[0,1,2,3,4];
+ const rank=new Map(order.map((bird,index)=>[bird,index]));
+ return (model?.birds||[])
+  .map(row=>({bird:row.bird,at:pakshiAt(model,row.bird,ts)}))
+  .filter(item=>item.at)
+  .sort((a,b)=>{
+   const timeA=Number(a.at.sub?.startTs),timeB=Number(b.at.sub?.startTs);
+   return timeA-timeB||(rank.get(a.bird)??a.bird)-(rank.get(b.bird)??b.bird);
+  });
+}
+
 // The bird that is "ruling" (Arasu) at ts, and the relation of the user's bird to it.
 export function rulingBirds(model,ts){
  const out=[];
