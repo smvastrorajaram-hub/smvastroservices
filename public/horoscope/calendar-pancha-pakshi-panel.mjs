@@ -4,7 +4,7 @@
 // Time division follows the book: five day periods of exactly 2h 24m from the local sunrise and five night periods of
 // exactly 2h 24m from the local sunset; the five sookshma activities of every period last exactly 30/36/48/18/12
 // minutes (see calendar-pancha-pakshi.mjs). Before sunrise the previous day's night is used.
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt,orderedBirdIntervalsAt} from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
 import {sideWorkerCall} from './calendar-side-worker.mjs';
 
@@ -72,14 +72,13 @@ export function createPanchaPakshiPanel(api){
   return levels[index];
  }
  function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
-  return model.birds.map(row=>{
-   const at=pakshiAt(model,row.bird,ts);if(!at)return '';
+  return orderedBirdIntervalsAt(model,ts).map(({bird,at})=>{
    const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
-   const type=row.bird===referenceBird?'self':relation.friend.includes(row.bird)?'friend':relation.enemy.includes(row.bird)?'enemy':'';
+   const type=bird===referenceBird?'self':relation.friend.includes(bird)?'friend':relation.enemy.includes(bird)?'enemy':'';
    const rating=ratingFor(factor,type);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   const isLive=live&&row.bird===referenceBird;
-   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[row.bird]+' '+birdName(row.bird))+(type==='self'?'<span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
+   const isLive=live&&bird===referenceBird;
+   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(isLive?' is-live':'')+'"':'')+'><td>'+esc(ICON[bird]+' '+birdName(bird))+(type==='self'?' <span class="cal-pp-self-mark">'+esc(L('Self bird','சுயப் பட்சி'))+'</span>':'')+'</td><td>'+esc(activityName(at.sub.activity))+'</td><td class="cal-pp-time-cell">'+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</td><td><span class="cal-pp-rating '+ratingClass+'">'+esc(rating?(ta()?RATING_TA[rating]:rating):'—')+'</span></td></tr>';
   }).join('');
  }
  function timetable(entry,bird,ts,offset){
