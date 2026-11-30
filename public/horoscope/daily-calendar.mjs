@@ -13,7 +13,7 @@ if(host){
  const $=s=>host.querySelector(s),ta=()=>document.documentElement.lang==='ta',L=(en,tamil)=>ta()?tamil:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
- let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,monthWorker=null,monthSeq=0,monthPending=new Map(),dayRequest=0,monthRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
+ let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,monthWorker=null,monthSeq=0,monthPending=new Map(),dayRequest=0,monthRequest=0,liveSelectorRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
  let panchaPakshiPanel=null,smvSections=null,liveMode=true;
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
@@ -727,7 +727,7 @@ function input(date,updateOffset=true,time='12:00'){
    if(dateControl)dateControl.value=selected;
    if(timeControl){timeControl.value=selectedTime;timeControl.disabled=false;}
   }
-  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);
+  const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);liveSelectorRequest++;
   // Live mode always uses the current local clock; manual date selection defaults to noon.
   const initialTime=liveMode?selectedTime:(selectedTime||'12:00');
   selectedTime=initialTime;
@@ -787,6 +787,44 @@ function input(date,updateOffset=true,time='12:00'){
  panchaPakshiPanel=createPanchaPakshiPanel({$: $,L,esc,ta,getCfg:()=>cfg,saveCfg:()=>storage.set(cfg),getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getLocalNow:()=>localNow(),input,workerCall,pakshiDay:date=>sideWorkerCall('pakshi-day',input(date,false,'12:00'))});
   smvSections=createSmvSections({$,L,esc,ta,getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getCfg:()=>cfg,input,workerCall});
  shell();load();window.addEventListener('smv-language',()=>{shell();renderDaily();renderMonth()});
- let lastDate=localNow().slice(0,10);setInterval(()=>{if(document.hidden)return;const now=localNow(),date=now.slice(0,10),time=now.slice(11,16);if(liveMode&&(selected!==date||selectedTime!==time)){selected=date;selectedTime=time;$('#calDate').value=date;$('#calTime').value=time;$('#calTime').disabled=false;lastDate=date;load();return;}if(lastDate!==date&&selected===lastDate){selected=date;selectedTime='';liveMode=false;$('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;lastDate=date;load()}else{updateHora();if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();panchaPakshiPanel?.tick()}},60000);
+ function refreshLiveMoonSelectors(date,time){
+  const request=++liveSelectorRequest,selectorInput=input(date,true,time);
+  void workerCall('panchang-at',selectorInput).then(lunar=>{
+   if(request!==liveSelectorRequest||!liveMode||selected!==date||selectedTime!==time)return;
+   if(!applyLiveSelectors(lunar))throw new Error('Swiss Ephemeris returned an incomplete Moon selector position.');
+  }).catch(error=>{
+   if(request===liveSelectorRequest)console.warn('Live Moon selectors unavailable; daily Panchang remains active.',error);
+  });
+ }
+ let lastDate=localNow().slice(0,10);setInterval(()=>{
+  if(document.hidden)return;
+  const now=localNow(),date=now.slice(0,10),time=now.slice(11,16);
+  if(liveMode){
+   if(selected!==date){
+    selected=date;selectedTime=time;
+    $('#calDate').value=date;$('#calTime').value=time;$('#calTime').disabled=false;
+    lastDate=date;load();return;
+   }
+   if(selectedTime!==time){
+    selectedTime=time;
+    $('#calTime').value=time;$('#calTime').disabled=false;
+    refreshLiveMoonSelectors(date,time);
+   }
+   updateHora();
+   if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();
+   panchaPakshiPanel?.tick();
+   lastDate=date;
+   return;
+  }
+  if(lastDate!==date&&selected===lastDate){
+   selected=date;selectedTime='';liveMode=false;
+   $('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;
+   lastDate=date;load();
+  }else{
+   updateHora();
+   if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();
+   panchaPakshiPanel?.tick();
+  }
+ },60000);
  addEventListener('pagehide',()=>{locationSearchAbort?.abort();clearTimeout(locationSearchTimer);try{worker?.terminate()}catch{}worker=null;pending.clear();try{monthWorker?.terminate()}catch{}monthWorker=null;monthPending.clear()},{once:true});
 }
