@@ -6,7 +6,7 @@
 import {signs,stars} from './calendar-data.mjs';
 import {TITHI_KARYANGAL,AMAVASAI_KARYANGAL,YOGA_KARYANGAL,KARANA_KARYANGAL,karanaKeyFromNumber,NAKSHATRA_KARYANGAL,NO_LENDING_NAKSHATRAS,NO_LENDING_TEXT,MRUTA_NAKSHATRA_TEXT,SARVA_MUHURTA_RULES,TAMIL_MONTHS} from './calendar-karyangal-data.mjs';
 import {evaluateDay,tithiIndex15} from './calendar-muhurta-engine.mjs';
-import {sideWorkerCall} from './calendar-side-worker.mjs';
+
 
 // Stylesheet of these sections (added once, so no HTML change is needed).
 if(typeof document!=='undefined'&&!document.querySelector('link[href*="calendar-panchangam-sections.css"]')){
@@ -51,7 +51,7 @@ export function createSmvSections(api){
   const cfg=api.getCfg();
   const key=[date,cfg.lat,cfg.lon,cfg.timezone||'',cfg.offset].join('|');
   let ctx=muhCache.get(key);
-  if(!ctx){ctx=await sideWorkerCall('muhurta-day',dayInput(date));muhCache.set(key,ctx);while(muhCache.size>6)muhCache.delete(muhCache.keys().next().value);}
+  if(!ctx){ctx=await api.workerCall('muhurta-day',dayInput(date));muhCache.set(key,ctx);while(muhCache.size>6)muhCache.delete(muhCache.keys().next().value);}
   return ctx;
  }
  const dayMark=(ts,off,date)=>{const d=new Date(ts+off*MIN).toISOString().slice(0,10);return d>date?` (${L('next day','மறுநாள்')})`:d<date?` (${L('prev. day','முந்தைய நாள்')})`:'';};
