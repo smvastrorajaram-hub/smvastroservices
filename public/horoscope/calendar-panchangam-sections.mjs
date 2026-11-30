@@ -1,20 +1,17 @@
 // SMV CALENDAR - Pancha Pakshi, Tithi/Nakshatra/Yoga/Karana karyangal and Sarva Muhurtha sections.
-// Used only by the Calendar (daily-calendar.mjs). Pancha Pakshi itself is in calendar-pancha-pakshi-panel.mjs. The tables come from the Sarva Muhurtha Panchangam book
+// Used only by the Calendar (daily-calendar.mjs). The tables come from the Sarva Muhurtha Panchangam book
 // (calendar-karyangal-data.mjs / calendar-pancha-pakshi.mjs); the times come from the Calendar's own engine through
-// the side worker task 'muhurta-day'. These two sections are available for the dates 1800-2399 (the range for which the
-// Calendar's Jupiter / Venus combustion table exists).
+// the worker tasks 'muhurta-day', 'pakshi-day' and 'birth-pakshi'. Supported dates: 1800-2399 (same as the Calendar).
+import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {signs,stars} from './calendar-data.mjs';
+import {BIRDS,ACTIVITIES,starBird,nameBird,paduPakshi,buildPakshiDay,pakshiAt,pakshaKey,BIRD_RELATIONS} from './calendar-pancha-pakshi.mjs';
 import {TITHI_KARYANGAL,AMAVASAI_KARYANGAL,YOGA_KARYANGAL,KARANA_KARYANGAL,karanaKeyFromNumber,NAKSHATRA_KARYANGAL,NO_LENDING_NAKSHATRAS,NO_LENDING_TEXT,MRUTA_NAKSHATRA_TEXT,SARVA_MUHURTA_RULES,TAMIL_MONTHS} from './calendar-karyangal-data.mjs';
 import {evaluateDay,tithiIndex15} from './calendar-muhurta-engine.mjs';
-import {sideWorkerCall} from './calendar-side-worker.mjs';
 
-// Stylesheet of these sections (added once, so no HTML change is needed).
-if(typeof document!=='undefined'&&!document.querySelector('link[href*="calendar-panchangam-sections.css"]')){
- const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./calendar-panchangam-sections.css',import.meta.url).href;document.head.appendChild(link);
-}
 const TITHI_EN=['Prathamai','Dwithiyai','Thrithiyai','Chathurthi','Panchami','Shashti','Sapthami','Ashtami','Navami','Dasami','Ekadasi','Dwadasi','Thrayodasi','Chathurdasi','Pournami'];
 const YOGA_EN=['Vishkambha','Preeti','Ayushman','Saubhagya','Sobhana','Atiganda','Sukarma','Dhriti','Shoola','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyan','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Mahendra','Vaidhriti'];
 const KARANA_EN=['Bava','Balava','Kaulava','Taitila','Garaja','Vanija','Vishti (Bhadra)','Shakuni','Chatushpada','Naga','Kimstughna'];
+const BIRD_ICON=['🦅','🦉','🐦','🐓','🦚'];
 const WEEKDAY=[['Sunday','ஞாயிறு'],['Monday','திங்கள்'],['Tuesday','செவ்வாய்'],['Wednesday','புதன்'],['Thursday','வியாழன்'],['Friday','வெள்ளி'],['Saturday','சனி']];
 const DIRECTION=[['North','வடக்கு'],['East','கிழக்கு'],['South','தெற்கு'],['West','மேற்கு']];
 const GRAHA=[['Sun','சூரியன்'],['Moon','சந்திரன்'],['Mars','செவ்வாய்'],['Mercury','புதன்'],['Jupiter','குரு'],['Venus','சுக்கிரன்'],['Saturn','சனி']];
@@ -22,28 +19,137 @@ const MIN=60000;
 
 export function createSmvSections(api){
  const {$,L,esc,ta}=api;
- const muhCache=new Map();
+ const muhCache=new Map(),pakshiCache=new Map(),birthCache=new Map();
  let token=0;
  const nm=(pair)=>ta()?pair[1]:pair[0];
-
+ const pk=()=>{const cfg=api.getCfg();if(!cfg.pk)cfg.pk={name:'',dob:'',tob:'',star:0,paksha:''};return cfg.pk;};
+ const offsetFor=(date,time)=>{const cfg=api.getCfg();if(cfg.timezone){try{return offsetMinutesAt(cfg.timezone,date,time||'12:00');}catch(error){/* use saved offset */}}return Number(cfg.offset);};
  const dayInput=(date)=>api.input(date,false,'12:00');
- const inRange=date=>{const y=Number(String(date).slice(0,4));return y>=1800&&y<=2399;};
  const clock=(ts,off)=>new Date(ts+off*MIN).toISOString().slice(11,16);
+ const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
  const rasiName=i=>nm(signs[i]);
  const starName=n=>nm(stars[n-1]);
  const tithiName=n=>{const num=Number(n);if(num===30)return L('Amavasai','அமாவாசை');const i=tithiIndex15(num)-1;return ta()?TITHI_KARYANGAL[i].ta:TITHI_EN[i];};
  const pakshaName=n=>Number(n)<=15?L('Shukla (waxing)','வளர்பிறை'):L('Krishna (waning)','தேய்பிறை');
  const yogaName=n=>ta()?YOGA_KARYANGAL[n-1].ta:YOGA_EN[n-1];
  const karanaName=n=>{const k=karanaKeyFromNumber(n);return ta()?KARANA_KARYANGAL[k].ta:KARANA_EN[k];};
+ const birdName=b=>nm([BIRDS[b].en,BIRDS[b].ta]);
+ const actName=a=>ta()?ACTIVITIES[a].ta:ACTIVITIES[a].en;
  const tamilNote=()=>ta()?'':` <small class="smv-tamil-note">(${esc('Book text in Tamil')})</small>`;
-
 
  // ------------------------------------------------------------------------------------------ skeleton
  function skeleton(holder){
+  const p=pk();
+  const starOptions=['<option value="0">'+esc(L('— choose —','— தேர்வு —'))+'</option>'].concat(stars.map((s,i)=>`<option value="${i+1}"${Number(p.star)===i+1?' selected':''}>${esc(nm(s))}</option>`)).join('');
   holder.innerHTML=`
+  <section id="calPakshiSection" class="smv-sec" aria-label="${esc(L('Pancha Pakshi','பஞ்சபட்சி'))}">
+   <h3 class="cal-section-title">${esc(L('Pancha Pakshi (bird science)','பஞ்சபட்சி சாஸ்திரம்'))}</h3>
+   <div class="smv-pk-form">
+    <label>${esc(L('Name','பெயர்'))}<input id="smvPkName" type="text" maxlength="60" autocomplete="off" value="${esc(p.name)}" placeholder="${esc(L('Name (Tamil or English)','பெயர் (தமிழ் / ஆங்கிலம்)'))}"></label>
+    <label>${esc(L('Birth date','பிறந்த தேதி'))}<input id="smvPkDob" type="date" min="1800-01-01" max="2399-12-31" value="${esc(p.dob)}"></label>
+    <label>${esc(L('Birth time','பிறந்த நேரம்'))}<input id="smvPkTob" type="time" value="${esc(p.tob)}"></label>
+    <label>${esc(L('Birth star (if no birth date)','பிறந்த நட்சத்திரம் (தேதி இல்லையெனில்)'))}<select id="smvPkStar">${starOptions}</select></label>
+    <label>${esc(L('Birth paksha (if no birth date)','பிறந்த பட்சம் (தேதி இல்லையெனில்)'))}<select id="smvPkPaksha"><option value="">${esc(L('— choose —','— தேர்வு —'))}</option><option value="valar"${p.paksha==='valar'?' selected':''}>${esc(L('Waxing (Valarpirai)','வளர்பிறை'))}</option><option value="thei"${p.paksha==='thei'?' selected':''}>${esc(L('Waning (Theipirai)','தேய்பிறை'))}</option></select></label>
+   </div>
+   <p class="smv-help">${esc(L('Birth time is taken in the time zone of the Calendar location. The birth star and the paksha are calculated from the birth date and time; the star and paksha boxes are used only when the birth date or time is empty.','பிறந்த நேரம் Calendar-இல் உள்ள இடத்தின் நேர மண்டலத்தில் எடுக்கப்படும். பிறந்த தேதி, நேரத்திலிருந்தே நட்சத்திரமும் பட்சமும் கணிக்கப்படும்; தேதி அல்லது நேரம் காலியாக இருந்தால் மட்டுமே நட்சத்திரம், பட்சம் பெட்டிகள் பயன்படும்.'))}</p>
+   <div id="smvPkResult" aria-live="polite"></div>
+  </section>
   <section id="calKaryangalSection" class="smv-sec" aria-label="${esc(L('Panchangam karyangal','பஞ்சாங்க காரியங்கள்'))}"><h3 class="cal-section-title">${esc(L('Suitable works by Tithi, Nakshatra, Yoga and Karana','திதி, நட்சத்திரம், யோகம், கரணத்திற்குரிய காரியங்கள்'))}</h3><div id="smvKaryangalResult"></div></section>
-  <section id="calSarvaMuhurtaSection" class="smv-sec" aria-label="${esc(L('Sarva Muhurtha','சர்வ முகூர்த்தம்'))}"><h3 class="cal-section-title">${esc(L('Sarva Muhurtha – suitable times','சர்வ முகூர்த்தம் – ஏற்ற நேரங்கள்'))}</h3><div id="smvMuhurtaResult"></div></section>`;
+  <section id="calSarvaMuhurtaSection" class="smv-sec" aria-label="${esc(L('Sarva Muhurtha','சர்வ முகூர்த்தம்'))}"><h3 class="cal-section-title">${esc(L('Sarva Muhurtha – suitable times today','சர்வ முகூர்த்தம் – இன்றைய ஏற்ற நேரங்கள்'))}</h3><div id="smvMuhurtaResult"></div></section>`;
+  const save=()=>{const q=pk();q.name=$('#smvPkName').value.trim();q.dob=$('#smvPkDob').value;q.tob=$('#smvPkTob').value;q.star=Number($('#smvPkStar').value)||0;q.paksha=$('#smvPkPaksha').value;api.saveCfg();render();};
+  for(const id of ['#smvPkName','#smvPkDob','#smvPkTob','#smvPkStar','#smvPkPaksha'])$(id).addEventListener('change',save);
+  $('#smvPkName').addEventListener('input',()=>{const q=pk();q.name=$('#smvPkName').value.trim();api.saveCfg();});
   holder.dataset.ready='1';
+ }
+
+ // ------------------------------------------------------------------------------------------ birth data
+ async function resolveBirth(){
+  const q=pk();
+  const empty={star:0,paksha:'',weekday:null,source:'none',error:''};
+  if(q.dob&&q.tob){
+   const year=Number(q.dob.slice(0,4));
+   if(!(year>=1800&&year<=2399))return {...empty,error:L('Birth date must be between 1800 and 2399.','பிறந்த தேதி 1800–2399 க்குள் இருக்க வேண்டும்.')};
+   const cfg=api.getCfg();
+   const off=offsetFor(q.dob,q.tob);
+   const key=[q.dob,q.tob,cfg.lat,cfg.lon,cfg.timezone||'',off].join('|');
+   let data=birthCache.get(key);
+   if(!data){
+    try{data=await api.workerCall('birth-pakshi',{date:q.dob,time:q.tob,lat:+cfg.lat,lon:+cfg.lon,utcOffsetMinutes:off,timezone:cfg.timezone||'',language:'en'});birthCache.set(key,data);}
+    catch(error){console.warn('Birth Pakshi unavailable',error);return {...empty,error:L('Birth details could not be calculated.','பிறந்த விவரங்களைக் கணிக்க முடியவில்லை.')};}
+   }
+   return {star:data.nak,paksha:pakshaKey(data.tithi),tithi:data.tithi,weekday:data.weekday,source:'birth',error:''};
+  }
+  if(q.star&&q.paksha)return {star:Number(q.star),paksha:q.paksha,weekday:null,source:'manual',error:''};
+  return {...empty,star:Number(q.star)||0,paksha:q.paksha||''};
+ }
+
+ // ------------------------------------------------------------------------------------------ Pancha Pakshi
+ async function pakshiModel(date){
+  const cfg=api.getCfg();
+  const key=[date,cfg.lat,cfg.lon,cfg.timezone||'',cfg.offset].join('|');
+  let entry=pakshiCache.get(key);
+  if(!entry){
+   const r=await api.workerCall('pakshi-day',dayInput(date));
+   entry={r,model:buildPakshiDay({weekday:r.weekday,paksha:pakshaKey(r.tithiAtSunrise),sunriseTs:r.sunriseTs,sunsetTs:r.sunsetTs,nextSunriseTs:r.nextSunriseTs})};
+   pakshiCache.set(key,entry);
+   while(pakshiCache.size>8)pakshiCache.delete(pakshiCache.keys().next().value);
+  }
+  return entry;
+ }
+ const toneClass=a=>'tone-'+ACTIVITIES[a].tone;
+ function birdCard(title,bird,birthPaksha,model,refTs,off,dayPaksha,note){
+  const at=pakshiAt(model,bird,refTs);
+  const periodLabel=p=>(p.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(p.index+1);
+  let now='';
+  if(at){
+   const main=at.period.activity,sub=at.sub.activity;
+   const nextSub=at.period.sub[at.period.sub.indexOf(at.sub)+1];
+   now=`<div class="smv-pk-now ${toneClass(main)}"><b>${esc(L('Now','இப்போது'))} (${esc(clock(refTs,off))}): ${esc(actName(main))}</b> – ${esc(ta()?ACTIVITIES[main].meaningTa:ACTIVITIES[main].meaningEn)}<br>${esc(L('Period','காலம்'))}: ${esc(clock(at.period.startTs,off))}–${esc(clock(at.period.endTs,off))} (${esc(periodLabel(at.period))})<br>${esc(L('Sub-activity','சூட்சும தொழில்'))}: <b class="${toneClass(sub)}">${esc(actName(sub))}</b> ${esc(clock(at.sub.startTs,off))}–${esc(clock(at.sub.endTs,off))}${nextSub?` · ${esc(L('next','அடுத்து'))} ${esc(actName(nextSub.activity))} ${esc(clock(nextSub.startTs,off))}`:''}${at.next?`<br>${esc(L('Next main activity','அடுத்த தொழில்'))}: ${esc(actName(at.next.activity))} ${esc(L('from','முதல்'))} ${esc(clock(at.next.startTs,off))}`:''}</div>`;
+  }
+  const rows=model.birds[bird].periods.map(p=>{
+   const current=at&&at.period.number===p.number;
+   return `<tr class="${current?'is-current':''}"><td>${esc(periodLabel(p))}</td><td>${esc(clock(p.startTs,off))}–${esc(clock(p.endTs,off))}</td><td class="${toneClass(p.activity)}"><b>${esc(actName(p.activity))}</b></td><td>${p.sub.map(s=>`<span class="${toneClass(s.activity)}">${esc(actName(s.activity))} ${esc(clock(s.startTs,off))}</span>`).join(' · ')}</td></tr>`;
+  }).join('');
+  const rel=BIRD_RELATIONS[dayPaksha][bird];
+  const ruling=[0,1,2,3,4].map(b=>({b,at:pakshiAt(model,b,refTs)})).filter(x=>x.at&&x.at.period.activity===2).map(x=>x.b);
+  const relText=ruling.length?ruling.map(b=>{const tag=b===bird?L('your bird','உங்கள் பட்சி'):rel.friend.includes(b)?L('friend','மித்துரு'):rel.enemy.includes(b)?L('enemy','சத்துரு'):L('neutral','சமம்');return `${BIRD_ICON[b]} ${esc(birdName(b))} (${esc(tag)})`;}).join(', '):'';
+  const padu=paduPakshi(model.weekday,dayPaksha)===bird;
+  return `<div class="smv-bird-card"><h4>${BIRD_ICON[bird]} ${esc(title)}: ${esc(birdName(bird))}</h4><p class="smv-help">${note}</p>${padu?`<p class="smv-warn">${esc(L('Today this is the Padu Pakshi (the bird sleeps all day): do not start new work today.','இன்று இது படுபட்சி (நாள் முழுவதும் உறங்கும்); புதிய காரியங்களைத் தொடங்க வேண்டாம்.'))}</p>`:''}${now}${relText?`<p class="smv-help">${esc(L('Bird ruling (Arasu) now','இப்போது அரசு செய்யும் பட்சி'))}: ${relText}</p>`:''}<details><summary>${esc(L('Full timetable of the day','இன்றைய முழு அட்டவணை'))}</summary><div class="smv-scroll"><table class="smv-table"><thead><tr><th>${esc(L('Period','பகுதி'))}</th><th>${esc(L('Time','நேரம்'))}</th><th>${esc(L('Activity','தொழில்'))}</th><th>${esc(L('Sub-activities (சூட்சுமம்)','சூட்சும தொழில்கள்'))}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="smv-help">${esc(L('Day and night are each split into five equal periods from the local sunrise / sunset; with sunrise 6:00 and sunset 18:00 these are the printed 2 h 24 m periods.','பகலும் இரவும் ஊர் சூரிய உதய-அஸ்தமனத்தின்படி ஐந்து சம பாகங்களாகப் பிரிக்கப்படுகின்றன; சூரிய உதயம் 6:00, அஸ்தமனம் 18:00 எனில் இவை புத்தகத்தில் உள்ள 2 மணி 24 நிமிட பாகங்களே.'))}</p></details></div>`;
+ }
+ async function renderPakshi(myToken){
+  const box=$('#smvPkResult');if(!box)return;
+  const {date,time}=api.getSelected();
+  const cfg=api.getCfg(),q=pk();
+  const birth=await resolveBirth();
+  if(myToken!==token)return;
+  if(!birth.star&&!q.name){box.innerHTML=`<p class="smv-help">${esc(L('Enter your name, birth date and birth time (or choose the birth star and paksha) to see your bird and its activity at the selected time.','உங்கள் பெயர், பிறந்த தேதி, நேரம் (அல்லது பிறந்த நட்சத்திரம், பட்சம்) ஆகியவற்றை உள்ளிட்டால் தேர்ந்தெடுத்த நேரத்தில் உங்கள் பட்சியின் தொழிலைக் காணலாம்.'))}</p>${birth.error?`<p class="smv-warn">${esc(birth.error)}</p>`:''}`;return;}
+  box.innerHTML=`<p class="smv-help">${esc(L('Calculating…','கணக்கிடப்படுகிறது…'))}</p>`;
+  try{
+   const off=dayInput(date).utcOffsetMinutes;
+   const refTs=Date.parse(date+'T'+(time||'12:00')+':00Z')-off*MIN;
+   let entry=await pakshiModel(date);
+   if(refTs<entry.r.sunriseTs)entry=await pakshiModel(addDays(date,-1));
+   if(myToken!==token)return;
+   const model=entry.model,dayPaksha=model.paksha;
+   const dayInfo=`<p class="smv-pk-day"><b>${esc(L('Pakshi day','பட்சி நாள்'))}:</b> ${esc(nm(WEEKDAY[model.weekday]))} · ${esc(dayPaksha==='valar'?L('Waxing (Valarpirai)','வளர்பிறை'):L('Waning (Theipirai)','தேய்பிறை'))} · ${esc(L('Sunrise','சூரிய உதயம்'))} ${esc(clock(entry.r.sunriseTs,off))} · ${esc(L('Sunset','அஸ்தமனம்'))} ${esc(clock(entry.r.sunsetTs,off))} · ${esc(L('Padu Pakshi','படுபட்சி'))}: ${BIRD_ICON[model.paduPakshi]} ${esc(birdName(model.paduPakshi))}</p>`;
+   const cards=[];
+   if(birth.star){
+    const b=starBird(birth.star,birth.paksha||dayPaksha);
+    const how=birth.source==='birth'?L('calculated from the birth date and time','பிறந்த தேதி, நேரத்திலிருந்து கணிக்கப்பட்டது'):L('from the chosen star and paksha','தேர்ந்தெடுத்த நட்சத்திரம், பட்சத்தின்படி');
+    cards.push(birdCard(L('Birth-star bird','நட்சத்திரப் பட்சி'),b,birth.paksha,model,refTs,off,dayPaksha,`${esc(starName(birth.star))} · ${esc(birth.paksha==='valar'?L('born in waxing (Valarpirai)','வளர்பிறையில் பிறந்தவர்'):L('born in waning (Theipirai)','தேய்பிறையில் பிறந்தவர்'))} · ${esc(how)}`));
+   }
+   if(q.name){
+    const nb=nameBird(q.name,birth.paksha||dayPaksha);
+    if(nb.bird>=0){
+     const usedBirth=Boolean(birth.paksha);
+     cards.push(birdCard(L('Name bird','பெயர்ப்பட்சி'),nb.bird,birth.paksha,model,refTs,off,dayPaksha,`${esc(q.name)} · ${esc(L('first letter','முதல் எழுத்து'))}: ${esc(nb.letter)} · ${esc(usedBirth?(birth.paksha==='valar'?L('birth paksha: waxing','பிறந்த பட்சம்: வளர்பிறை'):L('birth paksha: waning','பிறந்த பட்சம்: தேய்பிறை')):L('birth paksha unknown – today’s paksha used','பிறந்த பட்சம் தெரியாததால் இன்றைய பட்சம் எடுக்கப்பட்டது'))}`));
+    }else cards.push(`<p class="smv-warn">${esc(L('The first letter of the name could not be read.','பெயரின் முதல் எழுத்தை அறிய முடியவில்லை.'))}</p>`);
+   }
+   if(birth.error)cards.push(`<p class="smv-warn">${esc(birth.error)}</p>`);
+   if(!birth.star&&q.name&&!birth.paksha)cards.push(`<p class="smv-help">${esc(L('Add the birth date and time to also see the birth-star bird.','பிறந்த நட்சத்திரப் பட்சியையும் காண பிறந்த தேதி, நேரத்தைச் சேர்க்கவும்.'))}</p>`);
+   box.innerHTML=dayInfo+cards.join('');
+   void cfg;
+  }catch(error){console.warn('Pancha Pakshi unavailable',error);if(myToken===token)box.innerHTML=`<p class="smv-warn">${esc(L('Pancha Pakshi could not be calculated. Please retry.','பஞ்சபட்சியைக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p>`;}
  }
 
  // ------------------------------------------------------------------------------------------ day context
@@ -51,7 +157,7 @@ export function createSmvSections(api){
   const cfg=api.getCfg();
   const key=[date,cfg.lat,cfg.lon,cfg.timezone||'',cfg.offset].join('|');
   let ctx=muhCache.get(key);
-  if(!ctx){ctx=await sideWorkerCall('muhurta-day',dayInput(date));muhCache.set(key,ctx);while(muhCache.size>6)muhCache.delete(muhCache.keys().next().value);}
+  if(!ctx){ctx=await api.workerCall('muhurta-day',dayInput(date));muhCache.set(key,ctx);while(muhCache.size>6)muhCache.delete(muhCache.keys().next().value);}
   return ctx;
  }
  const dayMark=(ts,off,date)=>{const d=new Date(ts+off*MIN).toISOString().slice(0,10);return d>date?` (${L('next day','மறுநாள்')})`:d<date?` (${L('prev. day','முந்தைய நாள்')})`:'';};
@@ -121,17 +227,16 @@ export function createSmvSections(api){
  const gradeText=g=>g==='U'?L('best','உத்தமம்'):g==='M'?L('medium','மத்யமம்'):'';
  function renderMuhurta(ctx,off,date,myToken){
   const box=$('#smvMuhurtaResult');if(!box||myToken!==token)return;
-  const cfg=api.getCfg(),live=Boolean(api.getSelected().live);
-  const profile={star:live?0:(Number(cfg.star)+1)||0,weekday:null};
+  const profileBirth=lastBirth;
+  const profile={star:profileBirth?.star||0,weekday:profileBirth?.weekday??null};
   const results=evaluateDay(ctx,profile);
   const ok=results.filter(r=>r.windows.length),no=results.filter(r=>!r.windows.length);
-  const head=`<p class="smv-help"><b>${esc(nm(WEEKDAY[ctx.weekday]))}</b> · ${esc(nm(TAMIL_MONTHS[ctx.tamilMonth]))} · ${esc(L('Windows exclude Rahu Kalam, Yamagandam and Thyajyam. Times are local; lagna and graha positions are calculated minute by minute.','நேரங்களில் ராகு காலம், எமகண்டம், தியாஜ்யம் நீக்கப்பட்டுள்ளன. லக்னம், கிரக நிலைகள் நிமிடத்திற்கு நிமிடம் கணிக்கப்படுகின்றன.'))}${profile.star?` · ${esc(L('birth-star rules use the Calendar birth star','ஜென்ம நட்சத்திர விதிகள் Calendar-இல் உள்ள பிறந்த நட்சத்திரத்தின்படி'))}: ${esc(starName(profile.star))}`:''}</p>`;
+  const head=`<p class="smv-help"><b>${esc(nm(WEEKDAY[ctx.weekday]))}</b> · ${esc(nm(TAMIL_MONTHS[ctx.tamilMonth]))} · ${esc(L('Windows exclude Rahu Kalam, Yamagandam and Thyajyam. Times are local; lagna and graha positions are calculated minute by minute.','நேரங்களில் ராகு காலம், எமகண்டம், தியாஜ்யம் நீக்கப்பட்டுள்ளன. லக்னம், கிரக நிலைகள் நிமிடத்திற்கு நிமிடம் கணிக்கப்படுகின்றன.'))}${profile.star?` · ${esc(L('personal rules use your birth star','உங்கள் ஜென்ம நட்சத்திரத்திற்கான விதிகளும் பயன்படுத்தப்பட்டன'))}: ${esc(starName(profile.star))}`:''}</p>`;
   const rules=Object.fromEntries(SARVA_MUHURTA_RULES.map(r=>[r.id,r]));
   const card=r=>{
    const rule=rules[r.id];
    const lines=r.windows.map(w=>{
-    const grade=(label,g)=>gradeText(g)?`${label} ${gradeText(g)}`:'';
-    const grades=[grade(L('star','நட்சத்திரம்'),w.nakGrade),grade(L('tithi','திதி'),w.tithiGrade),grade(L('lagna','லக்னம்'),w.lagnaGrade)].filter(Boolean).join(' · ');
+    const grades=[w.nakGrade&&`${L('star','நட்சத்திரம்')} ${gradeText(w.nakGrade)}`,w.tithiGrade&&`${L('tithi','திதி')} ${gradeText(w.tithiGrade)}`,w.lagnaGrade==='U'&&`${L('lagna','லக்னம்')} ${gradeText('U')}`,w.lagnaGrade==='M'&&`${L('lagna','லக்னம்')} ${gradeText('M')}`].filter(Boolean).join(' · ');
     const tags=w.tags.map(tagText).filter(Boolean);
     return `<li><b>${esc(clock(w.startTs,off))}–${esc(clock(w.endTs,off))}${esc(dayMark(w.startTs,off,date))}</b> · ${esc(rasiName(w.lagna))} ${esc(L('lagna','லக்னம்'))} · ${esc(starName(w.nak))} · ${esc(tithiName(w.tithi))}${grades?` <small>(${esc(grades)})</small>`:''}${tags.length?`<br><small class="smv-tags">${tags.map(esc).join(' · ')}</small>`:''}</li>`;
    }).join('');
@@ -146,6 +251,7 @@ export function createSmvSections(api){
  }
 
  // ------------------------------------------------------------------------------------------ public
+ let lastBirth=null;
  async function render(){
   const holder=$('#calSmvSections');if(!holder)return;
   const daily=api.getDaily();
@@ -153,14 +259,11 @@ export function createSmvSections(api){
   if(!holder.dataset.ready)skeleton(holder);
   const myToken=++token;
   const {date,time}=api.getSelected();
-  const a=$('#smvKaryangalResult'),b=$('#smvMuhurtaResult');
-  if(!inRange(date)){
-   const msg=`<p class="smv-help">${esc(L('These sections are available for dates from 1800 to 2399.','இந்தப் பகுதிகள் 1800 முதல் 2399 வரையிலான தேதிகளுக்கு மட்டும் கிடைக்கும்.'))}</p>`;
-   if(a)a.innerHTML=msg;if(b)b.innerHTML='';
-   return;
-  }
   const off=dayInput(date).utcOffsetMinutes;
   const refTs=Date.parse(date+'T'+(time||'12:00')+':00Z')-off*MIN;
+  try{lastBirth=await resolveBirth();}catch(error){lastBirth=null;}
+  if(myToken!==token)return;
+  void renderPakshi(myToken);
   try{
    const ctx=await muhurtaContext(date);
    if(myToken!==token)return;
@@ -168,8 +271,10 @@ export function createSmvSections(api){
    renderMuhurta(ctx,off,date,myToken);
   }catch(error){
    console.warn('Muhurtha sections unavailable',error);
-   if(myToken===token){const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p>`;if(a)a.innerHTML=msg;if(b)b.innerHTML='';}
+   if(myToken===token){const msg=`<p class="smv-warn">${esc(L('Could not calculate for this date. Please retry.','இந்தத் தேதிக்குக் கணிக்க முடியவில்லை. மீண்டும் முயலவும்.'))}</p>`;const a=$('#smvKaryangalResult'),b=$('#smvMuhurtaResult');if(a)a.innerHTML=msg;if(b)b.innerHTML='';}
   }
  }
- return {render};
+ // Called once a minute: only the Pancha Pakshi "now" block depends on the clock.
+ function tick(){const holder=$('#calSmvSections');if(holder&&holder.dataset.ready&&api.getDaily())void renderPakshi(token);}
+ return {render,tick};
 }
