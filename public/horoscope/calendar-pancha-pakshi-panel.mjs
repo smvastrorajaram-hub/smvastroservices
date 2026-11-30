@@ -4,7 +4,7 @@
 // Time division follows the book: five day periods of exactly 2h 24m from the local sunrise and five night periods of
 // exactly 2h 24m from the local sunset; the five sookshma activities of every period last exactly 30/36/48/18/12
 // minutes (see calendar-pancha-pakshi.mjs). Before sunrise the previous day's night is used.
-import {BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt,orderedBirdIntervalsAt} from './calendar-pancha-pakshi.mjs';
+import {BIRDS,ACTIVITIES,BIRD_RELATIONS,BIRD_ORDER,starBird,pakshaKey,buildPakshiDay,pakshiAt} from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
 import {sideWorkerCall} from './calendar-side-worker.mjs';
 
@@ -71,9 +71,11 @@ export function createPanchaPakshiPanel(api){
   else if(type==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function powerRows(model,referenceBird,relation,ts,main,offset,janmaAt,live){
-  return orderedBirdIntervalsAt(model,ts).map(({bird,at})=>{
-   const factor=STRENGTH[main]*STRENGTH[at.sub.activity];
+ function powerRows(model,referenceBird,relation,ts,offset,live){
+  const order=BIRD_ORDER[model.paksha]||[0,1,2,3,4];
+  return order.map(bird=>({bird,at:pakshiAt(model,bird,ts)})).filter(item=>item.at).map(({bird,at})=>{
+   // Every bird's strength uses that bird's own main activity and current sookshma activity.
+   const factor=STRENGTH[at.period.activity]*STRENGTH[at.sub.activity];
    const type=bird===referenceBird?'self':relation.friend.includes(bird)?'friend':relation.enemy.includes(bird)?'enemy':'';
    const rating=ratingFor(factor,type);
    const ratingClass=rating==='Very Good'?'is-very-good':rating==='Good'?'is-good':rating==='Average'?'is-average':rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
@@ -115,7 +117,7 @@ export function createPanchaPakshiPanel(api){
    const periodName=at?((at.period.period==='day'?L('Day','பகல்'):L('Night','இரவு'))+' '+(at.period.index+1)):'';
    const current=at?'<div class="cal-pp-current"><strong>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+': '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</strong><span>'+esc(L('Main activity','முக்கியத் தொழில்'))+': '+esc(activityName(at.period.activity))+' · '+esc(clock(at.period.startTs,offset)+' – '+clock(at.period.endTs,offset))+' ('+esc(periodName)+')</span><span>'+esc(L('Sub-activity','சூட்சுமத் தொழில்'))+': '+esc(activityName(at.sub.activity))+' · '+esc(clock(at.sub.startTs,offset)+' – '+clock(at.sub.endTs,offset))+'</span>'+(nextSub?'<span>'+esc(L('Next sub-activity','அடுத்த சூட்சுமம்'))+': '+esc(activityName(nextSub.activity))+' · '+esc(clock(nextSub.startTs,offset)+' – '+clock(nextSub.endTs,offset))+'</span>':(at.next?'<span>'+esc(L('Next main activity','அடுத்த தொழில்'))+': '+esc(activityName(at.next.activity))+' · '+esc(clock(at.next.startTs,offset))+'</span>':''))+'</div>':'';
    const method='<p class="cal-pp-method">'+esc(L('Pakshi day','பட்சி நாள்'))+': '+esc(entry.date)+' · '+esc(L('Sunrise','சூரிய உதயம்'))+' '+esc(clock(entry.sunriseTs,offset))+' · '+esc(L('Sunset','அஸ்தமனம்'))+' '+esc(clock(entry.sunsetTs,offset))+(beforeSunrise?' · '+esc(L('before sunrise – previous Pakshi day','சூரிய உதயத்திற்கு முன் – முந்தைய பட்சி நாள்')):'')+'<br>'+esc(L('Each period is exactly 2 h 24 m from sunrise (day) / sunset (night); sookshma activities last 30/36/48/18/12 minutes as in the book.','ஒவ்வொரு பகுதியும் சூரிய உதயம் (பகல்) / அஸ்தமனம் (இரவு) முதல் சரியாக 2 மணி 24 நிமிடம்; சூட்சும தொழில்கள் புத்தகப்படி 30/36/48/18/12 நிமிடங்கள்.'))+'</p>';
-   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,at.period.activity,offset,at,live)+'</tbody></table></div></section>':'';
+   const power=at?'<section class="cal-pp-power"><div class="cal-pp-table-wrap"><table><tbody>'+powerRows(entry.model,referenceBird,relation,ts,offset,live)+'</tbody></table></div></section>':'';
    target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Pancha Pakshi','பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary"><p><b>'+esc(L('Janma Nakshatra','ஜென்ம நட்சத்திரம்'))+':</b> '+esc(starName)+'</p><p><b>'+esc(L('Janma bird','ஜென்மப் பட்சி'))+':</b> '+esc(ICON[referenceBird]+' '+birdName(referenceBird))+'</p><p><b>'+esc(L('Paksha','பட்சம்'))+':</b> '+esc(entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை'))+'</p><p><b>'+esc(L('Padu Pakshi','படுபட்சி'))+':</b> '+esc(padu)+'</p><p><b>'+esc(L('Friends','மித்துரு'))+':</b> '+esc(friends)+'</p><p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p></div>'+
     current+method+power+(at?timetable(entry,referenceBird,ts,offset):'');
