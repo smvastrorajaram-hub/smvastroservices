@@ -681,7 +681,7 @@ if(host){
   }).catch(error=>{
    if(request===monthRequest){
     target.removeAttribute('aria-busy');
-    target.textContent=L('Unable to load the monthly calendar.','மாத நாட்காட்டியை ஏற்ற முடியவில்லை.');
+    target.textContent=L('Unable to load the monthly calendar.','மாத நாட்காட்டியை ஏற்ற முடியவில்லை.')+'\\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
     pendingMonthCacheKey='';pendingMonthPromise=null;
     console.error(error);
    }
@@ -735,7 +735,7 @@ if(host){
   }catch(error){
    if(request===dayRequest){
     host.removeAttribute('aria-busy');
-    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.');
+    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.')+'\\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
     const button=document.createElement('button');
     button.textContent=L('Retry','மீண்டும் முயல்க');
     button.onclick=()=>load(anchor);
