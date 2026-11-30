@@ -23,7 +23,7 @@ if(host){
  const rememberMonth=(key,value)=>{monthCache.set(key,value);while(monthCache.size>6)monthCache.delete(monthCache.keys().next().value);};
  const localNowAt=offset=>new Date(Date.now()+Number(offset)*60000).toISOString();
  const localNow=()=>localNowAt(cfg.offset);let selected=localNow().slice(0,10),selectedTime='',monthKey=selected.slice(0,7);
- const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker-bootstrap.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(data?.type==='boot-error'){const error=new Error('Calendar worker module import failed: '+String(data.error||'Unknown module error'));for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;return;}const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=event=>{const detail=[event?.message,event?.filename,event?.lineno?'line '+event.lineno:null,event?.colno?'column '+event.colno:null].filter(Boolean).join(' · ')||'Worker script failed to load or execute';const error=new Error('Calendar worker failed: '+detail);for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};worker.onmessageerror=()=>{const error=new Error('Calendar worker message could not be decoded');for(const p of pending.values())p.reject(error);pending.clear();try{worker.terminate()}catch{}worker=null;};}const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({id,kind,input})}catch(error){pending.delete(id);reject(error)}});
+ const workerCall=(kind,input)=>new Promise((resolve,reject)=>{if(!worker){worker=new Worker(new URL('./calendar-worker.mjs',import.meta.url),{type:'module'});worker.onmessage=({data})=>{const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error)):p.resolve(data.result)}};worker.onerror=()=>{for(const p of pending.values())p.reject(new Error('Calendar engine unavailable'));pending.clear();worker.terminate();worker=null;}}const id=++seq;pending.set(id,{resolve,reject});worker.postMessage({id,kind,input});});
  function input(date,updateOffset=true,time='12:00'){
   const selectedClock=/^\d{2}:\d{2}(?::\d{2})?$/.test(String(time||''))?String(time):'12:00';
   let offset=Number(cfg.offset);
@@ -681,7 +681,7 @@ if(host){
   }).catch(error=>{
    if(request===monthRequest){
     target.removeAttribute('aria-busy');
-    target.textContent=L('Unable to load the monthly calendar.','மாத நாட்காட்டியை ஏற்ற முடியவில்லை.')+'\\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
+    target.textContent=L('Unable to load the monthly calendar.','மாத நாட்காட்டியை ஏற்ற முடியவில்லை.');
     pendingMonthCacheKey='';pendingMonthPromise=null;
     console.error(error);
    }
@@ -735,7 +735,7 @@ if(host){
   }catch(error){
    if(request===dayRequest){
     host.removeAttribute('aria-busy');
-    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.')+'\\n'+L('Technical detail: ','தொழில்நுட்பப் பிழை: ')+String(error?.message||error).slice(0,600);
+    $('#calStatus').textContent=L('Unable to calculate. Check the location and retry.','கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.');
     const button=document.createElement('button');
     button.textContent=L('Retry','மீண்டும் முயல்க');
     button.onclick=()=>load(anchor);
@@ -746,7 +746,7 @@ if(host){
   }
  }
  panchaPakshiPanel=createPanchaPakshiPanel({$: $,L,esc,ta,getCfg:()=>cfg,saveCfg:()=>storage.set(cfg),getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getLocalNow:()=>localNow(),input,workerCall,pakshiDay:date=>sideWorkerCall('pakshi-day',input(date,false,'12:00'))});
-  smvSections=createSmvSections({$,L,esc,ta,getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getCfg:()=>cfg,input,workerCall});
+  smvSections=createSmvSections({$,L,esc,ta,getDaily:()=>daily,getSelected:()=>({date:selected,time:selectedTime,live:liveMode}),getCfg:()=>cfg,input});
  shell();load();window.addEventListener('smv-language',()=>{shell();renderDaily();renderMonth()});
  let lastDate=localNow().slice(0,10);setInterval(()=>{if(document.hidden)return;const now=localNow(),date=now.slice(0,10),time=now.slice(11,16);if(liveMode&&(selected!==date||selectedTime!==time)){selected=date;selectedTime=time;$('#calDate').value=date;$('#calTime').value=time;$('#calTime').disabled=false;lastDate=date;load();return;}if(lastDate!==date&&selected===lastDate){selected=date;selectedTime='';liveMode=false;$('#calDate').value=date;$('#calTime').value='06:00';$('#calTime').disabled=true;lastDate=date;load()}else{updateHora();if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();panchaPakshiPanel?.tick()}},60000);
  addEventListener('pagehide',()=>{locationSearchAbort?.abort();clearTimeout(locationSearchTimer);try{worker?.terminate()}catch{}worker=null;pending.clear()},{once:true});

@@ -141,37 +141,71 @@ export function mainActivity(paksha,period,weekday,bird,slot){
  return cycle[(startIndex+slot)%5];
 }
 
-// Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise).
-// All timestamps are epoch milliseconds. Day periods split sunrise->sunset into five equal parts and night periods
-// split sunset->next sunrise into five equal parts (6:00 / 18:00 gives the printed 2h24m periods exactly).
-export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs}){
+// Builds the full Pancha Pakshi timetable of one Pakshi-day (sunrise -> next sunrise). All timestamps are epoch ms.
+//
+// mode 'book' (default) follows the book exactly: "ஒவ்வொரு 6.00 நாழிகை (2 மணி 24 நிமிடம்) க்கும் சூரிய உதயம் /
+// அஸ்தமனத்திலிருந்து". Five day periods of exactly 144 minutes start at the local sunrise and five night periods of
+// exactly 144 minutes start at the local sunset (the printed table is for sunrise 6:00 and sunset 18:00; every
+// time is moved by the local difference). Inside a period the five sookshma activities last exactly 30/36/48/18/12
+// minutes (the book's "சூட்சுமத் தொழில்" table), so every start / end time is a whole minute.
+//   - If the 12 hours run past the next anchor (day shorter / night shorter than 12 h) the last period is cut there,
+//     because the night / the next day starts afresh at sunset / sunrise.
+//   - If the 12 hours end before the next anchor (day / night longer than 12 h) the last period is extended to that
+//     anchor so that no moment is left without an activity.
+// mode 'proportional' splits sunrise->sunset and sunset->sunrise into five equal parts instead (kept only as an option).
+const PERIOD_MS=144*60000;
+export function buildPakshiDay({weekday,paksha,sunriseTs,sunsetTs,nextSunriseTs,mode='book'}){
  const w=Number(weekday);
+ const parts=[['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]];
+ // The book method needs room for five periods starting before the anchor; fall back for extreme latitudes.
+ const bookOk=parts.every(([,from,to])=>to-from>=4*PERIOD_MS+60000&&to-from<=6*PERIOD_MS);
+ const useBook=mode==='book'&&bookOk;
  const slots=[];
- for(const [period,from,to] of [['day',sunriseTs,sunsetTs],['night',sunsetTs,nextSunriseTs]]){
+ for(const [period,from,to] of parts){
   const length=(to-from)/5;
-  for(let i=0;i<5;i++)slots.push({period,index:i,number:slots.length,startTs:from+length*i,endTs:from+length*(i+1)});
+  for(let i=0;i<5;i++){
+   let startTs,endTs,kind;
+   if(useBook){
+    startTs=from+i*PERIOD_MS;
+    endTs=i===4?to:Math.min(from+(i+1)*PERIOD_MS,to);
+    kind=i===4?((from+5*PERIOD_MS>to)?'clipped':(from+5*PERIOD_MS<to)?'extended':'fixed'):'fixed';
+   }else{startTs=from+length*i;endTs=from+length*(i+1);kind='proportional';}
+   slots.push({period,index:i,number:slots.length,startTs,endTs,kind});
+  }
  }
  const birds=[0,1,2,3,4].map(bird=>({
   bird,
   periods:slots.map(s=>{
    const main=mainActivity(paksha,s.period,w,bird,s.index);
-   return {...s,activity:main,sub:subPeriods(paksha,s.period,main,s.startTs,s.endTs)};
+   return {...s,activity:main,sub:subPeriods(paksha,s.period,main,s.startTs,s.endTs,useBook)};
   })
  }));
- return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha)};
+ return {weekday:w,paksha,sunriseTs,sunsetTs,nextSunriseTs,slots,birds,paduPakshi:paduPakshi(w,paksha),mode:useBook?'book':'proportional'};
 }
-function subPeriods(paksha,period,main,startTs,endTs){
+function subPeriods(paksha,period,main,startTs,endTs,exact){
  const cycle=CYCLE[paksha][period];
  const minutes=SUB_MINUTES[paksha][period];
  const total=minutes.reduce((x,y)=>x+y,0);
  const startIndex=cycle.indexOf(main);
+ const out=[];
+ if(exact){
+  // Exact book minutes from the start of the period; cut at the period end, or the last one runs on to the end.
+  let cursor=startTs;
+  for(let i=0;i<5&&cursor<endTs;i++){
+   const activity=cycle[(startIndex+i)%5];
+   // The fifth sookshma always runs to the end of the period (this is the exact 144th minute for a normal period).
+   const next=i===4?endTs:Math.min(cursor+minutes[activity]*60000,endTs);
+   out.push({activity,startTs:cursor,endTs:next,minutes:(next-cursor)/60000});
+   cursor=next;
+  }
+  return out;
+ }
  const length=endTs-startTs;
  let cursor=startTs;
- const out=[];
  for(let i=0;i<5;i++){
   const activity=cycle[(startIndex+i)%5];
   const part=length*minutes[activity]/total;
-  out.push({activity,startTs:cursor,endTs:i===4?endTs:cursor+part});
+  out.push({activity,startTs:cursor,endTs:i===4?endTs:cursor+part,minutes:part/60000});
   cursor+=part;
  }
  return out;
@@ -181,7 +215,7 @@ export function pakshiAt(model,bird,ts){
  const row=model.birds[bird].periods;
  const period=row.find(p=>ts>=p.startTs&&ts<p.endTs);
  if(!period)return null;
- const sub=period.sub.find(s=>ts>=s.startTs&&ts<s.endTs)||period.sub[4];
+ const sub=period.sub.find(s=>ts>=s.startTs&&ts<s.endTs)||period.sub[period.sub.length-1];
  const next=row[period.number+1]||null;
  return {period,sub,next};
 }
