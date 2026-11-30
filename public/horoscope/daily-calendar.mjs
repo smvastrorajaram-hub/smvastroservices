@@ -720,11 +720,13 @@ function input(date,updateOffset=true,time='12:00'){
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
   const sunriseInput=input(requestedDate,true,'12:00');
   // Calculate a usable daily Panchangam immediately at the visible default time.
-  // Sunrise is resolved independently and may refine the selected time afterwards.
-  const sunrisePromise=needsSunrise?workerCall('sunrise',sunriseInput).catch(error=>{console.warn('Calendar sunrise unavailable during initial render.',error);return null;}):null;
+  // Queue the day task first so the shared daily worker cannot make it wait behind Sunrise.
   try{
    const dayInput=input(requestedDate,true,initialTime);
-   const resultDay=await workerCall('day',dayInput);
+   const dayPromise=workerCall('day',dayInput);
+   // Resolve Sunrise independently after the first day task has been queued.
+   const sunrisePromise=needsSunrise?workerCall('sunrise',sunriseInput).catch(error=>{console.warn('Calendar sunrise unavailable during initial render.',error);return null;}):null;
+   const resultDay=await dayPromise;
    if(request!==dayRequest)return;
    daily=resultDay;
    const timeControl=$('#calTime');
