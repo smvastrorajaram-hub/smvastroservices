@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v18' : 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v18-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v26' : 'smv-pancha-pakshi-sookshma-sarva-muhurtha-20261130-v26-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
@@ -9,7 +9,7 @@ const CORE=[
  './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
  '../assets/smv-calendar-website.webp',
- '../daily-calendar.mjs','../calendar-pancha-pakshi-panel.mjs','../calendar-pancha-pakshi.mjs','../calendar-pancha-pakshi.css','../calendar-karyangal-data.mjs','../calendar-muhurta-engine.mjs','../calendar-muhurta-day.mjs','../calendar-muhurta-worker.mjs','../calendar-side-worker.mjs','../calendar-panchangam-sections.mjs','../calendar-panchangam-sections.css','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../daily-calendar.css','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css','../calendar-data.mjs','../calendar-worker.mjs','../horoscope.js','../horoscope.css','../location-search-online-offline.js',
+ '../daily-calendar.mjs','../calendar-pancha-pakshi-panel.mjs','../calendar-pancha-pakshi.mjs','../calendar-pancha-pakshi.css','../calendar-karyangal-data.mjs','../calendar-muhurta-engine.mjs','../calendar-muhurta-day.mjs','../calendar-muhurta-worker.mjs','../calendar-side-worker.mjs','../calendar-panchangam-sections.mjs','../calendar-panchangam-sections.css','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../daily-calendar.css','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css','../calendar-data.mjs','../calendar-worker.mjs','../calendar-worker-bootstrap.mjs','../horoscope.js','../horoscope.css','../location-search-online-offline.js',
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
@@ -124,6 +124,15 @@ function isStaticPresentationRequest(req,url){
  if(url.origin!==self.location.origin||isOnlineOnlyRequest(url))return false;
  if(req.mode==='navigate')return true;
  return /\.(?:html?|css|js|mjs|json|webmanifest|png|jpe?g|webp|gif|svg|ico|avif|woff2?|ttf|otf|wasm|data)$/.test(url.pathname.toLowerCase());
+}
+function isCalendarRuntimeAsset(url){
+ if(url.origin!==self.location.origin)return false;
+ const scope=new URL(self.registration.scope);
+ return [
+  new URL('../daily-calendar.mjs',scope).pathname,
+  new URL('../calendar-worker.mjs',scope).pathname,
+  new URL('../calendar-worker-bootstrap.mjs',scope).pathname
+ ].includes(url.pathname);
 }
 async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   const manifestUrl=new URL(manifestPath,self.registration.scope).href;
@@ -248,6 +257,25 @@ self.addEventListener('fetch',e=>{
  }
  // Account, authentication, wallet, booking, consultation and payment APIs
  // remain online-only and are never returned from a static offline cache.
+ if(isCalendarRuntimeAsset(u)){
+  e.respondWith((async()=>{
+   const cache=await caches.open(CACHE);
+   const cacheKey=new Request(u.origin+u.pathname);
+   try{
+    const network=await fetch(e.request,{cache:'no-store'});
+    if(network?.ok){
+     const fresh=fixed(u.href,network);
+     await cache.put(cacheKey,fresh.clone());
+     return fresh;
+    }
+    if(network)return network;
+   }catch(_){}
+   const saved=await cache.match(e.request)||await cache.match(cacheKey,{ignoreSearch:true})||await caches.match(cacheKey,{ignoreSearch:true});
+   if(saved)return fixed(u.href,saved);
+   return new Response('SMV CALENDAR runtime module is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  })());
+  return;
+ }
  if(!isStaticPresentationRequest(e.request,u))return;
  if(e.request.mode==='navigate'){
   const scopePath=new URL(self.registration.scope).pathname;
@@ -259,16 +287,17 @@ self.addEventListener('fetch',e=>{
   const cacheKey=cacheURL('./'+relativePath);
   e.respondWith((async()=>{
    const cache=await caches.open(CACHE);
-   const hit=await cache.match(cacheKey);
-   if(hit){
-    refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));
-    return fixed(u.href,hit);
-   }
    try{
     const response=await fetch(e.request,{cache:'no-store'});
-    if(response?.ok){await cache.put(cacheKey,fixed(u.href,response));return fixed(u.href,response);}
+    if(response?.ok){
+     const fresh=fixed(u.href,response);
+     await cache.put(cacheKey,fresh.clone());
+     return fresh;
+    }
     if(response)return response;
    }catch(_){}
+   const saved=await cache.match(cacheKey);
+   if(saved)return fixed(u.href,saved);
    return new Response(relativePath==='admin.html'?'SMV CALENDAR Admin page is not cached. Reconnect once to update Calendar offline files.':'SMV CALENDAR offline page is not cached.',{
     status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
    });

@@ -6,6 +6,7 @@
 import {getSwe,C,getSweSync} from './wasm-provider.mjs';
 const DAY=86400000, MINUTE=60000, RAD=Math.PI/180;
 let swePromise=null, swe=null;
+const solarEventsCache=new Map();
 export async function initializeSwissSolarEvents(){
   if(swe)return swe;
   if(!swePromise)swePromise=getSwe().then(value=>(swe=value));
@@ -40,6 +41,8 @@ export function swissSolarEvents(date,latitude,longitude,utcOffsetMinutes){
   if(!swe)throw new Error('Initialize the local Swiss Ephemeris provider before requesting solar events');
   const dateMs=validDate(date),lat=Number(latitude),lon=Number(longitude),offset=Number(utcOffsetMinutes);
   if(![lat,lon,offset].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180||Math.abs(offset)>900)throw new RangeError('Invalid solar location or UTC offset');
+  const cacheKey=[date,lat,lon,offset].join('|');
+  if(solarEventsCache.has(cacheKey))return solarEventsCache.get(cacheKey);
   const localStart=dateMs-offset*MINUTE;let rise=null,set=null,previous=altitude(localStart,lat,lon)+0.8333;
   for(let n=1;n<=48;n++){
     const end=localStart+n*30*MINUTE,current=altitude(end,lat,lon)+0.8333;
@@ -48,9 +51,14 @@ export function swissSolarEvents(date,latitude,longitude,utcOffsetMinutes){
     if(rise!==null&&set!==null)break;
     previous=current;
   }
-  if(rise===null||set===null)return null;
-  const format=ms=>{const d=new Date(Math.round(ms/1000)*1000+offset*MINUTE);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':');};
-  return {date,sunrise:format(rise),sunset:format(set),sunriseUtcMs:rise,sunsetUtcMs:set,model:'Swiss Ephemeris geocentric Sun RA/Dec; GMST; -0.8333° apparent horizon',ephemerisBased:true,meteorologicallyExact:false};
+  let result=null;
+  if(rise!==null&&set!==null){
+    const format=ms=>{const d=new Date(Math.round(ms/1000)*1000+offset*MINUTE);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':');};
+    result={date,sunrise:format(rise),sunset:format(set),sunriseUtcMs:rise,sunsetUtcMs:set,model:'Swiss Ephemeris geocentric Sun RA/Dec; GMST; -0.8333° apparent horizon',ephemerisBased:true,meteorologicallyExact:false};
+  }
+  solarEventsCache.set(cacheKey,result);
+  if(solarEventsCache.size>1024)solarEventsCache.delete(solarEventsCache.keys().next().value);
+  return result;
 }
 export function swissSolarEventTime(date,latitude,longitude,utcOffsetMinutes,sunrise=true){
   const events=swissSolarEvents(date,latitude,longitude,utcOffsetMinutes);
