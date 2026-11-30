@@ -729,25 +729,18 @@ function input(date,updateOffset=true,time='12:00'){
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
   try{
    const dayInput=input(requestedDate,true,initialTime);
-   // Resolve Moon Rasi / Nakshatra / Pada with the lightweight ephemeris task first.
-   // Do not make the selectors wait for the full daily Panchangam render.
-   let liveSelectorError=null;
+   // Resolve live Moon selectors independently. Never make the full daily
+   // Panchangam wait for this secondary worker response.
    if(liveMode){
-    $('#calStatus').textContent=L('Updating current Moon sign, star and pada…','நடப்பு சந்திர ராசி, நட்சத்திரம், பாதம் கணக்கிடப்படுகிறது…');
-    try{
-     const lunar=await workerCall('panchang-at',dayInput);
-     if(request!==dayRequest||selected!==requestedDate)return;
-     if(!liveMode||!applyLiveSelectors(lunar))throw new Error('Swiss Ephemeris returned an incomplete Moon selector position.');
-    }catch(error){
-     if(request!==dayRequest)return;
-     liveSelectorError=error;
-     console.warn('Live Moon selectors unavailable.',error);
-    }
+    $('#calStatus').textContent=L('Calculating Panchang and updating Moon selectors…','பஞ்சாங்கமும் சந்திர ராசி / நட்சத்திரமும் கணக்கிடப்படுகிறது…');
+    void workerCall('panchang-at',dayInput).then(lunar=>{
+     if(request!==dayRequest||selected!==requestedDate||!liveMode)return;
+     if(!applyLiveSelectors(lunar))throw new Error('Swiss Ephemeris returned an incomplete Moon selector position.');
+    }).catch(error=>{
+     if(request===dayRequest)console.warn('Live Moon selectors unavailable; daily Panchang fallback remains active.',error);
+    });
    }
    if(request!==dayRequest)return;
-   $('#calStatus').textContent=liveSelectorError
-    ?L('Moon selectors could not be refreshed; daily Panchang is continuing.','சந்திர ராசி / நட்சத்திரத் தேர்வுகளைப் புதுப்பிக்க முடியவில்லை; தினசரி பஞ்சாங்கம் தொடர்கிறது.')
-    :L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
    const resultDay=await workerCall('day',dayInput);
    if(request!==dayRequest)return;
    daily=resultDay;
