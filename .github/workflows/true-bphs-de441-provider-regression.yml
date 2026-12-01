@@ -65,6 +65,9 @@ jobs:
           node --check tests/de441-owen-frame-regression.mjs
           node --check tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs
           node --check tests/swiss-mean-cheshta-frame-selection.mjs
+          node --check tests/bphs-shadbala-shared-assembly.mjs
+      - name: Verify shared seven-graha BPHS Shadbala assembly contract
+        run: node tests/bphs-shadbala-shared-assembly.mjs
       - name: Verify BPHS Chapter 27 Cheshta input construction and arithmetic
         run: node tests/de441-bphs-ch27-cheshta-source-contract.mjs
       - name: Verify DE441 IAU-1976/Owen frame selection and vector rotation
