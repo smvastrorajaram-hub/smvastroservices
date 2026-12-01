@@ -37,7 +37,7 @@ const CORE=[
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
-  './offline/bphs-shadbala-assembly.browser.mjs','./offline/bphs-bhava-bala.browser.mjs','./offline/bphs-bhava-bala.browser.mjs',
+  './offline/bphs-shadbala-assembly.browser.mjs','./offline/bphs-bhava-bala.browser.mjs',
   './offline/swiss-mean-orbit-cheshta.browser.mjs',
   './offline/bphs-graha-yuddha.browser.mjs',
   './offline/bphs-cheshta-input-audit.browser.mjs',
@@ -95,6 +95,7 @@ const REQUIRED_CORE=new Set([
   
   './offline/true-bphs-swiss-engine.browser.mjs',
   './offline/bphs-shadbala-assembly.browser.mjs',
+  './offline/bphs-bhava-bala.browser.mjs',
   './offline/swiss-mean-orbit-cheshta.browser.mjs',
   './offline/bphs-graha-yuddha.browser.mjs',
   './offline/bphs-cheshta-input-audit.browser.mjs',
