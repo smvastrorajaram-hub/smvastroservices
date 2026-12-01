@@ -3,7 +3,8 @@ import { solarNoaa } from '../offline/transit_panchang.browser.mjs';
 import { offsetMinutesAt } from '../offline/places/timezone.mjs';
 import { signs, transitReading } from '../calendar-data.mjs';
 import { RASI_PALAN_PLANETS, RASI_PALAN_TITLES, signIndex, houseFromRasi, readingKey, selectReading } from '../calendar-rasi-palan-rules.mjs';
-import { periodReference } from './rasi-palan-periods.mjs?v=20261024-week-window-v3';
+import { periodReference, currentWeek } from './rasi-palan-periods.mjs?v=20261201-rasi-period-selectors-v1';
+import { formatCalendarDate, parseCalendarDate, maskCalendarDate } from '../calendar-input-format.mjs';
 
 const calendarHost = document.getElementById('smvDailyCalendar');
 if (calendarHost && calendarHost.parentElement && !document.getElementById('calRasiPalan')) {
@@ -50,7 +51,11 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     section: 'period',
     period: 'daily',
     date: defaultDate(),
-    year: Number(defaultDate().slice(0, 4)),
+    weekOffset: 0,
+    monthOffset: 0,
+    monthKind: 'tamil',
+    yearOffset: 0,
+    ingressOffset: 0,
     rasiIndex: readSelectedRasi(),
     lastResult: null
   };
@@ -276,43 +281,68 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (!foundStart || !foundEnd) throw new Error(L('Could not find the current Tamil solar-month boundaries.', 'தற்போதைய தமிழ் சூரிய மாதத்தின் தொடக்கம்/முடிவைக் கண்டறிய முடியவில்லை.'));
     return { sign, start, end };
   }
-  async function runMonthlyForecasts() {
+  let tamilMonthWindowsCache = null;
+  async function getTamilMonthWindows() {
     const cfg = getLocation();
     const today = defaultDate();
-    const englishRef = periodReference('monthly', today);
-    const tamilRef = await tamilSolarMonthRange(today, cfg);
-    const [englishCalc, tamilCalc] = await Promise.all([
-      chartAtSunrise(englishRef.date, cfg),
-      chartAtSunrise(tamilRef.start, cfg)
-    ]);
-    const makeResult = (calc, periodStart, periodEnd, referenceDate, monthKind) => {
-      const positions = positionsFromChart(calc.chart);
-      if (positions.planets.some(p => p.sign == null)) throw new Error(L('Swiss Ephemeris did not return all eight required transit planets.', 'Swiss Ephemeris எட்டு கோச்சார கிரகங்களின் நிலைகளையும் வழங்கவில்லை.'));
-      if (positions.moonSign == null) throw new Error(L('The transit Moon sign could not be calculated.', 'கோச்சார சந்திர ராசியைக் கணக்கிட முடியவில்லை.'));
-      return {
-        type: 'monthly',
-        periodKey: englishRef.key,
-        referenceDate,
-        periodStart,
-        periodEnd,
-        sunrise: calc.sunrise,
-        fallbackSunrise: calc.fallback,
-        positions,
-        kind: 'rasi',
-        monthKind,
-        tamilMonthSign: tamilRef.sign
-      };
-    };
+    const cacheKey = [today, cfg.lat, cfg.lon, offsetAt(cfg, today), cfg.timezone].join('|');
+    if (tamilMonthWindowsCache?.key === cacheKey) return tamilMonthWindowsCache.windows;
+    const current = await tamilSolarMonthRange(today, cfg);
+    const previous = await tamilSolarMonthRange(addCivilDays(current.start, -1), cfg);
+    const next = await tamilSolarMonthRange(addCivilDays(current.end, 1), cfg);
+    const windows = [previous, current, next];
+    tamilMonthWindowsCache = { key: cacheKey, windows };
+    return windows;
+  }
+  function addCivilMonths(date, count) {
+    const year = Number(String(date).slice(0, 4));
+    const month = Number(String(date).slice(5, 7));
+    return new Date(Date.UTC(year, month - 1 + Number(count), 1, 12)).toISOString().slice(0, 10);
+  }
+  async function runMonthlyForecasts() {
+    const cfg = getLocation();
+    const offset = Math.max(-1, Math.min(1, Number(state.monthOffset) || 0));
+    let monthRef, calc, monthKind;
+    if (state.monthKind === 'tamil') {
+      const windows = await getTamilMonthWindows();
+      monthRef = windows[offset + 1];
+      calc = await chartAtSunrise(monthRef.start, cfg);
+      monthKind = 'tamil';
+    } else {
+      const monthDate = addCivilMonths(defaultDate(), offset);
+      monthRef = periodReference('monthly', monthDate);
+      calc = await chartAtSunrise(monthRef.start, cfg);
+      monthKind = 'english';
+    }
+    const positions = positionsFromChart(calc.chart);
+    if (positions.planets.some(p => p.sign == null)) throw new Error(L('Swiss Ephemeris did not return all eight required transit planets.', 'Swiss Ephemeris எட்டு கோச்சார கிரகங்களின் நிலைகளையும் வழங்கவில்லை.'));
+    if (positions.moonSign == null) throw new Error(L('The transit Moon sign could not be calculated.', 'கோச்சார சந்திர ராசியைக் கணக்கிட முடியவில்லை.'));
     return {
-      kind: 'monthly-pair',
-      tamil: makeResult(tamilCalc, tamilRef.start, tamilRef.end, tamilRef.start, 'tamil'),
-      english: makeResult(englishCalc, englishRef.start, englishRef.end, englishRef.date, 'english')
+      type: 'monthly',
+      periodKey: periodReference('monthly', monthRef.start).key,
+      referenceDate: monthRef.start,
+      periodStart: monthRef.start,
+      periodEnd: monthRef.end,
+      sunrise: calc.sunrise,
+      fallbackSunrise: calc.fallback,
+      positions,
+      kind: 'rasi',
+      monthKind,
+      tamilMonthSign: monthRef.sign
     };
   }
   async function runPeriodForecast() {
     const cfg = getLocation();
-    const anchorDate = /^\d{4}-\d{2}-\d{2}$/.test(String(state.date || '')) ? state.date : defaultDate();
-    const dateRef = periodReference(state.period, anchorDate);
+    let dateRef;
+    if (state.period === 'weekly') {
+      const current = currentWeek(defaultDate());
+      const start = addCivilDays(current.start, (Number(state.weekOffset) || 0) * 7);
+      const end = addCivilDays(start, 6);
+      dateRef = { date: start, key: start, start, end };
+    } else {
+      const anchorDate = /^\d{4}-\d{2}-\d{2}$/.test(String(state.date || '')) ? state.date : defaultDate();
+      dateRef = periodReference('daily', anchorDate);
+    }
     const calc = await chartAtSunrise(dateRef.date, cfg);
     const positions = positionsFromChart(calc.chart);
     if (positions.planets.some(p => p.sign == null)) throw new Error(L('Swiss Ephemeris did not return all eight required transit planets.', 'Swiss Ephemeris எட்டு கோச்சார கிரகங்களின் நிலைகளையும் வழங்கவில்லை.'));
@@ -331,7 +361,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   }
   async function runNewYearForecast(which) {
     const cfg = getLocation();
-    const year = publishedTargetYear || Number(defaultDate().slice(0, 4));
+    const year = (publishedTargetYear || Number(defaultDate().slice(0, 4))) + (Number(state.yearOffset) || 0);
     let result;
     if (which === 'tamilNewYear') result = await tamilNewYearSunrise(year, cfg);
     else {
@@ -386,20 +416,65 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     }
     return null;
   }
+  async function findNextIngress(body, afterDate, cfg) {
+    const lookaheadDays = body === 'Saturn' ? 1600 : body === 'Jupiter' ? 950 : 900;
+    const stepMs = 10 * 86400000;
+    const startMs = dateSerial(afterDate);
+    const startChart = await chartAtLocalTime(afterDate, '12:00', cfg);
+    let olderMs = startMs;
+    let olderSign = positionsFromChart(startChart).planets.find(p => p.key === body)?.sign;
+    if (olderSign == null) return null;
+    const latestMs = startMs + lookaheadDays * 86400000;
+    for (let newerMs = startMs + stepMs; newerMs <= latestMs; newerMs += stepMs) {
+      const newerChart = await chartAtLocalTime(serialDate(newerMs), '12:00', cfg);
+      const newerSign = positionsFromChart(newerChart).planets.find(p => p.key === body)?.sign;
+      if (newerSign == null) continue;
+      if (newerSign !== olderSign) {
+        let lo = olderMs, hi = newerMs;
+        for (let iter = 0; iter < 18 && hi - lo > 60000; iter++) {
+          const mid = Math.floor((lo + hi) / 2);
+          const midChart = await chartAtLocalTime(serialDate(mid), serialTime(mid), cfg);
+          const midSign = positionsFromChart(midChart).planets.find(p => p.key === body)?.sign;
+          if (midSign === olderSign) lo = mid;
+          else hi = mid;
+        }
+        const eventDate = serialDate(hi);
+        const eventTime = serialTime(hi);
+        const eventChart = await chartAtLocalTime(eventDate, eventTime, cfg);
+        const eventPositions = positionsFromChart(eventChart);
+        const newSign = eventPositions.planets.find(p => p.key === body)?.sign;
+        if (newSign == null) return null;
+        return { id: body + '|' + eventDate + '|' + olderSign + '|' + newSign, body, date: eventDate, time: eventTime, previousSign: olderSign, newSign, positions: eventPositions };
+      }
+      olderMs = newerMs;
+      olderSign = newerSign;
+    }
+    return null;
+  }
+  async function ingressForOffset(body, asOfDate, cfg) {
+    const offset = Math.max(-1, Math.min(1, Number(state.ingressOffset) || 0));
+    if (offset === 0) return findLastIngress(body, asOfDate, cfg);
+    if (offset < 0) {
+      const current = await findLastIngress(body, asOfDate, cfg);
+      return current ? findLastIngress(body, addCivilDays(current.date, -1), cfg) : null;
+    }
+    return findNextIngress(body, asOfDate, cfg);
+  }
   async function runIngressForecast() {
     const cfg = getLocation();
     const today = defaultDate();
-    // The Admin can pin an earlier reference date; future transit dates are never shown.
+    // The Admin reference-date override remains intact; selection chooses the ingress around it.
     const asOfDate = publishedTargetEventDate && publishedTargetEventDate <= today ? publishedTargetEventDate : today;
     const [jupiter, saturn, rahu] = await Promise.all([
-      findLastIngress('Jupiter', asOfDate, cfg),
-      findLastIngress('Saturn', asOfDate, cfg),
-      findLastIngress('Rahu', asOfDate, cfg)
+      ingressForOffset('Jupiter', asOfDate, cfg),
+      ingressForOffset('Saturn', asOfDate, cfg),
+      ingressForOffset('Rahu', asOfDate, cfg)
     ]);
     return {
       type: 'ingress',
       year: publishedTargetYear,
       asOfDate,
+      selection: Number(state.ingressOffset) < 0 ? 'previous' : Number(state.ingressOffset) > 0 ? 'next' : 'current',
       byBody: { Jupiter: jupiter ? [jupiter] : [], Saturn: saturn ? [saturn] : [], Rahu: rahu ? [rahu] : [] },
       kind: 'ingress'
     };
@@ -492,7 +567,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const newSigns = groupBody === 'Rahu'
       ? L('Rahu ', 'ராகு ') + rasiLabel(event.newSign) + ' / ' + L('Ketu ', 'கேது ') + rasiLabel((event.newSign + 6) % 12)
       : rasiLabel(event.newSign);
-    const eventMeta = L('Last ingress: ', 'கடைசியாக நடந்த பெயர்ச்சி: ') + fmtDate(event.date) + ' · ' + esc(event.time) +
+    const eventMeta = L('Selected ingress: ', 'தேர்ந்தெடுத்த பெயர்ச்சி: ') + fmtDate(event.date) + ' · ' + esc(event.time) +
       ' · ' + L('From ', 'முந்தைய ராசி ') + oldSigns + ' ' + L('to ', '→ புதிய ராசி ') + newSigns +
       ' · ' + L('As of ', 'கணக்கீட்டு நாள் ') + fmtDate(asOfDate);
     const rasiIndex = Number.isInteger(state.rasiIndex) && state.rasiIndex >= 0 && state.rasiIndex < rasiLabels.length ? state.rasiIndex : 0;
@@ -512,7 +587,11 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       { key: 'Rahu', ta: 'ராகு–கேது', en: 'Rahu–Ketu' }
     ];
     return '<div class="rp-results-title"><div><h3>' + esc(L('Jupiter, Saturn and Rahu–Ketu Transit Predictions', 'குரு, சனி, ராகு–கேது பெயர்ச்சி பலன்கள்')) + '</h3><p>' +
-      esc(L('Showing only the latest past ingress for each group; future transits are not displayed. ', 'ஒவ்வொரு பிரிவிலும் கடைசியாக நடந்த பெயர்ச்சி மட்டும் காட்டப்படும்; எதிர்கால பெயர்ச்சிகள் காட்டப்படாது. ') + L('As of ', 'கணக்கீட்டு நாள்: ') + fmtDate(result.asOfDate)) +
+      esc((result.selection === 'previous'
+        ? L('Showing the previous ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் முந்தைய பெயர்ச்சி காட்டப்படுகிறது. ')
+        : result.selection === 'next'
+          ? L('Showing the next ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் அடுத்த பெயர்ச்சி காட்டப்படுகிறது. ')
+          : L('Showing the current/latest completed ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் தற்போதைய / கடைசியாக நிறைவடைந்த பெயர்ச்சி காட்டப்படுகிறது. ')) + L('Reference date: ', 'கணக்கீட்டு நாள்: ') + fmtDate(result.asOfDate)) +
       '</p></div></div>' +
       config.map(group => {
         const events = result.byBody[group.key] || [];
@@ -539,6 +618,9 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       '<div class="rp-toolbar">' +
       '<label class="rp-rasi-control">' + esc(L('Your Moon Rasi', 'உங்கள் சந்திர ராசி')) + '<select id="rpRasi">' + rasiLabels.map((rasi, index) => '<option value="' + index + '">' + esc(rasi[isTamil() ? 1 : 0]) + '</option>').join('') + '</select></label>' +
       '<label class="rp-period-control">' + esc(L('Period', 'கால அளவு')) + '<select id="rpPeriod"><option value="daily">' + esc(L('Daily', 'தினசரி')) + '</option><option value="weekly">' + esc(L('Weekly', 'வாரம்')) + '</option><option value="monthly">' + esc(L('Monthly', 'மாதம்')) + '</option></select></label>' +
+      '<label id="rpDateWrap">' + esc(L('Date', 'தேதி')) + '<input id="rpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(formatCalendarDate(state.date)) + '"></label>' +
+      '<label id="rpMonthKindWrap" hidden>' + esc(L('Month type', 'மாத வகை')) + '<select id="rpMonthKind"><option value="tamil">' + esc(L('Tamil month', 'தமிழ் மாதம்')) + '</option><option value="english">' + esc(L('English month', 'ஆங்கில மாதம்')) + '</option></select></label>' +
+      '<label id="rpWindowWrap" hidden>' + esc(L('Select period', 'காலத்தைத் தேர்ந்தெடுக்கவும்')) + '<select id="rpWindow"></select></label>' +
       '<button type="button" id="rpRun" class="rp-primary">' + esc(L('Show predictions', 'பலன்களைக் காண்பி')) + '</button></div>' +
       '<p id="rpStatus" class="rp-status" role="status"></p>' +
       '<div id="rpResults" aria-live="polite"></div>';
@@ -546,6 +628,11 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     $('#rpRasi').value = String(state.rasiIndex);
     const periodControl = $('.rp-period-control');
     periodControl.hidden = state.section !== 'period';
+    $('#rpDateWrap').hidden = state.section !== 'period' || state.period !== 'daily';
+    $('#rpMonthKindWrap').hidden = state.section !== 'period' || state.period !== 'monthly';
+    $('#rpWindowWrap').hidden = !(state.section === 'period' && (state.period === 'weekly' || state.period === 'monthly') ||
+      state.section === 'tamilNewYear' || state.section === 'englishNewYear' || state.section === 'ingress');
+    $('#rpMonthKind').value = state.monthKind;
     root.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => {
       const nextSection = button.dataset.section;
       if (state.section === nextSection) return;
@@ -553,7 +640,24 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       renderControls();
       if (state.lastResult) renderLastResult();
     }));
-    $('#rpPeriod').addEventListener('change', () => { state.period = $('#rpPeriod').value; });
+    $('#rpPeriod').addEventListener('change', () => { state.period = $('#rpPeriod').value; renderControls(); if (state.lastResult) renderLastResult(); });
+    $('#rpDate').addEventListener('input', () => { $('#rpDate').value = maskCalendarDate($('#rpDate').value); });
+    $('#rpDate').addEventListener('change', () => {
+      const value = parseCalendarDate($('#rpDate').value);
+      if (value) { state.date = value; setStatus('', false); }
+      else setStatus(L('Enter a valid date as DD/MM/YYYY.', 'சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும்.'), true);
+    });
+    $('#rpMonthKind').addEventListener('change', () => {
+      state.monthKind = $('#rpMonthKind').value === 'english' ? 'english' : 'tamil';
+      void updateWindowOptions();
+    });
+    $('#rpWindow').addEventListener('change', () => {
+      const value = Math.max(-1, Math.min(1, Number($('#rpWindow').value) || 0));
+      if (state.section === 'period' && state.period === 'weekly') state.weekOffset = value;
+      else if (state.section === 'period' && state.period === 'monthly') state.monthOffset = value;
+      else if (state.section === 'tamilNewYear' || state.section === 'englishNewYear') state.yearOffset = value;
+      else if (state.section === 'ingress') state.ingressOffset = value;
+    });
     $('#rpRasi').addEventListener('change', () => {
       const value = Number($('#rpRasi').value);
       if (!Number.isInteger(value) || value < 0 || value >= rasiLabels.length) return;
@@ -568,6 +672,66 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       }
     });
     $('#rpRun').addEventListener('click', run);
+    void updateWindowOptions();
+  }
+  async function updateWindowOptions() {
+    const control = $('#rpWindow');
+    if (!control) return;
+    const today = defaultDate();
+    let items = [], selected = 0;
+    if (state.section === 'period' && state.period === 'weekly') {
+      const current = currentWeek(today);
+      items = [-1, 0, 1].map(offset => {
+        const start = addCivilDays(current.start, offset * 7);
+        const end = addCivilDays(start, 6);
+        const label = offset < 0 ? L('Previous week', 'முந்தைய வாரம்')
+          : offset > 0 ? L('Next week', 'அடுத்த வாரம்') : L('Current week', 'நடப்பு வாரம்');
+        return { value: offset, label: label + ' · ' + fmtDateRange(start) + ' – ' + fmtDateRange(end) };
+      });
+      selected = state.weekOffset;
+      control.setAttribute('aria-label', L('Select week', 'வாரத்தைத் தேர்ந்தெடுக்கவும்'));
+    } else if (state.section === 'period' && state.period === 'monthly' && state.monthKind === 'tamil') {
+      const windows = await getTamilMonthWindows();
+      items = [-1, 0, 1].map(offset => {
+        const range = windows[offset + 1];
+        const name = tamilSolarMonthLabels[range.sign] || tamilSolarMonthLabels[0];
+        const prefix = offset < 0 ? L('Previous', 'முந்தைய') : offset > 0 ? L('Next', 'அடுத்த') : L('Current', 'நடப்பு');
+        return { value: offset, label: prefix + ' ' + name[isTamil() ? 1 : 0] + ' · ' + fmtDateRange(range.start) + ' – ' + fmtDateRange(range.end) };
+      });
+      selected = state.monthOffset;
+      control.setAttribute('aria-label', L('Select Tamil solar month', 'தமிழ் மாதத்தைத் தேர்ந்தெடுக்கவும்'));
+    } else if (state.section === 'period' && state.period === 'monthly') {
+      items = [-1, 0, 1].map(offset => {
+        const date = addCivilMonths(today, offset);
+        const ref = periodReference('monthly', date);
+        const parts = date.split('-').map(Number);
+        const name = new Date(Date.UTC(parts[0], parts[1] - 1, 15, 12)).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        const prefix = offset < 0 ? L('Previous', 'முந்தைய') : offset > 0 ? L('Next', 'அடுத்த') : L('Current', 'நடப்பு');
+        return { value: offset, label: prefix + ' ' + name + ' · ' + fmtDateRange(ref.start) + ' – ' + fmtDateRange(ref.end) };
+      });
+      selected = state.monthOffset;
+      control.setAttribute('aria-label', L('Select English calendar month', 'ஆங்கில மாதத்தைத் தேர்ந்தெடுக்கவும்'));
+    } else if (state.section === 'tamilNewYear' || state.section === 'englishNewYear') {
+      const baseYear = publishedTargetYear || Number(today.slice(0,4));
+      items = [-1,0,1].map(offset => {
+        const year = baseYear + offset;
+        const prefix = offset < 0 ? L('Previous year', 'முந்தைய ஆண்டு') : offset > 0 ? L('Next year', 'அடுத்த ஆண்டு') : L('Current year', 'நடப்பு ஆண்டு');
+        return { value: offset, label: prefix + ' · ' + year };
+      });
+      selected = state.yearOffset;
+      control.setAttribute('aria-label', L('Select New Year', 'புத்தாண்டைத் தேர்ந்தெடுக்கவும்'));
+    } else if (state.section === 'ingress') {
+      items = [
+        { value: -1, label: L('Previous ingress', 'முந்தைய பெயர்ச்சி') },
+        { value: 0, label: L('Current / latest ingress', 'நடப்பு / சமீபத்திய பெயர்ச்சி') },
+        { value: 1, label: L('Next ingress', 'அடுத்த பெயர்ச்சி') }
+      ];
+      selected = state.ingressOffset;
+      control.setAttribute('aria-label', L('Select ingress period', 'பெயர்ச்சி காலத்தைத் தேர்ந்தெடுக்கவும்'));
+    }
+    if (!$('#rpWindow')) return;
+    control.innerHTML = items.map(item => '<option value="' + item.value + '">' + esc(item.label) + '</option>').join('');
+    control.value = String(selected);
   }
   function renderLastResult() {
     const target = $('#rpResults');
@@ -578,8 +742,11 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     else target.innerHTML = renderIngress(result);
   }
   async function run() {
-    state.date = defaultDate();
-    state.year = publishedTargetYear || Number(defaultDate().slice(0, 4));
+    if (state.section === 'period' && state.period === 'daily') {
+      const selectedDate = parseCalendarDate($('#rpDate')?.value);
+      if (!selectedDate) { setStatus(L('Enter a valid date as DD/MM/YYYY.', 'சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும்.'), true); return; }
+      state.date = selectedDate;
+    }
     setStatus(L('Calculating with the local Swiss Ephemeris engine…', 'உள்ளூர் Swiss Ephemeris மூலம் கணக்கிடப்படுகிறது…'), false);
     $('#rpRun').disabled = true;
     try {
@@ -678,7 +845,8 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       ? publishedTargetEventDate : today;
     const annualResult = result.type === 'tamilNewYear' || result.type === 'englishNewYear';
     const selectedType = result.type === 'ingress' ? 'ingress' : result.type;
-    const targetChanged = (annualResult && result.periodKey !== String(publishedTargetYear)) ||
+    const requestedYear = (publishedTargetYear || Number(defaultDate().slice(0, 4))) + (Number(state.yearOffset) || 0);
+    const targetChanged = (annualResult && result.periodKey !== String(requestedYear)) ||
       (result.type === 'ingress' && (result.year !== publishedTargetYear || result.asOfDate !== adminAsOfDate));
     if (targetChanged && state.section === selectedType) run();
     else renderLastResult();
