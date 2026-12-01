@@ -36,7 +36,7 @@ for(const [tamil,english,body,isInner] of identities){
   close(input.sheeghroccheyaLongitude,expected.sheeghroccheyaLongitude,1e-10,english+' Swiss-derived Sheeghroccheya');
   assert.equal(input.meanLongitudeMethod,expected.meanLongitudeMethod);
   assert.equal(input.sheeghroccheyaMethod,expected.sheeghroccheyaMethod);
-  assert.equal(input.meanLongitudeModel,'modern Swiss osculating two-body mean-orbit geometry; not a classical BPHS/Siddhanta mean-motion table');
+  assert.equal(input.meanLongitudeModel,'Same-planet and Earth mean-anomaly vectors; geocentric vector difference; same construction as the DE441 production input method');
   assert.equal(input.meanPlanetFrameId,result.frame.id);
   assert.equal(input.truePlanetFrameId,result.frame.id);
   assert.equal(input.sheeghroccaFrameId,result.frame.id);
