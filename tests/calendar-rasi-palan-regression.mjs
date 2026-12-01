@@ -523,6 +523,10 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.ok(calendarForecastAdminSource.includes('function deleteLocalDraft(key)'));
   assert.ok(calendarForecastAdminSource.includes("periodKey = (monthKind === 'tamil' ? 'tamil:' : 'english:')"));
   assert.ok(publicRasiPalanSource.includes("periodKey: (monthKind === 'tamil' ? 'tamil:' : 'english:')"));
+  assert.ok(publicRasiPalanSource.includes('addCivilDays(start, -1)') && publicRasiPalanSource.includes('addCivilDays(start, 6)'));
+  assert.ok(calendarForecastAdminSource.includes('weeklyReferenceDate = currentWeek(date).start'));
+  assert.ok(calendarForecastAdminSource.includes('const targetKey = currentKey()'));
+  assert.ok(calendarForecastAdminSource.includes('Draft புதிய period key-க்கு மாற்றப்பட்டு திறக்கப்பட்டது'));
 });
 test('Planetary ingress selector can show previous, current and next transits per planet group', () => {
   assert.match(publicRasiPalanSource, /async function findLastIngress\(body, asOfDate, cfg\)/);
