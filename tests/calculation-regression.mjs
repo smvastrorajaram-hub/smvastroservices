@@ -31,6 +31,9 @@ const bhavaBalaSource=fs.readFileSync(new URL('../public/horoscope/offline/bphs-
 const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
 const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
+ok(offlineSwissSource.includes('sunriseMinutes:toMinutes(events.sunrise)')&&
+  offlineSwissSource.includes('sunsetMinutes:toMinutes(events.sunset)'),
+  'Offline Upagraha calculations normalize shared Swiss HH:MM:SS solar events into second-precision day boundaries');
 for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
   ok(source.includes("const gul=make('Gulika',0),maandi=make('Gulika',0.5)")&&source.includes('maandi:fmt(maandi,true)')&&source.includes('Maandi at Saturn-part midpoint'),
     label+' BPHS Maandi is calculated independently at the midpoint of Saturn eighth-part, not aliased to Gulika');
