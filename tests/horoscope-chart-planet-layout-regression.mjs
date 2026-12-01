@@ -155,7 +155,7 @@ assert.ok(horoscopeJs.includes('class="status-retro"'),'Horoscope Rasi renderer 
 assert.ok(horoscopeCss.includes('#tamilHoroscopeResult .status-combust, #englishHoroscopeResult .status-combust{'),'Tamil/English combustion marker styling remains attached to the marker text.');
 assert.ok(horoscopeCss.includes('#tamilHoroscopeResult .status-retro, #englishHoroscopeResult .status-retro{'),'Tamil/English retrograde marker styling remains attached to the marker text.');
 
-assert.ok(horoscopeJs.includes('planetDisplayName(p,chartLang)'));
+assert.ok(horoscopeJs.includes('function shortPlanetName(name,lang)'),'Planet labels use the current shared localized short-name helper.');
 assert.ok(horoscopeJs.includes('shortPlanetName(p.name,chartLang)'));
 assert.ok(horoscopeJs.includes('transitPlanetEn(x.name)'));
 assert.ok(horoscopeCss.includes('.south-rasi-cell .planet-glyph{font-weight:900;color:rgb(138, 75, 22)}'));
