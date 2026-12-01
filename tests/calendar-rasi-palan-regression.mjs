@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime} from '../public/horoscope/calendar-input-format.mjs';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -982,18 +983,39 @@ test('Calendar Date Details uses one green hierarchy with paired Panchang values
   assert.ok(calendarThemeCssSource.includes('smv-calendar-event-date{color:#52645a;font-weight:400}'), 'Date values remain regular-weight neutral text.');
   assert.ok(calendarThemeCssSource.includes('nalla-neram-time{color:#00c853;font-weight:700}'), 'Nalla Neram time alone uses bright green in bold.');
 });
-test('Calendar date/time selection starts at live local time and recalculates with the chosen time', () => {
-  assert.ok(dailyCalendarSource.includes('class="cal-date-time-fields"'), 'Date and Time must share one grouped control with Time directly below Date.');
-  assert.ok(dailyCalendarSource.includes("L('Time','நேரம்')"), 'The separate Time label must be localized.');
-  assert.ok(dailyCalendarSource.includes('const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow()'), 'Initial selected date/time is resolved from the configured local clock.');
-  assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,16)'), 'Live mode begins with the current local time, not a fixed sunrise or noon.');
-  assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"), 'Live mode follows the current clock; a new manual date waits for its sunrise.');
-  assert.ok(dailyCalendarSource.includes("const sunrise=await workerCall('sunrise',dayInput)"), 'A new manual date resolves its local sunrise before daily Panchang calculation.');
-  assert.ok(dailyCalendarSource.includes('selectedTime=initialTime') && dailyCalendarSource.includes('dayInput.time=initialTime') && dailyCalendarSource.includes('String(sunrise).slice(0,5)') && dailyCalendarSource.includes(":'12:00'"), 'Manual dates accept second-precision worker sunrise values, normalize to HH:MM, and use noon only as an unavailable-sunrise fallback.');
-  assert.ok(dailyCalendarSource.includes("input(requestedDate,true,initialTime||'12:00')") && dailyCalendarSource.includes('dayInput.time=initialTime'), 'Daily Panchang calculations receive the exact selected local time.');
-  assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
-  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker retains the selected-date sunrise calculation.');
-  assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'The time control must remain directly below the date on desktop and mobile.');
+test('Calendar date/time selection uses typed DD/MM/YYYY and hh:mm:ss AM/PM inputs', () => {
+  assert.ok(dailyCalendarSource.includes('class="cal-date-time-fields"'), 'Date and Time remain grouped.');
+  assert.ok(dailyCalendarSource.includes('id="calDate" type="text"') && dailyCalendarSource.includes('placeholder="DD/MM/YYYY"'), 'Date is a DD/MM/YYYY text input, not a native selector.');
+  assert.ok(dailyCalendarSource.includes('id="calTime" type="text"') && dailyCalendarSource.includes('placeholder="hh:mm:ss"') && dailyCalendarSource.includes('id="calTimePeriod"') && dailyCalendarSource.includes("$('#calTimePeriod').onchange=commitTime"), 'Time is a seconds-precision 12-hour text input, not a native selector.');
+  assert.ok(dailyCalendarSource.includes("L('Moon Sign','சந்திர ராசி')") && dailyCalendarSource.includes("L('Nakshatra','நட்சத்திரம்')") && dailyCalendarSource.includes("L('Nakshatra Pada','நட்சத்திர பாதம்')"), 'The requested English and Tamil labels are exact.');
+  assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,19)'), 'Live mode retains seconds from the configured local clock.');
+  assert.ok(dailyCalendarSource.includes('parseDisplayDate') && dailyCalendarSource.includes('parseDisplayTime'), 'Typed values are validated and converted before calculation.');
+  assert.ok(!dailyCalendarSource.includes('id="calDate" type="date"') && !dailyCalendarSource.includes('id="calTime" type="time"') && !dailyCalendarSource.includes('id="calJumpDate" type="date"'), 'No primary or month-jump date/time control uses native selectors.');
+  assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The selected-date sunrise calculation remains available.');
+  assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'Date and Time remain grouped on desktop and mobile.');
+});
+test('Calendar accepts genuine three-digit years and converts 12-hour time correctly',()=>{
+  for(const year of [600,750,999]){
+    const entered='01/12/'+year;
+    const iso=String(year).padStart(4,'0')+'-12-01';
+    assert.equal(parseCalendarDate(entered),iso);
+    assert.equal(formatCalendarDate(iso),entered);
+  }
+  assert.equal(parseCalendarDate('29/02/600'),'0600-02-29');
+  assert.equal(parseCalendarDate('29/02/700'),null);
+  assert.equal(parseCalendarDate('31/04/750'),null);
+  assert.equal(parseCalendarDate('01/12/599'),null);
+  assert.equal(parseCalendarDate('01/12/3000'),null);
+  assert.equal(formatCalendarTime('00:19:07'),'12:19:07 AM');
+  assert.equal(formatCalendarTime('12:19:07'),'12:19:07 PM');
+  assert.equal(parseCalendarTime('12:19:07 AM'),'00:19:07');
+  assert.equal(parseCalendarTime('12:19:07 PM'),'12:19:07');
+  assert.equal(parseCalendarTime('01:02:03 pm'),'13:02:03');
+  assert.equal(maskCalendarDate('2111699'),'21/11/699');
+  assert.equal(maskCalendarDate('21111992'),'21/11/1992');
+  assert.equal(maskCalendarTime('114530'),'11:45:30');
+  assert.equal(maskCalendarTime('0645'),'06:45');
+  assert.ok(calendarCalculationWorkerSource.includes("String(y).padStart(4,'0')"), 'Month worker pads only the internal ISO year to four digits.');
 });
 test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', () => {
   assert.match(horoscopeRendererSource, /const calendarPresentation = rootId === 'calDaily';/);

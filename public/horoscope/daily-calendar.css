@@ -357,3 +357,7 @@
   }
 }
 @media(min-width:681px){#smvDailyCalendar .cal-header>div{text-align:center}}
+
+/* Keep the seconds input and AM/PM selector together on one row. */
+#smvDailyCalendar .cal-time-entry-controls{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:6px;min-width:0}
+#smvDailyCalendar .cal-time-entry-controls input,#smvDailyCalendar .cal-time-entry-controls select{min-width:0}
