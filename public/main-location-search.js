@@ -9,7 +9,7 @@ const SMV_BACKEND_BASE = String(window.SMV_LOCATION_BACKEND || (["smv-astro-phas
   let locationSearchModulePromise=null;
   async function searchPlaces(q,limit,signal,onUpdate){
     if(String(q||'').trim().length<2)return [];
-    if(!locationSearchModulePromise)locationSearchModulePromise=import('./horoscope/offline/places/location-search.mjs?v=20261201-worldwide-timeout-v1');
+    if(!locationSearchModulePromise)locationSearchModulePromise=import('./horoscope/offline/places/location-search.mjs?v=20261201-worldwide-location-india-first-v2');
     const module=await locationSearchModulePromise;
     return module.searchLocationSuggestions(q,{
       limit:Math.max(1,Math.min(70,Number(limit)||70)),signal,onUpdate,
