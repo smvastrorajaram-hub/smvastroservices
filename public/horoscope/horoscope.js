@@ -3065,7 +3065,7 @@ if(lat===''||lon===''){
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       // Native mobile time inputs normally return HH:mm (for example 22:05 for 10:05 PM).
-      // Normalize common 12-hour text values too, so the API always receives HH:mm.
+      // Normalize legacy minute-only values, but pass HH:mm:ss to every birth calculation.
       function normalizeHoroscopeTime(value){
         const s=String(value||'').trim();
         if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
