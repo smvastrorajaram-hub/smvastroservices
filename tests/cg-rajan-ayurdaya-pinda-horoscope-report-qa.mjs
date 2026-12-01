@@ -366,8 +366,9 @@ const appHtml=fs.readFileSync(new URL('../public/horoscope/index.html',import.me
 ok(/horoscope\.css\?v=[^"']+/.test(appHtml)&&appHtml.includes('marriage-basic-report.css?v=20261121-bilingual-report-longevity-removal-v3'), 'Live pages request the current Horoscope stylesheet and revised Marriage Matching stylesheet');
 const swSource=fs.readFileSync(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
 ok(swSource.includes("'./marriage-basic-report.css'")&&swSource.includes("const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"), 'PWA shell cache refresh precaches the current Marriage Matching stylesheet');
-ok(src.includes("p1Title('Arudha Padas','ஆரூட பாதங்கள்')")&&!src.includes('ஆரூட பாதங்கள் (A1–A12)'),'Arudha heading omits the A1-A12 range');
-ok(src.includes("p1ArudhaLabel(x,i)")&&src.includes("const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);"), 'Arudha renderer normalizes house values before showing AL, A2-A11 and UL');
+ok(src.includes("p1Title('Arudha Padas','ஆரூட பதங்கள்')")&&!src.includes('ஆரூட பாதங்கள் (A1–A12)'),'Arudha heading omits the A1-A12 range');
+ok(src.includes("p1ArudhaLabel(x,i)")&&src.includes('p1ArudhaNames.en[house]')&&src.includes('p1ArudhaNames.ta[house]')&&src.includes('return p1Title(p1ArudhaNames.en[house],p1ArudhaNames.ta[house]);'), 'Arudha renderer uses bilingual traditional Pada names only, without AL/A2-A11/UL prefixes');
+ok(!src.includes('const code=house===1')&&!src.includes('`${code} · ${p1Title'), 'Arudha table does not render short codes beside traditional names');
 const births=[['1971-05-04','05:05'],['1974-01-11','16:04'],
  ['1992-07-31','22:05'],['1994-06-15','13:03'],['2015-09-06','09:30'],
  ['2002-10-18','06:06'],['1989-10-18','09:45']];

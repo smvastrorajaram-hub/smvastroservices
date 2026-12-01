@@ -50,12 +50,14 @@ yes(source.includes("makePart('life-predictions','PREDICTIONS','பலன்க�
  'X is untouched');
 yes(astro.includes("const arudhaLabel=h===1?'AL':h===12?'UL':`A${h}`;"),
  '12 arudha rows label the first AL, middle A2–A11, final UL');
-yes(source.includes("p1Title('Arudha Padas','ஆரூட பாதங்கள்')")&&!source.includes('Arudha Padas (A1–A12)')&&!source.includes('ஆரூட பாதங்கள் (A1–A12)'),
+yes(source.includes("p1Title('Arudha Padas','ஆரூட பதங்கள்')")&&!source.includes('Arudha Padas (A1–A12)')&&!source.includes('ஆரூட பாதங்கள் (A1–A12)'),
  'Arudha section heading omits the A1–A12 suffix');
 yes(source.includes('p1ArudhaLabel(x,i)')&&source.includes('const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);'),
  'Arudha first column explicitly renders AL, A2-A11 and UL from house number');
-yes(source.includes('p1ArudhaNames.en[house]')&&source.includes('p1ArudhaNames.ta[house]'),
- 'Arudha table displays a translated traditional pada name alongside AL/A2-A11/UL');
+yes(source.includes('p1ArudhaNames.en[house]')&&source.includes('p1ArudhaNames.ta[house]')&&source.includes('return p1Title(p1ArudhaNames.en[house],p1ArudhaNames.ta[house]);'),
+ 'Arudha table displays only the translated traditional Pada name, without short codes');
+no(source.includes('const code=house===1')||source.includes('`${code} · ${p1Title'),
+ 'Arudha table does not prefix traditional names with AL/A2-A11/UL codes');
 for(const label of ['Dhana (Vitta) Pada','Vikrama (Bhratri) Pada','Matru (Sukha) Pada','Mantra (Putra) Pada','Roga (Shatru) Pada','Dara (Kalatra) Pada','Marana (Mrityu) Pada','Pitru (Bhagya) Pada','Karma (Rajya) Pada','Labha Pada','Upapada Lagna (Vyaya / Gauna Pada)',
  'தன பதம் (வித்த பதம்)','விக்ரம பதம் (சகோதர பதம்)','மாத்ரு பதம் (சுக பதம்)','மந்திர பதம் (புத்திர பதம்)','ரோக பதம் (சத்ரு பதம்)','தார பதம் (களத்திர பதம்)','மரண பதம் (மிருத்யு பதம்)','பித்ரு பதம் (பாக்ய பதம்)','கர்ம பதம் (ராஜ்ய பதம்)','லாப பதம்','உபபதம் (வியய பதம் / கௌண பதம்)'])
  yes(source.includes(label),'Arudha Pada traditional name is present: '+label);
