@@ -309,7 +309,7 @@
     const asc=lagna?{...lagna,name:'லக்னம்',rasi:lagna.rasi,longitude:lagna.longitude,degree:lagna.degree,nakshatra:lagna.nakshatra,pada:lagna.pada,strength:{}}:null;
     const md=maandi?{...maandi,name:'மாந்தி',displayShort:'Md',rasi:maandi.rasi,longitude:maandi.longitude,degree:maandi.degree,nakshatra:maandi.nakshatra,pada:maandi.pada,strength:{}}:null;
     const all=[...(asc?[asc]:[]),...(items||[]),...(md?[md]:[])]; const lang=getHoroscopeLang();
-    return all.map(x=>{const label=x.displayShort?esc(lang==='en'?'Maandi':x.displayShort):planetDisplayName(x,lang);return `<tr><td><b>${label}</b></td><td>${esc(x.rasi||'—')}</td><td class="full-degree">${fullDms(x)}</td><td>${esc(x.nakshatra||'—')}</td><td>${x.pada??'—'}</td></tr>`;}).join('');
+    return all.map(x=>{const isMaandi=['மாந்தி','Maandi','Mandi'].includes(String(x.name||''));const label=isMaandi?esc(lang==='en'?'Maandi':'மாந்தி'):(x.displayShort?esc(lang==='en'?'Maandi':x.displayShort):planetDisplayName(x,lang));return `<tr><td><b>${label}</b></td><td>${esc(x.rasi||'—')}</td><td class="full-degree">${fullDms(x)}</td><td>${esc(x.nakshatra||'—')}</td><td>${x.pada??'—'}</td></tr>`;}).join('');
   }
 
   function buildBhavaSpecialFeatures(d,birthPanchang=null){
