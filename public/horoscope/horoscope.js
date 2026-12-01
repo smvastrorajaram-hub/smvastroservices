@@ -1641,7 +1641,6 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         // Ishta/Kashta when present; otherwise place it after the main strength table.
         const bhavaSection=rootHost?.querySelector('.smv-bhava-bala-section');
         const ishtaSection=partI?.querySelector('.part1-ishta-kashta,[data-smv-ishta-kashta="1"]');
-        const strengthSection=partI?.querySelector('.part1-planetary-strength');
         if(bhavaSection&&partI){
           if(ishtaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
           else partI.appendChild(bhavaSection);
