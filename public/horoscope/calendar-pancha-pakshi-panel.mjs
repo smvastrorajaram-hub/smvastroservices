@@ -43,7 +43,7 @@ function weekdayOf(date){
 export function createPanchaPakshiPanel(api){
  const {$,L,esc,ta}=api;
  let renderToken=0;
- const modelCache=new Map();
+ const modelCache=new Map(),dayCache=new Map();
  const birdName=index=>BIRDS[index]?.[ta()?'ta':'en']||'—';
  const activityName=index=>ACTIVITIES[index]?.[ta()?'ta':'en']||'—';
  const activityMeaning=index=>ACTIVITIES[index]?.[ta()?'meaningTa':'meaningEn']||'';
@@ -60,27 +60,36 @@ export function createPanchaPakshiPanel(api){
   return new Date(Number(timestamp)+Number(offset)*MINUTE).toISOString().slice(11,19);
  };
  async function dayInfo(date,selectedDate,daily){
-  const dailyPanchang=String(date)===String(selectedDate)?daily?.en?.p:null;
-  let sunrise=String(dailyPanchang?.sunrise||''),sunset=String(dailyPanchang?.sunset||'');
-  if(!sunrise||!sunset){
-   const noonInput=api.input(date,false,'12:00:00');
-   const noon=await api.workerCall('panchang-at',noonInput);
-   sunrise=String(noon?.sunrise||'');
-   sunset=String(noon?.sunset||'');
-  }
-  if(!sunrise||!sunset)throw new Error(L('Sunrise or sunset could not be calculated for this location.','இந்த இடத்திற்கான சூரிய உதயம் அல்லது அஸ்தமனத்தை கணக்கிட முடியவில்லை.'));
-  const riseInput=api.input(date,false,sunrise);
-  const sunrisePanchang=await api.workerCall('panchang-at',riseInput);
-  const tithi=Number(sunrisePanchang?.tithi?.number);
-  if(!Number.isInteger(tithi)||tithi<1||tithi>30)throw new Error(L('Tithi at local sunrise is unavailable.','உள்ளூர் சூரிய உதய திதி கிடைக்கவில்லை.'));
-  const setInput=api.input(date,false,sunset);
-  return {
-   date,sunrise,sunset,tithi,
-   sunriseTs:localStamp(date,sunrise,riseInput.utcOffsetMinutes),
-   sunsetTs:localStamp(date,sunset,setInput.utcOffsetMinutes),
-   sunriseOffset:riseInput.utcOffsetMinutes,
-   sunsetOffset:setInput.utcOffsetMinutes
-  };
+  const cfg=api.getCfg();
+  const cacheKey=[date,Number(cfg.lat).toFixed(6),Number(cfg.lon).toFixed(6),String(cfg.timezone||''),Number(cfg.offset)].join('|');
+  if(dayCache.has(cacheKey))return dayCache.get(cacheKey);
+  const task=(async()=>{
+   const dailyPanchang=String(date)===String(selectedDate)?daily?.en?.p:null;
+   let sunrise=String(dailyPanchang?.sunrise||''),sunset=String(dailyPanchang?.sunset||'');
+   if(!sunrise||!sunset){
+    const noonInput=api.input(date,false,'12:00:00');
+    const noon=await api.workerCall('panchang-at',noonInput);
+    sunrise=String(noon?.sunrise||'');
+    sunset=String(noon?.sunset||'');
+   }
+   if(!sunrise||!sunset)throw new Error(L('Sunrise or sunset could not be calculated for this location.','இந்த இடத்திற்கான சூரிய உதயம் அல்லது அஸ்தமனத்தை கணக்கிட முடியவில்லை.'));
+   const riseInput=api.input(date,false,sunrise);
+   const sunrisePanchang=await api.workerCall('panchang-at',riseInput);
+   const tithi=Number(sunrisePanchang?.tithi?.number);
+   if(!Number.isInteger(tithi)||tithi<1||tithi>30)throw new Error(L('Tithi at local sunrise is unavailable.','உள்ளூர் சூரிய உதய திதி கிடைக்கவில்லை.'));
+   const setInput=api.input(date,false,sunset);
+   return {
+    date,sunrise,sunset,tithi,
+    sunriseTs:localStamp(date,sunrise,riseInput.utcOffsetMinutes),
+    sunsetTs:localStamp(date,sunset,setInput.utcOffsetMinutes),
+    sunriseOffset:riseInput.utcOffsetMinutes,
+    sunsetOffset:setInput.utcOffsetMinutes
+   };
+  })();
+  dayCache.set(cacheKey,task);
+  while(dayCache.size>12)dayCache.delete(dayCache.keys().next().value);
+  try{return await task;}
+  catch(error){if(dayCache.get(cacheKey)===task)dayCache.delete(cacheKey);throw error;}
  }
  async function buildSelectedModel(selected,daily){
   const selectedDate=String(selected.date||''),selectedTime=String(selected.time||'');
@@ -184,14 +193,13 @@ export function createPanchaPakshiPanel(api){
    const janmaAt=pakshiAt(entry.model,janmaBird,entry.selectedTimestamp);
    if(!janmaAt)throw new Error(L('The selected instant is outside the calculated Pakshi day.','தேர்ந்தெடுத்த நேரம் கணக்கிடப்பட்ட பட்சி நாளுக்கு வெளியே உள்ளது.'));
    const relation=BIRD_RELATIONS[entry.paksha][janmaBird];
-   const starName=stars[star-1]?.[ta()?'1':'0']||stars[star-1]?.[ta()?1:0]||'—';
+   const starName=stars[star-1]?.[ta()?1:0]||'—';
    const friends=relation.friend.map(birdName).join(' · ');
    const enemies=relation.enemy.map(birdName).join(' · ');
    const timezone=String(cfg.timezone||'');
    const padu=birdName(entry.model.paduPakshi);
    const main=ACTIVITIES[janmaAt.period.activity];
    const sub=ACTIVITIES[janmaAt.sub.activity];
-   const activeAt=entry.model.birds.map(row=>({...row}));
    const selectedModel={...entry.model,__selectedTimestamp:entry.selectedTimestamp};
    const rows=renderRows(selectedModel,janmaBird,relation,janmaAt.period.activity,timezone,entry.selectedOffset,Boolean(selected.live));
    const pakshaLabel=entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை');
