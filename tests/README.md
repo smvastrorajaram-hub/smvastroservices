@@ -21,7 +21,6 @@ The active test set follows the calculation and UI paths currently used by SMV A
 
 The online calculation path uses JPL DE441 geometric state vectors. When the browser is offline or the DE441 provider is unavailable, the wrapper selects the local Swiss Ephemeris `.se1` fallback. Both paths use the same BPHS Shadbala assembly. The provider-specific checks are:
 
-- `tests/bphs-shadbala-shared-assembly.mjs`
 - `tests/de441-bphs-ch27-cheshta-source-contract.mjs`
 - `tests/de441-owen-frame-regression.mjs`
 - `tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs`
