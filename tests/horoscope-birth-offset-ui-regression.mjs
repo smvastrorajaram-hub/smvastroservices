@@ -108,10 +108,9 @@ contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTim
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
   'Birth Time Zone (IANA)',
-  'Calculated UTC Offset (hours)',
-  'Automatically calculates historical DST from your birth date and local birth time.',
-  'Calculated automatically for a valid IANA zone.'
-])contains(translations,key,'New UTC/DST label is translated: '+key);
+  'UTC Offset (hours)',
+  'Calculated automatically for a valid IANA zone. During a repeated DST hour, verify the recorded offset.'
+])contains(translations,key,'Current UTC/timezone label is translated: '+key);
 contains(translations,'கணக்கிடப்பட்ட UTC நேர வேறுபாடு (மணி)','Tamil UTC offset label exists');
 contains(html,'.smv-utc-help{display:block','DST helper and status have separated lines');
 console.log(JSON.stringify({pass:true,assertions,liveInput:true,seasonalDST:true,bilingualTimezoneLabels:true}));
