@@ -448,13 +448,13 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
     solarAnchorDate=upgAddDateDays(date,-1);
     const previous=safeSolarEvents(solarAnchorDate);
     if(!previous)return null;
-    startSeconds=Number(previous.sunsetMinutes)*60;
+    startSeconds=Number(previous.sunset)*60;
     spanSeconds=(86400+sunriseSecondsFloat)-startSeconds;
   }else{
     const next=safeSolarEvents(upgAddDateDays(date,1));
     if(!next)return null;
     startSeconds=sunsetSecondsFloat;
-    spanSeconds=(86400+Number(next.sunriseMinutes)*60)-startSeconds;
+    spanSeconds=(86400+Number(next.sunrise)*60)-startSeconds;
   }
   if(!(Number.isFinite(startSeconds)&&Number.isFinite(spanSeconds)&&spanSeconds>0))return null;
   const partSeconds=spanSeconds/8,partMinutes=partSeconds/60;
