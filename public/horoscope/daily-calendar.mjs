@@ -1,4 +1,4 @@
-import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v2';
+import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holidaySource,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
