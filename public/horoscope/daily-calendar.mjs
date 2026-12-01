@@ -826,15 +826,23 @@ function input(date,updateOffset=true,time='12:00'){
    if(timeControl){timeControl.value=selectedTime;timeControl.disabled=false;}
   }
   const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);liveSelectorRequest++;
-  // Live mode always uses the current local clock; manual date selection defaults to noon.
-  const initialTime=liveMode?selectedTime:(selectedTime||'12:00');
-  selectedTime=initialTime;
+  // Live mode follows the current local clock. A newly selected manual date is a sunrise snapshot.
+  let initialTime=liveMode?selectedTime:(selectedTime||'');
   daily=null;
   host.setAttribute('aria-busy','true');
   $('#calStatus').textContent=L('Calculating Panchang, Hora and transits…','பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…');
   try{
-   const dayInput=input(requestedDate,true,initialTime);
+   const dayInput=input(requestedDate,true,initialTime||'12:00');
    if(request!==dayRequest)return;
+   if(!liveMode&&!initialTime){
+    const sunrise=await workerCall('sunrise',dayInput);
+    if(request!==dayRequest)return;
+    initialTime=/^\\d{2}:\\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00';
+    selectedTime=initialTime;
+    dayInput.time=initialTime;
+   }else{
+    selectedTime=initialTime;
+   }
    // Complete and render the daily Panchang before scheduling the expensive
    // month scan on this same Worker/WASM instance. Worker message handlers are
    // async, so merely posting the day message first does not serialize work.
