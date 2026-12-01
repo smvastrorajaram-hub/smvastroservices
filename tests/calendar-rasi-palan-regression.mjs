@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime} from '../public/horoscope/calendar-input-format.mjs';
+import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime,formatIsoCalendarDateParts} from '../public/horoscope/calendar-input-format.mjs';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -993,6 +993,19 @@ test('Calendar date/time selection uses typed DD/MM/YYYY and hh:mm:ss AM/PM inpu
   assert.ok(!dailyCalendarSource.includes('id="calDate" type="date"') && !dailyCalendarSource.includes('id="calTime" type="time"') && !dailyCalendarSource.includes('id="calJumpDate" type="date"'), 'No primary or month-jump date/time control uses native selectors.');
   assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The selected-date sunrise calculation remains available.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'Date and Time remain grouped on desktop and mobile.');
+});
+test('Calendar reserializes historical Date values as four-digit ISO civil dates',()=>{
+  for(const [year,month,day,iso] of [[600,12,1,'0600-12-01'],[750,2,9,'0750-02-09'],[999,12,31,'0999-12-31']]){
+    assert.equal(formatIsoCalendarDateParts(year,month,day),iso);
+    const instant=Date.parse(iso+'T12:00:00Z');
+    assert.ok(Number.isFinite(instant));
+    assert.equal(new Date(instant).toISOString().slice(0,10),iso);
+    assert.equal(formatCalendarDate(iso),String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+year);
+  }
+  assert.ok(transitPanchangSource.includes('return formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());'), 'Tamil solar-date timestamp conversions must preserve four-digit ISO years.');
+  assert.ok(transitPanchangSource.includes('const date=formatIsoCalendarDateParts(local.getUTCFullYear(),local.getUTCMonth()+1,local.getUTCDate());'), 'Panchang event sampling must preserve four-digit ISO years.');
+  assert.ok(calendarCalculationWorkerSource.includes('date:formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()),'), 'Calendar worker timestamps must preserve four-digit ISO years.');
+  assert.ok(calendarCalculationWorkerSource.includes('const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day);'), 'Intl timezone parts must preserve four-digit ISO years.');
 });
 test('Calendar accepts genuine three-digit years and converts 12-hour time correctly',()=>{
   for(const year of [600,750,999]){
