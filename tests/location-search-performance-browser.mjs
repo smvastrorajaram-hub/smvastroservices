@@ -106,6 +106,19 @@ try{
   assert.ok(offlineFirst.elapsedMs<=2000,'Cold Offline "Per" must render within 2,000 ms; got '+Math.round(offlineFirst.elapsedMs)+' ms.');
   assert.ok(offlineFirst.rows.some(row=>/Perambalur/i.test(row)),'Offline results must include Perambalur.');
 
+  // A worldwide-only query must survive GeoNames latency above the old 1.5 s
+  // browser timeout. The production Worker permits up to 8.5 s upstream.
+  onlineDelayMs=2800;
+  const delayedWorldwide=await page.evaluate(async()=>{
+    const started=performance.now();
+    const rows=await window.__smvSearchPlacesOnlineOffline('Perth',70);
+    return {elapsedMs:performance.now()-started,rows:rows.map(row=>row.place)};
+  });
+  assert.ok(delayedWorldwide.rows.some(row=>/Perth, Western Australia, Australia/i.test(row)),
+    'Worldwide Perth must still appear when GeoNames takes 2,800 ms.');
+  assert.ok(delayedWorldwide.elapsedMs>=2500&&delayedWorldwide.elapsedMs<4500,
+    'The delayed worldwide result must arrive after the simulated 2,800 ms response; got '+Math.round(delayedWorldwide.elapsedMs)+' ms.');
+
   // Online and offline results should merge without waiting for the offline
   // lookup to repeat; assert provenance and both representative place matches.
   onlineDelayMs=120;
