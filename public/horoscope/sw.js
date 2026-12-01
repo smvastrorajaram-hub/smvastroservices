@@ -61,7 +61,7 @@ const CORE=[
   
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
-  './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
+  './offline/transit_panchang.browser.mjs','./offline/arudha-padas.browser.mjs','./offline/astro_advanced.browser.mjs',
   './offline/dasa_engine.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
@@ -119,7 +119,7 @@ const REQUIRED_CORE=new Set([
   
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
-  './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
+  './offline/transit_panchang.browser.mjs','./offline/arudha-padas.browser.mjs','./offline/astro_advanced.browser.mjs',
   './offline/dasa_engine.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
