@@ -202,6 +202,8 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
   let monthKind = 'tamil';
   let periodOffset = 0;
   let yearBase = Number(localToday().slice(0, 4));
+  let weeklyReferenceDate = localToday();
+  let monthReferenceDate = localToday();
   let tamilMonthWindowsCache = null;
   const status = (message, error = false) => {
     const el = $('crpaStatus');
@@ -216,6 +218,8 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
         targetDate: normalizeAdminDate($('crpaDate').value),
         targetYear: Number($('crpaYear').value),
         yearBase,
+        weeklyReferenceDate,
+        monthReferenceDate,
         targetType: selectedType(),
         targetEventDate: normalizeAdminDate($('crpaEventDate').value),
         monthKind,
@@ -249,11 +253,11 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     if (selected !== '') $('crpaRasi').value = selected;
   }
   async function getTamilMonthWindows() {
-    const today = localToday();
+    const anchorDate = monthReferenceDate || localToday();
     const location = getCalendarLocation();
-    const cacheKey = [today, location.lat, location.lon, offsetAt(location, today), location.timezone].join('|');
+    const cacheKey = [anchorDate, location.lat, location.lon, offsetAt(location, anchorDate), location.timezone].join('|');
     if (tamilMonthWindowsCache?.key === cacheKey) return tamilMonthWindowsCache.windows;
-    const current = await tamilSolarMonthRange(today, location);
+    const current = await tamilSolarMonthRange(anchorDate, location);
     const previous = await tamilSolarMonthRange(addCivilDays(current.start, -1), location);
     const next = await tamilSolarMonthRange(addCivilDays(current.end, 1), location);
     const windows = [previous, current, next];
@@ -273,7 +277,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     const kind = typeInfo().kind;
     const choice = $('crpaPeriodChoice');
     if (kind === 'period' && type === 'weekly') {
-      const current = currentWeek(localToday());
+      const current = currentWeek(weeklyReferenceDate || localToday());
       const options = [-1, 0, 1].map(offset => {
         const start = addCivilDays(current.start, offset * 7);
         const end = addCivilDays(start, 6);
@@ -295,7 +299,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       choice.value = String(periodOffset);
     } else if (kind === 'period' && type === 'monthly') {
       const options = [-1, 0, 1].map(offset => {
-        const start = addCivilMonths(localToday(), offset);
+        const start = addCivilMonths(monthReferenceDate || localToday(), offset);
         const range = periodReference('monthly', start);
         const prefix = offset < 0 ? 'முந்தைய / Previous' : offset > 0 ? 'அடுத்த / Next' : 'நடப்பு / Current';
         return { value: String(offset), label: prefix + ' ' + monthLabel(start, $('crpaLanguage').value) + ' · ' + formatCalendarDate(range.start) + ' – ' + formatCalendarDate(range.end) };
@@ -355,7 +359,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       if (!date) throw new Error('செல்லுபடியாகும் தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும்.');
       periodKey = periodReference('daily', date).key;
     } else if (typeInfo().kind === 'period' && type === 'weekly') {
-      const current = currentWeek(localToday());
+      const current = currentWeek(weeklyReferenceDate || localToday());
       const start = addCivilDays(current.start, Number($('crpaPeriodChoice').value || 0) * 7);
       periodKey = periodReference('weekly', start).key;
     } else if (typeInfo().kind === 'period' && type === 'monthly') {
@@ -365,9 +369,9 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
         if (!tamilMonthWindowsCache?.windows) throw new Error('தமிழ் மாதத் தேர்வுகள் இன்னும் கணக்கிடப்படுகின்றன.');
         start = tamilMonthWindowsCache.windows[offset + 1].start;
       } else {
-        start = periodReference('monthly', addCivilMonths(localToday(), offset)).start;
+        start = periodReference('monthly', addCivilMonths(monthReferenceDate || localToday(), offset)).start;
       }
-      periodKey = periodReference('monthly', start).key;
+      periodKey = (monthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', start).key;
     } else if (typeInfo().kind === 'year') {
       const year = Number($('crpaYear').value);
       if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('1800–2399 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
@@ -389,8 +393,66 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       return;
     }
     target.innerHTML = '<strong class="crpa-hint">சேமித்த Local drafts</strong>' + keys.map(key =>
-      '<div class="crpa-draft-row"><code>' + escaped(key) + '</code><button type="button" class="crpa-secondary" data-delete-local-draft="' + escaped(key) + '" aria-label="Delete local draft ' + escaped(key) + '">Delete</button></div>'
+      '<div class="crpa-draft-row"><code>' + escaped(key) + '</code><button type="button" class="crpa-secondary" data-edit-local-draft="' + escaped(key) + '">Edit</button><button type="button" class="crpa-secondary" data-delete-local-draft="' + escaped(key) + '">Delete</button></div>'
     ).join('');
+  }
+  async function editLocalDraft(key) {
+    if (!localDraftKeys.has(key) || !Object.hasOwn(workingEntries, key)) return false;
+    const parts = key.split('|');
+    if (parts.length !== 5 || !Object.hasOwn(TYPES, parts[0])) throw new Error('இந்த Draft key-ஐ மீண்டும் திறக்க முடியவில்லை.');
+    const [type, rawPeriod, rasi, planet, language] = parts;
+    const kind = TYPES[type].kind;
+    $('crpaType').value = type;
+    $('crpaLanguage').value = language === 'en' ? 'en' : 'ta';
+    updateRasiOptions();
+    $('crpaRasi').value = rasi;
+    updatePlanetOptions();
+    $('crpaPlanet').value = planet;
+    if (kind === 'period' && type === 'daily') {
+      const date = normalizeAdminDate(rawPeriod);
+      if (!date) throw new Error('Draft தேதி செல்லுபடியாகவில்லை.');
+      $('crpaDate').value = formatCalendarDate(date);
+    } else if (kind === 'period' && type === 'weekly') {
+      const date = normalizeAdminDate(rawPeriod);
+      if (!date) throw new Error('Draft வாரத் தேதி செல்லுபடியாகவில்லை.');
+      weeklyReferenceDate = date;
+      periodOffset = 0;
+    } else if (kind === 'period' && type === 'monthly') {
+      const match = rawPeriod.match(/^(tamil|english):(\d{4}-\d{2})$/);
+      monthKind = match ? match[1] : 'english';
+      const ym = match ? match[2] : rawPeriod;
+      if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error('Draft மாதம் செல்லுபடியாகவில்லை.');
+      monthReferenceDate = ym + '-15';
+      periodOffset = 0;
+      $('crpaMonthKind').value = monthKind;
+    } else if (kind === 'year') {
+      const year = Number(rawPeriod);
+      if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('Draft ஆண்டு செல்லுபடியாகவில்லை.');
+      yearBase = year;
+      $('crpaYear').dataset.selected = String(year);
+    } else if (kind === 'transit') {
+      const date = normalizeAdminDate(rawPeriod);
+      if (!date) throw new Error('Draft பெயர்ச்சி தேதி செல்லுபடியாகவில்லை.');
+      $('crpaEventDate').value = formatCalendarDate(date);
+    }
+    await updateTypeControls();
+    if (kind === 'period' && type === 'monthly' && monthKind === 'tamil') {
+      const windows = await getTamilMonthWindows();
+      const targetMonth = rawPeriod.replace(/^tamil:/, '');
+      const targetKey = periodReference('monthly', targetMonth + '-01').key;
+      const found = windows.findIndex(item => periodReference('monthly', item.start).key === targetKey);
+      if (found < 0) throw new Error('இந்த தமிழ் மாத Draft தற்போது முந்தைய / நடப்பு / அடுத்த மாதத் தேர்வில் இல்லை.');
+      periodOffset = found - 1;
+      $('crpaPeriodChoice').value = String(periodOffset);
+    }
+    if (kind === 'period' && type === 'weekly') $('crpaPeriodChoice').value = '0';
+    if (kind === 'period' && type === 'monthly' && monthKind === 'english') $('crpaPeriodChoice').value = '0';
+    if (kind === 'year') $('crpaYear').value = String(yearBase);
+    refreshEntry();
+    if (currentKey() !== key) throw new Error('Draft key மற்றும் selector விவரங்கள் பொருந்தவில்லை.');
+    $('crpaPrediction').value = String(workingEntries[key] || '');
+    status('Draft editor-ல் திறக்கப்பட்டது: ' + key);
+    return true;
   }
   function deleteLocalDraft(key) {
     if (!localDraftKeys.has(key)) return false;
@@ -483,6 +545,8 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       $('crpaEventDate').value = formatCalendarDate(normalizeAdminDate(draft.targetEventDate) || localToday());
       monthKind = draft.monthKind === 'english' ? 'english' : 'tamil';
       periodOffset = [-1, 0, 1].includes(Number(draft.periodOffset)) ? Number(draft.periodOffset) : 0;
+      weeklyReferenceDate = normalizeAdminDate(draft.weeklyReferenceDate) || localToday();
+      monthReferenceDate = normalizeAdminDate(draft.monthReferenceDate) || localToday();
       if (Object.hasOwn(TYPES, draft.targetType)) $('crpaType').value = draft.targetType;
       $('crpaMode').value = MODES.includes(draft.mode) ? draft.mode : publishedMode;
       updateRasiOptions();
@@ -573,12 +637,18 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     const date = normalizeAdminDate($('crpaIngressChoice').value);
     if (date) { $('crpaEventDate').value = formatCalendarDate(date); refreshEntry(); }
   });
-  $('crpaDraftList').addEventListener('click', event => {
-    const button = event.target.closest('[data-delete-local-draft]');
-    if (!button) return;
+  $('crpaDraftList').addEventListener('click', async event => {
+    const editButton = event.target.closest('[data-edit-local-draft]');
+    const deleteButton = event.target.closest('[data-delete-local-draft]');
     try {
-      const key = button.dataset.deleteLocalDraft;
-      if (deleteLocalDraft(key)) status('Local draft நீக்கப்பட்டது: ' + key);
+      if (editButton) {
+        await editLocalDraft(editButton.dataset.editLocalDraft);
+        return;
+      }
+      if (deleteButton) {
+        const key = deleteButton.dataset.deleteLocalDraft;
+        if (deleteLocalDraft(key)) status('Local draft நீக்கப்பட்டது: ' + key);
+      }
     } catch (error) { status(error?.message || String(error), true); }
   });
   $('crpaRasi').addEventListener('change', () => {
