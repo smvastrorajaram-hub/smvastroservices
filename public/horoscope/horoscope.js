@@ -3076,10 +3076,9 @@ if(lat===''||lon===''){
       if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
-      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs?v=20261201-dmy-hms-offset-v1');
-      if(!zone){zone=await approximateTimezoneAt(lat,lon);if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;}
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
       const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
+      zone=offsetResult.timezone||zone;
       const historicalOffset=offsetResult.minutes;
       window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
