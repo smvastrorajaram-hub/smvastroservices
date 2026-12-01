@@ -1055,22 +1055,22 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
 });
 
 test('Calendar classic daily Panchang restores its primary worker and removes optional Pancha Pakshi/Karyangal panels', () => {
-  assert.match(dailyCalendarSource, /new Worker\\(new URL\\('\.\\/calendar-worker-bootstrap\\.mjs\\?v=20261201-classic-calendar-v1'/,
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v1'"),
     'Both daily and monthly calculations must start the restored classic Calendar worker bootstrap.');
-  assert.match(calendarWorkerBootstrapSource, /await import\\('\.\\/calendar-worker\\.mjs'\\)/,
+  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.match(calendarIndexSource, /daily-calendar\\.mjs\\?v=20261201-classic-calendar-v1/,
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v1'),
     'The Calendar page must request the restored daily-calendar source version.');
   for (const token of [
     'createPanchaPakshiPanel','createSmvSections','sideWorkerCall',
     'calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs',
     'calendar-muhurta-day.mjs','muhurta-day'
   ]) {
-    assert.doesNotMatch(dailyCalendarSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+    assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not import or call the optional feature dependency: '+token);
-    assert.doesNotMatch(calendarCalculationWorkerSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+    assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar worker must not import or dispatch the optional feature: '+token);
-    assert.doesNotMatch(calendarWorkerSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+    assert.equal(calendarWorkerSource.includes(token),false,
       'The Calendar service worker must not precache the removed feature: '+token);
   }
 });
