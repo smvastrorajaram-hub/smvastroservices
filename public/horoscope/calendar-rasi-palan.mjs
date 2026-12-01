@@ -495,11 +495,19 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   function modeText(auto, key, type) {
     const supportsPublishedManual = ['daily', 'weekly', 'monthly', 'tamilNewYear', 'englishNewYear', 'jupiterTransit', 'saturnTransit', 'rahuKetuTransit'].includes(type);
     let published = publishedEntries[key];
-    if (!published && type === 'monthly') {
+    if (!published && (type === 'monthly' || type === 'weekly')) {
       const parts = key.split('|');
-      if (parts.length === 5 && /^(?:tamil|english):\d{4}-\d{2}$/.test(parts[1])) {
+      if (parts.length === 5 && type === 'monthly' && /^(?:tamil|english):\d{4}-\d{2}$/.test(parts[1])) {
         parts[1] = parts[1].replace(/^(?:tamil|english):/, '');
         published = publishedEntries[parts.join('|')];
+      } else if (parts.length === 5 && type === 'weekly') {
+        const start = parts[1];
+        for (const legacyDate of [addCivilDays(start, -1), addCivilDays(start, 6)]) {
+          const legacyParts = [...parts];
+          legacyParts[1] = legacyDate;
+          published = publishedEntries[legacyParts.join('|')];
+          if (published) break;
+        }
       }
     }
     return selectReading(supportsPublishedManual ? publishedMode : 'automatic', auto, published, '');
