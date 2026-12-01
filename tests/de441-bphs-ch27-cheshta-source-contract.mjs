@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {
-  DE441_SOLAR_GM_AU3_DAY2,
   calculateDe441CheshtaInputs,
   bphsCheshtaArithmetic
 } from '../public/horoscope/de441-bphs/de441-unified-bphs-cheshta.mjs';
+import { DE441_SOLAR_GM_AU3_DAY2 } from '../public/horoscope/de441-bphs/de441-horizons-provider.browser.mjs';
 import {
   bphsCheshtaFromOrbitalElements
 } from '../public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs';
