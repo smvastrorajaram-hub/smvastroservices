@@ -270,7 +270,7 @@ function input(date,updateOffset=true,time='12:00'){
     if(status)status.textContent=L('Choose a date from 600 to 2999.','600 முதல் 2999 வரையிலான தேதியைத் தேர்வு செய்யவும்.');
     return;
    }
-   if(date!==selected){liveMode=false;selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value=formatDisplayTime('06:00:00');timeControl.disabled=true;}}
+   if(date!==selected){liveMode=false;selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value='06:00:00';$('#calTimePeriod').value='AM';timeControl.disabled=false;}}
    selected=date;$('#calDate').value=formatDisplayDate(date);load(anchor);
   };
   const shiftMonth=delta=>{
