@@ -14,7 +14,8 @@ const planets=[
 ];
 const planetRows=planets.map(([name,englishName,longitude,eclipticLatitude,bhava])=>({
   name,englishName,longitude,eclipticLatitude,bhava,speed:0.1,
-  referenceFrameId:frameId,epochJdUt,positionSource:'synthetic test'
+  referenceFrameId:frameId,epochJdUt,positionSource:'synthetic test',
+  ...(name==='சூரியன்'?{tropicalGeometricTrueLongitude:280}: {})
 }));
 planetRows.push(
   {name:'ராகு',longitude:300,eclipticLatitude:0.1,speed:0.01,bhava:null,referenceFrameId:frameId,epochJdUt},
