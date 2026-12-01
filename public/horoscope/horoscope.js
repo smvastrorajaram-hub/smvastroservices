@@ -362,13 +362,38 @@
     });
     const vargo=ps.filter(p=>{const a=signIndex(p.rasi),b=signIndex(p.navamsa?.rasi);return a>=0&&a===b;}).map(pName);
 
-    // Graha Yutha is restricted to the five Tara-grahas requested by the user:
-    // Mars, Mercury, Jupiter, Venus and Saturn. Sun, Moon, Rahu and Ketu are excluded.
+    // BPHS II Ch.79 v.9: only Mars, Mercury, Jupiter, Venus and Saturn
+    // can enter Graha Yuddha; separation must be <= 1 degree.
+    // Venus always wins. Otherwise the northern planet wins over the southern.
+    // Same-sign conjunctions outside the one-degree limit are Yuti only.
     const tara=['Mars','Mercury','Jupiter','Venus','Saturn'];
+    const yuthaPlanets=ps.filter(p=>tara.includes(planetEN[String(p?.name||'')])&&Number.isFinite(lon(p)));
     const yuthaGroups=[];
-    for(let s=0;s<12;s++){
-      const g=ps.filter(p=>tara.includes(planetEN[String(p?.name||'')])&&signOfLon(lon(p))===s).map(pName);
-      if(g.length>1)yuthaGroups.push(`${canonSign(s)}: ${g.join(', ')}`);
+    for(let i=0;i<yuthaPlanets.length;i++){
+      for(let j=i+1;j<yuthaPlanets.length;j++){
+        const a=yuthaPlanets[i],b=yuthaPlanets[j],la=((lon(a)%360)+360)%360,lb=((lon(b)%360)+360)%360;
+        const separation=Math.abs(((la-lb+540)%360)-180);
+        const sa=signOfLon(la),sb=signOfLon(lb),sameSign=sa===sb;
+        if(separation>1+1e-9){
+          if(sameSign)yuthaGroups.push(`${canonSign(sa)}: ${pName(a)}, ${pName(b)} — ${ta?'யுதி மட்டும்; யுத்தம் இல்லை':'Yuti only; no Yuddha'} (${separation.toFixed(3)}°)`);
+          continue;
+        }
+        let winner=null,loser=null;
+        if(planetEN[String(a.name||'')]==='Venus'||planetEN[String(b.name||'')]==='Venus'){
+          winner=planetEN[String(a.name||'')]==='Venus'?a:b;loser=winner===a?b:a;
+        }else{
+          const latA=a.eclipticLatitude,latB=b.eclipticLatitude;
+          if(typeof latA==='number'&&Number.isFinite(latA)&&typeof latB==='number'&&Number.isFinite(latB)){
+            if(latA>0&&latB<0){winner=a;loser=b;}
+            else if(latB>0&&latA<0){winner=b;loser=a;}
+          }
+        }
+        const place=sameSign?canonSign(sa):`${canonSign(sa)} / ${canonSign(sb)}`;
+        const result=winner
+          ? `${ta?pName(winner)+' வெற்றி; '+pName(loser)+' தோல்வி':pName(winner)+' wins; '+pName(loser)+' loses'}`
+          : (ta?'யுத்தம் பொருந்தும்; BPHS அடிப்படையில் வெற்றியாளர் தீர்மானிக்கப்படவில்லை':'War eligible; winner is undetermined under the BPHS latitude rule');
+        yuthaGroups.push(`${place}: ${pName(a)} – ${pName(b)} — ${result} (${separation.toFixed(3)}°)`);
+      }
     }
 
     // Yogi / Saha Yogi / Ava Yogi: Yoga point = Sun + Moon + 93°20′;
