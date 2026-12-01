@@ -32,8 +32,8 @@ const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
 const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
 for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
-  ok(source.includes('maandi:fmt(gul,true)')&&source.includes('Maandi is an alias of Gulika'),
-    label+' BPHS Maandi is an alias of the Saturn-part Gulika point');
+  ok(source.includes("const gul=make('Gulika',0),maandi=make('Gulika',0.5)")&&source.includes('maandi:fmt(maandi,true)')&&source.includes('Maandi at Saturn-part midpoint'),
+    label+' BPHS Maandi is calculated independently at the midpoint of Saturn eighth-part, not aliased to Gulika');
   ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
     label+' Swiss path calculates BPHS Kala, Mrityu, Yamagantaka and Ardhaprahara from their planetary eighth-parts');
   ok(["kala:fmt(kala)","mrityu:fmt(mrityu)","yamagantaka:fmt(yamagantaka)","ardhaprahara:fmt(ardhaprahara)"].every(key=>source.includes(key)),
