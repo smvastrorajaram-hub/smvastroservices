@@ -759,14 +759,14 @@
         const houseNo=houseForSign(si);
         const isLagna=si===lagnaIndex;
         const items=bySign[si].slice();
-        const rasiPlanetCount=items.length;
-        const rasiCompactClass=rasiPlanetCount>=3?' smv-chart-cell-compact':'';
+        const arudhaCodes=arudhaBySign[si];
+        const rasiDisplayLineCount=items.length+(arudhaCodes.length?1:0);
+        const rasiCompactClass=rasiDisplayLineCount>=3?' smv-chart-cell-compact':'';
         const chartLang=getHoroscopeLang();
         const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':`${esc(shortPlanetName(p.name,chartLang))}${statusMarks(p)}`; return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
-        const arudhaCodes=arudhaBySign[si];
         const arudhaLine=arudhaCodes.length?'<div class="planet-line arudha-marker-line" data-arudha-marker="1"><span class="planet-glyph">'+esc(arudhaCodes.join(' · '))+'</span></div>':'';
 
-        html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${arudhaLine}${planetLines}</div>`;
+        html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiDisplayLineCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${arudhaLine}${planetLines}</div>`;
       });
       chart.innerHTML=html;
     }
