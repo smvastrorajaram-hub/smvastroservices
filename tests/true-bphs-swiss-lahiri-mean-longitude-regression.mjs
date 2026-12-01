@@ -44,8 +44,16 @@ for(const [tamil,english,body] of identities){
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
 }
-assert.equal(result.cheshtaInputAudit.currentSelector.status,
-  'modern-swiss-osculating-mean-orbit-model; BPHS-numerical-equivalence-not-certified');
+assert.deepEqual(
+  result.cheshtaInputAudit.requiredInputs.map(item=>item.key),
+  ['meanLongitude','trueLongitude','sheeghroccheya'],
+  'Swiss fallback retains BPHS Chapter 27 Mean/True/own-Sheeghroccheya input contract'
+);
+assert.match(result.cheshtaInputAudit.providerSelection.online,/JPL DE441/);
+assert.match(result.cheshtaInputAudit.providerSelection.offline,/Swiss Ephemeris \.se1/);
+assert.match(result.cheshtaInputAudit.providerSelection.providerFallback,/when offline or the DE441 provider cannot be reached/);
+assert.equal(result.cheshtaInputAudit.classicalCertificationRequired,false);
+assert.equal(result.cheshtaInputAudit.numericalEquivalenceToClassicalTablesClaimed,false);
 console.log(JSON.stringify({
   pass:true,engine:result.engine,epochJdTt:result.birth.ttJd,
   frame:result.frame.id,
