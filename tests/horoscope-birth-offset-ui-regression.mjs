@@ -90,7 +90,7 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs?v=20261201-standard-offset-v2"','UI module included');
+contains(html,'src="./birth-offset-live.mjs?v=20261201-standard-offset-v3"','UI module included');
 contains(html,'id="birthUtcOffset" type="number" min="-14" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
 const form=file('public/horoscope/horoscope-form.js');
