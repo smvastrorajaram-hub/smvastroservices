@@ -50,7 +50,11 @@ assert.equal(result.finalTotalsComplete,false,'Unresolved Graha Yuddha must leav
 assert.equal(Object.keys(result.planets).length,7);
 for(const [name,row] of Object.entries(result.planets)){
   assert.ok(row.components.sthana);
-  for(const key of ['dig','kala','cheshta','naisargika','drik'])
+  assert.ok(Number.isFinite(row.components.sthana.total),name+' Sthana total');
+  assert.ok(row.components.kala);
+  for(const key of ['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana','yuddha','total'])
+    assert.ok(Number.isFinite(row.components.kala[key]),name+' Kala '+key);
+  for(const key of ['dig','cheshta','naisargika','drik'])
     assert.ok(Number.isFinite(row.components[key]),name+' '+key);
   for(const key of ['requiredVirupa','requiredRupa'])
     assert.ok(Number.isFinite(row[key]),name+' '+key);
@@ -65,5 +69,5 @@ for(const [name,row] of Object.entries(result.planets)){
 assert.equal(result.planets['செவ்வாய்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['புதன்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['செவ்வாய்'].warAdjustmentVirupa,0);
-assert.ok(Number.isFinite(result.planets['செவ்வாய்'].totalVirupa));
+assert.equal(result.planets['செவ்வாய்'].totalVirupa,null,'Unresolved Mars Graha Yuddha does not publish a final total');
 console.log('Shared seven-graha BPHS assembly contract checks passed.');
