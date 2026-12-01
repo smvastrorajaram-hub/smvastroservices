@@ -513,9 +513,13 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.ok(calendarForecastAdminSource.includes('Previous year') && calendarForecastAdminSource.includes('Next year'));
   assert.ok(calendarForecastAdminSource.includes('Previous ingress') && calendarForecastAdminSource.includes('Next ingress'));
   assert.ok(calendarForecastAdminSource.includes('id="crpaDraftList"'));
+  assert.ok(calendarForecastAdminSource.includes('data-edit-local-draft='));
   assert.ok(calendarForecastAdminSource.includes('data-delete-local-draft='));
+  assert.ok(calendarForecastAdminSource.includes('async function editLocalDraft(key)'));
   assert.ok(calendarForecastAdminSource.includes('localEntryKeys'));
   assert.ok(calendarForecastAdminSource.includes('function deleteLocalDraft(key)'));
+  assert.ok(calendarForecastAdminSource.includes("periodKey = (monthKind === 'tamil' ? 'tamil:' : 'english:')"));
+  assert.ok(publicRasiPalanSource.includes("periodKey: (monthKind === 'tamil' ? 'tamil:' : 'english:')"));
 });
 test('Planetary ingress selector can show previous, current and next transits per planet group', () => {
   assert.match(publicRasiPalanSource, /async function findLastIngress\(body, asOfDate, cfg\)/);
