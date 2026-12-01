@@ -476,10 +476,10 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   // BPHS Ch.3 vv.66-70: the Sun, Mars, Jupiter and Mercury portions
   // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
-  // Preserve the existing engine-specific Gulika reference position.
+  // Preserve the existing BPHS implementation: Gulika is the start of Saturn's part.
   // Keep the established Tamil Maandi method at its original minute-level input precision.
   const maandiTime=String(time||'').replace(/^(\d{1,2}:[0-5]\d):[0-5]\d$/,'$1');
-  const gul=make('Gulika',0.5),maa=traditionalTamilMaandi(date,maandiTime,lat,lon,offsetMinutes,houseSystem);
+  const gul=make('Gulika',0),maa=traditionalTamilMaandi(date,maandiTime,lat,lon,offsetMinutes,houseSystem);
   const fmt=(x,withSeconds=false)=>{
     if(!x||!Number.isFinite(x.longitude))return null;
     const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
