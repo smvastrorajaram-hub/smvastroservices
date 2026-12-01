@@ -179,10 +179,9 @@ async function calculateProductionTrueBphs(input){
     latitude:Number(input?.lat),longitude:Number(input?.lon),
     timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
-  // Never invent a +05:30 offset. Use the exact offset supplied by the
-  // birth-place form; otherwise let the selected IANA time zone resolve it.
-  // For years outside the bundled IANA lookup's 1800–2399 range, callers
-  // must supply the historically applicable UTC offset explicitly.
+  // The caller normally supplies the shared timezone resolver's result:
+  // exact per-date IANA/DST offset in 1800–2399; standard offset without
+  // seasonal DST in 600–1799 and 2400–2999.
   const suppliedOffset=input?.utcOffsetMinutes;
   if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
     const numericOffset=Number(suppliedOffset);
