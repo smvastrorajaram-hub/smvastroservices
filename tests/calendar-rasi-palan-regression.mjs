@@ -19,6 +19,7 @@ import { panchang, solarNoaa, nakshatraIntervalsForLocalDay, thyajyamIntervalsFo
 import { calculateRasiManaForLocation, calculateSolarSignRasiMana, calculateRemainingRasiMana, calculateRemainingSolarSignRasiMana, meanObliquityAtJulianDay } from '../public/horoscope/offline/rasi-mana.browser.mjs';
 import { TAMIL_DAY_YOGA_TABLE, getTamilDayYoga, getTamilCalendarDayFlags, getThaniyaNaalDates, getNakshatraDirection, getNethiramJeevan } from '../public/horoscope/tamil-day-classifications.mjs';
 const dailyCalendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
+const panchaPakshiPanelSource = await readFile(new URL('../public/horoscope/calendar-pancha-pakshi-panel.mjs', import.meta.url), 'utf8');
 const calendarDataSource = await readFile(new URL('../public/horoscope/calendar-data.mjs', import.meta.url), 'utf8');
 const horoscopeRendererSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const sharedHoroscopeCssSource = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
@@ -1113,29 +1114,49 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>strong/);
 });
 
-test('Calendar classic daily Panchang restores its primary worker and removes optional Pancha Pakshi/Karyangal panels', () => {
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v1'"),
-    'Both daily and monthly calculations must start the restored classic Calendar worker bootstrap.');
+test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', () => {
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-calendar-three-digit-iso-v3'"),
+    'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
   assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v2'),
-    'The Calendar page must request the restored daily-calendar source version.');
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-janma-pancha-pakshi-v1'),
+    'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
+  assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs'"),
+    'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
+  assert.ok(dailyCalendarSource.includes('id="calPanchaPakshi"') &&
+    dailyCalendarSource.includes('panchaPakshiPanel=createPanchaPakshiPanel('),
+    'The Janma Pancha Pakshi result is mounted in the existing Calendar page.');
+  assert.ok(panchaPakshiPanelSource.includes('starBird') &&
+    panchaPakshiPanelSource.includes('BIRD_RELATIONS[entry.paksha][janmaBird]') &&
+    panchaPakshiPanelSource.includes('buildPakshiDay') &&
+    panchaPakshiPanelSource.includes('pakshiAt'),
+    'The panel uses the authoritative bird, paksha relation, activity timetable and current sookshma functions.');
+   assert.equal(panchaPakshiPanelSource.includes('cal-pp-power'),false,'The optional friend/enemy five-bird activity table is not rendered.');
+   assert.equal(panchaPakshiPanelSource.includes('Five status levels are derived'),false,'The explanatory status-level note is omitted from the result.');
+   assert.ok(panchaPakshiPanelSource.includes('Janma bird time status'),'The selected Janma bird current status remains visible.');
+  assert.ok(panchaPakshiPanelSource.includes('selectedTimestamp<selectedDay.sunriseTs'),
+    'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
-    'createPanchaPakshiPanel','createSmvSections','sideWorkerCall',
-    'calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs',
+    'createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs',
     'calendar-muhurta-day.mjs','muhurta-day'
   ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
-      'Daily Calendar must not import or call the optional feature dependency: '+token);
+      'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
-      'The primary Calendar worker must not import or dispatch the optional feature: '+token);
-    assert.equal(calendarWorkerSource.includes(token),false,
-      'The Calendar service worker must not precache the removed feature: '+token);
+      'The primary Calendar worker must not import or dispatch an optional feature: '+token);
   }
+  for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs','calendar-muhurta-day.mjs','muhurta-day']) {
+    assert.equal(calendarCalculationWorkerSource.includes(token),false,
+      'The primary Calendar calculation worker must remain independent of presentation modules: '+token);
+  }
+  assert.ok(calendarWorkerSource.includes('../calendar-pancha-pakshi-panel.mjs') &&
+    calendarWorkerSource.includes('../calendar-pancha-pakshi.mjs') &&
+    calendarWorkerSource.includes('../calendar-pancha-pakshi.css'),
+    'The Calendar service worker precaches the panel, shared rule table and scoped stylesheet for offline use.');
 });
 
 test('Calendar opens in automatic Live Today mode without a second startup Moon calculation',()=>{
-  assert.ok(dailyCalendarSource.includes('let liveMode=true;'),'Live Today mode is enabled before the first render.');
+  assert.ok(dailyCalendarSource.includes('let liveMode=true,panchaPakshiPanel=null;'),'Live Today mode is enabled before the first render.');
   assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
   assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
   assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
