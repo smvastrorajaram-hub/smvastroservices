@@ -733,6 +733,9 @@ function input(date,updateOffset=true,time='12:00'){
     });
    }
    if(request!==dayRequest)return;
+   // Start the independent month worker before awaiting the daily Panchang worker.
+   // The month scan must not be serialized behind daily details.
+   const monthPromise=ensureMonth(key);
    const resultDay=await workerCall('day',dayInput);
    if(request!==dayRequest)return;
    daily=resultDay;
@@ -741,7 +744,6 @@ function input(date,updateOffset=true,time='12:00'){
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
    // Run the month-wide scan on its own worker so it cannot occupy the daily Panchang worker.
-   void ensureMonth(key);
    void workerCall('solar-sign-rasi-mana',dayInput).then(balance=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
