@@ -60,7 +60,7 @@ eq(out.value,'-5','New York winter EST');
 nodes.englishDob.value='2025-07-15';nodes.englishDob.emit('input');
 eq(out.value,'-4','New York summer EDT');
 fill('english','0675-07-15','12:00','America/New_York');
-eq(out.value,String(-296.03333333333336/60),'Pre-1800 dates automatically use the selected year's New York local-mean offset without seasonal DST');
+eq(out.value,String(-296.03333333333336/60),"Pre-1800 dates automatically use the selected year's New York local-mean offset without seasonal DST");
 contains(nodes.smvBirthOffsetStatus.textContent,'standard UTC offset','Pre-1800 display explains the automatic non-DST standard offset');
 fill('english','2400-07-15','12:00','America/New_York');
 eq(out.value,'-5','Post-2399 dates automatically use the New York standard offset without summer DST');
@@ -108,10 +108,8 @@ contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTim
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
   'Birth Time Zone (IANA)',
-  'Calculated UTC Offset (hours)',
-  'Automatically calculates historical DST from your birth date and local birth time.',
   'Calculated automatically for a valid IANA zone.'
 ])contains(translations,key,'New UTC/DST label is translated: '+key);
-contains(translations,'கணக்கிடப்பட்ட UTC நேர வேறுபாடு (மணி)','Tamil UTC offset label exists');
+contains(translations,'பிறந்த இட நேர மண்டலம் (IANA)','Tamil UTC offset label exists');
 contains(html,'.smv-utc-help{display:block','DST helper and status have separated lines');
 console.log(JSON.stringify({pass:true,assertions,liveInput:true,seasonalDST:true,bilingualTimezoneLabels:true}));

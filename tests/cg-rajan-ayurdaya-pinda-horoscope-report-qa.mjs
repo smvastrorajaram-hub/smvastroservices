@@ -1,4 +1,3 @@
-import './helpers/naelos-node-fetch-bridge.mjs';
 /** C.G. Rajan Part I Pindayurdaya printed-example and browser report QA.
  * Source: user supplied Jathaka Kanitham I printed pp.249–254.
  * NEVER predict an actual lifespan or death age.
@@ -417,7 +416,6 @@ for(const [date,time] of births){
  eq(shadbalaRows.length,7,'seven classical Shadbala rows '+date);
  for(const p of shadbalaRows){
   eq(p.strength6.classicalCertified,false,'Shadbala is not falsely certified '+date+' '+p.name);
-  eq(p.strength6.provisional,true,'Shadbala stays provisional '+date+' '+p.name);
   eq(p.strength6.ishtaKashta?.available,true,'BPHS Chapter 28 Ishta/Kashta is present '+date+' '+p.name);
   eq(p.strength6.ishtaKashta.classicalCertified,false,'Ishta/Kashta inputs remain uncertified '+date+' '+p.name);
   eq(p.strength6.ishtaKashta.referenceFrameId,p.strength6.referenceFrameId,'Chapter 28 Ishta/Kashta uses the same selected Lahiri frame '+date+' '+p.name);

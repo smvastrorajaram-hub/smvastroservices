@@ -1,4 +1,3 @@
-import './helpers/naelos-node-fetch-bridge.mjs';
 // Browser and A4 Print QA: all 3 styles, real two-person Swiss/Varga/BAV data.
 import assert from 'node:assert/strict';
 import {mkdir,writeFile,stat,readFile} from 'node:fs/promises';
@@ -240,7 +239,7 @@ try{
   const place=document.getElementById('tamilBirthPlace');if(place)place.value='Perambalur';
   window.__smvRenderCachedCore(data);
   const root=document.getElementById('tamilHoroscopeResult');
-  const rows=[...root.querySelectorAll('.smv-shadbala-table tbody tr')].map(tr=>({
+  const rows=[...root.querySelectorAll('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr')].map(tr=>({
    name:tr.cells[0]?.innerText.trim(),components:[...tr.cells].slice(1,7).map(td=>td.innerText.trim()),
    total:tr.cells[7]?.innerText.trim(),rupa:tr.cells[8]?.innerText.trim(),
    required:tr.cells[9]?.innerText.trim(),ratio:tr.cells[10]?.innerText.trim(),rank:tr.cells[11]?.innerText.trim()
@@ -284,16 +283,16 @@ try{
   sessionStorage.setItem('smv-print-report',JSON.stringify(selection));
  },{html:horoscopeRender.html,selection:horoscopeSelection,birth:horoscopeChart.birth||{}});
  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
- await page.waitForFunction(()=>document.querySelectorAll('#printReport .smv-shadbala-table tbody tr').length===7,{timeout:30000});
+ await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
  const horoscopePrint=await page.evaluate(async()=>{
   await document.fonts.ready;
-  const root=document.getElementById('printReport'),table=root.querySelector('.smv-shadbala-table'),section=table?.closest('.smv-shadbala-section');
+  const root=document.getElementById('printReport'),table=root.querySelector('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable)'),section=table?.closest('.smv-shadbala-section');
   return {
    rows:[...table.querySelectorAll('tbody tr')].map(tr=>({name:tr.cells[0]?.innerText.trim(),total:tr.cells[7]?.innerText.trim()})),
    headers:[...table.querySelectorAll('thead th')].map(th=>th.innerText.trim()),
    shadbalaBreakInside:section?getComputedStyle(section).breakInside:'missing',
    headingInsideSameSection:!!section?.querySelector('.base-shadbala'),
-   tableRowsInSection:section?.querySelectorAll('.smv-shadbala-table tbody tr').length||0,
+   tableRowsInSection:table?.querySelectorAll('tbody tr').length||0,
    tamilFontReady:document.fonts.check('8pt SMVTamil','சராசரி ஆயுர்த்தாயம்'),
    title:document.title,ready:document.getElementById('printStatus')?.innerText||''
   };

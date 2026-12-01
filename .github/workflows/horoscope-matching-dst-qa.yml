@@ -1,4 +1,5 @@
 name: Horoscope Matching DST Source QA
+# Active production regression coverage only; retired alternate-engine suites are excluded.
 on:
   push:
     branches: [main]

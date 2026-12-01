@@ -28,7 +28,7 @@ The online calculation path uses JPL DE441 geometric state vectors. When the bro
 
 ## Retired from the production regression gate
 
-Standalone NAELOS DE440, B.V. Raman legacy Shadbala, Saura/Bīja/Burgess, Uttara Kalamrita six-Bala, and C.G. Rajan alternate-Shadbala workflows/tests were removed from the active regression set. Their checked-in certificates, historical audits, and source fixtures are not deleted by this cleanup; they remain archival evidence and are not production-engine selectors. Separate Ayurdaya/report regressions remain where they cover current report features.
+Standalone NAELOS DE440, B.V. Raman legacy Shadbala, Saura/Bīja/Burgess, Uttara Kalamrita six-Bala, and C.G. Rajan alternate-Shadbala workflows/tests were removed from the active regression set. Their checked-in certificates, historical audits, and source fixtures are not deleted by this cleanup; they remain archival evidence and are not production-engine selectors. Separate Ayurdaya/report regressions remain where they cover current report features. The orphaned `tests/v365-saura-mean-motion-official-panchang-regression.mjs` was removed from the core workflow because it asserted an isolated research model and was not an active production Panchang path. The NAELOS-specific test fetch shim was also removed from current tests because the NAELOS data directory and loader are no longer part of the active runtime.
 
 ## Running focused tests locally
 

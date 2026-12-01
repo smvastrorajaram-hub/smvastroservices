@@ -231,8 +231,8 @@ for(const marker of ['smv-sj-result','smv-sj-time','sjValue(samvatsara)','sjValu
   has(prose,marker,'Statement distinguishes Panchang and personal result values: '+marker);
 has(prose,'sjTime(time12(solar.rise))','Sunrise digits use the numeric time colour in railway time');
 has(prose,'sjTime(time12(solar.set))','Sunset digits use the numeric time colour in railway time');
-has(prose,'ghatiMarkup(pramana?.ahasNazhigai?.totalVighati,ta)','Ahas digits are coloured separately from the plain Nazhigai/Vinazhigai words');
-has(prose,'ghatiMarkup(pramana?.ratriNazhigai?.totalVighati,ta)','Ratri digits are coloured separately from the plain Nazhigai/Vinazhigai words');
+has(prose,'ghatiMarkup(Number(pramana?.ahasNazhigai?.totalTharparai)/60,ta)','Ahas digits are coloured separately from the plain Nazhigai/Vinazhigai words');
+has(prose,'ghatiMarkup(Number(pramana?.ratriNazhigai?.totalTharparai)/60,ta)','Ratri digits are coloured separately from the plain Nazhigai/Vinazhigai words');
 has(prose,'String(Number(m[1])).padStart(2,\'0\')+\':\'+m[2]','Clock values are formatted as zero-padded 24-hour railway time');
 lacks(prose,'AM','No AM suffix appears anywhere in the statement builder');
 lacks(prose,'PM','No PM suffix appears anywhere in the statement builder');

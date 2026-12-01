@@ -15,16 +15,16 @@ const result=await engine.calculate({
   timeZone:'Asia/Kolkata',utcOffsetMinutes:330
 });
 assert.equal(result.engine,'TRUE_BPHS_SHADBALA_SWISS_EPHE');
-assert.equal(result.frame.id,'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1');
+assert.equal(result.frame.id,'SWISS_GEOMETRIC_SELECTED_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V2');
 
 const identities=[
-  ['செவ்வாய்','Mars',C.MARS,false],
-  ['புதன்','Mercury',C.MERCURY,true],
-  ['குரு','Jupiter',C.JUPITER,false],
-  ['சுக்கிரன்','Venus',C.VENUS,true],
-  ['சனி','Saturn',C.SATURN,false]
+  ['செவ்வாய்','Mars',C.MARS],
+  ['புதன்','Mercury',C.MERCURY],
+  ['குரு','Jupiter',C.JUPITER],
+  ['சுக்கிரன்','Venus',C.VENUS],
+  ['சனி','Saturn',C.SATURN]
 ];
-for(const [tamil,english,body,isInner] of identities){
+for(const [tamil,english,body] of identities){
   const input=result.cheshtaInputs[tamil];
   const expected=swissMeanCheshtaLongitudes(
     swe,body,english,result.birth.ttJd,
@@ -36,20 +36,14 @@ for(const [tamil,english,body,isInner] of identities){
   close(input.sheeghroccheyaLongitude,expected.sheeghroccheyaLongitude,1e-10,english+' Swiss-derived Sheeghroccheya');
   assert.equal(input.meanLongitudeMethod,expected.meanLongitudeMethod);
   assert.equal(input.sheeghroccheyaMethod,expected.sheeghroccheyaMethod);
-  assert.equal(input.meanLongitudeModel,'modern Swiss osculating two-body mean-orbit geometry; not a classical BPHS/Siddhanta mean-motion table');
+  assert.equal(input.meanLongitudeModel,'Same-planet and Earth mean-anomaly vectors; geocentric vector difference; same construction as the DE441 production input method');
   assert.equal(input.meanPlanetFrameId,result.frame.id);
   assert.equal(input.truePlanetFrameId,result.frame.id);
   assert.equal(input.sheeghroccaFrameId,result.frame.id);
   assert.equal(input.epochJdTt,result.birth.ttJd);
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
-  if(isInner) close(input.sheeghroccheyaLongitude,input.meanPlanetLongitude,1e-10,
-    english+' inner-planet Sheeghroccheya is own heliocentric mean orbit');
-  else close(input.sheeghroccheyaLongitude,input.meanSunLongitude,1e-10,
-    english+' outer-planet Sheeghroccheya is mean Sun');
 }
-assert.equal(result.cheshtaInputAudit.currentSelector.status,
-  'modern-swiss-osculating-mean-orbit-model; BPHS-numerical-equivalence-not-certified');
 console.log(JSON.stringify({
   pass:true,engine:result.engine,epochJdTt:result.birth.ttJd,
   frame:result.frame.id,

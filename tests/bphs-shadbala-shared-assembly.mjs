@@ -14,7 +14,8 @@ const planets=[
 ];
 const planetRows=planets.map(([name,englishName,longitude,eclipticLatitude,bhava])=>({
   name,englishName,longitude,eclipticLatitude,bhava,speed:0.1,
-  referenceFrameId:frameId,epochJdUt,positionSource:'synthetic test'
+  referenceFrameId:frameId,epochJdUt,positionSource:'synthetic test',
+  ...(name==='சூரியன்'?{tropicalGeometricTrueLongitude:280}: {})
 }));
 planetRows.push(
   {name:'ராகு',longitude:300,eclipticLatitude:0.1,speed:0.01,bhava:null,referenceFrameId:frameId,epochJdUt},
@@ -45,17 +46,28 @@ const result=assembleBphsShadbala({
 });
 assert.equal(result.available,true);
 assert.equal(result.frameConsistent,true);
-assert.equal(result.finalTotalsComplete,true);
+assert.equal(result.finalTotalsComplete,false,'Unresolved Graha Yuddha must leave affected final totals incomplete');
 assert.equal(Object.keys(result.planets).length,7);
 for(const [name,row] of Object.entries(result.planets)){
   assert.ok(row.components.sthana);
-  for(const key of ['dig','kala','cheshta','naisargika','drik'])
+  assert.ok(Number.isFinite(row.components.sthana.total),name+' Sthana total');
+  assert.ok(row.components.kala);
+  for(const key of ['natonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana','yuddha','total'])
+    assert.ok(Number.isFinite(row.components.kala[key]),name+' Kala '+key);
+  for(const key of ['dig','cheshta','naisargika','drik'])
     assert.ok(Number.isFinite(row.components[key]),name+' '+key);
-  for(const key of ['totalVirupa','totalRupa','requiredVirupa','requiredRupa','ratio','rank'])
+  for(const key of ['requiredVirupa','requiredRupa'])
     assert.ok(Number.isFinite(row[key]),name+' '+key);
+  if(row.warEvidence.unresolvedGraha){
+    for(const key of ['totalVirupa','totalRupa','ratio','rank'])
+      assert.equal(row[key],null,name+' unresolved Graha Yuddha leaves '+key+' unavailable');
+  }else{
+    for(const key of ['totalVirupa','totalRupa','ratio','rank'])
+      assert.ok(Number.isFinite(row[key]),name+' '+key);
+  }
 }
 assert.equal(result.planets['செவ்வாய்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['புதன்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['செவ்வாய்'].warAdjustmentVirupa,0);
-assert.ok(Number.isFinite(result.planets['செவ்வாய்'].totalVirupa));
+assert.equal(result.planets['செவ்வாய்'].totalVirupa,null,'Unresolved Mars Graha Yuddha does not publish a final total');
 console.log('Shared seven-graha BPHS assembly contract checks passed.');
