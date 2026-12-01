@@ -13,24 +13,7 @@
 #smvDailyCalendar .cal-pp-verdict.is-positive{background:#e5f3e8;color:#14532d}
 #smvDailyCalendar .cal-pp-verdict.is-average{background:#fff1d6;color:#7a4300}
 #smvDailyCalendar .cal-pp-verdict.is-negative{background:#fde8e7;color:#991b1b}
-#smvDailyCalendar .cal-pp-power{min-width:0;margin:0;padding:0;background:transparent}
-#smvDailyCalendar .cal-pp-power h4{margin:0 0 8px;color:#15564e;font-size:14px;font-weight:800}
-#smvDailyCalendar .cal-pp-table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
-#smvDailyCalendar .cal-pp-power table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}
-#smvDailyCalendar .cal-pp-power th,#smvDailyCalendar .cal-pp-power td{padding:8px 9px;text-align:start;vertical-align:middle;white-space:nowrap;border-bottom:1px solid var(--cal-line,#d9e5df)}
 #smvDailyCalendar .cal-pp-power th{background:#eef5f0;color:#496456;font-size:11px;font-weight:750;line-height:1.35}
-#smvDailyCalendar .cal-pp-power td:first-child{white-space:normal;min-width:105px}
-#smvDailyCalendar .cal-pp-power td:first-child small{display:block;margin-top:3px;color:#61786b;font-size:10px}
-#smvDailyCalendar .cal-pp-time-cell{font-variant-numeric:tabular-nums}
-#smvDailyCalendar .cal-pp-self-row td{background:#f1f7f2}
-#smvDailyCalendar .cal-pp-self-row.is-live td{outline:2px solid #15564e;outline-offset:-2px}
-#smvDailyCalendar .cal-pp-rating{display:inline-block;padding:4px 7px;border-radius:7px;font-weight:850;white-space:nowrap}
-#smvDailyCalendar .cal-pp-rating.is-very-good{background:#075b2b;color:#fff}
-#smvDailyCalendar .cal-pp-rating.is-good{background:#299447;color:#fff}
-#smvDailyCalendar .cal-pp-rating.is-average{background:#ffb347;color:#442500}
-#smvDailyCalendar .cal-pp-rating.is-bad{background:#e04444;color:#fff}
-#smvDailyCalendar .cal-pp-rating.is-very-bad{background:#850000;color:#fff}
-#smvDailyCalendar .cal-pp-note,#smvDailyCalendar .cal-pp-source-note{margin:7px 0;color:#61786b;font-size:11px;line-height:1.5}
 @media(max-width:680px){
  #smvDailyCalendar .cal-pp-heading{font-size:17px}
  #smvDailyCalendar .cal-pp-summary{gap:7px}
