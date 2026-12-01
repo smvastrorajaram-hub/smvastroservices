@@ -94,6 +94,9 @@
       const part=digits.slice(offset,offset+size);
       if(part)out+=(out?separator:'')+part;
       offset+=size;
+      // Show the separator as soon as a complete group is entered,
+      // even before the first digit of the next group (e.g. 12/ or 12:).
+      if(part.length===size&&index<groups.length-1)out+=separator;
     });
     return out;
   }
