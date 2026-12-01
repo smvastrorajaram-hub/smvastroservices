@@ -301,7 +301,7 @@ async function events(input){
  if(mid.tithi===30)add('Amavasya','அமாவாசை','midday');
  if(s.tithi===15)add('Pournami','பௌர்ணமி','sunset');
  // Pradosha is Trayodashi overlapping the post-sunset period, not noon tithi.
- const later=[13,28].includes(s.tithi)?null:await sample(input,clock(minute(set)+90));
+ const later=[13,28].includes(s.tithi)?null:([12,27].includes(s.tithi)?await sample(input,clock(minute(set)+90)):null);
  if([13,28].includes(s.tithi)||(later&&[13,28].includes(later.tithi)))add('Pradosham','பிரதோஷம்','sunset');
  if(night.tithi===29)add('Monthly Shivaratri','மாத சிவராத்திரி','night');
  if(r.star===3)add('Krittika Vrat','கார்த்திகை விரதம்','sunrise');

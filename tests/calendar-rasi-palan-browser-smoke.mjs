@@ -95,6 +95,9 @@ try {
     await page.click('#calTamil');
     await page.waitForFunction(() => document.documentElement.lang === 'ta', { timeout: 20000 });
   }
+  // The Calendar deliberately calculates the selected day after an explicit Today/date action.
+  // Trigger that real user action before asserting the daily Graha period card.
+  await page.click('#calToday');
   await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const grahaMobileLayout = await page.evaluate(() => {
