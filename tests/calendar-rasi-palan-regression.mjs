@@ -515,6 +515,16 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.ok(calendarForecastAdminSource.includes('Previous week') && calendarForecastAdminSource.includes('Next week'));
   assert.ok(calendarForecastAdminSource.includes('Previous year') && calendarForecastAdminSource.includes('Next year'));
   assert.ok(calendarForecastAdminSource.includes('Previous ingress') && calendarForecastAdminSource.includes('Next ingress'));
+  assert.match(calendarForecastAdminSource, /function selectedMonthKind\(\)[\s\S]*crpaMonthKind/);
+  assert.ok(calendarForecastAdminSource.includes('monthKind = selectedMonthKind()'));
+  assert.ok(calendarForecastAdminSource.includes('const activeMonthKind = selectedMonthKind()'));
+  assert.ok(calendarForecastAdminSource.includes('async function findIngressPeriods(type)'));
+  assert.ok(calendarForecastAdminSource.includes('SWE.MEAN_NODE'));
+  assert.ok(calendarForecastAdminSource.includes('periods.current?.date'));
+  assert.ok(calendarForecastAdminSource.includes('கடைசி பெயர்ச்சி / Previous ingress'));
+  assert.ok(calendarForecastAdminSource.includes('நடப்பு பெயர்ச்சி / Current ingress'));
+  assert.ok(calendarForecastAdminSource.includes('அடுத்த பெயர்ச்சி / Next ingress'));
+  assert.ok(calendarForecastAdminSource.includes("$('crpaEventDate').value = formatCalendarDate(selected)"));
   assert.ok(calendarForecastAdminSource.includes('id="crpaDraftList"'));
   assert.ok(calendarForecastAdminSource.includes('data-edit-local-draft='));
   assert.ok(calendarForecastAdminSource.includes('data-delete-local-draft='));

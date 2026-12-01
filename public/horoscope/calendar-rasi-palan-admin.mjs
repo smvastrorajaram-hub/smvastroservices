@@ -191,6 +191,9 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
   container.appendChild(root);
 
   const $ = id => root.querySelector('#' + id);
+  function selectedMonthKind() {
+    return $('crpaMonthKind')?.value === 'english' ? 'english' : 'tamil';
+  }
   let fsApi = null;
   let db = null;
   let workingEntries = {};
@@ -205,6 +208,8 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
   let weeklyReferenceDate = localToday();
   let monthReferenceDate = localToday();
   let tamilMonthWindowsCache = null;
+  let ingressPeriodsCache = new Map();
+  let activeIngressType = '';
   const status = (message, error = false) => {
     const el = $('crpaStatus');
     if (el) { el.textContent = message || ''; el.dataset.error = error ? '1' : '0'; }
@@ -222,7 +227,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
         monthReferenceDate,
         targetType: selectedType(),
         targetEventDate: normalizeAdminDate($('crpaEventDate').value),
-        monthKind,
+        monthKind: selectedMonthKind(),
         periodOffset,
         rasiIndex: Number($('crpaRasi').value),
         planet: $('crpaPlanet').value,
@@ -264,18 +269,117 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     tamilMonthWindowsCache = { key: cacheKey, windows };
     return windows;
   }
-  function availableIngressDates(type) {
-    const dates = new Set();
-    for (const key of Object.keys(workingEntries)) {
-      const parts = key.split('|');
-      if (parts[0] === type && validDate(parts[1])) dates.add(parts[1]);
+  const INGRESS_BODIES = {
+    jupiterTransit: { body: SWE.JUPITER, lookbackDays: 950 },
+    saturnTransit: { body: SWE.SATURN, lookbackDays: 1600 },
+    rahuKetuTransit: { body: SWE.MEAN_NODE, lookbackDays: 900 }
+  };
+  const ingressSignCache = new Map();
+  function dateSerial(date) {
+    return Date.parse(String(date).slice(0, 10) + 'T12:00:00Z');
+  }
+  function serialDate(milliseconds) {
+    return new Date(milliseconds).toISOString().slice(0, 10);
+  }
+  function serialTime(milliseconds) {
+    const d = new Date(milliseconds);
+    return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+  }
+  async function ingressSignAt(body, date, time, location) {
+    const match = String(time || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+    if (!validDate(date) || !match) throw new Error('பெயர்ச்சி தேதி / நேரம் செல்லுபடியாகவில்லை.');
+    const offset = offsetAt(location, date);
+    const cacheKey = [body, date, time, location.lat, location.lon, offset].join('|');
+    if (ingressSignCache.has(cacheKey)) return ingressSignCache.get(cacheKey);
+    const hour = Number(match[1]), minute = Number(match[2]), second = Number(match[3] || 0);
+    const localSeconds = hour * 3600 + minute * 60 + second;
+    if (hour > 23) throw new Error('பெயர்ச்சி நேரம் 00:00–23:59 வரம்பில் இருக்க வேண்டும்.');
+    const utcSeconds = localSeconds - offset * 60;
+    const dayShift = Math.floor(utcSeconds / 86400);
+    const normalized = ((utcSeconds % 86400) + 86400) % 86400;
+    const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+    utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
+    const swe = await getSwe();
+    swe.setSiderealLahiri();
+    const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(),
+      Math.floor(normalized / 3600), Math.floor(normalized % 3600 / 60), normalized % 60);
+    if (!jd || !Number.isFinite(Number(jd.et))) throw new Error('பெயர்ச்சி கணக்கீட்டிற்கான Julian date கிடைக்கவில்லை.');
+    const result = swe.calc(jd.et, body, swe.siderealSpeedFlags());
+    const longitude = Number(result && result.longitude);
+    if (!Number.isFinite(longitude)) throw new Error('கிரக நிரயண தீர்க்கரேகை கிடைக்கவில்லை.');
+    const sign = signIndex(longitude);
+    ingressSignCache.set(cacheKey, sign);
+    if (ingressSignCache.size > 1200) ingressSignCache.delete(ingressSignCache.keys().next().value);
+    return sign;
+  }
+  async function refineIngressBoundary(body, olderMs, newerMs, olderSign, location) {
+    let lo = olderMs, hi = newerMs;
+    for (let iteration = 0; iteration < 18 && hi - lo > 60000; iteration++) {
+      const mid = Math.floor((lo + hi) / 2);
+      const midSign = await ingressSignAt(body, serialDate(mid), serialTime(mid), location);
+      if (midSign === olderSign) lo = mid;
+      else hi = mid;
     }
-    return [...dates].sort();
+    return { date: serialDate(hi), time: serialTime(hi) };
+  }
+  async function findIngressPeriods(type) {
+    const config = INGRESS_BODIES[type];
+    if (!config) return { previous: null, current: null, next: null };
+    const today = localToday();
+    const location = getCalendarLocation();
+    const cacheKey = [type, today, location.lat, location.lon, offsetAt(location, today), location.timezone].join('|');
+    if (ingressPeriodsCache.has(cacheKey)) return ingressPeriodsCache.get(cacheKey);
+    const pending = (async () => {
+      const baseMs = dateSerial(today);
+      const stepMs = 10 * 86400000;
+      const earliestMs = baseMs - config.lookbackDays * 86400000;
+      const latestMs = baseMs + config.lookbackDays * 86400000;
+      const initialSign = await ingressSignAt(config.body, today, '12:00', location);
+      const past = [];
+      let newerMs = baseMs, newerSign = initialSign;
+      for (let olderMs = baseMs - stepMs; olderMs >= earliestMs; olderMs -= stepMs) {
+        const olderSign = await ingressSignAt(config.body, serialDate(olderMs), '12:00', location);
+        if (olderSign !== newerSign) {
+          past.push(await refineIngressBoundary(config.body, olderMs, newerMs, olderSign, location));
+          newerMs = olderMs;
+          newerSign = olderSign;
+          if (past.length === 2) break;
+        } else {
+          newerMs = olderMs;
+          newerSign = olderSign;
+        }
+      }
+      let next = null, olderMs = baseMs, olderSign = initialSign;
+      for (let newerMs = baseMs + stepMs; newerMs <= latestMs; newerMs += stepMs) {
+        const newerSign = await ingressSignAt(config.body, serialDate(newerMs), '12:00', location);
+        if (newerSign !== olderSign) {
+          next = await refineIngressBoundary(config.body, olderMs, newerMs, olderSign, location);
+          break;
+        }
+        olderMs = newerMs;
+        olderSign = newerSign;
+      }
+      return {
+        current: past[0] || null,
+        previous: past[1] || null,
+        next
+      };
+    })();
+    ingressPeriodsCache.set(cacheKey, pending);
+    try {
+      const periods = await pending;
+      if (ingressPeriodsCache.size > 12) ingressPeriodsCache.delete(ingressPeriodsCache.keys().next().value);
+      return periods;
+    } catch (error) {
+      ingressPeriodsCache.delete(cacheKey);
+      throw error;
+    }
   }
   async function updatePeriodChoices() {
     const type = selectedType();
     const kind = typeInfo().kind;
     const choice = $('crpaPeriodChoice');
+    if (kind === 'period' && type === 'monthly') monthKind = selectedMonthKind();
     if (kind === 'period' && type === 'weekly') {
       const current = currentWeek(weeklyReferenceDate || localToday());
       const options = [-1, 0, 1].map(offset => {
@@ -319,22 +423,22 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       $('crpaYear').innerHTML = options.map(item => '<option value="' + item.value + '">' + escaped(item.label) + '</option>').join('');
       $('crpaYear').value = String(options.some(item => Number(item.value) === desired) ? desired : yearBase);
     } else if (kind === 'transit') {
-      const dates = availableIngressDates(type);
-      const today = localToday();
-      const past = dates.filter(date => date <= today);
-      const future = dates.filter(date => date > today);
-      const current = past[past.length - 1] || normalizeAdminDate($('crpaEventDate').value) || today;
-      const previous = past.length > 1 ? past[past.length - 2] : '';
-      const next = future[0] || '';
+      const periods = await findIngressPeriods(type);
       const options = [
-        ...(previous ? [{value:previous,label:'முந்தைய பெயர்ச்சி / Previous ingress · '+formatCalendarDate(previous)}] : []),
-        {value:current,label:'நடப்பு / கடைசியாக உள்ள பெயர்ச்சி / Current ingress · '+formatCalendarDate(current)},
-        ...(next ? [{value:next,label:'அடுத்த பெயர்ச்சி / Next ingress · '+formatCalendarDate(next)}] : [])
+        ...(periods.previous ? [{value:periods.previous.date,label:'கடைசி பெயர்ச்சி / Previous ingress · '+formatCalendarDate(periods.previous.date)}] : []),
+        ...(periods.current ? [{value:periods.current.date,label:'நடப்பு பெயர்ச்சி / Current ingress · '+formatCalendarDate(periods.current.date)}] : []),
+        ...(periods.next ? [{value:periods.next.date,label:'அடுத்த பெயர்ச்சி / Next ingress · '+formatCalendarDate(periods.next.date)}] : [])
       ];
-      const selected = normalizeAdminDate($('crpaEventDate').value) || current;
-      if (!options.some(item => item.value === selected)) options.push({value:selected,label:'தேர்ந்தெடுத்த தேதி / Selected date · '+formatCalendarDate(selected)});
+      const existing = normalizeAdminDate($('crpaEventDate').value);
+      const keepExisting = activeIngressType === type && !!existing;
+      const selected = keepExisting ? existing : (periods.current?.date || localToday());
+      if (!options.some(item => item.value === selected)) {
+        options.push({value:selected,label:'தேர்ந்தெடுத்த தேதி / Selected date · '+formatCalendarDate(selected)});
+      }
+      $('crpaEventDate').value = formatCalendarDate(selected);
       $('crpaIngressChoice').innerHTML = options.map(item => '<option value="' + item.value + '">' + escaped(item.label) + '</option>').join('');
       $('crpaIngressChoice').value = selected;
+      activeIngressType = type;
     }
   }
   async function updateTypeControls() {
@@ -353,6 +457,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
   }
   function currentKey() {
     const type = selectedType();
+    const activeMonthKind = selectedMonthKind();
     let periodKey;
     if (typeInfo().kind === 'period' && type === 'daily') {
       const date = normalizeAdminDate($('crpaDate').value);
@@ -365,13 +470,13 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     } else if (typeInfo().kind === 'period' && type === 'monthly') {
       const offset = Number($('crpaPeriodChoice').value || 0);
       let start;
-      if (monthKind === 'tamil') {
+      if (activeMonthKind === 'tamil') {
         if (!tamilMonthWindowsCache?.windows) throw new Error('தமிழ் மாதத் தேர்வுகள் இன்னும் கணக்கிடப்படுகின்றன.');
         start = tamilMonthWindowsCache.windows[offset + 1].start;
       } else {
         start = periodReference('monthly', addCivilMonths(monthReferenceDate || localToday(), offset)).start;
       }
-      periodKey = (monthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', start).key;
+      periodKey = (activeMonthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', start).key;
     } else if (typeInfo().kind === 'year') {
       const year = Number($('crpaYear').value);
       if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('1800–2399 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
@@ -434,6 +539,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       const date = normalizeAdminDate(rawPeriod);
       if (!date) throw new Error('Draft பெயர்ச்சி தேதி செல்லுபடியாகவில்லை.');
       $('crpaEventDate').value = formatCalendarDate(date);
+      activeIngressType = type;
     }
     await updateTypeControls();
     if (kind === 'period' && type === 'monthly' && monthKind === 'tamil') {
@@ -551,6 +657,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
             ? Number(remoteData.targetYear) : Number(localToday().slice(0, 4));
       $('crpaYear').dataset.selected = String(savedYear >= 1800 && savedYear <= 2399 ? savedYear : yearBase);
       $('crpaEventDate').value = formatCalendarDate(normalizeAdminDate(draft.targetEventDate) || localToday());
+      activeIngressType = Object.hasOwn(TYPES, draft.targetType) && TYPES[draft.targetType].kind === 'transit' ? draft.targetType : '';
       monthKind = draft.monthKind === 'english' ? 'english' : 'tamil';
       periodOffset = [-1, 0, 1].includes(Number(draft.periodOffset)) ? Number(draft.periodOffset) : 0;
       weeklyReferenceDate = normalizeAdminDate(draft.weeklyReferenceDate) || localToday();
@@ -623,7 +730,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     refreshEntry();
   });
   $('crpaMonthKind').addEventListener('change', () => {
-    monthKind = $('crpaMonthKind').value === 'english' ? 'english' : 'tamil';
+    monthKind = selectedMonthKind();
     periodOffset = 0;
     void updatePeriodChoices().then(refreshEntry).catch(error => status(error?.message || String(error), true));
     saveLocalDraft();
