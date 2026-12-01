@@ -596,7 +596,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       config.map(group => {
         const events = result.byBody[group.key] || [];
         if (!events.length) return '<section class="rp-ingress-group"><h4>' + esc(isTamil() ? group.ta : group.en) + '</h4><p>' +
-          esc(L('No earlier ingress could be calculated in the supported range.', 'கணக்கீட்டு வரம்பில் முந்தைய பெயர்ச்சியைக் கணக்கிட முடியவில்லை.')) + '</p></section>';
+          esc(L('No matching ingress was found in the supported calculation range.', 'கணக்கீட்டு வரம்பில் பொருந்தும் பெயர்ச்சி எதுவும் கிடைக்கவில்லை.')) + '</p></section>';
         return '<section class="rp-ingress-group"><h4>' + esc(isTamil() ? group.ta : group.en) + '</h4>' +
           events.map(e => renderIngressEvent(e, group.key, result.asOfDate)).join('') + '</section>';
       }).join('');
