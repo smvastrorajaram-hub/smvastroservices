@@ -154,12 +154,18 @@ try {
       moonSummary,
       starMatchesMoon: Boolean(star && moonSummary.includes(star)),
       padaMatchesMoon: Boolean(pada>=1 && pada<=4 && (moonSummary.includes('Pada '+pada) || moonSummary.includes('பாதம் '+pada))),
+      workerRequests: window.__smvCalendarWorkerRequests||[],
+      workerMessages: window.__smvCalendarWorkerMessages||[],
       status: document.querySelector('#calStatus')?.textContent || ''
     };
   });
   assert.equal(liveStartup.date, liveStartup.expectedDate, 'The current local date must be selected automatically on first load.');
   assert.ok(liveStartup.timeDelta <= 1, 'The current local time must be selected automatically on first load: '+JSON.stringify(liveStartup));
   assert.equal(liveStartup.timeEnabled, true, 'The live time control must be enabled without pressing Today.');
+  const firstDayRequest=liveStartup.workerRequests.find(request=>request.kind==='day');
+  assert.ok(firstDayRequest, 'The initial day request must be sent to the Calendar Worker.');
+  assert.ok(liveStartup.workerMessages.some(message=>message.type==='worker-ready'), 'The Calendar Worker must announce readiness before receiving queued requests.');
+  assert.ok(liveStartup.workerMessages.some(message=>message.id===firstDayRequest.id&&message.result), 'The initial day request must receive a Worker result; it must not be lost during module startup.');
   assert.ok(liveStartup.starMatchesMoon && liveStartup.padaMatchesMoon, 'The live Nakshatra and Pada selectors must match the already-calculated transit Moon: '+JSON.stringify(liveStartup));
   assert.doesNotMatch(liveStartup.status, /Starting Panchang calculation|பஞ்சாங்கக் கணக்கீடு தொடங்குகிறது/, 'The redundant startup Moon-only calculation must not block Panchang status.');
 
