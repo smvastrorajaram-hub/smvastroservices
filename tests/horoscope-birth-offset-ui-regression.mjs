@@ -90,7 +90,7 @@ const form=file('public/horoscope/horoscope-form.js');\ncontains(html,'id="engli
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
 contains(form,"const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'English birth-time calculation resolves its exact offset through the shared resolver');\ncontains(form,'utcOffsetManual:offsetResult.manual','English generation preserves manual historical-offset provenance');
 const tamil=file('public/horoscope/horoscope.js');
-contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,normalizedTime,'tamil')",'Tamil birth-time calculation uses the shared historical-offset resolver');
+contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil')",'Tamil birth-time calculation uses the shared historical-offset resolver');
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
   'Birth Time Zone (IANA)',
