@@ -473,8 +473,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
     const ascLon=upgAscAtJd(jd,lat,lon,houseSystem);
     return {localTime:tm,part:partIndex+1,longitude:ascLon};
   };
-  // BPHS Ch.3 vv.66-70: the Sun, Mars, Jupiter and Mercury portions
-  // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
+  // BPHS Ch.3 vv.66-70 name the planetary portions. Verse 70 explicitly
+  // defines Gulika as the ascendant at the start of Saturn's part; apply that
+  // same start-of-part ascendant rule to the other four Kala Vela portions.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
   // BPHS treats Maandi as another name for Gulika: both labels share
   // the Ascendant at the start of Saturn's eighth-part (BPHS Ch.3 vv.66-70).
