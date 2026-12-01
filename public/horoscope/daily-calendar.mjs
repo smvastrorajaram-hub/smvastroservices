@@ -77,7 +77,7 @@ if(host){
  const rememberMonth=(key,value,persist=true)=>{
   monthCache.set(key,value);
   while(monthCache.size>6)monthCache.delete(monthCache.keys().next().value);
-  if(persist)void writePersistentMonth(key,value);
+  return persist?writePersistentMonth(key,value):Promise.resolve();
  };
  const localNowAt=offset=>new Date(Date.now()+Number(offset)*60000).toISOString();
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16),monthKey=selected.slice(0,7);
@@ -785,7 +785,7 @@ function input(date,updateOffset=true,time='12:00'){
     }else if(progress?.phase==='solar')target.textContent=L('Resolving Tamil solar-month dates…','தமிழ் சூரிய மாதத் தேதிகள் கணக்கிடப்படுகின்றன…');
    });
    if(request!==monthRequest)return null;
-   month=result;monthKey=key;rememberMonth(cacheKey,result,true);renderMonth();
+   month=result;monthKey=key;await rememberMonth(cacheKey,result,true);renderMonth();
    return result;
   })().catch(error=>{
    if(request===monthRequest){
