@@ -46,17 +46,25 @@ const result=assembleBphsShadbala({
 });
 assert.equal(result.available,true);
 assert.equal(result.frameConsistent,true);
-assert.equal(result.finalTotalsComplete,true);
+assert.equal(result.finalTotalsComplete,false);
 assert.equal(Object.keys(result.planets).length,7);
 for(const [name,row] of Object.entries(result.planets)){
   assert.ok(row.components.sthana);
   for(const key of ['dig','kala','cheshta','naisargika','drik'])
     assert.ok(Number.isFinite(row.components[key]),name+' '+key);
-  for(const key of ['totalVirupa','totalRupa','requiredVirupa','requiredRupa','ratio','rank'])
+  for(const key of ['requiredVirupa','requiredRupa'])
     assert.ok(Number.isFinite(row[key]),name+' '+key);
+  if(row.warEvidence.unresolvedGraha){
+    assert.equal(row.totalVirupa,null,name+' unresolved Yuddha total remains unknown');
+    assert.equal(row.totalRupa,null,name+' unresolved Yuddha Rupa remains unknown');
+    assert.equal(row.ratio,null,name+' unresolved Yuddha ratio remains unknown');
+  }else{
+    for(const key of ['totalVirupa','totalRupa','ratio','rank'])
+      assert.ok(Number.isFinite(row[key]),name+' '+key);
+  }
 }
 assert.equal(result.planets['செவ்வாய்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['புதன்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['செவ்வாய்'].warAdjustmentVirupa,0);
-assert.ok(Number.isFinite(result.planets['செவ்வாய்'].totalVirupa));
+assert.equal(result.planets['செவ்வாய்'].totalVirupa,null);
 console.log('Shared seven-graha BPHS assembly contract checks passed.');
