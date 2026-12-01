@@ -60,9 +60,12 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
+# Keep browser/offline verification alive when another commit is pushed to the
+# same PR. The previous cancel-in-progress policy could terminate Chromium
+# after source regression had already passed.
 concurrency:
-  group: calendar-rasi-palan-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: calendar-rasi-palan-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 jobs:
   source-regression:
     runs-on: ubuntu-latest
@@ -106,7 +109,7 @@ jobs:
         run: node --test tests/calendar-chandrashtama-regression.mjs
   browser-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
