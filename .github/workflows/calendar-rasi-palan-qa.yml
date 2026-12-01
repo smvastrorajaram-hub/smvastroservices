@@ -183,7 +183,7 @@ jobs:
                       const changedFiles = Array.isArray(comparison.files) ? comparison.files : [];
                       sameAppSource = comparison.status === 'identical' ||
                         (comparison.status === 'ahead' && changedFiles.length > 0 &&
-                          changedFiles.every(file => file.filename === '.github/workflows/calendar-rasi-palan-qa.yml'));
+                          changedFiles.every(file => file.filename === '.github/workflows/calendar-rasi-palan-qa.yml' || file.filename.startsWith('tests/')));
                     } else {
                       console.error('Could not compare Cloudflare deployment commit ' + item.sha + ' with PR head (HTTP ' + compareResponse.status + ').');
                     }
