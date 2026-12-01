@@ -1,0 +1,45 @@
+name: Horoscope Arudha Pada D1 Chart Markers
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/arudha-padas.browser.mjs'
+      - 'public/horoscope/offline/astro_advanced.browser.mjs'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/chart-style.css'
+      - 'public/horoscope/chart-style.js'
+      - 'tests/horoscope-arudha-pada-chart-markers-regression.mjs'
+      - '.github/workflows/horoscope-arudha-pada-chart-markers.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/arudha-padas.browser.mjs'
+      - 'public/horoscope/offline/astro_advanced.browser.mjs'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/chart-style.css'
+      - 'public/horoscope/chart-style.js'
+      - 'tests/horoscope-arudha-pada-chart-markers-regression.mjs'
+      - '.github/workflows/horoscope-arudha-pada-chart-markers.yml'
+permissions:
+  contents: read
+jobs:
+  arudha-pada-chart-markers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check shared calculator and Horoscope renderers
+        run: |
+          node --check public/horoscope/offline/arudha-padas.browser.mjs
+          node --check public/horoscope/offline/astro_advanced.browser.mjs
+          node --check public/horoscope/horoscope.js
+          node --check tests/horoscope-arudha-pada-chart-markers-regression.mjs
+      - name: Verify BPHS Arudha signs, exceptions, D1-only display and offline cache
+        run: node tests/horoscope-arudha-pada-chart-markers-regression.mjs
