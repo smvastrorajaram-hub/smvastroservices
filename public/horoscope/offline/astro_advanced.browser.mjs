@@ -760,9 +760,6 @@ function sodhyaPinda(chart,lang,calculatedAv){
    reduced.afterReductionRows[planet].reduce((sum,value)=>sum+value,0)
   ])),
   reducedSavTotal:reduced.afterReductionSarvashtakavargaTotal,
-  note:ta
-   ?'சோத்ய பிண்டக் கணக்கீடு மட்டும். அசல் நூல் அட்டவணை மற்றும் முழு worked example சரிபார்ப்பு நிலுவையில் இருப்பதால் இது சான்றளிக்கப்பட்ட இறுதி ஆயுர்த்தாய முடிவு அல்ல.'
-   :'Pinda arithmetic only. This is not a certified final Ayurdaya result; primary-table and complete worked-example verification remain pending.',
   certified:false,
   researchOnly:true
  };

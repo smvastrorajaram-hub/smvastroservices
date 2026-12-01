@@ -54,6 +54,15 @@ yes(source.includes("p1Title('Arudha Padas','ஆரூட பாதங்கள�
  'Arudha section heading omits the A1–A12 suffix');
 yes(source.includes('p1ArudhaLabel(x,i)')&&source.includes('const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);'),
  'Arudha first column explicitly renders AL, A2-A11 and UL from house number');
+yes(source.includes('p1ArudhaNames.en[house]')&&source.includes('p1ArudhaNames.ta[house]'),
+ 'Arudha table displays a translated traditional pada name alongside AL/A2-A11/UL');
+for(const label of ['Dhana (Vitta) Pada','Vikrama (Bhratri) Pada','Matru (Sukha) Pada','Mantra (Putra) Pada','Roga (Shatru) Pada','Dara (Kalatra) Pada','Marana (Mrityu) Pada','Pitru (Bhagya) Pada','Karma (Rajya) Pada','Labha Pada','Upapada Lagna (Vyaya / Gauna Pada)',
+ 'தன பதம் (வித்த பதம்)','விக்ரம பதம் (சகோதர பதம்)','மாத்ரு பதம் (சுக பதம்)','மந்திர பதம் (புத்திர பதம்)','ரோக பதம் (சத்ரு பதம்)','தார பதம் (களத்திர பதம்)','மரண பதம் (மிருத்யு பதம்)','பித்ரு பதம் (பாக்ய பதம்)','கர்ம பதம் (ராஜ்ய பதம்)','லாப பதம்','உபபதம் (வியய பதம் / கௌண பதம்)'])
+ yes(source.includes(label),'Arudha Pada traditional name is present: '+label);
+no(astro.includes('சோத்ய பிண்டக் கணக்கீடு மட்டும்')||astro.includes('Pinda arithmetic only'),
+ 'Sodhya Pinda renderer data no longer carries the extra pending-verification note');
+no(source.includes('vx.sodhyaPinda?.note'),
+ 'Sodhya Pinda section no longer renders the removed note in either language');
 no(source.includes("<th>#</th><th>${p1Title('Arudha','ஆரூடம்')}"),
  'redundant numeric ordinal column removed; label is the first column');
 const grahas=[['சூரியன்',167+2/60],['சந்திரன்',118+10/60],
