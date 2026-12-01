@@ -415,7 +415,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     } else if (kind === 'period' && type === 'weekly') {
       const date = normalizeAdminDate(rawPeriod);
       if (!date) throw new Error('Draft வாரத் தேதி செல்லுபடியாகவில்லை.');
-      weeklyReferenceDate = date;
+      weeklyReferenceDate = currentWeek(date).start;
       periodOffset = 0;
     } else if (kind === 'period' && type === 'monthly') {
       const match = rawPeriod.match(/^(tamil|english):(\d{4}-\d{2})$/);
@@ -448,10 +448,18 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     if (kind === 'period' && type === 'weekly') $('crpaPeriodChoice').value = '0';
     if (kind === 'period' && type === 'monthly' && monthKind === 'english') $('crpaPeriodChoice').value = '0';
     if (kind === 'year') $('crpaYear').value = String(yearBase);
+    const targetKey = currentKey();
+    if (targetKey !== key) {
+      if (!localDraftKeys.has(key)) throw new Error('இந்த Draft-ன் பழைய key-ஐ புதிய selector key-ஆக மாற்ற முடியவில்லை.');
+      workingEntries[targetKey] = workingEntries[key];
+      localDraftKeys.delete(key);
+      if (!Object.hasOwn(remoteEntries, key)) delete workingEntries[key];
+      localDraftKeys.add(targetKey);
+      if (!saveLocalDraft()) throw new Error('பழைய Draft key மாற்றம் Local storage-ல் சேமிக்கப்படவில்லை.');
+    }
     refreshEntry();
-    if (currentKey() !== key) throw new Error('Draft key மற்றும் selector விவரங்கள் பொருந்தவில்லை.');
-    $('crpaPrediction').value = String(workingEntries[key] || '');
-    status('Draft editor-ல் திறக்கப்பட்டது: ' + key);
+    $('crpaPrediction').value = String(workingEntries[targetKey] || '');
+    status((targetKey === key ? 'Draft editor-ல் திறக்கப்பட்டது: ' : 'Draft புதிய period key-க்கு மாற்றப்பட்டு திறக்கப்பட்டது: ') + targetKey);
     return true;
   }
   function deleteLocalDraft(key) {
