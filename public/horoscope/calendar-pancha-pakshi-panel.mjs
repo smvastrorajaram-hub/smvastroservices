@@ -19,6 +19,7 @@ const RATINGS={
 const RATING_TA=Object.freeze({
  'Very Good':'மிகவும் நல்லது','Good':'நல்லது','Average':'சுமாரானது','Bad':'மோசமானது','Very Bad':'மிகவும் மோசமானது'
 });
+const BIRD_ICONS=['🦅','🦉','🐦','🐓','🦚'];
 const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function addDays(date,days){
