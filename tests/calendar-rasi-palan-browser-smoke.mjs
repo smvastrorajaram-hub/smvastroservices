@@ -756,6 +756,20 @@ try {
     document.querySelector('#calChandrashtamaResult')?.dataset.resolved==='true',
     { timeout: 120000 }, holidayOriginalDate);
 
+  // The live startup selectors intentionally follow the current transit Moon.
+  // Set an explicit Mesha + Ashwini Janma fixture for the Chandrashtama reference checks below.
+  await page.select('#calRasi','0');
+  await page.select('#calStar','0');
+  await page.waitForFunction(() => {
+    const rasi=document.querySelector('#calRasi');
+    const star=document.querySelector('#calStar');
+    const result=document.querySelector('#calChandrashtamaResult');
+    const window=document.querySelector('#calChandrashtamaPeriods .cal-chandra-window');
+    return rasi?.value==='0' && star?.value==='0' && result?.dataset.resolved==='true' &&
+      (!window || (window.querySelector('.cal-chandra-rasi-period strong')?.textContent==='Scorpio' &&
+       window.querySelector('.cal-chandra-star-period strong')?.textContent==='Ashwini'));
+  }, { timeout:120000 });
+
   const chandrashtamaSmoke = await page.$eval('#calChandrashtamaSection', section => {
     const root = section.querySelector('#calChandrashtamaPeriods');
     const status = section.querySelector('#calChandrashtamaResult');
