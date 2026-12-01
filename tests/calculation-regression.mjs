@@ -26,6 +26,7 @@ const horoscopeSource=fs.readFileSync(new URL('../public/horoscope/horoscope.js'
 
 const nativeSwissSource=fs.readFileSync(new URL('../swiss_vedic.js',import.meta.url),'utf8');
 const offlineSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs',import.meta.url),'utf8');
+const advancedUpagrahaSource=fs.readFileSync(new URL('../public/horoscope/offline/astro_advanced.browser.mjs',import.meta.url),'utf8');
 const bhavaBalaSource=fs.readFileSync(new URL('../public/horoscope/offline/bphs-bhava-bala.browser.mjs',import.meta.url),'utf8');
 const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
@@ -53,6 +54,12 @@ for(const [label,source] of [['Swiss fallback',trueSwissSource],['DE441',trueDe4
   ok(source.includes('findSolarEvents')&&source.includes('horizonDegrees=SOLAR_HORIZON_DEGREES'),
     label+' keeps the existing apparent horizon and computes a separate 0-degree half-disc horizon');
 }
+ok(advancedUpagrahaSource.includes('const dhooma=normLon(sun+133+20/60)')&&
+  advancedUpagrahaSource.includes('const vyatipata=normLon(360-dhooma)')&&
+  advancedUpagrahaSource.includes('const parivesha=normLon(vyatipata+180)')&&
+  advancedUpagrahaSource.includes('const indrachapa=normLon(360-parivesha)')&&
+  advancedUpagrahaSource.includes('const upaketu=normLon(indrachapa+16+40/60)'),
+  'Five solar-derived Upagrahas follow the BPHS Chapter 3 verses 61–64 sequence');
 ok(horoscopeSource.includes('const bhavaBalaSection=')&&
   horoscopeSource.includes('\${bhavaBalaSection}')&&
   ['kala','mrityu','yamagantaka','ardhaprahara'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),
