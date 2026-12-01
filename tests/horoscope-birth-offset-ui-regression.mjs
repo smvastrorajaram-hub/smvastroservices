@@ -83,14 +83,14 @@ nodes.clearEnglishHoroscope.emit('click');
 eq(out.value,'','Clear button resets calculated offset');
 const file=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=file('public/horoscope/index.html');
-contains(html,'src="./birth-offset-live.mjs"','UI module included');
+contains(html,'src="./birth-offset-live.mjs?v=20261201-dmy-hms-offset-v1"','UI module included');
 contains(html,'id="birthUtcOffset" type="number" min="-12" max="14" step="any" value=""','No India default hidden in HTML');
 contains(html,'id="smvBirthOffsetStatus"','Live error status included');
-const form=file('public/horoscope/horoscope-form.js');
+const form=file('public/horoscope/horoscope-form.js');\ncontains(html,'id="englishDobDisplay" type="text"','English birth date remains a text DMY field');\ncontains(html,'placeholder="DD/MM/YYYY"','Visible birth date format remains DD/MM/YYYY (three- or four-digit year)');\ncontains(html,'placeholder="hh:mm:ss"','Visible birth time requires seconds');\ncontains(form,"match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{3,4})$/)",'DMY parser accepts three- or four-digit birth years');\ncontains(form,"match(/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$/)",'Visible time parser retains seconds');\ncontains(form,"return String(hour).padStart(2,'0')+':'+m[2]+':'+m[3]",'12-hour input is normalized to 24-hour HH:mm:ss');
 contains(form,'window.__smvUpdateBirthOffset?.(prefix)','Location selection recalculates live offset');
-contains(form,'const historicalOffset=offsetMinutesAt(birthZone,date,normalizedTime)','Birth-time calculation recomputes exact offset');
+contains(form,"const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english')",'English birth-time calculation resolves its exact offset through the shared resolver');\ncontains(form,'utcOffsetManual:offsetResult.manual','English generation preserves manual historical-offset provenance');
 const tamil=file('public/horoscope/horoscope.js');
-contains(tamil,'const historicalOffset=offsetMinutesAt(zone,date,normalizedTime)','Tamil birth-time calculation recomputes exact offset');
+contains(tamil,"window.__smvResolveBirthUtcOffsetMinutes(zone,normalizedTime,'tamil')",'Tamil birth-time calculation uses the shared historical-offset resolver');
 const translations=file('public/horoscope/horoscope-language.js');
 for(const key of [
   'Birth Time Zone (IANA)',
