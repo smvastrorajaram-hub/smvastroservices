@@ -507,10 +507,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   // BPHS Ch.3 vv.66-70: the Sun, Mars, Jupiter and Mercury portions
   // define Kala, Mrityu, Yamagantaka and Ardhaprahara respectively.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
-  // Preserve the existing engine-specific Gulika reference position.
-  // Keep the established Tamil Maandi method at its original minute-level input precision.
-  const maandiTime=String(time||'').replace(/^(\d{1,2}:[0-5]\d):[0-5]\d$/,'$1');
-  const gul=make('Gulika',0),maa=traditionalTamilMaandi(date,maandiTime,lat,lon,offsetMinutes,houseSystem);
+  // BPHS treats Maandi as another name for Gulika: both labels share
+  // the Ascendant at the start of Saturn's eighth-part (BPHS Ch.3 vv.66-70).
+  const gul=make('Gulika',0);
   const fmt=(x,withSeconds=false)=>{
     if(!x||!Number.isFinite(x.longitude))return null;
     const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
@@ -520,11 +519,11 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   };
   return {
     kala:fmt(kala),mrityu:fmt(mrityu),yamagantaka:fmt(yamagantaka),ardhaprahara:fmt(ardhaprahara),
-    gulika:fmt(gul),maandi:fmt(maa,true),daytime:day,weekday:wd,
+    gulika:fmt(gul),maandi:fmt(gul,true),daytime:day,weekday:wd,
     sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
     sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),
-    partMinutes,partSeconds,maandiNazhigai:maa?.nazhigai??null,
-    method:'BPHS Kala Vela planetary portions; Traditional Tamil weekday-specific Maandi'
+    partMinutes,partSeconds,
+    method:'BPHS Chapter 3 verses 66–70 Kala Vela; Maandi is an alias of Gulika'
   };
 }
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
