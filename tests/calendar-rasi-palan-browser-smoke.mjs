@@ -52,8 +52,14 @@ try {
     } catch (_) {}
     const NativeWorker=window.Worker;
     window.__smvCalendarWorkerMessages=[];
+    window.__smvCalendarWorkerRequests=[];
     window.Worker=new Proxy(NativeWorker,{construct(Target,args){
       const instance=new Target(...args);
+      const originalPostMessage=instance.postMessage.bind(instance);
+      instance.postMessage=(message,transfer)=>{
+        window.__smvCalendarWorkerRequests.push(message);
+        return originalPostMessage(message,transfer);
+      };
       instance.addEventListener('message',event=>{
         window.__smvCalendarWorkerMessages.push(event.data);
       });
@@ -120,6 +126,7 @@ try {
       hasTransit:Boolean(document.querySelector('#calDaily .transit-card')),
       date:document.querySelector('#calDate')?.value||'',
       time:document.querySelector('#calTime')?.value||'',
+      workerRequests:window.__smvCalendarWorkerRequests||[],
       workerMessages:window.__smvCalendarWorkerMessages||[],
       relevantResources:performance.getEntriesByType('resource')
         .filter(entry=>/calendar-worker|swisseph|\.se1|\.wasm|vendor\/wasm/i.test(entry.name))
