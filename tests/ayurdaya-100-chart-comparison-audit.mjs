@@ -1,4 +1,3 @@
-import './helpers/naelos-node-fetch-bridge.mjs';
 /**
  * 100-chart / 50-pair source-level Ayurdaya parity audit.
  *
