@@ -11,6 +11,7 @@ const source=fs.readFileSync(new URL('../public/horoscope/horoscope.js',import.m
 const old=fs.readFileSync(new URL('../public/horoscope/horoscope-predictions.js',import.meta.url),'utf8');
 const printer=fs.readFileSync(new URL('../public/horoscope/report-print.js',import.meta.url),'utf8');
 const astro=fs.readFileSync(new URL('../public/horoscope/offline/astro_advanced.browser.mjs',import.meta.url),'utf8');
+const arudhaHelper=fs.readFileSync(new URL('../public/horoscope/offline/arudha-padas.browser.mjs',import.meta.url),'utf8');
 let checks=0;
 const yes=(v,label)=>{assert.ok(v,label);checks++};
 const no=(v,label)=>{assert.ok(!v,label);checks++};
@@ -48,8 +49,8 @@ yes(source.includes("makePart('chart-analysis','CHART ANALYSIS','ஜாதக �
  'I has original heading');
 yes(source.includes("makePart('life-predictions','PREDICTIONS','பலன்கள்','X')"),
  'X is untouched');
-yes(astro.includes("const arudhaLabel=h===1?'AL':h===12?'UL':`A${h}`;"),
- '12 arudha rows label the first AL, middle A2–A11, final UL');
+yes(arudhaHelper.includes("code:house===1?'AL':house===12?'UL':'A'+house"),
+ '12 shared arudha rows label the first AL, middle A2–A11, final UL');
 yes(source.includes("p1Title('Arudha Padas','ஆரூட பதங்கள்')")&&!source.includes('Arudha Padas (A1–A12)')&&!source.includes('ஆரூட பாதங்கள் (A1–A12)'),
  'Arudha section heading omits the A1–A12 suffix');
 yes(source.includes('p1ArudhaLabel(x,i)')&&source.includes('const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);'),
