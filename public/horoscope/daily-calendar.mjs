@@ -1,5 +1,5 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
-import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-date-time-v1';
+import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holidaySource,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
@@ -17,7 +17,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261201-three-digit-year-calendar-v2';
+ const MONTH_CACHE_REVISION='20261201-three-digit-year-iso-v3';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -84,7 +84,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v2',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-calendar-three-digit-iso-v3',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
