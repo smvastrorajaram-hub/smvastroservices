@@ -373,7 +373,7 @@ function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
   if(UPAGRAHA_SOLAR_EVENT_CACHE.has(key))return UPAGRAHA_SOLAR_EVENT_CACHE.get(key);
   const events=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
   const toMinutes=value=>{
-    const m=String(value||'').match(/^(\\d{2}):(\\d{2}):(\\d{2})$/);
+    const m=String(value||'').match(/^(\d{2}):(\d{2}):(\d{2})$/);
     return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;
   };
   // Keep the shared Swiss event timestamps, while exposing the minute fields
