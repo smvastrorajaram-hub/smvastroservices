@@ -196,7 +196,7 @@ test('Calendar Rasi Mana selects the complete OA duration for the local solar-in
   assert.match(dailyCalendarSource, /அடுத்த சூ\.உதயம் வரை மாறாது/);
   assert.doesNotMatch(dailyCalendarSource, /calculateRemainingRasiMana|balance counts down from sunrise/,
     'Daily UI must display the worker-computed sunrise remainder, without a live clock countdown.');
-  assert.match(dailyCalendarSource, /renderMuhurtaLagna\(\)\}/,
+  assert.ok(dailyCalendarSource.includes('if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();') && dailyCalendarSource.includes('},60000);'),
     'The current-day balance must refresh using the existing minute timer.');
 });;
 test('Date Details displays three separate results and uses only the concise negative Muhurtham value', () => {
@@ -540,7 +540,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('20261024-admin-cache-v7'));
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v1') && calendarIndexSource.includes('horoscope.js?v=20261201-standard-offset-v2'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -656,7 +656,7 @@ test('16 November 2026 is Aippasi 30 and 17 November begins Karthigai 1', async 
   assert.equal(karthigaiStart?.day, 1);
 });
 test('Calendar dual-date grid, direct navigation and Date Details are UI-only extensions', () => {
-  assert.match(dailyCalendarSource, /min="1800-01-01" max="2399-12-31"/);
+  assert.match(dailyCalendarSource, /min="0600-01-01" max="2999-12-31"/);
   assert.match(dailyCalendarSource, /class="cal-day-tamil"/);
   assert.match(dailyCalendarSource, /data-open-jump/);
   assert.match(dailyCalendarSource, /id="calJumpDate"/);
