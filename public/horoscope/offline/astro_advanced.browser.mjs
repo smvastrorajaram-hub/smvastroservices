@@ -674,19 +674,25 @@ function upagrahas(chart,lang){
  const sun=Number(v5planet(chart,'சூரியன்')?.longitude);
  if(!Number.isFinite(sun)) return {error:ta?'சூரியன் நீளவியல் தரவு இல்லை.':'Sun longitude is unavailable.'};
  const normLon=x=>((x%360)+360)%360;
- // Classical solar-derived Upagrahas: Dhooma, Vyatipata, Parivesha, Indrachapa and Upaketu.
+ // BPHS Ch.3 vv.61-64: follow the stated arithmetic sequence without
+ // substituting an alternate modern shortcut or mixing intermediate points.
+ const dhooma=normLon(sun+133+20/60);
+ const vyatipata=normLon(360-dhooma);
+ const parivesha=normLon(vyatipata+180);
+ const indrachapa=normLon(360-parivesha);
+ const upaketu=normLon(indrachapa+16+40/60);
  const specs=[
-   ['Dhooma','தூம',sun+133+20/60],
-   ['Vyatipata','வ்யதீபாத',360-(sun+133+20/60)],
-   ['Parivesha','பரிவேஷ',360-(360-(sun+133+20/60))+180],
-   ['Indrachapa','இந்திரசாப',360-(360-(sun+133+20/60)+180)],
-   ['Upaketu','உபகேது',360-(360-(360-(sun+133+20/60)+180))+30]
+   ['Dhooma','தூம',dhooma],
+   ['Vyatipata','வ்யதீபாத',vyatipata],
+   ['Parivesha','பரிவேஷ',parivesha],
+   ['Indrachapa','இந்திரசாப',indrachapa],
+   ['Upaketu','உபகேது',upaketu]
  ];
  const rows=specs.map(([en,taName,lon])=>{
    const L=normLon(lon), ri=rasi(L), ni=Math.floor(L/(360/27)), within=L%(360/27), pada=Math.floor(within/((360/27)/4))+1;
    return {name:ta?taName:en,englishName:en,longitude:Number(L.toFixed(8)),rasi:signName(ri,lang),degree:Math.floor(L%30)+'°',nakshatra:lang==='en'?NAK_EN[ni]:NAK[ni],pada};
  });
- return {items:rows,method:''};
+ return {items:rows,method:'BPHS Chapter 3, verses 61–64: Dhooma → Vyatipata → Parivesha → Indrachapa → Upaketu'};
 }
 
 function jaimini(chart,lang){
