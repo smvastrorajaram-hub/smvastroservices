@@ -695,8 +695,20 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(calendarThemeCssSource.includes('.cal-month-jump') && calendarThemeCssSource.includes('grid-template-columns:minmax(0,1fr)'), 'Month/year/date selector panel is full-width and flat');
   assert.ok(calendarThemeCssSource.includes('background:transparent!important'), 'Panchang and sibling sections use a flat visual layer');
   assert.ok(dailyCalendarSource.includes('function ensureMonth(key)'), 'Month calculation has an independent request path');
-  assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key)'), 'Month results do not wait for daily details before starting');
-  assert.ok(dailyCalendarSource.indexOf('const monthPromise=ensureMonth(key)') < dailyCalendarSource.indexOf("const resultDay=await workerCall('day',dayInput)"), 'Month worker must start before the daily Panchang worker is awaited');
+  assert.ok(dailyCalendarSource.includes("const dayPromise=workerCall('day',dayInput)"), 'The daily calculation is dispatched immediately on page startup.');
+  assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key)'), 'Month results begin loading alongside the daily calculation.');
+  assert.ok(dailyCalendarSource.indexOf("const dayPromise=workerCall('day',dayInput)") < dailyCalendarSource.indexOf('const monthPromise=ensureMonth(key)'), 'The daily calculation must be queued before the month scan to prioritize first paint.');
+  assert.ok(dailyCalendarSource.includes('const resultDay=await dayPromise'), 'The daily result is awaited without queuing a duplicate calculation.');
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
+  assert.ok(dailyCalendarSource.includes("indexedDB.open('smv-calendar-month-cache',1)"), 'Completed month results persist across page reloads.');
+  assert.ok(dailyCalendarSource.includes('readPersistentMonth(cacheKey)'), 'A saved month is restored before recalculation.');
+  assert.ok(dailyCalendarSource.includes('await rememberMonth(cacheKey,result,true)'), 'A completed month is persisted before the cache-ready promise resolves.');
+  assert.ok(dailyCalendarSource.includes('MONTH_CACHE_REVISION'), 'Persistent month data is invalidated when its calculation contract changes.');
+  assert.ok(dailyCalendarSource.includes('String(cfg.timezone||\'\')'), 'Persistent month cache keys include the selected timezone.');
+  assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'), 'Initial live Moon selectors are derived from the already-computed daily transit chart.');
+  assert.equal(dailyCalendarSource.includes("$('#calStatus').textContent=L('Starting Panchang calculation…'"), false, 'The redundant startup selector calculation and its blocking status are removed.');
+  assert.equal(dailyCalendarSource.includes("void workerCall('panchang-at',dayInput)"), false, 'The page must not calculate the same startup Moon position twice.');
+  assert.ok(dailyCalendarSource.includes("void workerCall('panchang-at',selectorInput)"), 'The lightweight Moon-only refresh remains available for subsequent live-minute updates.');
   assert.ok(calendarCalculationWorkerSource.includes('const sampleCache=new Map()'), 'Astronomical samples are memoized across day/month requests');
   assert.ok(calendarCalculationWorkerSource.includes("const later=[13,28].includes(s.tithi)?null:([12,27].includes(s.tithi)?await sample(input,clock(minute(set)+90)):null)"), 'The extra post-sunset Pradosham sample runs only when Trayodashi may begin within the next 90 minutes');
   assert.ok(calendarCalculationWorkerSource.includes('Promise.all([sample(input,rise)'), 'Independent calendar samples are requested together');
@@ -1077,4 +1089,17 @@ test('Calendar classic daily Panchang restores its primary worker and removes op
     assert.equal(calendarWorkerSource.includes(token),false,
       'The Calendar service worker must not precache the removed feature: '+token);
   }
+});
+
+test('Calendar opens in automatic Live Today mode without a second startup Moon calculation',()=>{
+  assert.ok(dailyCalendarSource.includes('let liveMode=true;'),'Live Today mode is enabled before the first render.');
+  assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
+  assert.ok(dailyCalendarSource.includes("const initialTime=liveMode?selectedTime:(selectedTime||'12:00')"),'The initial daily calculation receives the current local clock.');
+  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
+  assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
+  assert.ok(dailyCalendarSource.includes('const dayPromise=workerCall(\'day\',dayInput);'),'The daily Panchang request is the first worker task.');
+  assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key);'),'The monthly calendar is started without waiting for daily rendering.');
+  assert.ok(dailyCalendarSource.includes('indexedDB.open(\'smv-calendar-month-cache\',1)'),'Monthly results have a persistent IndexedDB cache.');
+  assert.ok(dailyCalendarSource.includes('MONTH_CACHE_REVISION'),'Persistent month cache keys have an explicit calculation revision.');
+  assert.doesNotMatch(dailyCalendarSource,/monthWorker=new Worker|monthPending=new Map|monthSeq=0/,'Daily and month calculations do not create competing Swiss Ephemeris worker instances.');
 });
