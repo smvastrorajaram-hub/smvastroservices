@@ -87,10 +87,8 @@ export function offsetMinutesAt(timeZone,date,time){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
  const c=civilParts(date,time);
- // IANA seasonal DST extrapolation is not a sound historical/future civil
- // clock for 600–1799 or 2400–2999. Use the location's standard offset in
- // those ranges; keep exact per-date historical IANA offsets for 1800–2399.
- if(c.y<1800||c.y>2399)return standardOffsetMinutesAt(zone,c.y);
+ // Resolve the selected IANA zone's per-date civil offset for every supported
+ // year, retaining historical local-mean offsets and the zone's seasonal rules.
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.

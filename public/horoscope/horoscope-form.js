@@ -164,7 +164,7 @@
     const year=Number(String(date).slice(0,4));
     if(!Number.isInteger(year)||year<600||year>2999)
       throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
-    const module=await import('./offline/places/timezone.mjs?v=20261201-standard-offset-v3');
+    const module=await import('./offline/places/timezone.mjs?v=20261201-iana-dst-range-v1');
     let resolvedZone=String(zone||'').trim();
     if(!resolvedZone){
       const lat=Number($(prefix==='tamil'?'tamilLat':'englishLat')?.value);
@@ -182,7 +182,7 @@
     }
     const minutes=module.offsetMinutesAt(resolvedZone,date,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
-    return {minutes,manual:false,timezone:resolvedZone,standardOffset:year<1800||year>2399};
+    return {minutes,manual:false,timezone:resolvedZone};
   }
   // Shared with the Tamil Generate flow so both language paths resolve exactly
   // the same manual/automatic offset and never fall back to a fixed country offset.

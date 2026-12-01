@@ -9,7 +9,7 @@
  * provider is the only selected-path difference.
  */
 import { getSwe } from './wasm-provider.mjs';
-import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v3';
+import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
@@ -61,8 +61,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  let offset=utcOffsetMinutes;
  if(!finite(offset)){
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply a verified IANA timeZone or exact utcOffsetMinutes');
-  // offsetMinutesAt uses exact historical IANA rules in 1800–2399 and the
-  // automatically selected standard offset (without seasonal DST) outside it.
+  // offsetMinutesAt resolves the selected IANA zone for each supported date.
   offset=offsetMinutesAt(timeZone,date,time);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');

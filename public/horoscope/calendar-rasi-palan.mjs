@@ -1,6 +1,6 @@
 import { getSwe, C as SWE } from './offline/wasm-provider.mjs';
 import { solarNoaa } from './offline/transit_panchang.browser.mjs';
-import { offsetMinutesAt } from './offline/places/timezone.mjs';
+import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { signs, transitReading } from './calendar-data.mjs';
 import { RASI_PALAN_PLANETS, RASI_PALAN_TITLES, signIndex, houseFromRasi, readingKey, selectReading } from './calendar-rasi-palan-rules.mjs';
 import { periodReference, currentWeek } from './calendar/rasi-palan-periods.mjs?v=20261201-rasi-period-selectors-v1';
@@ -319,7 +319,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (positions.moonSign == null) throw new Error(L('The transit Moon sign could not be calculated.', 'கோச்சார சந்திர ராசியைக் கணக்கிட முடியவில்லை.'));
     return {
       type: 'monthly',
-      periodKey: periodReference('monthly', monthRef.start).key,
+      periodKey: (monthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', monthRef.start).key,
       referenceDate: monthRef.start,
       periodStart: monthRef.start,
       periodEnd: monthRef.end,
@@ -451,14 +451,113 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     }
     return null;
   }
-  async function ingressForOffset(body, asOfDate, cfg) {
-    const offset = Math.max(-1, Math.min(1, Number(state.ingressOffset) || 0));
-    if (offset === 0) return findLastIngress(body, asOfDate, cfg);
-    if (offset < 0) {
-      const current = await findLastIngress(body, asOfDate, cfg);
-      return current ? findLastIngress(body, addCivilDays(current.date, -1), cfg) : null;
+  const ingressPeriodConfig = {
+    Jupiter: { lookbackDays: 1100 },
+    Saturn: { lookbackDays: 2400 },
+    Rahu: { lookbackDays: 1500 }
+  };
+  const ingressBodyIds = { Jupiter: SWE.JUPITER, Saturn: SWE.SATURN, Rahu: SWE.MEAN_NODE };
+  const ingressSignCache = new Map();
+  async function ingressSignAt(body, date, time, cfg) {
+    const bodyId = ingressBodyIds[body];
+    if (bodyId == null) throw new Error('Unsupported transit body: ' + body);
+    const offset = offsetAt(cfg, date);
+    const cacheKey = [body, date, time, cfg.lat, cfg.lon, offset, cfg.timezone].join('|');
+    if (ingressSignCache.has(cacheKey)) return ingressSignCache.get(cacheKey);
+    const match = String(time || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+    if (!match) throw new Error('Transit date/time must use HH:MM or HH:MM:SS.');
+    const hour = Number(match[1]), minute = Number(match[2]), second = Number(match[3] || 0);
+    if (hour > 23) throw new Error('Transit time must be within 00:00–23:59:59.');
+    const utcSeconds = hour * 3600 + minute * 60 + second - offset * 60;
+    const dayShift = Math.floor(utcSeconds / 86400);
+    const normalized = ((utcSeconds % 86400) + 86400) % 86400;
+    const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+    utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
+    const swe = await getSwe();
+    swe.setSiderealLahiri();
+    const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(),
+      Math.floor(normalized / 3600), Math.floor(normalized % 3600 / 60), normalized % 60);
+    if (!jd || !Number.isFinite(Number(jd.et))) throw new Error('Swiss Ephemeris could not calculate the transit Julian date.');
+    const result = swe.calc(jd.et, bodyId, swe.siderealSpeedFlags());
+    const longitude = Number(result && result.longitude);
+    if (!Number.isFinite(longitude)) throw new Error('Swiss Ephemeris returned an invalid transit longitude for ' + body + '.');
+    const sign = signIndex(longitude);
+    ingressSignCache.set(cacheKey, sign);
+    if (ingressSignCache.size > 2400) ingressSignCache.delete(ingressSignCache.keys().next().value);
+    return sign;
+  }
+  async function ingressEventAt(body, olderMs, newerMs, olderSign, cfg) {
+    let lo = olderMs, hi = newerMs;
+    for (let iter = 0; iter < 18 && hi - lo > 60000; iter++) {
+      const mid = Math.floor((lo + hi) / 2);
+      const midSign = await ingressSignAt(body, serialDate(mid), serialTime(mid), cfg);
+      if (midSign === olderSign) lo = mid;
+      else hi = mid;
     }
-    return findNextIngress(body, asOfDate, cfg);
+    const date = serialDate(hi), time = serialTime(hi);
+    const chart = await chartAtLocalTime(date, time, cfg);
+    const positions = positionsFromChart(chart);
+    const planet = positions.planets.find(p => p.key === body);
+    if (!planet || planet.sign == null) return null;
+    return { id: body + '|' + date + '|' + olderSign + '|' + planet.sign, body, date, time, previousSign: olderSign, newSign: planet.sign, positions };
+  }
+  async function findIngressPeriods(body, asOfDate, cfg) {
+    const config = ingressPeriodConfig[body];
+    if (!config) return { previous: null, current: null, next: null, following: null };
+    const cacheKey = [body, asOfDate, cfg.lat, cfg.lon, offsetAt(cfg, asOfDate), cfg.timezone].join('|');
+    if (ingressCache.has(cacheKey)) return ingressCache.get(cacheKey);
+    const pending = (async () => {
+      const baseMs = dateSerial(asOfDate), stepMs = 10 * 86400000, horizonMs = config.lookbackDays * 86400000;
+      const initialSign = await ingressSignAt(body, asOfDate, '12:00', cfg);
+      if (initialSign == null) return { previous: null, current: null, next: null, following: null };
+      const past = [];
+      let newerMs = baseMs, newerSign = initialSign;
+      for (let olderMs = baseMs - stepMs; olderMs >= baseMs - horizonMs; olderMs -= stepMs) {
+        const olderSign = await ingressSignAt(body, serialDate(olderMs), '12:00', cfg);
+        if (olderSign == null) continue;
+        if (olderSign !== newerSign) {
+          const event = await ingressEventAt(body, olderMs, newerMs, olderSign, cfg);
+          if (event) past.push(event);
+          if (past.length >= 2) break;
+        }
+        newerMs = olderMs; newerSign = olderSign;
+      }
+      const future = [];
+      let olderMs = baseMs, olderSign = initialSign;
+      for (let newerMs = baseMs + stepMs; newerMs <= baseMs + horizonMs; newerMs += stepMs) {
+        const newerSign = await ingressSignAt(body, serialDate(newerMs), '12:00', cfg);
+        if (newerSign == null) continue;
+        if (newerSign !== olderSign) {
+          const event = await ingressEventAt(body, olderMs, newerMs, olderSign, cfg);
+          if (event) future.push(event);
+          if (future.length >= 2) break;
+        }
+        olderMs = newerMs; olderSign = newerSign;
+      }
+      return { current: past[0] || null, previous: past[1] || null, next: future[0] || null, following: future[1] || null };
+    })();
+    ingressCache.set(cacheKey, pending);
+    try {
+      const result = await pending;
+      if (ingressCache.size > 12) ingressCache.delete(ingressCache.keys().next().value);
+      return result;
+    } catch (error) { ingressCache.delete(cacheKey); throw error; }
+  }
+  function ingressPeriodForOffset(periods, offset) {
+    const key = offset < 0 ? 'previous' : offset > 0 ? 'next' : 'current';
+    const end = offset < 0 ? periods.current : offset > 0 ? periods.following : periods.next;
+    const start = periods[key];
+    return start ? { ...start, endDate: end?.date || null, endTime: end?.time || null } : null;
+  }
+  function ingressPeriodLabel(event) {
+    if (!event) return L('Not available', 'கிடைக்கவில்லை');
+    const start = fmtDateRange(event.date) + (event.time ? ' ' + event.time : '');
+    const end = event.endDate ? fmtDateRange(event.endDate) + (event.endTime ? ' ' + event.endTime : '') : L('end date unavailable', 'முடிவு தேதி கிடைக்கவில்லை');
+    return start + ' – ' + end;
+  }
+  async function ingressForOffset(body, asOfDate, cfg) {
+    const periods = await findIngressPeriods(body, asOfDate, cfg);
+    return ingressPeriodForOffset(periods, Math.max(-1, Math.min(1, Number(state.ingressOffset) || 0)));
   }
   async function runIngressForecast() {
     const cfg = getLocation();
@@ -494,7 +593,23 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   }
   function modeText(auto, key, type) {
     const supportsPublishedManual = ['daily', 'weekly', 'monthly', 'tamilNewYear', 'englishNewYear', 'jupiterTransit', 'saturnTransit', 'rahuKetuTransit'].includes(type);
-    return selectReading(supportsPublishedManual ? publishedMode : 'automatic', auto, publishedEntries[key], '');
+    let published = publishedEntries[key];
+    if (!published && (type === 'monthly' || type === 'weekly')) {
+      const parts = key.split('|');
+      if (parts.length === 5 && type === 'monthly' && /^(?:tamil|english):\d{4}-\d{2}$/.test(parts[1])) {
+        parts[1] = parts[1].replace(/^(?:tamil|english):/, '');
+        published = publishedEntries[parts.join('|')];
+      } else if (parts.length === 5 && type === 'weekly') {
+        const start = parts[1];
+        for (const legacyDate of [addCivilDays(start, -1), addCivilDays(start, 6)]) {
+          const legacyParts = [...parts];
+          legacyParts[1] = legacyDate;
+          published = publishedEntries[legacyParts.join('|')];
+          if (published) break;
+        }
+      }
+    }
+    return selectReading(supportsPublishedManual ? publishedMode : 'automatic', auto, published, '');
   }
   function renderPlanetCard(result, rasiIndex, body) {
     const key = body.key;
@@ -567,7 +682,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const newSigns = groupBody === 'Rahu'
       ? L('Rahu ', 'ராகு ') + rasiLabel(event.newSign) + ' / ' + L('Ketu ', 'கேது ') + rasiLabel((event.newSign + 6) % 12)
       : rasiLabel(event.newSign);
-    const eventMeta = L('Selected ingress: ', 'தேர்ந்தெடுத்த பெயர்ச்சி: ') + fmtDate(event.date) + ' · ' + esc(event.time) +
+    const eventMeta = L('Transit period: ', 'பெயர்ச்சி காலம்: ') + ingressPeriodLabel(event) +
       ' · ' + L('From ', 'முந்தைய ராசி ') + oldSigns + ' ' + L('to ', '→ புதிய ராசி ') + newSigns +
       ' · ' + L('As of ', 'கணக்கீட்டு நாள் ') + fmtDate(asOfDate);
     const rasiIndex = Number.isInteger(state.rasiIndex) && state.rasiIndex >= 0 && state.rasiIndex < rasiLabels.length ? state.rasiIndex : 0;
@@ -587,11 +702,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       { key: 'Rahu', ta: 'ராகு–கேது', en: 'Rahu–Ketu' }
     ];
     return '<div class="rp-results-title"><div><h3>' + esc(L('Jupiter, Saturn and Rahu–Ketu Transit Predictions', 'குரு, சனி, ராகு–கேது பெயர்ச்சி பலன்கள்')) + '</h3><p>' +
-      esc((result.selection === 'previous'
-        ? L('Showing the previous ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் முந்தைய பெயர்ச்சி காட்டப்படுகிறது. ')
-        : result.selection === 'next'
-          ? L('Showing the next ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் அடுத்த பெயர்ச்சி காட்டப்படுகிறது. ')
-          : L('Showing the current/latest completed ingress for each group. ', 'ஒவ்வொரு பிரிவிலும் தற்போதைய / கடைசியாக நிறைவடைந்த பெயர்ச்சி காட்டப்படுகிறது. ')) + L('Reference date: ', 'கணக்கீட்டு நாள்: ') + fmtDate(result.asOfDate)) +
+      esc(L('Actual sign-to-sign transit periods are shown for each planet group. ', 'ஒவ்வொரு கிரகத்திற்கும் உண்மையான ராசி மாறும் பெயர்ச்சி காலம் காட்டப்படுகிறது. ') + L('Reference date: ', 'கணக்கீட்டு நாள்: ') + fmtDate(result.asOfDate)) +
       '</p></div></div>' +
       config.map(group => {
         const events = result.byBody[group.key] || [];
@@ -672,7 +783,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       }
     });
     $('#rpRun').addEventListener('click', run);
-    void updateWindowOptions();
+    void updateWindowOptions().catch(error => setStatus(L('Transit dates could not be loaded: ', 'பெயர்ச்சி தேதிகளைப் பெற முடியவில்லை: ') + String(error?.message || error), true));
   }
   async function updateWindowOptions() {
     const control = $('#rpWindow');
@@ -721,13 +832,25 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       selected = state.yearOffset;
       control.setAttribute('aria-label', L('Select New Year', 'புத்தாண்டைத் தேர்ந்தெடுக்கவும்'));
     } else if (state.section === 'ingress') {
-      items = [
-        { value: -1, label: L('Previous ingress', 'முந்தைய பெயர்ச்சி') },
-        { value: 0, label: L('Current / latest ingress', 'நடப்பு / சமீபத்திய பெயர்ச்சி') },
-        { value: 1, label: L('Next ingress', 'அடுத்த பெயர்ச்சி') }
+      const asOfDate = publishedTargetEventDate && publishedTargetEventDate <= today ? publishedTargetEventDate : today;
+      const cfg = getLocation();
+      const groups = [
+        { key: 'Jupiter', label: planetLabel('Jupiter') },
+        { key: 'Saturn', label: planetLabel('Saturn') },
+        { key: 'Rahu', label: L('Rahu–Ketu', 'ராகு–கேது') }
       ];
+      const periodsByBody = await Promise.all(groups.map(async group => ({
+        key: group.key, label: group.label, periods: await findIngressPeriods(group.key, asOfDate, cfg)
+      })));
+      items = [-1, 0, 1].map(offset => {
+        const details = periodsByBody.map(group => {
+          const period = ingressPeriodForOffset(group.periods, offset);
+          return group.label + ': ' + ingressPeriodLabel(period);
+        });
+        return { value: offset, label: details.join(' | ') };
+      });
       selected = state.ingressOffset;
-      control.setAttribute('aria-label', L('Select ingress period', 'பெயர்ச்சி காலத்தைத் தேர்ந்தெடுக்கவும்'));
+      control.setAttribute('aria-label', L('Select actual planetary transit periods', 'கிரகங்களின் உண்மையான பெயர்ச்சி காலங்களைத் தேர்ந்தெடுக்கவும்'));
     }
     if (!$('#rpWindow')) return;
     control.innerHTML = items.map(item => '<option value="' + item.value + '">' + esc(item.label) + '</option>').join('');

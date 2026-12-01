@@ -180,9 +180,8 @@ async function calculateProductionTrueBphs(input){
     latitude:Number(input?.lat),longitude:Number(input?.lon),
     timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
-  // The caller normally supplies the shared timezone resolver's result:
-  // exact per-date IANA/DST offset in 1800–2399; standard offset without
-  // seasonal DST in 600–1799 and 2400–2999.
+  // The caller normally supplies the shared resolver's exact per-date IANA
+  // timezone offset for the requested civil date.
   const suppliedOffset=input?.utcOffsetMinutes;
   if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
     const numericOffset=Number(suppliedOffset);
