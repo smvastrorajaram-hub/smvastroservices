@@ -15,7 +15,7 @@ const result=await engine.calculate({
   timeZone:'Asia/Kolkata',utcOffsetMinutes:330
 });
 assert.equal(result.engine,'TRUE_BPHS_SHADBALA_SWISS_EPHE');
-assert.equal(result.frame.id,'SWISS_EPHEMERIS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1');
+assert.equal(result.frame.id,'SWISS_GEOMETRIC_SELECTED_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V2');
 
 const identities=[
   ['செவ்வாய்','Mars',C.MARS,false],
