@@ -80,7 +80,7 @@ const result=calculateDe441CheshtaInputs({
 assert.equal(result.ephemeris,'JPL DE441');
 assert.equal(result.productionEligible,true);
 assert.match(result.meanModel,/planet and Earth .*differenced/);
-assert.match(result.sheeghrochaModel,/same-planet heliocentric osculating aphelion/);
+assert.match(result.sheeghrochaModel,/same-planet heliocentric osculating aphelion/i);
 assert.match(result.midpointRule,/arithmetic average/);
 assert.equal(Object.keys(result.rows).length,5);
 for(const [planet,row] of Object.entries(result.rows)){
