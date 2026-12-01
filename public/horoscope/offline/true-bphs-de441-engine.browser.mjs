@@ -9,7 +9,7 @@
  * provider is the only selected-path difference.
  */
 import { getSwe } from './wasm-provider.mjs';
-import { offsetMinutesAt } from './places/timezone.mjs';
+import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v2';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
@@ -60,9 +60,9 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   throw new RangeError('Finite latitude and east-positive longitude are required');
  let offset=utcOffsetMinutes;
  if(!finite(offset)){
-  if(year<1800||year>2399)
-   throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
-  if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply an IANA timeZone or exact utcOffsetMinutes');
+  if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Supply a verified IANA timeZone or exact utcOffsetMinutes');
+  // offsetMinutesAt uses exact historical IANA rules in 1800–2399 and the
+  // automatically selected standard offset (without seasonal DST) outside it.
   offset=offsetMinutesAt(timeZone,date,time);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
