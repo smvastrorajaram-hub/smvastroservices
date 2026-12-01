@@ -160,21 +160,29 @@
   }
   async function resolveBirthUtcOffsetMinutes(zone,date,time,prefix){
     const manual=manualBirthUtcOffsetMinutes(prefix);
-    if(manual!==null)return {minutes:manual,manual:true};
+    if(manual!==null)return {minutes:manual,manual:true,timezone:String(zone||'').trim()};
     const year=Number(String(date).slice(0,4));
     if(!Number.isInteger(year)||year<600||year>2999)
       throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
-    // The browser IANA timezone database is reliable only for civil years 1800–2399 (timezone.mjs rejects other
-    // years). Outside that range there is no safe automatic offset, so the user must enter it manually; say so
-    // clearly instead of letting timezone.mjs fail with the generic "Invalid birth date or time".
-    if(year<1800||year>2399)
-      throw new RangeError(text(
-        'For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually in the "UTC offset" box (for example 5.5 for India), then generate again.',
-        '600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு, "UTC offset" பெட்டியில் அந்தக் காலத்திற்குரிய சரியான UTC offset-ஐ (மணி) கையால் உள்ளிடவும் (இந்தியாவிற்கு 5.5), பின்னர் மீண்டும் கணிக்கவும்.'));
-    const {offsetMinutesAt}=await import('./offline/places/timezone.mjs');
-    const minutes=offsetMinutesAt(zone,date,time);
+    const module=await import('./offline/places/timezone.mjs?v=20261201-standard-offset-v3');
+    let resolvedZone=String(zone||'').trim();
+    if(!resolvedZone){
+      const lat=Number($(prefix==='tamil'?'tamilLat':'englishLat')?.value);
+      const lon=Number($(prefix==='tamil'?'tamilLon':'englishLon')?.value);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))
+        throw new RangeError('Valid birth coordinates are required to determine the IANA timezone automatically.');
+      resolvedZone=await module.approximateTimezoneAt(lat,lon);
+      const zoneInput=$(prefix==='tamil'?'tamilBirthTimezone':'englishBirthTimezone');
+      if(zoneInput)zoneInput.value=resolvedZone;
+      const placeEl=$(prefix==='tamil'?'tamilBirthPlace':'englishBirthPlace');
+      if(placeEl){
+        placeEl.dataset.timezone=resolvedZone;
+        placeEl.dataset.timezoneSource='coordinate-derived';
+      }
+    }
+    const minutes=module.offsetMinutesAt(resolvedZone,date,time);
     if(!Number.isFinite(minutes))throw new RangeError('The birth timezone could not be verified.');
-    return {minutes,manual:false};
+    return {minutes,manual:false,timezone:resolvedZone,standardOffset:year<1800||year>2399};
   }
   // Shared with the Tamil Generate flow so both language paths resolve exactly
   // the same manual/automatic offset and never fall back to a fixed country offset.
@@ -205,15 +213,14 @@
     const zoneInput=$(prefix==='tamil'?'tamilBirthTimezone':'englishBirthTimezone');
     if(placeEl?.dataset?.timezoneSource==='unverified'&&!String(zoneInput?.value||'').trim())fail(text('Verify or enter the correct IANA birth timezone before payment.','கட்டணத்திற்கு முன் சரியான IANA பிறப்பு நேர மண்டலத்தை உறுதிப்படுத்தவும்.'));
     let zone=String(zoneInput?.value||placeEl?.dataset?.timezone||'').trim();
-    const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-    if(!zone&&year>=1800&&year<=2399){zone=await approximateTimezoneAt(lat,lon);if(zoneInput)zoneInput.value=zone;}
     const offsetResult=await resolveBirthUtcOffsetMinutes(zone,date,time,prefix);
+    zone=offsetResult.timezone||zone;
     const historicalOffset=offsetResult.minutes;
     setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
     const currentResidence=tamil?String($('tamilCurrentResidence')?.value||'').trim():'';
-    const context={date,time,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,language:tamil?'ta':'en',gender,name:String($(prefix+'AstroName')?.value||'').trim(),village:String($(prefix+'BirthVillage')?.value||'').trim(),motherName:String($(prefix+'MotherName')?.value||'').trim(),fatherName:String($(prefix+'FatherName')?.value||'').trim(),placeName:String(placeEl?.dataset?.name||''),district:String(placeEl?.dataset?.admin2||''),state:String(placeEl?.dataset?.admin1||''),country:String(placeEl?.dataset?.country||''),timezone:zone};
+    const context={date,time,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,utcOffsetManual:offsetResult.manual,language:tamil?'ta':'en',gender,name:String($(prefix+'AstroName')?.value||'').trim(),village:String($(prefix+'BirthVillage')?.value||'').trim(),motherName:String($(prefix+'MotherName')?.value||'').trim(),fatherName:String($(prefix+'FatherName')?.value||'').trim(),placeName:String(placeEl?.dataset?.name||''),district:String(placeEl?.dataset?.admin2||''),state:String(placeEl?.dataset?.admin1||''),country:String(placeEl?.dataset?.country||''),timezone:zone};
     if(typeof window.__smvSetReportContext!=='function')fail(text('Horoscope payment context is not ready. Please reload the page.','ஜாதக கட்டண விவரங்கள் தயாராகவில்லை. பக்கத்தை மீண்டும் திறக்கவும்.'));
     window.__smvSetReportContext('advanced_analysis',context);
     return context;
@@ -312,11 +319,8 @@ if(lat===''||lon===''){
       if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
-      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-      // If place was manually entered with coordinates, infer IANA zone,
-      // rather than applying the old Asia/Kolkata default worldwide.
-      if(!birthZone&&Number(date.slice(0,4))>=1800&&Number(date.slice(0,4))<=2399){birthZone=await approximateTimezoneAt(lat,lon);if($('englishBirthTimezone'))$('englishBirthTimezone').value=birthZone;}
       const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
+      birthZone=offsetResult.timezone||birthZone;
       const historicalOffset=offsetResult.minutes;
       setBirthUtcOffsetFields(historicalOffset,{manual:offsetResult.manual});
       if(typeof window.__smvGenerateHoroscopeEngine!=='function')throw new Error('Horoscope engine is not ready. Please refresh the page.');
@@ -325,7 +329,7 @@ if(lat===''||lon===''){
       // a partially populated Advanced tree. First build the core chart, copy only
       // that stable core result, rename the containers, then run ONE complete
       // Full calculation is routed directly to the bundled offline engine.
-      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,language:generationLanguage,gender:birthGender,name:String($('englishAstroName')?.value||'').trim(),village:String($('englishBirthVillage')?.value||'').trim(),motherName:String($('englishMotherName')?.value||'').trim(),fatherName:String($('englishFatherName')?.value||'').trim(),placeName:String(eplace.dataset.name||''),district:String(eplace.dataset.admin2||''),state:String(eplace.dataset.admin1||''),country:String(eplace.dataset.country||''),timezone:birthZone});
+      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,utcOffsetManual:offsetResult.manual,language:generationLanguage,gender:birthGender,name:String($('englishAstroName')?.value||'').trim(),village:String($('englishBirthVillage')?.value||'').trim(),motherName:String($('englishMotherName')?.value||'').trim(),fatherName:String($('englishFatherName')?.value||'').trim(),placeName:String(eplace.dataset.name||''),district:String(eplace.dataset.admin2||''),state:String(eplace.dataset.admin1||''),country:String(eplace.dataset.country||''),timezone:birthZone});
       phase='core-calculation';
       // Direct core calculation avoids the nested Tamil generator's own spinner,
       // reveal and cleanup. The same D1 chart is then reused by the full engine.

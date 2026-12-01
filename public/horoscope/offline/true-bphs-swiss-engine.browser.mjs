@@ -33,7 +33,7 @@ import {
   bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
 import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
-import { offsetMinutesAt } from './places/timezone.mjs';
+import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v3';
 import {
   swissMeanCheshtaLongitudes,
   selectSwissMeanCheshtaFrameModel,
@@ -126,12 +126,11 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   }
   let offset = utcOffsetMinutes;
   if (!finite(offset)) {
-    if (year < 1800 || year > 2399) {
-      throw new RangeError('For civil years 600–1799 and 2400–2999, supply the exact historical utcOffsetMinutes; bundled IANA lookup covers 1800–2399.');
-    }
     if (typeof timeZone !== 'string' || !timeZone.trim()) {
-      throw new TypeError('Supply an IANA timeZone or an exact utcOffsetMinutes');
+      throw new TypeError('Supply a verified IANA timeZone or an exact utcOffsetMinutes');
     }
+    // Use the exact per-date IANA offset in 1800–2399 and the stable standard
+    // offset without seasonal DST in 600–1799 and 2400–2999.
     offset = offsetMinutesAt(timeZone,date,time);
   }
   if (!finite(offset) || Math.abs(offset) > 14*60) {

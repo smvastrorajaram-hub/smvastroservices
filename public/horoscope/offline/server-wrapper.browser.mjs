@@ -13,35 +13,6 @@ const PLANETS = [
 const BODY_MAP = { Sun: "Sun", Moon: "Moon", Mars: "Mars", Mercury: "Mercury", Jupiter: "Jupiter", Venus: "Venus", Saturn: "Saturn" };
 function norm360(x){ x%=360; return x<0?x+360:x; }
 function clampNum(v,min,max){ const n=Number(v); return Number.isFinite(n)&&n>=min&&n<=max?n:null; }
-function parseBirthDateTime(date,time){
-  const ds=String(date||"").trim();
-  const ts=String(time||"").trim();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return null;
-  let hh, mm;
-  // Accept the native mobile <input type="time"> value (HH:mm), plus
-  // human-entered 12-hour values such as "10:05 PM" / "10.05 PM".
-  let m=ts.match(/^(\d{1,2})[:.](\d{2})$/);
-  if(m){ hh=Number(m[1]); mm=Number(m[2]); }
-  else {
-    m=ts.match(/^(\d{1,2})[:.](\d{2})\s*(AM|PM)$/i);
-    if(!m) return null;
-    hh=Number(m[1]); mm=Number(m[2]);
-    const ap=m[3].toUpperCase();
-    if(hh<1||hh>12) return null;
-    if(ap==='AM') hh=hh===12?0:hh;
-    else hh=hh===12?12:hh+12;
-  }
-  if(!Number.isInteger(hh)||!Number.isInteger(mm)||hh<0||hh>23||mm<0||mm>59) return null;
-  const [y,mo,d]=ds.split("-").map(Number);
-  const check=new Date(Date.UTC(y,mo-1,d));
-  if(check.getUTCFullYear()!==y || check.getUTCMonth()!==mo-1 || check.getUTCDate()!==d) return null;
-  // Project currently targets India; the frontend timezone is Asia/Kolkata.
-  // Build the UTC instant explicitly. Never rely on parsing a locale/time string.
-  const utcMillis = Date.UTC(y, mo - 1, d, hh, mm, 0, 0) - (330 * 60 * 1000);
-  const dt = new Date(utcMillis);
-  if (!Number.isFinite(dt.getTime())) return null;
-  return dt;
-}
 function lahiriAyanamsa(date){
   const y=date.getUTCFullYear()+((date.getUTCMonth()+0.5)/12);
   const years=y-2000;
@@ -208,10 +179,9 @@ async function calculateProductionTrueBphs(input){
     latitude:Number(input?.lat),longitude:Number(input?.lon),
     timeZone:String(input?.timeZone||input?.timezone||'')||null
   };
-  // Never invent a +05:30 offset. Use the exact offset supplied by the
-  // birth-place form; otherwise let the selected IANA time zone resolve it.
-  // For years outside the bundled IANA lookup's 1800–2399 range, callers
-  // must supply the historically applicable UTC offset explicitly.
+  // The caller normally supplies the shared timezone resolver's result:
+  // exact per-date IANA/DST offset in 1800–2399; standard offset without
+  // seasonal DST in 600–1799 and 2400–2999.
   const suppliedOffset=input?.utcOffsetMinutes;
   if(suppliedOffset!==undefined&&suppliedOffset!==null&&String(suppliedOffset).trim()!==''){
     const numericOffset=Number(suppliedOffset);

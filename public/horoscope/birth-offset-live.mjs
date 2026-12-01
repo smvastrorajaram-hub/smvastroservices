@@ -1,9 +1,8 @@
-/* SMV ASTRO — live historical UTC-offset display for Horoscope input forms.
- * A verified IANA timezone is resolved from the chosen place; the browser's
- * IANA rules calculate the offset for the actual birth date and local time.
- * No current-day DST value or fixed India offset is used as a fallback.
+/* SMV ASTRO — live birth UTC-offset display.
+ * Years 1800–2399 use the selected place's per-date IANA historical/DST rule.
+ * Years 600–1799 and 2400–2999 use its automatic standard offset without DST.
  */
-import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
 
 export function calculatedOffsetHours(zone,date,time){
   if(!String(zone||'').trim()||!date||!time)return null;
@@ -32,10 +31,10 @@ export function bindBirthOffsetUI(root){
         'Manual UTC offset will be used exactly as entered.',
         'நீங்கள் உள்ளிட்ட UTC offset அப்படியே கணக்கீட்டில் பயன்படுத்தப்படும்.'
       );
-    }else if(statusKind==='manual-required'){
+    }else if(statusKind==='standard'){
       status.textContent=local(
-        'For civil years 600–1799 and 2400–2999, enter the historically correct UTC offset (hours) manually.',
-        '600–1799 மற்றும் 2400–2999 ஆண்டுகளுக்கு சரியான வரலாற்று UTC offset-ஐ (மணி) கையால் உள்ளிடவும்.'
+        'Automatically using the location’s standard UTC offset; seasonal winter/summer DST is not applied for this year range.',
+        'இந்த ஆண்டுகளுக்கு இடத்தின் இயல்பான நிலையான UTC offset தானாகப் பயன்படுத்தப்படுகிறது; குளிர்/கோடை கால DST மாற்றம் சேர்க்கப்படாது.'
       );
     }else if(statusKind==='error'){
       const taError=/did not exist/i.test(statusError)
@@ -67,8 +66,8 @@ export function bindBirthOffsetUI(root){
       return null;
     }
     const year=Number(date.slice(0,4));
-    if(!Number.isInteger(year)||year<1800||year>2399){
-      statusKind='manual-required';statusError='';renderStatus();
+    if(!Number.isInteger(year)||year<600||year>2999){
+      statusKind='error';statusError='Supported birth years are 600–2999.';renderStatus();
       return null;
     }
     if(!zone){
@@ -83,7 +82,7 @@ export function bindBirthOffsetUI(root){
         target.dataset.offsetVerified='1';
         target.dataset.offsetManual='0';
       }
-      statusKind='ready';statusError='';renderStatus();
+      statusKind=(year<1800||year>2399)?'standard':'ready';statusError='';renderStatus();
       return hours;
     }catch(error){
       statusKind='error';statusError=String(error.message||error);renderStatus();

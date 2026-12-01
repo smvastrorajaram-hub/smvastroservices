@@ -3065,7 +3065,7 @@ if(lat===''||lon===''){
       // Let the browser paint the progress indicator before the calculation task.
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       // Native mobile time inputs normally return HH:mm (for example 22:05 for 10:05 PM).
-      // Normalize common 12-hour text values too, so the API always receives HH:mm.
+      // Normalize legacy minute-only values, but pass HH:mm:ss to every birth calculation.
       function normalizeHoroscopeTime(value){
         const s=String(value||'').trim();
         if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
@@ -3076,10 +3076,9 @@ if(lat===''||lon===''){
       if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
-      const {approximateTimezoneAt}=await import('./offline/places/timezone.mjs');
-      if(!zone){zone=await approximateTimezoneAt(lat,lon);if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=zone;}
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
       const offsetResult=await window.__smvResolveBirthUtcOffsetMinutes(zone,date,normalizedTime,'tamil');
+      zone=offsetResult.timezone||zone;
       const historicalOffset=offsetResult.minutes;
       window.__smvSetBirthUtcOffsetFields?.(historicalOffset,{manual:offsetResult.manual});
       const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
@@ -3088,7 +3087,7 @@ if(lat===''||lon===''){
         if(source&&target)target.value=localizeTamilText(source.value,'en');
       }
       const tamilPlace=$('tamilBirthPlace');
-      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),language:getHoroscopeLang(),gender:birthGender,name:String($('tamilAstroName')?.value||'').trim(),village:String($('tamilBirthVillage')?.value||'').trim(),motherName:String($('tamilMotherName')?.value||'').trim(),fatherName:String($('tamilFatherName')?.value||'').trim(),placeName:String(tamilPlace?.dataset?.name||''),district:String(tamilPlace?.dataset?.admin2||''),state:String(tamilPlace?.dataset?.admin1||''),country:String(tamilPlace?.dataset?.country||''),timezone:zone});
+      window.__smvSetReportContext?.('advanced_analysis',{date,time:normalizedTime,lat,lon,birthPlace:placeValue,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),utcOffsetManual:offsetResult.manual,language:getHoroscopeLang(),gender:birthGender,name:String($('tamilAstroName')?.value||'').trim(),village:String($('tamilBirthVillage')?.value||'').trim(),motherName:String($('tamilMotherName')?.value||'').trim(),fatherName:String($('tamilFatherName')?.value||'').trim(),placeName:String(tamilPlace?.dataset?.name||''),district:String(tamilPlace?.dataset?.admin2||''),state:String(tamilPlace?.dataset?.admin1||''),country:String(tamilPlace?.dataset?.country||''),timezone:zone});
       // Core pass needs only the natal chart. Advanced/Tajaka/Panchang/Transit/Dasa
       // are calculated once later, after access/gating is resolved.
       await window.SMVEngineReady;const core=await window.SMVOffline.full({date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:'ta',name:($('tamilAstroName')?.value||'').trim(),basicOnly:true});const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');

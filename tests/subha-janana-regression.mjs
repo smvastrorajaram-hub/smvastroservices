@@ -7,7 +7,7 @@ import { localizeTamilText, latinToTamil, tamilToLatin } from '../public/horosco
 import { solarNoaa, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from '../public/horoscope/offline/transit_panchang.browser.mjs';
 import { calculateSunMoon } from '../public/horoscope/offline/swiss_vedic.browser.mjs';
 import { getTamilDayYoga, TAMIL_DAY_YOGA_TABLE } from '../public/horoscope/tamil-day-classifications.mjs';
-import { offsetMinutesAt } from '../public/horoscope/offline/places/timezone.mjs';
+import { offsetMinutesAt, standardOffsetMinutesAt } from '../public/horoscope/offline/places/timezone.mjs';
 
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 let checks=0;
@@ -40,6 +40,12 @@ for(let index=0;index<12;index++){
   equal(getTamilRitu(solarMonth,'en'),expectedRituEn[index],'English Ritu is derived from '+monthNamesEn[index]);
 }
 equal(getTamilRitu({index:2,monthTa:'தை',monthEn:'Thai'},'ta'),'ருது கணிக்க இயலவில்லை','A mismatched solar month cannot display a stale fixed Ritu');
+equal(standardOffsetMinutesAt('America/New_York',2400),-300,'New York 2400 standard offset excludes summer daylight time');
+equal(standardOffsetMinutesAt('Europe/Dublin'),0,'Dublin uses Greenwich standard time, not Irish summer time');
+equal(standardOffsetMinutesAt('Australia/Sydney'),600,'Sydney standard offset excludes southern summer daylight time');
+equal(offsetMinutesAt('America/New_York','0675-07-15','12:00'),-296.03333333333336,'Years 600–1799 use the selected year IANA local-mean offset without seasonal DST');
+equal(offsetMinutesAt('America/New_York','2400-07-15','12:00'),-300,'Years 2400–2999 use the standard offset without seasonal DST');
+equal(offsetMinutesAt('Asia/Kolkata','2400-07-15','12:00'),330,'India retains its standard +05:30 offset in future years');
 const yogaClasses=new Map();
 for(let weekday=0;weekday<TAMIL_DAY_YOGA_TABLE.length;weekday++){
   for(let star=1;star<=27;star++){

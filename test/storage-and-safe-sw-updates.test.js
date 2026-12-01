@@ -27,7 +27,7 @@ test('main Service Worker does not force-reload open tabs and preserves offline 
 test('Horoscope Service Worker does not force-reload open report/form tabs and preserves offline cache', () => {
   const sw = read('public/horoscope/sw.js');
   assert.doesNotMatch(sw, /client\.navigate\s*\(\s*client\.url\s*\)/);
-  assert.match(sw, /OFFLINE_CACHE='smv-horoscope-offline'/);
+  assert.match(sw, /OFFLINE_CACHE='smv-horoscope-offline-'/);
   assert.match(sw, /const retained=new Set\(\[OFFLINE_CACHE,SHELL_CACHE\]\)/);
   assert.match(sw, /name\.startsWith\('smv-horoscope-'\)&&!retained\.has\(name\)/);
   assert.match(sw, /await self\.clients\.claim\(\)/);
@@ -59,7 +59,7 @@ test('Horoscope precaches its UI and required local calculation/WASM assets with
   const sw = read('public/horoscope/sw.js');
   assert.ok(sw.includes("SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"));
   assert.match(sw, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
-  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline'"));
+  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
   for (const asset of [
     './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
@@ -92,7 +92,7 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes('const REQUIRED_CORE = new Set(['));
   assert.ok(sw.includes('await preserveCachedIndiaPlaces(target)'));
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
-  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline'"),
+  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"),
     'Calendar must share the existing Horoscope offline calculation cache rather than create a calendar/offline copy.');
   assert.ok(sw.includes("new URL('../offline/',self.registration.scope).pathname"),
     'The same existing offline source folder must resolve from both Pages.dev and the custom Calendar host scope.');
@@ -137,7 +137,7 @@ test('All three app Service Workers serve cached UI and calculation files before
     assert.ok(source.includes('backgroundRefreshes'), name + ' must coalesce duplicate background refreshes.');
     assert.ok(source.includes('event.waitUntil(task)'), name + ' must keep background cache refresh alive without blocking the response.');
     assert.ok(source.includes('cache.match'), name + ' must read previously downloaded assets from Cache Storage.');
-    assert.ok(source.includes('fetchWithTimeout(request,1800)'), name + ' install refresh must be time-bounded on a slow connection.');
+    assert.ok(source.includes('async function fetchWithTimeout(request,timeoutMs=1800)') && /await fetchWithTimeout\(request,[^)]+\)/.test(source), name + ' install refresh must be time-bounded on a slow connection.');
     assert.ok(source.includes('caches.match(request,{ignoreSearch:true})') || source.includes('caches.match(url,{ignoreSearch:true})'), name + ' must reuse a prior release asset rather than discard a working offline copy.');
   }
   assert.ok(astro.includes('await preservePreviousAppShell(current)'), 'ASTRO must migrate old cached website files before retiring its previous shell.');
@@ -182,7 +182,7 @@ test('All three app workers use synchronized Pages.dev and .in cache releases', 
   assert.ok(workers[1].includes("SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[2].includes("CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[0].includes("SMV_LOCATION_CACHE='smv-shared-india-places'"));
-  assert.ok(workers[1].includes("OFFLINE_CACHE='smv-horoscope-offline'"));
+  assert.ok(workers[1].includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
 });
 
 
