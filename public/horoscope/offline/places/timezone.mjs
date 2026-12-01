@@ -52,20 +52,27 @@ export function standardOffsetMinutesAt(timeZone){
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
  if(POSIX_LEGACY_BASE.has(zone))return POSIX_LEGACY_BASE.get(zone);
  const fmt=new Intl.DateTimeFormat('en-US',{
-  timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',
+  timeZone:zone,timeZoneName:'long',year:'numeric',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
  });
- const counts=new Map();
- // 2027 is sampled as a full, current rule year. Monthly noon probes avoid
- // both transition-hour ambiguity and a preference for either hemisphere.
+ const allCounts=new Map(),standardCounts=new Map();
+ // Use a full rule year and monthly noon probes. Seasonal labels are excluded
+ // explicitly, so long daylight seasons cannot outvote the standard offset.
  for(let month=0;month<12;month++){
   const probe=Date.UTC(2027,month,15,12,0,0);
-  const offsetMs=zonedSeconds(fmt,probe)-probe;
-  const offset=offsetMs/60000;
+  const parts=Object.fromEntries(fmt.formatToParts(new Date(probe))
+   .filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  const local=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),
+   Number(parts.hour),Number(parts.minute),Number(parts.second));
+  const offset=(local-probe)/60000,name=String(parts.timeZoneName||'');
   if(!Number.isFinite(offset)||Math.abs(offset)>14*60)
    throw new RangeError('The IANA standard UTC offset is outside the civil-time range');
-  counts.set(offset,(counts.get(offset)||0)+1);
+  allCounts.set(offset,(allCounts.get(offset)||0)+1);
+  const seasonal=/daylight|summer/i.test(name)||
+   ((zone==='Europe/Dublin'||zone==='Eire')&&/irish standard time/i.test(name));
+  if(!seasonal)standardCounts.set(offset,(standardCounts.get(offset)||0)+1);
  }
+ const counts=standardCounts.size?standardCounts:allCounts;
  const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
  if(!ranked.length)throw new RangeError('The standard IANA UTC offset could not be resolved');
  return ranked[0][0];
