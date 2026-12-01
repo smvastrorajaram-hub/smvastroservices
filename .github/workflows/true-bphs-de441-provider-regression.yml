@@ -1,4 +1,5 @@
 name: TRUE BPHS DE441 Provider Regression
+# Only active DE441 primary-provider and Swiss .se1 fallback contract checks are run here.
 
 on:
   push:
