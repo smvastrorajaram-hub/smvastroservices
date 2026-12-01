@@ -734,11 +734,37 @@ function input(date,updateOffset=true,time='12:00'){
   storage.set(cfg);
   return true;
  }
+ function applySelectedDateTimeSelectors(source=daily?.en?.p){
+  if(liveMode||!source)return false;
+  const p=source;
+  const transitMoon=daily?.en?.t?.planets?.find(planet=>String(planet?.name||'').toLowerCase()==='moon');
+  const moonPosition=Number.isFinite(Number(transitMoon?.longitude))
+   ?getNakshatraPadaAtLongitude(Number(transitMoon.longitude)):null;
+  const moonSign=String(p.moonSign||'');
+  const nakName=String(p.nakshatra?.name||'');
+  const rasiFromLongitude=Number(p.moonRasiIndex);
+  const starFromLongitude=Number(p.nakshatraIndex);
+  const padaFromLongitude=Number(p.nakshatraPada);
+  const rasiIndex=Number.isInteger(rasiFromLongitude)&&rasiFromLongitude>=0&&rasiFromLongitude<12
+   ?rasiFromLongitude
+   :(moonPosition?.signIndex??signs.findIndex(x=>String(x[0]).toLowerCase()===moonSign.toLowerCase()));
+  const starIndex=Number.isInteger(starFromLongitude)&&starFromLongitude>=0&&starFromLongitude<27
+   ?starFromLongitude
+   :(moonPosition?.nakshatraIndex??stars.findIndex(x=>String(x[0]).toLowerCase()===nakName.toLowerCase()));
+  const pada=Number.isInteger(padaFromLongitude)&&padaFromLongitude>=1&&padaFromLongitude<=4
+   ?padaFromLongitude:Number(p.nakshatra?.pada??moonPosition?.pada);
+  if(rasiIndex<0||starIndex<0||!Number.isInteger(pada)||pada<1||pada>4)return false;
+  cfg.rasi=rasiIndex;cfg.star=starIndex;cfg.starPada=pada;
+  syncBirthSelectors();
+  if(Number(cfg.rasi)!==rasiIndex||Number(cfg.star)!==starIndex||Number(cfg.starPada)!==pada)return false;
+  storage.set(cfg);
+  return true;
+ }
   function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
- applyLiveSelectors();renderAnnualGrahaPeriods();updateHora();renderExtra();if(month&&monthKey===selected.slice(0,7))renderMonth();
+ if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();updateHora();renderExtra();if(month&&monthKey===selected.slice(0,7))renderMonth();
  }
  function updateHora(){
   if(!daily)return;

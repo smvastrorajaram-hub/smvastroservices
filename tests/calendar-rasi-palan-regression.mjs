@@ -1159,11 +1159,24 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
   assert.ok(dailyCalendarSource.includes('let liveMode=true,panchaPakshiPanel=null;'),'Live Today mode is enabled before the first render.');
   assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
   assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
-  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
+  assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
   assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
   assert.ok(dailyCalendarSource.includes('const resultDay=await workerCall(\'day\',dayInput);'),'The daily Panchang request completes before the month scan is queued.');
   assert.ok(dailyCalendarSource.includes('void ensureMonth(key);'),'The monthly calendar is scheduled after daily rendering.');
   assert.ok(dailyCalendarSource.includes('indexedDB.open(\'smv-calendar-month-cache\',1)'),'Monthly results have a persistent IndexedDB cache.');
   assert.ok(dailyCalendarSource.includes('MONTH_CACHE_REVISION'),'Persistent month cache keys have an explicit calculation revision.');
   assert.doesNotMatch(dailyCalendarSource,/monthWorker=new Worker|monthPending=new Map|monthSeq=0/,'Daily and month calculations do not create competing Swiss Ephemeris worker instances.');
+});
+
+
+test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date/time selection',()=>{
+  assert.ok(dailyCalendarSource.includes('function applyLiveSelectors(source=daily?.en?.p){\\n  if(!liveMode||!source)return false;') &&
+    dailyCalendarSource.includes('function applySelectedDateTimeSelectors(source=daily?.en?.p){\\n  if(liveMode||!source)return false;'),
+    'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
+  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),
+    'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
+  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=commitTime"),
+    'Both date and time controls continue to trigger the existing daily calculation path.');
+  assert.ok(panchaPakshiPanelSource.includes('const star=Number(cfg.star)+1') && panchaPakshiPanelSource.includes('starBird(star,entry.paksha)'),
+    'The existing Pancha Pakshi panel continues to use the automatically refreshed Nakshatra.');
 });
