@@ -220,7 +220,7 @@
     const currentWork=tamil?String($('tamilCurrentWork')?.value||'').trim():'';
     const maritalStatus=tamil?String($('tamilMaritalStatus')?.value||'').trim():'';
     const currentResidence=tamil?String($('tamilCurrentResidence')?.value||'').trim():'';
-    const context={date,time,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,language:tamil?'ta':'en',gender,name:String($(prefix+'AstroName')?.value||'').trim(),village:String($(prefix+'BirthVillage')?.value||'').trim(),motherName:String($(prefix+'MotherName')?.value||'').trim(),fatherName:String($(prefix+'FatherName')?.value||'').trim(),placeName:String(placeEl?.dataset?.name||''),district:String(placeEl?.dataset?.admin2||''),state:String(placeEl?.dataset?.admin1||''),country:String(placeEl?.dataset?.country||''),timezone:zone};
+    const context={date,time,lat,lon,birthPlace:place,currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset,utcOffsetManual:offsetResult.manual,language:tamil?'ta':'en',gender,name:String($(prefix+'AstroName')?.value||'').trim(),village:String($(prefix+'BirthVillage')?.value||'').trim(),motherName:String($(prefix+'MotherName')?.value||'').trim(),fatherName:String($(prefix+'FatherName')?.value||'').trim(),placeName:String(placeEl?.dataset?.name||''),district:String(placeEl?.dataset?.admin2||''),state:String(placeEl?.dataset?.admin1||''),country:String(placeEl?.dataset?.country||''),timezone:zone};
     if(typeof window.__smvSetReportContext!=='function')fail(text('Horoscope payment context is not ready. Please reload the page.','ஜாதக கட்டண விவரங்கள் தயாராகவில்லை. பக்கத்தை மீண்டும் திறக்கவும்.'));
     window.__smvSetReportContext('advanced_analysis',context);
     return context;
