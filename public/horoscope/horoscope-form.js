@@ -164,7 +164,7 @@
     const year=Number(String(date).slice(0,4));
     if(!Number.isInteger(year)||year<600||year>2999)
       throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
-    const module=await import('./offline/places/timezone.mjs?v=20261201-standard-offset-v2');
+    const module=await import('./offline/places/timezone.mjs?v=20261201-standard-offset-v3');
     let resolvedZone=String(zone||'').trim();
     if(!resolvedZone){
       const lat=Number($(prefix==='tamil'?'tamilLat':'englishLat')?.value);
