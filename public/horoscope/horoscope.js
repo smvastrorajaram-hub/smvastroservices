@@ -1328,98 +1328,9 @@
     */
     try{
       const caTitle=(en,taText)=>ta?taText:en;
-      const caRasiNames=ta
-        ? ['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']
-        : ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-      // Keep the calculation map language-independent. The previous version
-      // accidentally used the displayed Tamil names as the parser map when the
-      // report was rendered in Tamil, causing House Classification/Baadhaka to
-      // become empty for English backend rasi values.
-      const caRasiMap={Aries:0,Taurus:1,Gemini:2,Cancer:3,Leo:4,Virgo:5,Libra:6,Scorpio:7,Sagittarius:8,Capricorn:9,Aquarius:10,Pisces:11,
-        ar:0,ta:1,ge:2,cn:3,le:4,vi:5,li:6,sc:7,sg:8,cp:9,aq:10,pi:11,
-        மேஷம்:0,ரிஷபம்:1,மிதுனம்:2,கடகம்:3,சிம்மம்:4,கன்னி:5,துலாம்:6,விருச்சிகம்:7,தனுசு:8,மகரம்:9,கும்பம்:10,மீனம்:11};
-      const caNormR=v=>{
-        // Accept every chart shape used by the natal/advanced engines.
-        // Prefer an explicit rasi/sign/value over a display name such as
-        // "Ascendant"; if only longitude is available, derive the sign.
-        if(v&&typeof v==='object'){
-          const direct=[v.rasi,v.sign,v.value,v.label,v.name];
-          for(const item of direct){
-            const q=String(item??'').trim();
-            if(caRasiMap[q]!==undefined)return caRasiMap[q];
-            const ql=q.toLowerCase();
-            if(caRasiMap[ql]!==undefined)return caRasiMap[ql];
-          }
-          const lon=Number(v.longitude??v.lon??v.degreeLongitude);
-          if(Number.isFinite(lon))return Math.floor((((lon%360)+360)%360)/30);
-          return -1;
-        }
-        const q=String(v??'').trim();
-        if(caRasiMap[q]!==undefined)return caRasiMap[q];
-        const ql=q.toLowerCase();
-        return caRasiMap[ql]!==undefined?caRasiMap[ql]:-1;
-      };
-      const caLordNames=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
       const caPlanetTa={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
       const caP=v=>ta?(caPlanetTa[String(raw(v))]||String(raw(v)||'—')):(planetMap[String(raw(v))]||String(raw(v)||'—'));
-      const caRows=Array.isArray(data.bhavas)?data.bhavas:[];
-      const lagnaObj=data.lagna||data.rasiLagna||data.ascendant||data.asc||{};
-      const lagnaCandidates=[lagnaObj,data.lagnaRasi,data.rasiLagna,data.ascendantRasi,data.ascendantSign,data.asc];
-      let lagnaR=-1;
-      for(const candidate of lagnaCandidates){
-        const idx=caNormR(candidate);
-        if(idx>=0){lagnaR=idx;break;}
-      }
-      if(lagnaR<0 && caRows.length){
-        for(const b of caRows){
-          const idx=caNormR(b?.rasi??b?.sign??b);
-          if(idx>=0){lagnaR=idx;break;}
-        }
-      }
-      const baadhakaNumber=lagnaR>=0?([0,3,6,9].includes(lagnaR)?11:([1,4,7,10].includes(lagnaR)?9:7)):-1;
-      const baadhakaR=baadhakaNumber>0&&lagnaR>=0?(lagnaR+baadhakaNumber-1)%12:-1;
       const caPlanets=Array.isArray(data.planets)?data.planets:[];
-      const baadhakaOccupants=baadhakaR>=0?caPlanets.filter(p=>caNormR(p?.rasi??p?.sign??p)===baadhakaR).map(p=>caP(p?.planet??p?.name??p)).join(', '):'—';
-      const naturalKarakas=[
-        ['Sun','Atma / Father','ஆத்மா / தந்தை'],['Moon','Mind / Mother','மனம் / தாய்'],['Mars','Siblings / Property','சகோதரர்கள் / சொத்து'],
-        ['Mercury','Intelligence / Learning','அறிவு / கல்வி'],['Jupiter','Children / Wisdom','புத்திரர் / ஞானம்'],['Venus','Marriage / Vehicles','திருமணம் / வாகனங்கள்'],['Saturn','Longevity / Work','ஆயுள் / தொழில்']
-      ];
-      const nkRows=naturalKarakas.map(x=>`<tr><td><b>${caP(x[0])}</b></td><td>${caTitle(x[1],x[2])}</td></tr>`).join('');
-      const ck=Array.isArray(p2.charaKarakas)?p2.charaKarakas:[];
-      const ckRows=ck.map(x=>`<tr><td>${escSafe(x.karaka||'—')}</td><td><b>${caP(x.planet)}</b></td><td>${escSafe(x.degreeInSignDms??x.degreeInSign??'—')}</td></tr>`).join('');
-      // House Classification is calculated directly from Bhava number, so it
-      // remains populated even when the backend's bhavas array is absent or uses
-      // a different field shape. The sign is taken from the actual Lagna sign
-      // and advances one sign per house.
-      const houseClassMap={
-        1:['Kendra','Trikona'],
-        2:['Panapara','Maraka'],
-        3:['Apoklima','Upachaya'],
-        4:['Kendra'],
-        5:['Trikona','Panapara'],
-        6:['Dusthana / Trik','Upachaya','Apoklima'],
-        7:['Kendra','Maraka'],
-        8:['Dusthana / Trik','Panapara'],
-        9:['Trikona','Apoklima'],
-        10:['Kendra','Upachaya'],
-        11:['Panapara','Upachaya'],
-        12:['Dusthana / Trik','Apoklima']
-      };
-      const classTa={
-        'Kendra':'கேந்திரம்','Trikona':'திரிகோணம்','Dusthana / Trik':'துஷ்டானம் / திரிக்',
-        'Upachaya':'உபசயம்','Maraka':'மாரக','Panapara':'பணபர','Apoklima':'அபோக்லிம'
-      };
-      const bhClassRows=Array.from({length:12},(_,i)=>{
-        const hNo=i+1;
-        const groups=(houseClassMap[hNo]||[]).map(x=>caTitle(x,classTa[x]||x));
-        const fallbackSign=lagnaR>=0?caRasiNames[(lagnaR+hNo-1)%12]:'—';
-        const existing=caRows.find(b=>Number(b?.house)===hNo)||caRows[i];
-        const signIdx=caNormR(existing?.rasi??existing?.sign??existing);
-        const sign=signIdx>=0?caRasiNames[signIdx]:String(existing?.rasi||fallbackSign||'—');
-        return `<tr><td><b>${hNo}</b></td><td>${S(sign)}</td><td><b>${groups.join(' · ')}</b></td></tr>`;
-      }).join('');
-      // Display all six current Swiss-position-based Bala components plus the computed total,
-      // minimum required Rupas, rank and ratio status from one consistent B.V. Raman strength6 result.
       const shadbalaDisplayRows=smvShadbalaDisplayRows(caPlanets);
       const shadbalaRowsCount=shadbalaDisplayRows.length;
       const shadbalaRows=shadbalaDisplayRows.map(row=>{
@@ -1433,10 +1344,10 @@
       }).join('');
       if(shadbalaRows) h+='<div class="adv-section part1-planetary-strength"><h4>'+caTitle('Shadbala','ஷட்பலம்')+'</h4><div class="adv-table-wrap smv-shadbala-scroll"><table class="adv-wide smv-shadbala-table"><thead><tr><th>'+caTitle('Planet','கிரகம்')+'</th><th>'+caTitle('Sthana','ஸ்தான பலம்')+'</th><th>'+caTitle('Dig','திக் பலம்')+'</th><th>'+caTitle('Kala','கால பலம்')+'</th><th>'+caTitle('Cheshta','சேஷ்டா பலம்')+'</th><th>'+caTitle('Naisargika','நைசர்கிக பலம்')+'</th><th>'+caTitle('Drig','த்ரிக் பலம்')+'</th><th>'+caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')+'</th><th>'+caTitle('Total Rupa','மொத்த ரூபா')+'</th><th>'+caTitle('Required Rupa','தேவையான ரூபா')+'</th><th>'+caTitle('Ratio','விகிதம்')+'</th><th>'+caTitle('Rank','தரவரிசை')+'</th></tr></thead><tbody>'+shadbalaRows+'</tbody></table></div></div>';
 
-      h+=`<div class="adv-section part1-natural-karakas"><h4>🪷 ${caTitle('Natural Karakas','இயற்கை காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Natural Karaka','இயற்கை காரகம்')}</th></tr></thead><tbody>${nkRows}</tbody></table></div></div>`;
-      h+=`<div class="adv-section part1-chara-karakas"><h4>🔱 ${caTitle('Chara Karakas','சர காரகர்கள்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Chara Karaka','சர காரகம்')}</th><th>${caTitle('Planet','கிரகம்')}</th><th>${caTitle('Degree in Sign','ராசி பாகை')}</th></tr></thead><tbody>${ckRows||`<tr><td colspan="3">${caTitle('No Chara Karaka data available.','சர காரக தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;
-      h+=`<div class="adv-section part1-baadhaka"><h4>🚧 ${caTitle('Baadhaka','பாதக ஸ்தானம்')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Reference','ஆதாரம்')}</th><th>${caTitle('Baadhaka Sthana','பாதக ஸ்தானம்')}</th><th>${caTitle('Baadhaka Sign','பாதக ராசி')}</th><th>${caTitle('Lord','அதிபதி')}</th><th>${caTitle('Occupants','உள்ள கிரகங்கள்')}</th></tr></thead><tbody><tr><td>${caTitle('Lagna','லக்னம்')}</td><td>${baadhakaNumber>0?baadhakaNumber:'—'}</td><td>${baadhakaR>=0?caRasiNames[baadhakaR]:'—'}</td><td>${baadhakaR>=0?caP(caLordNames[baadhakaR]):'—'}</td><td>${escSafe(baadhakaOccupants)}</td></tr></tbody></table></div></div>`;
-      h+=`<div class="adv-section part1-house-classification"><h4>🏠 ${caTitle('House Classification','பாவ வகைப்பாடு')}</h4><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${caTitle('Bhava','பாவம்')}</th><th>${caTitle('Rasi','ராசி')}</th><th>${caTitle('Classification','வகைப்பாடு')}</th></tr></thead><tbody>${bhClassRows||`<tr><td colspan="3">${caTitle('No Bhava data available.','பாவ தரவு இல்லை.')}</td></tr>`}</tbody></table></div></div>`;
+
+
+
+
     }catch(_part1ChartAnalysisError){ console.warn('Part 1 Chart Analysis additions failed:',_part1ChartAnalysisError); }
 
     // V166: Preserve the single Bhava Special Features node created by the
@@ -1666,10 +1577,6 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         if(t.includes('upagraha')) return 14;
         if(t.includes('yogas')) return 15;
         if(t.includes('sahams')) return 16;
-        if(n.classList.contains('part1-natural-karakas')) return 17;
-        if(n.classList.contains('part1-chara-karakas')) return 18;
-        if(n.classList.contains('part1-baadhaka')||t.includes('baadhaka')) return 19;
-        if(n.classList.contains('part1-house-classification')||t.includes('house classification')) return 20;
         return 50;
       };
 
