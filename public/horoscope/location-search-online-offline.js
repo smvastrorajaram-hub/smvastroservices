@@ -6,7 +6,7 @@
  'use strict';
  if(window.__smvSearchPlacesOnlineOffline)return;
  const scriptBase=new URL('.',document.currentScript?.src||new URL('./',location.href));
- const searchModuleUrl=new URL('offline/places/location-search.mjs',scriptBase).href;
+ const searchModuleUrl=new URL('offline/places/location-search.mjs?v=20261201-worldwide-timeout-v1',scriptBase).href;
  const defaultBackend='https://smvastroservices.astroservices.workers.dev';
  const backend=String(window.SMV_LOCATION_BACKEND||defaultBackend).replace(/\/+$/,'');
  let searchModulePromise=null;
