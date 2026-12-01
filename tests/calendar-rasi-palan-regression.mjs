@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime} from '../public/horoscope/calendar-input-format.mjs';
+import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime} from '../public/horoscope/calendar-input-format.mjs';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -986,7 +986,7 @@ test('Calendar Date Details uses one green hierarchy with paired Panchang values
 test('Calendar date/time selection uses typed DD/MM/YYYY and hh:mm:ss AM/PM inputs', () => {
   assert.ok(dailyCalendarSource.includes('class="cal-date-time-fields"'), 'Date and Time remain grouped.');
   assert.ok(dailyCalendarSource.includes('id="calDate" type="text"') && dailyCalendarSource.includes('placeholder="DD/MM/YYYY"'), 'Date is a DD/MM/YYYY text input, not a native selector.');
-  assert.ok(dailyCalendarSource.includes('id="calTime" type="text"') && dailyCalendarSource.includes('placeholder="hh:mm:ss AM/PM"'), 'Time is a seconds-precision 12-hour text input, not a native selector.');
+  assert.ok(dailyCalendarSource.includes('id="calTime" type="text"') && dailyCalendarSource.includes('placeholder="hh:mm:ss"') && dailyCalendarSource.includes('id="calTimePeriod"') && dailyCalendarSource.includes("$('#calTimePeriod').onchange=commitTime"), 'Time is a seconds-precision 12-hour text input, not a native selector.');
   assert.ok(dailyCalendarSource.includes("L('Moon Sign','சந்திர ராசி')") && dailyCalendarSource.includes("L('Nakshatra','நட்சத்திரம்')") && dailyCalendarSource.includes("L('Nakshatra Pada','நட்சத்திர பாதம்')"), 'The requested English and Tamil labels are exact.');
   assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,19)'), 'Live mode retains seconds from the configured local clock.');
   assert.ok(dailyCalendarSource.includes('parseDisplayDate') && dailyCalendarSource.includes('parseDisplayTime'), 'Typed values are validated and converted before calculation.');
@@ -1011,6 +1011,10 @@ test('Calendar accepts genuine three-digit years and converts 12-hour time corre
   assert.equal(parseCalendarTime('12:19:07 AM'),'00:19:07');
   assert.equal(parseCalendarTime('12:19:07 PM'),'12:19:07');
   assert.equal(parseCalendarTime('01:02:03 pm'),'13:02:03');
+  assert.equal(maskCalendarDate('2111699'),'21/11/699');
+  assert.equal(maskCalendarDate('21111992'),'21/11/1992');
+  assert.equal(maskCalendarTime('114530'),'11:45:30');
+  assert.equal(maskCalendarTime('0645'),'06:45');
   assert.ok(calendarCalculationWorkerSource.includes("String(y).padStart(4,'0')"), 'Month worker pads only the internal ISO year to four digits.');
 });
 test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', () => {
