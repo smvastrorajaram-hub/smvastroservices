@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261201-calendar-actual-ingress-periods-v1-dev' : 'smv-20261201-calendar-actual-ingress-periods-v1-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-e4550c1d0e1dabd8' : 'smv-92a86772562270e8';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
