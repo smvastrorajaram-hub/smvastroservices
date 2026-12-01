@@ -1148,7 +1148,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
   }
   assert.ok(calendarWorkerSource.includes('../calendar-pancha-pakshi-panel.mjs') &&
     calendarWorkerSource.includes('../calendar-pancha-pakshi.mjs') &&
-    calendarWorkerSource.includes('./calendar-pancha-pakshi.css'),
+    calendarWorkerSource.includes('../calendar-pancha-pakshi.css'),
     'The Calendar service worker precaches the panel, shared rule table and scoped stylesheet for offline use.');
 });
 
