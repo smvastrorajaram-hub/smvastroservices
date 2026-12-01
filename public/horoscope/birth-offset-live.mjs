@@ -2,7 +2,7 @@
  * Years 1800–2399 use the selected place's per-date IANA historical/DST rule.
  * Years 600–1799 and 2400–2999 use its automatic standard offset without DST.
  */
-import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v2';
+import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
 
 export function calculatedOffsetHours(zone,date,time){
   if(!String(zone||'').trim()||!date||!time)return null;
