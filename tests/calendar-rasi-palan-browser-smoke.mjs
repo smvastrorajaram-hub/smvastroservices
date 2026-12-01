@@ -1408,7 +1408,8 @@ try {
         karana:panchangRangeFor(/^(?:Karana|கரணம்)$/)
       },
       panchangRangeWhiteSpace:style(eventRange)?.whiteSpace||'',
-      panchangRangeRectCount:eventRange?.getClientRects().length||0,\n      panchangRangeFits:Boolean(eventRange)&&eventRange.scrollWidth<=eventRange.clientWidth+1,
+      panchangRangeRectCount:eventRange?.getClientRects().length||0,
+      panchangRangeFits:Boolean(eventRange)&&eventRange.scrollWidth<=eventRange.clientWidth+1,
       panchangRangeSeparator:eventSeparator?.textContent||'',
       panchangRangeTimeColor:style(eventTime)?.color||'',
       panchangRangeTimeWeight:style(eventTime)?.fontWeight||'',
