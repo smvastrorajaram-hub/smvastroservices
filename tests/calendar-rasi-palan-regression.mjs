@@ -1131,6 +1131,9 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     panchaPakshiPanelSource.includes('buildPakshiDay') &&
     panchaPakshiPanelSource.includes('pakshiAt'),
     'The panel uses the authoritative bird, paksha relation, activity timetable and current sookshma functions.');
+   assert.equal(panchaPakshiPanelSource.includes('cal-pp-power'),false,'The optional friend/enemy five-bird activity table is not rendered.');
+   assert.equal(panchaPakshiPanelSource.includes('Five status levels are derived'),false,'The explanatory status-level note is omitted from the result.');
+   assert.ok(panchaPakshiPanelSource.includes('Janma bird time status'),'The selected Janma bird current status remains visible.');
   assert.ok(panchaPakshiPanelSource.includes('selectedTimestamp<selectedDay.sunriseTs'),
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
