@@ -335,8 +335,9 @@ ok(analysisShadbalaUi.includes('smvShadbalaDisplayRows(caPlanets)')&&src.include
  'Chart Analysis Shadbala uses TRUE BPHS strength6 components');
 eq(analysisShadbalaUi.includes('strengthJathakaKanitham'),false,'Chart Analysis does not substitute Rajan partial components');
 const analysisShadbalaSectionStart=src.indexOf('if(shadbalaRows)',analysisShadbalaStart);
-const analysisShadbalaSectionEnd=src.indexOf('part1-natural-karakas',analysisShadbalaSectionStart);
+const analysisShadbalaSectionEnd=src.indexOf('}catch(_part1ChartAnalysisError)',analysisShadbalaSectionStart);
 const analysisShadbalaSection=src.slice(analysisShadbalaSectionStart,analysisShadbalaSectionEnd);
+for(const removed of ['part1-natural-karakas','part1-chara-karakas','part1-baadhaka','part1-house-classification',"caTitle('Natural Karakas'","caTitle('Chara Karakas'","caTitle('Baadhaka'","caTitle('House Classification'"])eq(src.includes(removed),false,'Advanced Analysis omits removed report section '+removed);
 ok(!analysisShadbalaUi.includes('smv-shadbala-status')&&analysisShadbalaSection.includes('shadbalaRows')&&!analysisShadbalaSection.includes('யுத்தம் (UK)')&&!analysisShadbalaSection.includes('Shadbala · Uttara Kalamrita'),
  'Chart Analysis renders Ratio/Rank rows without the removed strength-status marker, source mixing or a war column');
 for(const heading of ["caTitle('Sthana','ஸ்தான பலம்')","caTitle('Dig','திக் பலம்')","caTitle('Kala','கால பலம்')","caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')","caTitle('Total Rupa','மொத்த ரூபா')","caTitle('Required Rupa','தேவையான ரூபா')","caTitle('Ratio','விகிதம்')","caTitle('Rank','தரவரிசை')"])ok(analysisShadbalaSection.includes(heading),'Chart Analysis column '+heading);

@@ -19,6 +19,16 @@ for(const sample of [
  try{await calculateSwiss({...sample,utcOffsetMinutes:330})}catch{rejected=true}
  ok(rejected,'Invalid date or coordinates accepted');
 }
+const maandiOracleChart=await calculateSwiss({date:'1992-07-31',time:'22:05',lat:11.23,lon:78.88,utcOffsetMinutes:330});
+const maandiOracle=maandiOracleChart.upagrahas?.maandi;
+const gulikaOracle=maandiOracleChart.upagrahas?.gulika;
+const kalaVelaKeys=['kala','mrityu','yamagantaka','ardhaprahara','gulika','maandi'];
+ok(kalaVelaKeys.every(key=>Number.isFinite(maandiOracleChart.upagrahas?.[key]?.longitude)),
+  'All six BPHS Kala Vela positions are returned from the shared Swiss solar-event data');
+ok(Number.isFinite(maandiOracle?.longitude)&&Math.abs(maandiOracle.longitude-34.52141175)<0.03,
+  '31/07/1992 22:05 Perambalur Maandi uses the Saturn-part midpoint (Taurus about 4°31′)');
+ok(Number.isFinite(gulikaOracle?.longitude)&&Math.abs(gulikaOracle.longitude-maandiOracle.longitude)>0.001,
+  'Maandi midpoint remains distinct from Gulika at Saturn-part start');
 let code=fs.readFileSync(new URL('../public/horoscope/marriage-matching.js',import.meta.url),'utf8');
 const transformed=code.replace(/\}\)\(\);\s*$/,'globalThis.TEST={porutham,kuja,getD9Sign,kujaSamyam,dashaSandhi,dashaDoshaSync,chartFacts,fullVerdict,marriageStrengthMatrix};})();');
 ok(code!==transformed,'Missing matching audit entry point');
@@ -31,9 +41,12 @@ const bhavaBalaSource=fs.readFileSync(new URL('../public/horoscope/offline/bphs-
 const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
 const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
+ok(offlineSwissSource.includes('sunriseMinutes:toMinutes(events.sunrise)')&&
+  offlineSwissSource.includes('sunsetMinutes:toMinutes(events.sunset)'),
+  'Offline Upagraha calculations normalize shared Swiss HH:MM:SS solar events into second-precision day boundaries');
 for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
-  ok(source.includes('maandi:fmt(gul,true)')&&source.includes('Maandi is an alias of Gulika'),
-    label+' BPHS Maandi is an alias of the Saturn-part Gulika point');
+  ok(source.includes("const gul=make('Gulika',0),maandi=make('Gulika',0.5)")&&source.includes('maandi:fmt(maandi,true)')&&source.includes('Maandi at Saturn-part midpoint'),
+    label+' BPHS Maandi is calculated independently at the midpoint of Saturn eighth-part, not aliased to Gulika');
   ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
     label+' Swiss path calculates BPHS Kala, Mrityu, Yamagantaka and Ardhaprahara from their planetary eighth-parts');
   ok(["kala:fmt(kala)","mrityu:fmt(mrityu)","yamagantaka:fmt(yamagantaka)","ardhaprahara:fmt(ardhaprahara)"].every(key=>source.includes(key)),

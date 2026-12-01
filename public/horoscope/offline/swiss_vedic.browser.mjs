@@ -371,7 +371,17 @@ const UPAGRAHA_SOLAR_EVENT_CACHE = new Map();
 function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
   const key=[date,Number(lat).toFixed(6),Number(lon).toFixed(6),Number(offsetMinutes)].join('|');
   if(UPAGRAHA_SOLAR_EVENT_CACHE.has(key))return UPAGRAHA_SOLAR_EVENT_CACHE.get(key);
-  const result=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
+  const events=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
+  const toMinutes=value=>{
+    const m=String(value||'').match(/^(\d{2}):(\d{2}):(\d{2})$/);
+    return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;
+  };
+  // Keep the shared Swiss event timestamps, while exposing the minute fields
+  // consumed by bookUpagrahas and the legacy solar-day calculations.
+  const result=events?{...events,
+    sunriseMinutes:toMinutes(events.sunrise),
+    sunsetMinutes:toMinutes(events.sunset)
+  }:null;
   UPAGRAHA_SOLAR_EVENT_CACHE.set(key,result);
   if(UPAGRAHA_SOLAR_EVENT_CACHE.size>96)UPAGRAHA_SOLAR_EVENT_CACHE.delete(UPAGRAHA_SOLAR_EVENT_CACHE.keys().next().value);
   return result;
@@ -477,9 +487,9 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   // defines Gulika as the ascendant at the start of Saturn's part; apply that
   // same start-of-part ascendant rule to the other four Kala Vela portions.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
-  // BPHS treats Maandi as another name for Gulika: both labels share
-  // the Ascendant at the start of Saturn's eighth-part (BPHS Ch.3 vv.66-70).
-  const gul=make('Gulika',0);
+  // Keep Gulika and Maandi independent: BPHS Gulika is the ascendant at
+  // Saturn-part start; this project's BPHS Maandi convention is its midpoint.
+  const gul=make('Gulika',0),maandi=make('Gulika',0.5);
   const fmt=(x,withSeconds=false)=>{
     if(!x||!Number.isFinite(x.longitude))return null;
     const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
@@ -489,11 +499,11 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   };
   return {
     kala:fmt(kala),mrityu:fmt(mrityu),yamagantaka:fmt(yamagantaka),ardhaprahara:fmt(ardhaprahara),
-    gulika:fmt(gul),maandi:fmt(gul,true),daytime:day,weekday:wd,
+    gulika:fmt(gul),maandi:fmt(maandi,true),daytime:day,weekday:wd,
     sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
     sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),
     partMinutes,partSeconds,
-    method:'BPHS Chapter 3 verses 66–70 Kala Vela; Maandi is an alias of Gulika'
+    method:'BPHS Chapter 3 Kala Vela; Gulika at Saturn-part start; Maandi at Saturn-part midpoint'
   };
 }
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
