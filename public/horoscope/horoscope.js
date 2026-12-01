@@ -1217,9 +1217,14 @@
     const upagrahaItems=arr(vx.upagrahas?.items?.length?vx.upagrahas.items:(data.upagrahas?.items||data.legacyUpagrahas?.items));
     const baseUpRows=upagrahaItems.map(x=>'<tr><td><b>'+esc(x.name||x.englishName||'—')+'</b></td><td>'+S(x.rasi||'—')+'</td><td>'+esc(fullDms(x))+'</td><td>'+esc(nakEnglish(x.nakshatra||'—'))+'</td><td>'+esc(x.pada??'—')+'</td></tr>');
     const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas?.book||data.upagrahas||null;
+    const missingBookUpagrahas=[];
     const addBookUpagrahaRow=(key,en,taName)=>{
       const point=bookUpagrahas?.[key];
-      if(!point)return;
+      if(!point||!Number.isFinite(Number(point.longitude))){
+        missingBookUpagrahas.push(en);
+        baseUpRows.push('<tr><td><b>'+title(en,taName)+'</b></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>');
+        return;
+      }
       baseUpRows.push('<tr><td><b>'+title(en,taName)+'</b></td><td>'+S(point.rasi||'—')+'</td><td>'+esc(fullDms(point))+'</td><td>'+esc(nakEnglish(point.nakshatra||'—'))+'</td><td>'+esc(point.pada??'—')+'</td></tr>');
     };
     addBookUpagrahaRow('kala','Kala','காலன்');
@@ -1228,7 +1233,7 @@
     addBookUpagrahaRow('ardhaprahara','Ardhaprahara','அர்த்தப்பிரஹரம்');
     addBookUpagrahaRow('gulika','Gulika','குளிகை');
     addBookUpagrahaRow('maandi','Maandi','மாந்தி');
-    h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}</div>`;
+    h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}${missingBookUpagrahas.length?'<p class="small">'+(ta?'சில BPHS காலவேளைப் புள்ளிகளுக்கான கணக்கீட்டுத் தரவு கிடைக்கவில்லை: ':'BPHS Kala Vela position data unavailable for: ')+esc(missingBookUpagrahas.join(', '))+'</p>':''}</div>`;
 
     const sodhyaPindaRows=safeRows(vx.sodhyaPinda?.planetPindas).map(x=>`<tr><td>${P(x.planet)}</td><td>${S(x.rasi)}</td><td>${esc(x.bindus)}</td><td>${esc(x.rasiPinda)}</td><td>${esc(x.grahaPinda)}</td><td><b>${esc(x.sodyaPinda)}</b></td></tr>`);
     h+=`<div class="adv-section v5-module"><h3>📿 ${title('Sodhya Pinda','சோத்ய பிண்டம்')}</h3><p class="small">${esc(vx.sodhyaPinda?.method||'')}</p>${simpleTable([labels.planet,title('Graha Rasi','கிரக ராசி'),title('Reduced BAV at Graha Rasi','கிரக ராசியில் குறைக்கப்பட்ட பிந்துக்கள்'),title('Rasi Pinda','ராசி பிண்டம்'),title('Graha Pinda','கிரக பிண்டம்'),title('Sodhya Pinda','சோத்ய பிண்டம்')],sodhyaPindaRows)}<p class="small">${esc(vx.sodhyaPinda?.note||'')}</p></div>`;
