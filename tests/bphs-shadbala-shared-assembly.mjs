@@ -46,14 +46,21 @@ const result=assembleBphsShadbala({
 });
 assert.equal(result.available,true);
 assert.equal(result.frameConsistent,true);
-assert.equal(result.finalTotalsComplete,true);
+assert.equal(result.finalTotalsComplete,false,'Unresolved Graha Yuddha must leave affected final totals incomplete');
 assert.equal(Object.keys(result.planets).length,7);
 for(const [name,row] of Object.entries(result.planets)){
   assert.ok(row.components.sthana);
   for(const key of ['dig','kala','cheshta','naisargika','drik'])
     assert.ok(Number.isFinite(row.components[key]),name+' '+key);
-  for(const key of ['totalVirupa','totalRupa','requiredVirupa','requiredRupa','ratio','rank'])
+  for(const key of ['requiredVirupa','requiredRupa'])
     assert.ok(Number.isFinite(row[key]),name+' '+key);
+  if(row.warEvidence.unresolvedGraha){
+    for(const key of ['totalVirupa','totalRupa','ratio','rank'])
+      assert.equal(row[key],null,name+' unresolved Graha Yuddha leaves '+key+' unavailable');
+  }else{
+    for(const key of ['totalVirupa','totalRupa','ratio','rank'])
+      assert.ok(Number.isFinite(row[key]),name+' '+key);
+  }
 }
 assert.equal(result.planets['செவ்வாய்'].warEvidence.unresolvedGraha,true);
 assert.equal(result.planets['புதன்'].warEvidence.unresolvedGraha,true);
