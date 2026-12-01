@@ -739,6 +739,13 @@
       const lagnaIndex=rasiIndex(d.lagna?.rasi);
       const houseForSign=si=>lagnaIndex>=0?((si-lagnaIndex+12)%12)+1:null;
       const bySign=Array.from({length:12},()=>[]);
+      const arudhaBySign=Array.from({length:12},()=>[]);
+      const arudhaRows=typeof window.__smvCalculateArudhaPadas==='function'?window.__smvCalculateArudhaPadas(d):[];
+      for(const row of (Array.isArray(arudhaRows)?arudhaRows:[])){
+        const si=Number(row?.signIndex),code=String(row?.code||'');
+        if(Number.isInteger(si)&&si>=0&&si<12&&/^AL$|^UL$|^A(?:[2-9]|1[01])$/.test(code))arudhaBySign[si].push(code);
+      }
+
       (d.planets||[]).forEach(p=>{const si=rasiIndex(p.rasi); if(si>=0) bySign[si].push({type:'planet',p});});
       if(d.upagrahas?.maandi?.rasi){ const si=rasiIndex(d.upagrahas.maandi.rasi); if(si>=0) bySign[si].push({type:'maandi',p:{...d.upagrahas.maandi,name:'மாந்தி',displayShort:'Md'}}); }
       let html='';
@@ -756,7 +763,10 @@
         const rasiCompactClass=rasiPlanetCount>=3?' smv-chart-cell-compact':'';
         const chartLang=getHoroscopeLang();
         const planetLines=items.map(item=>{ const p=item.p; const nm=item.type==='maandi'?'<span class="maandi-mark">Md</span>':`${esc(shortPlanetName(p.name,chartLang))}${statusMarks(p)}`; return `<div class="planet-line"><span class="planet-glyph">${nm}${degreeOnly(p)}</span></div>`; }).join('');
-        html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${planetLines}</div>`;
+        const arudhaCodes=arudhaBySign[si];
+        const arudhaLine=arudhaCodes.length?'<div class="planet-line arudha-marker-line" data-arudha-marker="1"><span class="planet-glyph">'+esc(arudhaCodes.join(' · '))+'</span></div>':'';
+
+        html+=`<div class="south-rasi-cell${rasiCompactClass}" data-chart-planet-count="${rasiPlanetCount}"><div class="dynamic-rasi-number">${isLagna?'':(houseNo??'—')}</div>${isLagna?'<div class="lagna">'+(chartLang==='ta'?'ல':'As')+'</div>':''}${arudhaLine}${planetLines}</div>`;
       });
       chart.innerHTML=html;
     }
@@ -3118,6 +3128,14 @@ if(lat===''||lon===''){
       // Core pass needs only the natal chart. Advanced/Tajaka/Panchang/Transit/Dasa
       // are calculated once later, after access/gating is resolved.
       await window.SMVEngineReady;const core=await window.SMVOffline.full({date,time:normalizedTime,lat:Number(lat),lon:Number(lon),height:0,utcOffsetMinutes:requiredBirthUtcOffsetMinutes(),houseSystem:'S',language:'ta',name:($('tamilAstroName')?.value||'').trim(),basicOnly:true});const d=core.chart;if(!d)throw new Error(core?.error||'Calculation failed');
+      // Load the shared Arudha sign calculator before rendering the Basic D1 Rasi chart.
+      // The same calculator is used by Advanced Analysis and is cached for offline use.
+      try{
+        const arudhaModule=await import('./offline/arudha-padas.browser.mjs');
+        window.__smvCalculateArudhaPadas=arudhaModule.calculateArudhaPadas;
+      }catch(arudhaError){
+        console.warn('Basic Rasi Arudha markers unavailable; core Horoscope remains available.',arudhaError);
+      }
       // Render the core horoscope into the hidden result container first.
       render(d);
       // Apply the selected chart layout and Tamil Roman Bhava labels to every
