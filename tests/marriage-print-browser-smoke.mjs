@@ -239,7 +239,7 @@ try{
   const place=document.getElementById('tamilBirthPlace');if(place)place.value='Perambalur';
   window.__smvRenderCachedCore(data);
   const root=document.getElementById('tamilHoroscopeResult');
-  const rows=[...root.querySelectorAll('.smv-shadbala-table tbody tr')].map(tr=>({
+  const rows=[...root.querySelectorAll('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr')].map(tr=>({
    name:tr.cells[0]?.innerText.trim(),components:[...tr.cells].slice(1,7).map(td=>td.innerText.trim()),
    total:tr.cells[7]?.innerText.trim(),rupa:tr.cells[8]?.innerText.trim(),
    required:tr.cells[9]?.innerText.trim(),ratio:tr.cells[10]?.innerText.trim(),rank:tr.cells[11]?.innerText.trim()
