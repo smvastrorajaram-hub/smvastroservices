@@ -22,7 +22,7 @@ let pair=findPair(result,'புதன்','சுக்கிரன்');
 assert.equal(pair.status,'WAR');
 assert.equal(pair.winner,'சுக்கிரன்');
 assert.equal(pair.loser,'புதன்');
-assert.equal(pair.separationDegrees,0.4000000000000057);
+assert.ok(Math.abs(pair.separationDegrees-0.4)<1e-9);
 
 // A same-sign conjunction wider than one degree is not a Graha Yuddha.
 result=resolveBphsGrahaYuddha(makeRows({
@@ -76,4 +76,4 @@ assert.ok(source.includes('yuthaUnresolved'));
 assert.ok(source.includes('yuthaResolvedText'));
 assert.ok(source.includes('Yuti only; no Yuddha'));
 assert.ok(source.includes('No Graha Yuddha'));
-console.log(JSON.stringify({pass:true,checks:25,scope:'BPHS Graha Yuddha result display in Bhava Special Features',rules:['five eligible grahas','<=1 degree','Venus always wins','north defeats south','same-hemisphere winner withheld','overlapping pairs withheld','same-sign wider pairs are Yuti only']}));
+console.log(JSON.stringify({pass:true,checks:24,scope:'BPHS Graha Yuddha result display in Bhava Special Features',rules:['five eligible grahas','<=1 degree','Venus always wins','north defeats south','same-hemisphere winner withheld','overlapping pairs withheld','same-sign wider pairs are Yuti only']}));
