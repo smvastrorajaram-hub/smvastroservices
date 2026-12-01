@@ -371,7 +371,17 @@ const UPAGRAHA_SOLAR_EVENT_CACHE = new Map();
 function upgAccurateSolarEvents(date,lat,lon,offsetMinutes){
   const key=[date,Number(lat).toFixed(6),Number(lon).toFixed(6),Number(offsetMinutes)].join('|');
   if(UPAGRAHA_SOLAR_EVENT_CACHE.has(key))return UPAGRAHA_SOLAR_EVENT_CACHE.get(key);
-  const result=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
+  const events=swissSolarEvents(date,Number(lat),Number(lon),Number(offsetMinutes));
+  const toMinutes=value=>{
+    const m=String(value||'').match(/^(\\d{2}):(\\d{2}):(\\d{2})$/);
+    return m?Number(m[1])*60+Number(m[2])+Number(m[3])/60:null;
+  };
+  // Keep the shared Swiss event timestamps, while exposing the minute fields
+  // consumed by bookUpagrahas and the legacy solar-day calculations.
+  const result=events?{...events,
+    sunriseMinutes:toMinutes(events.sunrise),
+    sunsetMinutes:toMinutes(events.sunset)
+  }:null;
   UPAGRAHA_SOLAR_EVENT_CACHE.set(key,result);
   if(UPAGRAHA_SOLAR_EVENT_CACHE.size>96)UPAGRAHA_SOLAR_EVENT_CACHE.delete(UPAGRAHA_SOLAR_EVENT_CACHE.keys().next().value);
   return result;
