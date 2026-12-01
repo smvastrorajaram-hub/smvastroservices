@@ -55,6 +55,10 @@ ok(horoscopeSource.includes('const bhavaBalaSection=')&&
   horoscopeSource.includes('\${bhavaBalaSection}')&&
   ['kala','mrityu','yamagantaka','ardhaprahara'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),
   'Horoscope renders Bhava Bala separately after Shadbala and lists all four added Upagrahas');
+ok(horoscopeSource.includes('data.upagrahas?.items')&&horoscopeSource.includes('data.upagrahas?.book'),
+  'Horoscope Upagraha renderer accepts both V5 and chart-level fallback payloads');
+ok(horoscopeSource.includes('Bhava & Aspect Components')&&horoscopeSource.includes('Strength Components & Total')&&!horoscopeSource.includes('smv-bhava-bala-table'),
+  'Bhava Bala is rendered as two standard responsive tables rather than one oversized eleven-column table');
 
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
