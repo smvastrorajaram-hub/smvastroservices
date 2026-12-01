@@ -507,6 +507,15 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.doesNotMatch(calendarForecastAdminSource, /signInWithEmailAndPassword|Admin Password|id="loginForm"/, 'Calendar editor must reuse Horoscope Admin authentication instead of adding another login');
   assert.match(calendarForecastAdminSource, /getDocFromServer/);
   assert.match(calendarForecastAdminSource, /setDoc/);
+  assert.ok(calendarForecastAdminSource.includes('id="crpaPeriodChoice"'));
+  assert.ok(calendarForecastAdminSource.includes('id="crpaMonthKind"'));
+  assert.ok(calendarForecastAdminSource.includes('Previous week') && calendarForecastAdminSource.includes('Next week'));
+  assert.ok(calendarForecastAdminSource.includes('Previous year') && calendarForecastAdminSource.includes('Next year'));
+  assert.ok(calendarForecastAdminSource.includes('Previous ingress') && calendarForecastAdminSource.includes('Next ingress'));
+  assert.ok(calendarForecastAdminSource.includes('id="crpaDraftList"'));
+  assert.ok(calendarForecastAdminSource.includes('data-delete-local-draft='));
+  assert.ok(calendarForecastAdminSource.includes('localEntryKeys'));
+  assert.ok(calendarForecastAdminSource.includes('function deleteLocalDraft(key)'));
 });
 test('Planetary ingress selector can show previous, current and next transits per planet group', () => {
   assert.match(publicRasiPalanSource, /async function findLastIngress\(body, asOfDate, cfg\)/);
