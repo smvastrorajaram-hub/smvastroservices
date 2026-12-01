@@ -13,11 +13,9 @@
 #smvDailyCalendar .cal-pp-verdict.is-positive{background:#e5f3e8;color:#14532d}
 #smvDailyCalendar .cal-pp-verdict.is-average{background:#fff1d6;color:#7a4300}
 #smvDailyCalendar .cal-pp-verdict.is-negative{background:#fde8e7;color:#991b1b}
-#smvDailyCalendar .cal-pp-power th{background:#eef5f0;color:#496456;font-size:11px;font-weight:750;line-height:1.35}
 @media(max-width:680px){
  #smvDailyCalendar .cal-pp-heading{font-size:17px}
  #smvDailyCalendar .cal-pp-summary{gap:7px}
  #smvDailyCalendar .cal-pp-summary p{font-size:12px}
  #smvDailyCalendar .cal-pp-current{font-size:12px}
- #smvDailyCalendar .cal-pp-power th,#smvDailyCalendar .cal-pp-power td{padding:7px}
 }
