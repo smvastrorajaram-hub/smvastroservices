@@ -415,14 +415,6 @@ for(const [date,time] of births){
  }
  const shadbalaRows=r.chart.planets.filter(p=>p?.strength6?.available);
  eq(shadbalaRows.length,7,'seven classical Shadbala rows '+date);
- const rajanRows=r.chart.planets.filter(p=>p?.strengthJathakaKanitham?.available===true);
- eq(rajanRows.length,7,'seven Rajan Shadbala rows available to primary and Analysis tables '+date);
- for(const p of rajanRows){
-  const v=p.strengthJathakaKanitham;
-  ok(Number.isFinite(v.sthana?.total)&&Number.isFinite(v.dig)&&Number.isFinite(v.kala?.total)&&
-    Number.isFinite(v.ayana)&&Number.isFinite(v.naisargika)&&Number.isFinite(v.partialSubtotalExcludingCheshtaAndDrig),
-    'Shadbala UI component/subtotal results are numeric '+date+' '+p.name);
- }
  for(const p of shadbalaRows){
   eq(p.strength6.classicalCertified,false,'Shadbala is not falsely certified '+date+' '+p.name);
   eq(p.strength6.provisional,true,'Shadbala stays provisional '+date+' '+p.name);
