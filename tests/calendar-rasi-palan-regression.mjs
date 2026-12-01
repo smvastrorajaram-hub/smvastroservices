@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime} from '../public/horoscope/calendar-input-format.mjs';
+import {formatCalendarDate,parseCalendarDate,formatCalendarTime,parseCalendarTime,maskCalendarDate,maskCalendarTime,formatIsoCalendarDateParts} from '../public/horoscope/calendar-input-format.mjs';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -975,11 +975,12 @@ test('Calendar Date Details uses one green hierarchy with paired Panchang values
   assert.ok(dailyCalendarSource.includes('class="cal-date-details-head smv-css-island"'));
   assert.match(calendarThemeCssSource, /\.cal-date-details-head\{[^}]*background:transparent;[^}]*box-shadow:none/);
   assert.match(calendarThemeCssSource, /\.cal-date-details-title\{display:block;width:100%;[^}]*text-align:center/);
-  assert.match(calendarThemeCssSource, /smv-calendar-event-range\{display:block;width:100%;font-size:11\.5px;font-weight:750;line-height:1\.35;white-space:nowrap/);
+  assert.match(calendarThemeCssSource, /smv-calendar-event-range\{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;width:100%;max-width:100%;font-size:11\.5px;font-weight:750;line-height:1\.35;white-space:normal/);
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-event-boundary{display:inline-flex;align-items:baseline;gap:2px;min-width:0;max-width:100%;white-space:nowrap}'), 'Each Panchang boundary stays together while the two boundaries can wrap within the card.');
   assert.ok(calendarThemeCssSource.includes('smv-calendar-range-separator{padding:0;color:#708477;font-weight:400}'), 'The range separator is a normal-weight hyphen with no spaces.');
   assert.ok(horoscopeRendererSource.includes('class="smv-calendar-event-time"') && horoscopeRendererSource.includes('class="smv-calendar-event-date"'), 'Compact Panchang boundaries separate time and date for independent styling.');
   assert.ok(horoscopeRendererSource.includes('class="smv-calendar-range-separator">-</strong>'), 'The Panchang range uses a hyphen without surrounding spaces.');
-  assert.ok(calendarThemeCssSource.includes('smv-calendar-event-time{color:#4b0082;font-weight:700}'), 'Tithi, Nakshatra, Namah Yoga and Karana times use dark purple in bold.');
+  assert.ok(calendarThemeCssSource.includes('smv-calendar-event-time{color:#4b0082;-webkit-text-fill-color:#4b0082;font-weight:700}'), 'Tithi, Nakshatra, Namah Yoga and Karana times use dark purple in bold.');
   assert.ok(calendarThemeCssSource.includes('smv-calendar-event-date{color:#52645a;font-weight:400}'), 'Date values remain regular-weight neutral text.');
   assert.ok(calendarThemeCssSource.includes('nalla-neram-time{color:#00c853;font-weight:700}'), 'Nalla Neram time alone uses bright green in bold.');
 });
@@ -993,6 +994,25 @@ test('Calendar date/time selection uses typed DD/MM/YYYY and hh:mm:ss AM/PM inpu
   assert.ok(!dailyCalendarSource.includes('id="calDate" type="date"') && !dailyCalendarSource.includes('id="calTime" type="time"') && !dailyCalendarSource.includes('id="calJumpDate" type="date"'), 'No primary or month-jump date/time control uses native selectors.');
   assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The selected-date sunrise calculation remains available.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'Date and Time remain grouped on desktop and mobile.');
+});
+test('Calendar reserializes historical Date values as four-digit ISO civil dates',()=>{
+  for(const [year,month,day,iso] of [[600,12,1,'0600-12-01'],[750,2,9,'0750-02-09'],[999,12,31,'0999-12-31']]){
+    assert.equal(formatIsoCalendarDateParts(year,month,day),iso);
+    const instant=Date.parse(iso+'T12:00:00Z');
+    assert.ok(Number.isFinite(instant));
+    assert.equal(new Date(instant).toISOString().slice(0,10),iso);
+    assert.equal(formatCalendarDate(iso),String(day).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+year);
+  }
+  assert.ok(transitPanchangSource.includes('return formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());'), 'Tamil solar-date timestamp conversions must preserve four-digit ISO years.');
+  assert.ok(transitPanchangSource.includes('const date=formatIsoCalendarDateParts(local.getUTCFullYear(),local.getUTCMonth()+1,local.getUTCDate());'), 'Panchang event sampling must preserve four-digit ISO years.');
+  assert.ok(calendarCalculationWorkerSource.includes('date:formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()),'), 'Calendar worker timestamps must preserve four-digit ISO years.');
+  assert.ok(calendarCalculationWorkerSource.includes('const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day);'), 'Intl timezone parts must preserve four-digit ISO years.');
+});
+test('Panchang event ranges recognize three-digit years and keep both boundaries compact',()=>{
+  assert.ok(horoscopeRendererSource.includes("(\\d{3,4})-(\\d{2})-(\\d{2})[ T]"), 'Panchang ISO timestamps accept three- or four-digit years.');
+  assert.ok(horoscopeRendererSource.includes("(\\d{3,4})[, T]+"), 'Panchang day-first timestamps accept three- or four-digit years.');
+  assert.ok(horoscopeRendererSource.includes('smv-calendar-event-boundary'), 'Each Panchang endpoint is grouped so wrapping does not split its time from its date.');
+  assert.ok(horoscopeRendererSource.includes("padStart(2,'0')+'/'+String(Number(m[2])).padStart(2,'0')"), 'Compact Panchang dates retain DD/MM while omitting the year.');
 });
 test('Calendar accepts genuine three-digit years and converts 12-hour time correctly',()=>{
   for(const year of [600,750,999]){

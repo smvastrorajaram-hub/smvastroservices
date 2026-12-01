@@ -34,3 +34,7 @@ export function maskCalendarTime(value){
  const digits=String(value||'').replace(/\D/g,'').slice(0,6);
  return digits.slice(0,2)+(digits.length>2?':'+digits.slice(2,4):'')+(digits.length>4?':'+digits.slice(4,6):'');
 }
+
+export function formatIsoCalendarDateParts(year,month,day){
+ return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+}

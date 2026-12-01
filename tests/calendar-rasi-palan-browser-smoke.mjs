@@ -1409,6 +1409,7 @@ try {
       },
       panchangRangeWhiteSpace:style(eventRange)?.whiteSpace||'',
       panchangRangeRectCount:eventRange?.getClientRects().length||0,
+      panchangRangeFits:Boolean(eventRange)&&eventRange.scrollWidth<=eventRange.clientWidth+1,
       panchangRangeSeparator:eventSeparator?.textContent||'',
       panchangRangeTimeColor:style(eventTime)?.color||'',
       panchangRangeTimeWeight:style(eventTime)?.fontWeight||'',
@@ -1437,7 +1438,7 @@ try {
   for (const [kind, range] of Object.entries(dailyTypography.panchangRanges)) {
     assert.match(range, /^\d{2}:\d{2}\(\d{2}\/\d{2}\)-\d{2}:\d{2}\(\d{2}\/\d{2}\)$/, kind+' must use HH:MM(DD/MM)-HH:MM(DD/MM) format without spaces.');
   }
-  assert.equal(dailyTypography.panchangRangeWhiteSpace, 'nowrap', 'Each Panchang time range must remain on one line.');
+  assert.equal(dailyTypography.panchangRangeWhiteSpace, 'normal', 'Panchang time ranges may wrap inside narrow detail cards.');\n  assert.equal(dailyTypography.panchangRangeFits, true, 'Panchang time ranges must not overflow their detail card.');
   assert.equal(dailyTypography.panchangRangeRectCount, 1, 'Each Panchang time range must occupy a single line box.');
   assert.equal(dailyTypography.panchangRangeSeparator, '-', 'The two time boundaries must be joined by a hyphen without spaces.');
   assert.equal(dailyTypography.panchangRangeTimeColor, 'rgb(75, 0, 130)', 'Tithi, Nakshatra, Namah Yoga and Karana time values must use dark purple.');

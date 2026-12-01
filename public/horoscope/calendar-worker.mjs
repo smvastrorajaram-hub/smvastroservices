@@ -1,3 +1,4 @@
+import {formatIsoCalendarDateParts} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
@@ -33,7 +34,7 @@ function clock(n){n=(Math.round(n)%1440+1440)%1440;return String(Math.floor(n/60
 function localPartsFromTs(ts,offset){
  const d=new Date(Number(ts)+Number(offset??330)*60000);
  return {
-  date:String(d.getUTCFullYear())+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'),
+  date:formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()),
   time:String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+':'+String(d.getUTCSeconds()).padStart(2,'0')
  };
 }
@@ -51,7 +52,7 @@ function chandrashtamaLocalParts(timestamp,input){
   });
   const parts=Object.fromEntries(formatter.formatToParts(new Date(ts))
    .filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-  const date=parts.year+'-'+parts.month+'-'+parts.day;
+  const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day);
   const time=parts.hour+':'+parts.minute+':'+parts.second;
   // Derive the offset from this absolute instant, so repeated DST clock hours
   // cannot accidentally resolve to the earlier occurrence of the same wall time.
