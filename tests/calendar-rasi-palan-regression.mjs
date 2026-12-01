@@ -542,9 +542,14 @@ test('Planetary ingress selector can show previous, current and next transits pe
   assert.match(publicRasiPalanSource, /async function findLastIngress\(body, asOfDate, cfg\)/);
   assert.match(publicRasiPalanSource, /async function findNextIngress\(body, afterDate, cfg\)/);
   assert.match(publicRasiPalanSource, /async function ingressForOffset\(body, asOfDate, cfg\)/);
-  assert.match(publicRasiPalanSource, /Showing the previous ingress for each group/);
-  assert.match(publicRasiPalanSource, /Showing the next ingress for each group/);
-  assert.match(publicRasiPalanSource, /Showing the current\/latest completed ingress for each group/);
+  assert.match(publicRasiPalanSource, /async function findIngressPeriods\(body, asOfDate, cfg\)/);
+  assert.match(publicRasiPalanSource, /previous: past\[1\] \|\| null/);
+  assert.match(publicRasiPalanSource, /following: future\[1\] \|\| null/);
+  assert.match(publicRasiPalanSource, /return \{ value: offset, label: details\.join\(' \| '\) \};/);
+  assert.match(publicRasiPalanSource, /Actual sign-to-sign transit periods are shown for each planet group/);
+  assert.match(publicRasiPalanSource, /Transit period:/);
+  assert.doesNotMatch(publicRasiPalanSource, /Current \/ latest ingress/);
+  assert.match(publicRasiPalanSource, /ingressPeriodLabel\(period\)/);
   assert.doesNotMatch(publicRasiPalanSource, /events\.filter\(e => e\.date >= start/);
 });
 test('Selecting the already-active public section does not rebuild the entire Calendar UI', () => {
