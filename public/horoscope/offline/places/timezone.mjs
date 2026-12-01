@@ -39,10 +39,45 @@ function zonedSeconds(formatter,milliseconds) {
  const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
 }
+
+/**
+ * Resolve the location's ordinary standard UTC offset without seasonal DST.
+ * For years before 1800 and after 2399, civil clocks are not taken from
+ * extrapolated winter/summer rules: the most frequent annual IANA offset is
+ * used instead. A tie chooses the lower UTC offset, which is the standard
+ * offset in the ordinary positive-DST rule set.
+ */
+export function standardOffsetMinutesAt(timeZone){
+ const zone=String(timeZone||'').trim();
+ if(!zone)throw new RangeError('Select a valid birth-place timezone');
+ if(POSIX_LEGACY_BASE.has(zone))return POSIX_LEGACY_BASE.get(zone);
+ const fmt=new Intl.DateTimeFormat('en-US',{
+  timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+ });
+ const counts=new Map();
+ // 2027 is sampled as a full, current rule year. Monthly noon probes avoid
+ // both transition-hour ambiguity and a preference for either hemisphere.
+ for(let month=0;month<12;month++){
+  const probe=Date.UTC(2027,month,15,12,0,0);
+  const offsetMs=zonedSeconds(fmt,probe)-probe;
+  const offset=offsetMs/60000;
+  if(!Number.isFinite(offset)||Math.abs(offset)>14*60)
+   throw new RangeError('The IANA standard UTC offset is outside the civil-time range');
+  counts.set(offset,(counts.get(offset)||0)+1);
+ }
+ const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+ if(!ranked.length)throw new RangeError('The standard IANA UTC offset could not be resolved');
+ return ranked[0][0];
+}
 export function offsetMinutesAt(timeZone,date,time){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
  const c=civilParts(date,time);
+ // IANA seasonal DST extrapolation is not a sound historical/future civil
+ // clock for 600–1799 or 2400–2999. Use the location's standard offset in
+ // those ranges; keep exact per-date historical IANA offsets for 1800–2399.
+ if(c.y<1800||c.y>2399)return standardOffsetMinutesAt(zone);
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
