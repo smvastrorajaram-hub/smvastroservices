@@ -709,7 +709,7 @@ function input(date,updateOffset=true,time='12:00'){
   root.after(card);
  }
  function applyLiveSelectors(source=daily?.en?.p){
-  if(!liveMode||!source)return false;
+  if(!source)return false;
   const p=source;
   const transitMoon=daily?.en?.t?.planets?.find(planet=>String(planet?.name||'').toLowerCase()==='moon');
   const moonPosition=Number.isFinite(Number(transitMoon?.longitude))
