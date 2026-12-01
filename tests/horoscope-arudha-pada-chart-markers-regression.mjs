@@ -52,6 +52,8 @@ assert.ok(d1Renderer.includes('arudhaBySign')&&d1Renderer.includes('arudha-marke
   'Short codes are placed in the D1 sign cell of each calculated Arudha result sign.');
 assert.ok(!horoscope.slice(d9Start,d9Start+9000).includes('arudha-marker-line'),
   'Arudha markers are excluded from Navamsa.');
+assert.ok(d1Renderer.includes('rasiDisplayLineCount')&&d1Renderer.includes('data-chart-planet-count="${rasiDisplayLineCount}"'),
+  'The D1 cell density budget includes the visible Arudha marker row.');
 assert.ok(chartStyle.includes("source.out[sign].querySelectorAll('.planet-line')"),
   'North/East chart renderers carry the original sign cell rows without recalculating or moving their sign.');
 assert.equal(sw.split("'./offline/arudha-padas.browser.mjs'").length-1,2,
@@ -59,9 +61,13 @@ assert.equal(sw.split("'./offline/arudha-padas.browser.mjs'").length-1,2,
 assert.ok(southCss.includes('#tamilHoroscopeResult #rasiChart .arudha-marker-line')&&
   southCss.includes('#englishHoroscopeResult #rasiChart .arudha-marker-line'),
   'South Indian D1 marker rows are styled in both languages.');
+assert.ok(southCss.includes('font-size:clamp(10px,2.3vw,12px)!important;'),
+  'South Indian D1 marker text remains readable on narrow mobile screens.');
 assert.ok(alternateCss.includes('#tamilHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line')&&
   alternateCss.includes('#englishHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line'),
   'North/East D1 marker rows are styled in both languages.');
+assert.ok(alternateCss.includes('font-size:clamp(10px,2.3vw,12px)!important;'),
+  'North/East D1 marker text remains readable on narrow mobile screens.');
 assert.ok(!d1Renderer.includes('degree:')&&!d1Renderer.includes('longitude:'),
   'No Arudha degree is added to the Basic chart labels.');
 
