@@ -346,6 +346,6 @@
 #tamilHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line .planet-glyph,
 #englishHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line .planet-glyph{
   color:#6b3f83!important;-webkit-text-fill-color:#6b3f83!important;
-  font-size:clamp(7px,1.25vw,10px)!important;font-weight:900!important;
+  font-size:clamp(10px,2.3vw,12px)!important;font-weight:900!important;
   white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.05!important;
 }
