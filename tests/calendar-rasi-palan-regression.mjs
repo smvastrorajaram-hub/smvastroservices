@@ -1170,7 +1170,7 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
 
 
 test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date/time selection',()=>{
-  assert.ok(dailyCalendarSource.includes('function applyLiveSelectors(source=daily?.en?.p){\\n  if(!source)return false;'),
+  assert.match(dailyCalendarSource,/function applyLiveSelectors\\(source=daily\\?\\.en\\?\\.p\\)\\{\\s*if\\(!source\\)return false;/,
     'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
   assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),
     'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
