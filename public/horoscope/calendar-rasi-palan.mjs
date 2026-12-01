@@ -319,7 +319,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (positions.moonSign == null) throw new Error(L('The transit Moon sign could not be calculated.', 'கோச்சார சந்திர ராசியைக் கணக்கிட முடியவில்லை.'));
     return {
       type: 'monthly',
-      periodKey: periodReference('monthly', monthRef.start).key,
+      periodKey: (monthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', monthRef.start).key,
       referenceDate: monthRef.start,
       periodStart: monthRef.start,
       periodEnd: monthRef.end,
@@ -494,7 +494,23 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   }
   function modeText(auto, key, type) {
     const supportsPublishedManual = ['daily', 'weekly', 'monthly', 'tamilNewYear', 'englishNewYear', 'jupiterTransit', 'saturnTransit', 'rahuKetuTransit'].includes(type);
-    return selectReading(supportsPublishedManual ? publishedMode : 'automatic', auto, publishedEntries[key], '');
+    let published = publishedEntries[key];
+    if (!published && (type === 'monthly' || type === 'weekly')) {
+      const parts = key.split('|');
+      if (parts.length === 5 && type === 'monthly' && /^(?:tamil|english):\d{4}-\d{2}$/.test(parts[1])) {
+        parts[1] = parts[1].replace(/^(?:tamil|english):/, '');
+        published = publishedEntries[parts.join('|')];
+      } else if (parts.length === 5 && type === 'weekly') {
+        const start = parts[1];
+        for (const legacyDate of [addCivilDays(start, -1), addCivilDays(start, 6)]) {
+          const legacyParts = [...parts];
+          legacyParts[1] = legacyDate;
+          published = publishedEntries[legacyParts.join('|')];
+          if (published) break;
+        }
+      }
+    }
+    return selectReading(supportsPublishedManual ? publishedMode : 'automatic', auto, published, '');
   }
   function renderPlanetCard(result, rasiIndex, body) {
     const key = body.key;
