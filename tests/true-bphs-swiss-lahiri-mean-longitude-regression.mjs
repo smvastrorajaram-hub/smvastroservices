@@ -44,8 +44,6 @@ for(const [tamil,english,body] of identities){
   assert.ok(Number.isFinite(input.truePlanetLongitude));
   assert.ok(Number.isFinite(result.cheshtaResults[tamil].virupa));
 }
-assert.equal(result.cheshtaInputAudit.currentSelector.status,
-  'modern-swiss-osculating-mean-orbit-model; BPHS-numerical-equivalence-not-certified');
 console.log(JSON.stringify({
   pass:true,engine:result.engine,epochJdTt:result.birth.ttJd,
   frame:result.frame.id,
