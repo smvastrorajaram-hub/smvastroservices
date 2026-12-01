@@ -22,6 +22,9 @@ for(const sample of [
 const maandiOracleChart=await calculateSwiss({date:'1992-07-31',time:'22:05',lat:11.23,lon:78.88,utcOffsetMinutes:330});
 const maandiOracle=maandiOracleChart.upagrahas?.maandi;
 const gulikaOracle=maandiOracleChart.upagrahas?.gulika;
+const kalaVelaKeys=['kala','mrityu','yamagantaka','ardhaprahara','gulika','maandi'];
+ok(kalaVelaKeys.every(key=>Number.isFinite(maandiOracleChart.upagrahas?.[key]?.longitude)),
+  'All six BPHS Kala Vela positions are returned from the shared Swiss solar-event data');
 ok(Number.isFinite(maandiOracle?.longitude)&&Math.abs(maandiOracle.longitude-34.52141175)<0.03,
   '31/07/1992 22:05 Perambalur Maandi uses the Saturn-part midpoint (Taurus about 4°31′)');
 ok(Number.isFinite(gulikaOracle?.longitude)&&Math.abs(gulikaOracle.longitude-maandiOracle.longitude)>0.001,
