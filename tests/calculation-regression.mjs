@@ -26,11 +26,14 @@ const horoscopeSource=fs.readFileSync(new URL('../public/horoscope/horoscope.js'
 
 const nativeSwissSource=fs.readFileSync(new URL('../swiss_vedic.js',import.meta.url),'utf8');
 const offlineSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs',import.meta.url),'utf8');
+const advancedUpagrahaSource=fs.readFileSync(new URL('../public/horoscope/offline/astro_advanced.browser.mjs',import.meta.url),'utf8');
 const bhavaBalaSource=fs.readFileSync(new URL('../public/horoscope/offline/bphs-bhava-bala.browser.mjs',import.meta.url),'utf8');
 const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
 const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
 for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
+  ok(source.includes('maandi:fmt(gul,true)')&&source.includes('Maandi is an alias of Gulika'),
+    label+' BPHS Maandi is an alias of the Saturn-part Gulika point');
   ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
     label+' Swiss path calculates BPHS Kala, Mrityu, Yamagantaka and Ardhaprahara from their planetary eighth-parts');
   ok(["kala:fmt(kala)","mrityu:fmt(mrityu)","yamagantaka:fmt(yamagantaka)","ardhaprahara:fmt(ardhaprahara)"].every(key=>source.includes(key)),
@@ -51,10 +54,25 @@ for(const [label,source] of [['Swiss fallback',trueSwissSource],['DE441',trueDe4
   ok(source.includes('findSolarEvents')&&source.includes('horizonDegrees=SOLAR_HORIZON_DEGREES'),
     label+' keeps the existing apparent horizon and computes a separate 0-degree half-disc horizon');
 }
+ok(advancedUpagrahaSource.includes('const dhooma=normLon(sun+133+20/60)')&&
+  advancedUpagrahaSource.includes('const vyatipata=normLon(360-dhooma)')&&
+  advancedUpagrahaSource.includes('const parivesha=normLon(vyatipata+180)')&&
+  advancedUpagrahaSource.includes('const indrachapa=normLon(360-parivesha)')&&
+  advancedUpagrahaSource.includes('const upaketu=normLon(indrachapa+16+40/60)'),
+  'Five solar-derived Upagrahas follow the BPHS Chapter 3 verses 61–64 sequence');
 ok(horoscopeSource.includes('const bhavaBalaSection=')&&
   horoscopeSource.includes('\${bhavaBalaSection}')&&
   ['kala','mrityu','yamagantaka','ardhaprahara'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),
   'Horoscope renders Bhava Bala separately after Shadbala and lists all four added Upagrahas');
+ok(horoscopeSource.includes('data.upagrahas?.items')&&horoscopeSource.includes('data.upagrahas?.book')&&
+  ['kala','mrityu','yamagantaka','ardhaprahara','gulika','maandi'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),
+  'Horoscope Upagraha renderer accepts both payload paths and renders all six BPHS Kala Vela labels');
+ok(horoscopeSource.includes('Aspecting Grahas')&&horoscopeSource.includes('equal benefic and malefic quarter adjustments cancelling'),
+  'Bhava Bala explains zero Aspect Quarter values with visible aspect evidence');
+ok(horoscopeSource.includes("insertAdjacentElement('afterend',bhavaSection)"),
+  'Bhava Bala is moved into Advanced Analysis immediately below Ishta/Kashta when present');
+ok(horoscopeSource.includes('Bhava & Aspect Components')&&horoscopeSource.includes('Strength Components & Total')&&!horoscopeSource.includes('smv-bhava-bala-table'),
+  'Bhava Bala is rendered as two standard responsive tables rather than one oversized eleven-column table');
 
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
@@ -343,8 +361,9 @@ for(const [date,time] of birthCases){
     /^\d{2}:\d{2}:\d{2}$/.test(bookUpagrahas[key].localTime||''),
     date+' BPHS Kala Vela '+key+' is attached to its exact eight-part start time');
  }
- ok(Number.isFinite(bookUpagrahas.gulika?.longitude)&&Number.isFinite(bookUpagrahas.maandi?.longitude),
-   date+' existing Gulika and traditional Tamil Maandi remain available');
+ ok(Number.isFinite(bookUpagrahas.gulika?.longitude)&&Number.isFinite(bookUpagrahas.maandi?.longitude)&&
+   Math.abs(((bookUpagrahas.gulika.longitude-bookUpagrahas.maandi.longitude+540)%360)-180)<1e-7,
+   date+' BPHS Maandi is displayed as the same longitude as Gulika');
  ok(c.bhavaBala?.available===true&&c.bhavaBala.rows?.length===12&&
    c.bhavaBala.rows.every(row=>row.available===true&&Number.isFinite(row.totalVirupa)),
    date+' independent BPHS Bhava Bala returns all 12 complete same-epoch Sripati houses');

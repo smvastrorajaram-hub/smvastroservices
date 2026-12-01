@@ -621,15 +621,19 @@
       const data=d.bhavaBala,ta=getHoroscopeLang()!=='en';
       const periodLabel=kind=>kind==='twilight'?(ta?'அந்தி':'Twilight'):kind==='day'?(ta?'பகல்':'Day'):kind==='night'?(ta?'இரவு':'Night'):(ta?'கிடைக்கவில்லை':'Unavailable');
       const headings=ta
-        ?['பாவம்','பாவ மத்திய ராசி','பாவாதிபதி','பாவ திக் பலம்','பார்வை காலாண்டு மாற்றம்','குரு/புதன் த்ரிக் பலம்','பாவாதிபதி ஷட்பலம்','கிரக இருப்பு மாற்றம்','நேரச் சேர்க்கை','மொத்த விரூபம்','ரூபா']
-        :['House','Bhava Madhya Sign','Bhava Lord','Bhava Dig Bala','Aspect Quarter','Jupiter/Mercury Drik','Lord Shadbala','Occupant Adjustment','Time Addition','Total Virupa','Rupa'];
+        ?[['பாவம்','பாவ மத்திய ராசி','பாவாதிபதி','பாவ திக் பலம்','பார்வை காலாண்டு மாற்றம்','பார்வை தரும் கிரகங்கள்'],['குரு/புதன் த்ரிக் பலம்','பாவாதிபதி ஷட்பலம்','கிரக இருப்பு மாற்றம்','நேரச் சேர்க்கை','மொத்த விரூபம்','ரூபா']]
+        :[['House','Bhava Madhya Sign','Bhava Lord','Bhava Dig Bala','Aspect Quarter','Aspecting Grahas'],['Jupiter/Mercury Drik','Lord Shadbala','Occupant Adjustment','Time Addition','Total Virupa','Rupa']];
       if(!Array.isArray(data?.rows))return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+esc(data?.reason||(ta?'பாவ பலத் தரவு கிடைக்கவில்லை.':'Bhava Bala data is unavailable.'))+'</p></section>';
-      const body=data.rows.map(row=>{
+      const firstRows=[],secondRows=[];
+      data.rows.forEach(row=>{
         const aspects=(row.aspects||[]).map(a=>(ta?a.planet:(EN[a.planet]||a.planet))+' '+shadbalaNumber(a.virupa,1)).join(', ');
-        return '<tr><td><b>'+row.house+'</b></td><td>'+esc((ta?row.signName:(EN[row.signName]||row.signName))||'—')+' · '+shadbalaNumber(row.longitude,3)+'°</td><td>'+esc(ta?row.lord:(EN[row.lord]||row.lord))+'</td><td>'+shadbalaNumber(row.digBalaVirupa,2)+'</td><td title="'+esc(aspects)+'">'+shadbalaNumber(row.aspectQuarterAdjustmentVirupa,2)+'</td><td>'+shadbalaNumber(row.jupiterMercuryDrikBalaVirupa,2)+'</td><td>'+shadbalaNumber(row.lordShadbalaVirupa,2)+'</td><td>'+shadbalaNumber(row.occupantAdjustmentVirupa,2)+'</td><td>'+periodLabel(row.birthPeriod)+' · '+shadbalaNumber(row.timeBonusVirupa,0)+'</td><td><b>'+shadbalaNumber(row.totalVirupa,2)+'</b></td><td>'+shadbalaNumber(row.totalRupa,3)+'</td></tr>';
-      }).join('');
+        const aspectEvidence=(row.aspects||[]).map(a=>(ta?a.planet:(EN[a.planet]||a.planet))+' '+shadbalaNumber(a.virupa,1)+' '+(a.benefic?(ta?'சுப':'benefic'):(ta?'பாப':'malefic'))).join(', ')||(ta?'தகுந்த பார்வை இல்லை':'No qualifying aspect');
+        firstRows.push('<tr><td><b>'+row.house+'</b></td><td>'+esc((ta?row.signName:(EN[row.signName]||row.signName))||'—')+' · '+shadbalaNumber(row.longitude,3)+'°</td><td>'+esc(ta?row.lord:(EN[row.lord]||row.lord))+'</td><td>'+shadbalaNumber(row.digBalaVirupa,2)+'</td><td>'+shadbalaNumber(row.aspectQuarterAdjustmentVirupa,2)+'</td><td>'+esc(aspectEvidence)+'</td></tr>');
+        secondRows.push('<tr><td>'+shadbalaNumber(row.jupiterMercuryDrikBalaVirupa,2)+'</td><td>'+shadbalaNumber(row.lordShadbalaVirupa,2)+'</td><td>'+shadbalaNumber(row.occupantAdjustmentVirupa,2)+'</td><td>'+periodLabel(row.birthPeriod)+' · '+shadbalaNumber(row.timeBonusVirupa,0)+'</td><td><b>'+shadbalaNumber(row.totalVirupa,2)+'</b></td><td>'+shadbalaNumber(row.totalRupa,3)+'</td></tr>');
+      });
       const period=periodLabel(data.birthPeriod?.kind);
-      return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+(ta?'BPHS அத்தியாயம் 27, ஸ்லோகங்கள் 26–31 அடிப்படையில் 12 Sripati Bhava Madhya-வைப் பயன்படுத்திய தனிக் கணக்கீடு. இது Shadbala-வின் ஏழாவது கூறு அல்ல.':'Separate calculation from the 12 Sripati Bhava Madhya values under BPHS Chapter 27, verses 26–31. This is not a seventh Shadbala component.')+'</p><p class="small">'+(ta?'பிறப்பு நேர வகை: ':'Birth period: ')+period+(data.birthPeriod?.kind==='twilight'?(ta?' · 3 நாடிகை (72 நிமிடம்), BPHS அத்தியாயம் 9, ஸ்லோகம் 14.':' · 3 Nadikas (72 minutes), BPHS Chapter 9, verse 14.'):'')+'</p><div class="data-table-wrap smv-bhava-bala-scroll"><table class="data-table smv-bhava-bala-table"><thead><tr>'+headings.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="small">'+(ta?'குறிப்பு: குரு/புதன் த்ரிக் பலம் ஏற்கனவே கணக்கிடப்பட்ட Shadbala முடிவிலிருந்து பெறப்படுகிறது. Shadbala கணக்கீடு மாற்றப்படவில்லை.':'Note: Jupiter/Mercury Drik Bala is reused from the existing six-component Shadbala result. No Shadbala calculation is changed.')+'</p></section>';
+      const table=(heads,rows)=>'<div class="adv-table-wrap"><table class="adv-wide"><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+      return '<section class="smv-bhava-bala-section"><h3>'+(ta?'🪷 பாவ பலம்':'🪷 Bhava Bala')+'</h3><p class="small">'+(ta?'BPHS அத்தியாயம் 27, ஸ்லோகங்கள் 26–31 அடிப்படையில் 12 Sripati Bhava Madhya-வைப் பயன்படுத்திய தனிக் கணக்கீடு. இது Shadbala-வின் ஏழாவது கூறு அல்ல.':'Separate calculation from the 12 Sripati Bhava Madhya values under BPHS Chapter 27, verses 26–31. This is not a seventh Shadbala component.')+'</p><p class="small">'+(ta?'பிறப்பு நேர வகை: ':'Birth period: ')+period+(data.birthPeriod?.kind==='twilight'?(ta?' · 3 நாடிகை (72 நிமிடம்), BPHS அத்தியாயம் 9, ஸ்லோகம் 14.':' · 3 Nadikas (72 minutes), BPHS Chapter 9, verse 14.'):'')+'</p><h4>'+(ta?'பாவ அடிப்படை மற்றும் பார்வை':'Bhava & Aspect Components')+'</h4>'+table(headings[0],firstRows)+'<p class="small">'+(ta?'பார்வை காலாண்டு மாற்றம் 0.00 என்றால் தகுந்த சுப/பாப பார்வை இல்லாமையாலோ, இரண்டும் சம அளவில் ஈடு செய்ததாலோ இருக்கலாம். அடுத்துள்ள பார்வை கிரகங்கள் நெடுவரிசை காரணத்தைத் தெளிவுபடுத்தும்.':'An Aspect Quarter of 0.00 can mean no qualifying aspect, or equal benefic and malefic quarter adjustments cancelling. The adjacent Aspecting Grahas column shows the evidence.')+'</p><h4>'+(ta?'பலக் கூறுகள் மற்றும் மொத்தம்':'Strength Components & Total')+'</h4>'+table(headings[1],secondRows)+'<p class="small">'+(ta?'குறிப்பு: குரு/புதன் த்ரிக் பலம் ஏற்கனவே கணக்கிடப்பட்ட Shadbala முடிவிலிருந்து பெறப்படுகிறது. Shadbala கணக்கீடு மாற்றப்படவில்லை.':'Note: Jupiter/Mercury Drik Bala is reused from the existing six-component Shadbala result. No Shadbala calculation is changed.')+'</p></section>';
     })();
     result.innerHTML=`<div class="card" style="background:linear-gradient(180deg,#fffaf0,#fff)">
       <div class="home-rule"><span>☾</span><span>தமிழ் ஜாதக கணக்கீடு</span><span>☀</span></div>
@@ -1071,6 +1075,9 @@
     const html='<div class="adv-section part1-ishta-kashta" data-smv-ishta-kashta="1" data-engine-source="TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA" data-reference-frame="NAELOS_TRUE_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1"><h4>🌗 '+(ta?'இஷ்ட பலம் / கஷ்ட பலம் (BPHS 28)':'Ishta Bala / Kashta Bala (BPHS Ch.28)')+'</h4><div class="adv-table-wrap smv-ishta-kashta-scroll"><table class="adv-wide smv-ishta-kashta-table"><thead><tr>'+heads.map(x=>'<th>'+escText(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="small smv-ishta-kashta-note">'+escText(note)+'</p></div>';
     const shadbala=ishtaHost.querySelector('.part1-planetary-strength');
     if(shadbala)shadbala.insertAdjacentHTML('afterend',html);else ishtaHost.insertAdjacentHTML('beforeend',html);
+    const ishtaSection=ishtaHost.querySelector('[data-smv-ishta-kashta="1"]');
+    const bhavaSection=root.querySelector('.smv-bhava-bala-section');
+    if(ishtaSection&&bhavaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
   }
 
   function renderAdvancedAstrology(data, lang, rootId){
@@ -1207,11 +1214,17 @@
       h+=`<div class="adv-section phase1-module"><h3>⚖️ ${p1Title('Argala & Virodhargala','ஆர்கலா & விரோதார்கலா')}</h3>${simpleTable([p1Title('Target sign','இலக்கு ராசி'),p1Title('Argala sources','ஆர்கலா ஆதாரங்கள்'),p1Title('Obstructions','தடைகள்')],safeRows(p1.argala.items).map(x=>`<tr><td><b>${S(x.targetSign)}</b>${x.ketuReversed?`<br><span class="small">${p1Title('Ketu reversal','கேது எதிர்திசை கணக்கு')}</span>`:''}</td><td>${arr(x.argala).map(a=>`<div><b>${p1Esc(a.position)}</b>: ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td><td>${arr(x.virodhargala).map(a=>`<div>${p1Esc(a.blocksPosition)} ← ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td></tr>`))}<p class="small">${p1Esc(p1.argala.method)}</p></div>`;
     }
     const planetLabel=v=>P(v);
-    const baseUpRows=arr(vx.upagrahas?.items).map(x=>'<tr><td><b>'+esc(x.name||'—')+'</b></td><td>'+S(x.rasi||'—')+'</td><td>'+esc(fullDms(x))+'</td><td>'+esc(nakEnglish(x.nakshatra||'—'))+'</td><td>'+esc(x.pada??'—')+'</td></tr>');
-    const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas||null;
+    const upagrahaItems=arr(vx.upagrahas?.items?.length?vx.upagrahas.items:(data.upagrahas?.items||data.legacyUpagrahas?.items));
+    const baseUpRows=upagrahaItems.map(x=>'<tr><td><b>'+esc(x.name||x.englishName||'—')+'</b></td><td>'+S(x.rasi||'—')+'</td><td>'+esc(fullDms(x))+'</td><td>'+esc(nakEnglish(x.nakshatra||'—'))+'</td><td>'+esc(x.pada??'—')+'</td></tr>');
+    const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas?.book||data.upagrahas||null;
+    const missingBookUpagrahas=[];
     const addBookUpagrahaRow=(key,en,taName)=>{
       const point=bookUpagrahas?.[key];
-      if(!point)return;
+      if(!point||!Number.isFinite(Number(point.longitude))){
+        missingBookUpagrahas.push(en);
+        baseUpRows.push('<tr><td><b>'+title(en,taName)+'</b></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>');
+        return;
+      }
       baseUpRows.push('<tr><td><b>'+title(en,taName)+'</b></td><td>'+S(point.rasi||'—')+'</td><td>'+esc(fullDms(point))+'</td><td>'+esc(nakEnglish(point.nakshatra||'—'))+'</td><td>'+esc(point.pada??'—')+'</td></tr>');
     };
     addBookUpagrahaRow('kala','Kala','காலன்');
@@ -1220,7 +1233,7 @@
     addBookUpagrahaRow('ardhaprahara','Ardhaprahara','அர்த்தப்பிரஹரம்');
     addBookUpagrahaRow('gulika','Gulika','குளிகை');
     addBookUpagrahaRow('maandi','Maandi','மாந்தி');
-    h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}</div>`;
+    h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}${missingBookUpagrahas.length?'<p class="small">'+(ta?'சில BPHS காலவேளைப் புள்ளிகளுக்கான கணக்கீட்டுத் தரவு கிடைக்கவில்லை: ':'BPHS Kala Vela position data unavailable for: ')+esc(missingBookUpagrahas.join(', '))+'</p>':''}</div>`;
 
     const sodhyaPindaRows=safeRows(vx.sodhyaPinda?.planetPindas).map(x=>`<tr><td>${P(x.planet)}</td><td>${S(x.rasi)}</td><td>${esc(x.bindus)}</td><td>${esc(x.rasiPinda)}</td><td>${esc(x.grahaPinda)}</td><td><b>${esc(x.sodyaPinda)}</b></td></tr>`);
     h+=`<div class="adv-section v5-module"><h3>📿 ${title('Sodhya Pinda','சோத்ய பிண்டம்')}</h3><p class="small">${esc(vx.sodhyaPinda?.method||'')}</p>${simpleTable([labels.planet,title('Graha Rasi','கிரக ராசி'),title('Reduced BAV at Graha Rasi','கிரக ராசியில் குறைக்கப்பட்ட பிந்துக்கள்'),title('Rasi Pinda','ராசி பிண்டம்'),title('Graha Pinda','கிரக பிண்டம்'),title('Sodhya Pinda','சோத்ய பிண்டம்')],sodhyaPindaRows)}<p class="small">${esc(vx.sodhyaPinda?.note||'')}</p></div>`;
@@ -1717,6 +1730,16 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         const partI=advancedBox.querySelector('.smv-advanced-part.chart-analysis > .smv-advanced-part-content');
         const appendix=partI?.querySelector('[data-smv-cg-rajan-ayurdaya]');
         if(appendix)partI.appendChild(appendix);
+        // Keep Bhava Bala inside Advanced Analysis Part I, immediately after
+        // Ishta/Kashta when present; otherwise place it after the main strength table.
+        const bhavaSection=rootHost?.querySelector('.smv-bhava-bala-section');
+        const ishtaSection=partI?.querySelector('.part1-ishta-kashta,[data-smv-ishta-kashta="1"]');
+        const strengthSection=partI?.querySelector('.part1-planetary-strength');
+        if(bhavaSection&&partI){
+          if(ishtaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
+          else if(strengthSection)strengthSection.insertAdjacentElement('afterend',bhavaSection);
+          else partI.appendChild(bhavaSection);
+        }
       };
       advancedBox.__smvRouteAdvancedSections();
       // V60: all Advanced Analysis sections I-X start minimized.
