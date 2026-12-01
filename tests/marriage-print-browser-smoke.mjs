@@ -283,16 +283,16 @@ try{
   sessionStorage.setItem('smv-print-report',JSON.stringify(selection));
  },{html:horoscopeRender.html,selection:horoscopeSelection,birth:horoscopeChart.birth||{}});
  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
- await page.waitForFunction(()=>document.querySelectorAll('#printReport .smv-shadbala-table tbody tr').length===7,{timeout:30000});
+ await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
  const horoscopePrint=await page.evaluate(async()=>{
   await document.fonts.ready;
-  const root=document.getElementById('printReport'),table=root.querySelector('.smv-shadbala-table'),section=table?.closest('.smv-shadbala-section');
+  const root=document.getElementById('printReport'),table=root.querySelector('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable)'),section=table?.closest('.smv-shadbala-section');
   return {
    rows:[...table.querySelectorAll('tbody tr')].map(tr=>({name:tr.cells[0]?.innerText.trim(),total:tr.cells[7]?.innerText.trim()})),
    headers:[...table.querySelectorAll('thead th')].map(th=>th.innerText.trim()),
    shadbalaBreakInside:section?getComputedStyle(section).breakInside:'missing',
    headingInsideSameSection:!!section?.querySelector('.base-shadbala'),
-   tableRowsInSection:section?.querySelectorAll('.smv-shadbala-table tbody tr').length||0,
+   tableRowsInSection:table?.querySelectorAll('tbody tr').length||0,
    tamilFontReady:document.fonts.check('8pt SMVTamil','சராசரி ஆயுர்த்தாயம்'),
    title:document.title,ready:document.getElementById('printStatus')?.innerText||''
   };
