@@ -589,7 +589,7 @@ test('Panchang boundary searches use cached lightweight Sun/Moon calculations an
   assert.match(transitPanchangSource, /const panchangLongitudeCache = new Map\(\)/);
   assert.match(transitPanchangSource, /preCalculatedChart=null/);
   assert.match(calendarCalculationWorkerSource, /calculateSunMoon/);
-  assert.match(calendarCalculationWorkerSource, /const chart=await calculateSwiss\(input\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
+  assert.match(calendarCalculationWorkerSource, /self\.postMessage\(\{id,progress:\{phase:'daily-chart',kind\}\}\);const chart=await calculateSwiss\(input\);self\.postMessage\(\{id,progress:\{phase:'daily-events',kind\}\}\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
 });
 test('Calendar transit chart and positions table reuse traditional Tamil Maandi with seconds', () => {
   assert.match(swissCalculationSource, /MAANDI_DAY_NAZHIGAI = \[26,22,18,14,10,6,2\]/);
@@ -695,8 +695,19 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(calendarThemeCssSource.includes('.cal-month-jump') && calendarThemeCssSource.includes('grid-template-columns:minmax(0,1fr)'), 'Month/year/date selector panel is full-width and flat');
   assert.ok(calendarThemeCssSource.includes('background:transparent!important'), 'Panchang and sibling sections use a flat visual layer');
   assert.ok(dailyCalendarSource.includes('function ensureMonth(key)'), 'Month calculation has an independent request path');
-  assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key)'), 'Month results do not wait for daily details before starting');
-  assert.ok(dailyCalendarSource.indexOf('const monthPromise=ensureMonth(key)') < dailyCalendarSource.indexOf("const resultDay=await workerCall('day',dayInput)"), 'Month worker must start before the daily Panchang worker is awaited');
+  assert.ok(dailyCalendarSource.includes("const resultDay=await workerCall('day',dayInput)"), 'The daily calculation is awaited first on page startup.');
+  assert.ok(dailyCalendarSource.includes('void ensureMonth(key)'), 'The month scan starts after the daily Panchang has rendered.');
+  assert.ok(dailyCalendarSource.indexOf('renderDaily();') < dailyCalendarSource.indexOf('void ensureMonth(key)'), 'The daily UI must be painted before the expensive month scan is scheduled.');
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
+  assert.ok(dailyCalendarSource.includes("indexedDB.open('smv-calendar-month-cache',1)"), 'Completed month results persist across page reloads.');
+  assert.ok(dailyCalendarSource.includes('readPersistentMonth(cacheKey)'), 'A saved month is restored before recalculation.');
+  assert.ok(dailyCalendarSource.includes('await rememberMonth(cacheKey,result,true)'), 'A completed month is persisted before the cache-ready promise resolves.');
+  assert.ok(dailyCalendarSource.includes('MONTH_CACHE_REVISION'), 'Persistent month data is invalidated when its calculation contract changes.');
+  assert.ok(dailyCalendarSource.includes('String(cfg.timezone||\'\')'), 'Persistent month cache keys include the selected timezone.');
+  assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'), 'Initial live Moon selectors are derived from the already-computed daily transit chart.');
+  assert.equal(dailyCalendarSource.includes("$('#calStatus').textContent=L('Starting Panchang calculation…'"), false, 'The redundant startup selector calculation and its blocking status are removed.');
+  assert.equal(dailyCalendarSource.includes("void workerCall('panchang-at',dayInput)"), false, 'The page must not calculate the same startup Moon position twice.');
+  assert.ok(dailyCalendarSource.includes("void workerCall('panchang-at',selectorInput)"), 'The lightweight Moon-only refresh remains available for subsequent live-minute updates.');
   assert.ok(calendarCalculationWorkerSource.includes('const sampleCache=new Map()'), 'Astronomical samples are memoized across day/month requests');
   assert.ok(calendarCalculationWorkerSource.includes("const later=[13,28].includes(s.tithi)?null:([12,27].includes(s.tithi)?await sample(input,clock(minute(set)+90)):null)"), 'The extra post-sunset Pradosham sample runs only when Trayodashi may begin within the next 90 minutes');
   assert.ok(calendarCalculationWorkerSource.includes('Promise.all([sample(input,rise)'), 'Independent calendar samples are requested together');
@@ -976,8 +987,10 @@ test('Calendar date/time selection starts at live local time and recalculates wi
   assert.ok(dailyCalendarSource.includes("L('Time','நேரம்')"), 'The separate Time label must be localized.');
   assert.ok(dailyCalendarSource.includes('const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow()'), 'Initial selected date/time is resolved from the configured local clock.');
   assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,16)'), 'Live mode begins with the current local time, not a fixed sunrise or noon.');
-  assert.ok(dailyCalendarSource.includes("const initialTime=liveMode?selectedTime:(selectedTime||'12:00')"), 'Manual date selection defaults to noon while live mode follows the local clock.');
-  assert.ok(dailyCalendarSource.includes('input(requestedDate,true,initialTime)'), 'Daily Panchang calculations receive the exact selected local time.');
+  assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"), 'Live mode follows the current clock; a new manual date waits for its sunrise.');
+  assert.ok(dailyCalendarSource.includes("const sunrise=await workerCall('sunrise',dayInput)"), 'A new manual date resolves its local sunrise before daily Panchang calculation.');
+  assert.ok(dailyCalendarSource.includes('selectedTime=initialTime') && dailyCalendarSource.includes('dayInput.time=initialTime') && dailyCalendarSource.includes('String(sunrise).slice(0,5)') && dailyCalendarSource.includes(":'12:00'"), 'Manual dates accept second-precision worker sunrise values, normalize to HH:MM, and use noon only as an unavailable-sunrise fallback.');
+  assert.ok(dailyCalendarSource.includes("input(requestedDate,true,initialTime||'12:00')") && dailyCalendarSource.includes('dayInput.time=initialTime'), 'Daily Panchang calculations receive the exact selected local time.');
   assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
   assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker retains the selected-date sunrise calculation.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'The time control must remain directly below the date on desktop and mobile.');
@@ -1077,4 +1090,17 @@ test('Calendar classic daily Panchang restores its primary worker and removes op
     assert.equal(calendarWorkerSource.includes(token),false,
       'The Calendar service worker must not precache the removed feature: '+token);
   }
+});
+
+test('Calendar opens in automatic Live Today mode without a second startup Moon calculation',()=>{
+  assert.ok(dailyCalendarSource.includes('let liveMode=true;'),'Live Today mode is enabled before the first render.');
+  assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
+  assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
+  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
+  assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
+  assert.ok(dailyCalendarSource.includes('const resultDay=await workerCall(\'day\',dayInput);'),'The daily Panchang request completes before the month scan is queued.');
+  assert.ok(dailyCalendarSource.includes('void ensureMonth(key);'),'The monthly calendar is scheduled after daily rendering.');
+  assert.ok(dailyCalendarSource.includes('indexedDB.open(\'smv-calendar-month-cache\',1)'),'Monthly results have a persistent IndexedDB cache.');
+  assert.ok(dailyCalendarSource.includes('MONTH_CACHE_REVISION'),'Persistent month cache keys have an explicit calculation revision.');
+  assert.doesNotMatch(dailyCalendarSource,/monthWorker=new Worker|monthPending=new Map|monthSeq=0/,'Daily and month calculations do not create competing Swiss Ephemeris worker instances.');
 });

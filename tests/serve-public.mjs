@@ -51,7 +51,7 @@ const server = http.createServer(async (req, res) => {
     const body = await readFile(file);
     // Match Cloudflare Pages' automatic text compression so the 62.8 MB India
     // place pack is transferred as gzip in Chromium CI instead of raw JSON.
-    const acceptsGzip = /\\bgzip\\b/i.test(String(req.headers['accept-encoding'] || ''));
+    const acceptsGzip = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
     const compressible = path.extname(file).toLowerCase() === '.json' && body.length >= 1024;
     const payload = acceptsGzip && compressible ? gzipSync(body, { level: 6 }) : body;
     const headers = {

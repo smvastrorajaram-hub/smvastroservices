@@ -50,6 +50,24 @@ try {
         get: () => smokeServiceWorker
       });
     } catch (_) {}
+    const NativeWorker=window.Worker;
+    window.__smvCalendarWorkerMessages=[];
+    window.__smvCalendarWorkerRequests=[];
+    window.Worker=new Proxy(NativeWorker,{construct(Target,args){
+      const instance=new Target(...args);
+      const originalPostMessage=instance.postMessage.bind(instance);
+      instance.postMessage=(message,transfer)=>{
+        window.__smvCalendarWorkerRequests.push(message);
+        return originalPostMessage(message,transfer);
+      };
+      instance.addEventListener('message',event=>{
+        window.__smvCalendarWorkerMessages.push(event.data);
+      });
+      instance.addEventListener('error',event=>{
+        window.__smvCalendarWorkerMessages.push({type:'worker-error',message:event.message||'',filename:event.filename||''});
+      });
+      return instance;
+    }});
     const originalFetch=window.fetch.bind(window);
     window.fetch=(input,init)=>{
       const url=typeof input==='string'?input:String(input?.url||'');
@@ -89,15 +107,105 @@ try {
   }
   assert.ok(ready, 'Calendar source did not become ready: ' + (lastError?.message || 'unknown error'));
 
+  // The first page load must already be Live Today: no Today-button click is allowed.
+  try {
+    await page.waitForFunction(() => {
+      const status=document.querySelector('#calStatus')?.textContent||'';
+      const failed=/Unable to calculate|கணக்கிட முடியவில்லை/.test(status);
+      const ready=Boolean(document.querySelector('#calDaily .transit-card')) &&
+        !document.querySelector('#smvDailyCalendar')?.hasAttribute('aria-busy') &&
+        Boolean(document.querySelector('#calChandrashtamaSection')?.textContent?.trim());
+      return failed||ready;
+    }, { timeout: 120000 });
+  } catch(error) {
+    const diagnostic=await page.evaluate(()=>({
+      status:document.querySelector('#calStatus')?.textContent||'',
+      hostBusy:document.querySelector('#smvDailyCalendar')?.getAttribute('aria-busy')||'',
+      dailyHtml:(document.querySelector('#calDaily')?.innerHTML||'').slice(0,1800),
+      monthText:(document.querySelector('#calMonth')?.textContent||'').slice(0,500),
+      hasTransit:Boolean(document.querySelector('#calDaily .transit-card')),
+      date:document.querySelector('#calDate')?.value||'',
+      time:document.querySelector('#calTime')?.value||'',
+      workerRequests:window.__smvCalendarWorkerRequests||[],
+      workerMessages:window.__smvCalendarWorkerMessages||[],
+      relevantResources:performance.getEntriesByType('resource')
+        .filter(entry=>/calendar-worker|swisseph|\.se1|\.wasm|vendor\/wasm/i.test(entry.name))
+        .map(entry=>({name:entry.name,duration:Math.round(entry.duration),size:entry.transferSize||0}))
+        .slice(-30)
+    })).catch(e=>({diagnosticError:String(e)}));
+    throw new Error('Initial Calendar daily calculation did not become ready: '+JSON.stringify(diagnostic)+'; runtimeErrors='+JSON.stringify(runtimeErrors)+'; waitError='+String(error?.message||error));
+  }
+  const startupStatus=await page.$eval('#calStatus',el=>el.textContent||'');
+  assert.doesNotMatch(startupStatus,/Unable to calculate|கணக்கிட முடியவில்லை/,'The initial daily Panchang must complete without a calculation error: '+startupStatus);
+  const liveStartup = await page.evaluate(() => {
+    const expected = new Date(Date.now() + 330 * 60000).toISOString();
+    const star = document.querySelector('#calStar')?.selectedOptions?.[0]?.textContent?.trim() || '';
+    const pada = Number(document.querySelector('#calStarPada')?.value);
+    const moonSummary = document.querySelector('#calChandrashtamaSection')?.textContent || '';
+    const date = document.querySelector('#calDate')?.value || '';
+    const time = document.querySelector('#calTime')?.value || '';
+    const expectedMinute = expected.slice(11,16);
+    const timeDelta = Math.abs((Number(time.slice(0,2))*60+Number(time.slice(3,5))) -
+      (Number(expectedMinute.slice(0,2))*60+Number(expectedMinute.slice(3,5))));
+    return {
+      date, expectedDate: expected.slice(0,10), time, timeDelta,
+      timeEnabled: !document.querySelector('#calTime')?.disabled,
+      star, pada,
+      moonSummary,
+      starMatchesMoon: Boolean(star && moonSummary.includes(star)),
+      padaMatchesMoon: Boolean(pada>=1 && pada<=4 && (moonSummary.includes('Pada '+pada) || moonSummary.includes('பாதம் '+pada))),
+      workerRequests: window.__smvCalendarWorkerRequests||[],
+      workerMessages: window.__smvCalendarWorkerMessages||[],
+      status: document.querySelector('#calStatus')?.textContent || ''
+    };
+  });
+  assert.equal(liveStartup.date, liveStartup.expectedDate, 'The current local date must be selected automatically on first load.');
+  assert.ok(liveStartup.timeDelta <= 1, 'The current local time must be selected automatically on first load: '+JSON.stringify(liveStartup));
+  assert.equal(liveStartup.timeEnabled, true, 'The live time control must be enabled without pressing Today.');
+  const firstDayRequest=liveStartup.workerRequests.find(request=>request.kind==='day');
+  assert.ok(firstDayRequest, 'The initial day request must be sent to the Calendar Worker.');
+  assert.ok(liveStartup.workerMessages.some(message=>message.type==='worker-ready'), 'The Calendar Worker must announce readiness before receiving queued requests.');
+  assert.ok(liveStartup.workerMessages.some(message=>message.id===firstDayRequest.id&&message.result), 'The initial day request must receive a Worker result; it must not be lost during module startup.');
+  assert.ok(liveStartup.starMatchesMoon && liveStartup.padaMatchesMoon, 'The live Nakshatra and Pada selectors must match the already-calculated transit Moon: '+JSON.stringify(liveStartup));
+  assert.doesNotMatch(liveStartup.status, /Starting Panchang calculation|பஞ்சாங்கக் கணக்கீடு தொடங்குகிறது/, 'The redundant startup Moon-only calculation must not block Panchang status.');
+
+  // The first full month result is persisted; the next visit must render it immediately.
+  await page.waitForSelector('#calMonth .cal-month-grid', { timeout: 240000 });
+  const monthCacheCount = await page.evaluate(() => new Promise(resolve => {
+    const request = indexedDB.open('smv-calendar-month-cache',1);
+    request.onerror = () => resolve(0);
+    request.onsuccess = () => {
+      const db=request.result;
+      if(!db.objectStoreNames.contains('months')){db.close();resolve(0);return;}
+      const tx=db.transaction('months','readonly');
+      const count=tx.objectStore('months').count();
+      count.onsuccess=()=>{const value=count.result;db.close();resolve(value);};
+      count.onerror=()=>{db.close();resolve(0);};
+    };
+  }));
+  assert.ok(monthCacheCount>0, 'A completed monthly calendar must be stored in IndexedDB.');
+  const reloadStarted=Date.now();
+  await page.reload({ waitUntil:'domcontentloaded', timeout:45000 });
+  await page.waitForFunction(() =>
+    Boolean(document.querySelector('#calMonth .cal-month-grid')) &&
+    document.querySelector('#calMonth')?.getAttribute('aria-busy')!=='true',
+    { timeout:7000 }
+  );
+  const cachedMonthReloadMs=Date.now()-reloadStarted;
+  assert.ok(cachedMonthReloadMs<7000, 'A previously calculated month must reopen from persistent cache without a fresh 30-day scan: '+cachedMonthReloadMs+'ms.');
+  await page.waitForFunction(() =>
+    Boolean(document.querySelector('#calDaily .transit-card')) &&
+    !document.querySelector('#smvDailyCalendar')?.hasAttribute('aria-busy'),
+    { timeout:120000 }
+  );
+
   // Verify the annual Graha section is a single vertical sequence on mobile and desktop.
   const initialCalendarLanguage = await page.evaluate(() => document.documentElement.lang || 'en');
   if (initialCalendarLanguage !== 'ta') {
     await page.click('#calTamil');
     await page.waitForFunction(() => document.documentElement.lang === 'ta', { timeout: 20000 });
   }
-  // The Calendar deliberately calculates the selected day after an explicit Today/date action.
-  // Trigger that real user action before asserting the daily Graha period card.
-  await page.click('#calToday');
+  // Daily Panchang and the monthly calendar must already be ready without pressing Today.
   await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const grahaMobileLayout = await page.evaluate(() => {
@@ -285,13 +393,13 @@ try {
   assert.equal(dateTimeControlLayout.hasDate,true,'The Calendar must retain its date selector.');
   assert.equal(dateTimeControlLayout.hasTime,true,'A time selector must appear directly below the date selector.');
   assert.equal(dateTimeControlLayout.timeBelowDate,true,'The Time control must be physically below Date.');
-  assert.equal(dateTimeControlLayout.timeEnabled,true,'The time selector becomes available after sunrise is resolved.');
+  assert.equal(dateTimeControlLayout.timeEnabled,true,'The current-time selector must remain enabled after the daily Panchang is resolved.');
   const displayedSunrise = await page.$eval('#calDateDetailsExtra', root => {
     const card=[...root.querySelectorAll('.cal-muhurta-card')].find(item=>/Sunrise:|சூரிய உதயம்/.test(item.querySelector('span')?.textContent||''));
     return card?.querySelector('span')?.textContent?.match(/\d{2}:\d{2}/)?.[0]||'';
   });
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
-  assert.equal(dateTimeControlLayout.selectedTime,displayedSunrise,"The initial Time value must be fixed to that date and location's sunrise.");
+  assert.equal(dateTimeControlLayout.selectedTime,liveStartup.time,'The initial Time value must remain the automatically selected current local time, not be reset to sunrise.');
   const chosenPanchangTime='10:27';
   await page.$eval('#calTime',(element,value)=>{
     element.value=value;
@@ -647,6 +755,20 @@ try {
     document.querySelector('#calDate')?.value===date &&
     document.querySelector('#calChandrashtamaResult')?.dataset.resolved==='true',
     { timeout: 120000 }, holidayOriginalDate);
+
+  // The live startup selectors intentionally follow the current transit Moon.
+  // Set an explicit Mesha + Ashwini Janma fixture for the Chandrashtama reference checks below.
+  await page.select('#calRasi','0');
+  await page.select('#calStar','0');
+  await page.waitForFunction(() => {
+    const rasi=document.querySelector('#calRasi');
+    const star=document.querySelector('#calStar');
+    const result=document.querySelector('#calChandrashtamaResult');
+    const window=document.querySelector('#calChandrashtamaPeriods .cal-chandra-window');
+    return rasi?.value==='0' && star?.value==='0' && result?.dataset.resolved==='true' &&
+      (!window || (window.querySelector('.cal-chandra-rasi-period strong')?.textContent==='Scorpio' &&
+       window.querySelector('.cal-chandra-star-period strong')?.textContent==='Ashwini'));
+  }, { timeout:120000 });
 
   const chandrashtamaSmoke = await page.$eval('#calChandrashtamaSection', section => {
     const root = section.querySelector('#calChandrashtamaPeriods');
