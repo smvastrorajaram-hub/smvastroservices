@@ -1,3 +1,4 @@
+import {formatIsoCalendarDateParts} from '../calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 // Browser port of the exact V10.7 source logic.
 
 import * as SwissModule from './swiss_vedic.browser.mjs';
@@ -39,7 +40,7 @@ const TAMIL_SOLAR_TA=['சித்திரை','வைகாசி','ஆனி
 const TAMIL_SOLAR_EN=['Chithirai','Vaikasi','Aani','Aadi','Avani','Purattasi','Aippasi','Karthigai','Margazhi','Thai','Masi','Panguni'];
 function localDateStringFromTs(ts,offset){
  const d=new Date(ts+Number(offset??330)*60000);
- return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+ return formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
 }
 function localTimeStringFromTs(ts,offset){
  const d=new Date(ts+Number(offset??330)*60000);
@@ -51,7 +52,7 @@ function dateDiffDays(a,b){
 }
 function addDaysLocal(date,days){
  const d=new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate()+Number(days));
- return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+ return formatIsoCalendarDateParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
 }
 function localTimeStringFromTsPrecise(ts,offset){
  const d=new Date(Math.round(Number(ts)/1000)*1000+Number(offset??330)*60000);
@@ -362,7 +363,7 @@ const panchangLongitudeCache = new Map();
 function panchangEventState(input, ts, kind){
   const offset=Number(input.utcOffsetMinutes??330);
   const local=new Date(Number(ts)+offset*60000);
-  const date=`${local.getUTCFullYear()}-${String(local.getUTCMonth()+1).padStart(2,'0')}-${String(local.getUTCDate()).padStart(2,'0')}`;
+  const date=formatIsoCalendarDateParts(local.getUTCFullYear(),local.getUTCMonth()+1,local.getUTCDate());
   const time=`${String(local.getUTCHours()).padStart(2,'0')}:${String(local.getUTCMinutes()).padStart(2,'0')}:${String(local.getUTCSeconds()).padStart(2,'0')}`;
   const key=[date,time,input.lat,input.lon,offset].join('|');
   let longitudes=panchangLongitudeCache.get(key);
