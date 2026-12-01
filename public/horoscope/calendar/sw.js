@@ -287,8 +287,15 @@ self.addEventListener('fetch',e=>{
   const cacheKey=cacheURL('./'+relativePath);
   e.respondWith((async()=>{
    const cache=await caches.open(CACHE);
+   // Serve the last verified Calendar shell immediately. Refresh it in the
+   // background so slow/offline networks never hold up Calendar navigation.
+   const hit=await cache.match(cacheKey);
+   if(hit){
+    refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));
+    return fixed(u.href,hit);
+   }
    try{
-    const response=await fetch(e.request,{cache:'no-store'});
+    const response=await fetchWithTimeout(e.request,1800);
     if(response?.ok){
      const fresh=fixed(u.href,response);
      await cache.put(cacheKey,fresh.clone());
@@ -296,8 +303,6 @@ self.addEventListener('fetch',e=>{
     }
     if(response)return response;
    }catch(_){}
-   const saved=await cache.match(cacheKey);
-   if(saved)return fixed(u.href,saved);
    return new Response(relativePath==='admin.html'?'SMV CALENDAR Admin page is not cached. Reconnect once to update Calendar offline files.':'SMV CALENDAR offline page is not cached.',{
     status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
    });
