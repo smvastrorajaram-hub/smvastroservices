@@ -12,6 +12,8 @@
 #calRasiPalan .rp-tabs button.is-active,#calRasiPalan .rp-primary{background:#155a52;color:#fff7dc;border-color:#155a52}
 #calRasiPalan .rp-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
 #calRasiPalan .rp-toolbar label,#calRasiPalan .rp-editor-grid label{display:grid;gap:7px;min-width:145px;flex:1;font-size:13px;font-weight:650}
+#calRasiPalan #rpDateWrap,#calRasiPalan #rpMonthKindWrap,#calRasiPalan #rpWindowWrap{min-width:160px}
+#calRasiPalan #rpDate,#calRasiPalan #rpMonthKind,#calRasiPalan #rpWindow{font-variant-numeric:tabular-nums}
 #calRasiPalan input,#calRasiPalan select,#calRasiPalan textarea{width:100%;min-height:42px;padding:9px 10px;border:1px solid #b6c9bf;border-radius:8px;background:#fff;color:#173e3a;font:inherit}
 #calRasiPalan [hidden]{display:none!important}
 #calRasiPalan .rp-method-note{margin:12px 0}

@@ -247,10 +247,10 @@ test('Daily is fixed to the supplied current date; weekly uses the current Sunda
   assert.deepEqual(periodReference('daily', '2026-10-24'), {date:'2026-10-24',key:'2026-10-24',start:'2026-10-24',end:'2026-10-24'});
   assert.equal(mondayOf('2026-10-24'), '2026-10-19');
   assert.equal(sundayOf('2026-10-24'), '2026-10-18');
-  assert.deepEqual(currentWeek('2026-10-24'), {start:'2026-10-17',end:'2026-10-24'});
-  assert.deepEqual(periodReference('weekly', '2026-10-24'), {date:'2026-10-17',key:'2026-10-17',start:'2026-10-17',end:'2026-10-24'});
-  assert.deepEqual(periodReference('weekly', '2026-10-21'), {date:'2026-10-17',key:'2026-10-17',start:'2026-10-17',end:'2026-10-24'});
-  assert.deepEqual(periodReference('weekly', '2026-10-25'), {date:'2026-10-25',key:'2026-10-25',start:'2026-10-25',end:'2026-11-01'});
+  assert.deepEqual(currentWeek('2026-10-24'), {start:'2026-10-18',end:'2026-10-24'});
+  assert.deepEqual(periodReference('weekly', '2026-10-24'), {date:'2026-10-18',key:'2026-10-18',start:'2026-10-18',end:'2026-10-24'});
+  assert.deepEqual(periodReference('weekly', '2026-10-21'), {date:'2026-10-18',key:'2026-10-18',start:'2026-10-18',end:'2026-10-24'});
+  assert.deepEqual(periodReference('weekly', '2026-10-25'), {date:'2026-10-25',key:'2026-10-25',start:'2026-10-25',end:'2026-10-31'});
   assert.deepEqual(periodReference('monthly', '2026-10-24'), {date:'2026-10-01',key:'2026-10',start:'2026-10-01',end:'2026-10-31'});
 });
 test('Published bilingual text is keyed separately, and Hybrid prefers published manual then automatic fallback', () => {
@@ -423,9 +423,19 @@ test('Calendar distinguishes Gazette government holidays from observances and do
    assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar #calDaily .cal-centered-heading::after{'),
     'Centered Calendar headings must not display inherited trailing ornaments.');
 });
-test('Public Rasi Palan uses the current local date automatically and calculates weekly windows', () => {
-  assert.doesNotMatch(publicRasiPalanSource, /rpDate/);
-  assert.match(publicRasiPalanSource, /state\.date = defaultDate\(\)/);
+test('Public Rasi Palan exposes daily date, week, both month types and adjacent period selectors', () => {
+  assert.match(publicRasiPalanSource, /id="rpDate" type="text"/);
+  assert.match(publicRasiPalanSource, /placeholder="DD\/MM\/YYYY"/);
+  assert.match(publicRasiPalanSource, /id="rpMonthKind"/);
+  assert.match(publicRasiPalanSource, /id="rpWindow"/);
+  assert.match(publicRasiPalanSource, /weekOffset/);
+  assert.match(publicRasiPalanSource, /monthOffset/);
+  assert.match(publicRasiPalanSource, /monthKind: 'tamil'/);
+  assert.match(publicRasiPalanSource, /yearOffset/);
+  assert.match(publicRasiPalanSource, /ingressOffset/);
+  assert.match(publicRasiPalanSource, /Previous week/);
+  assert.match(publicRasiPalanSource, /Current week/);
+  assert.match(publicRasiPalanSource, /Next week/);
   assert.doesNotMatch(publicRasiPalanSource, /id="rpYear"|#rpYear|Choose a date first/);
   assert.match(publicRasiPalanSource, /periodReference/);
   assert.match(periodsSource, /currentWeek/);
@@ -433,6 +443,9 @@ test('Public Rasi Palan uses the current local date automatically and calculates
   assert.match(publicRasiPalanSource, /Week: |வாரம்: /);
   assert.match(publicRasiPalanSource, /English calendar month: |ஆங்கில மாதம்: /);
   assert.match(publicRasiPalanSource, /Tamil solar month: |தமிழ் மாதம்: /);
+  assert.match(publicRasiPalanSource, /getTamilMonthWindows/);
+  assert.match(publicRasiPalanSource, /monthKind = 'english'/);
+  assert.match(publicRasiPalanSource, /monthKind = 'tamil'/);
   assert.match(publicRasiPalanSource, /runMonthlyForecasts\(\)/);
   assert.match(publicRasiPalanSource, /tamilSolarMonthRange\(today, cfg\)/);
   assert.match(publicRasiPalanSource, /publishedTargetYear/);
@@ -495,9 +508,13 @@ test('Calendar manual predictions are managed inside the existing Horoscope Admi
   assert.match(calendarForecastAdminSource, /getDocFromServer/);
   assert.match(calendarForecastAdminSource, /setDoc/);
 });
-test('Planetary ingress section computes only the latest past transit per planet group, never a future ingress list', () => {
+test('Planetary ingress selector can show previous, current and next transits per planet group', () => {
   assert.match(publicRasiPalanSource, /async function findLastIngress\(body, asOfDate, cfg\)/);
-  assert.match(publicRasiPalanSource, /Showing only the latest past ingress for each group/);
+  assert.match(publicRasiPalanSource, /async function findNextIngress\(body, afterDate, cfg\)/);
+  assert.match(publicRasiPalanSource, /async function ingressForOffset\(body, asOfDate, cfg\)/);
+  assert.match(publicRasiPalanSource, /Showing the previous ingress for each group/);
+  assert.match(publicRasiPalanSource, /Showing the next ingress for each group/);
+  assert.match(publicRasiPalanSource, /Showing the current\/latest completed ingress for each group/);
   assert.doesNotMatch(publicRasiPalanSource, /events\.filter\(e => e\.date >= start/);
 });
 test('Selecting the already-active public section does not rebuild the entire Calendar UI', () => {
@@ -1057,7 +1074,7 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
    assert.match(rasiPalanCss, /@media\(max-width:680px\)\{\s*#calRasiPalan \.rp-heading h2\{font-size:17px!important\}/, 'Rasi Palan heading uses the compact mobile size.');
    assert.ok(rasiPalanCss.includes('#calRasiPalan .rp-heading h2{color:#15564e!important'),
     'Rasi Palan heading must use the established green theme colour.');
-  assert.ok(calendarIndexSource.includes("const version='20261122-calendar-offline-scope-v1'"),
+  assert.ok(calendarIndexSource.includes("const version='20261201-calendar-rasi-period-selectors-v1'"),
     'The dynamically loaded Rasi Palan CSS must use the new version marker.');
   assert.match(dailyCalendarSource, /hora-time smv-calendar-neutral-time/);
   assert.match(calendarThemeCssSource, /cal-name-yoga-label\{color:#426957;font-size:11px;font-weight:700\}/);
