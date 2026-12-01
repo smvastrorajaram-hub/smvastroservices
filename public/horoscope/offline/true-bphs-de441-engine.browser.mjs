@@ -9,7 +9,7 @@
  * provider is the only selected-path difference.
  */
 import { getSwe } from './wasm-provider.mjs';
-import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v2';
+import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v3';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
 import {
