@@ -6,6 +6,7 @@ import {
  bvRamanAshtakavargaShodhana,
  bvRamanAshtakavargaMethodAFromReducedRows
 } from './bv-raman-ashtakavarga-ayurdaya.browser.mjs';
+import {phase1LordForSign as sharedPhase1LordForSign,specialArudhaSign as sharedSpecialArudhaSign,calculateArudhaPadas} from './arudha-padas.browser.mjs';
 const RASIS=['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
 const EN_RASIS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const P7=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
@@ -13,18 +14,7 @@ const ALL=['சூரியன்','சந்திரன்','செவ்வ�
 const own={சூரியன்:[4],சந்திரன்:[3],செவ்வாய்:[0,7],புதன்:[2,5],குரு:[8,11],சுக்கிரன்:[1,6],சனி:[9,10]};
 const exalt={சூரியன்:0,சந்திரன்:1,செவ்வாய்:9,புதன்:5,குரு:3,சுக்கிரன்:11,சனி:6};
 const SIGN_LORDS=['செவ்வாய்','சுக்கிரன்','புதன்','சந்திரன்','சூரியன்','புதன்','சுக்கிரன்','செவ்வாய்','குரு','சனி','சனி','குரு'];
-function phase1LordForSign(sign,chart){
-  const s=norm(Number(sign));
-  if(s===7){
-    const candidates=['செவ்வாய்','கேது'];
-    return candidates.sort((a,b)=>{const pa=planetMap(chart)[a],pb=planetMap(chart)[b];const score=p=>p?((own[p.name]||[]).includes(s)?2:0)+(exalt[p.name]===s?5:0)+((chart.planets||[]).filter(x=>rasi(x.longitude)===rasi(p.longitude)).length):0;return score(pb)-score(pa);})[0]||'செவ்வாய்';
-  }
-  if(s===10){
-    const candidates=['சனி','ராகு'];
-    return candidates.sort((a,b)=>{const pa=planetMap(chart)[a],pb=planetMap(chart)[b];const score=p=>p?((own[p.name]||[]).includes(s)?2:0)+(exalt[p.name]===s?5:0)+((chart.planets||[]).filter(x=>rasi(x.longitude)===rasi(p.longitude)).length):0;return score(pb)-score(pa);})[0]||'சனி';
-  }
-  return SIGN_LORDS[s];
-}
+function phase1LordForSign(sign,chart){return sharedPhase1LordForSign(sign,chart);}
 const BAV_TABLES={சூரியன்:[[1,0,1,0,0,0,1,0],[1,0,1,0,0,0,1,0],[0,1,0,1,0,0,0,1],[1,0,1,0,0,0,1,1],[0,0,0,1,1,0,0,0],[0,1,0,1,1,1,0,1],[1,0,1,0,0,1,1,0],[1,0,1,0,0,0,1,0],[1,0,1,1,1,0,1,0],[1,1,1,1,0,0,1,1],[1,1,1,1,1,0,1,1],[0,0,0,1,0,1,0,1]],சந்திரன்:[[0,1,0,1,1,0,0,0],[0,0,1,0,1,0,0,0],[1,1,1,1,0,1,1,1],[0,0,0,1,1,1,0,0],[0,0,1,1,0,1,1,0],[1,1,1,0,0,0,1,1],[1,1,0,1,1,1,0,0],[1,0,0,1,1,0,0,0],[0,1,0,0,0,1,0,0],[1,1,1,1,1,1,0,1],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0]],செவ்வாய்:[[0,0,1,0,0,0,1,1],[0,0,1,0,0,0,0,0],[1,1,0,1,0,0,0,1],[0,0,1,0,0,0,1,0],[1,0,0,1,0,0,0,0],[1,1,0,1,1,1,0,1],[0,0,1,0,0,0,1,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0],[1,0,1,0,1,0,1,1],[1,1,1,1,1,1,1,1],[0,0,0,0,1,1,0,0]],புதன்:[[0,0,1,1,0,1,1,1],[0,1,1,0,0,1,1,1],[0,0,0,1,0,1,0,0],[0,1,1,0,0,1,1,1],[1,0,0,1,0,1,0,0],[1,1,0,1,1,0,0,1],[0,0,1,0,0,0,1,0],[0,1,1,0,1,1,1,1],[1,0,1,1,0,1,1,0],[0,1,1,1,0,0,1,1],[1,1,1,1,1,1,1,1],[1,0,0,1,1,0,0,0]],குரு:[[1,0,1,1,1,0,0,1],[1,1,1,1,1,1,0,1],[1,0,0,0,1,0,1,0],[1,0,1,1,1,0,0,1],[0,1,0,1,0,1,1,1],[0,0,0,1,0,1,1,1],[1,1,1,0,1,0,0,1],[1,0,1,0,1,0,0,0],[1,1,0,1,0,1,0,1],[1,0,1,1,1,1,0,1],[1,1,1,1,1,1,0,1],[0,0,0,0,0,0,1,0]],சுக்கிரன்:[[0,1,0,0,0,1,0,1],[0,1,0,0,0,1,0,1],[0,1,1,1,0,1,1,1],[0,1,1,0,0,1,1,1],[0,1,0,1,1,1,1,1],[0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0],[1,1,0,0,1,1,1,1],[0,1,1,1,1,1,1,1],[0,0,0,0,1,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,0,0,0,0,0]],சனி:[[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0],[0,1,1,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,1,0,1,0,1,0],[0,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0],[1,0,0,1,0,0,0,0],[0,0,0,1,0,0,0,0],[1,0,1,1,0,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,1,1,1,0,0]],லக்கினம்:[[0,0,1,1,1,1,1,0],[0,0,0,1,1,1,0,0],[1,1,1,0,0,1,1,1],[1,0,0,1,1,1,1,0],[0,0,0,0,1,1,0,0],[1,1,1,1,1,0,1,1],[0,0,0,0,1,0,0,0],[0,0,0,1,0,1,0,0],[0,0,0,0,1,1,0,0],[1,1,1,1,1,0,1,1],[1,1,1,1,1,1,1,1],[1,1,0,0,0,0,0,0]]};
 const SAV_RULES=BAV_TABLES;
 const NAK=['அஸ்வினி','பரணி','கார்த்திகை','ரோகிணி','மிருகசீரிஷம்','திருவாதிரை','புனர்பூசம்','பூசம்','ஆயில்யம்','மகம்','பூரம்','உத்திரம்','ஹஸ்தம்','சித்திரை','சுவாதி','விசாகம்','அனுஷம்','கேட்டை','மூலம்','பூராடம்','உத்திராடம்','திருவோணம்','அவிட்டம்','சதயம்','பூரட்டாதி','உத்திரட்டாதி','ரேவதி'];
@@ -540,19 +530,7 @@ function rasiNameToIndex(name){
   let i=RASIS.indexOf(s); if(i>=0) return i;
   i=EN_RASIS.indexOf(s); return i>=0?i:null;
 }
-function specialArudhaSign(sourceSign, chart){
-  const s=norm(Number(sourceSign));
-  const lord=phase1LordForSign(s,chart);
-  const lp=planetMap(chart)[lord];
-  if(!lp || !Number.isFinite(Number(lp.longitude))) return null;
-  const ls=rasi(lp.longitude);
-  let result=norm(ls + norm(ls-s));
-  // Classical Arudha exceptions: if the computed pada is the source sign
-  // or its 7th, use the 10th/4th respectively from the source sign.
-  if(result===s) result=norm(s+9);
-  else if(result===norm(s+6)) result=norm(s+3);
-  return {sign:result,lord,lordSign:ls};
-}
+function specialArudhaSign(sourceSign,chart){return sharedSpecialArudhaSign(sourceSign,chart);}
 function varnadaSign(lagnaSign,horaSign){
   const odd=s=>[0,2,4,6,8,10].includes(norm(s));
   const count=s=>odd(s)?norm(s)+1:12-norm(s);
@@ -823,13 +801,12 @@ function phase1ChartAnalysis(chart,lang='ta'){
   const occupied=(s)=>planets.filter(p=>Number.isFinite(Number(p.longitude))&&rasi(p.longitude)===norm(s));
   const lordFor=s=>phase1LordForSign(norm(s),chart);
   const padaFor=(sourceSign)=>specialArudhaSign(sourceSign,chart);
-  const arudhaItems=[];
-  for(let h=1;h<=12;h++){
-    const source=norm(rasi(chart?.lagna?.longitude||0)+h-1);
-    const a=padaFor(source);
-    const arudhaLabel=h===1?'AL':h===12?'UL':`A${h}`;
-    arudhaItems.push({house:h,name:arudhaLabel,englishName:arudhaLabel,sourceSign:signLabel(source),lord:a?.lord||'—',lordSign:a?signLabel(a.lordSign):'—',rasi:a?signLabel(a.sign):'—'});
-  }
+  const arudhaItems=calculateArudhaPadas(chart).map(item=>({
+    house:item.house,name:item.code,englishName:item.code,
+    sourceSign:signLabel(item.sourceSign),lord:item.lord||'—',
+    lordSign:item.lordSign==null?'—':signLabel(item.lordSign),
+    rasi:item.signIndex==null?'—':signLabel(item.signIndex)
+  }));
   const grahaArudhaItems=names.map(n=>{
     const p=pm[n]; if(!p||!Number.isFinite(Number(p.longitude))) return {planet:ta?(LORD_TA[n]||n):n,sourceSign:'—',lord:'—',arudha:'—'};
     const source=rasi(p.longitude), a=padaFor(source);
