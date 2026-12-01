@@ -987,7 +987,9 @@ test('Calendar date/time selection starts at live local time and recalculates wi
   assert.ok(dailyCalendarSource.includes("L('Time','நேரம்')"), 'The separate Time label must be localized.');
   assert.ok(dailyCalendarSource.includes('const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow()'), 'Initial selected date/time is resolved from the configured local clock.');
   assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,16)'), 'Live mode begins with the current local time, not a fixed sunrise or noon.');
-  assert.ok(dailyCalendarSource.includes("const initialTime=liveMode?selectedTime:(selectedTime||'12:00')"), 'Manual date selection defaults to noon while live mode follows the local clock.');
+  assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"), 'Live mode follows the current clock; a new manual date waits for its sunrise.');
+  assert.ok(dailyCalendarSource.includes("const sunrise=await workerCall('sunrise',dayInput)"), 'A new manual date resolves its local sunrise before daily Panchang calculation.');
+  assert.ok(dailyCalendarSource.includes("initialTime=/^\\\\d{2}:\\\\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00'"), 'Manual dates use the calculated local sunrise, with noon only as an unavailable-sunrise fallback.');
   assert.ok(dailyCalendarSource.includes('input(requestedDate,true,initialTime)'), 'Daily Panchang calculations receive the exact selected local time.');
   assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
   assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker retains the selected-date sunrise calculation.');
@@ -1093,7 +1095,7 @@ test('Calendar classic daily Panchang restores its primary worker and removes op
 test('Calendar opens in automatic Live Today mode without a second startup Moon calculation',()=>{
   assert.ok(dailyCalendarSource.includes('let liveMode=true;'),'Live Today mode is enabled before the first render.');
   assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
-  assert.ok(dailyCalendarSource.includes("const initialTime=liveMode?selectedTime:(selectedTime||'12:00')"),'The initial daily calculation receives the current local clock.');
+  assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
   assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
   assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
   assert.ok(dailyCalendarSource.includes('const resultDay=await workerCall(\'day\',dayInput);'),'The daily Panchang request completes before the month scan is queued.');
