@@ -589,7 +589,7 @@ test('Panchang boundary searches use cached lightweight Sun/Moon calculations an
   assert.match(transitPanchangSource, /const panchangLongitudeCache = new Map\(\)/);
   assert.match(transitPanchangSource, /preCalculatedChart=null/);
   assert.match(calendarCalculationWorkerSource, /calculateSunMoon/);
-  assert.match(calendarCalculationWorkerSource, /const chart=await calculateSwiss\(input\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
+  assert.match(calendarCalculationWorkerSource, /self\.postMessage\(\{id,progress:\{phase:'daily-chart',kind\}\}\);const chart=await calculateSwiss\(input\);self\.postMessage\(\{id,progress:\{phase:'daily-events',kind\}\}\);const p=panchang\(input,chart\),t=transit\(input,chart\)/);
 });
 test('Calendar transit chart and positions table reuse traditional Tamil Maandi with seconds', () => {
   assert.match(swissCalculationSource, /MAANDI_DAY_NAZHIGAI = \[26,22,18,14,10,6,2\]/);
