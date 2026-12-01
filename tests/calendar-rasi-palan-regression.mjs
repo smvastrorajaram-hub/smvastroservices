@@ -540,7 +540,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v1') && calendarIndexSource.includes('horoscope.js?v=20261201-standard-offset-v3'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v2') && calendarIndexSource.includes('horoscope.js?v=20261201-standard-offset-v3'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -696,6 +696,7 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(calendarThemeCssSource.includes('background:transparent!important'), 'Panchang and sibling sections use a flat visual layer');
   assert.ok(dailyCalendarSource.includes('function ensureMonth(key)'), 'Month calculation has an independent request path');
   assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key)'), 'Month results do not wait for daily details before starting');
+  assert.ok(dailyCalendarSource.indexOf('const monthPromise=ensureMonth(key)') < dailyCalendarSource.indexOf("const resultDay=await workerCall('day',dayInput)"), 'Month worker must start before the daily Panchang worker is awaited');
   assert.ok(calendarCalculationWorkerSource.includes('const sampleCache=new Map()'), 'Astronomical samples are memoized across day/month requests');
   assert.ok(calendarCalculationWorkerSource.includes('Promise.all([sample(input,rise)'), 'Independent calendar samples are requested together');
   assert.ok(calendarCalculationWorkerSource.includes('Math.floor((entries.length-1)/2)'), 'Solar date probes use three evenly spaced samples');
@@ -1010,7 +1011,7 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
   assert.match(sharedHoroscopeCssSource, /event-time:not\(\.smv-calendar-neutral-date-time\)/);
   assert.match(sharedHoroscopeCssSource, /hora-time:not\(\.smv-calendar-neutral-time\)/);
   assert.match(sharedHoroscopeCssSource, /transit-table-degree:not\(\.smv-calendar-degree-normal\)/);
-  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=20261201-classic-calendar-v1/);
+  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=20261201-classic-calendar-v2/);
   assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261119-horoscope-four-chart-planet-layout-v2/);
   const releases = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]
     .map(source => source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/));
@@ -1061,7 +1062,7 @@ test('Calendar classic daily Panchang restores its primary worker and removes op
     'Both daily and monthly calculations must start the restored classic Calendar worker bootstrap.');
   assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v1'),
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v2'),
     'The Calendar page must request the restored daily-calendar source version.');
   for (const token of [
     'createPanchaPakshiPanel','createSmvSections','sideWorkerCall',
