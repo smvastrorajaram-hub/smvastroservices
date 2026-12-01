@@ -47,19 +47,25 @@ function zonedSeconds(formatter,milliseconds) {
  * used instead. A tie chooses the lower UTC offset, which is the standard
  * offset in the ordinary positive-DST rule set.
  */
-export function standardOffsetMinutesAt(timeZone){
+export function standardOffsetMinutesAt(timeZone,year=2027){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
+ const civilYear=Number(year);
+ if(!Number.isInteger(civilYear)||civilYear<600||civilYear>2999)throw new RangeError('Standard UTC offset year must be 600–2999');
  if(POSIX_LEGACY_BASE.has(zone))return POSIX_LEGACY_BASE.get(zone);
  const fmt=new Intl.DateTimeFormat('en-US',{
   timeZone:zone,timeZoneName:'long',year:'numeric',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
  });
  const allCounts=new Map(),standardCounts=new Map();
- // Use a full rule year and monthly noon probes. Seasonal labels are excluded
- // explicitly, so long daylight seasons cannot outvote the standard offset.
+ // Use the requested civil year and monthly noon probes. This preserves
+ // historical local-mean offsets before standard-time adoption and excludes
+ // seasonal DST only where the selected year actually has it.
  for(let month=0;month<12;month++){
-  const probe=Date.UTC(2027,month,15,12,0,0);
+  const probeDate=new Date(0);
+  probeDate.setUTCFullYear(civilYear,month,15);
+  probeDate.setUTCHours(12,0,0,0);
+  const probe=probeDate.getTime();
   const parts=Object.fromEntries(fmt.formatToParts(new Date(probe))
    .filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
   const local=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),
@@ -84,7 +90,7 @@ export function offsetMinutesAt(timeZone,date,time){
  // IANA seasonal DST extrapolation is not a sound historical/future civil
  // clock for 600–1799 or 2400–2999. Use the location's standard offset in
  // those ranges; keep exact per-date historical IANA offsets for 1800–2399.
- if(c.y<1800||c.y>2399)return standardOffsetMinutesAt(zone);
+ if(c.y<1800||c.y>2399)return standardOffsetMinutesAt(zone,c.y);
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
