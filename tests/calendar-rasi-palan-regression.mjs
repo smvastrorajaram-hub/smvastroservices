@@ -1159,7 +1159,7 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
   assert.ok(dailyCalendarSource.includes('let liveMode=true,panchaPakshiPanel=null;'),'Live Today mode is enabled before the first render.');
   assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
   assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
-  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
+  assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
   assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
   assert.ok(dailyCalendarSource.includes('const resultDay=await workerCall(\'day\',dayInput);'),'The daily Panchang request completes before the month scan is queued.');
   assert.ok(dailyCalendarSource.includes('void ensureMonth(key);'),'The monthly calendar is scheduled after daily rendering.');
