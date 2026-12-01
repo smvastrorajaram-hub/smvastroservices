@@ -458,10 +458,12 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const m=String(time||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(!m)return null;
   const birthSeconds=Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0);
-  const safeSolarEvents=dayDate=>{try{return upgAccurateSolarEvents(dayDate,lat,lon,offsetMinutes);}catch(_error){return null;}};
+  // This helper returns local sunrise/sunset minute values; the raw Swiss event
+  // object uses a different shape and must not be read as sunriseMinutes.
+  const safeSolarEvents=dayDate=>{try{return upgSolarRiseSet(dayDate,lat,lon,offsetMinutes);}catch(_error){return null;}};
   const rs=safeSolarEvents(date);
   if(!rs)return null;
-  const sunriseSecondsFloat=Number(rs.sunriseMinutes)*60,sunsetSecondsFloat=Number(rs.sunsetMinutes)*60;
+  const sunriseSecondsFloat=Number(rs.sunrise)*60,sunsetSecondsFloat=Number(rs.sunset)*60;
   const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
   // The weekday for the Hindu day changes at sunrise. A pre-sunrise birth
   // belongs to the previous sunrise-day and its preceding sunset-to-sunrise span.
@@ -508,9 +510,11 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   // defines Gulika as the ascendant at the start of Saturn's part; apply that
   // same start-of-part ascendant rule to the other four Kala Vela portions.
   const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury');
-  // BPHS treats Maandi as another name for Gulika: both labels share
-  // the Ascendant at the start of Saturn's eighth-part (BPHS Ch.3 vv.66-70).
+  // Gulika is the ascendant at the start of Saturn's eighth-part.
+  // Keep the established Maandi 30-nazhigai midpoint calculation separate;
+  // do not replace the Planetary Positions Maandi with the Gulika longitude.
   const gul=make('Gulika',0);
+  const tamilMaandi=traditionalTamilMaandi(date,time,lat,lon,offsetMinutes,houseSystem);
   const fmt=(x,withSeconds=false)=>{
     if(!x||!Number.isFinite(x.longitude))return null;
     const z=zodiac(x.longitude),nk=nakshatra(x.longitude);
@@ -520,11 +524,11 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   };
   return {
     kala:fmt(kala),mrityu:fmt(mrityu),yamagantaka:fmt(yamagantaka),ardhaprahara:fmt(ardhaprahara),
-    gulika:fmt(gul),maandi:fmt(gul,true),daytime:day,weekday:wd,
+    gulika:fmt(gul),maandi:fmt(tamilMaandi,true),daytime:day,weekday:wd,
     sunriseMinutes:rs.sunriseMinutes,sunsetMinutes:rs.sunsetMinutes,
     sunriseSeconds:Math.round(sunriseSecondsFloat),sunsetSeconds:Math.round(sunsetSecondsFloat),
     partMinutes,partSeconds,
-    method:'BPHS Chapter 3 verses 66–70 Kala Vela; Maandi is an alias of Gulika'
+    method:'BPHS Chapter 3 Kala Vela portions; Maandi uses the established 30-nazhigai midpoint calculation'
   };
 }
 function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,moshierFlags,useSwissFiles){
