@@ -1,15 +1,15 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261201-calendar-three-digit-iso-dev-v3' : 'smv-20261201-calendar-three-digit-iso-prod-v3';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261201-janma-pancha-pakshi-dev-v1' : 'smv-20261201-janma-pancha-pakshi-prod-v1';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../../pages-dev-host-independence.js','../../pages-dev-apk-pwa-icons.js']:[];
 const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs';
 const CORE=[
- './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
+ './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css','./calendar-pancha-pakshi.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
  '../assets/smv-calendar-website.webp',
- '../daily-calendar.mjs','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../daily-calendar.css','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css','../calendar-data.mjs','../calendar-worker.mjs','../calendar-worker-bootstrap.mjs','../horoscope.js','../horoscope.css','../location-search-online-offline.js',
+ '../daily-calendar.mjs','../calendar-pancha-pakshi.mjs','../calendar-pancha-pakshi-panel.mjs','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../daily-calendar.css','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css','../calendar-data.mjs','../calendar-worker.mjs','../calendar-worker-bootstrap.mjs','../horoscope.js','../horoscope.css','../location-search-online-offline.js',
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
@@ -40,7 +40,7 @@ const REQUIRED_CORE = new Set([
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
  '../assets/smv-calendar-website.webp',
  RASI_PALAN_PERIODS_ASSET,'../daily-calendar.mjs','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../tamil-day-classifications.mjs','../calendar-rasi-palan.mjs',
- '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css',
+ '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css','./calendar-pancha-pakshi.css',
  '../calendar-data.mjs','../calendar-worker.mjs','../calendar-rasi-palan-manual.json',
  '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
  '../offline/transit_panchang.browser.mjs',
