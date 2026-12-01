@@ -118,12 +118,16 @@ export function searchLocationSuggestions(query,{
   const language=lang==='ta'?'ta':'en';
 
   return new Promise(resolve=>{
-    let onlineRows=[],offlineRows=[],settled=0,firstDelivered=false,lastSignature='';
+    let onlineRows=[],offlineRows=[],settled=0,offlineSettled=false,firstDelivered=false,lastSignature='';
     const publish=(source)=>{
       if(signal?.aborted){
         if(!firstDelivered){firstDelivered=true;resolve([]);}
         return;
       }
+      // India Offline is the primary source. Even if GeoNames responds first,
+      // hold its first render until the local India lookup has completed so
+      // online-only rows can never jump ahead of India matches.
+      if(!offlineSettled)return;
       const rows=mergeRows(onlineRows,offlineRows,max);
       if(!rows.length&&settled<2)return;
       const signature=rows.map(row=>row.geonameId||row.place).join('\u001f');
@@ -136,7 +140,10 @@ export function searchLocationSuggestions(query,{
     };
     const finish=(source,rows)=>{
       if(source==='online')onlineRows=rows;
-      else offlineRows=rows.map(row=>({...row,locationSource:'offline'}));
+      else {
+        offlineRows=rows.map(row=>({...row,locationSource:'offline'}));
+        offlineSettled=true;
+      }
       settled+=1;
       publish(source);
     };
