@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261201-bphs-eleven-upagrahas-bhava-v4-dev' : 'smv-20261201-bphs-eleven-upagrahas-bhava-v4-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261201-bphs-eleven-upagrahas-bhava-v3-dev' : 'smv-20261201-bphs-eleven-upagrahas-bhava-v3-prod';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v346-bphs-eleven-upagrahas-bhava-20261201' : 'v347-bphs-eleven-upagrahas-bhava-20261201';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v344-bphs-eleven-upagrahas-bhava-20261201' : 'v345-bphs-eleven-upagrahas-bhava-20261201';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
