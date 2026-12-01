@@ -362,14 +362,57 @@
     });
     const vargo=ps.filter(p=>{const a=signIndex(p.rasi),b=signIndex(p.navamsa?.rasi);return a>=0&&a===b;}).map(pName);
 
-    // Graha Yutha is restricted to the five Tara-grahas requested by the user:
-    // Mars, Mercury, Jupiter, Venus and Saturn. Sun, Moon, Rahu and Ketu are excluded.
+    // BPHS II Ch.79 v.9: only Mars, Mercury, Jupiter, Venus and Saturn
+    // can enter Graha Yuddha; circular geocentric separation must be <= 1 degree.
+    // Venus always wins. Among the other four, the northern planet wins over the southern.
+    // Same-sign pairs outside the one-degree limit are Yuti only. Overlapping
+    // pairwise wars are withheld because BPHS does not specify a multi-war tie-break.
     const tara=['Mars','Mercury','Jupiter','Venus','Saturn'];
-    const yuthaGroups=[];
-    for(let s=0;s<12;s++){
-      const g=ps.filter(p=>tara.includes(planetEN[String(p?.name||'')])&&signOfLon(lon(p))===s).map(pName);
-      if(g.length>1)yuthaGroups.push(`${canonSign(s)}: ${g.join(', ')}`);
+    const yuthaPlanets=ps.filter(p=>tara.includes(planetEN[String(p?.name||'')])&&Number.isFinite(lon(p)));
+    const yuthaCandidates=[],yuthaUndetermined=[],yuthaYutis=[];
+    const yuthaPairKey=row=>[planetEN[String(row.a?.name||'')],planetEN[String(row.b?.name||'')]].sort().join('|');
+    for(let i=0;i<yuthaPlanets.length;i++){
+      for(let j=i+1;j<yuthaPlanets.length;j++){
+        const a=yuthaPlanets[i],b=yuthaPlanets[j],la=((lon(a)%360)+360)%360,lb=((lon(b)%360)+360)%360;
+        const separation=Math.abs(((la-lb+540)%360)-180);
+        const sa=signOfLon(la),sb=signOfLon(lb),sameSign=sa===sb;
+        const place=sameSign?canonSign(sa):`${canonSign(sa)} / ${canonSign(sb)}`;
+        if(separation>1+1e-9){
+          if(sameSign)yuthaYutis.push(`${place}: ${pName(a)}, ${pName(b)} — ${ta?'யுதி மட்டும்; யுத்தம் இல்லை':'Yuti only; no Yuddha'} (${separation.toFixed(3)}°)`);
+          continue;
+        }
+        let winner=null,loser=null;
+        if(planetEN[String(a.name||'')]==='Venus'||planetEN[String(b.name||'')]==='Venus'){
+          winner=planetEN[String(a.name||'')]==='Venus'?a:b;loser=winner===a?b:a;
+        }else{
+          const latA=a.eclipticLatitude,latB=b.eclipticLatitude;
+          if(typeof latA==='number'&&Number.isFinite(latA)&&typeof latB==='number'&&Number.isFinite(latB)){
+            if(latA>0&&latB<0){winner=a;loser=b;}
+            else if(latB>0&&latA<0){winner=b;loser=a;}
+          }
+        }
+        const pair={a,b,separation,place,winner,loser};
+        if(winner)yuthaCandidates.push(pair);else yuthaUndetermined.push(pair);
+      }
     }
+    // Count all within-one-degree pair participation, including pairs whose
+    // winner is unknown. Never report a winner if a graha has overlapping wars.
+    const yuthaParticipation=new Map();
+    for(const pair of [...yuthaCandidates,...yuthaUndetermined]){
+      for(const p of [pair.a,pair.b]){
+        const name=planetEN[String(p?.name||'')];
+        yuthaParticipation.set(name,(yuthaParticipation.get(name)||0)+1);
+      }
+    }
+    const yuthaUnresolved=new Map(yuthaUndetermined.map(pair=>[yuthaPairKey(pair),pair]));
+    for(const pair of yuthaCandidates){
+      const a=planetEN[String(pair.a?.name||'')],b=planetEN[String(pair.b?.name||'')];
+      if((yuthaParticipation.get(a)||0)>1||(yuthaParticipation.get(b)||0)>1)yuthaUnresolved.set(yuthaPairKey(pair),pair);
+    }
+    const yuthaResolved=yuthaCandidates.filter(pair=>!yuthaUnresolved.has(yuthaPairKey(pair)));
+    const yuthaUnresolvedText=[...yuthaUnresolved.values()].map(pair=>`${pair.place}: ${pName(pair.a)} – ${pName(pair.b)} — ${ta?'யுத்தம் பொருந்தும்; வெற்றியாளர் தீர்மானிக்கப்படவில்லை':'War eligible; winner is undetermined under the BPHS pairwise rule'} (${pair.separation.toFixed(3)}°)`);
+    const yuthaResolvedText=yuthaResolved.map(pair=>`${pair.place}: ${pName(pair.a)} – ${pName(pair.b)} — ${ta?pName(pair.winner)+' வெற்றி; '+pName(pair.loser)+' தோல்வி':pName(pair.winner)+' wins; '+pName(pair.loser)+' loses'} (${pair.separation.toFixed(3)}°)`);
+    const yuthaGroups=[...yuthaYutis,...yuthaUnresolvedText,...yuthaResolvedText];
 
     // Yogi / Saha Yogi / Ava Yogi: Yoga point = Sun + Moon + 93°20′;
     // Saha Yogi is the Yoga-point sign lord; Ava Yogi is the Nakshatra lord
