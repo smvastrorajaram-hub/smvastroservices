@@ -32,14 +32,16 @@ const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-
 const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
 const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
 for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
-  ok(source.includes('maandi:fmt(gul,true)')&&source.includes('Maandi is an alias of Gulika'),
-    label+' BPHS Maandi is an alias of the Saturn-part Gulika point');
+  ok(source.includes('maandi:fmt(tamilMaandi,true)')&&source.includes('const tamilMaandi=traditionalTamilMaandi(')&&
+    source.includes('const gul=make(\'Gulika\',0)'),
+    label+' Maandi midpoint calculation remains separate from the BPHS Gulika point');
   ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
     label+' Swiss path calculates BPHS Kala, Mrityu, Yamagantaka and Ardhaprahara from their planetary eighth-parts');
   ok(["kala:fmt(kala)","mrityu:fmt(mrityu)","yamagantaka:fmt(yamagantaka)","ardhaprahara:fmt(ardhaprahara)"].every(key=>source.includes(key)),
     label+' Swiss chart result exposes all four added Kala Vela points');
-  ok(source.includes('const partSeconds=spanSeconds/8')&&source.includes("upgAccurateSolarEvents(dayDate"),
-    label+' Kala Vela intervals use accurate sunrise/sunset and eight equal day/night portions');
+  ok(source.includes('const partSeconds=spanSeconds/8')&&source.includes('upgSolarRiseSet(dayDate,lat,lon,offsetMinutes)')&&
+    source.includes('Number(rs.sunrise)*60')&&source.includes('Number(rs.sunset)*60'),
+    label+' Kala Vela intervals use local sunrise/sunset minute values and eight equal day/night portions');
 }
 ok(bhavaBalaSource.includes('export function calculateBphsBhavaBala')&&
   bhavaBalaSource.includes('halfSunriseAfterJdUt')&&bhavaBalaSource.includes('TWILIGHT_MS = 72*60000'),
