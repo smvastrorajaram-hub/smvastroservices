@@ -19,7 +19,6 @@ const RATINGS={
 const RATING_TA=Object.freeze({
  'Very Good':'மிகவும் நல்லது','Good':'நல்லது','Average':'சுமாரானது','Bad':'மோசமானது','Very Bad':'மிகவும் மோசமானது'
 });
-const BIRD_ICONS=['🦅','🦉','🐦','🐓','🦚'];
 const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function addDays(date,days){
@@ -148,33 +147,6 @@ export function createPanchaPakshiPanel(api){
   else if(relationType==='enemy')index=Math.max(0,index-1);
   return levels[index];
  }
- function relationType(bird,janmaBird,relation){
-  if(bird===janmaBird)return 'self';
-  if(relation.friend.includes(bird))return 'friend';
-  if(relation.enemy.includes(bird))return 'enemy';
-  return 'neutral';
- }
- function renderRows(model,janmaBird,relation,janmaMain,timezone,offset,live){
-  return model.birds.map(row=>{
-   const at=pakshiAt(model,row.bird,model.__selectedTimestamp);
-   if(!at)return '';
-   const type=relationType(row.bird,janmaBird,relation);
-   const factor=ACTIVITY_STRENGTH[janmaMain]*ACTIVITY_STRENGTH[at.sub.activity];
-   const rating=ratingFor(factor,type);
-   const ratingClass=rating==='Very Good'?'is-very-good':
-    rating==='Good'?'is-good':rating==='Average'?'is-average':
-    rating==='Bad'?'is-bad':rating==='Very Bad'?'is-very-bad':'';
-   const relationLabel=type==='self'?L('Janma bird','ஜென்மப் பட்சி'):
-    type==='friend'?L('Friend','நட்பு'):type==='enemy'?L('Enemy','பகை'):L('Other','மற்றது');
-   const active=live&&type==='self';
-   return '<tr'+(type==='self'?' class="cal-pp-self-row'+(active?' is-live':'')+'"':'')+'>'+
-    '<td><b>'+esc(BIRD_ICONS[row.bird]+' '+birdName(row.bird))+'</b><small>'+esc(relationLabel)+'</small></td>'+
-    '<td>'+esc(activityName(at.period.activity))+'</td>'+
-    '<td>'+esc(activityName(at.sub.activity))+'</td>'+
-    '<td class="cal-pp-time-cell">'+esc(timeText(at.sub.startTs,timezone,offset)+' – '+timeText(at.sub.endTs,timezone,offset))+'</td>'+
-    '<td><span class="cal-pp-rating '+ratingClass+'">'+esc(ratingName(rating))+'</span></td></tr>';
-  }).join('');
- }
  async function render(){
   const target=$('#calPanchaPakshi'),daily=api.getDaily();
   if(!target||!daily)return;
@@ -200,9 +172,7 @@ export function createPanchaPakshiPanel(api){
    const padu=birdName(entry.model.paduPakshi);
    const main=ACTIVITIES[janmaAt.period.activity];
    const sub=ACTIVITIES[janmaAt.sub.activity];
-   const selectedModel={...entry.model,__selectedTimestamp:entry.selectedTimestamp};
-   const rows=renderRows(selectedModel,janmaBird,relation,janmaAt.period.activity,timezone,entry.selectedOffset,Boolean(selected.live));
-   const pakshaLabel=entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை');
+      const pakshaLabel=entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை');
    const statusText=ratingFor(ACTIVITY_STRENGTH[janmaAt.period.activity]*ACTIVITY_STRENGTH[janmaAt.sub.activity],'self');
    const selectedTimeLabel=timeText(entry.selectedTimestamp,timezone,entry.selectedOffset);
    target.innerHTML=
@@ -225,16 +195,7 @@ export function createPanchaPakshiPanel(api){
      '<span>'+esc(ta()?sub?.meaningTa||'':sub?.meaningEn||'')+'</span>'+
      '<b class="cal-pp-verdict '+(statusText==='Very Good'||statusText==='Good'?'is-positive':statusText==='Average'?'is-average':'is-negative')+'">'+
       esc(L('Janma bird time status','ஜென்மப் பட்சியின் நேர நிலை'))+': '+esc(ratingName(statusText))+'</b>'+
-    '</div>'+
-    '<section class="cal-pp-power"><h4>'+esc(L('Friend / enemy bird activity and time status','நட்பு / பகைப் பட்சிகளின் தொழில் மற்றும் நேர நிலை'))+'</h4>'+
-     '<div class="cal-pp-table-wrap"><table><thead><tr>'+
-      '<th>'+esc(L('Bird / relation','பட்சி / உறவு'))+'</th>'+
-      '<th>'+esc(L('Main activity','முக்கியத் தொழில்'))+'</th>'+
-      '<th>'+esc(L('Sookshma activity','சூட்சுமத் தொழில்'))+'</th>'+
-      '<th>'+esc(L('Time interval','நேரம்'))+'</th>'+
-      '<th>'+esc(L('Status','நிலை'))+'</th>'+
-     '</tr></thead><tbody>'+rows+'</tbody></table></div></section>'+
-    '<p class="cal-pp-source-note">'+esc(L('Five status levels are derived from the existing Pancha Pakshi activity-strength and paksha-specific bird-relation rules.','ஐந்து நிலை நேரப் பலன்கள் ஏற்கனவே உள்ள பஞ்சபட்சி தொழில் வலிமை மற்றும் பட்சம் சார்ந்த நட்பு–பகை விதிகளின் அடிப்படையில் கணக்கிடப்படுகின்றன.'))+'</p>';
+    '</div>';
   }catch(error){
    if(token!==renderToken)return;
    target.innerHTML='<div class="cal-pp-heading"><span>'+esc(L('Janma Pancha Pakshi','ஜென்ம பஞ்சபட்சி'))+'</span></div><p class="cal-pp-note">'+esc(String(error?.message||error))+'</p>';
