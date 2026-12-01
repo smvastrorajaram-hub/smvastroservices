@@ -23,6 +23,39 @@ let code=fs.readFileSync(new URL('../public/horoscope/marriage-matching.js',impo
 const transformed=code.replace(/\}\)\(\);\s*$/,'globalThis.TEST={porutham,kuja,getD9Sign,kujaSamyam,dashaSandhi,dashaDoshaSync,chartFacts,fullVerdict,marriageStrengthMatrix};})();');
 ok(code!==transformed,'Missing matching audit entry point');
 const horoscopeSource=fs.readFileSync(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
+
+const nativeSwissSource=fs.readFileSync(new URL('../swiss_vedic.js',import.meta.url),'utf8');
+const offlineSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs',import.meta.url),'utf8');
+const bhavaBalaSource=fs.readFileSync(new URL('../public/horoscope/offline/bphs-bhava-bala.browser.mjs',import.meta.url),'utf8');
+const trueSwissSource=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
+const trueDe441Source=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
+const serverWrapperSource=fs.readFileSync(new URL('../public/horoscope/offline/server-wrapper.browser.mjs',import.meta.url),'utf8');
+for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwissSource]]){
+  ok(source.includes("const kala=make('Sun'),mrityu=make('Mars'),yamagantaka=make('Jupiter'),ardhaprahara=make('Mercury')"),
+    label+' Swiss path calculates BPHS Kala, Mrityu, Yamagantaka and Ardhaprahara from their planetary eighth-parts');
+  ok(["kala:fmt(kala)","mrityu:fmt(mrityu)","yamagantaka:fmt(yamagantaka)","ardhaprahara:fmt(ardhaprahara)"].every(key=>source.includes(key)),
+    label+' Swiss chart result exposes all four added Kala Vela points');
+  ok(source.includes('const partSeconds=spanSeconds/8')&&source.includes("upgAccurateSolarEvents(dayDate"),
+    label+' Kala Vela intervals use accurate sunrise/sunset and eight equal day/night portions');
+}
+ok(bhavaBalaSource.includes('export function calculateBphsBhavaBala')&&
+  bhavaBalaSource.includes('halfSunriseAfterJdUt')&&bhavaBalaSource.includes('TWILIGHT_MS = 72*60000'),
+  'Independent Bhava Bala requires same-epoch Sripati data and a geometric 72-minute twilight classification');
+ok(serverWrapperSource.includes('chart.bhavaBala=calculateBphsBhavaBala')&&
+  serverWrapperSource.includes('shadbalaRows:result.planets'),
+  'Separate Bhava Bala consumes the existing Shadbala rows without rewriting them');
+for(const [label,source] of [['Swiss fallback',trueSwissSource],['DE441',trueDe441Source]]){
+  ok(source.includes('halfSunriseBeforeJdUt')&&source.includes('halfSunriseAfterJdUt')&&
+    source.includes('halfSunsetBeforeJdUt')&&source.includes('halfSunsetAfterJdUt'),
+    label+' provider exposes separate geometric half-disc solar boundaries for Bhava Bala');
+  ok(source.includes('findSolarEvents')&&source.includes('horizonDegrees=SOLAR_HORIZON_DEGREES'),
+    label+' keeps the existing apparent horizon and computes a separate 0-degree half-disc horizon');
+}
+ok(horoscopeSource.includes('const bhavaBalaSection=')&&
+  horoscopeSource.includes('\${bhavaBalaSection}')&&
+  ['kala','mrityu','yamagantaka','ardhaprahara'].every(key=>horoscopeSource.includes("addBookUpagrahaRow('"+key+"'")),
+  'Horoscope renders Bhava Bala separately after Shadbala and lists all four added Upagrahas');
+
 const sharedArrDecls=horoscopeSource.match(/\bconst arr\s*=\s*v=>Array\.isArray\(v\)\?v:\(v&&typeof v==='object'\?Object\.values\(v\):\[\]\);/g)||[];
 const sharedArrPos=horoscopeSource.indexOf(sharedArrDecls[0]||'__missing_shared_arr_helper__');
 const advancedRendererPos=horoscopeSource.indexOf('function renderAdvancedAstrology(data, lang, rootId)');
@@ -302,6 +335,20 @@ for(const [date,time] of birthCases){
  ok(['JPL DE441','Swiss Ephemeris 2.10.03 SWIEPH .se1'].includes(c.ephemerisMode),date+' active DE441 primary or Swiss .se1 offline fallback is selected: '+c.ephemerisMode);
  ok(['DE441_BPHS_SHADBALA_PRODUCTION','TRUE_BPHS_SHADBALA_SWISS_EPHE'].includes(c.shadbalaMethod),date+' active BPHS Shadbala provider is DE441 or the Swiss offline fallback: '+c.shadbalaMethod);
  ok(c.planets.length===9,date+' all nine planetary rows');
+ const bookUpagrahas=c.upagrahas||{};
+ for(const key of ['kala','mrityu','yamagantaka','ardhaprahara']){
+  ok(Number.isFinite(bookUpagrahas[key]?.longitude)&&bookUpagrahas[key].longitude>=0&&bookUpagrahas[key].longitude<360,
+    date+' BPHS Kala Vela '+key+' exposes a valid Lahiri ascendant longitude');
+  ok(Number.isInteger(bookUpagrahas[key]?.part)&&bookUpagrahas[key].part>=1&&bookUpagrahas[key].part<=8&&
+    /^\d{2}:\d{2}:\d{2}$/.test(bookUpagrahas[key].localTime||''),
+    date+' BPHS Kala Vela '+key+' is attached to its exact eight-part start time');
+ }
+ ok(Number.isFinite(bookUpagrahas.gulika?.longitude)&&Number.isFinite(bookUpagrahas.maandi?.longitude),
+   date+' existing Gulika and traditional Tamil Maandi remain available');
+ ok(c.bhavaBala?.available===true&&c.bhavaBala.rows?.length===12&&
+   c.bhavaBala.rows.every(row=>row.available===true&&Number.isFinite(row.totalVirupa)),
+   date+' independent BPHS Bhava Bala returns all 12 complete same-epoch Sripati houses');
+
  for(const p of c.planets){
   ok(Number.isFinite(p.longitude)&&p.longitude>=0&&p.longitude<360,date+' '+p.name+' valid NAELOS longitude');
   ok((Number.isInteger(p.bhava)&&p.bhava>=1&&p.bhava<=12)||

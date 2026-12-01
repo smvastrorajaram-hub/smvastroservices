@@ -1,3 +1,4 @@
+import {calculateBphsBhavaBala} from './bphs-bhava-bala.browser.mjs';
 import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
 import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs';
@@ -338,9 +339,16 @@ function applyTrueBphsResultToChart(chart,result){
       nakshatra:nak.name,
       antyaLongitude:Number(antya.toFixed(8)),
       antya:degText(antya),
-      referenceFrameId:frameId,
+      referenceFrameId:frameId,epochJdUt:result.birth.utcJd,
       cuspKind:result.engine==='DE441_BPHS_SHADBALA_PRODUCTION'?'DE441_EFFECTIVE_LAHIRI_SRIPATI':'SWISS_EFFECTIVE_LAHIRI_SRIPATI'
     };
+  });
+  // Separate BPHS Bhava Bala. Consume same-epoch Sripati Madhya, graha
+  // positions and the completed Shadbala table; do not mutate Shadbala.
+  chart.bhavaBala=calculateBphsBhavaBala({
+    bhavas:chart.bhavas,planets:result.planetaryPositions,solarTime:result.solarTime,
+    birthJdUt:result.birth.utcJd,ascendant:result.bhava.ascendant,
+    midheaven:result.bhava.midheaven,shadbalaRows:result.planets
   });
   chart.navamsa={
     lagna:ascNavamsa,
