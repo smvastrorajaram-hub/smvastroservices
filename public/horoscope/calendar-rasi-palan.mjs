@@ -1,6 +1,6 @@
 import { getSwe, C as SWE } from './offline/wasm-provider.mjs';
 import { solarNoaa } from './offline/transit_panchang.browser.mjs';
-import { offsetMinutesAt } from './offline/places/timezone.mjs';
+import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { signs, transitReading } from './calendar-data.mjs';
 import { RASI_PALAN_PLANETS, RASI_PALAN_TITLES, signIndex, houseFromRasi, readingKey, selectReading } from './calendar-rasi-palan-rules.mjs';
 import { periodReference, currentWeek } from './calendar/rasi-palan-periods.mjs?v=20261201-rasi-period-selectors-v1';

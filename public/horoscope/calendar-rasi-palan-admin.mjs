@@ -4,7 +4,7 @@ import { periodReference, currentWeek } from './calendar/rasi-palan-periods.mjs?
 import { formatCalendarDate, parseCalendarDate, maskCalendarDate } from './calendar-input-format.mjs';
 import { getSwe, C as SWE } from './offline/wasm-provider.mjs';
 import { solarNoaa } from './offline/transit_panchang.browser.mjs';
-import { offsetMinutesAt } from './offline/places/timezone.mjs';
+import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 
 const MODES = ['automatic', 'manual', 'hybrid'];
 const TYPES = {

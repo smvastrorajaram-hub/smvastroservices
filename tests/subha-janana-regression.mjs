@@ -43,9 +43,14 @@ equal(getTamilRitu({index:2,monthTa:'தை',monthEn:'Thai'},'ta'),'ருது
 equal(standardOffsetMinutesAt('America/New_York',2400),-300,'New York 2400 standard offset excludes summer daylight time');
 equal(standardOffsetMinutesAt('Europe/Dublin'),0,'Dublin uses Greenwich standard time, not Irish summer time');
 equal(standardOffsetMinutesAt('Australia/Sydney'),600,'Sydney standard offset excludes southern summer daylight time');
-equal(offsetMinutesAt('America/New_York','0675-07-15','12:00'),-296.03333333333336,'Years 600–1799 use the selected year IANA local-mean offset without seasonal DST');
-equal(offsetMinutesAt('America/New_York','2400-07-15','12:00'),-300,'Years 2400–2999 use the standard offset without seasonal DST');
-equal(offsetMinutesAt('Asia/Kolkata','2400-07-15','12:00'),330,'India retains its standard +05:30 offset in future years');
+equal(offsetMinutesAt('America/New_York','0675-01-15','12:00'),-296.03333333333336,'IANA historical local-mean offset in 600–1799 winter');
+equal(offsetMinutesAt('America/New_York','0675-07-15','12:00'),-296.03333333333336,'IANA historical local-mean offset in 600–1799 summer');
+equal(offsetMinutesAt('America/New_York','2400-01-15','12:00'),-300,'IANA projected New York winter offset in 2400');
+equal(offsetMinutesAt('America/New_York','2400-07-15','12:00'),-240,'IANA projected New York summer DST in 2400');
+equal(offsetMinutesAt('America/New_York','2999-07-15','12:00'),-240,'IANA projected New York summer DST in 2999');
+equal(offsetMinutesAt('Australia/Sydney','2400-01-15','12:00'),660,'IANA projected Sydney summer DST in 2400');
+equal(offsetMinutesAt('Australia/Sydney','2400-07-15','12:00'),600,'IANA projected Sydney winter offset in 2400');
+equal(offsetMinutesAt('Asia/Kolkata','2400-07-15','12:00'),330,'India retains its +05:30 offset with no seasonal DST');
 const yogaClasses=new Map();
 for(let weekday=0;weekday<TAMIL_DAY_YOGA_TABLE.length;weekday++){
   for(let star=1;star<=27;star++){

@@ -1,8 +1,5 @@
-/* SMV ASTRO — live birth UTC-offset display.
- * Years 1800–2399 use the selected place's per-date IANA historical/DST rule.
- * Years 600–1799 and 2400–2999 use its automatic standard offset without DST.
- */
-import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
+/* SMV ASTRO — live birth UTC-offset display using the selected place's IANA rules. */
+import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 
 export function calculatedOffsetHours(zone,date,time){
   if(!String(zone||'').trim()||!date||!time)return null;
@@ -23,18 +20,13 @@ export function bindBirthOffsetUI(root){
     if(!status)return;
     if(statusKind==='ready'){
       status.textContent=local(
-        'Calculated for the selected birth date and time (including historical DST).',
-        'தேர்ந்தெடுத்த பிறந்த தேதி, நேரத்திற்கு ஏற்ற வரலாற்று DST விதிகளுடன் கணக்கிடப்பட்டது.'
+        'Calculated for the selected birth date and time.',
+        'தேர்ந்தெடுத்த பிறந்த தேதி, நேரத்திற்கு ஏற்ப கணக்கிடப்பட்டது.'
       );
     }else if(statusKind==='manual'){
       status.textContent=local(
         'Manual UTC offset will be used exactly as entered.',
         'நீங்கள் உள்ளிட்ட UTC offset அப்படியே கணக்கீட்டில் பயன்படுத்தப்படும்.'
-      );
-    }else if(statusKind==='standard'){
-      status.textContent=local(
-        'Automatically using the location’s standard UTC offset; seasonal winter/summer DST is not applied for this year range.',
-        'இந்த ஆண்டுகளுக்கு இடத்தின் இயல்பான நிலையான UTC offset தானாகப் பயன்படுத்தப்படுகிறது; குளிர்/கோடை கால DST மாற்றம் சேர்க்கப்படாது.'
       );
     }else if(statusKind==='error'){
       const taError=/did not exist/i.test(statusError)
@@ -82,7 +74,7 @@ export function bindBirthOffsetUI(root){
         target.dataset.offsetVerified='1';
         target.dataset.offsetManual='0';
       }
-      statusKind=(year<1800||year>2399)?'standard':'ready';statusError='';renderStatus();
+      statusKind='ready';statusError='';renderStatus();
       return hours;
     }catch(error){
       statusKind='error';statusError=String(error.message||error);renderStatus();

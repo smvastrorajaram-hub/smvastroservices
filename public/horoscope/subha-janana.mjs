@@ -1,7 +1,7 @@
 import { solarNoaa, tamilSolarDate, nakshatraIntervalsForLocalDay, thyajyamIntervalsForLocalDay, calculateAhasRatriPramana } from './offline/transit_panchang.browser.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import { getTamilDayYoga } from './tamil-day-classifications.mjs';
-import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-standard-offset-v3';
+import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { formatOfflineIndiaAdministrativeAreas } from './offline/places/place-display.mjs';
 import { localizeTamilText } from './offline/places/tamil-transliteration.mjs';
 
