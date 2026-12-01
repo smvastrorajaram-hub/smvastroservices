@@ -90,12 +90,29 @@ try {
   assert.ok(ready, 'Calendar source did not become ready: ' + (lastError?.message || 'unknown error'));
 
   // The first page load must already be Live Today: no Today-button click is allowed.
-  await page.waitForFunction(() =>
-    Boolean(document.querySelector('#calDaily .transit-card')) &&
-    !document.querySelector('#smvDailyCalendar')?.hasAttribute('aria-busy') &&
-    Boolean(document.querySelector('#calChandrashtamaSection')?.textContent?.trim()),
-    { timeout: 120000 }
-  );
+  try {
+    await page.waitForFunction(() => {
+      const status=document.querySelector('#calStatus')?.textContent||'';
+      const failed=/Unable to calculate|கணக்கிட முடியவில்லை/.test(status);
+      const ready=Boolean(document.querySelector('#calDaily .transit-card')) &&
+        !document.querySelector('#smvDailyCalendar')?.hasAttribute('aria-busy') &&
+        Boolean(document.querySelector('#calChandrashtamaSection')?.textContent?.trim());
+      return failed||ready;
+    }, { timeout: 120000 });
+  } catch(error) {
+    const diagnostic=await page.evaluate(()=>({
+      status:document.querySelector('#calStatus')?.textContent||'',
+      hostBusy:document.querySelector('#smvDailyCalendar')?.getAttribute('aria-busy')||'',
+      dailyHtml:(document.querySelector('#calDaily')?.innerHTML||'').slice(0,1800),
+      monthText:(document.querySelector('#calMonth')?.textContent||'').slice(0,500),
+      hasTransit:Boolean(document.querySelector('#calDaily .transit-card')),
+      date:document.querySelector('#calDate')?.value||'',
+      time:document.querySelector('#calTime')?.value||''
+    })).catch(e=>({diagnosticError:String(e)}));
+    throw new Error('Initial Calendar daily calculation did not become ready: '+JSON.stringify(diagnostic)+'; runtimeErrors='+JSON.stringify(runtimeErrors)+'; waitError='+String(error?.message||error));
+  }
+  const startupStatus=await page.$eval('#calStatus',el=>el.textContent||'');
+  assert.doesNotMatch(startupStatus,/Unable to calculate|கணக்கிட முடியவில்லை/,'The initial daily Panchang must complete without a calculation error: '+startupStatus);
   const liveStartup = await page.evaluate(() => {
     const expected = new Date(Date.now() + 330 * 60000).toISOString();
     const star = document.querySelector('#calStar')?.selectedOptions?.[0]?.textContent?.trim() || '';
