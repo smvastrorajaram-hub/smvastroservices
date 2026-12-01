@@ -18,12 +18,9 @@ on:
     branches: [main]
     paths:
       - 'swiss_vedic.js'
-      - 'bv-raman-shadbala.cjs'
-      - 'public/horoscope/offline/bv-raman-shadbala.browser.mjs'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/horoscope.js'
       - 'public/horoscope/marriage-basic-report.mjs'
-      - 'tests/bv-raman-strength6-regression.mjs'
       - 'public/horoscope/offline/wasm-provider.mjs'
       - 'public/horoscope/offline/vendor/smv-swisseph-local.mjs'
       - 'tests/sripati-bhava-20k-regression.mjs'
