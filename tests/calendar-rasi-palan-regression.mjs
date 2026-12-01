@@ -698,6 +698,7 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(dailyCalendarSource.includes('const monthPromise=ensureMonth(key)'), 'Month results do not wait for daily details before starting');
   assert.ok(dailyCalendarSource.indexOf('const monthPromise=ensureMonth(key)') < dailyCalendarSource.indexOf("const resultDay=await workerCall('day',dayInput)"), 'Month worker must start before the daily Panchang worker is awaited');
   assert.ok(calendarCalculationWorkerSource.includes('const sampleCache=new Map()'), 'Astronomical samples are memoized across day/month requests');
+  assert.ok(calendarCalculationWorkerSource.includes("const later=[13,28].includes(s.tithi)?null:([12,27].includes(s.tithi)?await sample(input,clock(minute(set)+90)):null)"), 'The extra post-sunset Pradosham sample runs only when Trayodashi may begin within the next 90 minutes');
   assert.ok(calendarCalculationWorkerSource.includes('Promise.all([sample(input,rise)'), 'Independent calendar samples are requested together');
   assert.ok(calendarCalculationWorkerSource.includes('Math.floor((entries.length-1)/2)'), 'Solar date probes use three evenly spaced samples');
   assert.ok(transitPanchangSource.includes('calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset})'), 'Ingress search uses the lightweight Swiss Sun/Moon path');
