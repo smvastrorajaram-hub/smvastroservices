@@ -1207,7 +1207,7 @@
       h+=`<div class="adv-section phase1-module"><h3>⚖️ ${p1Title('Argala & Virodhargala','ஆர்கலா & விரோதார்கலா')}</h3>${simpleTable([p1Title('Target sign','இலக்கு ராசி'),p1Title('Argala sources','ஆர்கலா ஆதாரங்கள்'),p1Title('Obstructions','தடைகள்')],safeRows(p1.argala.items).map(x=>`<tr><td><b>${S(x.targetSign)}</b>${x.ketuReversed?`<br><span class="small">${p1Title('Ketu reversal','கேது எதிர்திசை கணக்கு')}</span>`:''}</td><td>${arr(x.argala).map(a=>`<div><b>${p1Esc(a.position)}</b>: ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td><td>${arr(x.virodhargala).map(a=>`<div>${p1Esc(a.blocksPosition)} ← ${S(a.sourceSign)}${arr(a.planets).length?' — '+a.planets.map(p1P).join(', '):''}</div>`).join('')}</td></tr>`))}<p class="small">${p1Esc(p1.argala.method)}</p></div>`;
     }
     const planetLabel=v=>P(v);
-    const baseUpRows=arr(vx.upagrahas?.items).map(x=>'<tr><td><b>'+esc(x.name||'—')+'</b></td><td>'+S(x.rasi||'—')+'</td><td>'+esc(x.degree||'—')+'</td><td>'+esc(nakEnglish(x.nakshatra||'—'))+'</td><td>'+esc(x.pada??'—')+'</td></tr>');
+    const baseUpRows=arr(vx.upagrahas?.items).map(x=>'<tr><td><b>'+esc(x.name||'—')+'</b></td><td>'+S(x.rasi||'—')+'</td><td>'+esc(fullDms(x))+'</td><td>'+esc(nakEnglish(x.nakshatra||'—'))+'</td><td>'+esc(x.pada??'—')+'</td></tr>');
     const bookUpagrahas=vx.bookUpagrahas||data.bookUpagrahas||data.upagrahas||null;
     const addBookUpagrahaRow=(key,en,taName)=>{
       const point=bookUpagrahas?.[key];
