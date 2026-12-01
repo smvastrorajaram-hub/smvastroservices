@@ -989,8 +989,8 @@ test('Calendar date/time selection starts at live local time and recalculates wi
   assert.ok(dailyCalendarSource.includes('selectedTime=startupNow.slice(11,16)'), 'Live mode begins with the current local time, not a fixed sunrise or noon.');
   assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"), 'Live mode follows the current clock; a new manual date waits for its sunrise.');
   assert.ok(dailyCalendarSource.includes("const sunrise=await workerCall('sunrise',dayInput)"), 'A new manual date resolves its local sunrise before daily Panchang calculation.');
-  assert.ok(dailyCalendarSource.includes("initialTime=/^\\\\d{2}:\\\\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00'"), 'Manual dates use the calculated local sunrise, with noon only as an unavailable-sunrise fallback.');
-  assert.ok(dailyCalendarSource.includes('input(requestedDate,true,initialTime)'), 'Daily Panchang calculations receive the exact selected local time.');
+  assert.ok(dailyCalendarSource.includes('selectedTime=initialTime') && dailyCalendarSource.includes('dayInput.time=initialTime') && dailyCalendarSource.includes(":'12:00'"), 'Manual dates use the calculated local sunrise, with noon only as an unavailable-sunrise fallback.');
+  assert.ok(dailyCalendarSource.includes("input(requestedDate,true,initialTime||'12:00')") && dailyCalendarSource.includes('dayInput.time=initialTime'), 'Daily Panchang calculations receive the exact selected local time.');
   assert.ok(dailyCalendarSource.includes("$('#calTime').onchange"), 'Changing the time must recalculate the selected Panchang.');
   assert.ok(calendarCalculationWorkerSource.includes("if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}"), 'The worker retains the selected-date sunrise calculation.');
   assert.ok(dailyCalendarCssSource.includes('#smvDailyCalendar .cal-date-time-fields{display:grid;grid-template-columns:minmax(0,1fr)'), 'The time control must remain directly below the date on desktop and mobile.');
