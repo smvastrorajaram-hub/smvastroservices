@@ -1171,7 +1171,37 @@
     function simpleTable(heads,rows){ const rr=Array.isArray(rows)?rows:(rows==null?[]:[rows]); const body=rr.map(r=>{ if(typeof r==='string') return r; if(Array.isArray(r)) return `<tr>${r.map(x=>`<td>${escSafe(x??'—')}</td>`).join('')}</tr>`; if(r&&typeof r==='object') return `<tr>${Object.values(r).map(x=>`<td>${escSafe(x??'—')}</td>`).join('')}</tr>`; return `<tr><td>${escSafe(r??'—')}</td></tr>`; }).join(''); return `<div class="adv-table-wrap"><table class="adv-wide"><thead><tr>${heads.map(x=>`<th>${escSafe(x)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`; }
     const p1Title=(en,taText)=>lang==='en'?en:taText;
     const p1Esc=v=>escSafe(v??'—');
-    const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);const house=Number.isInteger(h)&&h>=1&&h<=12?h:i+1;return house===1?'AL':house===12?'UL':`A${house}`;};
+    const p1ArudhaNames={
+      en:{
+        1:'Arudha Lagna (Pada Lagna)',
+        2:'Dhana (Vitta) Pada',
+        3:'Vikrama (Bhratri) Pada',
+        4:'Matru (Sukha) Pada',
+        5:'Mantra (Putra) Pada',
+        6:'Roga (Shatru) Pada',
+        7:'Dara (Kalatra) Pada',
+        8:'Marana (Mrityu) Pada',
+        9:'Pitru (Bhagya) Pada',
+        10:'Karma (Rajya) Pada',
+        11:'Labha Pada',
+        12:'Upapada Lagna (Vyaya / Gauna Pada)'
+      },
+      ta:{
+        1:'ஆரூட லக்னம் (லக்ன பதம்)',
+        2:'தன பதம் (வித்த பதம்)',
+        3:'விக்ரம பதம் (சகோதர பதம்)',
+        4:'மாத்ரு பதம் (சுக பதம்)',
+        5:'மந்திர பதம் (புத்திர பதம்)',
+        6:'ரோக பதம் (சத்ரு பதம்)',
+        7:'தார பதம் (களத்திர பதம்)',
+        8:'மரண பதம் (மிருத்யு பதம்)',
+        9:'பித்ரு பதம் (பாக்ய பதம்)',
+        10:'கர்ம பதம் (ராஜ்ய பதம்)',
+        11:'லாப பதம்',
+        12:'உபபதம் (வியய பதம் / கௌண பதம்)'
+      }
+    };
+    const p1ArudhaLabel=(x,i=0)=>{const h=Number(x?.house);const house=Number.isInteger(h)&&h>=1&&h<=12?h:i+1;const code=house===1?'AL':house===12?'UL':`A${house}`;return `${code} · ${p1Title(p1ArudhaNames.en[house],p1ArudhaNames.ta[house])}`;};
     const p1P=v=>{
   const q=raw(v);
   const planetEnglish={
@@ -1199,7 +1229,7 @@
     // The 12-Lagna display is intentionally rendered once, immediately below D-9 Navamsa.
     // Do not render the old separate Phase-1 Special Lagnas cards here.
     if(p1.arudhas){
-      h+=`<div class="adv-section phase1-module"><h3>🔱 ${p1Title('Arudha Padas','ஆரூட பாதங்கள்')}</h3><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${p1Title('Arudha','ஆரூடம்')}</th><th>${p1Title('Source sign','மூல ராசி')}</th><th>${p1Title('Lord','அதிபதி')}</th><th>${p1Title('Lord sign','அதிபதி ராசி')}</th><th>${p1Title('Result','பலன் ராசி')}</th></tr></thead><tbody>${safeRows(p1.arudhas.items).map((x,i)=>`<tr><td><b>${p1Esc(p1ArudhaLabel(x,i))}</b></td><td>${S(x.sourceSign)}</td><td>${p1P(x.lord)}</td><td>${S(x.lordSign)}</td><td><b>${S(x.rasi)}</b></td></tr>`).join('')}</tbody></table></div><p class="small">${p1Esc(p1.arudhas.method)}</p></div>`;;
+      h+=`<div class="adv-section phase1-module"><h3>🔱 ${p1Title('Arudha Padas','ஆரூட பாதங்கள்')}</h3><div class="adv-table-wrap"><table class="adv-wide"><thead><tr><th>${p1Title('Arudha / Pada','ஆரூடம் / பதம்')}</th><th>${p1Title('Source sign','மூல ராசி')}</th><th>${p1Title('Lord','அதிபதி')}</th><th>${p1Title('Lord sign','அதிபதி ராசி')}</th><th>${p1Title('Result','பலன் ராசி')}</th></tr></thead><tbody>${safeRows(p1.arudhas.items).map((x,i)=>`<tr><td><b>${p1Esc(p1ArudhaLabel(x,i))}</b></td><td>${S(x.sourceSign)}</td><td>${p1P(x.lord)}</td><td>${S(x.lordSign)}</td><td><b>${S(x.rasi)}</b></td></tr>`).join('')}</tbody></table></div><p class="small">${p1Esc(p1.arudhas.method)}</p></div>`;;
     }
     if(p1.grahaArudhas){
       h+=`<div class="adv-section phase1-module"><h3>🪐 ${p1Title('Graha Arudhas','கிரக ஆரூடங்கள்')}</h3>${simpleTable([p1Title('Planet','கிரகம்'),p1Title('Source sign','மூல ராசி'),p1Title('Lord','அதிபதி'),p1Title('Arudha','ஆரூட ராசி')],safeRows(p1.grahaArudhas.items).map(x=>`<tr><td>${p1P(x.planet)}</td><td>${S(x.sourceSign)}</td><td>${p1P(x.lord)}</td><td>${S(x.arudha)}</td></tr>`))}<p class="small">${p1Esc(p1.grahaArudhas.method)}</p></div>`;
@@ -1236,7 +1266,7 @@
     h+=`<div class="adv-section v5-module"><h3>🪐 ${title('Upagrahas','உபகிரகங்கள்')}</h3>${simpleTable([title('Upagraha','உபகிரகம்'),title('Rasi','ராசி'),title('Degree','பாகை'),title('Nakshatra','நட்சத்திரம்'),title('Pada','பாதம்')],baseUpRows)}${missingBookUpagrahas.length?'<p class="small">'+(ta?'சில BPHS காலவேளைப் புள்ளிகளுக்கான கணக்கீட்டுத் தரவு கிடைக்கவில்லை: ':'BPHS Kala Vela position data unavailable for: ')+esc(missingBookUpagrahas.join(', '))+'</p>':''}</div>`;
 
     const sodhyaPindaRows=safeRows(vx.sodhyaPinda?.planetPindas).map(x=>`<tr><td>${P(x.planet)}</td><td>${S(x.rasi)}</td><td>${esc(x.bindus)}</td><td>${esc(x.rasiPinda)}</td><td>${esc(x.grahaPinda)}</td><td><b>${esc(x.sodyaPinda)}</b></td></tr>`);
-    h+=`<div class="adv-section v5-module"><h3>📿 ${title('Sodhya Pinda','சோத்ய பிண்டம்')}</h3><p class="small">${esc(vx.sodhyaPinda?.method||'')}</p>${simpleTable([labels.planet,title('Graha Rasi','கிரக ராசி'),title('Reduced BAV at Graha Rasi','கிரக ராசியில் குறைக்கப்பட்ட பிந்துக்கள்'),title('Rasi Pinda','ராசி பிண்டம்'),title('Graha Pinda','கிரக பிண்டம்'),title('Sodhya Pinda','சோத்ய பிண்டம்')],sodhyaPindaRows)}<p class="small">${esc(vx.sodhyaPinda?.note||'')}</p></div>`;
+    h+=`<div class="adv-section v5-module"><h3>📿 ${title('Sodhya Pinda','சோத்ய பிண்டம்')}</h3><p class="small">${esc(vx.sodhyaPinda?.method||'')}</p>${simpleTable([labels.planet,title('Graha Rasi','கிரக ராசி'),title('Reduced BAV at Graha Rasi','கிரக ராசியில் குறைக்கப்பட்ட பிந்துக்கள்'),title('Rasi Pinda','ராசி பிண்டம்'),title('Graha Pinda','கிரக பிண்டம்'),title('Sodhya Pinda','சோத்ய பிண்டம்')],sodhyaPindaRows)}</div>`;
     h+=`<div class="adv-section v5-module"><h3>⭐ ${title('Sahams','சஹம்கள்')}</h3>${simpleTable([title('Saham','சஹம்'),labels.rasi,labels.degree],safeRows(vx.sahams?.items).map(x=>{const sl=Number(x.longitude);const rr=Number.isFinite(sl)?R[Math.floor((((sl%360)+360)%360)/30)]:((x.rasi&&x.rasi!=='—')?S(x.rasi):'—');return`<tr><td>${esc(x.name)}</td><td>${esc(rr)}</td><td>${esc(x.degreeDms??x.degree??'—')}</td></tr>`}))}</div>`;
     const tj=data.tajaka||{};
     if(tj && (tj.returnInfo||tj.muntha||tj.yogas||tj.annualDasas)){
