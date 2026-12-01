@@ -527,7 +527,7 @@
     const rows=[
       [ta?'புஷ்கர நவாம்சம்':'Pushkara Navamsa',uniqJoin(push)],
       [ta?'வர்க்கோத்தமம்':'Vargottama',uniqJoin(vargo)],
-      [ta?'கிரக யுத்தம் / யுதி':'Graha Yutha',yuthaGroups.join(' · ')||'—'],
+      [ta?'கிரக யுத்தம் / யுதி':'Graha Yutha',yuthaGroups.join(' · ')||(ta?'கிரக யுத்தம் இல்லை':'No Graha Yuddha')],
       [ta?'யோகி':'Yogi',yogi],
       [ta?'சஹ யோகி':'Saha Yogi',sahyogi],
       [ta?'அவ யோகி':'Ava Yogi',avayogi],
