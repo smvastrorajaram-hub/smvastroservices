@@ -9,6 +9,7 @@ const sw=read('public/horoscope/sw.js');
 const southCss=read('public/horoscope/horoscope.css');
 const alternateCss=read('public/horoscope/chart-style.css');
 const chartStyle=read('public/horoscope/chart-style.js');
+const horoscopeIndex=read('public/horoscope/index.html');
 
 const chart={lagna:{longitude:5},planets:[
   {name:'சூரியன்',longitude:124},
@@ -43,6 +44,8 @@ assert.ok(advanced.includes('const arudhaItems=calculateArudhaPadas(chart).map('
 assert.ok(horoscope.includes("await import('./offline/arudha-padas.browser.mjs')")&&
   horoscope.includes('window.__smvCalculateArudhaPadas=arudhaModule.calculateArudhaPadas'),
   'Basic Horoscope loads the shared calculator before D1 rendering.');
+assert.ok(horoscopeIndex.includes('horoscope.js?v=20261202-arudha-d1-markers-v1'),
+  'The Horoscope page requests the updated D1 marker renderer instead of a stale script URL.');
 const d1Start=horoscope.indexOf("const chart=result.querySelector('#rasiChart')");
 const d9Start=horoscope.indexOf("const navChart=result.querySelector('#navamsaChart')",d1Start);
 assert.ok(d1Start>=0&&d9Start>d1Start,'D1 and D9 chart renderers are separate.');
