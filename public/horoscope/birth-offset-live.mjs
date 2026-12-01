@@ -3,7 +3,7 @@
  * IANA rules calculate the offset for the actual birth date and local time.
  * No current-day DST value or fixed India offset is used as a fallback.
  */
-import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-dmy-hms-offset-v1';
 
 export function calculatedOffsetHours(zone,date,time){
   if(!String(zone||'').trim()||!date||!time)return null;
