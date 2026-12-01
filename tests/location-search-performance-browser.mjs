@@ -144,6 +144,10 @@ try{
     return {elapsedMs:performance.now()-started,...window.__smvBothSourcesState};
   });
   assert.ok(both.done,'Both online Perth and offline Perambalur must appear in the merged result list.');
+  const indiaIndex=both.rows.findIndex(row=>row.source==='offline'&&/Perambalur/i.test(row.place));
+  const worldOnlineIndex=both.rows.findIndex(row=>row.source==='online'&&/Perth/i.test(row.place));
+  assert.ok(indiaIndex>=0&&worldOnlineIndex>indiaIndex,
+    'India Offline results must be displayed before worldwide GeoNames results.');
   assert.ok(both.elapsedMs<=2000,'Online+offline merged "Per" results must complete within 2,000 ms; got '+Math.round(both.elapsedMs)+' ms.');
 
   console.log(JSON.stringify({
