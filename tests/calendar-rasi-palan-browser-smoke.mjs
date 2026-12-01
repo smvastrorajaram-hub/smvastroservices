@@ -346,13 +346,13 @@ try {
   assert.equal(dateTimeControlLayout.hasDate,true,'The Calendar must retain its date selector.');
   assert.equal(dateTimeControlLayout.hasTime,true,'A time selector must appear directly below the date selector.');
   assert.equal(dateTimeControlLayout.timeBelowDate,true,'The Time control must be physically below Date.');
-  assert.equal(dateTimeControlLayout.timeEnabled,true,'The time selector becomes available after sunrise is resolved.');
+  assert.equal(dateTimeControlLayout.timeEnabled,true,'The current-time selector must remain enabled after the daily Panchang is resolved.');
   const displayedSunrise = await page.$eval('#calDateDetailsExtra', root => {
     const card=[...root.querySelectorAll('.cal-muhurta-card')].find(item=>/Sunrise:|சூரிய உதயம்/.test(item.querySelector('span')?.textContent||''));
     return card?.querySelector('span')?.textContent?.match(/\d{2}:\d{2}/)?.[0]||'';
   });
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
-  assert.equal(dateTimeControlLayout.selectedTime,displayedSunrise,"The initial Time value must be fixed to that date and location's sunrise.");
+  assert.equal(dateTimeControlLayout.selectedTime,liveStartup.time,'The initial Time value must remain the automatically selected current local time, not be reset to sunrise.');
   const chosenPanchangTime='10:27';
   await page.$eval('#calTime',(element,value)=>{
     element.value=value;
