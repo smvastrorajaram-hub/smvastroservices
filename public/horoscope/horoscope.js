@@ -309,7 +309,7 @@
     const asc=lagna?{...lagna,name:'லக்னம்',rasi:lagna.rasi,longitude:lagna.longitude,degree:lagna.degree,nakshatra:lagna.nakshatra,pada:lagna.pada,strength:{}}:null;
     const md=maandi?{...maandi,name:'மாந்தி',displayShort:'Md',rasi:maandi.rasi,longitude:maandi.longitude,degree:maandi.degree,nakshatra:maandi.nakshatra,pada:maandi.pada,strength:{}}:null;
     const all=[...(asc?[asc]:[]),...(items||[]),...(md?[md]:[])]; const lang=getHoroscopeLang();
-    return all.map(x=>{const label=x.displayShort?esc(lang==='en'?'Maandi':x.displayShort):planetDisplayName(x,lang);return `<tr><td><b>${label}</b></td><td>${esc(x.rasi||'—')}</td><td class="full-degree">${fullDms(x)}</td><td>${esc(x.nakshatra||'—')}</td><td>${x.pada??'—'}</td></tr>`;}).join('');
+    return all.map(x=>{const isMaandi=['மாந்தி','Maandi','Mandi'].includes(String(x.name||''));const label=isMaandi?esc(lang==='en'?'Maandi':'மாந்தி'):(x.displayShort?esc(lang==='en'?'Maandi':x.displayShort):planetDisplayName(x,lang));return `<tr><td><b>${label}</b></td><td>${esc(x.rasi||'—')}</td><td class="full-degree">${fullDms(x)}</td><td>${esc(x.nakshatra||'—')}</td><td>${x.pada??'—'}</td></tr>`;}).join('');
   }
 
   function buildBhavaSpecialFeatures(d,birthPanchang=null){
@@ -1641,10 +1641,8 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         // Ishta/Kashta when present; otherwise place it after the main strength table.
         const bhavaSection=rootHost?.querySelector('.smv-bhava-bala-section');
         const ishtaSection=partI?.querySelector('.part1-ishta-kashta,[data-smv-ishta-kashta="1"]');
-        const strengthSection=partI?.querySelector('.part1-planetary-strength');
         if(bhavaSection&&partI){
           if(ishtaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
-          else if(strengthSection)strengthSection.insertAdjacentElement('afterend',bhavaSection);
           else partI.appendChild(bhavaSection);
         }
       };
@@ -2487,7 +2485,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     transitRows.sort((a,b)=>a.rank-b.rank);
     const transitHeaderCells=calendarPresentation?`<th>${ta?'கிரகங்கள்':'Planets'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th>`:'<th>Planet</th><th>Rasi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th><th>Status</th>';
     const transitBodyRows=transitRows.map(r=>`<tr><td><b>${esc2(r.name)}</b></td><td>${esc2(r.rasi)}</td><td class="transit-table-degree${rootId==='calDaily'?' smv-calendar-degree-normal':''}">${r.degree}</td><td>${esc2(r.nak)}</td><td>${esc2(r.pada)}</td>${calendarPresentation?'':`<td>${esc2(r.status||'—')}</td>`}</tr>`).join('');
-    const transitTable=`<section class="transit-table-card"><h3 class="cal-centered-heading">🪐 ${calendarPresentation&&ta?'கோச்சார கிரக நிலைகள்':'Transit Planetary Positions'}</h3><div class="adv-scroll"><table class="data-table transit-position-table"><thead><tr>${transitHeaderCells}</tr></thead><tbody>${transitBodyRows}</tbody></table></div></section>`;
+    const transitTable=`<section class="transit-table-card"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சார கிரக நிலைகள்':'Transit Planetary Positions'}</h3><div class="adv-scroll"><table class="data-table transit-position-table"><thead><tr>${transitHeaderCells}</tr></thead><tbody>${transitBodyRows}</tbody></table></div></section>`;
     h+=`<div class="${calendarPresentation?'transit-card':'card transit-card'}"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சாரக் கட்டம்':'Transit Chart'}</h3><div class="south-indian-chart transit-chart${transitChartDensity}">${transitChart}</div><p class="small">${calendarPresentation&&ta?'கோச்சார தேதி/நேரம்:':ta?'Transit தேதி/நேரம்:':'Transit date/time:'} ${esc2(t?.requested?.date||'')} ${esc2(t?.requested?.time||'')}</p>${transitTable}</div></div>`;
     // IMPORTANT: replace the slot instead of appending. The Daily Panchang
     // response can arrive before Transit; appending both versions created
