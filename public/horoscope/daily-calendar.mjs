@@ -113,7 +113,7 @@ if(host){
    worker.onmessageerror=()=>{
     const error=new Error('Calendar worker message could not be decoded');
     for(const p of pending.values())p.reject(error);
-    pending.clear();try{worker.terminate()}catch{}worker=null;
+    pending.clear();workerQueue=[];workerReady=false;try{worker.terminate()}catch{}worker=null;
    };
   }
   const id=++seq;pending.set(id,{resolve,reject,onProgress});
