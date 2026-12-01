@@ -33,7 +33,7 @@ import {
   bphsHoraIndexFromSunriseInterval
 } from './true-bphs-components.browser.mjs';
 import { assembleBphsShadbala as assembleUnifiedBphsShadbala } from './bphs-shadbala-assembly.browser.mjs';
-import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v2';
+import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-standard-offset-v3';
 import {
   swissMeanCheshtaLongitudes,
   selectSwissMeanCheshtaFrameModel,
