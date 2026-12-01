@@ -111,6 +111,6 @@ for(const key of [
   'UTC Offset (hours)',
   'Calculated automatically for a valid IANA zone. During a repeated DST hour, verify the recorded offset.'
 ])contains(translations,key,'Current UTC/timezone label is translated: '+key);
-contains(translations,'கணக்கிடப்பட்ட UTC நேர வேறுபாடு (மணி)','Tamil UTC offset label exists');
+contains(translations,'UTC நேர வேறுபாடு (மணி)','Current Tamil UTC offset label exists');
 contains(html,'.smv-utc-help{display:block','DST helper and status have separated lines');
 console.log(JSON.stringify({pass:true,assertions,liveInput:true,seasonalDST:true,bilingualTimezoneLabels:true}));
