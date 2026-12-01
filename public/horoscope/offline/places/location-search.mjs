@@ -44,7 +44,8 @@ function normalizeRows(rows){
 function mergeRows(online,offline,limit){
   const seen=new Set();
   const combined=[];
-  for(const row of [...online,...offline]){
+  // India offline records are always ranked before worldwide GeoNames results.
+  for(const row of [...offline,...online]){
     const id=row.geonameId??row.geonameID??row.id;
     const name=norm(row.name||row.place);
     const key=id!=null&&id!==''?'id:'+id:
