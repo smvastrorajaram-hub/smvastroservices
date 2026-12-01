@@ -1,0 +1,74 @@
+name: TRUE BPHS DE441 Provider Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/true-bphs-de441-engine.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-swiss-engine.browser.mjs'
+      - 'public/horoscope/offline/server-wrapper.browser.mjs'
+      - 'public/horoscope/offline/bphs-shadbala-assembly.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-components.browser.mjs'
+      - 'public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs'
+      - 'public/horoscope/offline/swiss-mean-orbit-cheshta.browser.mjs'
+      - 'public/horoscope/de441-bphs/**'
+      - 'tests/de441-bphs-ch27-cheshta-source-contract.mjs'
+      - 'tests/de441-owen-frame-regression.mjs'
+      - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
+      - 'tests/swiss-mean-cheshta-frame-selection.mjs'
+      - '.github/workflows/true-bphs-de441-provider-regression.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/offline/true-bphs-de441-engine.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-swiss-engine.browser.mjs'
+      - 'public/horoscope/offline/server-wrapper.browser.mjs'
+      - 'public/horoscope/offline/bphs-shadbala-assembly.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-components.browser.mjs'
+      - 'public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs'
+      - 'public/horoscope/offline/swiss-mean-orbit-cheshta.browser.mjs'
+      - 'public/horoscope/de441-bphs/**'
+      - 'tests/de441-bphs-ch27-cheshta-source-contract.mjs'
+      - 'tests/de441-owen-frame-regression.mjs'
+      - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
+      - 'tests/swiss-mean-cheshta-frame-selection.mjs'
+      - '.github/workflows/true-bphs-de441-provider-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: true-bphs-de441-provider-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provider-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check the two active astronomy providers and shared BPHS assembly
+        run: |
+          set -euo pipefail
+          node --check public/horoscope/offline/true-bphs-de441-engine.browser.mjs
+          node --check public/horoscope/offline/true-bphs-swiss-engine.browser.mjs
+          node --check public/horoscope/offline/server-wrapper.browser.mjs
+          node --check public/horoscope/offline/bphs-shadbala-assembly.browser.mjs
+          node --check public/horoscope/de441-bphs/de441-horizons-provider.browser.mjs
+          node --check public/horoscope/de441-bphs/de441-unified-bphs-cheshta.mjs
+          node --check tests/de441-bphs-ch27-cheshta-source-contract.mjs
+          node --check tests/de441-owen-frame-regression.mjs
+          node --check tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs
+          node --check tests/swiss-mean-cheshta-frame-selection.mjs
+      - name: Verify BPHS Chapter 27 Cheshta input construction and arithmetic
+        run: node tests/de441-bphs-ch27-cheshta-source-contract.mjs
+      - name: Verify DE441 IAU-1976/Owen frame selection and vector rotation
+        run: node tests/de441-owen-frame-regression.mjs
+      - name: Verify Swiss .se1 fallback mean-longitude inputs in the Effective Lahiri frame
+        run: node tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs
+      - name: Verify Swiss fallback frame selection around the IAU-1976 boundary
+        run: node tests/swiss-mean-cheshta-frame-selection.mjs

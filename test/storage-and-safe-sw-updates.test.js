@@ -94,6 +94,11 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
   assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"),
     'Calendar must share the existing Horoscope offline calculation cache rather than create a calendar/offline copy.');
+  for (const asset of [
+    './offline/true-bphs-de441-engine.browser.mjs','./offline/true-bphs-swiss-engine.browser.mjs',
+    './offline/bphs-shadbala-assembly.browser.mjs','./de441-bphs/de441-horizons-provider.browser.mjs',
+    './de441-bphs/de441-unified-bphs-cheshta.mjs'
+  ]) assert.ok(horoscopeSw.includes(asset), 'Horoscope must precache the active DE441/Swiss BPHS provider dependency: '+asset);
   assert.ok(sw.includes("new URL('../offline/',self.registration.scope).pathname"),
     'The same existing offline source folder must resolve from both Pages.dev and the custom Calendar host scope.');
   assert.ok(sw.includes('if(isSharedOfflineAsset(u))'),

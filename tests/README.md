@@ -1,37 +1,44 @@
-# Test suite map and retention rules
+# SMV ASTRO regression test map
 
-This folder intentionally contains two kinds of checks:
+The active test set follows the calculation and UI paths currently used by SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR. Alternative historical research engines are not treated as production regression dependencies.
 
-## Automated CI checks
+## Active production regression gates
 
-- `.github/workflows/horoscope-matching-dst-qa.yml`: core Horoscope/Matching, Dasha, report/save/print, location, DST, boundary, and non-Shadbala numerical regression checks.
-- `.github/workflows/bv-raman-strength6-qa.yml`: the live seven-graha `strength6` engine, B. V. Raman Standard Horoscope numeric oracles, browser/Node parity, five natal integration charts, Ishta/Kashta separation, and the CG Rajan Ayurdaya/report bridge. The historical Chesta input chain remains explicitly uncertified where published traditional astronomical values do not reconcile.
-- `.github/workflows/cg-rajan-ayurdaya-research-qa.yml`: CG Rajan Pinda/Naisargika/Amsa Ayurdaya source arithmetic, consolidated five-chart natural/Pinda integration, bilingual report placement, and saved-report/print guards.
-- `.github/workflows/cg-rajan-jathaka-kanitham-shadbala-qa.yml`: independent C.G. Rajan printed-source Shadbala research and five-natal integration, plus a standalone BPHS Drig-source oracle. BPHS `strength3` is no longer a production chart result; production Shadbala is B. V. Raman `strength6`.
-- `.github/workflows/uttara-kalamrita-six-bala-source-qa.yml`: independent Uttara Kalamrita six-Bala, Section III Ayurdaya, 2026 IMD Cheshta inputs, V363/V364/V366 numerical evidence, V367 certification blockers, V368 published-stage audit, and five-natal integration. Nine independent Ayurdaya/Cheshta oracles are consolidated in `uttara-kalamrita-cheshta-ayurdaya-combined-regression.mjs`, including the official IMD 2026 live discrepancy check and the Surya Siddhanta five-graha natal Cheshta research engine check.
-- `.github/workflows/horoscope-result-layout-browser-smoke.yml`: V358/V359 browser geometry checks.
-- `.github/workflows/horoscope-four-chart-planet-presentation.yml`: four-chart planet row separators and scoped Navamsa/Bhava empty-cell checks.
-- `.github/workflows/marriage-print-browser-smoke.yml`: Chromium native-print integration.
-- `.github/workflows/smv-output-pdf-report-audit.yml`: searchable-text audit of checked-in PDF fixtures.
-- `.github/workflows/world-timezone-certification.yml`: independent IANA/tzdata comparison. `global-timezone-probe.mjs` is a helper invoked by `global-timezone-audit.py`; it is not an unused standalone test.
+- `.github/workflows/horoscope-matching-dst-qa.yml`: Horoscope and Marriage Matching calculations, Dasa, report/save/print behavior, published prediction rules, location search, timezone/DST, Bhava/Varga, Ashtakavarga, and current customer-visible result rules.
+- `.github/workflows/true-bphs-de441-provider-regression.yml`: JPL DE441 BPHS provider, shared BPHS Shadbala assembly, Effective Lahiri frame selection, BPHS Ch.27 Cheshta input contract, and the Swiss .se1 offline/provider-failure fallback.
+- `.github/workflows/calendar-rasi-palan-qa.yml`: SMV CALENDAR daily/monthly Panchang, Rasi Palan, Graha periods, Chandrashtama, Muhurtham, Lagna balance, and browser preview.
+- `.github/workflows/storage-and-safe-sw-updates.yml`: safe origin storage, three-app cache synchronization, offline assets, India place shards, and Service Worker update behavior.
+- `.github/workflows/pages-dev-origin-independence.yml`: Pages.dev host separation and independence from the production origin.
+- `.github/workflows/location-search-performance-qa.yml`: online/offline place search and the location-search performance target.
+- `.github/workflows/horoscope-four-chart-planet-presentation.yml` and `.github/workflows/horoscope-result-layout-browser-smoke.yml`: current D1/D9/Bhava/transit chart presentation and responsive result layout.
+- `.github/workflows/marriage-print-browser-smoke.yml`: native Marriage Matching and Horoscope print/PDF behavior.
+- `.github/workflows/horoscope-benefits-export-policy-qa.yml`: feature entitlement, Login/Payment, no-export policy, saved reports, and synchronized app cache revisions.
+- `.github/workflows/sripati-bhava-20000-qa.yml`: 20,000 synthetic India/world Sripati Bhava cases and the Perambalur production-renderer golden case.
+- `.github/workflows/full-website-150-horoscope-150-matching-source-audit.yml`: comprehensive synthetic 150-Horoscope / 150-Matching integration audit. It is a code-path and arithmetic consistency test, not a claim of predictive certification.
+- `.github/workflows/cg-rajan-ayurdaya-research-qa.yml` and `.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml`: separate Ayurdaya/report feature and source checks. These do not select an alternative production Shadbala engine.
 
-## Standalone source-oracle / research checks
+## Provider contract retained
 
-Several BPHS, C.G. Rajan Jathaka Kanitham, Uttara Kalamrita, B. V. Raman, and Surya Siddhanta checks preserve independent printed-number comparisons, source-specific research, or certification blockers. `bphs-shadbala-combined-regression.mjs` now runs only the standalone BPHS Drig-angle oracle and guards that the live browser/Node production engines do not emit `strength3`. The B. V. Raman worked-horoscope and natal integration fixtures live in `bv-raman-strength6-regression.mjs`. The nine Uttara Kalamrita/IMD/Surya Cheshta and Ayurdaya oracles are consolidated in `uttara-kalamrita-cheshta-ayurdaya-combined-regression.mjs`. Other checks may still be run explicitly with:
+The online calculation path uses JPL DE441 geometric state vectors. When the browser is offline or the DE441 provider is unavailable, the wrapper selects the local Swiss Ephemeris `.se1` fallback. Both paths use the same BPHS Shadbala assembly. The provider-specific checks are:
+
+- `tests/de441-bphs-ch27-cheshta-source-contract.mjs`
+- `tests/de441-owen-frame-regression.mjs`
+- `tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs`
+- `tests/swiss-mean-cheshta-frame-selection.mjs`
+
+## Retired from the production regression gate
+
+Standalone NAELOS DE440, B.V. Raman legacy Shadbala, Saura/Bīja/Burgess, Uttara Kalamrita six-Bala, and C.G. Rajan alternate-Shadbala workflows/tests were removed from the active regression set. Their checked-in certificates, historical audits, and source fixtures are not deleted by this cleanup; they remain archival evidence and are not production-engine selectors. Separate Ayurdaya/report regressions remain where they cover current report features.
+
+## Running focused tests locally
+
+Run a focused provider test from the repository root, for example:
 
 ```sh
-node tests/<test-file>.mjs
+node tests/de441-bphs-ch27-cheshta-source-contract.mjs
+node tests/de441-owen-frame-regression.mjs
+node tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs
+node tests/swiss-mean-cheshta-frame-selection.mjs
 ```
 
-These scripts must not be deleted merely because they are not listed as a step in the core workflow. A printed numerical oracle, a five-natal integration guard, a report-rendering regression, and a research/certification blocker can cover overlapping subject matter while asserting different requirements.
-
-## Cleanup policy
-
-- Keep each independently sourced numerical oracle and safety/certification gate unless its assertions are shown to be fully covered by another retained test.
-- Keep workflow trigger paths scoped to tests that the workflow actually executes. This avoids running the full core suite and live production checks when an unrelated manual research fixture changes.
-- Keep live Render checks separate from browser/static production HTTP checks and from source-only regression runs.
-- The duplicate five-chart CG Rajan natural-arithmetic pass was consolidated into `cg-rajan-ayurdaya-pinda-customer-report-regression.mjs`. Its 5-birth × 7-graha range checks and no-lifespan/no-cross-book safety assertions remain active there; the standalone script and its duplicate CI invocation are removed.
-- The standalone `cg-rajan-jathaka-kanitham-shadbala-print50-oracle.mjs` was folded into `cg-rajan-jathaka-kanitham-shadbala-source-qa.mjs`: its independent p.50 component table, six-Bala subtotal, after-Drig and final/Yuddha arithmetic checks are preserved and now compared with the implementation's exported source table. The standalone duplicate was removed, and the comprehensive source/integration tests now run in their own focused workflow.
-- The overlapping `v361-uttara-kalamrita-shadbala-regression.mjs` was consolidated into `uttara-kalamrita-only-six-bala-book-oracle.mjs` and `uttara-kalamrita-five-natal-intermediate-integration.mjs`. The unique Drig aspector-classification and live-chart evidence assertions were transferred; the newer retained tests now run from a focused Uttara Kalamrita workflow.
-
-- `.github/workflows/full-website-150-horoscope-150-matching-source-audit.yml`: merged full-engine 150 Horoscope + 150 distinct pair-report regression. Latest completed run #57 passed 46,916 assertions, including 1,050/1,050 seven-graha Pinda parity rows, all eight Phase-4 Dasa grids, period date/duration invariants, Panchang/Transit/16 Varga structure, Tamil/English D1 narrative variation, all 10 Matching factors, Kuja/Dasa-Sandhi evidence, Chapter XIV three-state rule gates, the 100-chart Ayurdaya/Harana audit and B.V. Raman/C.G. Rajan source/report regressions. It uses deterministic synthetic birth inputs; it does not certify real-person predictive accuracy. Ayurdaya final lifespan remains explicitly uncertified; the static 24-rule Admin fallback is contextual and still requires owner review/publish for the live Firestore rule set.
+Automated test output proves only the assertions executed by that test. It does not certify human prediction quality, arbitrary classical-source equivalence, live deployment availability, or external account/payment behavior.

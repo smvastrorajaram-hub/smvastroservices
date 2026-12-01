@@ -300,7 +300,8 @@ for(const [date,time] of birthCases){
  ok(focus.ageBandYears.start===expectedBand[0]&&focus.ageBandYears.end===expectedBand[1],date+' PVR Dasa timing age band agrees with short/middle/long category');
  ok(focus.shoola.periods.length===4&&focus.shoola.periods.every(x=>x.ageStartYears>=expectedBand[0]&&x.ageEndYears<=expectedBand[1]),date+' PVR Shoola Dasa selects the four 9-year periods in the matching longevity range');
  ok(focus.niryaanaShoola.periods.length>0&&focus.niryaanaShoola.periods.every(x=>x.ageStartYears<expectedBand[1]&&x.ageEndYears>expectedBand[0]),date+' PVR Niryaana Shoola selects periods overlapping the relevant age range');
- ok(c.ephemerisMode==='NAELOS_DE440',date+' NAELOS DE440 ephemeris is selected');
+ ok(['JPL DE441','Swiss Ephemeris 2.10.03 SWIEPH .se1'].includes(c.ephemerisMode),date+' active DE441 primary or Swiss .se1 offline fallback is selected: '+c.ephemerisMode);
+ ok(['DE441_BPHS_SHADBALA_PRODUCTION','TRUE_BPHS_SHADBALA_SWISS_EPHE'].includes(c.shadbalaMethod),date+' active BPHS Shadbala provider is DE441 or the Swiss offline fallback: '+c.shadbalaMethod);
  ok(c.planets.length===9,date+' all nine planetary rows');
  for(const p of c.planets){
   ok(Number.isFinite(p.longitude)&&p.longitude>=0&&p.longitude<360,date+' '+p.name+' valid NAELOS longitude');
