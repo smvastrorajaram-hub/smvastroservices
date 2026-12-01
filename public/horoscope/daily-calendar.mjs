@@ -823,18 +823,21 @@ function input(date,updateOffset=true,time='12:00'){
   try{
    const dayInput=input(requestedDate,true,initialTime);
    if(request!==dayRequest)return;
-   // Dispatch the daily calculation first, then the month request through the
-   // same Worker/WASM instance. This avoids two simultaneous Swiss WASM boots.
-   const dayPromise=workerCall('day',dayInput);
-   const monthPromise=ensureMonth(key);
-   const resultDay=await dayPromise;
+   // Complete and render the daily Panchang before scheduling the expensive
+   // month scan on this same Worker/WASM instance. Worker message handlers are
+   // async, so merely posting the day message first does not serialize work.
+   const resultDay=await workerCall('day',dayInput);
    if(request!==dayRequest)return;
    daily=resultDay;
    const timeControl=$('#calTime');
    if(timeControl){timeControl.value=initialTime;timeControl.disabled=false;}
    $('#calStatus').textContent=`${cfg.place} · ${requestedDate} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
-   // Run the month-wide scan on its own worker so it cannot occupy the daily Panchang worker.
+   // Start the month scan only after the first daily result is painted. The
+   // worker handles async messages concurrently; queuing month earlier starves
+   // the first daily result even when both requests use one Worker.
+   void ensureMonth(key);
+   // Continue secondary calculations after the primary daily UI is visible.
    void workerCall('solar-sign-rasi-mana',dayInput).then(balance=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
