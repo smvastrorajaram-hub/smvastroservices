@@ -1,4 +1,4 @@
-import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261201-bhava-bala-upagraha-v1';
+import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261201-bhava-bala-upagraha-v2';
 export async function full(body){
  // Phase 4: the Horoscope UI already calculated this natal chart once for the
  // core result. Reuse that same-generation chart for Advanced Analysis instead
@@ -24,6 +24,11 @@ export async function full(body){
   import('./dasa_engine.browser.mjs')
  ]);
  const adv=advanced(chart,lang);
+ // Preserve the chart-level BPHS Kala Vela payload explicitly through the
+ // Advanced Analysis envelope; the solar-derived five remain in v5.upagrahas.
+ const bookUpagrahas=chart?.upagrahas||adv?.v5?.bookUpagrahas||null;
+ adv.bookUpagrahas=bookUpagrahas;
+ if(adv.v5)adv.v5={...adv.v5,bookUpagrahas};
  // Full Marriage Matching needs natal advanced evidence and Vimshottari Dasa,
  // but it does not consume this engine's birth/daily Panchang or daily Transit.
  // Avoid those independent calculations here; the report calculates its own
