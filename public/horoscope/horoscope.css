@@ -3072,8 +3072,7 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 /* Separate BPHS Bhava Bala table: independent report section, horizontal scroll on narrow screens. */
 .smv-bhava-bala-section{margin:22px 0;padding:16px 0;border-top:1px solid var(--line,#d8c9b2)}
 .smv-bhava-bala-section h3{margin:0 0 10px}
-.smv-bhava-bala-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.smv-bhava-bala-table{width:1500px;min-width:1500px;max-width:none;table-layout:fixed;border-collapse:collapse}
-.smv-bhava-bala-table th{white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center;vertical-align:middle;font-size:13px;line-height:1.35}
-.smv-bhava-bala-table td{white-space:nowrap;text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.smv-bhava-bala-section{padding:12px 0}.smv-bhava-bala-table th{font-size:12px}}
+.smv-bhava-bala-section .adv-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.smv-bhava-bala-section table.adv-wide{width:100%;min-width:680px;table-layout:auto}
+.smv-bhava-bala-section table.adv-wide th,.smv-bhava-bala-section table.adv-wide td{text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.smv-bhava-bala-section h4{margin:12px 0 7px}
