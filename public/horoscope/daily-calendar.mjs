@@ -10,7 +10,7 @@ if(host){
  const $=s=>host.querySelector(s),ta=()=>document.documentElement.lang==='ta',L=(en,tamil)=>ta()?tamil:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
- let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,dayRequest=0,monthRequest=0,liveSelectorRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
+ let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,workerReady=false,workerQueue=[],dayRequest=0,monthRequest=0,liveSelectorRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
  let liveMode=true;
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
@@ -84,11 +84,21 @@ if(host){
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
    worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-classic-calendar-v1',import.meta.url),{type:'module'});
+   workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
+    if(data?.type==='worker-ready'){
+     workerReady=true;
+     const queued=workerQueue.splice(0);
+     for(const message of queued){
+      try{worker.postMessage(message)}
+      catch(error){const p=pending.get(message.id);if(p){pending.delete(message.id);p.reject(error)}}
+     }
+     return;
+    }
     if(data?.type==='boot-error'){
      const error=new Error('Calendar worker module import failed: '+String(data.error||'Unknown module error'));
      for(const p of pending.values())p.reject(error);
-     pending.clear();try{worker.terminate()}catch{}worker=null;return;
+     pending.clear();workerQueue=[];workerReady=false;try{worker.terminate()}catch{}worker=null;return;
     }
     const p=pending.get(data.id);if(!p)return;
     if(data.progress){p.onProgress?.(data.progress);return;}
@@ -98,7 +108,7 @@ if(host){
     const detail=[event?.message,event?.filename,event?.lineno?'line '+event.lineno:null,event?.colno?'column '+event.colno:null].filter(Boolean).join(' · ')||'Worker script failed to load or execute';
     const error=new Error('Calendar worker failed: '+detail);
     for(const p of pending.values())p.reject(error);
-    pending.clear();try{worker.terminate()}catch{}worker=null;
+    pending.clear();workerQueue=[];workerReady=false;try{worker.terminate()}catch{}worker=null;
    };
    worker.onmessageerror=()=>{
     const error=new Error('Calendar worker message could not be decoded');
@@ -107,7 +117,9 @@ if(host){
    };
   }
   const id=++seq;pending.set(id,{resolve,reject,onProgress});
-  try{worker.postMessage({id,kind,input})}catch(error){pending.delete(id);reject(error)}
+  const message={id,kind,input};
+  if(workerReady){try{worker.postMessage(message)}catch(error){pending.delete(id);reject(error)}}
+  else workerQueue.push(message);
  });
  function monthWorkerCall(kind,input,onProgress=null){return workerCall(kind,input,onProgress);}
 function input(date,updateOffset=true,time='12:00'){
