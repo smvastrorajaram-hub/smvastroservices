@@ -92,11 +92,13 @@
     let out='',offset=0;
     groups.forEach((size,index)=>{
       const part=digits.slice(offset,offset+size);
-      if(part)out+=(out?separator:'')+part;
+      if(part){
+        if(out&&!out.endsWith(separator))out+=separator;
+        out+=part;
+      }
       offset+=size;
-      // Show the separator as soon as a complete group is entered,
-      // even before the first digit of the next group (e.g. 12/ or 12:).
-      if(part.length===size&&index<groups.length-1)out+=separator;
+      // Show the separator immediately after each completed non-final group.
+      if(part.length===size&&index<groups.length-1&&!out.endsWith(separator))out+=separator;
     });
     return out;
   }
