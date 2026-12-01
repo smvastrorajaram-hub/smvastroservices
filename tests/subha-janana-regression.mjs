@@ -151,7 +151,7 @@ const sw=read('public/horoscope/sw.js');
 const language=read('public/horoscope/horoscope-language.js');
 
 for(const name of ['englishBirthGender','tamilBirthGender'])has(html,'name="'+name+'" value="male" required','Gender radio selection must be required: '+name);
-has(html,'<legend class="small">பாலினம்</legend>','Tamil gender label is exactly பாலினம்');
+has(html,'<legend class="small"><b>பாலினம்</b></legend>','Tamil gender label is exactly பாலினம்');
 lacks(html,'பாலினம் (கட்டாயம்)','Do not add a required-word suffix to the Tamil label');
 for(const id of ['englishBirthVillage','englishMotherName','englishFatherName','tamilBirthVillage','tamilMotherName','tamilFatherName'])
   has(html,'id="'+id+'"','Optional input must exist: '+id);

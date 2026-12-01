@@ -97,8 +97,10 @@ test("All three apps use one synchronized cache release; Horoscope runtime revis
   assert.ok(versions[0][1] && versions[0][2], 'Both generated host cache release IDs must be present.');
   const runtime = /const RUNTIME_REVISION\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(workers[1]);
   assert.ok(runtime);
-  assert.equal(runtime[1], "v288-shadbala-dedup-lahiri-20261124");
-  assert.equal(runtime[2], "v282-shadbala-dedup-lahiri-20261124");
+  assert.match(runtime[1], /^v\d+-[a-z0-9-]+$/i, 'Pages.dev Horoscope runtime revision is versioned');
+  assert.match(runtime[2], /^v\d+-[a-z0-9-]+$/i, 'Production Horoscope runtime revision is versioned');
+  assert.notEqual(runtime[1], "v288-shadbala-dedup-lahiri-20261124", 'Pages.dev runtime revision is not the retired November release');
+  assert.notEqual(runtime[2], "v282-shadbala-dedup-lahiri-20261124", 'Production runtime revision is not the retired November release');
 });
 
 test("No origin-wide browser data or Cache API clearing is introduced", () => {

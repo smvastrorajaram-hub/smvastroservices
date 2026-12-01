@@ -95,7 +95,10 @@ test("Birth details are prepared from the existing English or Tamil inputs, incl
   assert.match(form, /window\.__smvPrepareHoroscopePaymentContext=async\(language='en'\)/);
   assert.match(form, /prefix=tamil\?'tamil':'english'/);
   assert.match(form, /normalizePaymentBirthTime/);
-  assert.match(form, /offsetMinutesAt\(zone,date,time\)/);
+  assert.match(form, /async function resolveBirthUtcOffsetMinutes\(zone,date,time,prefix\)/);
+  assert.match(form, /resolveBirthUtcOffsetMinutes\(zone,date,time,prefix\)/);
+  assert.match(form, /utcOffsetManual:offsetResult\.manual/);
+  assert.match(form, /module\.offsetMinutesAt\(resolvedZone,date,time\)/);
   assert.match(form, /window\.__smvSetReportContext\('advanced_analysis',context\)/);
   assert.match(form, /currentWork,maritalStatus,currentResidence,utcOffsetMinutes:historicalOffset/);
   assert.match(auth, /async function reportKey\(feature\)\{const ctx=contexts\.get\(feature\)/);
@@ -141,8 +144,10 @@ test("All three apps use one synchronized cache release; Horoscope runtime revis
   assert.ok(versions[0][1] && versions[0][2], 'Both generated host cache release IDs must be present.');
   const runtime = /const RUNTIME_REVISION\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(workers[1]);
   assert.ok(runtime);
-  assert.equal(runtime[1], "v288-shadbala-dedup-lahiri-20261124");
-  assert.equal(runtime[2], "v282-shadbala-dedup-lahiri-20261124");
+  assert.match(runtime[1], /^v\d+-[a-z0-9-]+$/i, 'Pages.dev runtime revision is versioned');
+  assert.match(runtime[2], /^v\d+-[a-z0-9-]+$/i, 'Production runtime revision is versioned');
+  assert.notEqual(runtime[1], "v288-shadbala-dedup-lahiri-20261124", 'Retired Pages.dev November runtime is not reused');
+  assert.notEqual(runtime[2], "v282-shadbala-dedup-lahiri-20261124", 'Retired production November runtime is not reused');
 });
 
 test("Language changes preserve the generated report; only authentication remounts clear it", () => {

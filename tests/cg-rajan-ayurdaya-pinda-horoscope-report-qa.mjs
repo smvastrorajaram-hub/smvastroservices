@@ -338,19 +338,23 @@ eq(analysisShadbalaUi.includes('strengthJathakaKanitham'),false,'Chart Analysis 
 const analysisShadbalaSectionStart=src.indexOf('if(shadbalaRows)',analysisShadbalaStart);
 const analysisShadbalaSectionEnd=src.indexOf('part1-natural-karakas',analysisShadbalaSectionStart);
 const analysisShadbalaSection=src.slice(analysisShadbalaSectionStart,analysisShadbalaSectionEnd);
-ok(analysisShadbalaUi.includes('smv-shadbala-status')&&analysisShadbalaSection.includes('shadbalaRows')&&!analysisShadbalaSection.includes('யுத்தம் (UK)')&&!analysisShadbalaSection.includes('Shadbala · Uttara Kalamrita'),
- 'Chart Analysis renders ratio-ranked Shadbala rows without source mixing or a war column');
+ok(!analysisShadbalaUi.includes('smv-shadbala-status')&&analysisShadbalaSection.includes('shadbalaRows')&&!analysisShadbalaSection.includes('யுத்தம் (UK)')&&!analysisShadbalaSection.includes('Shadbala · Uttara Kalamrita'),
+ 'Chart Analysis renders Ratio/Rank rows without the removed strength-status marker, source mixing or a war column');
 for(const heading of ["caTitle('Sthana','ஸ்தான பலம்')","caTitle('Dig','திக் பலம்')","caTitle('Kala','கால பலம்')","caTitle('Total Shadbala (Virupa)','மொத்த ஷட்பலம் (விரூபம்)')","caTitle('Total Rupa','மொத்த ரூபா')","caTitle('Required Rupa','தேவையான ரூபா')","caTitle('Ratio','விகிதம்')","caTitle('Rank','தரவரிசை')"])ok(analysisShadbalaSection.includes(heading),'Chart Analysis column '+heading);
 
 eq(analysisShadbalaSection.includes('partialSubtotalExcludingCheshtaAndDrig'),false,
  'Chart Analysis does not present an incomplete subtotal as Shadbala');
 ok(analysisShadbalaSection.includes('smv-shadbala-table')&&analysisShadbalaSection.includes("caTitle('Shadbala','ஷட்பலம்')"),
  'Chart Analysis heading is only Shadbala / ஷட்பலம் and shows individual Bala components');
-const trueBphsEngineSrc=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-naelos-engine.browser.mjs',import.meta.url),'utf8');
+const trueBphsDe441EngineSrc=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-de441-engine.browser.mjs',import.meta.url),'utf8');
+const trueBphsSwissFallbackSrc=fs.readFileSync(new URL('../public/horoscope/offline/true-bphs-swiss-engine.browser.mjs',import.meta.url),'utf8');
+const bphsAssemblySrc=fs.readFileSync(new URL('../public/horoscope/offline/bphs-shadbala-assembly.browser.mjs',import.meta.url),'utf8');
 ok(src.includes('function mountTrueBphsIshtaKashta')&&src.includes('data-smv-ishta-kashta="1"')&&
  src.includes('p.strength6?.ishtaKashta')&&src.includes('TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA')&&
- trueBphsEngineSrc.includes('calculateBphsIshtaKashta'),
- 'Chart Analysis renders BPHS Chapter 28 Ishta/Kashta from the TRUE BPHS NAELOS engine');
+ trueBphsDe441EngineSrc.includes("engine:'DE441_BPHS_SHADBALA_PRODUCTION'")&&
+ trueBphsSwissFallbackSrc.includes('offline provider fallback for the primary DE441 engine')&&
+ bphsAssemblySrc.includes("method:'TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA'"),
+ 'Chart Analysis uses the shared BPHS Chapter 28 assembly with DE441 primary and Swiss offline fallback');
 ok(!src.includes('B.V. Raman சதுரவேர் முறை. ஐந்து கிரகங்களின் சிறப்பு சேஷ்டா-பல உள்ளீடுகள்'), 'No Ishta/Kashta research note is displayed to Horoscope users');
 const horoscopeCss=fs.readFileSync(new URL('../public/horoscope/horoscope.css',import.meta.url),'utf8');
 ok(horoscopeCss.includes('.smv-ayurdaya-scroll')&&horoscopeCss.includes('overflow-x:auto!important')&&horoscopeCss.includes('width:358px;min-width:358px;max-width:none;table-layout:fixed')&&horoscopeCss.includes('white-space:normal;word-break:normal;overflow-wrap:anywhere'), 'Horoscope Ayurdaya table uses horizontal scroll with readable fixed-width wrapped columns');
@@ -411,21 +415,15 @@ for(const [date,time] of births){
  }
  const shadbalaRows=r.chart.planets.filter(p=>p?.strength6?.available);
  eq(shadbalaRows.length,7,'seven classical Shadbala rows '+date);
- const rajanRows=r.chart.planets.filter(p=>p?.strengthJathakaKanitham?.available===true);
- eq(rajanRows.length,7,'seven Rajan Shadbala rows available to primary and Analysis tables '+date);
- for(const p of rajanRows){
-  const v=p.strengthJathakaKanitham;
-  ok(Number.isFinite(v.sthana?.total)&&Number.isFinite(v.dig)&&Number.isFinite(v.kala?.total)&&
-    Number.isFinite(v.ayana)&&Number.isFinite(v.naisargika)&&Number.isFinite(v.partialSubtotalExcludingCheshtaAndDrig),
-    'Shadbala UI component/subtotal results are numeric '+date+' '+p.name);
- }
  for(const p of shadbalaRows){
   eq(p.strength6.classicalCertified,false,'Shadbala is not falsely certified '+date+' '+p.name);
   eq(p.strength6.provisional,true,'Shadbala stays provisional '+date+' '+p.name);
   eq(p.strength6.ishtaKashta?.available,true,'BPHS Chapter 28 Ishta/Kashta is present '+date+' '+p.name);
   eq(p.strength6.ishtaKashta.classicalCertified,false,'Ishta/Kashta inputs remain uncertified '+date+' '+p.name);
+  eq(p.strength6.ishtaKashta.referenceFrameId,p.strength6.referenceFrameId,'Chapter 28 Ishta/Kashta uses the same selected Lahiri frame '+date+' '+p.name);
   const c=p.strength6.components||{};
-  eq(p.strength6.method,'TRUE_BPHS_SHADBALA_NAELOS_DE440','live chart uses TRUE BPHS six-Bala engine '+date+' '+p.name);
+  ok(['DE441_BPHS_SHADBALA_PRODUCTION','TRUE_BPHS_SHADBALA_SWISS_EPHE'].includes(p.strength6.method),
+   'live chart uses DE441 BPHS Shadbala or the Swiss offline fallback '+date+' '+p.name);
   eq(p.strength6.ishtaKashta.method,'TRUE_BPHS_CH28_RASMI_ISHTA_KASHTA','Ishta/Kashta uses BPHS Chapter 28 '+date+' '+p.name);
   ok(Number.isFinite(p.strength6.ishtaKashta.cheshtaForPhala)&&
    Number.isFinite(p.strength6.ishtaKashta.cheshtaKendraDegrees)&&

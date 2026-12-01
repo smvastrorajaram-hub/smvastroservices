@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {
-  DE441_SOLAR_GM_AU3_DAY2,
   calculateDe441CheshtaInputs,
   bphsCheshtaArithmetic
 } from '../public/horoscope/de441-bphs/de441-unified-bphs-cheshta.mjs';
+import { DE441_SOLAR_GM_AU3_DAY2 } from '../public/horoscope/de441-bphs/de441-horizons-provider.browser.mjs';
 import {
   bphsCheshtaFromOrbitalElements
 } from '../public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs';
@@ -36,6 +36,11 @@ close(shared.virupa,50,1e-12,'Production helper returns folded Kendra / 3');
 assert.throws(()=>bphsCheshtaFromOrbitalElements(360,40,240),RangeError);
 
 const mu=DE441_SOLAR_GM_AU3_DAY2;
+function state(positionAu,velocityAuPerDay){
+  const p=[...positionAu],v=[...velocityAuPerDay];
+  return {positionAu:p,velocityAuPerDay:v,icrfPositionAu:[...p],
+    icrfVelocityAuPerDay:[...v],coordinateVelocityAuPerDay:[...v]};
+}
 function stateOnOrbit(a,e,meanAnomaly,muValue=mu){
   const E0=meanAnomaly;
   let E=E0;
@@ -50,17 +55,17 @@ function stateOnOrbit(a,e,meanAnomaly,muValue=mu){
   const y=a*Math.sqrt(1-e*e)*Math.sin(E);
   const vx=-a*n*Math.sin(E)/den;
   const vy=a*n*Math.sqrt(1-e*e)*Math.cos(E)/den;
-  return {positionAu:[x,y,0],velocityAuPerDay:[vx,vy,0]};
+  return state([x,y,0],[vx,vy,0]);
 }
-const sun={positionAu:[0,0,0],velocityAuPerDay:[0,0,0]};
+const sun=state([0,0,0],[0,0,0]);
 const earth=stateOnOrbit(1,0.0167,0.7);
 const states={
   Sun:sun,
   Earth:earth,
-  Moon:{
-    positionAu:[earth.positionAu[0],earth.positionAu[1]+0.00257,0],
-    velocityAuPerDay:[earth.velocityAuPerDay[0]-0.017,earth.velocityAuPerDay[1],0]
-  },
+  Moon:state(
+    [earth.positionAu[0],earth.positionAu[1]+0.00257,0],
+    [earth.velocityAuPerDay[0]-0.017,earth.velocityAuPerDay[1],0]
+  ),
   Mercury:stateOnOrbit(0.387,0.2056,1.2),
   Venus:stateOnOrbit(0.723,0.0068,2.0),
   Mars:stateOnOrbit(1.524,0.0934,2.8),

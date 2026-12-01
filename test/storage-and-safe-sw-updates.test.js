@@ -94,6 +94,11 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
   assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"),
     'Calendar must share the existing Horoscope offline calculation cache rather than create a calendar/offline copy.');
+  for (const asset of [
+    './offline/true-bphs-de441-engine.browser.mjs','./offline/true-bphs-swiss-engine.browser.mjs',
+    './offline/bphs-shadbala-assembly.browser.mjs','./de441-bphs/de441-horizons-provider.browser.mjs',
+    './de441-bphs/de441-unified-bphs-cheshta.mjs'
+  ]) assert.ok(horoscopeSw.includes(asset), 'Horoscope must precache the active DE441/Swiss BPHS provider dependency: '+asset);
   assert.ok(sw.includes("new URL('../offline/',self.registration.scope).pathname"),
     'The same existing offline source folder must resolve from both Pages.dev and the custom Calendar host scope.');
   assert.ok(sw.includes('if(isSharedOfflineAsset(u))'),
@@ -105,14 +110,10 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
    assert.ok(sw.includes("const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs'"),
      'The Rasi Palan periods module must resolve from inside the Calendar Service Worker scope.');
   for (const asset of [
-    '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/transit_panchang.browser.mjs',
-    '../offline/bv-raman-shadbala.browser.mjs','../offline/uttara-kalamrita-six-bala.browser.mjs',
-    '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
-    '../offline/cg-rajan-jathaka-kanitham-shadbala.browser.mjs','../offline/bphs-swiss-solar-cheshta.browser.mjs',
-    '../offline/saura-classical-mean-motion.browser.mjs','../offline/bv-raman-ishta-kashta.browser.mjs',
-    '../offline/uttara-kalamrita-shadbala.browser.mjs','../offline/vendor/smv-swisseph-local.mjs',
-    '../offline/vendor/wasm/swisseph.mjs','../offline/vendor/wasm/swisseph.js',
-    '../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data'
+    '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
+    '../offline/transit_panchang.browser.mjs','../offline/rasi-mana.browser.mjs',
+    '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
+    '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data'
   ]) assert.ok(sw.includes(asset), 'Missing required shared Calendar calculation dependency: '+asset);
   assert.ok(sw.includes('prefetchIndiaPlaceShards'));
   for (const asset of [

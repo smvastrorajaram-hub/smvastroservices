@@ -57,6 +57,10 @@ test('Website, Horoscope and Calendar receive one synchronized cache release wit
   for (const source of serviceWorkers) {
     assert.doesNotMatch(source, /localStorage\.clear\(|sessionStorage\.clear\(|indexedDB\.deleteDatabase\(/);
   }
-  assert.match(serviceWorkers[1], /v288-shadbala-dedup-lahiri-20261124/);
-  assert.match(serviceWorkers[1], /v282-shadbala-dedup-lahiri-20261124/);
+  const runtime=/const RUNTIME_REVISION\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(serviceWorkers[1]);
+  assert.ok(runtime,'Horoscope worker declares a Pages.dev and production runtime revision.');
+  assert.match(runtime[1], /^v\d+-[a-z0-9-]+$/i, 'Pages.dev runtime revision is versioned.');
+  assert.match(runtime[2], /^v\d+-[a-z0-9-]+$/i, 'Production runtime revision is versioned.');
+  assert.notEqual(runtime[1], 'v288-shadbala-dedup-lahiri-20261124', 'Pages.dev runtime revision is not the retired November release.');
+  assert.notEqual(runtime[2], 'v282-shadbala-dedup-lahiri-20261124', 'Production runtime revision is not the retired November release.');
 });

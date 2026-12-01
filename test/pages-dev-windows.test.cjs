@@ -140,7 +140,10 @@ test('HOROSCOPE and CALENDAR workers include offline calculation engines and WAS
   const calendar = read('public/horoscope/calendar/sw.js');
   assert.match(horoscope, /offline\/offline-engine\.mjs/);
   assert.match(horoscope, /offline\/vendor\/wasm\/swisseph\.wasm/);
-  assert.match(horoscope, /offline\/bv-raman-shadbala\.browser\.mjs/);
+  assert.match(horoscope, /offline\/true-bphs-de441-engine\.browser\.mjs/);
+  assert.match(horoscope, /offline\/true-bphs-swiss-engine\.browser\.mjs/);
+  assert.match(horoscope, /offline\/bphs-shadbala-assembly\.browser\.mjs/);
+  assert.match(horoscope, /de441-bphs\/de441-horizons-provider\.browser\.mjs/);
   assert.match(calendar, /daily-calendar\.mjs/);
   assert.match(calendar, /offline\/vendor\/wasm\/swisseph\.wasm/);
   assert.match(calendar, /calendar-rasi-palan\.mjs/);

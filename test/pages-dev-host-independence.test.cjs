@@ -248,7 +248,12 @@ test('Each PWA uses synchronized Pages.dev and .in cache releases for public con
     assert.match(source, /PAGES_DEV_HELPER_FILES\s*=\s*IS_PAGES_DEV_HOST/);
   }
   const horoscope = workers[1];
-  assert.match(horoscope, /'v288-shadbala-dedup-lahiri-20261124'\s*:\s*'v282-shadbala-dedup-lahiri-20261124'/);
+  const runtime=/const RUNTIME_REVISION\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(horoscope);
+  assert.ok(runtime, 'Horoscope declares host-specific runtime revisions.');
+  assert.match(runtime[1], /^v\d+-[a-z0-9-]+$/i);
+  assert.match(runtime[2], /^v\d+-[a-z0-9-]+$/i);
+  assert.notEqual(runtime[1], 'v288-shadbala-dedup-lahiri-20261124');
+  assert.notEqual(runtime[2], 'v282-shadbala-dedup-lahiri-20261124');
 });
 
 test('The Pages.dev helper is cached only in Pages.dev worker scopes', () => {

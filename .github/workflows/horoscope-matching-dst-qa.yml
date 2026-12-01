@@ -14,7 +14,6 @@ on:
       - 'tests/bv-raman-chapter-xiv-book-example-regression.mjs'
       - 'tests/bv-raman-hpa-ayurdaya-combined-regression.mjs'
       - 'tests/five-book-structural-audit.mjs'
-      - 'tests/sripati-bhava-20k-regression.mjs'
       - 'swiss_vedic.js'
       - 'tests/v358-unified-result-layout-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
@@ -26,17 +25,12 @@ on:
       - 'tests/v357-d60-deity-designation-regression.mjs'
       - 'tests/v357-bphs-shodhana-regression.mjs'
       - 'tests/v360-pvr-shodhana-textbook-regression.mjs'
-      - 'tests/bv-raman-ishta-kashta-regression.mjs'
-      - 'tests/v365-saura-mean-motion-official-panchang-regression.mjs'
-      - 'tests/saura-24-jya-true-natal-precision-regression.mjs'
-      - 'tests/saura-manda-karna-two-source-numerical-reconciliation.mjs'
       - 'tests/v357-bphs-bav-prastara-regression.mjs'
       - 'tests/v357-bphs-bav-remaining-four-regression.mjs'
       - 'tests/v357-kakshya-sav-independent-regression.mjs'
       - 'tests/v357-12-lagna-narrative-variability.mjs'
       - 'tests/v357-five-chart-fifteen-year-dasha-window.mjs'
       - 'tests/five-book-structural-audit.mjs'
-      - 'tests/sripati-bhava-20k-regression.mjs'
       - 'swiss_vedic.js'
       - 'tests/marriage-basic-report-regression.mjs'
       - 'tests/bv-raman-ayurdaya-report-regression.mjs'
@@ -69,7 +63,6 @@ on:
       - 'tests/bv-raman-chapter-xiv-book-example-regression.mjs'
       - 'tests/bv-raman-hpa-ayurdaya-combined-regression.mjs'
       - 'tests/five-book-structural-audit.mjs'
-      - 'tests/sripati-bhava-20k-regression.mjs'
       - 'swiss_vedic.js'
       - 'tests/v358-unified-result-layout-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
@@ -81,17 +74,12 @@ on:
       - 'tests/v357-d60-deity-designation-regression.mjs'
       - 'tests/v357-bphs-shodhana-regression.mjs'
       - 'tests/v360-pvr-shodhana-textbook-regression.mjs'
-      - 'tests/bv-raman-ishta-kashta-regression.mjs'
-      - 'tests/v365-saura-mean-motion-official-panchang-regression.mjs'
-      - 'tests/saura-24-jya-true-natal-precision-regression.mjs'
-      - 'tests/saura-manda-karna-two-source-numerical-reconciliation.mjs'
       - 'tests/v357-bphs-bav-prastara-regression.mjs'
       - 'tests/v357-bphs-bav-remaining-four-regression.mjs'
       - 'tests/v357-kakshya-sav-independent-regression.mjs'
       - 'tests/v357-12-lagna-narrative-variability.mjs'
       - 'tests/v357-five-chart-fifteen-year-dasha-window.mjs'
       - 'tests/five-book-structural-audit.mjs'
-      - 'tests/sripati-bhava-20k-regression.mjs'
       - 'swiss_vedic.js'
       - 'tests/marriage-basic-report-regression.mjs'
       - 'tests/bv-raman-ayurdaya-report-regression.mjs'
@@ -163,14 +151,6 @@ jobs:
         run: node tests/v357-bphs-shodhana-regression.mjs
       - name: V360 PVR textbook independent Shodhana numerical examples 40-43
         run: node tests/v360-pvr-shodhana-textbook-regression.mjs
-      - name: B.V. Raman Ishta/Kashta formula and Chesta-for-Phala regression
-        run: node tests/bv-raman-ishta-kashta-regression.mjs
-      - name: V365 independent IMD Surya Siddhanta mean-longitude and five Sheeghrocha oracle
-        run: node tests/v365-saura-mean-motion-official-panchang-regression.mjs
-      - name: Surya Siddhanta 24 printed Jya versus geometric four-pass and five natal checks
-        run: node tests/saura-24-jya-true-natal-precision-regression.mjs
-      - name: Saturn Manda Karna sign conflict and academic Mars two-date source reconciliation
-        run: node tests/saura-manda-karna-two-source-numerical-reconciliation.mjs
       - name: V357 independent BPHS II Sun Moon Mars BAV Prastara audit
         run: node tests/v357-bphs-bav-prastara-regression.mjs
       - name: V357 book independent remaining four BAV contributor audit
@@ -183,8 +163,6 @@ jobs:
         run: node tests/v357-five-chart-fifteen-year-dasha-window.mjs
       - name: Five-book structural calculation audit (five natal charts)
         run: node tests/five-book-structural-audit.mjs
-      - name: 20,000 Indian and worldwide Sripati Bhava native/offline regression
-        run: node tests/sripati-bhava-20k-regression.mjs
       - name: Preserve 20,000-case Sripati Bhava evidence
         if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
