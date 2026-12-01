@@ -60,7 +60,7 @@ eq(out.value,'-5','New York winter EST');
 nodes.englishDob.value='2025-07-15';nodes.englishDob.emit('input');
 eq(out.value,'-4','New York summer EDT');
 fill('english','0675-07-15','12:00','America/New_York');
-eq(out.value,String(-296.03333333333336/60),'Pre-1800 dates automatically use the selected year's New York local-mean offset without seasonal DST');
+eq(out.value,String(-296.03333333333336/60),"Pre-1800 dates automatically use the selected year's New York local-mean offset without seasonal DST");
 contains(nodes.smvBirthOffsetStatus.textContent,'standard UTC offset','Pre-1800 display explains the automatic non-DST standard offset');
 fill('english','2400-07-15','12:00','America/New_York');
 eq(out.value,'-5','Post-2399 dates automatically use the New York standard offset without summer DST');
