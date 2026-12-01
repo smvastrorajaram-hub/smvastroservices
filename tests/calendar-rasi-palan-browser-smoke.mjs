@@ -50,6 +50,18 @@ try {
         get: () => smokeServiceWorker
       });
     } catch (_) {}
+    const NativeWorker=window.Worker;
+    window.__smvCalendarWorkerMessages=[];
+    window.Worker=new Proxy(NativeWorker,{construct(Target,args){
+      const instance=new Target(...args);
+      instance.addEventListener('message',event=>{
+        window.__smvCalendarWorkerMessages.push(event.data);
+      });
+      instance.addEventListener('error',event=>{
+        window.__smvCalendarWorkerMessages.push({type:'worker-error',message:event.message||'',filename:event.filename||''});
+      });
+      return instance;
+    }});
     const originalFetch=window.fetch.bind(window);
     window.fetch=(input,init)=>{
       const url=typeof input==='string'?input:String(input?.url||'');
@@ -107,7 +119,12 @@ try {
       monthText:(document.querySelector('#calMonth')?.textContent||'').slice(0,500),
       hasTransit:Boolean(document.querySelector('#calDaily .transit-card')),
       date:document.querySelector('#calDate')?.value||'',
-      time:document.querySelector('#calTime')?.value||''
+      time:document.querySelector('#calTime')?.value||'',
+      workerMessages:window.__smvCalendarWorkerMessages||[],
+      relevantResources:performance.getEntriesByType('resource')
+        .filter(entry=>/calendar-worker|swisseph|\.se1|\.wasm|vendor\/wasm/i.test(entry.name))
+        .map(entry=>({name:entry.name,duration:Math.round(entry.duration),size:entry.transferSize||0}))
+        .slice(-30)
     })).catch(e=>({diagnosticError:String(e)}));
     throw new Error('Initial Calendar daily calculation did not become ready: '+JSON.stringify(diagnostic)+'; runtimeErrors='+JSON.stringify(runtimeErrors)+'; waitError='+String(error?.message||error));
   }
