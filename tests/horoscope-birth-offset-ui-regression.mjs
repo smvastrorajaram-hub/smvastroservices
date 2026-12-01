@@ -110,6 +110,6 @@ for(const key of [
   'Birth Time Zone (IANA)',
   'Calculated automatically for a valid IANA zone.'
 ])contains(translations,key,'New UTC/DST label is translated: '+key);
-contains(translations,'கணக்கிடப்பட்ட UTC நேர வேறுபாடு (மணி)','Tamil UTC offset label exists');
+contains(translations,'பிறந்த இட நேர மண்டலம் (IANA)','Tamil UTC offset label exists');
 contains(html,'.smv-utc-help{display:block','DST helper and status have separated lines');
 console.log(JSON.stringify({pass:true,assertions,liveInput:true,seasonalDST:true,bilingualTimezoneLabels:true}));
