@@ -7,7 +7,8 @@ const STAGING_HOSTS=new Set([
   'fix-cloudflare-live-booking.smvastroservices.pages.dev'
 ]);
 const STAGING_BACKEND='https://smv-astro-phase1-staging.onrender.com';
-const REMOTE_TIMEOUT_MS=1500;
+// GeoNames Worker allows up to 8.5 s upstream; leave room for browser/network overhead.
+const REMOTE_TIMEOUT_MS=10_000;
 const REMOTE_CACHE_TTL_MS=60_000;
 const remoteCache=new Map();
 
