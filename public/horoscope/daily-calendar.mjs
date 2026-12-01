@@ -837,7 +837,7 @@ function input(date,updateOffset=true,time='12:00'){
    if(!liveMode&&!initialTime){
     const sunrise=await workerCall('sunrise',dayInput);
     if(request!==dayRequest)return;
-    initialTime=/^\\d{2}:\\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00';
+    initialTime=/^\d{2}:\d{2}$/.test(String(sunrise||''))?String(sunrise):'12:00';
     selectedTime=initialTime;
     dayInput.time=initialTime;
    }else{
