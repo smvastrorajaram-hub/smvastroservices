@@ -334,3 +334,18 @@
   color:#00bfff!important;
   -webkit-text-fill-color:#00bfff!important;
 }
+
+/* BPHS Arudha short markers stay in normal flow in North/East Basic D1 cells. */
+#tamilHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line,
+#englishHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex-wrap:wrap!important;min-height:0!important;height:auto!important;
+  margin:1px 0!important;padding:1px 2px!important;gap:2px!important;
+  white-space:normal!important;line-height:1.05!important;overflow:visible!important;
+}
+#tamilHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line .planet-glyph,
+#englishHoroscopeResult #rasiChart .smv-v342-cell .smv-v342-planets .arudha-marker-line .planet-glyph{
+  color:#6b3f83!important;-webkit-text-fill-color:#6b3f83!important;
+  font-size:clamp(7px,1.25vw,10px)!important;font-weight:900!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.05!important;
+}
