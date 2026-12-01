@@ -39,6 +39,7 @@ const calendarWorkerSource = await readFile(new URL('../public/horoscope/calenda
 const scopedCalendarRasiPalanSource = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.mjs', import.meta.url), 'utf8');
 const scopedCalendarRasiPalanCss = await readFile(new URL('../public/horoscope/calendar/calendar-rasi-palan.css', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
+const calendarWorkerBootstrapSource = await readFile(new URL('../public/horoscope/calendar-worker-bootstrap.mjs', import.meta.url), 'utf8');
 const swissCalculationSource = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
 const transitPanchangSource = await readFile(new URL('../public/horoscope/offline/transit_panchang.browser.mjs', import.meta.url), 'utf8');
 const horoscopeResultSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
@@ -1051,4 +1052,25 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
   assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>small/);
   assert.match(calendarThemeCssSource, /\.cal-panchang-detail-item>strong/);
+});
+
+test('Calendar classic daily Panchang restores its primary worker and removes optional Pancha Pakshi/Karyangal panels', () => {
+  assert.match(dailyCalendarSource, /new Worker\\(new URL\\('\.\\/calendar-worker-bootstrap\\.mjs\\?v=20261201-classic-calendar-v1'/,
+    'Both daily and monthly calculations must start the restored classic Calendar worker bootstrap.');
+  assert.match(calendarWorkerBootstrapSource, /await import\\('\.\\/calendar-worker\\.mjs'\\)/,
+    'The bootstrap must load the primary Calendar calculation worker.');
+  assert.match(calendarIndexSource, /daily-calendar\\.mjs\\?v=20261201-classic-calendar-v1/,
+    'The Calendar page must request the restored daily-calendar source version.');
+  for (const token of [
+    'createPanchaPakshiPanel','createSmvSections','sideWorkerCall',
+    'calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs',
+    'calendar-muhurta-day.mjs','muhurta-day'
+  ]) {
+    assert.doesNotMatch(dailyCalendarSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+      'Daily Calendar must not import or call the optional feature dependency: '+token);
+    assert.doesNotMatch(calendarCalculationWorkerSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+      'The primary Calendar worker must not import or dispatch the optional feature: '+token);
+    assert.doesNotMatch(calendarWorkerSource, new RegExp(token.replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&')),
+      'The Calendar service worker must not precache the removed feature: '+token);
+  }
 });
