@@ -266,7 +266,10 @@ function input(date,updateOffset=true,time='12:00'){
   const titleHtml='<div class="cal-month-title"><button type="button" data-month="-1" aria-label="'+L('Previous month','முந்தைய மாதம்')+'">‹</button><button type="button" class="cal-month-current" data-open-jump aria-expanded="false" aria-controls="calMonthJump"><strong>'+esc(monthTitle)+'</strong>'+(solarTitle?'<small>'+esc(solarTitle)+'</small>':'')+'</button><button type="button" data-month="1" aria-label="'+L('Next month','அடுத்த மாதம்')+'">›</button></div>';
   const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
-   const names=[...holidays(d.date),...d.events.map(e=>e.name)];
+   const names=[...holidays(d.date),...d.events.map(e=>e.name)].filter((name,index,all)=>{
+    const label=String(Array.isArray(name)?name[ta()?1:0]:name).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'');
+    return all.findIndex(other=>String(Array.isArray(other)?other[ta()?1:0]:other).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'' )===label)===index;
+   });
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
    const tithiNumbers=Array.isArray(d.tithiStartNumbers)?d.tithiStartNumbers.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=30):[];
    const tithiLabel=tithiNumbers.join(' · ');
