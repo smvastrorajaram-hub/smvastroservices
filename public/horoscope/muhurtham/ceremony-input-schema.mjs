@@ -57,11 +57,10 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     status: 'source-located',
     labelTa: 'சூடாகரணம்',
     required: [
-      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'மூன்றாம் ஆண்டு / ஒற்றை ஆண்டு நிபந்தனைகளை மதிப்பிட', sourceIds: ['mc-5-29-chaula-nakshatra'] }
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'மூன்றாம் ஆண்டு / ஒற்றை ஆண்டு நிபந்தனைகளை மதிப்பிட', sourceIds: ['mc-5-29-chaula-nakshatra'] },
+      { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'தர்மசிந்துவின் ஜன்ம நட்சத்திர விலக்கு விதியைச் சரிபார்க்க', sourceIds: ['ds-3-46-chudakarana'] }
     ],
-    conditional: [
-      { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரம் / தாராபல விதிகளைச் சரிபார்க்க; தனி rule activation நிலுவை', sourceIds: ['mc-5-29-chaula-nakshatra'], status: 'rule-extraction-pending' }
-    ],
+    conditional: [],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra, paksha', 'candidate Lagna, Navamsha and planetary positions'],
     pending: ['Pregnancy-related exception in verse 31 is not collected or evaluated in this input profile.']
   },
