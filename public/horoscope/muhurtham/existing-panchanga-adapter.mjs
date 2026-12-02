@@ -30,6 +30,84 @@ function weekdayIndex(year, month, day) {
   return date.getUTCDay();
 }
 
+function solarMonthOrdinal(solarDate) {
+  if (!solarDate || !Number.isInteger(solarDate.index) ||
+      solarDate.index < 0 || solarDate.index > 11 ||
+      !ISO_DATE.test(String(solarDate.referenceDate ?? ''))) return null;
+  const civilYear = Number(String(solarDate.referenceDate).slice(0, 4));
+  // Tamil solar year begins with Chithirai (index 0); Thai–Panguni
+  // belong to the Tamil year that began in the previous Gregorian year.
+  const tamilSolarYear = civilYear - (solarDate.index >= 9 ? 1 : 0);
+  return tamilSolarYear * 12 + solarDate.index;
+}
+
+/**
+ * Calculate the Annaprashana age-month using the application's existing
+ * Thirukanitha Tamil solar-date function (exact Lahiri solar ingress and
+ * sunrise-based civil assignment). The birth solar month is month 1.
+ *
+ * Birth time/place are required because the existing birth-mode function
+ * assigns a pre-sunrise birth to the previous sunrise interval. Event date
+ * uses the existing daily sunrise-based Tamil solar-date convention.
+ */
+export async function calculateAnnaprashanaSolarMonthNumber({
+  birthDate, birthTime, birthLatitude, birthLongitude,
+  birthUtcOffsetMinutes = 330,
+  eventDate, eventLatitude, eventLongitude, eventUtcOffsetMinutes = 330,
+  calculateTamilSolarDate: injectedTamilSolarDate
+} = {}) {
+  const birth = validDate(birthDate), event = validDate(eventDate);
+  if (birth.timestamp > event.timestamp) {
+    return { status: 'event-before-birth', monthNumberFromBirth: null };
+  }
+  if (!/^\\d{2}:\\d{2}(?::\\d{2})?$/.test(String(birthTime ?? ''))) {
+    return { status: 'birth-time-required-or-invalid', monthNumberFromBirth: null };
+  }
+  const coordinates = [birthLatitude, birthLongitude, eventLatitude, eventLongitude].map(Number);
+  const offsets = [birthUtcOffsetMinutes, eventUtcOffsetMinutes].map(Number);
+  if (!coordinates.every(Number.isFinite) ||
+      Math.abs(coordinates[0]) > 90 || Math.abs(coordinates[1]) > 180 ||
+      Math.abs(coordinates[2]) > 90 || Math.abs(coordinates[3]) > 180 ||
+      !offsets.every(Number.isFinite) || offsets.some(value => Math.abs(value) > 900)) {
+    return { status: 'birth-and-event-location-required-or-invalid', monthNumberFromBirth: null };
+  }
+  const calculateTamilSolarDate = injectedTamilSolarDate ??
+    (await import('../offline/transit_panchang.browser.mjs')).tamilSolarDate;
+  if (typeof calculateTamilSolarDate !== 'function') {
+    return { status: 'existing-tamil-solar-calculation-unavailable', monthNumberFromBirth: null };
+  }
+  const birthTamilSolar = calculateTamilSolarDate({
+    date: birthDate, time: birthTime, mode: 'birth',
+    lat: coordinates[0], lon: coordinates[1], utcOffsetMinutes: offsets[0]
+  });
+  const eventTamilSolar = calculateTamilSolarDate({
+    date: eventDate, mode: 'daily',
+    lat: coordinates[2], lon: coordinates[3], utcOffsetMinutes: offsets[1]
+  });
+  const birthOrdinal = solarMonthOrdinal(birthTamilSolar);
+  const eventOrdinal = solarMonthOrdinal(eventTamilSolar);
+  if (birthOrdinal === null || eventOrdinal === null) {
+    return {
+      status: 'tamil-solar-date-unavailable',
+      monthNumberFromBirth: null,
+      birthTamilSolar: birthTamilSolar ?? null,
+      eventTamilSolar: eventTamilSolar ?? null
+    };
+  }
+  const monthNumberFromBirth = eventOrdinal - birthOrdinal + 1;
+  if (!Number.isInteger(monthNumberFromBirth) || monthNumberFromBirth < 1) {
+    return { status: 'event-before-birth-solar-month', monthNumberFromBirth: null };
+  }
+  return {
+    status: 'evaluated',
+    monthSystem: 'tamil-solar-month',
+    countingConvention: 'birth-solar-month-is-month-1',
+    monthNumberFromBirth,
+    birthTamilSolar,
+    eventTamilSolar
+  };
+}
+
 function toCandidatePanchanga(day, p, chart) {
   if (!p || p.ok !== true) throw new Error('Existing Panchanga calculation did not return a valid result.');
   return {
