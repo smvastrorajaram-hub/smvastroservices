@@ -881,14 +881,39 @@ try {
   }, '10/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
-    const root = document.querySelector('#calChandrashtamaPeriods');
-    const windows = [...(root?.querySelectorAll('.cal-chandra-window') || [])];
+    const daily = document.querySelector('#smvDailyCalendar');
     const result = document.querySelector('#calChandrashtamaResult');
-    return status.includes('10/11/2026') && result?.dataset.resolved === 'true' &&
-      result.dataset.result === 'present' && windows.length === 1 &&
-      windows[0].classList.contains('is-selected-date') &&
-      (windows[0].querySelector('.cal-chandra-rasi-period span')?.textContent || '').includes('10/11/2026');
+    const root = document.querySelector('#calChandrashtamaPeriods');
+    const unavailable = root?.querySelector('.cal-note');
+    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      (result?.dataset.resolved === 'true' || Boolean(unavailable));
   }, { timeout: 120000 });
+  const historicalDateState = await page.$eval('#calChandrashtamaSection', section => {
+    const result = section.querySelector('#calChandrashtamaResult');
+    const root = section.querySelector('#calChandrashtamaPeriods');
+    const windows = [...(root?.querySelectorAll('.cal-chandra-window') || [])];
+    return {
+      status: result?.textContent?.trim() || '',
+      result: result?.dataset.result || '',
+      resolved: result?.dataset.resolved || '',
+      note: root?.querySelector('.cal-note')?.textContent || '',
+      windows: windows.map(window => ({
+        selected: window.classList.contains('is-selected-date'),
+        rasiPeriod: window.querySelector('.cal-chandra-rasi-period span')?.textContent || '',
+        starPeriod: window.querySelector('.cal-chandra-star-period span')?.textContent || ''
+      }))
+    };
+  });
+  assert.equal(historicalDateState.resolved, 'true',
+    'Historical Chandrashtama calculation must resolve: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.result, 'present',
+    '10/11/2026 must have the expected historical Chandrashtama: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.windows.length, 1,
+    'The selected historical day must show one Chandrashtama window: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.windows[0].selected, true,
+    'The historical Chandrashtama window must be marked selected: ' + JSON.stringify(historicalDateState));
+  assert.ok(historicalDateState.windows[0].rasiPeriod.includes('10/11/2026'),
+    'The historical Rasi period must include the selected date: ' + JSON.stringify(historicalDateState));
   const pastDateStatus = await page.$eval('#calChandrashtamaResult', el => ({
     text: el.textContent.trim(), result: el.dataset.result,
     color: getComputedStyle(el).color,
