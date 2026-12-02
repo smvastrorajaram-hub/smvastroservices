@@ -115,7 +115,8 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.vara.index, 3);
   assert.equal(result.panchanga.sunrise, '06:12:00');
   assert.equal(result.panchanga.daytimeSamplingIntervalMinutes, 5);
-  assert.equal(result.panchanga.daytimeSampleCount, result.timeWindows.length);
+  assert.ok(result.panchanga.daytimeSampleCount > result.timeWindows.length);
+  assert.equal(result.panchanga.daytimeStateWindowCount, result.timeWindows.length);
   assert.equal(result.timeWindows[0].start, '06:12:00');
   assert.equal(result.timeWindows[0].panchanga.lagna.longitude, 120.5);
   assert.equal(result.timeWindows[0].panchanga.tithi.number, 6);
@@ -127,6 +128,41 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.timeWindows[0].type, 'astronomical-sample');
   assert.equal(result.timeWindows[0].auspiciousness, 'not-classified');
   assert.equal(result.calculation.engine, 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA');
+});
+
+test('daylight state transitions are refined to the first second of the new Lagna sign', async () => {
+  const chartInputs = [];
+  const provider = createMuhurthamCandidateProvider({
+    calculateChart: async input => {
+      chartInputs.push(input);
+      const changed = input.time >= '09:00:00';
+      return {
+        engine: 'TEST-SWISS',
+        lagna: { longitude: changed ? 120 : 119.99, rasi: changed ? 'சிம்மம்' : 'கடகம்' },
+        planets: [
+          { name: 'சூரியன்', longitude: 100, speed: 1, rasi: 'கடகம்' },
+          { name: 'சந்திரன்', longitude: 160, speed: 13, rasi: 'கன்னி', nakshatra: 'ஹஸ்தம்', pada: 1 }
+        ]
+      };
+    },
+    calculatePanchanga: () => ({
+      ok: true, sunrise: '06:12:00', sunset: '18:03:00',
+      tithi: { number: 6 }, nakshatra: { number: 13 }
+    })
+  });
+  const result = await provider({
+    date: '2026-12-02', latitude: 11.23, longitude: 78.88
+  });
+  assert.equal(result.transitions.length, 1);
+  assert.equal(result.transitions[0].time, '09:00:00');
+  assert.equal(result.timeWindows.length, 2);
+  assert.equal(result.timeWindows[0].end, '09:00:00');
+  assert.equal(result.timeWindows[1].start, '09:00:00');
+  assert.equal(result.timeWindows[1].panchanga.lagna.rasi, 'சிம்மம்');
+  assert.ok(chartInputs.length > result.panchanga.daytimeSampleCount,
+    'binary boundary refinement must make additional Swiss chart calls');
+  assert.ok(result.timeWindows.every(window => window.auspiciousness === 'not-classified'));
+  assert.equal(result.calculation.transitionPrecision, 'first-second-with-new-discrete-state');
 });
 
 test('existing Panchanga adapter rejects invalid date and location before calculations', async () => {
