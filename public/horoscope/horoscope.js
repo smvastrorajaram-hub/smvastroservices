@@ -2529,7 +2529,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const dailyRows=[
       [ta?'தேதி':'Date',dailyTamilDate],
       [ta?'சூரிய ராசி':'Sun Sign',fmt(p?.solarSign)], [ta?'சந்திர ராசி':'Moon Sign',fmt(p?.moonSign)], [ta?'வாரம்':'Vara',fmt(p?.vara||'—')],
-      [ta?'திதி':'Tithi',`${p?.tithi?.displayOnly?String(p.tithi.number)+' · ':''}${fmt(p?.tithi?.name||p?.tithi?.group||'')} · ${fmt(p?.tithi?.half||'')}${p?.tithi?.displayOnly?'':eventRangeHtml(p?.tithi)}`],
+      [ta?'திதி':'Tithi',`${fmt(p?.tithi?.name||p?.tithi?.group||'')} · ${fmt(p?.tithi?.half||'')}${eventRangeHtml(p?.tithi)}`],
       [ta?'நட்சத்திரம்':'Nakshatra',`${fmt(p?.nakshatra?.name)} · ${esc2(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
       [ta?'யோகம்':'Yoga',`${fmt(p?.yoga?.name||'—')}${eventRangeHtml(p?.yoga)}`], [ta?'கரணம்':'Karana',`${fmt(p?.karana?.name||'—')}${eventRangeHtml(p?.karana)}`],
       ...(p?.moonrise!==undefined||p?.moonset!==undefined?[
