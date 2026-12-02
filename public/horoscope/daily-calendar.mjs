@@ -285,7 +285,7 @@ function input(date,updateOffset=true,time='12:00'){
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
     const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi assigned to this sunrise day','இந்தச் சூரிய உதய நாளுக்கான திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi starts on this Panchanga day','இந்தப் பஞ்சாங்க நாளில் தொடங்கும் திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
    const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
