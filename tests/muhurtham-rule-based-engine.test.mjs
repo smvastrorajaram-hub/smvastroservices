@@ -461,3 +461,13 @@ test('Muhurtham engine modules are included in the required offline horoscope sh
     assert.ok(requiredCore.includes("'" + asset + "'"), asset + ' must be required for offline shell readiness');
   }
 });
+
+
+test('Annaprashana solar-month calculator rejects an event date before the birth date', async () => {
+  const result = await calculateAnnaprashanaSolarMonthNumber({
+    birthDate: '2026-01-02',
+    eventDate: '2026-01-01'
+  });
+  assert.equal(result.status, 'event-before-birth');
+  assert.equal(result.monthNumberFromBirth, null);
+});
