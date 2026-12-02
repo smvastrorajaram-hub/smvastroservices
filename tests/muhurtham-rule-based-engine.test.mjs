@@ -293,21 +293,21 @@ test('Namakarana asks for birth date only; unresolved name-letter reading remain
 test('Annaprashana preserves the two sex-specific month branches stated in Muhurtacintamani 5.17 without storing child sex', () => {
   const missing = validateCeremonyInputs('annaprasana', {});
   assert.deepEqual(missing.missing.map(x => x.path), [
-    'child.birthDate', 'child.birthTime', 'child.birthLatitude', 'child.birthLongitude',
-    'child.birthUtcOffsetMinutes', 'child.birthNakshatra', 'tradition.monthParityConvention'
+    'child.birthDate', 'child.birthTime', 'child.birthPlace',
+    'child.birthNakshatra', 'tradition.monthParityConvention'
   ]);
   const boyBranch = validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthPlace: 'Perambalur, Tamil Nadu, India', birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'boy-even-months-from-sixth' }
   });
   const girlBranch = validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthPlace: 'Perambalur, Tamil Nadu, India', birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'girl-odd-months-from-fifth' }
   });
   assert.equal(boyBranch.valid, true);
   assert.equal(girlBranch.valid, true);
   assert.deepEqual(validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthPlace: 'Perambalur, Tamil Nadu, India', birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'gender-neutral-even-odd' }
   }).invalid.map(x => x.path), ['tradition.monthParityConvention']);
   assert.equal(Object.hasOwn(boyBranch, 'childSex'), false);
@@ -315,8 +315,8 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
     item.includes('existing Thirukanitha Tamil solar-date calculation') &&
     item.includes('Count the birth Tamil solar month as month 1')));
   assert.deepEqual(getCeremonyInputProfile('annaprasana').required.slice(0, 5).map(field => field.path), [
-    'child.birthDate', 'child.birthTime', 'child.birthLatitude',
-    'child.birthLongitude', 'child.birthUtcOffsetMinutes'
+    'child.birthDate', 'child.birthTime', 'child.birthPlace',
+    'child.birthNakshatra', 'tradition.monthParityConvention'
   ]);
 });
 
