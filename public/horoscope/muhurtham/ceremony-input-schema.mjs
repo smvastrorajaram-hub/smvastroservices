@@ -16,12 +16,11 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       { path: 'bride.isFirstBornDaughter', labelTa: 'மணமகள் முதற்பிறந்த பெண் மகளா?', purpose: 'முஹூர்த்த சிந்தாமணி 6.14-இன் முதற்பிறந்த மகள் காலவிதிக் கிளையைத் தீர்மானிக்க', sourceIds: ['mc-6-14-vivaha-firstborn'], allowedValues: ['yes', 'no'] },
       { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகளுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['mc-6-14-vivaha-firstborn'] },
       { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'காலப்பிரகாசிகை XIV-இல் மணமகளின் ஜன்ம ராசியிலிருந்து குரு கோச்சார இடத்தையும் தர்மசிந்துவில் குரு பலத்தையும் கணக்கிட', sourceIds: ['kp-14-vivaha-election', 'ds-3-69-guru-ravi-bala'] },
-      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தர்மசிந்துவில் மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலத்தை கணக்கிட; இது ஜாதகப் பொருத்த முடிவு அல்ல', sourceIds: ['ds-3-69-guru-ravi-bala'] }
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தர்மசிந்துவில் மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலத்தையும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம ராசி விதியையும் கணக்கிட; இது ஜாதகப் பொருத்த முடிவு அல்ல', sourceIds: ['ds-3-69-guru-ravi-bala', 'mm07-ch4-vivaha-election-rules'] },
+      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm07-ch4-vivaha-election-rules'] },
+      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm07-ch4-vivaha-election-rules'] }
     ],
-    conditional: [
-      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
-      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
-    ],
+    conditional: [],
     horoscopeMatching: {
       domain: 'marriage-compatibility',
       sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'],
@@ -45,7 +44,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       'Dharmasindhu 1888 §69 bride-Jupiter/groom-Sun bala houses are calculated, but shubha/remedy-required/nindita grading and required pūjā/Graha-yajña confirmation are not yet used for final eligibility.',
       'Dharmasindhu 1888 §75 month branches, Ghāta-candra, graha-in-Lagna and 21 mahādoṣas remain pending.',
       'Muhūrtacintāmaṇi 6.13 month exceptions/Hari-śayana, 6.41 Gandānta, 6.46–48 Janma-Lagna conditions and 6.55–57 nakshatra-vedha remain pending.',
-      'Muhūrta Mārtaṇḍa 1907 additional marriage rules and the independent 1910 Darśinī witness remain pending.',
+      'Muhūrta Mārtaṇḍa 1907 Chapter 4 v.14 nakshatra selection and v.21 weekday–nakshatra exclusions are evaluated from a secondary transcription; its 1907 scan/page concordance and vv.13–20, 22–38 calculations remain pending. The 1910 Darśinī witness is a separate empty source set until its exact scan/OCR is located; no 1907 rule is copied into 1910.',
       'Nirṇaya Sindhu 1949 marriage passages beyond the located Uttarayana, solar-month and Ratnamālā nakshatra/weekday rules remain pending.',
       'Chapter XIII / Ashtakoota horoscope matching is not a time-window filter and is evaluated separately.'
     ]
