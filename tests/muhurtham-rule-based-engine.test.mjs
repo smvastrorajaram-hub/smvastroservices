@@ -786,3 +786,24 @@ test('Dharmasindhu Chudakarana excludes the child birth star from its auspicious
   const required = getCeremonyInputProfile('chudakarana').required.map(field => field.path);
   assert.ok(required.includes('child.birthNakshatra'));
 });
+
+
+test('Muhurtacintamani Chudakarana tithi, weekday, star and Uttarayana checks run per window', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'chudakarana',
+    panchanga: { vara: { index: 1 }, sunRasiNumber: 10, child: { birthNakshatraNumber: 4 } },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 5 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 4 }, nakshatra: { number: 5 }
+      } }
+    ]
+  });
+  const source = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
+  ]);
+});
