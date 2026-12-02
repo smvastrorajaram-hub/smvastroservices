@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261203-tithi-at-moonrise-v1';
+ const MONTH_CACHE_REVISION='20261203-tithi-at-moonrise-v2';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -52,8 +52,9 @@ if(host){
    if(entry?.unavailable===true)return true;
    const moonrise=String(entry?.lunarEvents?.moonrise??'—');
    const selected=entry?.tithiNumberAtMoonrise;
-   if(moonrise==='—')return selected===null;
-   return /^\d{2}:\d{2}$/.test(moonrise)&&Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
+   const validNumber=Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
+   if(moonrise==='—')return validNumber&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(entry?.tithiMoonriseSourceDate||''))&&entry.tithiMoonriseSourceDate<=entry.date;
+   return /^\\d{2}:\\d{2}$/.test(moonrise)&&validNumber;
   });
  }
  async function readPersistentMonth(key){
@@ -94,7 +95,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-moonrise-v1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-moonrise-v2',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
