@@ -40,7 +40,7 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     sourceUrl: 'https://acharane.com/sources/mc-5-17-annaprashana/',
     verificationStatus: 'primary-scan-locator-verified',
     ruleStatus: 'rule-extraction-pending',
-    note: '1906 scan locator verified at printed p.61 / leaf n77. OCR of the 1906 Hindi commentary enumerates boys' months 6/8/10/12 and girls' months 5/7/9/11. The text does not establish whether age-month boundaries are lunar, solar or civil-calendar months; do not derive a month number from birth/event dates until that convention is independently verified. The app selects a source branch without storing child sex.'
+    note: '1906 scan locator p.61 / leaf n77. OCR Hindi commentary enumerates boys\' months 6/8/10/12 and girls\' months 5/7/9/11; the page image still requires direct visual letter-by-letter collation. Comparative evidence: Apastamba Purva Prayoga 16.1 commentary reports Ujjvala permits lunar or solar months (मासाश्च सौरचान्द्रमासादयः), Tatparya Darshana specifies solar-month reckoning by day-count from birth (जन्मनोऽधि जन्मन आरभ्य दिवसगणनया षष्ठे मासि), and Prayoga Chandrika says sixth savana month (षष्ठे सावने मासि). The 1888 Dharmasindhu p.135 gives month numbers but no month unit; the NCF/Samskriti Foundation Shodasha Samskaras account describes a sixth solar month. These are tradition/commentary-specific readings, not one universal rule. Muhurtacintamani 5.17 itself does not settle the unit. Never derive monthNumberFromBirth automatically without an explicitly selected source tradition and verified boundary convention. The app selects the parity branch without storing child sex.'
   },
   {
     id: 'mc-6-21-vivaha-ashtakuta',
