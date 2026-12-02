@@ -583,6 +583,17 @@ export function createMuhurthamCandidateProvider({
       }
     }
 
+    // Retain the final sunrise-to-sunset sample as the closing state anchor.
+    // Rule-specific boundaries may be inserted after it, but must not erase
+    // the actual last sampled Panchanga/Lagna state before sunset.
+    if (samples.length > 1) {
+      const lastSample = samples[samples.length - 1];
+      const lastSecond = Math.round(lastSample.timestampMinutes * 60);
+      if (!refinedSamples.some(sample => Math.round(sample.timestampMinutes * 60) === lastSecond)) {
+        refinedSamples.push(lastSample);
+      }
+    }
+
     const refinedBySecond = new Map();
     for (const sample of refinedSamples) {
       refinedBySecond.set(Math.round(sample.timestampMinutes * 60), sample);
