@@ -168,3 +168,20 @@ test('async Muhurtham range rejects reversed dates and invalid providers', async
     ceremonyType: 'vivaha', candidateProvider: null
   }), TypeError);
 });
+
+import { MUHURTHAM_SOURCE_REGISTRY, listMuhurthamSources } from '../public/horoscope/muhurtham/source-registry.mjs';
+
+test('primary-edition source registry keeps ceremony timing separate from marriage compatibility', () => {
+  const namakarana = MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-5-11-namakarana');
+  const annaprashana = MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-5-17-annaprashana');
+  const marriageCompatibility = listMuhurthamSources({
+    ceremonyType: 'vivaha', domain: 'marriage-compatibility'
+  });
+  assert.equal(namakarana.verificationStatus, 'primary-scan-locator-verified');
+  assert.deepEqual(namakarana.printedPages, [60]);
+  assert.equal(annaprashana.verificationStatus, 'primary-scan-locator-verified');
+  assert.deepEqual(annaprashana.printedPages, [61]);
+  assert.equal(marriageCompatibility.length, 3);
+  assert.ok(marriageCompatibility.every(x => x.ruleStatus === 'compatibility-rule-extraction-pending'));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && x.verses.length && x.printedPages.length));
+});
