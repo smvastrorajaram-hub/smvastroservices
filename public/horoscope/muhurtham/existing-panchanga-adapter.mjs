@@ -511,6 +511,13 @@ async function attachCeremonyDerivedInputs({
       const sunFromJanmaRasiHouse = groomBirthRasiNumber && sunRasiNumber
         ? ((sunRasiNumber - groomBirthRasiNumber + 12) % 12) + 1
         : null;
+      const relativeHouse = (candidateRasi, natalRasi) =>
+        Number.isInteger(candidateRasi) && Number.isInteger(natalRasi)
+          ? ((candidateRasi - natalRasi + 12) % 12) + 1 : null;
+      const brideLagnaFromJanmaRasiHouse = relativeHouse(lagnaRasiNumber, brideBirthRasiNumber);
+      const brideLagnaFromJanmaLagnaHouse = relativeHouse(lagnaRasiNumber, brideBirthLagnaNumber);
+      const groomLagnaFromJanmaRasiHouse = relativeHouse(lagnaRasiNumber, groomBirthRasiNumber);
+      const groomLagnaFromJanmaLagnaHouse = relativeHouse(lagnaRasiNumber, groomBirthLagnaNumber);
       const jupiterBalaStatus = jupiterFromJanmaRasiHouse == null ? null
         : [2, 5, 7, 9, 11].includes(jupiterFromJanmaRasiHouse) ? 'shubha'
         : [3, 6, 10].includes(jupiterFromJanmaRasiHouse) ? 'remedy-required'
@@ -529,6 +536,8 @@ async function attachCeremonyDerivedInputs({
           birthNakshatraNumber: groomBirthNakshatraNumber,
           birthRasiNumber: groomBirthRasiNumber,
           birthLagnaNumber: groomBirthLagnaNumber,
+          marriageLagnaFromJanmaRasiHouse: groomLagnaFromJanmaRasiHouse,
+          marriageLagnaFromJanmaLagnaHouse: groomLagnaFromJanmaLagnaHouse,
           sunFromJanmaRasiHouse,
           dharmasindhuSunBalaStatus: sunBalaStatus,
           dharmasindhuSunBalaEvaluated: sunBalaStatus != null
@@ -538,6 +547,8 @@ async function attachCeremonyDerivedInputs({
           birthNakshatraNumber: brideBirthNakshatraNumber,
           birthRasiNumber: brideBirthRasiNumber,
           birthLagnaNumber: brideBirthLagnaNumber,
+          marriageLagnaFromJanmaRasiHouse: brideLagnaFromJanmaRasiHouse,
+          marriageLagnaFromJanmaLagnaHouse: brideLagnaFromJanmaLagnaHouse,
           jupiterFromJanmaRasiHouse,
           dharmasindhuJupiterBalaStatus: jupiterBalaStatus,
           dharmasindhuJupiterBalaEvaluated: jupiterBalaStatus != null
@@ -559,7 +570,11 @@ async function attachCeremonyDerivedInputs({
         dharmasindhuBrideJupiterBalaStatus: enrichedPanchanga?.bride?.dharmasindhuJupiterBalaStatus ?? null,
         dharmasindhuGroomSunBalaStatus: enrichedPanchanga?.groom?.dharmasindhuSunBalaStatus ?? null,
         martandaBrideBirthLagnaNumber: brideBirthLagnaNumber,
-        martandaGroomBirthLagnaNumber: groomBirthLagnaNumber
+        martandaGroomBirthLagnaNumber: groomBirthLagnaNumber,
+        martandaBrideMarriageLagnaFromJanmaRasiHouse: enrichedPanchanga?.bride?.marriageLagnaFromJanmaRasiHouse ?? null,
+        martandaBrideMarriageLagnaFromJanmaLagnaHouse: enrichedPanchanga?.bride?.marriageLagnaFromJanmaLagnaHouse ?? null,
+        martandaGroomMarriageLagnaFromJanmaRasiHouse: enrichedPanchanga?.groom?.marriageLagnaFromJanmaRasiHouse ?? null,
+        martandaGroomMarriageLagnaFromJanmaLagnaHouse: enrichedPanchanga?.groom?.marriageLagnaFromJanmaLagnaHouse ?? null
       }
     };
   }
