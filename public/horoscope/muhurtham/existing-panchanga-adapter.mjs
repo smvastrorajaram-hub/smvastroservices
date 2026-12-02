@@ -481,6 +481,7 @@ async function attachCeremonyDerivedInputs({
     const isFirstBornSon = groom.isFirstBornSon === true || groom.isFirstBornSon === 'yes';
     const isFirstBornDaughter = bride.isFirstBornDaughter === true || bride.isFirstBornDaughter === 'yes';
     const brideBirthRasiNumber = normalizeRasiNumber(bride.birthRasi);
+    const groomBirthRasiNumber = normalizeRasiNumber(groom.birthRasi);
     const addMarriageInputs = candidatePanchanga => {
       const source = candidatePanchanga && typeof candidatePanchanga === 'object' ? candidatePanchanga : {};
       const grahas = Array.isArray(source.grahas) ? source.grahas : [];
@@ -505,16 +506,37 @@ async function attachCeremonyDerivedInputs({
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
+      const sunFromJanmaRasiHouse = groomBirthRasiNumber && sunRasiNumber
+        ? ((sunRasiNumber - groomBirthRasiNumber + 12) % 12) + 1
+        : null;
+      const jupiterBalaStatus = jupiterFromJanmaRasiHouse == null ? null
+        : [2, 5, 7, 9, 11].includes(jupiterFromJanmaRasiHouse) ? 'shubha'
+        : [3, 6, 10].includes(jupiterFromJanmaRasiHouse) ? 'remedy-required'
+        : [4, 8, 12].includes(jupiterFromJanmaRasiHouse) && [4, 9, 12].includes(jupiterRasiNumber) ? 'exception-good'
+        : [4, 8, 12].includes(jupiterFromJanmaRasiHouse) ? 'nindita'
+        : 'unclassified';
+      const sunBalaStatus = sunFromJanmaRasiHouse == null ? null
+        : [3, 6, 10, 11].includes(sunFromJanmaRasiHouse) ? 'shubha'
+        : 'graha-yajna-required';
       return {
         ...source,
         ...(sunRasiNumber ? { sunRasiNumber } : {}),
         ...(lagnaRasiNumber ? { lagnaRasiNumber } : {}),
-        groom: { isFirstBornSon, birthNakshatraNumber: groomBirthNakshatraNumber },
+        groom: {
+          isFirstBornSon,
+          birthNakshatraNumber: groomBirthNakshatraNumber,
+          birthRasiNumber: groomBirthRasiNumber,
+          sunFromJanmaRasiHouse,
+          dharmasindhuSunBalaStatus: sunBalaStatus,
+          dharmasindhuSunBalaEvaluated: sunBalaStatus != null
+        },
         bride: {
           isFirstBornDaughter,
           birthNakshatraNumber: brideBirthNakshatraNumber,
           birthRasiNumber: brideBirthRasiNumber,
-          jupiterFromJanmaRasiHouse
+          jupiterFromJanmaRasiHouse,
+          dharmasindhuJupiterBalaStatus: jupiterBalaStatus,
+          dharmasindhuJupiterBalaEvaluated: jupiterBalaStatus != null
         }
       };
     };
@@ -529,7 +551,9 @@ async function attachCeremonyDerivedInputs({
       ceremonyCalculations: {
         kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber,
         muhurtaChintamaniBrideBirthNakshatraNumber: brideBirthNakshatraNumber,
-        kalaprakashikaBrideJupiterFromJanmaRasiHouse: enrichedPanchanga?.bride?.jupiterFromJanmaRasiHouse ?? null
+        kalaprakashikaBrideJupiterFromJanmaRasiHouse: enrichedPanchanga?.bride?.jupiterFromJanmaRasiHouse ?? null,
+        dharmasindhuBrideJupiterBalaStatus: enrichedPanchanga?.bride?.dharmasindhuJupiterBalaStatus ?? null,
+        dharmasindhuGroomSunBalaStatus: enrichedPanchanga?.groom?.dharmasindhuSunBalaStatus ?? null
       }
     };
   }
