@@ -27,7 +27,7 @@ test('returns no label when no tithi begins during the sunrise day',async()=>{
  assert.deepEqual(await findTithiStartsInInterval(0,24*HOUR,sample),[]);
 });
 
-test('selects one final tithi label for both Calendar and daily Panchang',()=>{
+test('selects the Amanta prefix and calendar-day tithi label from the sunrise interval',()=>{
  assert.equal(selectTithiForSunriseDay(9,[10]),10);
  assert.equal(selectTithiForSunriseDay(10,[11,12]),12);
  assert.equal(selectTithiForSunriseDay(9,[]),9);
