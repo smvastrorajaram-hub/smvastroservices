@@ -120,16 +120,51 @@ if (root) {
     const windows = Array.isArray(result.timeWindows) ? result.timeWindows : [];
     if (windows.length) {
       lines.push('<h4>' + escapeHtml(L('Calculated daylight time windows','கணக்கிடப்பட்ட பகல் நேரச் சாளரங்கள்')) + '</h4><ol class="smv-muhurtham-window-list">');
-      for (const window of windows) {
+      const windowEvaluations = Array.isArray(result.timeWindowEvaluations) ? result.timeWindowEvaluations : [];
+      for (let windowIndex = 0; windowIndex < windows.length; windowIndex++) {
+        const window = windows[windowIndex];
         const p = window.panchanga || {};
         const detail = [
           p.tithi?.number ? L('Tithi ', 'திதி ') + p.tithi.number : '',
           p.nakshatra?.name || '',
+          p.yoga?.number ? L('Yoga ', 'யோகம் ') + p.yoga.number : '',
+          p.karana?.number ? L('Karana ', 'கரணம் ') + p.karana.number : '',
           p.lagna?.rasi ? L('Lagna ', 'லக்னம் ') + p.lagna.rasi : ''
         ].filter(Boolean).join(' · ');
         lines.push('<li><strong>' + escapeHtml(window.start || '') + ' – ' + escapeHtml(window.end || '') + '</strong><span>' +
           escapeHtml(detail || L('Panchanga details unavailable','பஞ்சாங்க விவரம் இல்லை')) + '</span><small>' +
-          escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</small></li>');
+          escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</small>');
+        const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
+        if (sourceEvaluations.length) {
+          lines.push('<details class="smv-muhurtham-source-details"><summary>' +
+            escapeHtml(L('Independent book-rule results','தனித்தனி நூல் விதி முடிவுகள்')) + '</summary><ul>');
+          for (const source of sourceEvaluations) {
+            const sourceStatus = source.status === 'partial-rule-subset-satisfied'
+              ? L('Known rules satisfied; remaining rules pending','கிடைத்த விதிகள் பொருந்துகின்றன; மீதி விதிகள் நிலுவையில்')
+              : source.status === 'partial-rule-subset-not-satisfied'
+                ? L('At least one known rule is not satisfied','கிடைத்த விதிகளில் குறைந்தது ஒன்று பொருந்தவில்லை')
+                : source.status === 'source-rule-input-required'
+                  ? L('Required Panchanga input unavailable','தேவையான பஞ்சாங்கத் தரவு இல்லை')
+                  : L('Rule text not yet available in runtime','விதி உரை இன்னும் engine-ல் இல்லை');
+            lines.push('<li><strong>' + escapeHtml(source.work || source.sourceId) + '</strong><span>' +
+              escapeHtml(source.edition || '') + '</span><small>' + escapeHtml(sourceStatus) + '</small>');
+            if (source.reasons?.length) {
+              lines.push('<ul>');
+              for (const reason of source.reasons) {
+                const outcome = reason.passed === true
+                  ? L('Satisfied','பொருந்துகிறது')
+                  : reason.passed === false ? L('Not satisfied','பொருந்தவில்லை')
+                    : L('Input pending','தரவு நிலுவையில்');
+                lines.push('<li><span>' + escapeHtml(reason.explanationTa || reason.ruleId) +
+                  '</span><small>' + escapeHtml(outcome) + '</small></li>');
+              }
+              lines.push('</ul>');
+            }
+            lines.push('</li>');
+          }
+          lines.push('</ul></details>');
+        }
+        lines.push('</li>');
       }
       lines.push('</ol>');
     } else {
