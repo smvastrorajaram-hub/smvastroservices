@@ -542,10 +542,10 @@ test('source-specific runtime rules remain separate and are evaluated for every 
     panchanga: { vara: { index: 3 }, annaprashanaMonthEligible: true },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
+        tithi: { number: 2 }, nakshatra: { number: 4 }, yoga: { number: 1 }, karana: { number: 1 }, lagna: { rasi: 'மிதுனம்' }
       } },
       { start: '07:00:00', end: '08:00:00', panchanga: {
-        tithi: { number: 4 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
+        tithi: { number: 4 }, nakshatra: { number: 4 }, yoga: { number: 1 }, karana: { number: 1 }, lagna: { rasi: 'மிதுனம்' }
       } }
     ]
   });
