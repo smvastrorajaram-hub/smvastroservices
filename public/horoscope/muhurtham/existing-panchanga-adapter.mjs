@@ -307,6 +307,7 @@ export function createMuhurthamCandidateProvider({
       }
       const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
       const tithiNumber = Math.floor(elongation / 12) + 1;
+      const tithiHalfNumber = Math.floor((elongation % 12) / 6) + 1;
       const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
       samples.push({
         time, timestampMinutes: minute,
@@ -319,7 +320,7 @@ export function createMuhurthamCandidateProvider({
           speed: planet.speed ?? null, rasi: planet.rasi ?? null,
           nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
         })),
-        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்', halfNumber: tithiHalfNumber },
         sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
@@ -343,22 +344,27 @@ export function createMuhurthamCandidateProvider({
       }
       const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
       const tithiNumber = Math.floor(elongation / 12) + 1;
+      const tithiHalfNumber = Math.floor((elongation % 12) / 6) + 1;
       const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
       samples.push({ time, timestampMinutes: finalMinute,
         lagna: chart.lagna ? { longitude: chart.lagna.longitude ?? null, rasi: chart.lagna.rasi ?? null,
           nakshatra: chart.lagna.nakshatra ?? null, pada: chart.lagna.pada ?? null } : null,
         grahas: chart.planets.map(planet => ({ name: planet.name ?? null, longitude: planet.longitude ?? null,
           speed: planet.speed ?? null, rasi: planet.rasi ?? null, nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null })),
-        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்', halfNumber: tithiHalfNumber },
         sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
     }
-    const stateKey = sample => [
-      sample.tithi.number, sample.nakshatra.number, sample.yoga?.number ?? 'unknown',
-      sample.karana?.number ?? 'unknown', sample.lagna?.rasi ?? 'unknown'
-    ].join('|');
+    const stateParts = sample => ({
+      tithi: sample.tithi?.number ?? null,
+      nakshatra: sample.nakshatra?.number ?? null,
+      yoga: sample.yoga?.number ?? null,
+      karana: sample.karana?.number ?? null,
+      lagna: sample.lagna?.rasi ?? null
+    });
+    const stateKey = sample => Object.values(stateParts(sample)).join('|');
     const secondsToClock = seconds => {
       const value = Math.max(0, Math.min(86399, Math.round(seconds)));
       return [Math.floor(value / 3600), Math.floor((value % 3600) / 60), value % 60]
@@ -378,6 +384,7 @@ export function createMuhurthamCandidateProvider({
       }
       const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
       const tithiNumber = Math.floor(elongation / 12) + 1;
+      const tithiHalfNumber = Math.floor((elongation % 12) / 6) + 1;
       const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
       return {
         time, timestampMinutes: seconds / 60,
@@ -390,7 +397,7 @@ export function createMuhurthamCandidateProvider({
           speed: planet.speed ?? null, rasi: planet.rasi ?? null,
           nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
         })),
-        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்', halfNumber: tithiHalfNumber },
         sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
@@ -416,9 +423,156 @@ export function createMuhurthamCandidateProvider({
         else high = middle;
       }
       const boundarySample = await sampleAtSecond(high);
+      const before = stateParts(left), after = stateParts(boundarySample);
+      const changed = Object.keys(after).filter(key => before[key] !== after[key]);
+      boundarySample.transitionTypes = changed;
       transitions.push({ time: boundarySample.time, second: high,
-        before: leftState, after: stateKey(boundarySample) });
+        before: leftState, after: stateKey(boundarySample), changed });
       refinedSamples.push(boundarySample);
+    }
+
+    // Add exact boundaries for the day-part rules, the 48-minute junction
+    // buffer, and the book's star/tithi/Rāśi poison intervals. This keeps
+    // each displayed interval on one side of every calculated rule boundary.
+    const sunriseSecond = Math.round(sunriseMinutes * 60);
+    const sunsetSecond = Math.round(sunsetMinutes * 60);
+    const extraBoundarySeconds = new Set();
+    const addBoundarySecond = value => {
+      const second = Math.round(Number(value));
+      if (Number.isFinite(second) && second > sunriseSecond && second < sunsetSecond) {
+        extraBoundarySeconds.add(second);
+      }
+    };
+    for (const divisions of [8, 15, 16]) {
+      for (let part = 1; part < divisions; part++) {
+        addBoundarySecond(sunriseSecond + (sunsetSecond - sunriseSecond) * part / divisions);
+      }
+    }
+    for (const transition of transitions) {
+      if (transition.changed.some(kind => ['tithi', 'nakshatra', 'yoga'].includes(kind))) {
+        addBoundarySecond(transition.second + 2 * 60 * 24);
+      }
+    }
+    const moonPoisonFigures = [50,24,30,40,14,21,30,20,32,30,20,18,21,20,14,14,10,14,56,24,20,10,10,18,16,24,30];
+    const seasonalSunSigns = [1,3,5,7,9,11];
+    const planetIngressGhatis = [
+      { names: ['சூரியன்','சூரிய','sun','surya'], ghatis: 32 },
+      { names: ['சந்திரன்','சந்திர','moon','chandra'], ghatis: 2 },
+      { names: ['செவ்வாய்','குஜன்','mars','kuja'], ghatis: 9 },
+      { names: ['புதன்','புத','mercury','budha'], ghatis: 2 },
+      { names: ['குரு','வியாழன்','jupiter','guru'], ghatis: 84 },
+      { names: ['சனி','சனீஸ்வரன்','saturn','shani'], ghatis: 150 },
+      { names: ['சுக்கிரன்','வெள்ளி','venus','shukra'], ghatis: 6 }
+    ];
+    const normalizedName = value => String(value ?? '').trim().toLocaleLowerCase();
+    const findGraha = (sample, aliases) => (sample.grahas || []).find(planet =>
+      aliases.includes(normalizedName(planet.name)));
+    const addGhatiBoundary = (sample, deltaGhatis) => {
+      if (!Number.isFinite(deltaGhatis)) return;
+      addBoundarySecond(sample.timestampMinutes * 60 + deltaGhatis * 24 * 60);
+    };
+    for (const sample of samples) {
+      const sampleSecond = sample.timestampMinutes * 60;
+      const moon = findGraha(sample, ['சந்திரன்','சந்திர','moon','chandra']);
+      const sun = findGraha(sample, ['சூரியன்','சூரிய','sun','surya']);
+      const moonLongitude = Number(moon?.longitude);
+      const moonSpeed = Math.abs(Number(moon?.speed));
+      const sunLongitude = Number(sun?.longitude);
+      const sunSpeed = Math.abs(Number(sun?.speed));
+      if (Number.isFinite(moonLongitude) && Number.isFinite(moonSpeed) && moonSpeed > 0.001) {
+        const starWidth = 360 / 27;
+        const normalizedMoon = ((moonLongitude % 360) + 360) % 360;
+        const starNumber = Math.floor(normalizedMoon / starWidth) + 1;
+        const starProgress = normalizedMoon % starWidth;
+        const starLengthGhatis = starWidth / moonSpeed * 60;
+        const elapsedStarGhatis = starProgress / moonSpeed * 60;
+        const fixedFigure = moonPoisonFigures[starNumber - 1];
+        const poisonStart = fixedFigure * starLengthGhatis / 60;
+        const poisonEnd = poisonStart + 4 * starLengthGhatis / 60;
+        addGhatiBoundary(sample, poisonStart - elapsedStarGhatis);
+        addGhatiBoundary(sample, poisonEnd - elapsedStarGhatis);
+
+        const starToEndGhatis = (starWidth - starProgress) / moonSpeed * 60;
+        if ([9,18,27].includes(starNumber)) {
+          addGhatiBoundary(sample, starToEndGhatis - 4);
+          addGhatiBoundary(sample, starToEndGhatis + 4);
+        }
+        if ([10,19,1].includes(starNumber) && elapsedStarGhatis < 4) {
+          addGhatiBoundary(sample, 4 - elapsedStarGhatis);
+        }
+        const moonRasi = Math.floor(normalizedMoon / 30) + 1;
+        const moonDegree = normalizedMoon % 30;
+        const rasiToEndGhatis = (30 - moonDegree) / moonSpeed * 60;
+        if ([4,8,12].includes(moonRasi)) {
+          addGhatiBoundary(sample, rasiToEndGhatis - 1);
+          addGhatiBoundary(sample, rasiToEndGhatis + 1);
+        }
+        if ([5,9,1].includes(moonRasi) && moonDegree / moonSpeed * 60 < 1) {
+          addGhatiBoundary(sample, 1 - moonDegree / moonSpeed * 60);
+        }
+      }
+      const elongation = Number.isFinite(moonLongitude) && Number.isFinite(sunLongitude)
+        ? ((moonLongitude - sunLongitude) % 360 + 360) % 360 : Number.NaN;
+      const relativeSpeed = Math.abs(Number(moon?.speed) - Number(sun?.speed));
+      if (Number.isFinite(elongation) && Number.isFinite(relativeSpeed) && relativeSpeed > 0.001) {
+        const tithi = Math.floor(elongation / 12) + 1;
+        const progress = elongation % 12;
+        const elapsedTithiGhatis = progress / relativeSpeed * 60;
+        const tithiToEndGhatis = (12 - progress) / relativeSpeed * 60;
+        if ([5,10,15,20,25,30].includes(tithi)) {
+          addGhatiBoundary(sample, tithiToEndGhatis - 2);
+          addGhatiBoundary(sample, tithiToEndGhatis + 2);
+        }
+        if ([6,11,16,21,26,1].includes(tithi) && elapsedTithiGhatis < 2) {
+          addGhatiBoundary(sample, 2 - elapsedTithiGhatis);
+        }
+      }
+      if (Number.isFinite(sunLongitude) && Number.isFinite(sunSpeed) && sunSpeed > 0.001) {
+        const sunRasi = Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1;
+        const degree = ((sunLongitude % 30) + 30) % 30;
+        const nextRasi = sunRasi === 12 ? 1 : sunRasi + 1;
+        if (seasonalSunSigns.includes(nextRasi)) {
+          const toIngressGhatis = (30 - degree) / sunSpeed * 60;
+          addGhatiBoundary(sample, toIngressGhatis);
+          addGhatiBoundary(sample, toIngressGhatis + 66);
+        }
+        if (seasonalSunSigns.includes(sunRasi)) {
+          const sinceIngressGhatis = degree / sunSpeed * 60;
+          if (sinceIngressGhatis < 66) addGhatiBoundary(sample, 66 - sinceIngressGhatis);
+        }
+      }
+      for (const entry of planetIngressGhatis) {
+        const planet = findGraha(sample, entry.names);
+        const longitude = Number(planet?.longitude);
+        const speed = Math.abs(Number(planet?.speed));
+        if (!Number.isFinite(longitude) || !Number.isFinite(speed) || speed < 0.001) continue;
+        const degree = ((longitude % 30) + 30) % 30;
+        const retrograde = Number(planet.speed) < 0;
+        const ageGhatis = (retrograde ? 30 - degree : degree) / speed * 60;
+        if (ageGhatis < entry.ghatis) addGhatiBoundary(sample, entry.ghatis - ageGhatis);
+        const distanceToNextIngress = retrograde ? degree : 30 - degree;
+        const toIngressGhatis = distanceToNextIngress / speed * 60;
+        addGhatiBoundary(sample, toIngressGhatis);
+        addGhatiBoundary(sample, toIngressGhatis + entry.ghatis);
+      }
+    }
+
+    const refinedBySecond = new Map();
+    for (const sample of refinedSamples) {
+      refinedBySecond.set(Math.round(sample.timestampMinutes * 60), sample);
+    }
+    for (const second of extraBoundarySeconds) {
+      if (!refinedBySecond.has(second)) {
+        refinedBySecond.set(second, await sampleAtSecond(second));
+      }
+    }
+    refinedSamples.length = 0;
+    refinedSamples.push(...[...refinedBySecond.entries()]
+      .sort((a, b) => a[0] - b[0]).map(([, sample]) => sample));
+    const transitionBySecond = new Map(transitions.map(item => [item.second, item]));
+    for (const sample of refinedSamples) {
+      const transition = transitionBySecond.get(Math.round(sample.timestampMinutes * 60));
+      sample.transitionTypes = transition?.changed ?? [];
     }
 
     let activeYogaStartTimestamp = sunriseYogaStartTimestamp;
