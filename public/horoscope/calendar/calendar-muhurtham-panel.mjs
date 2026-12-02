@@ -373,7 +373,7 @@ if (root) {
     };
     renderGroup(L('Auspicious times','சுப நேரங்கள்'), summary.auspicious);
     renderGroup(L('Inauspicious times','அசுப நேரங்கள்'), summary.inauspicious);
-    renderGroup(L('Not yet classified','இன்னும் வகைப்படுத்தப்படாத நேரங்கள்'), summary.unclassified);
+    renderGroup(L('Not classified','இன்னும் வகைப்படுத்தப்படாத நேரங்கள்'), summary.unclassified);
     if (!summary.auspicious.length && !summary.inauspicious.length && !summary.unclassified.length) {
       lines.push('<p>' + escapeHtml(L('No time windows were returned for this date.','இந்தத் தேதிக்கான நேரச் சாளரங்கள் கிடைக்கவில்லை.')) + '</p>');
     }
