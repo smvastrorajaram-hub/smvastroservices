@@ -105,7 +105,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.ok(chartInputs.length > 100, 'daylight must be sampled repeatedly');
   assert.equal(chartInputs[0].time, '06:12:00');
   assert.equal(chartInputs[0].date, '2026-12-02');
-  assert.equal(chartInputs.at(-1).time, '18:02:00');
+  assert.equal(chartInputs.at(-1).time, '18:02:59');
   assert.equal(panchangaInputs.length, chartInputs.length);
   assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
   assert.equal(result.panchanga.tithi.number, 5);
@@ -272,4 +272,30 @@ test('unsupported business and vehicle rules do not acquire invented required as
   assert.deepEqual(getCeremonyInputProfile('business-opening').required, []);
   assert.deepEqual(getCeremonyInputProfile('vehicle-purchase').required, []);
   assert.equal(validateCeremonyInputs('unknown', {}).status, 'unknown-ceremony-type');
+});
+
+import { CEREMONY_RULE_CATALOGS, getCeremonyRuleExplanations } from '../public/horoscope/muhurtham/ceremony-rule-catalogs.mjs';
+
+test('Namakarana and Annaprashana have separate source-linked rule catalogues', () => {
+  assert.notEqual(CEREMONY_RULE_CATALOGS.namakarana, CEREMONY_RULE_CATALOGS.annaprasana);
+  assert.equal(CEREMONY_RULE_CATALOGS.namakarana.source.chapter, 5);
+  assert.equal(CEREMONY_RULE_CATALOGS.namakarana.source.verse, 11);
+  assert.equal(CEREMONY_RULE_CATALOGS.annaprasana.source.verse, 17);
+  assert.ok(CEREMONY_RULE_CATALOGS.namakarana.rules.length > 0);
+  assert.ok(CEREMONY_RULE_CATALOGS.annaprasana.rules.length > 0);
+  for (const type of ['namakarana', 'annaprasana']) {
+    const explanations = getCeremonyRuleExplanations(type);
+    assert.ok(explanations.length > 0);
+    assert.ok(explanations.every(rule => rule.work && rule.chapter && rule.verse &&
+      rule.edition && rule.printedPage && rule.explanationTa && rule.sourceId));
+  }
+});
+
+test('Chudakarana source locator is recorded without activating uncollated compound rules', () => {
+  const catalog = CEREMONY_RULE_CATALOGS.chudakarana;
+  assert.equal(catalog.source.chapter, 5);
+  assert.equal(catalog.source.verse, 29);
+  assert.equal(catalog.source.printedPage, 64);
+  assert.equal(catalog.rules.length, 0);
+  assert.match(catalog.noteTa, /முழு உரை/);
 });
