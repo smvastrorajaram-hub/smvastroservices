@@ -962,3 +962,61 @@ test('Muhurtacintamani 1.22 applies the ceremony-specific weekday-star exclusion
     .find(item => item.sourceId === 'muhurta-cintamani');
   assert.equal(marriageSource.reasons.find(reason => reason.ruleId === 'mc-vivaha-thursday-pushya-exclusion').passed, false);
 });
+
+
+test('adjacent internal intervals with the same Panchanga state and same source outcomes are coalesced', () => {
+  const panchanga = {
+    vara: { index: 3 },
+    tithi: { number: 13, halfNumber: 1 },
+    nakshatra: { number: 4, name: 'ரோகிணி' },
+    yoga: { number: 2 },
+    karana: { number: 48 },
+    lagna: { rasi: 'மேஷம்' }
+  };
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02',
+    ceremonyType: 'annaprasana',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [
+      { start: '14:58:45', end: '14:58:46', panchanga: { ...panchanga, annaprashanaMonthEligible: true } },
+      { start: '14:58:46', end: '14:58:48', panchanga: { ...panchanga, annaprashanaMonthEligible: true } },
+      { start: '14:58:48', end: '15:30:59', panchanga: { ...panchanga, annaprashanaMonthEligible: true } }
+    ]
+  });
+  assert.equal(result.timeWindows.length, 1);
+  assert.equal(result.timeWindows[0].start, '14:58:45');
+  assert.equal(result.timeWindows[0].end, '15:30:59');
+  assert.equal(result.timeWindows[0].mergedWindowCount, 3);
+  assert.equal(result.timeWindowEvaluations.length, 1);
+  assert.equal(
+    result.timeWindowEvaluations[0].sourceRuleEvaluations.find(source =>
+      source.sourceId === 'muhurta-cintamani').status,
+    'partial-rule-subset-satisfied'
+  );
+});
+
+test('adjacent intervals are not merged when a source rule outcome changes even if displayed Panchanga fields do not', () => {
+  const panchanga = {
+    vara: { index: 3 },
+    tithi: { number: 13, halfNumber: 1 },
+    nakshatra: { number: 4, name: 'ரோகிணி' },
+    yoga: { number: 2 },
+    karana: { number: 48 },
+    lagna: { rasi: 'மேஷம்' }
+  };
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02',
+    ceremonyType: 'annaprasana',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [
+      { start: '14:58:45', end: '14:59:00', panchanga: { ...panchanga, annaprashanaMonthEligible: true } },
+      { start: '14:59:00', end: '15:00:00', panchanga: { ...panchanga, annaprashanaMonthEligible: false } }
+    ]
+  });
+  assert.equal(result.timeWindows.length, 2);
+  const first = result.timeWindowEvaluations[0].sourceRuleEvaluations.find(source =>
+    source.sourceId === 'muhurta-cintamani');
+  const second = result.timeWindowEvaluations[1].sourceRuleEvaluations.find(source =>
+    source.sourceId === 'muhurta-cintamani');
+  assert.notEqual(first.status, second.status);
+});
