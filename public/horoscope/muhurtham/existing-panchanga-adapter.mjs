@@ -146,3 +146,43 @@ export async function calculateMuhurthamForDate({
     ...(ruleCatalog ? { ruleCatalog } : {})
   });
 }
+
+/**
+ * Asynchronous date-range adapter. It calculates each day's Panchanga using
+ * the existing Swiss pipeline and then evaluates the selected ceremony's
+ * independent rule catalogue. It deliberately preserves pending status.
+ */
+export async function calculateMuhurthamRange({
+  startDate, endDate, ceremonyType, latitude, longitude,
+  utcOffsetMinutes = 330, language = 'ta', ruleCatalog,
+  candidateProvider = getMuhurthamCandidate
+} = {}) {
+  const start = validDate(startDate), end = validDate(endDate);
+  const toUtc = ({ year, month, day }) => {
+    const d = new Date(0);
+    d.setUTCHours(0, 0, 0, 0);
+    d.setUTCFullYear(year, month - 1, day);
+    return d.getTime();
+  };
+  const startMs = toUtc(start), endMs = toUtc(end);
+  if (startMs > endMs) throw new RangeError('Muhurtham startDate must not be after endDate.');
+  if (typeof candidateProvider !== 'function') {
+    throw new TypeError('candidateProvider must be a function.');
+  }
+  const results = [];
+  for (let ts = startMs; ts <= endMs; ts += 86400000) {
+    const d = new Date(ts);
+    const date = [String(d.getUTCFullYear()).padStart(4, '0'),
+      String(d.getUTCMonth() + 1).padStart(2, '0'),
+      String(d.getUTCDate()).padStart(2, '0')].join('-');
+    const candidate = await candidateProvider({
+      date, latitude, longitude, utcOffsetMinutes, language
+    });
+    results.push(evaluateMuhurthamCandidate({
+      date, ceremonyType, panchanga: candidate?.panchanga,
+      timeWindows: candidate?.timeWindows,
+      ...(ruleCatalog ? { ruleCatalog } : {})
+    }));
+  }
+  return results;
+}
