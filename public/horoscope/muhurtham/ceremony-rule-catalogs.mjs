@@ -100,15 +100,15 @@ export const ANNAPRASHANA_RULE_CATALOG = Object.freeze({
     }),
     Object.freeze({
       id: 'annaprashana-month-parity',
-      condition: 'completedMonthCount',
+      condition: 'monthNumberFromBirth',
       operator: 'selected-source-branch-month-window',
       value: Object.freeze({
-        'boy-even-months-from-sixth': Object.freeze({ minimumMonth: 6, parity: 'even', sourceMeaning: 'boy' }),
-        'girl-odd-months-from-fifth': Object.freeze({ minimumMonth: 5, parity: 'odd', sourceMeaning: 'girl' })
+        'boy-even-months-from-sixth': Object.freeze({ allowedMonths: Object.freeze([6, 8, 10, 12]), sourceMeaning: 'boy' }),
+        'girl-odd-months-from-fifth': Object.freeze({ allowedMonths: Object.freeze([5, 7, 9, 11]), sourceMeaning: 'girl' })
       }),
       input: 'tradition.monthParityConvention',
-      status: 'source-text-confirmed-month-reckoning-method-pending',
-      explanationTa: 'மூல சுலோகம் 5.17: ஆண் குழந்தைக்கு ஆறாம் மாதத்திலிருந்து இரட்டை மாதங்கள் (6, 8, 10, 12…); பெண் குழந்தைக்கு ஐந்தாம் மாதத்திலிருந்து ஒற்றை மாதங்கள் (5, 7, 9, 11…). பாலினத்தைத் தனியாகச் சேமிக்காமல், பயனர் மூல உரையின் பொருத்தமான விதிக் கிளையைத் தேர்வு செய்கிறார். மாதம் கணக்கிடும் காலமுறை தனியாக உறுதிப்படுத்தப்படும்வரை இது செயல்படுத்தப்படாது.',
+      status: 'source-month-sequence-confirmed-month-unit-method-pending',
+      explanationTa: 'மூல சுலோகம் 5.17 மற்றும் 1906 பதிப்பின் OCR செய்யப்பட்ட இந்தி விளக்கம்: ஆண் குழந்தைக்கு 6, 8, 10, 12-ஆம் மாதங்கள்; பெண் குழந்தைக்கு 5, 7, 9, 11-ஆம் மாதங்கள். பிறந்த நாளிலிருந்து மாத எண்ணை எந்த காலமுறைப்படி (சந்திர/சூரிய/காலண்டர்) கணக்கிடுவது என்பது இன்னும் உறுதிப்படுத்தப்படவில்லை; எனவே தேதி→மாத எண் மாற்றம் செயல்படுத்தப்படாது.',
       sourceId: 'mc-5-17-annaprashana'
     }),
     Object.freeze({
@@ -136,26 +136,20 @@ export const CHUDAKARANA_RULE_CATALOG = Object.freeze({
  * monthCount must already be calculated by the caller; this function does
  * not assume a Gregorian, lunar, or solar month-counting convention.
  */
-export function evaluateAnnaprashanaMonthRule({ monthCount, monthParityConvention } = {}) {
-  if (!Number.isInteger(monthCount) || monthCount < 1) {
-    return { status: 'month-count-required-or-invalid', eligible: null };
+export function evaluateAnnaprashanaMonthRule({ monthNumberFromBirth, monthParityConvention } = {}) {
+  if (!Number.isInteger(monthNumberFromBirth) || monthNumberFromBirth < 1) {
+    return { status: 'month-number-required-or-invalid', eligible: null };
   }
   const branches = {
-    'boy-even-months-from-sixth': { minimumMonth: 6, parity: 'even' },
-    'girl-odd-months-from-fifth': { minimumMonth: 5, parity: 'odd' }
+    'boy-even-months-from-sixth': [6, 8, 10, 12],
+    'girl-odd-months-from-fifth': [5, 7, 9, 11]
   };
-  const branch = branches[monthParityConvention];
-  if (!branch) {
-    return { status: 'source-branch-required-or-invalid', eligible: null };
-  }
-  const parityMatches = branch.parity === 'even'
-    ? monthCount % 2 === 0
-    : monthCount % 2 === 1;
+  const allowedMonths = branches[monthParityConvention];
+  if (!allowedMonths) return { status: 'source-branch-required-or-invalid', eligible: null };
   return {
     status: 'evaluated',
-    eligible: monthCount >= branch.minimumMonth && parityMatches,
-    monthCount,
-    monthParityConvention
+    eligible: allowedMonths.includes(monthNumberFromBirth),
+    monthNumberFromBirth, allowedMonths, monthParityConvention
   };
 }
 
