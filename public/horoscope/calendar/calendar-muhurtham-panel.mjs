@@ -187,9 +187,7 @@ if (root) {
     panel.innerHTML = rows.length
       ? rows.map((place, index) => '<button type="button" class="smv-muhurtham-location-result" data-location-path="' +
           escapeHtml(path) + '" data-place-index="' + index + '"><strong>' +
-          escapeHtml(placeLabel(place)) + '</strong><small>' +
-          escapeHtml([place.latitude ?? place.lat, place.longitude ?? place.lon].join(', ')) +
-          '</small></button>').join('')
+          escapeHtml(placeLabel(place)) + '</strong></button>').join('')
       : '<p class="smv-muhurtham-location-empty">' + escapeHtml(L('No matching places found. Try another spelling.','இடம் கிடைக்கவில்லை. வேறு எழுத்து முறையில் தேடுங்கள்.')) + '</p>';
     panel.hidden = false;
   }
