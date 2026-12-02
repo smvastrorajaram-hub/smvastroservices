@@ -29,7 +29,9 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     edition: 'Nirṇayasāgara Press, Bombay, 1888',
     knownLocators: Object.freeze([
       Object.freeze({ topic: 'Annaprāśana', printedPage: 135, scanLeaf: 'n157', status: 'source-locator-recorded; runtime subset implemented' }),
-      Object.freeze({ topic: 'Cūḍākaraṇa / Kṣaura', printedPage: 137, scanLeaf: 'n159', status: 'source-locator-recorded; nakshatra subset implemented' })
+      Object.freeze({ topic: 'Cūḍākaraṇa / Kṣaura', printedPage: 137, scanLeaf: 'n159', status: 'source-locator-recorded; nakshatra subset implemented' }),
+      Object.freeze({ topic: 'Nāmakaraṇa', printedPage: '132–134', status: 'source-locator-recorded; eleventh-day subset implemented' }),
+      Object.freeze({ topic: 'Kṣaura', printedPage: '238–239', status: 'source-locator-recorded; tithi and yoga subset implemented' })
     ]),
     rulePolicy: 'Keep its age-month and election conditions as a distinct Dharmasindhu tradition; partial Annaprāśana and Cūḍākaraṇa nakshatra subsets are now evaluated per window. Do not merge them into Muhūrtacintāmaṇi 5.17; unresolved age-month and other election conditions remain pending.'
   }),
