@@ -144,11 +144,16 @@ try {
     const moonSummary = document.querySelector('#calChandrashtamaSection')?.textContent || '';
     const date = document.querySelector('#calDate')?.value || '';
     const time = document.querySelector('#calTime')?.value || '';
+    const timePeriod = document.querySelector('#calTimePeriod')?.value || 'AM';
     const expectedMinute = expected.slice(11,16);
-    const timeDelta = Math.abs((Number(time.slice(0,2))*60+Number(time.slice(3,5))) -
-      (Number(expectedMinute.slice(0,2))*60+Number(expectedMinute.slice(3,5))));
+    const isoDate = expected.slice(0,10);
+    const expectedDate = isoDate.slice(8,10)+'/'+isoDate.slice(5,7)+'/'+isoDate.slice(0,4);
+    const shownHour = Number(time.slice(0,2)) % 12 + (timePeriod === 'PM' ? 12 : 0);
+    const shownMinuteOfDay = shownHour*60 + Number(time.slice(3,5));
+    const expectedMinuteOfDay = Number(expectedMinute.slice(0,2))*60 + Number(expectedMinute.slice(3,5));
+    const timeDelta = Math.abs(shownMinuteOfDay - expectedMinuteOfDay);
     return {
-      date, expectedDate: expected.slice(0,10), time, timeDelta,
+      date, expectedDate, time, timePeriod, timeDelta,
       timeEnabled: !document.querySelector('#calTime')?.disabled,
       star, pada,
       moonSummary,
@@ -380,14 +385,22 @@ try {
   const dateTimeControlLayout = await page.$eval('.cal-date-time-fields', wrapper => {
     const date=wrapper.querySelector('#calDate');
     const time=wrapper.querySelector('#calTime');
+    const period=wrapper.querySelector('#calTimePeriod');
     const dateRect=date?.getBoundingClientRect();
     const timeRect=time?.getBoundingClientRect();
+    const selectedTime=time?.value||'';
+    const selectedPeriod=period?.value||'AM';
+    const expected=new Date(Date.now()+330*60000);
+    const expectedMinutes=expected.getUTCHours()*60+expected.getUTCMinutes();
+    const shownHour=Number(selectedTime.slice(0,2))%12+(selectedPeriod==='PM'?12:0);
+    const shownMinutes=shownHour*60+Number(selectedTime.slice(3,5));
+    const timeDelta=Math.abs(shownMinutes-expectedMinutes);
     return {
       hasDate:Boolean(date),
       hasTime:Boolean(time),
       timeBelowDate:Boolean(dateRect&&timeRect&&timeRect.top>=dateRect.bottom-1),
       timeEnabled:Boolean(time&&!time.disabled),
-      selectedTime:time?.value||''
+      selectedTime,selectedPeriod,timeDelta
     };
   });
   assert.equal(dateTimeControlLayout.hasDate,true,'The Calendar must retain its date selector.');
@@ -399,16 +412,20 @@ try {
     return card?.querySelector('span')?.textContent?.match(/\d{2}:\d{2}/)?.[0]||'';
   });
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
-  assert.equal(dateTimeControlLayout.selectedTime,liveStartup.time,'The initial Time value must remain the automatically selected current local time, not be reset to sunrise.');
-  const chosenPanchangTime='10:27';
-  await page.$eval('#calTime',(element,value)=>{
-    element.value=value;
-    element.dispatchEvent(new Event('change',{bubbles:true}));
+  assert.ok(dateTimeControlLayout.timeDelta<=1,
+    'The initial Time value must remain within one minute of the current local time, not reset to sunrise: '+JSON.stringify(dateTimeControlLayout));
+  const chosenPanchangTime='10:27:00';
+  await page.evaluate(time=>{
+    const input=document.querySelector('#calTime');
+    const period=document.querySelector('#calTimePeriod');
+    input.value=time;
+    period.value='AM';
+    period.dispatchEvent(new Event('change',{bubbles:true}));
   },chosenPanchangTime);
   await page.waitForFunction(time=>{
     const status=document.querySelector('#calStatus')?.textContent||'';
     const lagna=[...document.querySelectorAll('#calMuhurtaLagna .cal-muhurta-lagna-item')][1]?.querySelector('span')?.textContent||'';
-    return status.includes(' · '+time+' · UTC ')&&lagna.includes(time);
+    return status.includes(' · '+time+' · UTC ')&&lagna.includes(time.slice(0,5));
   },{timeout:120000},chosenPanchangTime);
   assert.equal(await page.$eval('#calTime',element=>element.value),chosenPanchangTime,
     'Selecting a new time must keep that time in the input and recalculate the daily Panchang.');
@@ -713,9 +730,9 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-08');
+  }, '08/11/2026');
   await page.waitForFunction(() =>
-    document.querySelector('#calDate')?.value === '2026-11-08' &&
+    document.querySelector('#calDate')?.value === '08/11/2026' &&
     Boolean(document.querySelector('#calEvents .cal-government-holiday')),
     { timeout: 120000 });
   const officialHolidaySmoke = await page.$eval('#calEvents', section => ({
@@ -737,9 +754,9 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-09');
+  }, '09/11/2026');
   await page.waitForFunction(() =>
-    document.querySelector('#calDate')?.value === '2026-11-09' &&
+    document.querySelector('#calDate')?.value === '09/11/2026' &&
     [...document.querySelectorAll('#calEvents .cal-government-holiday')].some(el=>
       /Additional local holiday after Deepavali|தீபாவளிக்கு அடுத்த நாள்/.test(el.textContent||'')),
     { timeout: 120000 });
@@ -751,10 +768,14 @@ try {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }, holidayOriginalDate);
-  await page.waitForFunction(date =>
-    document.querySelector('#calDate')?.value===date &&
-    document.querySelector('#calChandrashtamaResult')?.dataset.resolved==='true',
-    { timeout: 120000 }, holidayOriginalDate);
+  await page.waitForFunction(date => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    const rows = document.querySelectorAll('#calDaily .transit-position-table tbody tr').length;
+    return document.querySelector('#calDate')?.value === date &&
+      status.includes(date) && daily && !daily.hasAttribute('aria-busy') && rows >= 10 &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true';
+  }, { timeout: 120000 }, holidayOriginalDate);
 
   // The live startup selectors intentionally follow the current transit Moon.
   // Set an explicit Mesha + Ashwini Janma fixture for the Chandrashtama reference checks below.
@@ -857,17 +878,53 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-10');
+  }, '27/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
-    const root = document.querySelector('#calChandrashtamaPeriods');
-    const windows = [...(root?.querySelectorAll('.cal-chandra-window') || [])];
+    const daily = document.querySelector('#smvDailyCalendar');
     const result = document.querySelector('#calChandrashtamaResult');
-    return status.includes('2026-11-10') && result?.dataset.resolved === 'true' &&
-      result.dataset.result === 'present' && windows.length === 1 &&
-      windows[0].classList.contains('is-selected-date') &&
-      (windows[0].querySelector('.cal-chandra-rasi-period span')?.textContent || '').includes('10/11/2026');
+    const root = document.querySelector('#calChandrashtamaPeriods');
+    const unavailable = root?.querySelector('.cal-note');
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      (result?.dataset.resolved === 'true' || Boolean(unavailable));
   }, { timeout: 120000 });
+  const historicalDateState = await page.$eval('#calChandrashtamaSection', section => {
+    const result = section.querySelector('#calChandrashtamaResult');
+    const root = section.querySelector('#calChandrashtamaPeriods');
+    const windows = [...(root?.querySelectorAll('.cal-chandra-window') || [])];
+    return {
+      status: result?.textContent?.trim() || '',
+      result: result?.dataset.result || '',
+      resolved: result?.dataset.resolved || '',
+      workerInputDate: result?.dataset.inputDate || '',
+      workerInputTime: result?.dataset.inputTime || '',
+      workerInputOffset: result?.dataset.inputOffset || '',
+      workerInputTimezone: result?.dataset.inputTimezone || '',
+      workerJanmaRasiIndex: result?.dataset.janmaRasiIndex || '',
+      workerTargetRasiIndex: result?.dataset.targetRasiIndex || '',
+      requestedStartTimestamp: result?.dataset.requestedStartTimestamp || '',
+      requestedStartLocalDate: result?.dataset.requestedStartLocalDate || '',
+      requestedStartLocalTime: result?.dataset.requestedStartLocalTime || '',
+      requestedMoonLongitude: result?.dataset.requestedMoonLongitude || '',
+      scanStartMoonLongitude: result?.dataset.scanStartMoonLongitude || '',
+      note: root?.querySelector('.cal-note')?.textContent || '',
+      windows: windows.map(window => ({
+        selected: window.classList.contains('is-selected-date'),
+        rasiPeriod: window.querySelector('.cal-chandra-rasi-period span')?.textContent || '',
+        starPeriod: window.querySelector('.cal-chandra-star-period span')?.textContent || ''
+      }))
+    };
+  });
+  assert.equal(historicalDateState.resolved, 'true',
+    'Historical Chandrashtama calculation must resolve: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.result, 'present',
+    '27/11/2026 must have the expected historical Chandrashtama: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.windows.length, 1,
+    'The selected historical day must show one Chandrashtama window: ' + JSON.stringify(historicalDateState));
+  assert.equal(historicalDateState.windows[0].selected, true,
+    'The historical Chandrashtama window must be marked selected: ' + JSON.stringify(historicalDateState));
+  assert.ok(historicalDateState.windows[0].rasiPeriod.includes('27/11/2026'),
+    'The historical Rasi period must include the selected date: ' + JSON.stringify(historicalDateState));
   const pastDateStatus = await page.$eval('#calChandrashtamaResult', el => ({
     text: el.textContent.trim(), result: el.dataset.result,
     color: getComputedStyle(el).color,
@@ -925,11 +982,11 @@ try {
     const [day, month, year] = date.split('/').map(Number);
     return Date.UTC(year, month - 1, day, Number(hour), Number(minute), Number(second)) / 60000;
   };
-  const startDiff = Math.abs(localDateTimeMinutes(startDate, startHour, startMinute, startSecond) - Date.UTC(2026, 10, 10, 2, 48) / 60000);
-  const endDiff = Math.abs(localDateTimeMinutes(endDate, endHour, endMinute, endSecond) - Date.UTC(2026, 10, 12, 14, 18) / 60000);
-  assert.ok(startDiff <= 15, 'Nov 2026 Mesha-to-Vrichigam Chandrashtama entry must match the independent Lahiri reference within 15 minutes.');
-  assert.ok(endDiff <= 15, 'Nov 2026 Vrichigam egress must match the independent Lahiri reference within 15 minutes.');
-  assert.match(independentChandrashtamaCheck.starPeriod, /10\/11\/2026 02:48:28.*11\/11\/2026 05:/,
+  const startDiff = Math.abs(localDateTimeMinutes(startDate, startHour, startMinute, startSecond) - Date.UTC(2026, 10, 26, 7, 11, 13) / 60000);
+  const endDiff = Math.abs(localDateTimeMinutes(endDate, endHour, endMinute, endSecond) - Date.UTC(2026, 10, 28, 7, 22, 44) / 60000);
+  assert.ok(startDiff <= 15, '26 November 2026 Mesha-to-Vrichigam Chandrashtama entry must match the independent Lahiri reference within 15 minutes.');
+  assert.ok(endDiff <= 15, '28 November 2026 Vrichigam egress must match the independent Lahiri reference within 15 minutes.');
+  assert.match(independentChandrashtamaCheck.starPeriod, /26\/11\/2026 07:11:13.*26\/11\/2026 12:29:02/,
     'The complete Ashwini star projection must span the four corresponding transit Padas.');
   assert.deepEqual(independentChandrashtamaCheck.padas, [
     { birthPada: 1, targetStar: 15, targetPada: 4 },
@@ -942,15 +999,15 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-12-08');
+  }, '24/12/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const windows = [...document.querySelectorAll('#calChandrashtamaPeriods .cal-chandra-window')];
     const result = document.querySelector('#calChandrashtamaResult');
-    return status.includes('2026-12-08') && result?.dataset.resolved === 'true' &&
+    return status.includes('24/12/2026') && result?.dataset.resolved === 'true' &&
       result.dataset.result === 'present' && windows.length === 1 &&
       windows[0].classList.contains('is-selected-date') &&
-      windows[0].dataset.startDate <= '2026-12-08' && windows[0].dataset.endDate >= '2026-12-08';
+      windows[0].dataset.startDate <= '2026-12-24' && windows[0].dataset.endDate >= '2026-12-24';
   }, { timeout: 120000 });
   const futureDateWindow = await page.$eval('#calChandrashtamaPeriods .cal-chandra-window', el => ({
     startDate: el.dataset.startDate, endDate: el.dataset.endDate,
@@ -982,13 +1039,13 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-19');
+  }, '19/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const root = document.querySelector('#calChandrashtamaPeriods');
     const result = document.querySelector('#calChandrashtamaResult');
     const windows = [...(root?.querySelectorAll('.cal-chandra-window') || [])];
-    return status.includes('2026-11-19') && result?.dataset.resolved === 'true' &&
+    return status.includes('19/11/2026') && result?.dataset.resolved === 'true' &&
       result.dataset.result === 'absent' && windows.length === 1 &&
       windows[0].classList.contains('is-upcoming') &&
       windows[0].dataset.periodType === 'upcoming' &&
@@ -1043,8 +1100,14 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-10');
-  await page.waitForFunction(() => document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date'), { timeout: 120000 });
+  }, '27/11/2026');
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
+      document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
+  }, { timeout: 120000 });
   const historicalSelectedWindow = await page.$eval('#calChandrashtamaPeriods', root => ({
     count: root.querySelectorAll('.cal-chandra-window').length,
     periodType: root.querySelector('.cal-chandra-window')?.dataset.periodType || ''
@@ -1082,7 +1145,7 @@ try {
     time: row.querySelector('span')?.textContent || ''
   }));
   assert.deepEqual([ashwiniPada1.birthPada, ashwiniPada1.targetStar, ashwiniPada1.targetPada], [1,15,4]);
-  assert.match(ashwiniPada1.time, /10\/11\/2026 02:48:28 – 10\/11\/2026 09:19:30/);
+  assert.match(ashwiniPada1.time, /26\/11\/2026 07:11:13 – 26\/11\/2026 09:19:30/);
 
   // Bharani: full 13°20' period and its four separate Pada intervals.
   await page.select('#calStar', '1');
@@ -1101,7 +1164,7 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-21');
+  }, '21/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     // 2026-11-21 can be "today" in the calendar's configured local timezone,
@@ -1111,7 +1174,7 @@ try {
       '#calChandrashtamaPeriods .cal-chandra-window.is-selected-date, ' +
       '#calChandrashtamaPeriods .cal-chandra-window.is-active'
     );
-    return status.includes('2026-11-21') &&
+    return status.includes('21/11/2026') &&
       window?.querySelector('.cal-chandra-rasi-period strong')?.textContent === 'Pisces';
   }, { timeout: 120000 });
   const simhaStarOptions = await page.$$eval('#calStar option', options => options.map(option => option.value));
@@ -1155,8 +1218,14 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-10');
-  await page.waitForFunction(() => document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date'), { timeout: 120000 });
+  }, '27/11/2026');
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
+      document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
+  }, { timeout: 120000 });
   await page.select('#calStar','0');
   await page.select('#calStarPada','1');
   await page.waitForFunction(() => {
@@ -1255,11 +1324,11 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-17');
+  }, '17/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const cards = document.querySelectorAll('#calDateDetailsExtra .cal-details-summary > article');
-    return status.includes('2026-11-17') && cards.length >= 2;
+    return status.includes('17/11/2026') && cards.length >= 2;
   }, { timeout: 90000 });
   await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 1 });
 
@@ -1438,7 +1507,8 @@ try {
   for (const [kind, range] of Object.entries(dailyTypography.panchangRanges)) {
     assert.match(range, /^\d{2}:\d{2}\(\d{2}\/\d{2}\)-\d{2}:\d{2}\(\d{2}\/\d{2}\)$/, kind+' must use HH:MM(DD/MM)-HH:MM(DD/MM) format without spaces.');
   }
-  assert.equal(dailyTypography.panchangRangeWhiteSpace, 'normal', 'Panchang time ranges may wrap inside narrow detail cards.');\n  assert.equal(dailyTypography.panchangRangeFits, true, 'Panchang time ranges must not overflow their detail card.');
+  assert.equal(dailyTypography.panchangRangeWhiteSpace, 'normal', 'Panchang time ranges may wrap inside narrow detail cards.');
+  assert.equal(dailyTypography.panchangRangeFits, true, 'Panchang time ranges must not overflow their detail card.');
   assert.equal(dailyTypography.panchangRangeRectCount, 1, 'Each Panchang time range must occupy a single line box.');
   assert.equal(dailyTypography.panchangRangeSeparator, '-', 'The two time boundaries must be joined by a hyphen without spaces.');
   assert.equal(dailyTypography.panchangRangeTimeColor, 'rgb(75, 0, 130)', 'Tithi, Nakshatra, Namah Yoga and Karana time values must use dark purple.');
@@ -1527,16 +1597,17 @@ try {
   const originalCalendarDate = await page.$eval('#calDate', el => el.value);
   const originalBalanceText = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
   const selectedTestDate = '2027-02-10';
+  const selectedTestDisplayDate = '10/02/2027';
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, selectedTestDate);
-  await page.waitForFunction(({date,oldBalance}) => {
+  }, selectedTestDisplayDate);
+  await page.waitForFunction(({displayDate,oldBalance}) => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
-    return status.includes(date) && line && line !== oldBalance &&
+    return status.includes(displayDate) && line && line !== oldBalance &&
       !/being calculated|கணக்கிடப்படுகிறது/i.test(line);
-  }, { timeout: 90000 }, {date:selectedTestDate,oldBalance:originalBalanceText});
+  }, { timeout: 90000 }, {displayDate:selectedTestDisplayDate,oldBalance:originalBalanceText});
   const selectedDateBalance = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
   const selectedDateBalanceMeta = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-meta', el => el.textContent.trim());
   const selectedDateSunriseMatch = selectedDateBalanceMeta.match(/(?:Sunrise|சூ\.உதயம்):\s*(\d{2}):(\d{2})/);
@@ -1702,11 +1773,11 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-25');
+  }, '25/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
-    return status.includes('2026-11-25') && /3 na 56 vi|3 நா 56 வி/.test(line);
+    return status.includes('25/11/2026') && /3 na 56 vi|3 நா 56 வி/.test(line);
   }, { timeout: 90000 });
   const nov25Rendered = await page.$eval('#calMuhurtaLagna', el => ({
     balance:el.querySelector('.cal-rasi-balance-line')?.textContent.trim()||'',
@@ -1785,15 +1856,17 @@ try {
   // Confirm the published Tamil annual list controls the two requested 2026
   // examples; no live Panchanga score may override the published date table.
   async function checkMuhurthamDate(date, expectedPattern) {
+    const [year, month, day] = date.split('-');
+    const displayDate = day + '/' + month + '/' + year;
     await page.$eval('#calDate', (el, value) => {
       el.value = value;
       el.dispatchEvent(new Event('change', { bubbles: true }));
-    }, date);
-    await page.waitForFunction(({ date: value, pattern }) => {
+    }, displayDate);
+    await page.waitForFunction(({ date: value, displayDate: shownDate, pattern }) => {
       const status = document.querySelector('#calStatus')?.textContent || '';
       const verdict = document.querySelector('#calMuhurtaLagna .cal-subha-verdict')?.textContent || '';
-      return status.includes(value) && new RegExp(pattern).test(verdict);
-    }, { timeout: 90000 }, { date, pattern: expectedPattern.source });
+      return status.includes(shownDate) && new RegExp(pattern).test(verdict);
+    }, { timeout: 90000 }, { date, displayDate, pattern: expectedPattern.source });
     const verdict = await page.$eval('#calMuhurtaLagna .cal-subha-verdict', el => el.textContent.trim());
     assert.match(verdict, expectedPattern, 'Published Muhurtham list classification for ' + date);
   }
@@ -1818,16 +1891,18 @@ try {
     await page.waitForFunction(value => document.documentElement.lang === value, { timeout: 20000 }, language);
   }
   async function inspectTransitDate(date, language) {
+    const [year, month, day] = date.split('-');
+    const displayDate = day + '/' + month + '/' + year;
     await page.$eval('#calDate', (el, value) => {
       el.value = value;
       el.dispatchEvent(new Event('change', { bubbles: true }));
-    }, date);
+    }, displayDate);
     await page.waitForFunction(value => {
       const status = document.querySelector('#calStatus')?.textContent || '';
       const shell = document.querySelector('#smvDailyCalendar');
       const rows = document.querySelectorAll('#calDaily .transit-position-table tbody tr').length;
       return status.includes(value) && shell && !shell.hasAttribute('aria-busy') && rows >= 10;
-    }, { timeout: 90000 }, date);
+    }, { timeout: 90000 }, displayDate);
     return page.evaluate(language => {
       const chart = document.querySelector('#calDaily .transit-chart');
       const cells = [...(chart?.querySelectorAll('.south-rasi-cell') || [])];

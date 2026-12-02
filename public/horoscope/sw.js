@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-cefc9a7e3ae62e0c' : 'smv-50080fb4806e372e';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-de0fc00fd3517141' : 'smv-cae67f018d4882e8';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v344-maandi-midpoint-remove-house-karaka-20261201' : 'v345-maandi-midpoint-remove-house-karaka-20261201';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v349-muhurtham-deep-source-rules-20261202' : 'v348-muhurtham-date-picker-nakshatra-20261202';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -28,7 +28,7 @@ const CORE=[
   './report-print.js','./report-print.css','./report-cover-dynamic.js','./report-cover-professional.css',
   './saved-compat.mjs','./prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./muhurtham/rule-based-engine.mjs','./muhurtham/online-ceremony-event-catalog.mjs','./muhurtham/source-rule-sets.mjs','./muhurtham/ceremony-input-schema.mjs','./muhurtham/ceremony-rule-catalogs.mjs','./muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs','./muhurtham/existing-panchanga-adapter.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
@@ -83,7 +83,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-rasi-palan-admin.mjs','./calendar-rasi-palan-rules.mjs','./calendar-data.mjs','./calendar/rasi-palan-periods.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
+  './index.html','./muhurtham/rule-based-engine.mjs','./muhurtham/online-ceremony-event-catalog.mjs','./muhurtham/source-rule-sets.mjs','./muhurtham/ceremony-input-schema.mjs','./muhurtham/ceremony-rule-catalogs.mjs','./muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs','./muhurtham/existing-panchanga-adapter.mjs','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-rasi-palan-admin.mjs','./calendar-rasi-palan-rules.mjs','./calendar-data.mjs','./calendar/rasi-palan-periods.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
