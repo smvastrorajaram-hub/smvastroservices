@@ -348,9 +348,9 @@ async function lunarRiseSet(input){
  }
  return {moonrise:found.moonrise||'—',moonset:found.moonset||'—'};
 }
-async function tithiWithLongestDuration(input){
+async function tithiForLocalDate(input){
  const date=String(input.date||'');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
  const [year,month,day]=date.split('-').map(Number);
  const nextDate=new Date(Date.UTC(year,month-1,day+1,12)).toISOString().slice(0,10);
  const startOffset=input.timezone?offsetMinutesAt(input.timezone,date,'00:00'):Number(input.utcOffsetMinutes??330);
@@ -363,40 +363,29 @@ async function tithiWithLongestDuration(input){
   const state=await sample({...input,date:local.date,utcOffsetMinutes:local.utcOffsetMinutes},local.time);
   return state.tithi;
  };
- const durations=new Map();
- const add=(number,from,to)=>{if(to>from)durations.set(number,(durations.get(number)||0)+(to-from));};
- // A tithi lasts roughly 20–27 hours, so a two-hour bracket cannot skip a full tithi.
+ // Start with the tithi already in progress. If another tithi begins during
+ // this local civil date, use the latest incoming tithi for the whole date.
  const step=2*60*60000;
- let segmentStart=start,previousTime=start,current=await at(start);
+ let previousTime=start,selected=await at(start);
  for(let cursor=Math.min(start+step,end);;cursor=Math.min(cursor+step,end)){
   const next=await at(cursor);
-  if(next!==current){
+  if(next!==selected){
    let low=previousTime,high=cursor;
    while(high-low>1000){
     const mid=Math.floor((low+high)/2);
-    if(await at(mid)===current)low=mid;else high=mid;
+    if(await at(mid)===selected)low=mid;else high=mid;
    }
-   const boundary=Math.ceil(high/1000)*1000;
-   add(current,segmentStart,boundary);
-   segmentStart=boundary;
-   current=next;
+   selected=next;
   }
   previousTime=cursor;
   if(cursor>=end)break;
  }
- add(current,segmentStart,end);
- let selected=null,longest=-1;
- for(const [number,duration] of durations){
-  if(duration>longest){selected=number;longest=duration;}
- }
- return selected===null?null:{number:selected,durationMilliseconds:longest,
-  intervals:[...durations].map(([number,durationMilliseconds])=>({number,durationMilliseconds}))};
+ return selected;
 }
-
 async function events(input){
  const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
- const [lunarEvents,tithiSelection]=await Promise.all([lunarRiseSet(input),tithiWithLongestDuration(input)]);
- const tithiNumberByDuration=tithiSelection?.number??null;
+ const [lunarEvents,tithiSelection]=await Promise.all([lunarRiseSet(input),tithiForLocalDate(input)]);
+ const tithiNumberByDate=tithiSelection??null;
  // Keep the existing moonrise check only for the Sankatahara Chathurthi observance;
  // it does not participate in the monthly calendar's selected tithi number.
  let moonriseTime=lunarEvents.moonrise==='—'?null:lunarEvents.moonrise;
@@ -415,7 +404,7 @@ async function events(input){
   const moonriseState=await sample({...input,date:tithiMoonriseSourceDate,utcOffsetMinutes:moonriseOffset},moonriseTime);
   tithiNumberAtMoonrise=moonriseState.tithi;
  }
- if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents,tithiNumberByDuration,tithiDurationMilliseconds:tithiSelection?.durationMilliseconds??null,tithiDurations:tithiSelection?.intervals||[]};
+ if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents,tithiNumberByDate};
  const [r,mid,s,night]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50')]);
  const ev=[];const add=(en,ta,basis)=>ev.push({name:[en,ta],basis});
  if([11,26].includes(r.tithi))add('Ekadashi','ஏகாதசி','sunrise');
@@ -443,7 +432,7 @@ async function events(input){
   calculateSunMoon,
   offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
  });
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberByDuration,tithiDurationMilliseconds:tithiSelection?.durationMilliseconds??null,tithiDurations:tithiSelection?.intervals||[],lunarMonth};
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberByDate,lunarMonth};
 }
 
 function dateDistance(date,reference){
@@ -551,7 +540,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberByDuration:ev.tithiNumberByDuration,tithiDurationMilliseconds:ev.tithiDurationMilliseconds,tithiDurations:ev.tithiDurations,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberByDate:ev.tithiNumberByDate,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
