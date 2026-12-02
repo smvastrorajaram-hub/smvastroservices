@@ -768,10 +768,14 @@ try {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }, holidayOriginalDate);
-  await page.waitForFunction(date =>
-    document.querySelector('#calDate')?.value===date &&
-    document.querySelector('#calChandrashtamaResult')?.dataset.resolved==='true',
-    { timeout: 120000 }, holidayOriginalDate);
+  await page.waitForFunction(date => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    const rows = document.querySelectorAll('#calDaily .transit-position-table tbody tr').length;
+    return document.querySelector('#calDate')?.value === date &&
+      status.includes(date) && daily && !daily.hasAttribute('aria-busy') && rows >= 10 &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true';
+  }, { timeout: 120000 }, holidayOriginalDate);
 
   // The live startup selectors intentionally follow the current transit Moon.
   // Set an explicit Mesha + Ashwini Janma fixture for the Chandrashtama reference checks below.
@@ -1061,7 +1065,13 @@ try {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }, '10/11/2026');
-  await page.waitForFunction(() => document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date'), { timeout: 120000 });
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
+      document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
+  }, { timeout: 120000 });
   const historicalSelectedWindow = await page.$eval('#calChandrashtamaPeriods', root => ({
     count: root.querySelectorAll('.cal-chandra-window').length,
     periodType: root.querySelector('.cal-chandra-window')?.dataset.periodType || ''
@@ -1173,7 +1183,13 @@ try {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }, '10/11/2026');
-  await page.waitForFunction(() => document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date'), { timeout: 120000 });
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#calStatus')?.textContent || '';
+    const daily = document.querySelector('#smvDailyCalendar');
+    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+      document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
+      document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
+  }, { timeout: 120000 });
   await page.select('#calStar','0');
   await page.select('#calStarPada','1');
   await page.waitForFunction(() => {
