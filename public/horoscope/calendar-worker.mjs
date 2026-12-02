@@ -330,7 +330,11 @@ async function lunarRiseSet(input){
     let low=previousTime,high=currentTime;
     for(let i=0;i<22;i++){
      const mid=(low+high)/2,value=altitude(mid);
-     if(rising?(value>=0):(value>0))high=mid;else low=mid;
+     if(rising){
+      if(value>=0)high=mid;else low=mid;
+     }else{
+      if(value>0)low=mid;else high=mid;
+     }
     }
     const stamp=Math.round(high/1000)*1000;
     const local=chandrashtamaLocalParts(stamp,input);
