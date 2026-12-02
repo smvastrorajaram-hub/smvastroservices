@@ -16,6 +16,16 @@ test('Kālaprakāśikā Upakarma rules are separate from marriage month rules', 
   assert.ok(!ids.includes('kp-vivaha-lunar-month-exclusions'));
 });
 
+test('Kālaprakāśikā marriage month exclusion is active only for its four Amanta month numbers', () => {
+  const sets = getMuhurthamSourceRuleSets('vivaha');
+  const kp = sets.find(item => item.sourceId === 'kalaprakashika');
+  const rule = kp?.rules.find(item => item.id === 'kp-vivaha-lunar-month-exclusions');
+  assert.ok(rule);
+  assert.equal(rule.executionStatus, 'executable');
+  assert.deepEqual(rule.value, [4, 6, 9, 11]);
+  assert.equal(rule.path, 'lunarMonthNumber');
+});
+
 test('Upakarma requires the Veda branch and Narmada region stated by its source', () => {
   const profile = getCeremonyInputProfile('upakarma');
   assert.ok(profile);
