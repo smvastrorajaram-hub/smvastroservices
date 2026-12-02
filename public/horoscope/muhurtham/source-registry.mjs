@@ -21,8 +21,8 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     scanResolutionDpi: 700,
     sourceUrl: 'https://acharane.com/sources/mc-5-11-namakarana/',
     verificationStatus: 'primary-scan-locator-verified',
-    ruleStatus: 'rule-extraction-pending',
-    note: '1906 scan locator verified. This scan verse concerns the 11th/12th day, nakshatra class and tithi/weekday election. A separate machine-parsed e-text gives a janma-nakshatra-pada name-letter mapping under the same verse number; readings are not merged pending edition concordance.'
+    ruleStatus: 'partial-rule-subset-implemented',
+    note: '1906 scan locator verified. Runtime subset evaluates inclusive day 11/12, tithi exclusions and the Mridu/Dhruva/Kshipra/Cara nakshatra classes per window. Weekday commentary and alternate name-letter readings remain separate and pending. A separate machine-parsed e-text gives a janma-nakshatra-pada name-letter mapping under the same verse number; readings are not merged pending edition concordance.'
   },
   {
     id: 'mc-5-17-annaprashana',
@@ -39,8 +39,8 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     scanResolutionDpi: 700,
     sourceUrl: 'https://acharane.com/sources/mc-5-17-annaprashana/',
     verificationStatus: 'primary-scan-locator-verified',
-    ruleStatus: 'rule-extraction-pending',
-    note: '1906 scan locator p.61 / leaf n77. OCR Hindi commentary enumerates boys\' months 6/8/10/12 and girls\' months 5/7/9/11; the page image still requires direct visual letter-by-letter collation. Comparative evidence: Apastamba Purva Prayoga 16.1 commentary reports Ujjvala permits lunar or solar months (मासाश्च सौरचान्द्रमासादयः), Tatparya Darshana specifies solar-month reckoning by day-count from birth (जन्मनोऽधि जन्मन आरभ्य दिवसगणनया षष्ठे मासि), and Prayoga Chandrika says sixth savana month (षष्ठे सावने मासि). The 1888 Dharmasindhu p.135 gives month numbers but no month unit; the NCF/Samskriti Foundation Shodasha Samskaras account describes a sixth solar month. These are tradition/commentary-specific readings, not one universal rule. Muhurtacintamani 5.17 itself does not settle the unit. SMV ASTRO implementation decision: use the already-existing Thirukanitha Tamil solar-date calculation (Chithirai–Panguni), which resolves Lahiri solar ingress and local sunrise civil-date assignment. Count the birth Tamil solar month as month 1 and compare with the event Tamil solar month. Birth time, birth coordinates and birth UTC offset are required for correct pre-sunrise assignment. This is an application-level convention selected by the user, not a claim that Muhurtacintamani 5.17 explicitly names Tamil months. The app selects the parity branch without storing child sex.'
+    ruleStatus: 'partial-rule-subset-implemented',
+    note: '1906 scan locator p.61 / leaf n77. Runtime subset evaluates tithi, weekday, Lagna, nakshatra class and the user-selected Tamil solar-month branch per window. OCR Hindi commentary enumerates boys\' months 6/8/10/12 and girls\' months 5/7/9/11; the page image still requires direct visual letter-by-letter collation. Comparative evidence: Apastamba Purva Prayoga 16.1 commentary reports Ujjvala permits lunar or solar months (मासाश्च सौरचान्द्रमासादयः), Tatparya Darshana specifies solar-month reckoning by day-count from birth (जन्मनोऽधि जन्मन आरभ्य दिवसगणनया षष्ठे मासि), and Prayoga Chandrika says sixth savana month (षष्ठे सावने मासि). The 1888 Dharmasindhu p.135 gives month numbers but no month unit; the NCF/Samskriti Foundation Shodasha Samskaras account describes a sixth solar month. These are tradition/commentary-specific readings, not one universal rule. Muhurtacintamani 5.17 itself does not settle the unit. SMV ASTRO implementation decision: use the already-existing Thirukanitha Tamil solar-date calculation (Chithirai–Panguni), which resolves Lahiri solar ingress and local sunrise civil-date assignment. Count the birth Tamil solar month as month 1 and compare with the event Tamil solar month. Birth time, birth coordinates and birth UTC offset are required for correct pre-sunrise assignment. This is an application-level convention selected by the user, not a claim that Muhurtacintamani 5.17 explicitly names Tamil months. The app selects the parity branch without storing child sex.'
   },
   {
     id: 'mc-6-21-vivaha-ashtakuta',
