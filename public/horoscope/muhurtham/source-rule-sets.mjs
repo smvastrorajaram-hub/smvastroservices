@@ -68,6 +68,26 @@ const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
     'உத்தராயண காலம் மட்டும்.')
 ], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated; age/year and Chaitra-month exclusions remain pending.');
 
+const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  rule('mc-vidya-tithi-selection', 'tithi.number', 'in',
+    [2, 3, 5, 6, 10, 11, 12], 'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
+    'துவிதியை, திருதியை, பஞ்சமி, ஷஷ்டி, தசமி, ஏகாதசி, துவாதசி திதிகள்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-vidya-weekday-selection', 'vara.index', 'in',
+    [1, 3, 4, 5], 'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
+    'திங்கள், புதன், வியாழன், வெள்ளிக்கிழமைகள்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-vidya-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 6, 7, 8, 13, 14, 15, 17, 22, 27],
+    'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
+    'ஹஸ்தம், அஸ்வினி, பூசம், திருவோணம், சுவாதி, ரேவதி, புனர்பூசம், திருவாதிரை, சித்திரை, அனுஷம்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-vidya-uttarayana', 'sunRasiNumber', 'in',
+    [1, 2, 3, 10, 11, 12], 'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
+    'உத்தராயண காலம்.', null,
+    'source-text-transcribed-edition-page-not-located')
+], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated from the available transcription; fifth-year and worship-preparation conditions remain pending.');
+
 const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-anna-tithi-selection', 'tithi.number', 'in',
     [2, 3, 5, 7, 10, 13], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
@@ -137,7 +157,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, KP_VIVAHA_BIRTHSTAR, PENDING_NS]),
-  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
