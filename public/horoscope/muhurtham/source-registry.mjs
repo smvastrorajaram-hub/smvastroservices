@@ -19,10 +19,10 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     printedPages: [60],
     scanLeaf: 'n76',
     scanResolutionDpi: 700,
-    sourceUrl: 'https://acharane.com/sources/',
+    sourceUrl: 'https://acharane.com/sources/mc-5-11-namakarana/',
     verificationStatus: 'primary-scan-locator-verified',
     ruleStatus: 'rule-extraction-pending',
-    note: 'Primary Sanskrit verse and printed page locator verified from the 1906 scan; operational rule extraction and input requirements remain pending.'
+    note: '1906 scan locator verified. This scan verse concerns the 11th/12th day, nakshatra class and tithi/weekday election. A separate machine-parsed e-text gives a janma-nakshatra-pada name-letter mapping under the same verse number; readings are not merged pending edition concordance.'
   },
   {
     id: 'mc-5-17-annaprashana',
@@ -40,7 +40,7 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     sourceUrl: 'https://acharane.com/sources/mc-5-17-annaprashana/',
     verificationStatus: 'primary-scan-locator-verified',
     ruleStatus: 'rule-extraction-pending',
-    note: 'Primary Sanskrit verse and printed page locator verified from the 1906 scan; age, sex, birth-star and lagna inputs must be modeled before operational use.'
+    note: '1906 scan locator verified. The verse requires birth-date month count, birth-star-derived positions, candidate tithi/weekday/nakshatra and Lagna. The month-parity branch is user-selected so the app need not collect a child sex field.'
   },
   {
     id: 'mc-6-21-vivaha-ashtakuta',
@@ -96,7 +96,16 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     ruleStatus: 'compatibility-rule-extraction-pending',
     note: 'Nadi grouping is a compatibility condition; no unsupported numerical score or automatic cancellation is added.'
   }
-].map(source => Object.freeze({
+,
+  {"id":"mc-5-29-chaula-nakshatra","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Samskara Prakaranam","chapter":5,"verses":[29],"ceremonyType":"chudakarana","domain":"ceremony-muhurta","edition":"Muhurtacintamani of Daivajna Rama with commentary, Venkateshwar Steam Press, Bombay, 1906","printedPages":[64],"scanLeaf":"n80","scanResolutionDpi":700,"sourceUrl":"https://acharane.com/sources/mc-5-29-chaula-nakshatra/","verificationStatus":"primary-scan-locator-verified","ruleStatus":"rule-extraction-pending","note":"Printed scan locator verified. Age/year, tithi, weekday, ayana, lagna/navamsha and nakshatra-class conditions require commentary-level extraction before activation."},
+  {"id":"mc-5-37-38-vidyarambha","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Samskara Prakaranam","chapter":5,"verses":[37,38],"ceremonyType":"vidyarambha","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; printed edition not yet collated","printedPages":[],"sourceUrl":"https://learning.astro-fusion.com/en/books/muhurta-chintamani/chapter/5","verificationStatus":"machine-parsed-etext-only","ruleStatus":"printed-edition-concordance-pending","note":"The e-text locates Akṣarārambha / Vidyārambha verses 37–38 and describes fifth-year, tithi, nakshatra, weekday and Lagna conditions. No rule is activated before print collation."},
+  {"id":"mc-5-39-43-upanayana","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Samskara Prakaranam","chapter":5,"verses":[39,40,41,42,43],"ceremonyType":"upanayana","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; printed edition not yet collated","printedPages":[],"sourceUrl":"https://learning.astro-fusion.com/en/books/muhurta-chintamani/chapter/5","verificationStatus":"machine-parsed-etext-only","ruleStatus":"printed-edition-concordance-pending","note":"The e-text gives separate star, weekday, tithi, Lagna, age and optional Veda-śākhā conditions. The śākhā-specific extension is not required for the base input profile."},
+  {"id":"mc-5-21-bhumyupaveshana","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Samskara Prakaranam","chapter":5,"verses":[21],"ceremonyType":"vastu","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; printed edition not yet collated","printedPages":[],"sourceUrl":"https://learning.astro-fusion.com/en/books/muhurta-chintamani/chapter/5","verificationStatus":"machine-parsed-etext-only","ruleStatus":"printed-edition-concordance-pending","note":"Bhumyupaveshana / earth-seating must not be conflated with every Vastu puja. The e-text describes a distinct samskara context."},
+  {"id":"mc-13-1-5-grihapravesha","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Grihapravesha Prakaranam","chapter":13,"verses":[1,2,3,4,5],"ceremonyType":"grihapravesha","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; printed readings unresolved","printedPages":[],"sourceUrl":"https://karmasakha.com/texts/muhurta-chintamani","verificationStatus":"machine-parsed-etext-with-printed-variants","ruleStatus":"printed-edition-concordance-pending","note":"Verses 13.1–13.5 distinguish house condition, direction, birth-star reference, Lagna and planetary positions. The e-text explicitly records unresolved printed readings; do not activate yet."},
+  {"id":"mc-13-3-vastu","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Grihapravesha Prakaranam","chapter":13,"verses":[3],"ceremonyType":"vastu","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; printed edition not yet collated","printedPages":[],"sourceUrl":"https://karmasakha.com/texts/muhurta-chintamani","verificationStatus":"machine-parsed-etext-only","ruleStatus":"printed-edition-concordance-pending","note":"Verse 13.3 addresses Vastu worship and bhuta-bali with separate nakshatra and planetary-house conditions; not a generic ground-breaking rule."},
+  {"id":"mc-2-61-63-pratishtha","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Pratishtha material","chapter":2,"verses":[61,62,63],"ceremonyType":"pratishtha","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; verse-boundary / printed-page collation pending","printedPages":[],"sourceUrl":"https://karmasakha.com/texts/muhurta-chintamani","verificationStatus":"machine-parsed-etext-with-boundary-issue","ruleStatus":"printed-edition-concordance-pending","note":"The e-text passage addresses reservoir, garden and deity-image consecration, visibility of Jupiter/Moon/Venus, ayana, paksha, nakshatra and installation-specific signs. Verse 62 has a printed-boundary discrepancy."},
+  {"id":"mc-6-46-48-55-57-vivaha-muhurta","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Vivaha Prakaranam","chapter":6,"verses":[46,47,48,55,56,57],"ceremonyType":"vivaha","domain":"ceremony-muhurta","edition":"Machine-parsed Sanskrit e-text; 1907 printed verse concordance incomplete","printedPages":[],"sourceUrl":"https://karmasakha.com/texts/muhurta-chintamani","verificationStatus":"machine-parsed-etext-with-edition-offset","ruleStatus":"printed-edition-concordance-pending","note":"Verses 46–48 concern birth-star/Lagna-derived eighth-house conditions. Verses 55–57 form one connected marriage nakshatra/vedha rule-set. Do not cite v.55 alone or treat compatibility verses 21/31–34 as date-selection rules."}
+.map(source => Object.freeze({
   ...source,
   verses: Object.freeze([...source.verses]),
   printedPages: Object.freeze([...source.printedPages])
