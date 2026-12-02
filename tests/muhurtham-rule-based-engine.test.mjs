@@ -83,7 +83,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   const provider = createMuhurthamCandidateProvider({
     calculateChart: async input => {
       chartInput = input;
-      return { engine: 'TEST-SWISS', ayanamsa: 23.5, planets: [{ name: 'சூரியன்' }] };
+      return { engine: 'TEST-SWISS', ayanamsa: 23.5, lagna: { longitude: 120.5, rasi: 'சிம்மம்', nakshatra: 'மகம்', pada: 2 }, planets: [{ name: 'சூரியன்', longitude: 104.5, speed: 0.98, rasi: 'கடகம்', nakshatra: 'பூசம்', pada: 1, strength: { shadbala: 999 } }] };
     },
     calculatePanchanga: (input, chart) => {
       panchangaInput = { input, chart };
@@ -111,6 +111,9 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.karana.number, 9);
   assert.equal(result.panchanga.vara.index, 3);
   assert.equal(result.panchanga.sunrise, '06:12:00');
+  assert.equal(result.panchanga.lagna.longitude, 120.5);
+  assert.equal(result.panchanga.grahas[0].longitude, 104.5);
+  assert.equal(Object.hasOwn(result.panchanga.grahas[0], 'strength'), false);
   assert.equal(result.timeWindows[0].type, 'hora');
   assert.equal(result.timeWindows[0].auspiciousness, 'not-classified');
   assert.equal(result.calculation.engine, 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA');
