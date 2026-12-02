@@ -54,7 +54,7 @@ if(host){
    const selected=entry?.tithiNumberAtMoonrise;
    const validNumber=Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
    if(moonrise==='—')return validNumber&&/^\d{4}-\d{2}-\d{2}$/.test(String(entry?.tithiMoonriseSourceDate||''))&&entry.tithiMoonriseSourceDate<=entry.date;
-   return /^\\d{2}:\\d{2}$/.test(moonrise)&&validNumber;
+   return /^\d{2}:\d{2}$/.test(moonrise)&&validNumber;
   });
  }
  async function readPersistentMonth(key){
