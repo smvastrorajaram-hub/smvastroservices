@@ -660,17 +660,122 @@ const OXFORD_DHANISHTA_CORROBORATION = sourceSet(
   'Academic comparative witness cites Uttarakhanda 4:176–182 and Saravali 10:25–32 for Pañcaka cremation restrictions and associated śānti rites. Corroborative research source; no independent runtime filter imported.',
   OXFORD_DEATH.url
 );
-const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze(Object.fromEntries(
-  ONLINE_CEREMONY_EVENT_TYPES.map(item => {
+const VEHICLE_ONLINE = ONLINE_CEREMONY_WEBSITE_SOURCES.shreekundliVehicle;
+const BUSINESS_ONLINE = ONLINE_CEREMONY_WEBSITE_SOURCES.shreekundli;
+const VEHICLE_PURCHASE_WEB_RULES = sourceSet(
+  VEHICLE_ONLINE.id,
+  VEHICLE_ONLINE.title,
+  VEHICLE_ONLINE.url,
+  [
+    rule(
+      'sk-vehicle-favourable-nakshatra',
+      'nakshatra.number', 'in',
+      [1,4,5,7,8,13,14,15,17,22,23,24,27],
+      'sk-vehicle-muhurta-2026-27',
+      'Vehicle Purchase Muhurat 2026–27 (online website guide)',
+      VEHICLE_ONLINE.url,
+      'வாகன வாங்குதல்/டெலிவரிக்கான இணைய வழிகாட்டி பரிந்துரைக்கும் நட்சத்திரப் பட்டியல்: அஸ்வினி, ரோகிணி, மிருகசீரிடம், புனர்பூசம், பூசம், ஹஸ்தம், சித்திரை, சுவாதி, அனுஷம், திருவோணம், அவிட்டம், சதயம், ரேவதி.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    ),
+    rule(
+      'sk-vehicle-tithi-exclusions',
+      'tithi.number', 'notIn',
+      [4,8,9,14,30],
+      'sk-vehicle-muhurta-2026-27',
+      'Vehicle Purchase Muhurat 2026–27 (online website guide)',
+      VEHICLE_ONLINE.url,
+      'அந்த இணைய வழிகாட்டி ரிக்த திதிகள், அஷ்டமி மற்றும் அமாவாசையை விலக்குகிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    ),
+    rule(
+      'sk-vehicle-weekday-exclusions',
+      'vara.index', 'notIn',
+      [2,6],
+      'sk-vehicle-muhurta-2026-27',
+      'Vehicle Purchase Muhurat 2026–27 (online website guide)',
+      VEHICLE_ONLINE.url,
+      'செவ்வாய் மற்றும் சனிக்கிழமைகளை வாகன வாங்குதல்/டெலிவரிக்கு விலக்குகிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    ),
+    rule(
+      'sk-vehicle-kharmas-sun-sign-exclusion',
+      'sunRasiNumber', 'notIn',
+      [9,12],
+      'sk-vehicle-muhurta-2026-27',
+      'Vehicle Purchase Muhurat 2026–27 (online website guide)',
+      VEHICLE_ONLINE.url,
+      'கார்மாஸ் எனக் குறிப்பிடப்படும் சூரியன் தனுசு அல்லது மீன ராசியில் இருக்கும் காலத்தைத் தவிர்க்கிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    )
+  ],
+  'Partial contemporary website guidance only. The listed nakshatra, tithi, weekday and Kharmas checks are evaluated for research visibility, but Karana/Vishti, yoga mapping, family tradition and primary textual concordance are not complete. This source cannot certify a final auspicious result.',
+  VEHICLE_ONLINE.url
+);
+const BUSINESS_ONLINE_RULES = sourceSet(
+  BUSINESS_ONLINE.id,
+  BUSINESS_ONLINE.title,
+  BUSINESS_ONLINE.url,
+  [
+    rule(
+      'sk-business-favourable-nakshatra',
+      'nakshatra.number', 'in',
+      [8,17,27],
+      'sk-business-start-guide',
+      'Shubh Muhurat 2026–27, Business & New Ventures (online website guide)',
+      BUSINESS_ONLINE.url,
+      'தொழில் தொடக்கத்திற்காக புஷ்யம், அனுஷம், ரேவதி நட்சத்திரங்களை அந்த இணைய வழிகாட்டி பரிந்துரைக்கிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    ),
+    rule(
+      'sk-business-favourable-weekday',
+      'vara.index', 'in',
+      [3,4],
+      'sk-business-start-guide',
+      'Shubh Muhurat 2026–27, Business & New Ventures (online website guide)',
+      BUSINESS_ONLINE.url,
+      'புதன் அல்லது வியாழக்கிழமைகளை தொழில் தொடக்கத்திற்கு அந்த இணைய வழிகாட்டி பரிந்துரைக்கிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    ),
+    rule(
+      'sk-business-tithi-exclusions',
+      'tithi.number', 'notIn',
+      [4,9,14,30],
+      'sk-business-start-guide',
+      'Shubh Muhurat 2026–27, Business & New Ventures (online website guide)',
+      BUSINESS_ONLINE.url,
+      'அமாவாசை மற்றும் ரிக்த திதிகளை தொழில் தொடக்கத்திற்கு விலக்குகிறது.',
+      null,
+      'secondary-web-source-needs-independent-tradition-review'
+    )
+  ],
+  'Partial contemporary website guidance only. These web-derived business-start checks are independent from Muhurtacintamani/other text rules and do not make a final eligibility decision.',
+  BUSINESS_ONLINE.url
+);
+const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze({
+  ...Object.fromEntries(ONLINE_CEREMONY_EVENT_TYPES.map(item => {
     const sources = item.sourceIds.map(key => ONLINE_CEREMONY_WEBSITE_SOURCES[key]).filter(Boolean);
     const sets = item.id === 'dhanishta-panchaka-review'
       ? [DHANISHTA_PANCHAKA_WEB, OXFORD_DHANISHTA_CORROBORATION]
-      : sources.map(source => sourceSet(
-          source.id, source.title, source.url, [], source.scope, source.url
-        ));
+      : item.id === 'vehicle-delivery'
+        ? [VEHICLE_PURCHASE_WEB_RULES,
+            ...sources.filter(source => source.id !== VEHICLE_ONLINE.id).map(source =>
+              sourceSet(source.id, source.title, source.url, [], source.scope, source.url))]
+        : sources.map(source => sourceSet(
+            source.id, source.title, source.url, [], source.scope, source.url
+          ));
     return [item.id, Object.freeze(sets)];
-  })
-));
+  })),
+  'vehicle-purchase': Object.freeze([VEHICLE_PURCHASE_WEB_RULES]),
+  'business-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
+  'office-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
+  'shop-opening': Object.freeze([BUSINESS_ONLINE_RULES])
+});
 
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
