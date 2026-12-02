@@ -1,7 +1,7 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
-import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holidaySource,favorable} from './calendar-data.mjs';
+import {signs,stars,planets,holidays2026,holidays2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
@@ -234,7 +234,9 @@ function input(date,updateOffset=true,time='12:00'){
  };
  $('#calGeo').onclick=()=>{if(!navigator.geolocation)return;$('#calStatus').textContent=L('Finding your location…','உங்கள் இருப்பிடம் தேடப்படுகிறது…');navigator.geolocation.getCurrentPosition(pos=>{cfg={...cfg,lat:+pos.coords.latitude.toFixed(5),lon:+pos.coords.longitude.toFixed(5),offset:-new Date().getTimezoneOffset(),place:L('Current location','தற்போதைய இடம்')};liveMode=false;selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load()},()=>{$('#calStatus').textContent=L('Location permission unavailable. Enter coordinates above.','இருப்பிடம் கிடைக்கவில்லை. மேலே விவரங்களை உள்ளிடவும்.')},{timeout:10000});};
  }
- const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):[];
+ const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):date.startsWith('2027-')?(holidays2027[date.slice(5)]||[]):[];
+ const bankAnnualClosing=date=>date.startsWith('2027-')?(bankAnnualClosing2027[date.slice(5)]||[]):[];
+ const holidaySourceForDate=date=>date.startsWith('2027-')?holidaySource2027:holidaySource;
  const additionalGovernmentLocalHolidays=date=>date.startsWith('2026-')?(additionalGovernmentHolidays2026[date.slice(5)]||[]):[];
 
  function dateInMonth(year,month,day){
@@ -491,12 +493,13 @@ function input(date,updateOffset=true,time='12:00'){
   ...dailyObservances.map(name=>({label:name[ta()?1:0],kind:'observance'}))
  ];
  if(selected==='2026-04-01')observanceTags.push({label:ta()?'வங்கிக் கணக்கு ஆண்டு முடிவு · வங்கிகளுக்கு மட்டும்':'Bank annual closing · banks only',kind:'observance'});
+ observanceTags.push(...bankAnnualClosing(selected).map(name=>({label:name[ta()?1:0],kind:'observance'})));
  const lunarMonth=daily.lunarMonth||p.lunarMonth||null;
  const lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'';
  const lunarStart=lunarMonth?.startLocal?lunarMonth.startLocal.date+' '+lunarMonth.startLocal.time:'—';
  const lunarEnd=lunarMonth?.endLocal?lunarMonth.endLocal.date+' '+lunarMonth.endLocal.time:'—';
  const lunarMonthHtml=lunarMonthName?`<div class="cal-lunar-month-summary"><strong>${L('Amanta month boundaries','அமாந்த சந்திர மாத எல்லைகள்')}</strong><small>${L('Starts: ','தொடக்கம்: ')}${esc(lunarStart)} · ${L('Ends: ','முடிவு: ')}${esc(lunarEnd)} · ${L('Month at local sunrise','உள்ளூர் சூரிய உதயத்திலுள்ள மாதம்')}</small>${lunarMonth.status==='adhika-month'?'<small>'+L('Adhika month','அதிக மாதம்')+'</small>':''}${lunarMonth.status==='kshaya-or-irregular-month'?'<small>'+L('Kshaya / irregular month — name needs source review','க்ஷய / ஒழுங்கற்ற மாதம் — பெயர் சரிபார்ப்பு தேவை')+'</small>':''}</div>`:'';
- $('#calEvents').innerHTML=lunarMonthHtml+`<h3>${L('Festivals, vrats & holidays','பண்டிகைகள், விரதங்கள் & விடுமுறைகள்')}</h3><div class="cal-tags">${observanceTags.length?observanceTags.map(item=>`<span class="${item.kind==='government'?'cal-government-holiday':'cal-observance'}">${esc(item.label)}</span>`).join(''):L('No listed observance for this date.','இத்தேதியில் பட்டியலிட்ட சிறப்பு நாள் இல்லை.')}</div><p class="cal-holiday-source"><a href="${holidaySource}" target="_blank" rel="noopener">${L('Holiday source','விடுமுறை ஆதாரம்')}</a></p>`;
+ $('#calEvents').innerHTML=lunarMonthHtml+`<h3>${L('Festivals, vrats & holidays','பண்டிகைகள், விரதங்கள் & விடுமுறைகள்')}</h3><div class="cal-tags">${observanceTags.length?observanceTags.map(item=>`<span class="${item.kind==='government'?'cal-government-holiday':'cal-observance'}">${esc(item.label)}</span>`).join(''):L('No listed observance for this date.','இத்தேதியில் பட்டியலிட்ட சிறப்பு நாள் இல்லை.')}</div><p class="cal-holiday-source"><a href="${holidaySourceForDate(selected)}" target="_blank" rel="noopener">${L('Holiday source','விடுமுறை ஆதாரம்')}</a></p>`;
  const taraBalaHtml=`<section id="calReadings" class="cal-tara-bala-section"><div class="cal-summary"><article><h4>${L('Tara Bala','தாராபலம்')}</h4><p>${taraNames[tara][ta()?1:0]}</p><p><b>${L('Transit Moon Rasi','கோச்சார சந்திர ராசி')}:</b> ${signs[moonSign][ta()?1:0]}</p><p>${[1,3,5,7,8].includes(tara)?L('Supportive star relationship for planned efforts.','திட்டமிட்ட முயற்சிகளுக்கு ஆதரவான நட்சத்திர உறவு.'):L('Give important work extra preparation and review.','முக்கிய பணிகளில் கூடுதல் தயாரிப்பும் சரிபார்ப்பும் தேவை.')}</p></article></div></section>`;
   $('#calChandrashtamaSection').innerHTML=`<h3 class="cal-section-title">${L('Chandrashtama','சந்திராஷ்டமம்')}</h3><div class="cal-summary"><article class="cal-chandrashtama"><h4 id="calChandrashtamaResult" class="cal-chandrashtama-result">${L('Chandrashtama:','சந்திராஷ்டமம் :')}</h4><p><b>${L('Your Janma Rasi','ஜன்ம ராசி')}:</b> ${signs[r][ta()?1:0]}</p><p><b>${L('Chandrashtama Rasi','சந்திராஷ்டம ராசி')}:</b> ${signs[getChandrashtamaRasiIndex(r)][ta()?1:0]}</p><p><b>${L('Moon Nakshatra / Pada','சந்திர நட்சத்திரம் / பாதம்')}:</b> ${esc(stars[moonPosition.nakshatraIndex]?.[ta()?1:0]||'—')} · ${L('Pada ','பாதம் ')}${esc(moonPosition.pada)}</p><div id="calChandrashtamaPeriods"></div></article></div>${taraBalaHtml}`;
   loadChandrashtamaWindows();
