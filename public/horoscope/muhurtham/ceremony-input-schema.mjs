@@ -11,7 +11,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     status: 'partial-source-coverage',
     labelTa: 'திருமணம்',
     required: [
-      { path: 'groom.isFirstBornSon', labelTa: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', purpose: 'காலப்பிரகாசிகை திருமண நட்சத்திர விதி எந்தக் கிளையில் பொருந்தும் என்பதைத் தீர்மானிக்க', sourceIds: ['kp-14-1-vivaha'] },
+      { path: 'groom.isFirstBornSon', labelTa: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', purpose: 'காலப்பிரகாசிகை திருமண நட்சத்திர விதி எந்தக் கிளையில் பொருந்தும் என்பதைத் தீர்மானிக்க', sourceIds: ['kp-14-1-vivaha'], allowedValues: ['yes', 'no'] },
       { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத் தடை மற்றும் பொருத்த விதிகளைச் சரிபார்க்க', sourceIds: ['kp-14-1-vivaha', 'mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] }
     ],
     conditional: [
