@@ -358,6 +358,9 @@ test('2027 Pongal observances stay separate from Gazette government holidays', (
   assert.ok(calendarDataSource.includes("'01-17':[['Uzhavar Thirunal','உழவர் திருநாள்']]"));
   assert.ok(dailyCalendarSource.includes('uniqueObservances([...holidays(d.date),...festivalObservances(d.date)'));
   assert.ok(dailyCalendarSource.includes('uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name)])'));
+  assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(d.date,name)'));
+  assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(selected,name)'),
+    'Generated observances that duplicate a 2027 Gazette holiday on another date must be suppressed.');
   assert.doesNotMatch(calendarDataSource.slice(calendarDataSource.indexOf('export const holidays2027='),calendarDataSource.indexOf('export const festivalObservances2027=')), /Bhogi|Mattu Pongal|Kaanum Pongal|போகி பண்டிகை|மாட்டுப் பொங்கல்|காணும் பொங்கல்/);
 });
 test('Calendar distinguishes Gazette government holidays from observances and does not add Sundays', () => {
