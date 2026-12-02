@@ -336,3 +336,29 @@ test('Chudakarana source locator is recorded without activating uncollated compo
   assert.equal(catalog.rules.length, 0);
   assert.match(catalog.noteTa, /முழு உரை/);
 });
+
+
+import { readFile } from 'node:fs/promises';
+
+test('Muhurtham engine modules are included in the required offline horoscope shell', async () => {
+  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  for (const asset of [
+    './muhurtham/rule-based-engine.mjs',
+    './muhurtham/ceremony-input-schema.mjs',
+    './muhurtham/ceremony-rule-catalogs.mjs',
+    './muhurtham/source-registry.mjs',
+    './muhurtham/existing-panchanga-adapter.mjs'
+  ]) {
+    assert.ok(serviceWorker.includes("'" + asset + "'"), asset + ' must be precached');
+  }
+  const requiredCore = serviceWorker.slice(serviceWorker.indexOf('const REQUIRED_CORE'), serviceWorker.indexOf('const ONLINE_ONLY_ROOTS'));
+  for (const asset of [
+    './muhurtham/rule-based-engine.mjs',
+    './muhurtham/ceremony-input-schema.mjs',
+    './muhurtham/ceremony-rule-catalogs.mjs',
+    './muhurtham/source-registry.mjs',
+    './muhurtham/existing-panchanga-adapter.mjs'
+  ]) {
+    assert.ok(requiredCore.includes("'" + asset + "'"), asset + ' must be required for offline shell readiness');
+  }
+});
