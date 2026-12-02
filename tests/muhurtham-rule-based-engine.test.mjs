@@ -117,7 +117,9 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.vara.index, 3);
   assert.equal(result.panchanga.sunrise, '06:12:00');
   assert.equal(result.panchanga.daytimeSamplingIntervalMinutes, 5);
-  assert.ok(result.panchanga.daytimeSampleCount > result.timeWindows.length);
+  assert.ok(result.panchanga.daytimeSampleCount > 100, 'coarse Swiss sampling still covers the full daylight interval');
+  assert.ok(result.timeWindows.length > result.transitions.length + 1,
+    'source-rule boundaries subdivide windows beyond the discrete Panchanga/Lagna transitions');
   assert.equal(result.panchanga.daytimeStateWindowCount, result.timeWindows.length);
   assert.equal(result.timeWindows[0].start, '06:12:00');
   assert.equal(result.timeWindows[0].panchanga.lagna.longitude, 120.5);
