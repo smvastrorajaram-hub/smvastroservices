@@ -339,6 +339,15 @@ test('Moon transit appears first, the eight other planets remain separate, and o
   assert.doesNotMatch(dailyCalendarSource, /Daily Rasi Palan/);
   assert.doesNotMatch(dailyCalendarSource, /All eight transit planets/);
 });
+test('Calendar includes Tamil Nadu 2027 Gazette holidays and keeps bank closing bank-only', () => {
+  assert.ok(calendarDataSource.includes('export const holidays2027='));
+  assert.ok(calendarDataSource.includes("'01-22':[['Thai Poosam','தைப்பூசம்']]"));
+  assert.ok(calendarDataSource.includes("'10-28':[['Deepavali','தீபாவளி']]"));
+  assert.ok(calendarDataSource.includes('export const bankAnnualClosing2027='));
+  assert.ok(dailyCalendarSource.includes("date.startsWith('2027-')?(holidays2027[date.slice(5)]||[]):[]"));
+  assert.ok(dailyCalendarSource.includes('bankAnnualClosing(selected)'));
+  assert.ok(dailyCalendarSource.includes('holidaySourceForDate(selected)'));
+});
 test('Calendar distinguishes Gazette government holidays from observances and does not add Sundays', () => {
   assert.ok(dailyCalendarSource.includes("L('Government holiday','அரசு விடுமுறை')"),
     'Official Tamil Nadu holidays must be explicitly identified as Government Holidays.');
