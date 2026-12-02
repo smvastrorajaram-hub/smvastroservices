@@ -73,6 +73,12 @@ export const ONLINE_CEREMONY_WEBSITE_SOURCES = Object.freeze({
     url: 'https://ignca.gov.in/Asi_data/7224.pdf',
     scope: 'Ethnographic/academic account of sowing rituals, local deity worship and agricultural calendar practices; local customs must remain region-specific.'
   }),
+  parasharaManual: Object.freeze({
+    id: 'parashara-muhurta-manual',
+    title: 'Shri Muhurta Manual — Parashara Software',
+    url: 'https://www.parasharasoftware.com/Muhurta/Download/SM%20English%20manual.pdf',
+    scope: 'A contemporary compiled Muhurta manual with separate headings for pillars, house construction, bridges, temples, farming, tree work, graha appeasement and Havan. It is a discovery/index source, not primary-text proof.'
+  }),
   sanatanShraddha: Object.freeze({
     id: 'sanatan-sanstha-shraddha-dates',
     title: 'When should the Shraddha be performed? — Sanatan Sanstha',
@@ -190,5 +196,26 @@ export const ONLINE_CEREMONY_EVENT_TYPES = Object.freeze([
   event('mahabharani-shraddha','மகாபரணி சிராத்தம்','Mahabharani Shraddha',pitru,'Pitru and post-death rites',['navaPitru']),
   event('yama-tarpana','யம தர்ப்பணம்','Yama Tarpana',pitru,'Pitru and post-death rites',['smsosabha','navaPitru']),
   event('dhanishta-panchaka-review','தனிஷ்டா பஞ்சமி / பஞ்சக கால இறப்பு–தகனம் ஆய்வு','Dhanishtha Panchaka Death / Cremation Review',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath']),
-  event('panchaka-shanti','பஞ்சக சாந்தி ஹோமம்','Panchaka Shanti Homa',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath'])
+  event('panchaka-shanti','பஞ்சக சாந்தி ஹோமம்','Panchaka Shanti Homa',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath']),
+  event('vastu-shanti','வாஸ்து சாந்தி பூஜை','Vastu Shanti Puja',home,'Home, property and construction',['avyani','shubhanti']),
+  event('apartment-handover-puja','அடுக்குமாடி வீடு ஒப்படைப்பு பூஜை','Apartment Handover Puja',home,'Home, property and construction',['avyani']),
+  event('dwar-puja','வாசல் / வாயில் பூஜை','Dwar Puja',home,'Home, property and construction',['avyani']),
+  event('real-estate-project-start','ரியல் எஸ்டேட் திட்டத் தொடக்க பூஜை','Real Estate Project Opening Puja',home,'Home, property and construction',['avyani']),
+  event('office-vastu-puja','அலுவலக வாஸ்து பூஜை','Office Vastu Puja',work,'Business, work and transactions',['avyani']),
+  event('export-import-consignment-puja','ஏற்றுமதி / இறக்குமதி சரக்கு பூஜை','Export / Import Consignment Puja',work,'Business, work and transactions',['avyani']),
+  event('software-launch','மென்பொருள் / IT வெளியீடு','Software / IT Launch',work,'Business, work and transactions',['avyani']),
+  event('vehicle-puja','வாகன பூஜை','Vehicle Puja',travel,'Travel and vehicles',['avyani','shubhanti']),
+  event('agricultural-equipment-puja','விவசாய கருவி / இயந்திர பூஜை','Agricultural Equipment Puja',agriculture,'Agriculture and land operations',['avyani']),
+  event('loan-application','கடன் விண்ணப்பம்','Loan Application',work,'Business, work and transactions',['shreekundli','tempora']),
+  event('financial-investment-entry','முதலீடு / நிதி ஒப்பந்தத் தொடக்கம்','Financial Investment Entry',work,'Business, work and transactions',['shreekundli','tempora']),
+  event('godh-bharai','கோத்பராய் / வளைகாப்பு','Godh Bharai / Baby Shower',lifecycle,'Life-cycle samskaras',['shreekundli','ncf16']),
+  event('pillar-laying','தூண் நிறுவுதல்','Pillar Laying',home,'Home, property and construction',['parasharaManual','chila']),
+  event('havan-start','ஹோமம் / ஹவன் தொடக்கம்','Havan Commencement',worship,'Veda and worship',['parasharaManual']),
+  event('graha-shanti','கிரக சாந்தி பூஜை','Graha Shanti Puja',worship,'Veda and worship',['parasharaManual']),
+  event('shodasha-shraddha','ஷோடச சிராத்தம்','Shodasha Shraddha',pitru,'Pitru and post-death rites',['kamakotiDharma','garudaPeople']),
+  event('unamashika-shraddha','ஊனமாசிக சிராத்தம்','Unamashika Shraddha',pitru,'Pitru and post-death rites',['kamakotiDharma']),
+  event('traipakshika-shraddha','திரைபக்ஷிக சிராத்தம்','Traipakshika Shraddha',pitru,'Pitru and post-death rites',['kamakotiDharma']),
+  event('vrishotsarga','வ்ருஷோத்ஸர்கம்','Vrishotsarga',pitru,'Pitru and post-death rites',['kamakotiDharma','garudaPeople']),
+  event('preta-kriya','பிரேத கிரியை / மரணத்திற்குப் பிந்தைய கிரியைகள்','Preta Kriya / Post-death Rites',pitru,'Pitru and post-death rites',['garudaPeople','kamakotiDharma']),
+  event('panchaka-water-offering-review','பஞ்சக கால தர்ப்பணம் / நீர்க்கடன் ஆய்வு','Panchaka Water-offering Review',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath'])
 ]);
