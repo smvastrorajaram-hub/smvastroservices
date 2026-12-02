@@ -859,6 +859,83 @@ async function attachCeremonyDerivedInputs({
       const transitionTypes = Array.isArray(source.transitionTypes) ? source.transitionTypes : null;
       const martandaTransitionClear = transitionTypes === null ? null
         : !transitionTypes.some(type => ['tithi','nakshatra','yoga'].includes(type));
+      const candidateNakshatraNumber = Number(source.nakshatra?.number);
+      const normalizedGrahaName = value => String(value ?? '').trim().toLocaleLowerCase();
+      const grahaNakshatra = planet => normalizeNakshatraNumber(planet?.nakshatra) ??
+        (normalizedLongitude(planet?.longitude) == null ? null
+          : Math.floor(normalizedLongitude(planet.longitude) / (360 / 27)) + 1);
+      const findGrahaByAliases = aliases => grahas.find(item =>
+        aliases.includes(normalizedGrahaName(item?.name)));
+      const maleficGrahaSpecs = [
+        ['சூரியன்','சூரிய','sun','surya'],
+        ['செவ்வாய்','குஜன்','mars','kuja','mangala'],
+        ['சனி','சனீஸ்வரன்','saturn','shani'],
+        ['ராகு','rahu','north node','ascending node'],
+        ['கேது','ketu','south node','descending node']
+      ];
+      const maleficStars = maleficGrahaSpecs.map(aliases => {
+        const planet = findGrahaByAliases(aliases);
+        return planet ? grahaNakshatra(planet) : null;
+      });
+      // Verse 4.14: the immediately conjoined and just-departed malefic-star
+      // cases are evaluated. The "about to enter" timing remains a separate
+      // pending condition because the verse gives no numeric approach interval.
+      let martandaMaleficNakshatraAssociationClear = null;
+      if (Number.isInteger(candidateNakshatraNumber) && maleficStars.every(Number.isInteger)) {
+        const justLeftStar = candidateNakshatraNumber === 27 ? 1 : candidateNakshatraNumber + 1;
+        martandaMaleficNakshatraAssociationClear = !maleficStars.some(star =>
+          star === candidateNakshatraNumber || star === justLeftStar);
+      }
+
+      // Verses 4.14–4.15: marriage-only seven-salākā vedha star pairs.
+      // Malefics block the whole star; benefics block only the paired pāda.
+      const vedhaPairs = [
+        [21,5], [2,17], [16,4], [10,22],
+        [27,12], [7,19], [24,15], [26,13]
+      ];
+      const pairedStar = vedhaPairs.find(([a,b]) =>
+        a === candidateNakshatraNumber || b === candidateNakshatraNumber);
+      let martandaNakshatraVedhaClear = null;
+      if (Number.isInteger(candidateNakshatraNumber) && Array.isArray(grahas)) {
+        if (!pairedStar) {
+          martandaNakshatraVedhaClear = true;
+        } else {
+          const partner = pairedStar[0] === candidateNakshatraNumber ? pairedStar[1] : pairedStar[0];
+          const matchingGrahas = grahas.filter(planet => grahaNakshatra(planet) === partner);
+          martandaNakshatraVedhaClear = true;
+          for (const planet of matchingGrahas) {
+            const name = normalizedGrahaName(planet?.name);
+            const isMoon = ['சந்திரன்','சந்திர','moon','chandra'].includes(name);
+            const isBenefic = isMoon
+              ? Number.isInteger(tithiNumber) && tithiNumber <= 15
+              : ['குரு','வியாழன்','jupiter','guru','brihaspati',
+                 'சுக்கிரன்','வெள்ளி','venus','shukra',
+                 'புதன்','budha','mercury'].includes(name);
+            const isMalefic = maleficGrahaSpecs.some(aliases => aliases.includes(name)) ||
+              (isMoon && Number.isInteger(tithiNumber) && tithiNumber > 15);
+            if (isMalefic) {
+              martandaNakshatraVedhaClear = false;
+              break;
+            }
+            if (!isBenefic) {
+              martandaNakshatraVedhaClear = null;
+              break;
+            }
+            const blockedPadaForPlanetPada = { 1: 4, 2: 3, 3: 2, 4: 1 };
+            const planetPada = Number(planet?.pada);
+            const marriagePada = Number(source.nakshatra?.pada);
+            if (![1,2,3,4].includes(planetPada) || ![1,2,3,4].includes(marriagePada)) {
+              martandaNakshatraVedhaClear = null;
+              break;
+            }
+            if (blockedPadaForPlanetPada[planetPada] === marriagePada) {
+              martandaNakshatraVedhaClear = false;
+              break;
+            }
+          }
+        }
+      }
+
 
       const lagnaDegreesWithinRasi = Number.isFinite(lagnaLongitude)
         ? (((lagnaLongitude % 30) + 30) % 30) : null;
@@ -914,6 +991,8 @@ async function attachCeremonyDerivedInputs({
         ...(sunFourteenthNakshatraNumber ? { sunFourteenthNakshatraNumber } : {}),
         martandaVishtiClear,
         martandaTransitionClear,
+        martandaMaleficNakshatraAssociationClear,
+        martandaNakshatraVedhaClear,
         martandaPlanetaryIngressClear,
         martandaSeasonJunctionClear,
         martandaGandantaClear,
