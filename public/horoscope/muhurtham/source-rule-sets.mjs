@@ -596,20 +596,6 @@ const NS_PRATISHTHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
 ], 'Partial: passage 45.9 tithi and nakshatra selection only. Month variants, deity-specific exceptions and installation-type distinctions remain pending.');
 
 const EMPTY = Object.freeze([]);
-export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
-  namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
-  vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA]),
-  ...ONLINE_CEREMONY_SOURCE_RULE_SETS
-});
-
-
 const GP_ONLINE = ONLINE_CEREMONY_WEBSITE_SOURCES.garudaPeople;
 const OXFORD_DEATH = ONLINE_CEREMONY_WEBSITE_SOURCES.oxfordDeath;
 const DHANISHTA_PANCHAKA_WEB = sourceSet(
@@ -661,6 +647,20 @@ const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze(Object.fromEntries(
     return [item.id, Object.freeze(sets)];
   })
 ));
+
+export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
+  namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
+  vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA]),
+  ...ONLINE_CEREMONY_SOURCE_RULE_SETS
+});
+
 
 function pendingSet(id, work, edition, ceremony) {
   return sourceSet(id, work, edition, EMPTY, 'No extracted rule for ' + ceremony + ' is available in the current runtime catalogue.');
