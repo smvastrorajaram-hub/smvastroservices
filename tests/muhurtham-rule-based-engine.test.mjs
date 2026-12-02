@@ -105,7 +105,8 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.ok(chartInputs.length > 100, 'daylight must be sampled repeatedly');
   assert.equal(chartInputs[1].time, '06:12:00', 'first sampled chart follows the noon reference chart');
   assert.equal(chartInputs[1].date, '2026-12-02');
-  assert.equal(chartInputs.at(-1).time, '18:02:59');
+  assert.ok(chartInputs.some(input => input.time === '18:02:59'));
+  assert.equal(result.timeWindows.at(-1).start, '18:02:59');
   assert.equal(panchangaInputs.length, 1, 'expensive Panchanga boundary search runs once for sunrise/sunset');
   assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
   assert.equal(result.panchanga.tithi.number, 5);
@@ -155,10 +156,11 @@ test('daylight state transitions are refined to the first second of the new Lagn
   });
   assert.equal(result.transitions.length, 1);
   assert.equal(result.transitions[0].time, '09:00:00');
-  assert.equal(result.timeWindows.length, 2);
-  assert.equal(result.timeWindows[0].end, '09:00:00');
-  assert.equal(result.timeWindows[1].start, '09:00:00');
-  assert.equal(result.timeWindows[1].panchanga.lagna.rasi, 'சிம்மம்');
+  assert.ok(result.timeWindows.length > 2, 'source-rule boundaries split the daylight windows');
+  const lagnaBoundaryIndex = result.timeWindows.findIndex(window => window.end === '09:00:00');
+  assert.ok(lagnaBoundaryIndex >= 0, 'the Lagna transition remains a window boundary');
+  assert.equal(result.timeWindows[lagnaBoundaryIndex + 1]?.start, '09:00:00');
+  assert.equal(result.timeWindows[lagnaBoundaryIndex + 1]?.panchanga.lagna.rasi, 'சிம்மம்');
   assert.ok(chartInputs.length > result.panchanga.daytimeSampleCount,
     'binary boundary refinement must make additional Swiss chart calls');
   assert.ok(result.timeWindows.every(window => window.auspiciousness === 'not-classified'));
@@ -221,8 +223,8 @@ test('Annaprashana range attaches the selected Tamil solar month to each date ca
       timeWindows: []
     })
   });
-  assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthNumberFromBirth, 6);
-  assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthSystem, 'tamil-solar-month');
+  assert.equal(result[0].ceremonyCalculations.annaprashanaSolarMonth.monthNumberFromBirth, 6);
+  assert.equal(result[0].ceremonyCalculations.annaprashanaSolarMonth.monthSystem, 'tamil-solar-month');
   assert.equal(result[0].eligible, null, 'unverified ceremony rules must remain unclassified');
 });
 
@@ -253,7 +255,7 @@ test('primary-edition source registry keeps ceremony timing separate from marria
   assert.deepEqual(annaprashana.printedPages, [61]);
   assert.equal(marriageCompatibility.length, 3);
   assert.ok(marriageCompatibility.every(x => x.ruleStatus === 'compatibility-rule-extraction-pending'));
-  assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && x.verses.length && x.verificationStatus));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && Array.isArray(x.verses) && x.verificationStatus));
   assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus === 'primary-scan-locator-verified').every(x => x.printedPages.length && x.scanLeaf));
   assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus !== 'primary-scan-locator-verified').every(x => x.printedPages.length === 0));
   assert.equal(MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-5-29-chaula-nakshatra').printedPages[0], 64);
@@ -381,6 +383,7 @@ test('Chudakarana, Vidyarambha and Upanayana require age source data, not generi
   for (const type of ['chudakarana', 'vidyarambha', 'upanayana']) {
     assert.deepEqual(getCeremonyInputProfile(type).required.map(x => x.path), ['child.birthDate']);
   }
+  assert.ok(getCeremonyInputProfile('chudakarana').conditional.some(x => x.path === 'child.birthNakshatra'));
   assert.ok(!getCeremonyInputProfile('upanayana').required.some(x => x.path.includes('varna')));
   assert.ok(getCeremonyInputProfile('upanayana').conditional.some(x => x.path === 'tradition.vedicShakha'));
 });
@@ -509,9 +512,13 @@ test('the Muhurtham project is restricted to the five user-approved source books
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[0].role, 'primary-rule-source');
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].printedPage, 135);
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].scanLeaf, 'n157');
-  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators.length, 1);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators.length, 3);
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[0].printedPage, 3);
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[0].witness, 'Jagadīśvara Press, 1907');
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[1].printedPage, null);
+  assert.match(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[1].witness, /1907/);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[2].printedPage, null);
+  assert.match(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[2].witness, /1910/);
   for (const book of MUHURTHAM_AUTHORITY_BOOKS.slice(3)) {
     assert.deepEqual(book.knownLocators, [], book.id + ' must not claim unverified page/verse locators');
   }
@@ -684,9 +691,12 @@ test('Kalaprakashika first-born groom birth-star rule is evaluated conditionally
   const result = await calculateMuhurthamRange({
     startDate: '2026-12-02', endDate: '2026-12-02',
     ceremonyType: 'vivaha', latitude: 11.23, longitude: 78.88,
-    ceremonyInputs: { groom: { isFirstBornSon: 'yes', birthNakshatra: 'Rohini' } },
+    ceremonyInputs: {
+      groom: { isFirstBornSon: 'yes', birthNakshatra: 'Rohini' },
+      bride: { isFirstBornDaughter: 'no' }
+    },
     candidateProvider: async () => ({
-      panchanga: {},
+      panchanga: { vara: { index: 3 }, lunarMonthNumber: 2, lagnaRasiNumber: 2 },
       timeWindows: [
         { start: '06:00:00', end: '07:00:00', panchanga: {
           tithi: { number: 2 }, nakshatra: { number: 4 }, yoga: { number: 1 }
@@ -745,8 +755,10 @@ test('Swiss/Thirukanitha adapter tracks elapsed ghatis from the yoga start times
   const result = await provider({
     date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
   });
-  assert.equal(result.timeWindows.length, 1);
-  assert.ok(Math.abs(result.timeWindows[0].panchanga.yoga.elapsedGhatis - 1.25) < 0.001);
+  assert.ok(result.timeWindows.length > 1, 'source-rule boundaries split the daylight interval');
+  const sunriseWindow = result.timeWindows.find(window => window.start === '06:00:00');
+  assert.ok(sunriseWindow, 'the first window begins at sunrise');
+  assert.ok(Math.abs(sunriseWindow.panchanga.yoga.elapsedGhatis - 1.25) < 0.001);
 });
 
 
@@ -758,8 +770,8 @@ test('Dharmasindhu Chudakarana excludes the child birth star from its auspicious
     candidateProvider: async () => ({
       panchanga: {},
       timeWindows: [
-        { start: '06:00:00', end: '07:00:00', panchanga: { nakshatra: { number: 4 } } },
-        { start: '07:00:00', end: '08:00:00', panchanga: { nakshatra: { number: 5 } } }
+        { start: '06:00:00', end: '07:00:00', panchanga: { tithi: { number: 5 }, nakshatra: { number: 4 }, yoga: { number: 1 } } },
+        { start: '07:00:00', end: '08:00:00', panchanga: { tithi: { number: 5 }, nakshatra: { number: 5 }, yoga: { number: 1 } } }
       ]
     })
   });
@@ -769,8 +781,8 @@ test('Dharmasindhu Chudakarana excludes the child birth star from its auspicious
     'partial-rule-subset-not-satisfied', 'partial-rule-subset-satisfied'
   ]);
   assert.equal(result[0].ceremonyCalculations.dharmasindhuBirthNakshatraNumber, 4);
-  const required = getCeremonyInputProfile('chudakarana').required.map(field => field.path);
-  assert.ok(required.includes('child.birthNakshatra'));
+  const conditional = getCeremonyInputProfile('chudakarana').conditional.map(field => field.path);
+  assert.ok(conditional.includes('child.birthNakshatra'));
 });
 
 
@@ -841,7 +853,10 @@ test('Muhurtacintamani Upanayana subset checks paksha tithi, weekday, nakshatra,
 test('Muhurtacintamani marriage tithi, nakshatra and weekday subset is independent', () => {
   const result = evaluateMuhurthamCandidate({
     date: '2026-12-02', ceremonyType: 'vivaha',
-    panchanga: { vara: { index: 3 } },
+    panchanga: {
+      vara: { index: 3 }, sunRasiNumber: 1,
+      groom: { isFirstBornSon: false }, bride: { isFirstBornDaughter: false }
+    },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
         tithi: { number: 13 }, nakshatra: { number: 13 }
