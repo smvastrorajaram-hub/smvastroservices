@@ -494,19 +494,18 @@ async function attachCeremonyDerivedInputs({
       const jupiter = planetByName(['குரு', 'வியாழன்', 'jupiter', 'guru']);
       const sun = planetByName(['சூரியன்', 'சூரிய', 'sun', 'surya']);
       const moon = planetByName(['சந்திரன்', 'சந்திர', 'moon', 'chandra']);
-      const moonRasiNumber = normalizeRasiNumber(moon?.rasi) ??
-        (Number.isFinite(Number(moon?.longitude))
-          ? Math.floor((((Number(moon.longitude) % 360) + 360) % 360) / 30) + 1
-          : null);
-      const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ??
-        (Number.isFinite(Number(jupiter?.longitude))
-          ? Math.floor((((Number(jupiter.longitude) % 360) + 360) % 360) / 30) + 1
-          : null);
-      const sunRasiNumber = normalizeRasiNumber(sun?.rasi) ??
-        (Number.isFinite(Number(sun?.longitude))
-          ? Math.floor((((Number(sun.longitude) % 360) + 360) % 360) / 30) + 1
-          : null);
-      const lagnaLongitude = Number(source.lagna?.longitude);
+      const longitudeRasi = value => {
+        if (value === undefined || value === null || value === '') return null;
+        const longitude = Number(value);
+        return Number.isFinite(longitude)
+          ? Math.floor((((longitude % 360) + 360) % 360) / 30) + 1 : null;
+      };
+      const moonRasiNumber = normalizeRasiNumber(moon?.rasi) ?? longitudeRasi(moon?.longitude);
+      const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ?? longitudeRasi(jupiter?.longitude);
+      const sunRasiNumber = normalizeRasiNumber(sun?.rasi) ?? longitudeRasi(sun?.longitude);
+      const rawLagnaLongitude = source.lagna?.longitude;
+      const lagnaLongitude = rawLagnaLongitude === undefined || rawLagnaLongitude === null ||
+        rawLagnaLongitude === '' ? Number.NaN : Number(rawLagnaLongitude);
       const lagnaRasiNumber = normalizeRasiNumber(source.lagna?.rasi) ??
         (Number.isFinite(lagnaLongitude)
           ? Math.floor((((lagnaLongitude % 360) + 360) % 360) / 30) + 1
@@ -536,11 +535,9 @@ async function attachCeremonyDerivedInputs({
       const martandaGrahas = grahas.map(item => ({
         ...item,
         houseFromMarriageLagna: relativeHouse(normalizeRasiNumber(item?.rasi) ??
-          (Number.isFinite(Number(item?.longitude))
-            ? Math.floor((((Number(item.longitude) % 360) + 360) % 360) / 30) + 1 : null), lagnaRasiNumber),
+          longitudeRasi(item?.longitude), lagnaRasiNumber),
         houseFromMarriageMoon: relativeHouse(normalizeRasiNumber(item?.rasi) ??
-          (Number.isFinite(Number(item?.longitude))
-            ? Math.floor((((Number(item.longitude) % 360) + 360) % 360) / 30) + 1 : null), moonRasiNumber)
+          longitudeRasi(item?.longitude), moonRasiNumber)
       }));
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
@@ -567,7 +564,7 @@ async function attachCeremonyDerivedInputs({
         ...(lagnaRasiNumber ? { lagnaRasiNumber } : {}),
         ...(moonRasiNumber ? { moonRasiNumber } : {}),
         ...(lagnaNavamsaRasiNumber ? { lagnaNavamsaRasiNumber } : {}),
-        martandaLagnaNavamsaIndex,
+        martandaLagnaNavamsaIndex: lagnaNavamsaIndex,
         martandaLagnaNavamsaClear,
         martandaGrahas,
         groom: {
