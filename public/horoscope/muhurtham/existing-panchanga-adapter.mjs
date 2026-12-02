@@ -1711,6 +1711,24 @@ async function attachCeremonyDerivedInputs({
       ceremonyCalculations: { namakaranaDayOfLife: dayOfLife }
     };
   }
+  if (ceremonyType === 'upakarma') {
+    const tradition = ceremonyInputs?.tradition ?? {};
+    const upakarmaVeda = ['yajur', 'rig', 'sama'].includes(tradition.upakarmaVeda)
+      ? tradition.upakarmaVeda : null;
+    const upakarmaRegion = ['south-of-narmada', 'north-of-narmada'].includes(tradition.upakarmaRegion)
+      ? tradition.upakarmaRegion : null;
+    const addUpakarmaInputs = value => ({
+      ...(value && typeof value === 'object' ? value : {}),
+      upakarmaVeda, upakarmaRegion
+    });
+    return {
+      panchanga: addUpakarmaInputs(panchanga),
+      timeWindows: Array.isArray(timeWindows) ? timeWindows.map(window => ({
+        ...window, panchanga: addUpakarmaInputs(window?.panchanga)
+      })) : timeWindows,
+      ceremonyCalculations: { upakarmaVeda, upakarmaRegion }
+    };
+  }
   if (ceremonyType !== 'annaprasana') {
     return { panchanga, timeWindows, ceremonyCalculations: null };
   }
