@@ -378,8 +378,8 @@ export function createMuhurthamCandidateProvider({
     };
 
     // The coarse grid only brackets a discrete-state change. Refine each
-    // bracket to the first second at which tithi, nakshatra, or Lagna sign
-    // changes. No auspiciousness is inferred by this astronomical refinement.
+    // bracket to the first second at which tithi, nakshatra, yoga, karana, or
+    // Lagna sign changes. No auspiciousness is inferred by this refinement.
     const refinedSamples = samples.length ? [samples[0]] : [];
     const transitions = [];
     for (let index = 1; index < samples.length; index++) {
