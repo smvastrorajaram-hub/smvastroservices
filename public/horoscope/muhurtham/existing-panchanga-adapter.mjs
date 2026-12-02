@@ -464,6 +464,16 @@ async function attachCeremonyDerivedInputs({
       ceremonyCalculations: { kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber }
     };
   }
+  if (ceremonyType === 'chudakarana') {
+    const birthNakshatraNumber = normalizeNakshatraNumber(child.birthNakshatra);
+    return {
+      panchanga: {
+        ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
+        child: { birthNakshatraNumber }
+      },
+      ceremonyCalculations: { dharmasindhuBirthNakshatraNumber: birthNakshatraNumber }
+    };
+  }
   if (ceremonyType === 'namakarana') {
     let dayOfLife = null;
     try {
