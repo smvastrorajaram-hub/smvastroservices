@@ -105,6 +105,11 @@ if (root) {
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
     ] },
+    'tradition.upanayanaMonthBranch': { type: 'select', label: 'காலப்பிரகாசிகை மாதக் கிளை', en: 'Kalaprakashika solar-month branch', options: [
+      ['chaitra-vaishakha','சித்திரை / வைகாசி (மேஷம் / ரிஷபம்)','Chaitra / Vaishakha (Aries / Taurus)'],
+      ['jyeshtha-ashadha','ஆனி / ஆடி (மிதுனம் / கடகம்)','Jyeshtha / Ashadha (Gemini / Cancer)'],
+      ['aswayuja-krittika','ஐப்பசி / கார்த்திகை (துலாம் / விருச்சிகம்)','Aswayuja / Krittika (Libra / Scorpio)']
+    ] },
     'tradition.upakarmaVeda': { type: 'select', label: 'வேத சாகை', en: 'Vedic branch', options: [
       ['yajur','யஜுர்வேதம்','Yajur Veda'],['rig','ரிக்வேதம்','Rig Veda'],['sama','சாமவேதம்','Sama Veda']
     ] },
