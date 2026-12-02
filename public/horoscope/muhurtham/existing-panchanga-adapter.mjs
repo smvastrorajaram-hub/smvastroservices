@@ -230,6 +230,16 @@ export function createMuhurthamCandidateProvider({
     if (sunriseMinutes === null || sunsetMinutes === null || sunsetMinutes <= sunriseMinutes) {
       throw new Error('Existing Panchanga did not provide a valid sunrise-to-sunset interval.');
     }
+    const panchangaAt = (input, chart) => {
+      const value = calculatePanchanga(input, chart);
+      if (!value || value.ok !== true) return {};
+      return {
+        yoga: value.yoga ? { number: value.yoga.number ?? null, name: value.yoga.name ?? null,
+          start: value.yoga.start ?? null, end: value.yoga.end ?? null } : null,
+        karana: value.karana ? { number: value.karana.number ?? null, name: value.karana.name ?? null,
+          start: value.karana.start ?? null, end: value.karana.end ?? null } : null
+      };
+    };
     const samples = [];
     for (let minute = sunriseMinutes; minute < sunsetMinutes; minute += intervalMinutes) {
       const wholeSeconds = Math.round(minute * 60);
@@ -264,6 +274,7 @@ export function createMuhurthamCandidateProvider({
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ...panchangaAt(input, chart),
         ayanamsa: chart.ayanamsa ?? null,
         sourceEngine: chart.engine ?? null
       });
@@ -292,10 +303,12 @@ export function createMuhurthamCandidateProvider({
           speed: planet.speed ?? null, rasi: planet.rasi ?? null, nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ...panchangaAt(input, chart),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
     }
     const stateKey = sample => [
-      sample.tithi.number, sample.nakshatra.number, sample.lagna?.rasi ?? 'unknown'
+      sample.tithi.number, sample.nakshatra.number, sample.yoga?.number ?? 'unknown',
+      sample.karana?.number ?? 'unknown', sample.lagna?.rasi ?? 'unknown'
     ].join('|');
     const secondsToClock = seconds => {
       const value = Math.max(0, Math.min(86399, Math.round(seconds)));
@@ -330,6 +343,7 @@ export function createMuhurthamCandidateProvider({
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ...panchangaAt({ ...dayInput, time }, chart),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null
       };
     };
