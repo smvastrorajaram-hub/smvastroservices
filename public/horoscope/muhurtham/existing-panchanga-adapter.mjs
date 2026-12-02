@@ -955,7 +955,7 @@ async function attachCeremonyDerivedInputs({
       const isLagnaNavamsaMovable = movableRasis.includes(lagnaNavamsaRasiNumber);
       const martandaLagnaNavamsaClear = lagnaNavamsaIndex == null || !lagnaRasiNumber
         ? null
-        : lagnaNavamsaIndex !== 8 &&
+        : (lagnaNavamsaIndex !== 8 || isLagnaVargottama) &&
           !(movableRasis.includes(lagnaRasiNumber) && isLagnaNavamsaMovable && !isLagnaVargottama);
       const relativeHouse = (candidateRasi, natalRasi) =>
         Number.isInteger(candidateRasi) && Number.isInteger(natalRasi)
