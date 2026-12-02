@@ -737,3 +737,28 @@ test('Nirnaya Sindhu Pratishtha tithi and nakshatra rules are source-specific', 
   assert.equal(source[0].reasons.length, 2);
   assert.equal(source[0].eligible, null, 'partial passage coverage must not certify the entire Pratishtha election');
 });
+
+
+test('Swiss/Thirukanitha adapter tracks elapsed ghatis from the yoga start timestamp', async () => {
+  const yogaStartTimestamp = Date.UTC(2026, 11, 2, 0, 0, 0);
+  const calculateChart = async input => ({
+    engine: 'TEST_SWISS',
+    planets: [
+      { name: 'சூரியன்', longitude: 10, speed: 1 },
+      { name: 'சந்திரன்', longitude: 20, speed: 13 }
+    ],
+    lagna: { longitude: 80, rasi: 'மிதுனம்' }
+  });
+  const calculatePanchanga = () => ({
+    ok: true, sunrise: '06:00:00', sunset: '07:00:00',
+    yoga: { number: 1, startTimestamp: yogaStartTimestamp }
+  });
+  const provider = createMuhurthamCandidateProvider({
+    calculateChart, calculatePanchanga, sampleIntervalMinutes: 30
+  });
+  const result = await provider({
+    date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
+  });
+  assert.equal(result.timeWindows.length, 1);
+  assert.ok(Math.abs(result.timeWindows[0].panchanga.yoga.elapsedGhatis - 1.25) < 0.001);
+});
