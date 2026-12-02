@@ -21,6 +21,9 @@ const KP = 'Kālaprakāśikā — Nṛsiṃha Sūri, 1917 first edition';
 const NS = 'Nirṇaya Sindhu — Kamalākara Bhaṭṭa, Nirṇaya Sāgara Press, 1949, fifth edition';
 
 const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  rule('mc-nama-day-of-life', 'dayOfLife', 'in',
+    [11, 12], 'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
+    'பிறந்த நாளை முதல் நாளாகக் கொண்டு 11 அல்லது 12ஆம் நாள்.'),
   rule('mc-nama-tithi-exclusions', 'tithi.number', 'notIn',
     [4, 8, 9, 14, 15, 30], 'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
     'ரிக்த மற்றும் பர்வ திதிகளைத் தவிர்க்க வேண்டும்.'),
@@ -44,7 +47,10 @@ const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', M
     [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27, 28],
     'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
     'ஸ்திர, மிருது, லகு, சர வகை நட்சத்திரங்களில் ஒன்று தேவை.'),
-], 'Partial: tithi, weekday, Lagna and nakshatra selection are evaluated per window; the selected sex-neutral month branch is evaluated only when explicitly supplied.');
+  rule('mc-anna-month-branch', 'annaprashanaMonthEligible', 'eq',
+    true, 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'ஆண் குழந்தைக்கு 6, 8, 10, 12; பெண் குழந்தைக்கு 5, 7, 9, 11 என்ற தேர்ந்தெடுத்த மாதக் கிளை.')
+], 'Partial: tithi, weekday, Lagna, nakshatra and the selected Tamil solar month branch are evaluated per window.');
 
 const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-anna-tithi-selection', 'tithi.number', 'in',
