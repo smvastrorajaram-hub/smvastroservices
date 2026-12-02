@@ -203,6 +203,7 @@ export function evaluateMuhurthamCandidate({
       if (!Array.isArray(sourceSet.rules) || sourceSet.rules.length === 0) {
         return {
           sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+          ...(sourceSet.sourceUrl ? { sourceUrl: sourceSet.sourceUrl } : {}),
           status: 'source-rule-text-unavailable', eligible: null, complete: false,
           coverage: sourceSet.coverage, reasons: []
         };
@@ -246,6 +247,7 @@ export function evaluateMuhurthamCandidate({
       const failed = evaluatedReasons.filter(reason => reason.passed === false);
       return {
         sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+        ...(sourceSet.sourceUrl ? { sourceUrl: sourceSet.sourceUrl } : {}),
         status: missing.length ? 'source-rule-input-required'
           : failed.length ? 'partial-rule-subset-not-satisfied' : 'partial-rule-subset-satisfied',
         eligible: null, complete: false, coverage: sourceSet.coverage,
@@ -301,6 +303,7 @@ export function evaluateMuhurthamCandidate({
       sourceStatus: catalog.status, pendingRuleCount: catalog.rules?.length ?? 0,
       sourceRuleCoverage: sourceRuleSets.map(sourceSet => ({
         sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+        ...(sourceSet.sourceUrl ? { sourceUrl: sourceSet.sourceUrl } : {}),
         status: sourceSet.status, coverage: sourceSet.coverage
       })),
       timeWindows: compactedWindows, timeWindowEvaluations: compactedEvaluations
