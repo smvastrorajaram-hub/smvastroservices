@@ -181,7 +181,7 @@ export const ONLINE_CEREMONY_EVENT_TYPES = Object.freeze([
   event('new-job-joining','புதிய வேலை / பதவியில் சேருதல்','Joining a New Job',work,'Business, work and transactions',['shreekundli','tempora']),
   event('contract-signing','ஒப்பந்தம் கையெழுத்திடுதல்','Signing a Contract',work,'Business, work and transactions',['shreekundli','tempora']),
   event('court-filing','வழக்கு / சட்ட மனு தாக்கல்','Court Filing / Legal Petition',work,'Business, work and transactions',['shreekundli','tempora']),
-  event('vehicle-delivery','புதிய வாகனம் வாங்குதல் / டெலிவரி','Vehicle Purchase / Delivery',travel,'Travel and vehicles',['shreekundli','shubhanti','avyani']),
+  event('vehicle-delivery','புதிய வாகனம் வாங்குதல் / டெலிவரி','Vehicle Purchase / Delivery',travel,'Travel and vehicles',['shreekundliVehicle','shreekundli','shubhanti','avyani']),
   event('journey-start','பயணம் தொடங்குதல்','Journey Commencement',travel,'Travel and vehicles',['shreekundli','chila','tempora']),
   event('long-distance-travel','நீண்ட தூர / வெளிநாட்டு பயணம்','Long-distance / Overseas Journey',travel,'Travel and vehicles',['shreekundli','tempora']),
   event('agricultural-land-purchase','விவசாய நிலம் வாங்குதல்','Agricultural Land Purchase',agriculture,'Agriculture and land operations',['chila','tnau']),
