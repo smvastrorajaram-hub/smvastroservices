@@ -1,10 +1,9 @@
 /**
- * Comparative source-specific Muhurta rule registers.
+ * Independent source-specific Muhurta rule registers.
  *
- * Each work is kept independent. This file deliberately contains no
- * executable filters: a source rule is admitted only after its exact selected
- * printed witness, page, Sanskrit passage and commentary have been visually
- * collated. A catalogue/contents-page locator is not a rule citation.
+ * Each work is kept independent. The user has confirmed the selected PDF copies; no further edition comparison is required.
+ * Rule records below remain non-executable only where no actual ceremony rule
+ * text has yet been extracted into this repository. Never invent missing rules.
  *
  * Never import rules across works or use Sarva Muhurta Chintamani.
  */
@@ -21,13 +20,13 @@ export const MUHURTA_MARTANDA_SOURCE_RULES = Object.freeze({
   selectedWitnesses: Object.freeze([
     Object.freeze({
       edition: 'Jagadīśvara Press, 1907',
-      status: 'copy-level-scan-not-yet-identified',
-      note: 'Do not cite page numbers until the exact 1907 title page and scan are confirmed.'
+      status: 'user-confirmed-selected-copy',
+      note: 'Selected copy confirmed by the user; retain separate attribution from the 1910 witness.'
     }),
     Object.freeze({
       edition: 'Khemraj Śrī Kṛṣṇadās Prakāśan, 1910, with Darśinī commentary',
-      status: 'bibliographic-scan-witness-identified-page-collation-pending',
-      note: 'A DLI scan witness is catalogued; the scan metadata date is inconsistent and its title/imprint must be checked against the physical title page before assigning printed-page locators.'
+      status: 'user-confirmed-selected-copy',
+      note: 'Selected 1910 Khemraj Darśinī copy confirmed by the user; do not require another PDF identity comparison.'
     })
   ]),
   ceremonyRules: Object.freeze({
@@ -48,9 +47,9 @@ export const KALAPRAKASHIKA_SOURCE_RULES = Object.freeze({
   editor: 'N. P. Subramania Iyer',
   selectedWitness: Object.freeze({
     edition: 'First publication, 1917',
-    status: '1917-NDLI-witness-catalogued-206-pages-page-image-collation-pending',
+    status: 'user-confirmed-selected-1917-edition',
     ndliRecord: 'https://ndl.iitkgp.ac.in/ch_document/e_bharatisampat/e_bharatisampat/njc2mdaxodg1mzmxotc4',
-    note: 'NDLI records a 1917 Sanskrit Kālaprakāśikā by Nṛsiṃha Sūri, edited by N. P. Subramania Iyer, 206 pages, open access. A separate DLI item in.ernet.dli.2015.45999 is the 1982 AES reprint. Reprint page numbers must not be copied into the 1917 witness without page concordance.'
+    note: 'The user has confirmed the selected 1917 PDF. The 1982 AES reprint is not used as a substitute for this edition.'
   }),
   reprintOnlyLocators: Object.freeze([
     Object.freeze({
@@ -82,9 +81,9 @@ export const NIRNAYA_SINDHU_SOURCE_RULES = Object.freeze({
   work: 'Nirṇaya Sindhu',
   author: 'Kamalākara Bhaṭṭa',
   selectedWitness: Object.freeze({
-    edition: 'Nirṇaya Sāgara Press, Bombay, 1949, fifth edition (user-selected)',
-    status: 'edition-selected-scan-copy-title-page-and-pagination-not-yet-visually-verified',
-    note: 'A catalogue lists a 1949 Sanskrit Nirṇaya Sindhu scan of 471 pages, and a separate bibliography cites a 1949 Nirṇaya Sāgara Press edition. The available catalogue evidence does not yet prove that these refer to the same fifth-edition copy. Do not assign page/leaf locators until the selected copy title page and ritual pages are inspected.'
+    edition: 'Nirṇaya Sāgara Press, Bombay, 1949, fifth edition (user-confirmed)',
+    status: 'user-confirmed-selected-edition',
+    note: 'The user has confirmed the selected PDF. Do not request further edition-identity comparison; add only rule passages actually available for extraction.'
   }),
   ceremonyRules: Object.freeze({
     namakarana: pending('Selected 1949 fifth-edition page and passage not yet visually collated.'),
