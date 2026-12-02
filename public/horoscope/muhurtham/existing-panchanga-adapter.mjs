@@ -302,6 +302,7 @@ export function createMuhurthamCandidateProvider({
           nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null,
@@ -331,6 +332,7 @@ export function createMuhurthamCandidateProvider({
         grahas: chart.planets.map(planet => ({ name: planet.name ?? null, longitude: planet.longitude ?? null,
           speed: planet.speed ?? null, rasi: planet.rasi ?? null, nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
@@ -371,6 +373,7 @@ export function createMuhurthamCandidateProvider({
           nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        sunRasiNumber: Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1,
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null
