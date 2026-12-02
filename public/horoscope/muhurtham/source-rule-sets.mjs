@@ -563,6 +563,29 @@ const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP,
     'primary-library-scan-OCR-text-locator-only')
 ], 'Partial: the 1917 Chapter XIV time-selection rules record late-Krishna tithi, the four prohibited lunar months, Lagna signs and weekdays. Chapter IX pp.57–60 in the same work explicitly reckons its named lunar months from the New Moon, establishing the Amanta convention used by the Chapter XIV month exclusions. The ordinary month restriction is executable per window; adhika/kshaya and additional month exceptions remain separate/unclassified. First-born birth month/day, planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
 
+const KP_UPANAYANA = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
+  rule('kp-upanayana-chaitra-vaishakha-solar-branch', 'sunRasiNumber', 'in',
+    [1, 2], 'kp-7-upanayana', 'Chapter VII, pp.43–44 (1917 first-edition scan)', KP,
+    'முதல் மாதக் கிளை: சித்திரை / வைகாசி; சூரியன் மேஷம் / ரிஷபத்தில்.',
+    [{ path: 'upanayanaMonthBranch', operator: 'eq', value: 'chaitra-vaishakha' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upanayana-jyeshtha-ashadha-solar-branch', 'sunRasiNumber', 'in',
+    [3, 4], 'kp-7-upanayana', 'Chapter VII, pp.43–44 (1917 first-edition scan)', KP,
+    'இரண்டாம் மாதக் கிளை: ஆனி / ஆடி; சூரியன் மிதுனம் / கடகத்தில்.',
+    [{ path: 'upanayanaMonthBranch', operator: 'eq', value: 'jyeshtha-ashadha' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upanayana-aswayuja-krittika-solar-branch', 'sunRasiNumber', 'in',
+    [7, 8], 'kp-7-upanayana', 'Chapter VII, pp.43–44 (1917 first-edition scan)', KP,
+    'மூன்றாம் மாதக் கிளை: ஐப்பசி / கார்த்திகை; சூரியன் துலாம் / விருச்சிகத்தில்.',
+    [{ path: 'upanayanaMonthBranch', operator: 'eq', value: 'aswayuja-krittika' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upanayana-uttarayana-season-preference-pending', 'sunRasiNumber', 'in',
+    [10, 11, 12, 1, 2, 3], 'kp-7-upanayana', 'Chapter VII, p.44 (1917 first-edition scan)', KP,
+    'உத்தராயணம் சிறந்த காலம் என்று கூறும் பொதுப் பருவ முன்னுரிமை; வேறுபட்ட மாதக் கிளைகளுடன் இதன் தொடர்பு முழுமையாக ஒப்பிடப்படாததால் இன்னும் செயல்படுத்தப்படவில்லை.', null,
+    'primary-library-scan-OCR-text-locator-only')
+], 'Partial primary-scan subset: the three distinct solar-month branches are represented and require explicit branch selection. The general Uttarayana preference, age, Veda-lord strength/combustion and planetary conditions remain pending.',
+'https://archive.org/details/pli.kerala.rare.10320');
+
 const KP_CHUDAKARANA = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
   rule('kp-choula-uttarayana-solar-signs', 'sunRasiNumber', 'in',
     [10, 11, 12, 1, 2, 3], 'kp-5-chudakarana', 'Chapter V, p.37 (1917 first-edition scan)', KP,
@@ -869,7 +892,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, KP_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
   vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), KP_UPANAYANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA]),
