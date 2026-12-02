@@ -1,3 +1,4 @@
+import { ONLINE_CEREMONY_EVENT_TYPES } from './online-ceremony-event-catalog.mjs';
 /**
  * Ceremony-specific input contract for SMV ASTRO Muhurtham.
  *
@@ -68,9 +69,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     required: [
       { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'ஏற்கெனவே உள்ள தமிழ் சூரிய மாதக் கணக்கீட்டில் பிறந்த மாதத்தை நிர்ணயிக்க', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'child.birthTime', labelTa: 'குழந்தையின் பிறந்த நேரம்', purpose: 'சூரிய உதயத்திற்கு முன் பிறந்திருந்தால் சரியான தமிழ் சூரிய நாளைத் தேர்ந்தெடுக்க', sourceIds: ['mc-5-17-annaprashana'] },
-      { path: 'child.birthLatitude', labelTa: 'பிறந்த இடத்தின் அட்சரேகை', purpose: 'பிறந்த இடத்தின் சூரிய உதய எல்லையைப் பயன்படுத்த', sourceIds: ['mc-5-17-annaprashana'] },
-      { path: 'child.birthLongitude', labelTa: 'பிறந்த இடத்தின் தீர்க்கரேகை', purpose: 'பிறந்த இடத்தின் சூரிய உதய எல்லையைப் பயன்படுத்த', sourceIds: ['mc-5-17-annaprashana'] },
-      { path: 'child.birthUtcOffsetMinutes', labelTa: 'பிறந்த இடத்தின் நேர மண்டல வேறுபாடு', purpose: 'பிறந்த இடத்தின் உள்ளூர் சூரிய உதய நேரத்தைச் சரியாகக் கணக்கிட', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthPlace', labelTa: 'குழந்தை பிறந்த இடம்', purpose: 'பிறந்த இடத்தின் அட்சரேகை, தீர்க்கரேகை, IANA நேர மண்டலம் மற்றும் அந்நாளின் UTC வேறுபாட்டை இடத் தேடலில் இருந்து பெற', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத்திலிருந்து கணக்கிடப்படும் இடங்களைச் சரிபார்க்க', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'tradition.monthParityConvention', labelTa: 'மூல உரையின் மாத விதிக் கிளை', purpose: 'மூல உரைப்படி ஆண் குழந்தைக்கான ஆறாம் மாதம் முதல் இரட்டை மாதங்கள் அல்லது பெண் குழந்தைக்கான ஐந்தாம் மாதம் முதல் ஒற்றை மாதங்கள் என்ற கிளையைத் தேர்வு செய்ய; குழந்தையின் பாலினத் தகவலைச் சேமிக்காது', sourceIds: ['mc-5-17-annaprashana'], allowedValues: ['boy-even-months-from-sixth', 'girl-odd-months-from-fifth'] }
     ],
@@ -169,7 +168,35 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     conditional: [],
     calculation: ['candidate Panchanga and location/time'],
     pending: ['A generic fallback rule is deliberately not supplied.']
-  }
+  },
+  ...Object.fromEntries(ONLINE_CEREMONY_EVENT_TYPES.map(item => {
+    const deathInputs = ['antyeshti','dhanishta-panchaka-review','panchaka-shanti'].includes(item.id)
+      ? [
+          { path: 'death.date', labelTa: 'இறந்த தேதி', purpose: 'இறந்த நேரத்தில் இருந்த பஞ்சாங்க நிலையை அறிய' },
+          { path: 'death.time', labelTa: 'இறந்த நேரம்', purpose: 'தனிஷ்டா பஞ்சமி மற்றும் திதி/நட்சத்திர நிலையை நேர அளவில் கணிக்க' },
+          { path: 'death.place', labelTa: 'இறந்த இடம்', purpose: 'இறந்த இடத்தின் அட்சரேகை, தீர்க்கரேகை மற்றும் நேர மண்டலத்தைப் பெற' }
+        ]
+      : [];
+    const ancestorInputs = [
+      'ekoddishta-shraddha','masika-shraddha','sapindikarana','annual-shraddha',
+      'parvana-shraddha','mahalaya-shraddha','mahalaya-amavasya-tarpana',
+      'amavasya-tarpana','tripindi-shraddha','narayana-bali','pinda-dana',
+      'gaya-shraddha','mahabharani-shraddha','yama-tarpana'
+    ].includes(item.id)
+      ? [{ path: 'ancestor.deathDate', labelTa: 'முன்னோர் இறந்த தேதி', purpose: 'மரணத் திதி / ஆண்டு சிராத்தக் கணக்கைத் தொடர்புபடுத்த' }]
+      : [];
+    return [item.id, {
+      status: 'online-source-discovered-not-rule-audited',
+      labelTa: item.ta,
+      required: [...deathInputs, ...ancestorInputs],
+      conditional: [],
+      calculation: ['Existing Swiss Ephemeris / Thirukanitha Panchanga at the selected event location and local time.'],
+      pending: [
+        'இந்த நிகழ்ச்சி வகை பல்வேறு இணைய ஆதாரங்களில் கண்டறியப்பட்டுள்ளது. அந்த இணையப் பக்கங்கள் நிகழ்ச்சி இருப்பை உறுதிப்படுத்துகின்றன; அவை மட்டும் ஒரே மாதிரியான அல்லது எல்லா சமய மரபுகளுக்கும் பொருந்தும் சுப/அசுப விதியை நிறுவுவதில்லை.',
+        'மரபு, பிராந்தியம், வேதசாகை மற்றும் குடும்பாசார வேறுபாடுகளைத் தனித்தனியாக ஆய்வு செய்து விதிகளை உறுதிப்படுத்திய பிறகே இறுதி வகைப்படுத்தல் செயல்படுத்தப்படும்.'
+      ]
+    }];
+  }))
 });
 
 const own = (value, key) => Object.prototype.hasOwnProperty.call(Object(value), key);
