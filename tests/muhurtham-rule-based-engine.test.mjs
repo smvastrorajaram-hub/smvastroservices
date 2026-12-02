@@ -850,3 +850,24 @@ test('Muhurtacintamani Upanayana subset checks paksha tithi, weekday, nakshatra,
     'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
   ]);
 });
+
+
+test('Muhurtacintamani marriage tithi, nakshatra and weekday subset is independent', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'vivaha',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 13 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 4 }, nakshatra: { number: 13 }
+      } }
+    ]
+  });
+  const source = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
+  ]);
+});
