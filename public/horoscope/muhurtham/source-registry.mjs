@@ -112,6 +112,22 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
   {"id":"mc-6-14-vivaha-firstborn","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Vivaha Prakaranam","chapter":6,"verses":[14],"ceremonyType":"vivaha","domain":"ceremony-muhurta","edition":"Muhurtacintamani, Venkateshwar Steam Press, Bombay, 1906; Archive scan OCR witness","printedPages":[],"sourceUrl":"https://archive.org/details/MuhurtaChintamaniVenkateshwarPress1906ShriKrishnaMuseumKurukshetra","verificationStatus":"primary-scan-OCR-text-locator-only","ruleStatus":"partial-runtime-subset-implemented","note":"OCR identifies birth-month, birth-nakshatra and birth-tithi exclusions for first-born son and first-born daughter marriages. Birth Panchanga computation and printed page/scan-leaf concordance remain pending."},
   {"id":"ds-3-75-vivaha-masa-muhurta","work":"Dharmasindhu","author":"Kashinatha Upadhyaya","section":"Tṛtīya Pariccheda, Vivāha","chapter":3,"verses":[],"ceremonyType":"vivaha","domain":"ceremony-muhurta","edition":"Dharmasindhu, Nirṇaya Sāgara Press, 1888; e-text witness","printedPages":[40],"sourceUrl":"https://cdsharma.in/dharma-nirnay?t=path&g=ds&p=40","verificationStatus":"primary-edition-e-text-transcribed-scan-not-crosschecked","ruleStatus":"partial-runtime-subset-implemented","note":"§75 gives the Amavasya prohibition, conditional marriage months, tithi/weekday/nakshatra grades, Ghāta-candra, Lagna-graha rules and 21 mahādoṣas. Only the explicit Amavasya exclusion is executable; preferences and missing calculations remain separate/pending."},
   {
+    id: 'kp-7-upanayana',
+    work: 'Kālaprakāśikā',
+    author: 'Nṛsiṃha Sūri',
+    section: 'Chapter VII, Upanayanam',
+    chapter: 7,
+    verses: [],
+    ceremonyType: 'upanayana',
+    domain: 'ceremony-muhurta',
+    edition: 'Kālaprakāśikā, N. P. Subramania Iyer; 1917 first-edition library-scan witness',
+    printedPages: [42, 43, 44],
+    sourceUrl: 'https://archive.org/details/pli.kerala.rare.10320',
+    verificationStatus: 'primary-scan-OCR-text-locator-only',
+    ruleStatus: 'conditional-solar-month-branches-located',
+    note: 'Chapter VII pp.43–44 gives different solar-month pairs for three traditional branches: Chaitra/Vaishakha (Sun in Aries/Taurus), Jyeshtha/Ashadha (Sun in Gemini/Cancer), and Aswayuja/Krittika (Sun in Libra/Scorpio). It separately calls Uttarayana the best season. These are not one universal month list; the branch must be selected explicitly. The text also contains age, Veda-lord strength and planetary conditions not fully implemented.'
+  },
+  {
     id: 'kp-5-chudakarana',
     work: 'Kālaprakāśikā',
     author: 'Nṛsiṃha Sūri',
