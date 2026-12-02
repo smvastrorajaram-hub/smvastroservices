@@ -87,11 +87,13 @@ if (root) {
     ] },
     'groom.birthNakshatra': { type: 'select', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'groom.birthRasi': { type: 'select', label: 'மணமகனின் பிறந்த ராசி', en: "Groom's birth Rasi", options: RASI_OPTIONS },
+    'groom.birthLagna': { type: 'select', label: 'மணமகனின் பிறந்த லக்னம்', en: "Groom's birth Lagna", options: RASI_OPTIONS },
     'bride.isFirstBornDaughter': { type: 'select', label: 'மணமகள் முதற்பிறந்த பெண் மகளா?', en: 'Is the bride the first-born daughter?', options: [
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
     ] },
     'bride.birthNakshatra': { type: 'select', label: 'மணமகளின் பிறந்த நட்சத்திரம்', en: "Bride's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'bride.birthRasi': { type: 'select', label: 'மணமகளின் பிறந்த ராசி', en: "Bride's birth Rasi", options: RASI_OPTIONS },
+    'bride.birthLagna': { type: 'select', label: 'மணமகளின் பிறந்த லக்னம்', en: "Bride's birth Lagna", options: RASI_OPTIONS },
     'tradition.monthParityConvention': { type: 'select', label: 'மாதக் கணக்கீட்டு மரபு', en: 'Month sequence branch', options: [
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
