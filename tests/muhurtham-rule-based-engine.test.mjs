@@ -829,3 +829,24 @@ test('Muhurtacintamani Vidyarambha transcribed rule subset is evaluated per wind
   ]);
   assert.ok(source[0].reasons.every(reason => reason.sourceStatus === 'source-text-transcribed-edition-page-not-located'));
 });
+
+
+test('Muhurtacintamani Upanayana subset checks paksha tithi, weekday, nakshatra, Uttarayana and day period', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'upanayana',
+    panchanga: { vara: { index: 3 }, sunRasiNumber: 10 },
+    timeWindows: [
+      { start: '11:00:00', end: '12:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 13 }, timestampMinutes: 660
+      } },
+      { start: '13:00:00', end: '14:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 13 }, timestampMinutes: 780
+      } }
+    ]
+  });
+  const source = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
+  ]);
+});
