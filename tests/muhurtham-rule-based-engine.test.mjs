@@ -762,3 +762,27 @@ test('Swiss/Thirukanitha adapter tracks elapsed ghatis from the yoga start times
   assert.equal(result.timeWindows.length, 1);
   assert.ok(Math.abs(result.timeWindows[0].panchanga.yoga.elapsedGhatis - 1.25) < 0.001);
 });
+
+
+test('Dharmasindhu Chudakarana excludes the child birth star from its auspicious list', async () => {
+  const result = await calculateMuhurthamRange({
+    startDate: '2026-12-02', endDate: '2026-12-02',
+    ceremonyType: 'chudakarana', latitude: 11.23, longitude: 78.88,
+    ceremonyInputs: { child: { birthDate: '2024-04-10', birthNakshatra: 'Rohini' } },
+    candidateProvider: async () => ({
+      panchanga: {},
+      timeWindows: [
+        { start: '06:00:00', end: '07:00:00', panchanga: { nakshatra: { number: 4 } } },
+        { start: '07:00:00', end: '08:00:00', panchanga: { nakshatra: { number: 5 } } }
+      ]
+    })
+  });
+  const source = result[0].timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'dharmasindhu'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-not-satisfied', 'partial-rule-subset-satisfied'
+  ]);
+  assert.equal(result[0].ceremonyCalculations.dharmasindhuBirthNakshatraNumber, 4);
+  const required = getCeremonyInputProfile('chudakarana').required.map(field => field.path);
+  assert.ok(required.includes('child.birthNakshatra'));
+});
