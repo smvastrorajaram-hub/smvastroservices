@@ -798,7 +798,8 @@ async function attachCeremonyDerivedInputs({
         const moonNavamsaRasi = navamsaRasiFromLongitude(normalizedMoonLongitude);
         const moonInBeneficSign = [2,3,4,6,7,9,12].includes(moonRasi);
         const moonInOwnNavamsa = moonNavamsaRasi === moonRasi;
-        const moonFromLagna = relativeHouse(moonRasi, lagnaRasiNumber);
+        const moonFromLagna = Number.isInteger(moonRasi) && Number.isInteger(lagnaRasiNumber)
+          ? ((moonRasi - lagnaRasiNumber + 12) % 12) + 1 : null;
         const moonInKendraOrTrikona = [1,4,5,7,9,10].includes(moonFromLagna);
         const lagnaLords = [
           ['செவ்வாய்','mars','kuja'], ['சுக்கிரன்','venus','shukra'],
