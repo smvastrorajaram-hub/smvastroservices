@@ -2533,7 +2533,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
       if(kind==='karana'){const ordinal=n===1||n>=57?1:((n-2)%7)+2;return ([2,3,4,5,6].includes(ordinal)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));}
       if(kind==='tithi'){
         const base=n>15?n-15:n;
-        if(n===15)return tag('Auspicious for general observances','பொது சுபம்');
+        if(n===15)return tag('Generally auspicious; avoid for marriage','பொது சுபம் (திருமணத்திற்கு தவிர்க்கவும்)');
         if(n===30)return tag('Inauspicious for auspicious ceremonies','அசுபம்');
         if([2,3,5,7,10,11,13].includes(base))return tag('Highly auspicious','உத்தம சுபம்');
         if([6,12].includes(base))return tag('Moderately auspicious','மத்திமம்');
