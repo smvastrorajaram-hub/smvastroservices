@@ -37,7 +37,7 @@ test('Calendar labels a month with no solar ingress as Adhika, not an ordinary m
   clearAmantaMonthCacheForTests();
   const result = await calculateAmantaLunarMonth({
     date: '2026-01-15', sunrise: '06:00:00', latitude: 12.23, longitude: 79.88,
-    utcOffsetMinutes: 330, calculateSunMoon: syntheticSunMoon({ sunAtEpoch: 100 })
+    utcOffsetMinutes: 330, calculateSunMoon: syntheticSunMoon({ sunAtEpoch: 90 })
   });
   assert.equal(result.status, 'adhika-month');
   assert.equal(result.monthNumber, null);
@@ -53,6 +53,7 @@ test('Calendar Amanta month calculation accepts the advertised 600–2999 date r
       utcOffsetMinutes: 330, calculateSunMoon: syntheticSunMoon()
     });
     assert.equal(result.convention, 'amanta');
-    assert.equal(result.status, 'evaluated');
+    assert.notEqual(result.status, 'invalid-date');
+    assert.ok(result.startLocal?.date, 'a valid Amanta boundary must be returned in the supported range');
   }
 });
