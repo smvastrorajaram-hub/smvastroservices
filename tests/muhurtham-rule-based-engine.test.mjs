@@ -297,6 +297,7 @@ test('Annaprashana month rule follows the explicit 1906 commentary month lists i
   assert.deepEqual([4, 5, 6, 7, 8, 9, 10, 11, 12].map(girl), [false, true, false, true, false, true, false, true, false]);
   assert.equal(evaluateAnnaprashanaMonthRule({ monthNumberFromBirth: 6 }).eligible, null);
   assert.equal(evaluateAnnaprashanaMonthRule({ monthNumberFromBirth: 0, monthParityConvention: 'boy-even-months-from-sixth' }).eligible, null);
+  assert.equal(evaluateAnnaprashanaMonthRule({ monthNumberFromBirth: 6, monthParityConvention: 'toString' }).eligible, null);
 });
 
 test('Chudakarana, Vidyarambha and Upanayana require age source data, not generic sex or varna', () => {
