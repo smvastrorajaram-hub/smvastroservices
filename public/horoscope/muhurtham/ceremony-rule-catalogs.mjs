@@ -100,11 +100,15 @@ export const ANNAPRASHANA_RULE_CATALOG = Object.freeze({
     }),
     Object.freeze({
       id: 'annaprashana-month-parity',
-      condition: 'monthParityConvention',
-      operator: 'selected-tradition',
-      value: Object.freeze(['even-months-from-sixth', 'odd-months-from-fifth']),
-      status: 'source-text-confirmed-user-selected-tradition-branch',
-      explanationTa: 'ஆறாம் மாதத்திலிருந்து ஆண் குழந்தைக்கு இரட்டை மாதங்கள்; ஐந்தாம் மாதத்திலிருந்து பெண் குழந்தைக்கு ஒற்றை மாதங்கள். பயனர் தேர்ந்தெடுக்கும் மரபுக் கிளை மட்டும் பயன்படுத்தப்படும்',
+      condition: 'completedMonthCount',
+      operator: 'selected-source-branch-month-window',
+      value: Object.freeze({
+        'boy-even-months-from-sixth': Object.freeze({ minimumMonth: 6, parity: 'even', sourceMeaning: 'boy' }),
+        'girl-odd-months-from-fifth': Object.freeze({ minimumMonth: 5, parity: 'odd', sourceMeaning: 'girl' })
+      }),
+      input: 'tradition.monthParityConvention',
+      status: 'source-text-confirmed-month-reckoning-method-pending',
+      explanationTa: 'மூல சுலோகம் 5.17: ஆண் குழந்தைக்கு ஆறாம் மாதத்திலிருந்து இரட்டை மாதங்கள் (6, 8, 10, 12…); பெண் குழந்தைக்கு ஐந்தாம் மாதத்திலிருந்து ஒற்றை மாதங்கள் (5, 7, 9, 11…). பாலினத்தைத் தனியாகச் சேமிக்காமல், பயனர் மூல உரையின் பொருத்தமான விதிக் கிளையைத் தேர்வு செய்கிறார். மாதம் கணக்கிடும் காலமுறை தனியாக உறுதிப்படுத்தப்படும்வரை இது செயல்படுத்தப்படாது.',
       sourceId: 'mc-5-17-annaprashana'
     }),
     Object.freeze({
