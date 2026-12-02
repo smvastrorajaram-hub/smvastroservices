@@ -140,38 +140,16 @@ if (root) {
           escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</small>');
         const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
         if (sourceEvaluations.length) {
-          lines.push('<details class="smv-muhurtham-source-details"><summary>' +
-            escapeHtml(L('Independent book-rule results','தனித்தனி நூல் விதி முடிவுகள்')) + '</summary><ul>');
-          for (const source of sourceEvaluations) {
-            const sourceStatus = source.status === 'partial-rule-subset-satisfied'
-              ? L('Known rules satisfied; remaining rules pending','கிடைத்த விதிகள் பொருந்துகின்றன; மீதி விதிகள் நிலுவையில்')
-              : source.status === 'partial-rule-subset-not-satisfied'
-                ? L('At least one known rule is not satisfied','கிடைத்த விதிகளில் குறைந்தது ஒன்று பொருந்தவில்லை')
-                : source.status === 'source-rule-input-required'
-                  ? L('Required Panchanga input unavailable','தேவையான பஞ்சாங்கத் தரவு இல்லை')
-                  : L('Rule text not yet available in runtime','விதி உரை இன்னும் engine-ல் இல்லை');
-            lines.push('<li><strong>' + escapeHtml(source.work || source.sourceId) + '</strong><span>' +
-              escapeHtml(source.edition || '') + '</span><small>' + escapeHtml(sourceStatus) + '</small>');
-            if (source.coverage) lines.push('<small>' + escapeHtml(source.coverage) + '</small>');
-            if (source.reasons?.some(reason => reason.sourceStatus && reason.sourceStatus !== 'verified')) {
-              lines.push('<small>' + escapeHtml(L('Transcribed source text; selected-edition page concordance pending','மூல உரை படியெடுக்கப்பட்டது; தேர்ந்தெடுத்த பதிப்பின் பக்க ஒப்புமை நிலுவையில்')) + '</small>');
-            }
-            if (source.reasons?.length) {
-              lines.push('<ul>');
-              for (const reason of source.reasons) {
-                const outcome = reason.skipped
-                  ? L('Not applicable to this case','இந்தச் சூழலுக்குப் பொருந்தாது')
-                  : reason.passed === true ? L('Satisfied','பொருந்துகிறது')
-                    : reason.passed === false ? L('Not satisfied','பொருந்தவில்லை')
-                      : L('Input pending','தரவு நிலுவையில்');
-                lines.push('<li><span>' + escapeHtml(reason.explanationTa || reason.ruleId) +
-                  '</span><small>' + escapeHtml(outcome) + '</small></li>');
-              }
-              lines.push('</ul>');
-            }
-            lines.push('</li>');
-          }
-          lines.push('</ul></details>');
+          const hasFailedRule = sourceEvaluations.some(source =>
+            source.status === 'partial-rule-subset-not-satisfied');
+          const needsInput = sourceEvaluations.some(source =>
+            source.status === 'source-rule-input-required');
+          const sourceSummary = hasFailedRule
+            ? L('Some available rules are not satisfied','கிடைத்த சில விதிகள் பொருந்தவில்லை')
+            : needsInput
+              ? L('Some rules need additional inputs','சில விதிகளுக்கு கூடுதல் தரவு தேவை')
+              : L('Available rule subsets are satisfied; full classification is pending','கிடைத்த விதித் தொகுதிகள் பொருந்துகின்றன; முழு வகைப்படுத்தல் நிலுவையில்');
+          lines.push('<small>' + escapeHtml(sourceSummary) + '</small>');
         }
         lines.push('</li>');
       }
