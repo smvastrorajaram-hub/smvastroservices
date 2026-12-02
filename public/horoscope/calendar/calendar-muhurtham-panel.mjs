@@ -187,10 +187,16 @@ if (root) {
       showStatus(L('Enter a valid date as DD/MM/YYYY (year 0600–2999).','சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும் (ஆண்டு 0600–2999).'), 'error');
       return;
     }
-    const latitude = Number($('#smvMuhurthamLatitude').value);
-    const longitude = Number($('#smvMuhurthamLongitude').value);
-    const utcOffsetMinutes = Number($('#smvMuhurthamOffset').value);
-    if (![latitude, longitude, utcOffsetMinutes].every(Number.isFinite) ||
+    const rawLocation = [
+      $('#smvMuhurthamLatitude').value.trim(),
+      $('#smvMuhurthamLongitude').value.trim(),
+      $('#smvMuhurthamOffset').value.trim()
+    ];
+    const latitude = Number(rawLocation[0]);
+    const longitude = Number(rawLocation[1]);
+    const utcOffsetMinutes = Number(rawLocation[2]);
+    if (rawLocation.some(value => value === '') ||
+        ![latitude, longitude, utcOffsetMinutes].every(Number.isFinite) ||
         Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || Math.abs(utcOffsetMinutes) > 900) {
       showStatus(L('Check the location coordinates and UTC offset.','இடக் கோஆர்டினேட்கள் மற்றும் UTC வேறுபாட்டைச் சரிபார்க்கவும்.'), 'error');
       return;
