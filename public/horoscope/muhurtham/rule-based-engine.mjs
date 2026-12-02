@@ -91,6 +91,82 @@ function validateRule(rule) {
   }
 }
 
+function visiblePanchangaState(window) {
+  const p = window?.panchanga ?? {};
+  return JSON.stringify([
+    p.tithi?.number ?? null,
+    p.tithi?.halfNumber ?? null,
+    p.nakshatra?.number ?? null,
+    p.nakshatra?.name ?? null,
+    p.yoga?.number ?? null,
+    p.karana?.number ?? null,
+    p.lagna?.rasi ?? p.lagna?.rasiNumber ?? null
+  ]);
+}
+
+function sourceOutcomeState(evaluation) {
+  return JSON.stringify({
+    status: evaluation?.status ?? null,
+    eligible: evaluation?.eligible ?? null,
+    reasons: (evaluation?.reasons ?? []).map(reason => ({
+      ruleId: reason.ruleId,
+      passed: reason.passed ?? null,
+      skipped: Boolean(reason.skipped),
+      pending: Boolean(reason.pending),
+      sourceStatus: reason.sourceStatus ?? null,
+      condition: reason.condition ?? null
+    }))
+  });
+}
+
+function windowOutcomeState(evaluation) {
+  return JSON.stringify({
+    status: evaluation?.status ?? null,
+    eligible: evaluation?.eligible ?? null,
+    reasons: (evaluation?.reasons ?? []).map(reason => ({
+      ruleId: reason.ruleId,
+      passed: reason.passed ?? null,
+      sourceStatus: reason.sourceStatus ?? null
+    })),
+    sources: (evaluation?.sourceRuleEvaluations ?? []).map(source => ({
+      sourceId: source.sourceId,
+      sourceState: sourceOutcomeState(source)
+    }))
+  });
+}
+
+/**
+ * Combine adjacent internal slices only when the displayed Panchanga state
+ * and every per-source rule outcome are identical. This reduces duplicate
+ * second-level rows without hiding a real rule result transition.
+ */
+function coalesceEquivalentMuhurthamWindows(windows, evaluations) {
+  const mergedWindows = [];
+  const mergedEvaluations = [];
+  for (let index = 0; index < windows.length; index++) {
+    const window = windows[index];
+    const evaluation = evaluations[index] ?? {};
+    const previousWindow = mergedWindows.at(-1);
+    const previousEvaluation = mergedEvaluations.at(-1);
+    const canMerge = previousWindow &&
+      previousWindow.end === window.start &&
+      visiblePanchangaState(previousWindow) === visiblePanchangaState(window) &&
+      windowOutcomeState(previousEvaluation) === windowOutcomeState(evaluation);
+
+    if (!canMerge) {
+      mergedWindows.push({ ...window });
+      mergedEvaluations.push({ ...evaluation });
+      continue;
+    }
+
+    previousWindow.end = window.end;
+    previousWindow.mergedWindowCount = (previousWindow.mergedWindowCount ?? 1) + 1;
+    previousEvaluation.end = evaluation.end ?? window.end;
+    previousEvaluation.mergedWindowCount = previousWindow.mergedWindowCount;
+  }
+  return { timeWindows: mergedWindows, timeWindowEvaluations: mergedEvaluations };
+}
+
 /**
  * Evaluate one ceremony/date using already-calculated astronomical inputs.
  * Unknown data or unresolved textual authority never silently passes a rule.
@@ -208,7 +284,10 @@ export function evaluateMuhurthamCandidate({
       sourceStatus: catalog.status, reasons, sourceRuleEvaluations
     };
   };
-  const timeWindowEvaluations = windows.map(evaluateWindow);
+  const rawTimeWindowEvaluations = windows.map(evaluateWindow);
+  const compacted = coalesceEquivalentMuhurthamWindows(windows, rawTimeWindowEvaluations);
+  const compactedWindows = compacted.timeWindows;
+  const compactedEvaluations = compacted.timeWindowEvaluations;
 
   if (catalog.status !== 'verified' || !Array.isArray(catalog.rules) || catalog.rules.length === 0) {
     return {
@@ -220,7 +299,7 @@ export function evaluateMuhurthamCandidate({
         sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
         status: sourceSet.status, coverage: sourceSet.coverage
       })),
-      timeWindows: windows, timeWindowEvaluations
+      timeWindows: compactedWindows, timeWindowEvaluations: compactedEvaluations
     };
   }
 
@@ -246,7 +325,7 @@ export function evaluateMuhurthamCandidate({
       sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
       status: sourceSet.status, coverage: sourceSet.coverage
     })),
-    timeWindows: windows, timeWindowEvaluations
+    timeWindows: compactedWindows, timeWindowEvaluations: compactedEvaluations
   };
 }
 
