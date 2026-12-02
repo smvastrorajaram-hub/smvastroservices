@@ -125,7 +125,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.lagna.longitude, 120.5);
   assert.equal(result.panchanga.grahas[0].longitude, 104.5);
   assert.equal(Object.hasOwn(result.panchanga.grahas[0], 'strength'), false);
-  assert.equal(result.timeWindows[0].type, 'astronomical-sample');
+  assert.equal(result.timeWindows[0].type, 'astronomical-state-window');
   assert.equal(result.timeWindows[0].auspiciousness, 'not-classified');
   assert.equal(result.calculation.engine, 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA');
 });
