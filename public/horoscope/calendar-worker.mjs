@@ -366,7 +366,9 @@ async function tithiForLocalDate(input){
  // Start with the tithi already in progress. If another tithi begins during
  // this local civil date, use the latest incoming tithi for the whole date.
  const step=2*60*60000;
+ const lastInstant=end-1000;
  let previousTime=start,selected=await at(start);
+ for(let cursor=Math.min(start+step,lastInstant);;cursor=Math.min(cursor+step,lastInstant)){
  for(let cursor=Math.min(start+step,end);;cursor=Math.min(cursor+step,end)){
   const next=await at(cursor);
   if(next!==selected){
@@ -378,7 +380,7 @@ async function tithiForLocalDate(input){
    selected=next;
   }
   previousTime=cursor;
-  if(cursor>=end)break;
+  if(cursor>=lastInstant)break;
  }
  return selected;
 }
