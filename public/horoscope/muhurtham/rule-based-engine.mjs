@@ -11,6 +11,7 @@
  * before they can produce an eligible result.
  */
 import { getMuhurthamSourceRuleSets } from './source-rule-sets.mjs';
+import { ONLINE_CEREMONY_EVENT_TYPES } from './online-ceremony-event-catalog.mjs';
 
 export const MUHURTHAM_ENGINE_ID = 'SMV_MUHURTHAM_RULE_ENGINE';
 export const MUHURTHAM_ENGINE_VERSION = '0.2.0-source-rule-evaluation';
@@ -18,19 +19,22 @@ export const SUPPORTED_YEAR_MIN = 600;
 export const SUPPORTED_YEAR_MAX = 2999;
 
 export const CEREMONY_TYPES = Object.freeze([
-  { id: 'vivaha', ta: 'திருமணம்', en: 'Marriage' },
-  { id: 'upanayana', ta: 'உபநயனம்', en: 'Upanayana' },
-  { id: 'namakarana', ta: 'நாமகரணம்', en: 'Naming ceremony' },
-  { id: 'annaprasana', ta: 'அன்னப்பிராசனம்', en: 'First feeding' },
-  { id: 'chudakarana', ta: 'சூடாகரணம்', en: 'Chudakarana' },
-  { id: 'vidyarambha', ta: 'வித்யாரம்பம்', en: 'Beginning of learning' },
-  { id: 'grihapravesha', ta: 'கிரகப்பிரவேசம்', en: 'House entry' },
-  { id: 'vastu', ta: 'வாஸ்து / பூமி பூஜை', en: 'Vastu / ground ceremony' },
-  { id: 'pratishtha', ta: 'பிரதிஷ்டை', en: 'Deity installation' },
-  { id: 'business-opening', ta: 'தொழில் தொடக்கம்', en: 'Business opening' },
-  { id: 'vehicle-purchase', ta: 'வாகனம் வாங்குதல்', en: 'Vehicle purchase' },
-  { id: 'other-auspicious', ta: 'மற்ற சுபநிகழ்ச்சி', en: 'Other auspicious ceremony' }
-].map(Object.freeze));
+  { id: 'vivaha', ta: 'திருமணம்', en: 'Marriage', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'upanayana', ta: 'உபநயனம்', en: 'Upanayana', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'namakarana', ta: 'நாமகரணம்', en: 'Naming ceremony', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'annaprasana', ta: 'அன்னப்பிராசனம்', en: 'First feeding', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'chudakarana', ta: 'சூடாகரணம்', en: 'Chudakarana', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'vidyarambha', ta: 'வித்யாரம்பம்', en: 'Beginning of learning', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'grihapravesha', ta: 'கிரகப்பிரவேசம்', en: 'House entry', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'vastu', ta: 'வாஸ்து / பூமி பூஜை', en: 'Vastu / ground ceremony', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'pratishtha', ta: 'பிரதிஷ்டை', en: 'Deity installation', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'business-opening', ta: 'தொழில் தொடக்கம்', en: 'Business opening', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'vehicle-purchase', ta: 'வாகனம் வாங்குதல்', en: 'Vehicle purchase', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  { id: 'other-auspicious', ta: 'மற்ற சுபநிகழ்ச்சி', en: 'Other auspicious ceremony', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
+  ...ONLINE_CEREMONY_EVENT_TYPES.map(item => Object.freeze({
+    id: item.id, ta: item.ta, en: item.en, groupTa: item.groupTa, groupEn: item.groupEn
+  }))
+]);
 
 export const INITIAL_RULE_CATALOG = Object.freeze(
   Object.fromEntries(CEREMONY_TYPES.map(({ id }) => [id, Object.freeze({
