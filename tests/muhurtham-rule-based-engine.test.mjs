@@ -498,3 +498,20 @@ test('Calendar Muhurtham panel is mounted and its calculation assets are require
     assert.ok(requiredCore.includes("'" + asset + "'"), asset + ' must be required for Calendar offline readiness');
   }
 });
+
+
+import { MUHURTHAM_AUTHORITY_BOOKS, EXCLUDED_MUHURTA_SOURCES } from '../public/horoscope/muhurtham/authority-books.mjs';
+
+test('the Muhurtham project is restricted to the five user-approved source books', () => {
+  assert.deepEqual(MUHURTHAM_AUTHORITY_BOOKS.map(book => book.id), [
+    'muhurta-cintamani', 'dharmasindhu', 'muhurta-martanda', 'kalaprakashika', 'nirnaya-sindhu'
+  ]);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[0].role, 'primary-rule-source');
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].printedPage, 135);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].scanLeaf, 'n157');
+  for (const book of MUHURTHAM_AUTHORITY_BOOKS.slice(2)) {
+    assert.deepEqual(book.knownLocators, [], book.id + ' must not claim unverified page/verse locators');
+  }
+  assert.deepEqual(EXCLUDED_MUHURTA_SOURCES.map(source => source.work), ['Sarva Muhurta Chintamani']);
+  assert.equal(EXCLUDED_MUHURTA_SOURCES[0].status, 'explicitly-excluded');
+});
