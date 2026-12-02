@@ -200,10 +200,74 @@ export function createMuhurthamCandidateProvider({
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
     }
-    const windows = samples.map((sample, index) => ({
-      type: 'astronomical-sample',
+    const stateKey = sample => [
+      sample.tithi.number, sample.nakshatra.number, sample.lagna?.rasi ?? 'unknown'
+    ].join('|');
+    const secondsToClock = seconds => {
+      const value = Math.max(0, Math.min(86399, Math.round(seconds)));
+      return [Math.floor(value / 3600), Math.floor((value % 3600) / 60), value % 60]
+        .map(part => String(part).padStart(2, '0')).join(':');
+    };
+    const sampleAtSecond = async seconds => {
+      const time = secondsToClock(seconds);
+      const chart = await calculateChart({ ...dayInput, time });
+      if (!chart || !Array.isArray(chart.planets)) {
+        throw new Error('Swiss Ephemeris returned no transition chart at ' + time + '.');
+      }
+      const sun = chart.planets.find(planet => planet.name === 'சூரியன்');
+      const moon = chart.planets.find(planet => planet.name === 'சந்திரன்');
+      const sunLongitude = Number(sun?.longitude), moonLongitude = Number(moon?.longitude);
+      if (!Number.isFinite(sunLongitude) || !Number.isFinite(moonLongitude)) {
+        throw new Error('Sun/Moon longitudes are unavailable at transition ' + time + '.');
+      }
+      const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
+      const tithiNumber = Math.floor(elongation / 12) + 1;
+      const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
+      return {
+        time, timestampMinutes: seconds / 60,
+        lagna: chart.lagna ? {
+          longitude: chart.lagna.longitude ?? null, rasi: chart.lagna.rasi ?? null,
+          nakshatra: chart.lagna.nakshatra ?? null, pada: chart.lagna.pada ?? null
+        } : null,
+        grahas: chart.planets.map(planet => ({
+          name: planet.name ?? null, longitude: planet.longitude ?? null,
+          speed: planet.speed ?? null, rasi: planet.rasi ?? null,
+          nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
+        })),
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null
+      };
+    };
+
+    // The coarse grid only brackets a discrete-state change. Refine each
+    // bracket to the first second at which tithi, nakshatra, or Lagna sign
+    // changes. No auspiciousness is inferred by this astronomical refinement.
+    const refinedSamples = samples.length ? [samples[0]] : [];
+    const transitions = [];
+    for (let index = 1; index < samples.length; index++) {
+      const left = samples[index - 1], right = samples[index];
+      if (stateKey(left) === stateKey(right)) continue;
+      let low = Math.round(left.timestampMinutes * 60);
+      let high = Math.round(right.timestampMinutes * 60);
+      const leftState = stateKey(left);
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        const probe = await sampleAtSecond(middle);
+        if (stateKey(probe) === leftState) low = middle;
+        else high = middle;
+      }
+      const boundarySample = await sampleAtSecond(high);
+      transitions.push({ time: boundarySample.time, second: high,
+        before: leftState, after: stateKey(boundarySample) });
+      refinedSamples.push(boundarySample);
+    }
+
+    const windows = refinedSamples.map((sample, index) => ({
+      type: 'astronomical-state-window',
       start: sample.time,
-      end: index + 1 < samples.length ? samples[index + 1].time : sunset,
+      end: index + 1 < refinedSamples.length ? refinedSamples[index + 1].time : sunset,
+      boundaryPrecision: '1-second-grid-search',
       sampleIntervalMinutes: intervalMinutes,
       auspiciousness: 'not-classified',
       panchanga: sample
@@ -211,14 +275,17 @@ export function createMuhurthamCandidateProvider({
     const panchangaData = toCandidatePanchanga(day, noonPanchanga, noonChart);
     return {
       panchanga: { ...panchangaData, sunrise, sunset, daytimeSampleCount: samples.length,
+        daytimeStateWindowCount: windows.length, transitionBoundaryCount: transitions.length,
         daytimeSamplingIntervalMinutes: intervalMinutes },
       timeWindows: windows,
+      transitions,
       calculation: {
         engine: 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA',
         chartEngine: noonChart.engine ?? null,
         ayanamsa: noonChart.ayanamsa ?? null,
-        sampling: 'sunrise-to-sunset',
+        sampling: 'sunrise-to-sunset-with-refined-discrete-boundaries',
         sampleIntervalMinutes: intervalMinutes,
+        transitionPrecision: 'first-second-with-new-discrete-state',
         date, latitude: lat, longitude: lon, utcOffsetMinutes: offset
       }
     };
