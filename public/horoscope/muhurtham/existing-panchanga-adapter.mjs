@@ -1199,15 +1199,15 @@ async function attachCeremonyDerivedInputs({
       const supportPairClear = (first, second) =>
         first === false || second === false ? false
           : first === true && second === true ? true : null;
-      const martandaBrideLagnaNavamsaLordsClear = supportPairClear(
+      const martandaGroomLagnaNavamsaLordsClear = supportPairClear(
         maleLagnaSignSupported, maleNavamsaSignSupported);
-      const martandaGroomSeventhLagnaNavamsaLordsClear = supportPairClear(
+      const martandaBrideSeventhLagnaNavamsaLordsClear = supportPairClear(
         femaleSeventhRasiSupported, femaleSeventhNavamsaSupported);
       const martandaLagnaNavamsaLordsClear =
-        martandaBrideLagnaNavamsaLordsClear === false ||
-        martandaGroomSeventhLagnaNavamsaLordsClear === false ? false
-        : martandaBrideLagnaNavamsaLordsClear === true &&
-          martandaGroomSeventhLagnaNavamsaLordsClear === true ? true : null;
+        martandaGroomLagnaNavamsaLordsClear === false ||
+        martandaBrideSeventhLagnaNavamsaLordsClear === false ? false
+        : martandaGroomLagnaNavamsaLordsClear === true &&
+          martandaBrideSeventhLagnaNavamsaLordsClear === true ? true : null;
       const naturalFriends = Object.freeze({
         sun: ['jupiter','mars','moon'],
         moon: ['sun','mercury'],
@@ -1393,8 +1393,8 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaGoodPlanetCount,
         martandaLagnaFiveGoodPlanetsClear,
         martandaLagnaVargaAssessment: lagnaVargaAssessment,
-        martandaBrideLagnaNavamsaLordsClear,
-        martandaGroomSeventhLagnaNavamsaLordsClear,
+        martandaGroomLagnaNavamsaLordsClear,
+        martandaBrideSeventhLagnaNavamsaLordsClear,
         martandaLagnaNavamsaLordsClear,
         martandaLagnaGoodVargaCount,
         martandaLagnaShadvargaClear,
@@ -1462,8 +1462,8 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaGoodPlanetCount: enrichedPanchanga?.martandaLagnaGoodPlanetCount ?? null,
         martandaLagnaFiveGoodPlanetsClear: enrichedPanchanga?.martandaLagnaFiveGoodPlanetsClear ?? null,
         martandaLagnaVargaAssessment: enrichedPanchanga?.martandaLagnaVargaAssessment ?? [],
-        martandaBrideLagnaNavamsaLordsClear: enrichedPanchanga?.martandaBrideLagnaNavamsaLordsClear ?? null,
-        martandaGroomSeventhLagnaNavamsaLordsClear: enrichedPanchanga?.martandaGroomSeventhLagnaNavamsaLordsClear ?? null,
+        martandaGroomLagnaNavamsaLordsClear: enrichedPanchanga?.martandaGroomLagnaNavamsaLordsClear ?? null,
+        martandaBrideSeventhLagnaNavamsaLordsClear: enrichedPanchanga?.martandaBrideSeventhLagnaNavamsaLordsClear ?? null,
         martandaLagnaNavamsaLordsClear: enrichedPanchanga?.martandaLagnaNavamsaLordsClear ?? null,
         martandaLagnaGoodVargaCount: enrichedPanchanga?.martandaLagnaGoodVargaCount ?? null,
         martandaLagnaShadvargaClear: enrichedPanchanga?.martandaLagnaShadvargaClear ?? null,
