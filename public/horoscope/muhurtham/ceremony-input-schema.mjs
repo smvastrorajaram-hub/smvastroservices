@@ -44,7 +44,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     ],
     conditional: [],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra', 'candidate Lagna and planetary positions: Lagna, 8th house, 10th house'],
-    pending: ['Confirm the month unit / age-month boundary convention (lunar, solar or civil-calendar) from the printed commentary before deriving a month number from birth and event dates.', 'Confirm the precise interpretation of the janma-lagna / eighth-house compound against the printed commentary before enabling those checks.']
+    pending: ['Comparative source review confirms that Annaprashana age-month reckoning is tradition/commentary-specific: Apastamba Ujjvala permits lunar or solar months; Tatparya Darshana specifies solar-month reckoning by day-count from birth; Prayoga Chandrika specifies a savana month. Muhurtacintamani 5.17 and the cited Dharmasindhu passage do not identify the month unit. Therefore no universal lunar/solar/civil-calendar convention is inferred, and birthDate must not be converted automatically to monthNumberFromBirth until the user-selected source tradition and its exact month-boundary rule are independently established.', 'Confirm the precise interpretation of the janma-lagna / eighth-house compound against the printed commentary before enabling those checks.']
   },
   chudakarana: {
     status: 'source-located',
