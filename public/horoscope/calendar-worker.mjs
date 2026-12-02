@@ -369,7 +369,6 @@ async function tithiForLocalDate(input){
  const lastInstant=end-1000;
  let previousTime=start,selected=await at(start);
  for(let cursor=Math.min(start+step,lastInstant);;cursor=Math.min(cursor+step,lastInstant)){
- for(let cursor=Math.min(start+step,end);;cursor=Math.min(cursor+step,end)){
   const next=await at(cursor);
   if(next!==selected){
    let low=previousTime,high=cursor;
