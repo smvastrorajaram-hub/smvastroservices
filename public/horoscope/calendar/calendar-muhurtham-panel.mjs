@@ -201,20 +201,27 @@ if (root) {
                   : source.status === 'source-rule-input-required'
                     ? L('Required calculation/input is missing','தேவையான கணக்கீடு / உள்ளீடு இல்லை')
                     : L('Ceremony-specific rule text is not yet connected','நிகழ்ச்சிக்கான விதி இன்னும் இணைக்கப்படவில்லை');
-              const relevantReasons = (source.reasons || []).filter(reason =>
-                reason.pending || reason.passed === false || reason.passed === null);
-              const reasonMarkup = relevantReasons.length
-                ? '<ul>' + relevantReasons.map(reason => {
-                    const kind = reason.passed === false
-                      ? L('Rule not satisfied: ','விதித் தடை: ')
-                      : reason.pending
-                        ? L('Pending source comparison: ','மூல ஒப்பீடு நிலுவை: ')
-                        : L('Input/calculation required: ','உள்ளீடு / கணக்கீடு தேவை: ');
-                    return '<li>' + escapeHtml(kind +
-                      (reason.explanationTa || reason.ruleId || L('Unspecified rule','குறிப்பிடப்படாத விதி'))) + '</li>';
+              const allReasons = source.reasons || [];
+              const reasonMarkup = allReasons.length
+                ? '<ul>' + allReasons.map(reason => {
+                    const kind = reason.pending
+                      ? L('Pending: ','நிலுவை: ')
+                      : reason.passed === false
+                        ? L('Not satisfied: ','பொருந்தவில்லை: ')
+                        : reason.passed === true
+                          ? L('Satisfied: ','பொருந்தியது: ')
+                          : L('Input/calculation required: ','உள்ளீடு / கணக்கீடு தேவை: ');
+                    const explanation = reason.explanationTa || reason.ruleId ||
+                      L('Unspecified rule','குறிப்பிடப்படாத விதி');
+                    const actual = reason.actual === undefined || reason.actual === null
+                      ? '' : ' · ' + L('Actual: ','கிடைத்த மதிப்பு: ') +
+                        (typeof reason.actual === 'object' ? JSON.stringify(reason.actual) : String(reason.actual));
+                    return '<li>' + escapeHtml(kind + explanation + actual) + '</li>';
                   }).join('') + '</ul>'
-                : '<p>' + escapeHtml(L('No failed or missing item in the tested subset; this is not a complete approval.',
-                    'சோதிக்கப்பட்ட விதித்தொகுதியில் தோல்வி அல்லது விடுபட்ட உள்ளீடு இல்லை; இது முழுமையான சுபச் சான்று அல்ல.')) + '</p>';
+                : '<p>' + escapeHtml(source.status === 'source-rule-text-unavailable'
+                    ? L('No ceremony-specific rules from this source are connected yet.',
+                        'இந்த நூலிலிருந்து இந்த நிகழ்ச்சிக்கான விதிகள் இன்னும் இணைக்கப்படவில்லை.')
+                    : L('No individual rule details were returned.','தனிப்பட்ட விதி விவரங்கள் கிடைக்கவில்லை.')) + '</p>';
               return '<li><strong>' + escapeHtml(source.work || source.sourceId || '') + '</strong> — ' +
                 escapeHtml(sourceStatus) + reasonMarkup +
                 (source.edition ? '<small>' + escapeHtml(source.edition) + '</small>' : '') +
