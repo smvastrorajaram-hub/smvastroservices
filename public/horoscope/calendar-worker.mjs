@@ -69,7 +69,7 @@ function chandrashtamaLocalParts(timestamp,input){
 function chandrashtamaStartTimestamp(input){
  const date=String(input.date||''),time=String(input.time||'12:00');
  const match=time.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ if(date.length!==10||date[4]!=='-'||date[7]!=='-')return null;
  const offset= input.timezone
   ? offsetMinutesAt(input.timezone,date,match[1].padStart(2,'0')+':'+match[2])
   : Number(input.utcOffsetMinutes??330);
