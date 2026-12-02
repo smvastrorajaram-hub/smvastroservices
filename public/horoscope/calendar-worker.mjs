@@ -365,7 +365,8 @@ async function tithiWithLongestDuration(input){
  };
  const durations=new Map();
  const add=(number,from,to)=>{if(to>from)durations.set(number,(durations.get(number)||0)+(to-from));};
- const step=10*60000;
+ // A tithi lasts roughly 20–27 hours, so a two-hour bracket cannot skip a full tithi.
+ const step=2*60*60000;
  let segmentStart=start,previousTime=start,current=await at(start);
  for(let cursor=Math.min(start+step,end);;cursor=Math.min(cursor+step,end)){
   const next=await at(cursor);
