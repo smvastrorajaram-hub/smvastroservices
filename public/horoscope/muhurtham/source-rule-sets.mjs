@@ -1,3 +1,7 @@
+import {
+  ONLINE_CEREMONY_EVENT_TYPES,
+  ONLINE_CEREMONY_WEBSITE_SOURCES
+} from './online-ceremony-event-catalog.mjs';
 /**
  * Runtime Muhurta rule sets kept strictly separate by authoritative work.
  *
@@ -10,9 +14,9 @@ const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, expl
     executionStatus: id.includes('-pending') ? 'pending' : 'executable',
     ...(when ? { when: Object.freeze(when) } : {}) });
 
-const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
+const sourceSet = (id, work, edition, rules, coverage, sourceUrl = null) => Object.freeze({
   sourceId: id, work, edition, status: rules.length ? 'partial-executable-rule-set' : 'source-rule-text-unavailable',
-  coverage, rules: Object.freeze(rules)
+  coverage, rules: Object.freeze(rules), ...(sourceUrl ? { sourceUrl } : {})
 });
 
 const MC = 'Muhūrtacintāmaṇi — Rāma Daivajña, Venkateshwar Steam Press, Bombay, 1906';
@@ -601,8 +605,62 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA])
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA]),
+  ...ONLINE_CEREMONY_SOURCE_RULE_SETS
 });
+
+
+const GP_ONLINE = ONLINE_CEREMONY_WEBSITE_SOURCES.garudaPeople;
+const OXFORD_DEATH = ONLINE_CEREMONY_WEBSITE_SOURCES.oxfordDeath;
+const DHANISHTA_PANCHAKA_WEB = sourceSet(
+  GP_ONLINE.id,
+  GP_ONLINE.title,
+  GP_ONLINE.url,
+  [
+    rule(
+      'gp-dhanishta-panchaka-revathi-stars',
+      'nakshatra.number',
+      'notIn',
+      [24,25,26,27],
+      'garuda-preta-4-176-183',
+      'Preta Khaṇḍa 4.176–183 (online translation)',
+      GP_ONLINE.url,
+      'புனர்பூசம்? இல்லை: தனிஷ்டாவின் பிற்கால 2 பாதங்களிலிருந்து ரேவதி வரை உள்ள நட்சத்திரங்கள் பஞ்சக ஆய்வில் சேர்கின்றன; இந்தச் சோதனை ரேவதி வரை உள்ள 24–27 நட்சத்திரங்களை அடையாளப்படுத்துகிறது.',
+      null,
+      'secondary-web-translation-needs-sampradaya-review'
+    ),
+    rule(
+      'gp-dhanishta-panchaka-last-two-padas',
+      'nakshatra.pada',
+      'notIn',
+      [3,4],
+      'garuda-preta-4-176-183',
+      'Preta Khaṇḍa 4.176–183 (online translation)',
+      GP_ONLINE.url,
+      'தனிஷ்டா நட்சத்திரத்தின் 3 மற்றும் 4ஆம் பாதங்களே பஞ்சக எல்லைக்குள் வருகின்றன; 1 மற்றும் 2ஆம் பாதங்கள் இதில் சேராது.',
+      { path: 'nakshatra.number', operator: 'eq', value: 23 },
+      'secondary-web-translation-needs-sampradaya-review'
+    )
+  ],
+  'Secondary online translation of Garuḍa Purāṇa Preta Khaṇḍa 4.176–183. This only detects the stated nakshatra window on the selected candidate/cremation time. It does not replace death-time calculation, family/sampradāya procedure, or a priest-confirmed funeral decision. The source translation and regional application remain to be audited.',
+  GP_ONLINE.url
+);
+const OXFORD_DHANISHTA_CORROBORATION = sourceSet(
+  OXFORD_DEATH.id, OXFORD_DEATH.title, OXFORD_DEATH.url, [],
+  'Academic comparative witness cites Uttarakhanda 4:176–182 and Saravali 10:25–32 for Pañcaka cremation restrictions and associated śānti rites. Corroborative research source; no independent runtime filter imported.',
+  OXFORD_DEATH.url
+);
+const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze(Object.fromEntries(
+  ONLINE_CEREMONY_EVENT_TYPES.map(item => {
+    const sources = item.sourceIds.map(key => ONLINE_CEREMONY_WEBSITE_SOURCES[key]).filter(Boolean);
+    const sets = item.id === 'dhanishta-panchaka-review'
+      ? [DHANISHTA_PANCHAKA_WEB, OXFORD_DHANISHTA_CORROBORATION]
+      : sources.map(source => sourceSet(
+          source.id, source.title, source.url, [], source.scope, source.url
+        ));
+    return [item.id, Object.freeze(sets)];
+  })
+));
 
 function pendingSet(id, work, edition, ceremony) {
   return sourceSet(id, work, edition, EMPTY, 'No extracted rule for ' + ceremony + ' is available in the current runtime catalogue.');
