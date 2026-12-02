@@ -1,6 +1,7 @@
 name: Muhurtham Rule Engine Focused Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'public/horoscope/muhurtham/**'
