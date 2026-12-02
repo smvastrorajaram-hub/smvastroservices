@@ -425,7 +425,7 @@ try {
   await page.waitForFunction(time=>{
     const status=document.querySelector('#calStatus')?.textContent||'';
     const lagna=[...document.querySelectorAll('#calMuhurtaLagna .cal-muhurta-lagna-item')][1]?.querySelector('span')?.textContent||'';
-    return status.includes(' · '+time+':00 · UTC ')&&lagna.includes(time);
+    return status.includes(' · '+time+' · UTC ')&&lagna.includes(time.slice(0,5));
   },{timeout:120000},chosenPanchangTime);
   assert.equal(await page.$eval('#calTime',element=>element.value),chosenPanchangTime,
     'Selecting a new time must keep that time in the input and recalculate the daily Panchang.');
