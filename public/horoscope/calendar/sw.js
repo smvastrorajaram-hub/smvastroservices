@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-bec42ed5dbc04cba' : 'smv-b36339ba55b6328b';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261203-yoga-karana-names-dev' : 'smv-20261203-yoga-karana-names-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
@@ -13,7 +13,7 @@ const CORE=[
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
- '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs','../offline/rasi-mana.browser.mjs',
+ '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1','../offline/rasi-mana.browser.mjs',
  
  '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs',
@@ -45,7 +45,7 @@ const REQUIRED_CORE = new Set([
  '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css?v=20261202-tithi-start-moon-times-v1','../calendar-theme.css?v=20261202-chandramasa-labels-v2','./calendar-pancha-pakshi.css',
  '../calendar-data.mjs','../calendar-worker.mjs?v=20261203-tithi-moonrise-v1','../calendar-rasi-palan-manual.json',
  '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
- '../offline/transit_panchang.browser.mjs',
+ '../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1',
  '../offline/bphs-shadbala-rectification.browser.mjs',
  '../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs','../offline/saura-classical-mean-motion.browser.mjs',
