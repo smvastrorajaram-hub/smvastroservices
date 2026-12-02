@@ -40,13 +40,13 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     work: 'Muhūrta Mārtaṇḍa',
     author: 'Nārāyaṇa Daivajña',
     role: 'comparative-muhurta-source',
-    edition: 'Selected witnesses confirmed by the user: Jagadīśvara Press, 1907 and Khemraj 1910 with Darśinī commentary. Treat them as two selected witnesses; no further PDF identity comparison is required.',
+    edition: 'The user-selected Muhūrta Mārtaṇḍa copies (Jagadīśvara Press 1907 and Khemraj 1910 with Darśinī) are treated as one book and one unified runtime rule source, not separate year-specific filters.',
     knownLocators: Object.freeze([
       Object.freeze({ topic: 'General Muhurta — Vajra yoga first nine ghaṭīs', volume: 2, printedPage: 3, witness: 'Jagadīśvara Press, 1907', status: 'secondary-edition-catalogue-locator-runtime-subset-implemented' }),
       Object.freeze({ topic: 'Vivāha — Chapter 4, verses 4.14, 4.21 and partial 4.31', volume: 1, printedPage: null, witness: 'Jagadīśvara Press, 1907; online Sanskrit transcription only', status: 'secondary-transcription-subset-implemented-1907-page-concordance-pending' }),
       Object.freeze({ topic: 'Vivāha — Chapter 4, verses 4.13–4.39', volume: null, printedPage: null, witness: 'Khemraj Śrī Kṛṣṇadās Prakāśan, 1910, Darśinī', status: 'independent-witness-scan-identifier-and-text-extraction-pending' })
     ]),
-    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. The 1907 Vajra subset and provisional Chapter 4 v.14/v.21/v.17 plus part of v.31 text subset are implemented as partial only; the Chapter 4 marriage rules are not claimed as printed-scan verified. The 1910 Darśinī witness remains an independent pending source until its exact scan/OCR is located. Chapter 4 vv.1–12 are compatibility, not time-window rules.'
+    rulePolicy: 'Use Muhūrta Mārtaṇḍa as one unified source set. Evaluate its general Vajra restriction and Chapter 4 wedding time-election rules together on every candidate time window. Do not fork the calculations into 1907 and 1910 branches. Chapter 4 vv.1–12 are horoscope compatibility and remain separate from time-window filtering. Only individual rules whose actual calculation is still unavailable remain pending.'
   }),
   Object.freeze({
     id: 'kalaprakashika',
