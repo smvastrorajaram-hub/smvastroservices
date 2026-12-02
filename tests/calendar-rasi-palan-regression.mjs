@@ -357,7 +357,7 @@ test('2027 Pongal observances stay separate from Gazette government holidays', (
   assert.ok(calendarDataSource.includes("'01-16':[['Thiruvalluvar Day','திருவள்ளுவர் நாள்']]"));
   assert.ok(calendarDataSource.includes("'01-17':[['Uzhavar Thirunal','உழவர் திருநாள்']]"));
   assert.ok(dailyCalendarSource.includes('uniqueObservances([...holidays(d.date),...festivalObservances(d.date)'));
-  assert.ok(dailyCalendarSource.includes('uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name)])'));
+  assert.ok(dailyCalendarSource.includes('uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name).filter(name=>!isOffGazetteDate2027(selected,name))])'));
   assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(d.date,name)'));
   assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(selected,name)'),
     'Generated observances that duplicate a 2027 Gazette holiday on another date must be suppressed.');
