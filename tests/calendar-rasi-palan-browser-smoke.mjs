@@ -1545,16 +1545,17 @@ try {
   const originalCalendarDate = await page.$eval('#calDate', el => el.value);
   const originalBalanceText = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
   const selectedTestDate = '2027-02-10';
+  const selectedTestDisplayDate = '10/02/2027';
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, selectedTestDate);
-  await page.waitForFunction(({date,oldBalance}) => {
+  }, selectedTestDisplayDate);
+  await page.waitForFunction(({displayDate,oldBalance}) => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
-    return status.includes(date) && line && line !== oldBalance &&
+    return status.includes(displayDate) && line && line !== oldBalance &&
       !/being calculated|கணக்கிடப்படுகிறது/i.test(line);
-  }, { timeout: 90000 }, {date:selectedTestDate,oldBalance:originalBalanceText});
+  }, { timeout: 90000 }, {displayDate:selectedTestDisplayDate,oldBalance:originalBalanceText});
   const selectedDateBalance = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
   const selectedDateBalanceMeta = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-meta', el => el.textContent.trim());
   const selectedDateSunriseMatch = selectedDateBalanceMeta.match(/(?:Sunrise|சூ\.உதயம்):\s*(\d{2}):(\d{2})/);
@@ -1838,16 +1839,18 @@ try {
     await page.waitForFunction(value => document.documentElement.lang === value, { timeout: 20000 }, language);
   }
   async function inspectTransitDate(date, language) {
+    const [year, month, day] = date.split('-');
+    const displayDate = day + '/' + month + '/' + year;
     await page.$eval('#calDate', (el, value) => {
       el.value = value;
       el.dispatchEvent(new Event('change', { bubbles: true }));
-    }, date);
+    }, displayDate);
     await page.waitForFunction(value => {
       const status = document.querySelector('#calStatus')?.textContent || '';
       const shell = document.querySelector('#smvDailyCalendar');
       const rows = document.querySelectorAll('#calDaily .transit-position-table tbody tr').length;
       return status.includes(value) && shell && !shell.hasAttribute('aria-busy') && rows >= 10;
-    }, { timeout: 90000 }, date);
+    }, { timeout: 90000 }, displayDate);
     return page.evaluate(language => {
       const chart = document.querySelector('#calDaily .transit-chart');
       const cells = [...(chart?.querySelectorAll('.south-rasi-cell') || [])];
