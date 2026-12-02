@@ -19,3 +19,9 @@
 .smv-muhurtham-window-list li span{color:var(--cal-muted,#58706b);font-size:.9rem}
 .smv-muhurtham-window-list li small{font-weight:700;color:#8b641c}
 @media(max-width:600px){.smv-muhurtham-card{padding:14px}.smv-muhurtham-section{padding:0 10px}.smv-muhurtham-submit{width:100%}}
+
+.smv-muhurtham-source-details{margin-top:8px;padding-top:6px;border-top:1px solid var(--cal-border,#d8e4df)}
+.smv-muhurtham-source-details>summary{cursor:pointer;font-weight:700;font-size:.9rem}
+.smv-muhurtham-source-details ul{margin:6px 0;padding-left:20px}
+.smv-muhurtham-source-details li{margin:6px 0}
+.smv-muhurtham-source-details small{display:block;margin-top:4px;color:var(--cal-muted,#58706b);font-size:.78rem}
