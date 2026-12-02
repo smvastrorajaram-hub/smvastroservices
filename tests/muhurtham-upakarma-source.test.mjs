@@ -16,6 +16,16 @@ test('Kālaprakāśikā Upakarma rules are separate from marriage month rules', 
   assert.ok(!ids.includes('kp-vivaha-lunar-month-exclusions'));
 });
 
+test('Kālaprakāśikā Chudakarana uses its own Uttarayana solar-sign rule', () => {
+  const sets = getMuhurthamSourceRuleSets('chudakarana');
+  const kp = sets.find(item => item.sourceId === 'kalaprakashika');
+  const rule = kp?.rules.find(item => item.id === 'kp-choula-uttarayana-solar-signs');
+  assert.ok(rule);
+  assert.equal(rule.path, 'sunRasiNumber');
+  assert.deepEqual(rule.value, [10, 11, 12, 1, 2, 3]);
+  assert.equal(rule.executionStatus, 'executable');
+});
+
 test('Kālaprakāśikā marriage month exclusion is active only for its four Amanta month numbers', () => {
   const sets = getMuhurthamSourceRuleSets('vivaha');
   const kp = sets.find(item => item.sourceId === 'kalaprakashika');
