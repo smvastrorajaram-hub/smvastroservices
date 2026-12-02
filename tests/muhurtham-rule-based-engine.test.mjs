@@ -161,11 +161,13 @@ test('async Muhurtham range calculates every date inclusively and preserves pend
 test('async Muhurtham range rejects reversed dates and invalid providers', async () => {
   await assert.rejects(calculateMuhurthamRange({
     startDate: '2027-01-02', endDate: '2027-01-01',
-    ceremonyType: 'vivaha', candidateProvider: async () => ({ panchanga: {} })
+    ceremonyType: 'vivaha', latitude: 11.23, longitude: 78.88,
+    candidateProvider: async () => ({ panchanga: {} })
   }), RangeError);
   await assert.rejects(calculateMuhurthamRange({
     startDate: '2027-01-01', endDate: '2027-01-01',
-    ceremonyType: 'vivaha', candidateProvider: null
+    ceremonyType: 'vivaha', latitude: 11.23, longitude: 78.88,
+    candidateProvider: null
   }), TypeError);
 });
 
