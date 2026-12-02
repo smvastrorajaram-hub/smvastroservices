@@ -124,7 +124,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.lagna.longitude, 120.5);
   assert.equal(result.panchanga.grahas[0].longitude, 104.5);
   assert.equal(Object.hasOwn(result.panchanga.grahas[0], 'strength'), false);
-  assert.equal(result.timeWindows[0].type, 'hora');
+  assert.equal(result.timeWindows[0].type, 'astronomical-sample');
   assert.equal(result.timeWindows[0].auspiciousness, 'not-classified');
   assert.equal(result.calculation.engine, 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA');
 });
@@ -150,7 +150,7 @@ test('existing Panchanga adapter fails closed when Swiss chart or Panchanga is u
     calculateChart: async () => ({ planets: [] }),
     calculatePanchanga: () => ({ ok: false })
   });
-  await assert.rejects(noPanchanga({ date: '0600-01-01', latitude: 11, longitude: 78 }), /valid result/);
+  await assert.rejects(noPanchanga({ date: '0600-01-01', latitude: 11, longitude: 78 }), /valid noon reference/);
 });
 
 test('async Muhurtham range calculates every date inclusively and preserves pending rules', async () => {
