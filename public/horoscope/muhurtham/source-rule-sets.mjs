@@ -128,7 +128,7 @@ const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
     'திருமணத்தில் வியாழக்கிழமை பூசம் நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
     { path: 'vara.index', operator: 'eq', value: 4 },
     'source-text-transcribed-edition-page-not-located')
-], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions plus 6.53 tithi, nakshatra and benefic-weekday subset. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
+], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions plus 6.53 tithi, nakshatra and benefic-weekday subset and 1.22 Thursday–Puṣya exclusion. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
 
 const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
