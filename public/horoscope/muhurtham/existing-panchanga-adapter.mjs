@@ -1024,7 +1024,10 @@ async function attachCeremonyDerivedInputs({
         const id = planetIdentity(planet);
         if (id === 'jupiter' || id === 'venus') return true;
         if (id === 'moon') return isMoonFullOrWaxing === null ? null : isMoonFullOrWaxing;
-        if (id === 'mercury') return !isMaleficPlanet(planet);
+        if (id === 'mercury') {
+          const malefic = isMaleficPlanet(planet);
+          return malefic === null ? null : !malefic;
+        }
         if (id === 'sun' || id === 'mars' || id === 'saturn' || id === 'rahu' || id === 'ketu') return false;
         return null;
       };
@@ -1125,12 +1128,69 @@ async function attachCeremonyDerivedInputs({
       const allClassicalGrahasPresent = ['sun','moon','mars','mercury','jupiter','venus','saturn','rahu','ketu']
         .every(id => Boolean(byGraha(id)));
       const lagnaVargas = shadvargaFromLongitude(lagnaLongitude);
+      const naturalFriends = Object.freeze({
+        sun: ['jupiter','mars','moon'],
+        moon: ['sun','mercury'],
+        mars: ['sun','moon','jupiter'],
+        mercury: ['sun','venus'],
+        jupiter: ['sun','mars','moon'],
+        venus: ['saturn','mercury'],
+        saturn: ['venus','mercury']
+      });
+      const lagnaLordId = lordOfSign(lagnaRasiNumber);
+      const lagnaVargaEntries = lagnaVargas ? [
+        ['rasi', lagnaVargas.rasi], ['hora', lagnaVargas.hora],
+        ['drekkana', lagnaVargas.drekkana], ['navamsa', lagnaVargas.navamsa],
+        ['dwadashamsa', lagnaVargas.dwadashamsa], ['trimshamsa', lagnaVargas.trimshamsa]
+      ] : [];
+      const goodVargaStatus = vargaLordId => {
+        if (!vargaLordId || !lagnaLordId) return null;
+        const vargaLord = byGraha(vargaLordId);
+        if (!vargaLord) return null;
+        if (vargaLordId === lagnaLordId) return true;
+        const benefic = isBeneficPlanet(vargaLord);
+        if (benefic === true) return true;
+        if (benefic === null) return null;
+        return naturalFriends[lagnaLordId]?.includes(vargaLordId) ?? false;
+      };
+      const lagnaVargaAssessment = lagnaVargaEntries.map(([varga, sign]) => {
+        const lord = lordOfSign(sign);
+        return { varga, sign, lord, good: goodVargaStatus(lord) };
+      });
+      const allLagnaVargasKnown = lagnaVargaAssessment.length === 6 &&
+        lagnaVargaAssessment.every(item => typeof item.good === 'boolean');
+      const martandaLagnaGoodVargaCount = allLagnaVargasKnown
+        ? lagnaVargaAssessment.filter(item => item.good).length : null;
+      const martandaLagnaShadvargaClear = martandaLagnaGoodVargaCount === null
+        ? null : martandaLagnaGoodVargaCount >= 4;
       const vargaLords = lagnaVargas
         ? [lordOfSign(lagnaVargas.rasi), lordOfSign(lagnaVargas.navamsa),
            lordOfSign(lagnaVargas.drekkana)] : [];
       const vargaLordInSixthOrEighth = vargaLords.some(id =>
         Number.isInteger(byGraha(id)?.houseFromMarriageLagna) &&
         [6,8].includes(Number(byGraha(id).houseFromMarriageLagna)));
+      // Verse 4.29: add the tithi count to the Lagna sign number and divide
+      // by nine. The adverse remainders apply when the Lagna is weak; strong
+      // four-or-more good Shadvargas are treated as the v.26 cancellation.
+      const pataSum = Number.isInteger(lagnaRasiNumber) && Number.isInteger(tithiNumber)
+        ? lagnaRasiNumber + tithiNumber : null;
+      const martandaPataRemainder = pataSum === null ? null
+        : (pataSum % 9 || 9);
+      const weekdayForPata = Number(panchanga?.vara?.index);
+      const sunriseForPata = clockMinuteOfDay(panchanga?.sunrise);
+      const sunsetForPata = clockMinuteOfDay(panchanga?.sunset);
+      const timeForPata = Number(source.timestampMinutes);
+      const isDayForPata = Number.isFinite(sunriseForPata) && Number.isFinite(sunsetForPata) &&
+        Number.isFinite(timeForPata) && timeForPata >= sunriseForPata && timeForPata < sunsetForPata;
+      const pataBadContext = martandaPataRemainder === 1 ||
+        (martandaPataRemainder === 8 && weekdayForPata === 0) ||
+        (martandaPataRemainder === 2 && (weekdayForPata === 2 || isDayForPata)) ||
+        (martandaPataRemainder === 4 && (isDayForPata || weekdayForPata === 6 || weekdayForPata === 1)) ||
+        (martandaPataRemainder === 6 && [4,2].includes(weekdayForPata));
+      const martandaPataClear = martandaLagnaShadvargaClear === true
+        ? true
+        : martandaLagnaShadvargaClear === false && martandaPataRemainder !== null
+          ? !pataBadContext : null;
       const marsInEighth = martandaGrahasWithAspects.some(planet =>
         planet.planetId === 'mars' && Number(planet.houseFromMarriageLagna) === 8);
       const beneficInEighth = martandaGrahasWithAspects.some(planet =>
@@ -1215,6 +1275,11 @@ async function attachCeremonyDerivedInputs({
         martandaHoraPlanet,
         martandaHoraClear,
         martandaLagnaGrahaVargaClear,
+        martandaLagnaVargaAssessment: lagnaVargaAssessment,
+        martandaLagnaGoodVargaCount,
+        martandaLagnaShadvargaClear,
+        martandaPataRemainder,
+        martandaPataClear,
         martandaV24PlacementFlags,
         groom: {
           isFirstBornSon,
@@ -1271,6 +1336,11 @@ async function attachCeremonyDerivedInputs({
         martandaHoraPlanet: enrichedPanchanga?.martandaHoraPlanet ?? null,
         martandaHoraClear: enrichedPanchanga?.martandaHoraClear ?? null,
         martandaLagnaGrahaVargaClear: enrichedPanchanga?.martandaLagnaGrahaVargaClear ?? null,
+        martandaLagnaVargaAssessment: enrichedPanchanga?.martandaLagnaVargaAssessment ?? [],
+        martandaLagnaGoodVargaCount: enrichedPanchanga?.martandaLagnaGoodVargaCount ?? null,
+        martandaLagnaShadvargaClear: enrichedPanchanga?.martandaLagnaShadvargaClear ?? null,
+        martandaPataRemainder: enrichedPanchanga?.martandaPataRemainder ?? null,
+        martandaPataClear: enrichedPanchanga?.martandaPataClear ?? null,
         martandaV24PlacementFlags: enrichedPanchanga?.martandaV24PlacementFlags ?? null
       }
     };
