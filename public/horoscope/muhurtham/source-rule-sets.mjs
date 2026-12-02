@@ -6,7 +6,9 @@
  */
 const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa, when = null, sourceStatus = 'verified') =>
   Object.freeze({ id, path, operator, value, sourceId, verseRef, sourceEdition,
-    sourceStatus, explanationTa, ...(when ? { when: Object.freeze(when) } : {}) });
+    sourceStatus, explanationTa,
+    executionStatus: id.includes('-pending') ? 'pending' : 'executable',
+    ...(when ? { when: Object.freeze(when) } : {}) });
 
 const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
   sourceId: id, work, edition, status: rules.length ? 'partial-executable-rule-set' : 'source-rule-text-unavailable',
