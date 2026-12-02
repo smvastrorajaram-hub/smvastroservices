@@ -452,19 +452,54 @@ export const getMuhurthamCandidate = createMuhurthamCandidateProvider();
  */
 async function attachCeremonyDerivedInputs({
   ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
-  panchanga, calculateTamilSolarDate
+  panchanga, timeWindows, calculateTamilSolarDate
 }) {
   const child = ceremonyInputs?.child ?? {};
   if (ceremonyType === 'vivaha') {
     const groom = ceremonyInputs?.groom ?? {};
+    const bride = ceremonyInputs?.bride ?? {};
     const groomBirthNakshatraNumber = normalizeNakshatraNumber(groom.birthNakshatra);
+    const brideBirthNakshatraNumber = normalizeNakshatraNumber(bride.birthNakshatra);
     const isFirstBornSon = groom.isFirstBornSon === true || groom.isFirstBornSon === 'yes';
+    const isFirstBornDaughter = bride.isFirstBornDaughter === true || bride.isFirstBornDaughter === 'yes';
+    const brideBirthRasiNumber = normalizeRasiNumber(bride.birthRasi);
+    const addMarriageInputs = candidatePanchanga => {
+      const source = candidatePanchanga && typeof candidatePanchanga === 'object' ? candidatePanchanga : {};
+      const grahas = Array.isArray(source.grahas) ? source.grahas : [];
+      const jupiter = grahas.find(item => {
+        const name = String(item?.name ?? '').trim().toLocaleLowerCase();
+        return ['குரு', 'வியாழன்', 'jupiter', 'guru'].includes(name);
+      });
+      const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ??
+        (Number.isFinite(Number(jupiter?.longitude))
+          ? Math.floor((((Number(jupiter.longitude) % 360) + 360) % 360) / 30) + 1
+          : null);
+      const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
+        ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
+        : null;
+      return {
+        ...source,
+        groom: { isFirstBornSon, birthNakshatraNumber: groomBirthNakshatraNumber },
+        bride: {
+          isFirstBornDaughter,
+          birthNakshatraNumber: brideBirthNakshatraNumber,
+          birthRasiNumber: brideBirthRasiNumber,
+          jupiterFromJanmaRasiHouse
+        }
+      };
+    };
+    const enrichedWindows = Array.isArray(timeWindows) ? timeWindows.map(window => ({
+      ...window,
+      panchanga: addMarriageInputs(window?.panchanga)
+    })) : timeWindows;
     return {
-      panchanga: {
-        ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
-        groom: { isFirstBornSon, birthNakshatraNumber: groomBirthNakshatraNumber }
-      },
-      ceremonyCalculations: { kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber }
+      panchanga: addMarriageInputs(panchanga),
+      timeWindows: enrichedWindows,
+      ceremonyCalculations: {
+        kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber,
+        muhurtaChintamaniBrideBirthNakshatraNumber: brideBirthNakshatraNumber,
+        kalaprakashikaBrideJupiterFromJanmaRasiHouse: jupiterFromJanmaRasiHousePlaceholder(brideBirthRasiNumber, panchanga)
+      }
     };
   }
   if (ceremonyType === 'chudakarana') {
@@ -474,6 +509,7 @@ async function attachCeremonyDerivedInputs({
         ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
         child: { birthNakshatraNumber }
       },
+      timeWindows,
       ceremonyCalculations: { dharmasindhuBirthNakshatraNumber: birthNakshatraNumber }
     };
   }
@@ -487,11 +523,12 @@ async function attachCeremonyDerivedInputs({
     } catch { /* Missing/invalid birth date remains an unresolved rule input. */ }
     return {
       panchanga: { ...(panchanga && typeof panchanga === 'object' ? panchanga : {}), dayOfLife },
+      timeWindows,
       ceremonyCalculations: { namakaranaDayOfLife: dayOfLife }
     };
   }
   if (ceremonyType !== 'annaprasana') {
-    return { panchanga, ceremonyCalculations: null };
+    return { panchanga, timeWindows, ceremonyCalculations: null };
   }
   const solarMonth = await calculateAnnaprashanaSolarMonthNumber({
     birthDate: child.birthDate,
@@ -516,6 +553,7 @@ async function attachCeremonyDerivedInputs({
       monthNumberFromBirth: solarMonth.monthNumberFromBirth,
       annaprashanaMonthEligible: monthRule.eligible
     },
+    timeWindows,
     ceremonyCalculations: {
       annaprashanaSolarMonth: solarMonth,
       annaprashanaMonthRule: monthRule
@@ -532,12 +570,12 @@ export async function calculateMuhurthamForDate({
   });
   const derived = await attachCeremonyDerivedInputs({
     ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
-    panchanga: candidate.panchanga, calculateTamilSolarDate
+    panchanga: candidate.panchanga, timeWindows: candidate.timeWindows, calculateTamilSolarDate
   });
   return {
     ...evaluateMuhurthamCandidate({
       date, ceremonyType, panchanga: derived.panchanga,
-      timeWindows: candidate.timeWindows,
+      timeWindows: derived.timeWindows ?? candidate.timeWindows,
       ...(ruleCatalog ? { ruleCatalog } : {})
     }),
     ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
@@ -583,12 +621,12 @@ export async function calculateMuhurthamRange({
     const derived = await attachCeremonyDerivedInputs({
       ceremonyType, ceremonyInputs, date, latitude: lat, longitude: lon,
       utcOffsetMinutes: offset, panchanga: candidate?.panchanga,
-      calculateTamilSolarDate
+      timeWindows: candidate?.timeWindows, calculateTamilSolarDate
     });
     results.push({
       ...evaluateMuhurthamCandidate({
         date, ceremonyType, panchanga: derived.panchanga,
-        timeWindows: candidate?.timeWindows,
+        timeWindows: derived.timeWindows ?? candidate?.timeWindows,
         ...(ruleCatalog ? { ruleCatalog } : {})
       }),
       ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
