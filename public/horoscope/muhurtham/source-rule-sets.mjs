@@ -57,7 +57,7 @@ const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC,
     [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27],
     'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
     'மிருது, த்ருவ, க்ஷிப்ர, சர வகை நட்சத்திரங்கள் மட்டும்.')
-], 'Partial: day-of-life, tithi exclusions and nakshatra-class selection are evaluated; weekday commentary rules remain pending.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions, day-of-life, tithi exclusions and nakshatra-class selection are evaluated; weekday commentary rules remain pending.');
 
 const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -77,7 +77,7 @@ const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', M
   rule('mc-anna-month-branch', 'annaprashanaMonthEligible', 'eq',
     true, 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
     'ஆண் குழந்தைக்கு 6, 8, 10, 12; பெண் குழந்தைக்கு 5, 7, 9, 11 என்ற தேர்ந்தெடுத்த மாதக் கிளை.')
-], 'Partial: tithi, weekday, Lagna, nakshatra and the selected Tamil solar month branch are evaluated per window.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions plus tithi, weekday, Lagna, nakshatra and the selected Tamil solar month branch are evaluated per window.');
 
 const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -94,7 +94,7 @@ const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
   rule('mc-chaula-uttarayana', 'sunRasiNumber', 'in',
     [1, 2, 3, 10, 11, 12], 'mc-5-29-chaula-nakshatra', '5.29, p.64, leaf n80', MC,
     'உத்தராயண காலம் மட்டும்.')
-], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated; age/year and Chaitra-month exclusions remain pending.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions plus tithi, weekday, nakshatra and Uttarayana are evaluated; age/year and Chaitra-month exclusions remain pending.');
 
 const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -111,7 +111,7 @@ const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
     [1, 3, 4, 5], 'mc-6-53-vivaha-muhurta', 'Vivāha-prakaraṇa 6.53 (transcribed text)', MC,
     'சுப கிரக வாரங்கள்: திங்கள், புதன், வியாழன், வெள்ளி.', null,
     'source-text-transcribed-edition-page-not-located')
-], 'Partial: 6.53 tithi, nakshatra and benefic-weekday subset. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions plus 6.53 tithi, nakshatra and benefic-weekday subset. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
 
 const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -132,7 +132,7 @@ const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
     [1, 2, 3, 10, 11, 12], 'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
     'உத்தராயண காலம்.', null,
     'source-text-transcribed-edition-page-not-located')
-], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated from the available transcription; fifth-year and worship-preparation conditions remain pending.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions plus tithi, weekday, nakshatra and Uttarayana are evaluated from the available transcription; fifth-year and worship-preparation conditions remain pending.');
 
 const MC_UPANAYANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -157,7 +157,7 @@ const MC_UPANAYANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, 
     720, 'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
     'பிற்பகல் நேரத்தில் செய்யக்கூடாது.', null,
     'source-text-transcribed-edition-page-not-located')
-], 'Partial: tithi, weekday, nakshatra, Uttarayana and before-afternoon checks; family-tradition age calculation remains pending.');
+], 'Partial: general weekday–tithi kuyoga and Yamaghaṇṭaka restrictions plus tithi, weekday, nakshatra, Uttarayana and before-afternoon checks; family-tradition age calculation remains pending.');
 
 const DS_NAMAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-nama-eleventh-day', 'dayOfLife', 'in',
@@ -253,7 +253,7 @@ function pendingSet(id, work, edition, ceremony) {
 }
 function PENDING_MC(ceremony) {
   return sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, MC_GENERAL_RULES,
-    'General 1.8–1.9 weekday–tithi and Yamaghaṇṭaka restrictions are evaluated; ceremony-specific rules for ' + ceremony + ' remain pending.');
+    'General 1.8–1.9 weekday–tithi kuyoga and Yamaghaṇṭaka restrictions are evaluated; ceremony-specific rules for ' + ceremony + ' remain pending.');
 }
 function PENDING_DS(ceremony) { return pendingSet('dharmasindhu', 'Dharmasindhu', DS, ceremony); }
 export function getMuhurthamSourceRuleSets(ceremonyType) {
