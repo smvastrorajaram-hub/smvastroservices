@@ -29,15 +29,31 @@ export const MUHURTA_MARTANDA_SOURCE_RULES = Object.freeze({
       note: 'Selected 1910 Khemraj Darśinī copy confirmed by the user; do not require another PDF identity comparison.'
     })
   ]),
+  generalMuhurtaRules: Object.freeze([
+    Object.freeze({
+      edition: 'Jagadīśvara Press, 1907',
+      topic: 'Vajra yoga — first nine ghaṭīs',
+      volume: 2,
+      printedPage: 3,
+      runtimeRuleId: 'mm07-vajra-first-nine-ghatis',
+      status: 'partial-rule-implemented',
+      note: 'Only the Vajra nine-ghaṭī restriction is activated; the other five bad-yoga entries remain pending.'
+    }),
+    Object.freeze({
+      edition: 'Khemraj 1910 Darśinī',
+      topic: 'General Muhurta restrictions',
+      status: 'rule-text-not-yet-extracted'
+    })
+  ]),
   ceremonyRules: Object.freeze({
-    namakarana: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
+    namakarana: pending('No exact ceremony-specific verse and printed-page locator extracted yet.'),
     annaprasana: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
-    chudakarana: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
-    vidyarambha: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
-    upanayana: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
+    chudakarana: pending('No exact ceremony-specific verse and printed-page locator extracted yet.'),
+    vidyarambha: pending('No exact ceremony-specific verse and printed-page locator extracted yet.'),
+    upanayana: pending('No exact ceremony-specific verse and printed-page locator extracted yet.'),
     vivaha: pending('Marriage-election passages and any connected doṣa/lagna-śuddhi passages must be read as complete spans in the named witness.'),
-    grihapravesha: pending('No exact verse and printed-page locator visually collated in either selected witness.'),
-    pratishtha: pending('No exact verse and printed-page locator visually collated in either selected witness.')
+    grihapravesha: pending('No exact ceremony-specific verse and printed-page locator extracted yet.'),
+    pratishtha: pending('No exact ceremony-specific verse and printed-page locator extracted yet.')
   })
 });
 
