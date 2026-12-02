@@ -507,7 +507,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtSunrise:ev.tithiNumberAtSunrise,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtSunrise:ev.tithiNumberAtSunrise,tithiNumberForSunriseDay:ev.tithiNumberForSunriseDay,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
