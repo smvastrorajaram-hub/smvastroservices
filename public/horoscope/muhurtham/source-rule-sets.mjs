@@ -561,7 +561,7 @@ const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP,
     true, 'kp-14-vivaha-election', 'Chapter XIV, p.82 (1917 library-scan OCR)', KP,
     'சுக்கிர/குரு உதயத்திற்குப் பிந்தைய நாட்கள் மற்றும் அஸ்தத்திற்கு முந்தைய நாட்கள் தனித்தனியாகக் கணக்கிடப்பட வேண்டும்.', null,
     'primary-library-scan-OCR-text-locator-only')
-], 'Partial: the 1917 Chapter XIV time-selection rules now evaluate late-Krishna tithi, prohibited lunar months, Lagna signs, weekdays and bride-Jupiter transit from Janma Rasi. First-born-son birth month/day are located but not yet calculated; planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
+], 'Partial: the 1917 Chapter XIV time-selection rules record late-Krishna tithi, Lagna signs and weekdays; the lunar-month names on p.85 are transcribed, but amanta versus purnimanta month boundaries are not established by the inspected passage, so that restriction is pending and is not executable. First-born-son birth month/day are located but not yet calculated; planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
 
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
