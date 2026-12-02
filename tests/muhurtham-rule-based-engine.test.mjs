@@ -515,3 +515,20 @@ test('the Muhurtham project is restricted to the five user-approved source books
   assert.deepEqual(EXCLUDED_MUHURTA_SOURCES.map(source => source.work), ['Sarva Muhurta Chintamani']);
   assert.equal(EXCLUDED_MUHURTA_SOURCES[0].status, 'explicitly-excluded');
 });
+
+test('every daylight time window receives its own explicit source-pending evaluation', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'vivaha', panchanga: {},
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: { tithi: { number: 5 } } },
+      { start: '07:00:00', end: '08:00:00', panchanga: { tithi: { number: 6 } } }
+    ]
+  });
+  assert.equal(result.timeWindowEvaluations.length, 2);
+  assert.deepEqual(result.timeWindowEvaluations.map(window => [window.start, window.end]), [
+    ['06:00:00', '07:00:00'], ['07:00:00', '08:00:00']
+  ]);
+  assert.ok(result.timeWindowEvaluations.every(window =>
+    window.status === 'source-verification-pending' && window.eligible === null
+  ));
+});
