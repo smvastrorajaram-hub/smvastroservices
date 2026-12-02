@@ -69,7 +69,7 @@ function chandrashtamaLocalParts(timestamp,input){
 function chandrashtamaStartTimestamp(input){
  const date=String(input.date||''),time=String(input.time||'12:00');
  const match=time.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!match)throw new Error('சந்திராஷ்டமக் கணக்கிற்கு தேதி / நேரம் சரியாக இல்லை.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const offset= input.timezone
   ? offsetMinutesAt(input.timezone,date,match[1].padStart(2,'0')+':'+match[2])
   : Number(input.utcOffsetMinutes??330);
