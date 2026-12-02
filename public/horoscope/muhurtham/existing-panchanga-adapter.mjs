@@ -484,19 +484,31 @@ async function attachCeremonyDerivedInputs({
     const addMarriageInputs = candidatePanchanga => {
       const source = candidatePanchanga && typeof candidatePanchanga === 'object' ? candidatePanchanga : {};
       const grahas = Array.isArray(source.grahas) ? source.grahas : [];
-      const jupiter = grahas.find(item => {
+      const planetByName = names => grahas.find(item => {
         const name = String(item?.name ?? '').trim().toLocaleLowerCase();
-        return ['குரு', 'வியாழன்', 'jupiter', 'guru'].includes(name);
+        return names.includes(name);
       });
+      const jupiter = planetByName(['குரு', 'வியாழன்', 'jupiter', 'guru']);
+      const sun = planetByName(['சூரியன்', 'சூரிய', 'sun', 'surya']);
       const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ??
         (Number.isFinite(Number(jupiter?.longitude))
           ? Math.floor((((Number(jupiter.longitude) % 360) + 360) % 360) / 30) + 1
+          : null);
+      const sunRasiNumber = normalizeRasiNumber(sun?.rasi) ??
+        (Number.isFinite(Number(sun?.longitude))
+          ? Math.floor((((Number(sun.longitude) % 360) + 360) % 360) / 30) + 1
+          : null);
+      const lagnaRasiNumber = normalizeRasiNumber(source.lagna?.rasi) ??
+        (Number.isFinite(Number(source.lagna?.longitude))
+          ? Math.floor((((Number(source.lagna.longitude) % 360) + 360) % 360) / 30) + 1
           : null);
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
       return {
         ...source,
+        ...(sunRasiNumber ? { sunRasiNumber } : {}),
+        ...(lagnaRasiNumber ? { lagnaRasiNumber } : {}),
         groom: { isFirstBornSon, birthNakshatraNumber: groomBirthNakshatraNumber },
         bride: {
           isFirstBornDaughter,
