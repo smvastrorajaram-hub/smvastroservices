@@ -627,3 +627,28 @@ test('Annaprashana selected month branch is passed into each source-window evalu
     .find(source => source.sourceId === 'muhurta-cintamani');
   assert.equal(mc.reasons.find(reason => reason.ruleId === 'mc-anna-month-branch').passed, true);
 });
+
+
+test('Muhūrta Mārtaṇḍa 1907 Vajra yoga restriction ends after nine ghatis', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'namakarana',
+    panchanga: { dayOfLife: 11 },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 1 },
+        yoga: { number: 15, elapsedGhatis: 8.99 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 1 },
+        yoga: { number: 15, elapsedGhatis: 9 }
+      } }
+    ]
+  });
+  const martanda = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(source => source.sourceId === 'muhurta-martanda-1907'));
+  assert.deepEqual(martanda.map(source => source.status), [
+    'partial-rule-subset-not-satisfied', 'partial-rule-subset-satisfied'
+  ]);
+  assert.equal(martanda[0].reasons[0].passed, false);
+  assert.equal(martanda[1].reasons[0].passed, true);
+});
