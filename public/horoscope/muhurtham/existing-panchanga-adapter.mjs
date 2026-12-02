@@ -1611,6 +1611,91 @@ async function attachCeremonyDerivedInputs({
   };
 }
 
+/**
+ * Calculate a reference instant (e.g. death time/place) with the same existing
+ * Swiss Ephemeris used by the daylight candidate adapter. This is deliberately
+ * a point-in-time reference calculation, not a second ephemeris or Panchanga
+ * implementation.
+ */
+export async function calculateMuhurthamReferenceMoment({
+  date, time, latitude, longitude, utcOffsetMinutes = 330,
+  timezone = 'Asia/Kolkata', language = 'ta'
+} = {}) {
+  validDate(date);
+  if (clockMinuteOfDay(time) === null) {
+    throw new RangeError('Reference time must use HH:MM[:SS].');
+  }
+  const lat = Number(latitude), lon = Number(longitude), offset = Number(utcOffsetMinutes);
+  if (![lat, lon, offset].every(Number.isFinite) || Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180 || Math.abs(offset) > 900 || !timezone) {
+    throw new RangeError('A valid reference location, time zone and UTC offset are required.');
+  }
+  const { calculateSwiss } = await import('../offline/swiss_vedic.browser.mjs');
+  if (typeof calculateSwiss !== 'function') {
+    throw new TypeError('Existing Swiss Ephemeris calculation export is unavailable.');
+  }
+  const chart = await calculateSwiss({
+    date, time, lat, lon, utcOffsetMinutes: offset, timezone, language
+  });
+  if (!chart || !Array.isArray(chart.planets)) {
+    throw new Error('Swiss Ephemeris returned no reference chart.');
+  }
+  const sun = chart.planets.find(planet => planet.name === 'சூரியன்');
+  const moon = chart.planets.find(planet => planet.name === 'சந்திரன்');
+  const sunLongitude = normalizedLongitude(sun?.longitude);
+  const moonLongitude = normalizedLongitude(moon?.longitude);
+  if (sunLongitude === null || moonLongitude === null) {
+    throw new Error('Sun/Moon longitudes are missing for the reference moment.');
+  }
+  const elongation = (moonLongitude - sunLongitude + 360) % 360;
+  const yogaSum = (moonLongitude + sunLongitude) % 360;
+  const tithiNumber = Math.floor(elongation / 12) + 1;
+  const starWidth = 360 / 27;
+  const nakshatraNumber = Math.floor(moonLongitude / starWidth) + 1;
+  const computedPada = Math.min(4, Math.floor((moonLongitude % starWidth) / (starWidth / 4)) + 1);
+  return {
+    date, time, latitude: lat, longitude: lon, utcOffsetMinutes: offset,
+    timezone,
+    tithi: {
+      number: tithiNumber,
+      half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்',
+      halfNumber: Math.floor((elongation % 12) / 6) + 1
+    },
+    nakshatra: {
+      number: nakshatraNumber,
+      name: NAKSHATRA_NAMES_TA[nakshatraNumber - 1],
+      pada: Number.isInteger(Number(moon.pada)) ? Number(moon.pada) : computedPada
+    },
+    yoga: { number: Math.floor(yogaSum / (360 / 27)) + 1 },
+    karana: { number: Math.floor(elongation / 6) + 1 },
+    lagna: chart.lagna ? {
+      rasi: chart.lagna.rasi ?? null,
+      longitude: chart.lagna.longitude ?? null
+    } : null,
+    sourceEngine: chart.engine ?? null,
+    ayanamsa: chart.ayanamsa ?? null
+  };
+}
+
+async function calculateDeathReference(ceremonyInputs, language) {
+  const death = ceremonyInputs?.death;
+  const place = death?.place;
+  if (!death?.date || !death?.time || !place ||
+      !Number.isFinite(Number(place.latitude)) ||
+      !Number.isFinite(Number(place.longitude)) ||
+      !place.timezone) return null;
+  const utcOffsetMinutes = Number(place.utcOffsetMinutes);
+  return calculateMuhurthamReferenceMoment({
+    date: death.date,
+    time: death.time,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    utcOffsetMinutes,
+    timezone: place.timezone,
+    language
+  });
+}
+
 export async function calculateMuhurthamForDate({
   date, ceremonyType, latitude, longitude, utcOffsetMinutes = 330,
   language = 'ta', ruleCatalog, ceremonyInputs, calculateTamilSolarDate
@@ -1622,13 +1707,22 @@ export async function calculateMuhurthamForDate({
     ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
     panchanga: candidate.panchanga, timeWindows: candidate.timeWindows, calculateTamilSolarDate
   });
+  const deathReference = await calculateDeathReference(ceremonyInputs, language);
+  const evaluatedPanchanga = deathReference
+    ? { ...derived.panchanga, death: deathReference }
+    : derived.panchanga;
   return {
     ...evaluateMuhurthamCandidate({
-      date, ceremonyType, panchanga: derived.panchanga,
+      date, ceremonyType, panchanga: evaluatedPanchanga,
       timeWindows: derived.timeWindows ?? candidate.timeWindows,
       ...(ruleCatalog ? { ruleCatalog } : {})
     }),
-    ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
+    ...((derived.ceremonyCalculations || deathReference) ? {
+      ceremonyCalculations: {
+        ...(derived.ceremonyCalculations ?? {}),
+        ...(deathReference ? { deathReference } : {})
+      }
+    } : {})
   };
 }
 
