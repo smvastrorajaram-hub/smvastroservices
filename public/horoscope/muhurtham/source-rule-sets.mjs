@@ -849,7 +849,6 @@ const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze({
           ));
     return [item.id, Object.freeze(sets)];
   })),
-  'upakarma': Object.freeze([KP_UPAKARMA]),
   'vehicle-purchase': Object.freeze([VEHICLE_PURCHASE_WEB_RULES]),
   'business-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
   'office-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
