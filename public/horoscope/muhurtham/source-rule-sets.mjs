@@ -14,6 +14,31 @@ const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
 });
 
 const MC = 'Muhūrtacintāmaṇi — Rāma Daivajña, Venkateshwar Steam Press, Bombay, 1906';
+const MC_GENERAL_WEEKDAY_TITHIS = Object.freeze([
+  [0, [12, 4, 12]], [1, [11, 6, 6]], [2, [5, 7, 7]],
+  [3, [3, 2, 8]], [4, [6, 8, 9]], [5, [8, 9, 10]], [6, [9, 7, 11]]
+]);
+const MC_YAMAGHANTAKA_STARS = Object.freeze([10, 16, 6, 19, 3, 4, 13]);
+const MC_GENERAL_RULES = Object.freeze([
+  ...MC_GENERAL_WEEKDAY_TITHIS.flatMap(([weekday, tithis]) =>
+    tithis.map((tithi, index) => rule(
+      'mc-general-weekday-' + weekday + '-kuyoga-' + index,
+      'tithi.number', 'notIn', [tithi], 'mc-1-8-9-general-kuyoga',
+      '1.8–1.9 (transcribed text)', MC,
+      'வாரம் சார்ந்த தக்த, விஷ, ஹுதாசன திதி சேர்க்கையைத் தவிர்க்க வேண்டும்.',
+      { path: 'vara.index', operator: 'eq', value: weekday },
+      'source-text-transcribed-edition-page-not-located'
+    ))
+  ),
+  ...MC_YAMAGHANTAKA_STARS.map((nakshatra, weekday) => rule(
+    'mc-general-yamaghanṭaka-weekday-' + weekday,
+    'nakshatra.number', 'notIn', [nakshatra], 'mc-1-8-9-general-kuyoga',
+    '1.9 (transcribed text)', MC,
+    'வாரத்திற்குரிய யமகண்டக நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
+    { path: 'vara.index', operator: 'eq', value: weekday },
+    'source-text-transcribed-edition-page-not-located'
+  ))
+]);
 const DS = 'Dharmasindhu — Kāśīnātha Upādhyāya, Nirṇayasāgara Press, Bombay, 1888';
 const MM07 = 'Muhūrta Mārtaṇḍa — Nārāyaṇa Daivajña, Jagadīśvara Press, 1907';
 const MM10 = 'Muhūrta Mārtaṇḍa — Nārāyaṇa Daivajña, Khemraj Śrī Kṛṣṇadās Prakāśan, 1910, Darśinī';
@@ -21,6 +46,7 @@ const KP = 'Kālaprakāśikā — Nṛsiṃha Sūri, 1917 first edition';
 const NS = 'Nirṇaya Sindhu — Kamalākara Bhaṭṭa, Nirṇaya Sāgara Press, 1949, fifth edition';
 
 const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-nama-day-of-life', 'dayOfLife', 'in',
     [11, 12], 'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
     'பிறந்த நாளை முதல் நாளாகக் கொண்டு 11 அல்லது 12ஆம் நாள்.'),
@@ -34,6 +60,7 @@ const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC,
 ], 'Partial: day-of-life, tithi exclusions and nakshatra-class selection are evaluated; weekday commentary rules remain pending.');
 
 const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-anna-tithi-exclusions', 'tithi.number', 'notIn',
     [1, 4, 6, 8, 9, 11, 14, 30], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
     'நந்தா, ரிக்த, அஷ்டமி மற்றும் அமாவாசைத் திதிகளைத் தவிர்க்க வேண்டும்.'),
@@ -53,6 +80,7 @@ const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', M
 ], 'Partial: tithi, weekday, Lagna, nakshatra and the selected Tamil solar month branch are evaluated per window.');
 
 const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-chaula-tithi-exclusions', 'tithi.number', 'notIn',
     [1, 4, 6, 8, 9, 12, 14, 15, 30], 'mc-5-29-chaula-nakshatra', '5.29, p.64, leaf n80', MC,
     'பிரதமை, ஷஷ்டி, அஷ்டமி, துவாதசி, ரிக்த மற்றும் பர்வ திதிகளைத் தவிர்க்க வேண்டும்.'),
@@ -69,6 +97,7 @@ const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
 ], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated; age/year and Chaitra-month exclusions remain pending.');
 
 const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-vivaha-tithi-exclusions', 'tithi.number', 'notIn',
     [4, 9, 14, 30], 'mc-6-53-vivaha-muhurta', 'Vivāha-prakaraṇa 6.53 (transcribed text)', MC,
     'ரிக்த திதிகளும் அமாவாசையும் தவிர்க்கப்பட வேண்டும்.', null,
@@ -85,6 +114,7 @@ const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
 ], 'Partial: 6.53 tithi, nakshatra and benefic-weekday subset. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
 
 const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-vidya-tithi-selection', 'tithi.number', 'in',
     [2, 3, 5, 6, 10, 11, 12], 'mc-5-37-38-vidyarambha', '5.37–5.38 (transcribed text)', MC,
     'துவிதியை, திருதியை, பஞ்சமி, ஷஷ்டி, தசமி, ஏகாதசி, துவாதசி திதிகள்.', null,
@@ -105,6 +135,7 @@ const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
 ], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated from the available transcription; fifth-year and worship-preparation conditions remain pending.');
 
 const MC_UPANAYANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
   rule('mc-upanayana-tithi-selection', 'tithi.number', 'in',
     [2, 3, 5, 10, 11, 12, 17, 18, 20], 'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
     'துவிதியை, திருதியை, பஞ்சமி, தசமி, ஏகாதசி, துவாதசி; கிருஷ்ண பக்ஷத்தின் முதல் மூன்றில் ஒரு பகுதி மட்டும்.', null,
@@ -220,7 +251,10 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
 function pendingSet(id, work, edition, ceremony) {
   return sourceSet(id, work, edition, EMPTY, 'No extracted rule for ' + ceremony + ' is available in the current runtime catalogue.');
 }
-function PENDING_MC(ceremony) { return pendingSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, ceremony); }
+function PENDING_MC(ceremony) {
+  return sourceSet('muhurta-cintamani', 'Muhūrtacintāṇi', MC, MC_GENERAL_RULES,
+    'General 1.8–1.9 weekday–tithi and Yamaghaṇṭaka restrictions are evaluated; ceremony-specific rules for ' + ceremony + ' remain pending.');
+}
 function PENDING_DS(ceremony) { return pendingSet('dharmasindhu', 'Dharmasindhu', DS, ceremony); }
 export function getMuhurthamSourceRuleSets(ceremonyType) {
   return MUHURTHAM_SOURCE_RULE_SETS[ceremonyType] ?? EMPTY;
