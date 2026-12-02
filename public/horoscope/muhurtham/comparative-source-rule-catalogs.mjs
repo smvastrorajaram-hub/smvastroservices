@@ -87,7 +87,13 @@ export const KALAPRAKASHIKA_SOURCE_RULES = Object.freeze({
     chudakarana: pending('No 1917 printed-page and Sanskrit passage collation.'),
     vidyarambha: pending('No 1917 printed-page and Sanskrit passage collation.'),
     upanayana: pending('No 1917 printed-page and Sanskrit passage collation.'),
-    vivaha: pending('Chapter XIV is located in the 1982 reprint contents at p.79 only; identify and collate the corresponding 1917 print pages and full rule span.'),
+    vivaha: Object.freeze({
+      status: 'partial-rule-implemented',
+      executable: true,
+      ruleIds: Object.freeze(['kp-vivaha-firstborn-son-janma-star-avoidance']),
+      passage: 'Chapter XIV, passage 1',
+      note: 'The first-born son Janma-nakshatra restriction is evaluated when the groom is identified as a first-born son. Birth-month and birth-day portions remain pending; no 1917 printed page is asserted.'
+    }),
     grihapravesha: pending('No 1917 printed-page and Sanskrit passage collation.'),
     pratishtha: pending('No 1917 printed-page and Sanskrit passage collation.')
   })
