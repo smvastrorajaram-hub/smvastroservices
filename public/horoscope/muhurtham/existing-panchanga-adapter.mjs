@@ -203,7 +203,7 @@ export async function calculateCalendarLunarMonthContext({
   date, sunrise, utcOffsetMinutes = 330, calculateSunMoon
 } = {}) {
   const day = validDate(date);
-  const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(String(sunrise ?? ''));
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(sunrise ?? ''));
   if (!match) return { status: 'local-sunrise-required', convention: 'amanta' };
   if (typeof calculateSunMoon !== 'function') {
     return { status: 'swiss-sun-moon-provider-required', convention: 'amanta' };
