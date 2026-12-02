@@ -539,7 +539,7 @@ import { MUHURTHAM_SOURCE_RULE_SETS } from '../public/horoscope/muhurtham/source
 test('source-specific runtime rules remain separate and are evaluated for every daylight window', () => {
   const result = evaluateMuhurthamCandidate({
     date: '2026-12-02', ceremonyType: 'annaprasana',
-    panchanga: { vara: { index: 3 } },
+    panchanga: { vara: { index: 3 }, annaprashanaMonthEligible: true },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
         tithi: { number: 2 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
@@ -568,7 +568,7 @@ test('source-specific runtime rules remain separate and are evaluated for every 
 
 test('Muhurtacintamani Namakarana rules are evaluated independently per time window', () => {
   const result = evaluateMuhurthamCandidate({
-    date: '2026-12-02', ceremonyType: 'namakarana', panchanga: {},
+    date: '2026-12-02', ceremonyType: 'namakarana', panchanga: { dayOfLife: 11 },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
         tithi: { number: 2 }, nakshatra: { number: 1 }
