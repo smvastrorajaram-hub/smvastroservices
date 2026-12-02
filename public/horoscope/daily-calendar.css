@@ -369,3 +369,9 @@
 /* Keep the seconds input and AM/PM selector together on one row. */
 #smvDailyCalendar .cal-time-entry-controls{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:6px;min-width:0}
 #smvDailyCalendar .cal-time-entry-controls input,#smvDailyCalendar .cal-time-entry-controls select{min-width:0}
+
+/* Kshaya day: sunrise tithi plus the tithi that begins and ends before the next sunrise (e.g. 11 · 12). */
+#smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi{white-space:nowrap;letter-spacing:-.2px}
+#smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-krishna{color:#FF1493!important;-webkit-text-fill-color:#FF1493!important}
+#smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-shukla{color:#00C853!important;-webkit-text-fill-color:#00C853!important}
+#smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-sep{color:#8a8f8d!important;-webkit-text-fill-color:#8a8f8d!important;padding:0 1px}

@@ -350,7 +350,7 @@ async function lunarRiseSet(input){
 }
 async function events(input){
  const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
- if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents:{moonrise:'—',moonset:'—'},tithiNumberAtMoonrise:null};
+ if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents:{moonrise:'—',moonset:'—'},tithiNumberAtMoonrise:null,tithiAtSunrise:null,calendarTithis:[]};
  const [r,mid,s,night,lunarEvents]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50'),lunarRiseSet(input)]);
  const moonriseTime=lunarEvents.moonrise==='—'?null:lunarEvents.moonrise;
  let tithiNumberAtMoonrise=null;
@@ -359,6 +359,20 @@ async function events(input){
   const moonriseState=await sample({...input,utcOffsetMinutes:moonriseOffset},moonriseTime);
   tithiNumberAtMoonrise=moonriseState.tithi;
  }
+ // Calendar tithi number = tithi running at local sunrise (Panchanga day rule).
+ // A tithi that begins AND ends between two sunrises (kshaya) never meets a sunrise,
+ // so it is listed on the day it falls in (e.g. 11 · 12). No day is ever blank.
+ let calendarTithis=[r.tithi];
+ try{
+  const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+  let nextOffset=Number(input.utcOffsetMinutes??330);
+  if(input.timezone){try{nextOffset=offsetMinutesAt(input.timezone,nextDate,'12:00');}catch(_){nextOffset=Number(input.utcOffsetMinutes??330);}}
+  const nextRise=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
+  if(nextRise){
+   const nextState=await sample({...input,date:nextDate,utcOffsetMinutes:nextOffset},nextRise);
+   if((nextState.tithi-r.tithi+30)%30===2)calendarTithis=[r.tithi,(r.tithi%30)+1];
+  }
+ }catch(_){calendarTithis=[r.tithi];}
  const ev=[];const add=(en,ta,basis)=>ev.push({name:[en,ta],basis});
  if([11,26].includes(r.tithi))add('Ekadashi','ஏகாதசி','sunrise');
  if(r.tithi===6)add('Shashti','சஷ்டி','sunrise');
@@ -385,7 +399,7 @@ async function events(input){
   calculateSunMoon,
   offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
  });
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberAtMoonrise,lunarMonth};
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberAtMoonrise,tithiAtSunrise:r.tithi,calendarTithis,lunarMonth};
 }
 
 function dateDistance(date,reference){
@@ -493,7 +507,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtMoonrise:ev.tithiNumberAtMoonrise,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtMoonrise:ev.tithiNumberAtMoonrise,tithiAtSunrise:ev.tithiAtSunrise,calendarTithis:ev.calendarTithis,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
