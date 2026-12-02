@@ -1711,6 +1711,22 @@ async function attachCeremonyDerivedInputs({
       ceremonyCalculations: { namakaranaDayOfLife: dayOfLife }
     };
   }
+  if (ceremonyType === 'upanayana') {
+    const branch = ceremonyInputs?.tradition?.upanayanaMonthBranch;
+    const allowed = ['chaitra-vaishakha', 'jyeshtha-ashadha', 'aswayuja-krittika'];
+    const upanayanaMonthBranch = allowed.includes(branch) ? branch : null;
+    const addUpanayanaInputs = value => ({
+      ...(value && typeof value === 'object' ? value : {}),
+      upanayanaMonthBranch
+    });
+    return {
+      panchanga: addUpanayanaInputs(panchanga),
+      timeWindows: Array.isArray(timeWindows) ? timeWindows.map(window => ({
+        ...window, panchanga: addUpanayanaInputs(window?.panchanga)
+      })) : timeWindows,
+      ceremonyCalculations: { upanayanaMonthBranch }
+    };
+  }
   if (ceremonyType === 'upakarma') {
     const tradition = ceremonyInputs?.tradition ?? {};
     const upakarmaVeda = ['yajur', 'rig', 'sama'].includes(tradition.upakarmaVeda)
