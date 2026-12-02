@@ -15,12 +15,12 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகனுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['kp-14-1-vivaha', 'mc-6-14-vivaha-firstborn'] },
       { path: 'bride.isFirstBornDaughter', labelTa: 'மணமகள் முதற்பிறந்த பெண் மகளா?', purpose: 'முஹூர்த்த சிந்தாமணி 6.14-இன் முதற்பிறந்த மகள் காலவிதிக் கிளையைத் தீர்மானிக்க', sourceIds: ['mc-6-14-vivaha-firstborn'], allowedValues: ['yes', 'no'] },
       { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகளுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['mc-6-14-vivaha-firstborn'] },
-      { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'காலப்பிரகாசிகை XIV-இல் மணமகளின் ஜன்ம ராசியிலிருந்து குரு கோச்சார இடத்தை கணக்கிட', sourceIds: ['kp-14-vivaha-election'] }
+      { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'காலப்பிரகாசிகை XIV-இல் மணமகளின் ஜன்ம ராசியிலிருந்து குரு கோச்சார இடத்தையும் தர்மசிந்துவில் குரு பலத்தையும் கணக்கிட', sourceIds: ['kp-14-vivaha-election', 'ds-3-69-guru-ravi-bala'] },
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தர்மசிந்துவில் மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலத்தை கணக்கிட; இது ஜாதகப் பொருத்த முடிவு அல்ல', sourceIds: ['ds-3-69-guru-ravi-bala'] }
     ],
     conditional: [
       { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
       { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
-      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனி ஜாதகப் பொருத்தக் கணக்கிற்கான உள்ளீடு; முகூர்த்த நேரத் தேர்வில் பயன்படுத்தப்படாது', sourceIds: ['mc-6-31-32-vivaha-bhakuta'], status: 'matching-domain-only' }
     ],
     horoscopeMatching: {
       domain: 'marriage-compatibility',
