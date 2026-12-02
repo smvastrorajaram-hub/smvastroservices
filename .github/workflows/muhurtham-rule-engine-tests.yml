@@ -14,6 +14,7 @@ on:
     branches:
       - main
     paths:
+      - 'public/horoscope/calendar/**'
       - 'public/horoscope/muhurtham/**'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
