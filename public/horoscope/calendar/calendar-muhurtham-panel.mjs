@@ -95,7 +95,7 @@ if (root) {
     const inputs = {};
     for (const control of $('#smvMuhurthamCeremonyFields').querySelectorAll('[data-path]')) {
       let value = control.value.trim();
-      if (control.dataset.path.endsWith('birthDate')) value = parseDisplayDate(value) || value;
+      if (control.dataset.path.endsWith('birthDate')) value = parseDisplayDate(value) || '';
       if (control.type === 'number' && value !== '') value = Number(value);
       writeField(inputs, control.dataset.path, value);
     }
