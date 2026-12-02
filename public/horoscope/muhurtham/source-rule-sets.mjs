@@ -26,7 +26,10 @@ const MC_GENERAL_RULES = Object.freeze([
       'tithi.number', 'notIn', [tithi], 'mc-1-8-9-general-kuyoga',
       '1.8–1.9 (transcribed text)', MC,
       'வாரம் சார்ந்த தக்த, விஷ, ஹுதாசன திதி சேர்க்கையைத் தவிர்க்க வேண்டும்.',
-      { path: 'vara.index', operator: 'eq', value: weekday },
+      [
+        { path: 'vara.index', operator: 'eq', value: weekday },
+        { path: 'location.kuyogaRegionApplicable', operator: 'eq', value: true, whenMissing: 'skip' }
+      ],
       'source-text-transcribed-edition-page-not-located'
     ))
   ),
@@ -253,7 +256,7 @@ function pendingSet(id, work, edition, ceremony) {
 }
 function PENDING_MC(ceremony) {
   return sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, MC_GENERAL_RULES,
-    'General 1.8–1.9 weekday–tithi kuyoga and Yamaghaṇṭaka restrictions are evaluated; ceremony-specific rules for ' + ceremony + ' remain pending.');
+    'General 1.9 Yamaghaṇṭaka restrictions are evaluated globally; 1.8–1.9 weekday–tithi kuyoga combinations activate only when the applicable Hūṇa/Baṅga/Khaśa region is explicitly confirmed. Ceremony-specific rules for ' + ceremony + ' remain pending.');
 }
 function PENDING_DS(ceremony) { return pendingSet('dharmasindhu', 'Dharmasindhu', DS, ceremony); }
 export function getMuhurthamSourceRuleSets(ceremonyType) {
