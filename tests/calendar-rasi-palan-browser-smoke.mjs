@@ -415,9 +415,12 @@ try {
   assert.ok(dateTimeControlLayout.timeDelta<=1,
     'The initial Time value must remain within one minute of the current local time, not reset to sunrise: '+JSON.stringify(dateTimeControlLayout));
   const chosenPanchangTime='10:27';
-  await page.$eval('#calTime',(element,value)=>{
-    element.value=value;
-    element.dispatchEvent(new Event('change',{bubbles:true}));
+  await page.evaluate(time=>{
+    const input=document.querySelector('#calTime');
+    const period=document.querySelector('#calTimePeriod');
+    input.value=time;
+    period.value='AM';
+    period.dispatchEvent(new Event('change',{bubbles:true}));
   },chosenPanchangTime);
   await page.waitForFunction(time=>{
     const status=document.querySelector('#calStatus')?.textContent||'';
