@@ -493,6 +493,11 @@ async function attachCeremonyDerivedInputs({
       });
       const jupiter = planetByName(['குரு', 'வியாழன்', 'jupiter', 'guru']);
       const sun = planetByName(['சூரியன்', 'சூரிய', 'sun', 'surya']);
+      const moon = planetByName(['சந்திரன்', 'சந்திர', 'moon', 'chandra']);
+      const moonRasiNumber = normalizeRasiNumber(moon?.rasi) ??
+        (Number.isFinite(Number(moon?.longitude))
+          ? Math.floor((((Number(moon.longitude) % 360) + 360) % 360) / 30) + 1
+          : null);
       const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ??
         (Number.isFinite(Number(jupiter?.longitude))
           ? Math.floor((((Number(jupiter.longitude) % 360) + 360) % 360) / 30) + 1
@@ -501,19 +506,48 @@ async function attachCeremonyDerivedInputs({
         (Number.isFinite(Number(sun?.longitude))
           ? Math.floor((((Number(sun.longitude) % 360) + 360) % 360) / 30) + 1
           : null);
+      const lagnaLongitude = Number(source.lagna?.longitude);
       const lagnaRasiNumber = normalizeRasiNumber(source.lagna?.rasi) ??
-        (Number.isFinite(Number(source.lagna?.longitude))
-          ? Math.floor((((Number(source.lagna.longitude) % 360) + 360) % 360) / 30) + 1
+        (Number.isFinite(lagnaLongitude)
+          ? Math.floor((((lagnaLongitude % 360) + 360) % 360) / 30) + 1
           : null);
+      const lagnaDegreesWithinRasi = Number.isFinite(lagnaLongitude)
+        ? (((lagnaLongitude % 30) + 30) % 30) : null;
+      const lagnaNavamsaIndex = lagnaDegreesWithinRasi == null
+        ? null : Math.min(8, Math.floor(lagnaDegreesWithinRasi / (30 / 9)));
+      const movableRasis = [1, 4, 7, 10];
+      const fixedRasis = [2, 5, 8, 11];
+      const navamsaStartRasi = !lagnaRasiNumber ? null
+        : movableRasis.includes(lagnaRasiNumber) ? lagnaRasiNumber
+        : fixedRasis.includes(lagnaRasiNumber) ? ((lagnaRasiNumber + 7) % 12) + 1
+        : ((lagnaRasiNumber + 3) % 12) + 1;
+      const lagnaNavamsaRasiNumber = navamsaStartRasi == null || lagnaNavamsaIndex == null
+        ? null : ((navamsaStartRasi - 1 + lagnaNavamsaIndex) % 12) + 1;
+      const isLagnaVargottama = lagnaRasiNumber != null &&
+        lagnaNavamsaRasiNumber === lagnaRasiNumber;
+      const isLagnaNavamsaMovable = movableRasis.includes(lagnaNavamsaRasiNumber);
+      const martandaLagnaNavamsaClear = lagnaNavamsaIndex == null || !lagnaRasiNumber
+        ? null
+        : lagnaNavamsaIndex !== 8 &&
+          !(movableRasis.includes(lagnaRasiNumber) && isLagnaNavamsaMovable && !isLagnaVargottama);
+      const relativeHouse = (candidateRasi, natalRasi) =>
+        Number.isInteger(candidateRasi) && Number.isInteger(natalRasi)
+          ? ((candidateRasi - natalRasi + 12) % 12) + 1 : null;
+      const martandaGrahas = grahas.map(item => ({
+        ...item,
+        houseFromMarriageLagna: relativeHouse(normalizeRasiNumber(item?.rasi) ??
+          (Number.isFinite(Number(item?.longitude))
+            ? Math.floor((((Number(item.longitude) % 360) + 360) % 360) / 30) + 1 : null), lagnaRasiNumber),
+        houseFromMarriageMoon: relativeHouse(normalizeRasiNumber(item?.rasi) ??
+          (Number.isFinite(Number(item?.longitude))
+            ? Math.floor((((Number(item.longitude) % 360) + 360) % 360) / 30) + 1 : null), moonRasiNumber)
+      }));
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
       const sunFromJanmaRasiHouse = groomBirthRasiNumber && sunRasiNumber
         ? ((sunRasiNumber - groomBirthRasiNumber + 12) % 12) + 1
         : null;
-      const relativeHouse = (candidateRasi, natalRasi) =>
-        Number.isInteger(candidateRasi) && Number.isInteger(natalRasi)
-          ? ((candidateRasi - natalRasi + 12) % 12) + 1 : null;
       const brideLagnaFromJanmaRasiHouse = relativeHouse(lagnaRasiNumber, brideBirthRasiNumber);
       const brideLagnaFromJanmaLagnaHouse = relativeHouse(lagnaRasiNumber, brideBirthLagnaNumber);
       const groomLagnaFromJanmaRasiHouse = relativeHouse(lagnaRasiNumber, groomBirthRasiNumber);
@@ -531,6 +565,11 @@ async function attachCeremonyDerivedInputs({
         ...source,
         ...(sunRasiNumber ? { sunRasiNumber } : {}),
         ...(lagnaRasiNumber ? { lagnaRasiNumber } : {}),
+        ...(moonRasiNumber ? { moonRasiNumber } : {}),
+        ...(lagnaNavamsaRasiNumber ? { lagnaNavamsaRasiNumber } : {}),
+        martandaLagnaNavamsaIndex,
+        martandaLagnaNavamsaClear,
+        martandaGrahas,
         groom: {
           isFirstBornSon,
           birthNakshatraNumber: groomBirthNakshatraNumber,
@@ -574,7 +613,12 @@ async function attachCeremonyDerivedInputs({
         martandaBrideMarriageLagnaFromJanmaRasiHouse: enrichedPanchanga?.bride?.marriageLagnaFromJanmaRasiHouse ?? null,
         martandaBrideMarriageLagnaFromJanmaLagnaHouse: enrichedPanchanga?.bride?.marriageLagnaFromJanmaLagnaHouse ?? null,
         martandaGroomMarriageLagnaFromJanmaRasiHouse: enrichedPanchanga?.groom?.marriageLagnaFromJanmaRasiHouse ?? null,
-        martandaGroomMarriageLagnaFromJanmaLagnaHouse: enrichedPanchanga?.groom?.marriageLagnaFromJanmaLagnaHouse ?? null
+        martandaGroomMarriageLagnaFromJanmaLagnaHouse: enrichedPanchanga?.groom?.marriageLagnaFromJanmaLagnaHouse ?? null,
+        martandaLagnaNavamsaIndex: enrichedPanchanga?.martandaLagnaNavamsaIndex ?? null,
+        martandaLagnaNavamsaRasiNumber: enrichedPanchanga?.lagnaNavamsaRasiNumber ?? null,
+        martandaLagnaNavamsaClear: enrichedPanchanga?.martandaLagnaNavamsaClear ?? null,
+        martandaMoonRasiNumber: enrichedPanchanga?.moonRasiNumber ?? null,
+        martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? []
       }
     };
   }
