@@ -21,6 +21,8 @@ on:
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
       - 'tests/muhurtham-rule-based-engine.test.mjs'
+      - 'tests/muhurtham-simple-result-summary.test.mjs'
+      - 'tests/muhurtham-calendar-lunar-month.test.mjs'
       - '.github/workflows/muhurtham-rule-engine-tests.yml'
 
 permissions:
