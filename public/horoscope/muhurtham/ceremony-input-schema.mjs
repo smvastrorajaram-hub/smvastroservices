@@ -16,9 +16,9 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       { path: 'bride.isFirstBornDaughter', labelTa: 'மணமகள் முதற்பிறந்த பெண் மகளா?', purpose: 'முஹூர்த்த சிந்தாமணி 6.14-இன் முதற்பிறந்த மகள் காலவிதிக் கிளையைத் தீர்மானிக்க', sourceIds: ['mc-6-14-vivaha-firstborn'], allowedValues: ['yes', 'no'] },
       { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகளுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['mc-6-14-vivaha-firstborn'] },
       { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'காலப்பிரகாசிகை XIV-இல் மணமகளின் ஜன்ம ராசியிலிருந்து குரு கோச்சார இடத்தையும் தர்மசிந்துவில் குரு பலத்தையும் கணக்கிட', sourceIds: ['kp-14-vivaha-election', 'ds-3-69-guru-ravi-bala'] },
-      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தர்மசிந்துவில் மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலத்தையும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம ராசி விதியையும் கணக்கிட; இது ஜாதகப் பொருத்த முடிவு அல்ல', sourceIds: ['ds-3-69-guru-ravi-bala', 'mm07-ch4-vivaha-election-rules'] },
-      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm07-ch4-vivaha-election-rules'] },
-      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm07-ch4-vivaha-election-rules'] }
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தர்மசிந்துவில் மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலத்தையும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம ராசி விதியையும் கணக்கிட; இது ஜாதகப் பொருத்த முடிவு அல்ல', sourceIds: ['ds-3-69-guru-ravi-bala', 'mm-ch4-vivaha-election'] },
+      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm-ch4-vivaha-election'] },
+      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48 மற்றும் மார்த்தாண்டம் 4.30–4.32 ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதிகளை மதிப்பிட', sourceIds: ['mc-6-46-48-vivaha-muhurta', 'mm-ch4-vivaha-election'] }
     ],
     conditional: [],
     horoscopeMatching: {
