@@ -100,10 +100,11 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     pending: ['Chapter 5 verses 37–38 are available in a machine-parsed e-text; printed scan and edition concordance not yet verified.']
   },
   upanayana: {
-    status: 'text-e-text-locator',
+    status: 'partial-source-coverage',
     labelTa: 'உபநயனம்',
     required: [
-      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'வயது / விருப்ப ஆண்டுக் கணக்கீடு', sourceIds: ['mc-5-39-43-upanayana'] }
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'வயது / விருப்ப ஆண்டுக் கணக்கீடு', sourceIds: ['mc-5-39-43-upanayana', 'kp-7-upanayana'] },
+      { path: 'tradition.upanayanaMonthBranch', labelTa: 'காலப்பிரகாசிகை மாதக் கிளை', purpose: 'மூலத்தில் வேறுபடுத்தப்பட்ட சூரிய மாதக் கிளைகளில் பொருத்தமானதைத் தேர்வு செய்ய; மூன்று கிளைகளையும் பொதுவான விதியாகக் கலக்கக்கூடாது', sourceIds: ['kp-7-upanayana'], allowedValues: ['chaitra-vaishakha', 'jyeshtha-ashadha', 'aswayuja-krittika'] }
     ],
     conditional: [
       { path: 'tradition.vedicShakha', labelTa: 'வேத சாகை', purpose: 'சாகாதிபதி வாரம் / கிரகபலம் / லக்னம் தொடர்பான மேம்பட்ட விதி; விருப்பத் தேர்வு', sourceIds: ['mc-5-39-43-upanayana'], status: 'advanced-rule-pending' }
