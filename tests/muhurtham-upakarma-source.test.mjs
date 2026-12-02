@@ -16,6 +16,17 @@ test('Kālaprakāśikā Upakarma rules are separate from marriage month rules', 
   assert.ok(!ids.includes('kp-vivaha-lunar-month-exclusions'));
 });
 
+test('Kālaprakāśikā Upanayana keeps its three solar-month branches distinct', () => {
+  const sets = getMuhurthamSourceRuleSets('upanayana');
+  const kp = sets.find(item => item.sourceId === 'kalaprakashika');
+  assert.ok(kp);
+  const branches = kp.rules.filter(item => item.id.startsWith('kp-upanayana-') &&
+    item.executionStatus === 'executable');
+  assert.deepEqual(branches.map(item => item.value), [[1, 2], [3, 4], [7, 8]]);
+  const profile = getCeremonyInputProfile('upanayana');
+  assert.ok(profile.required.some(item => item.path === 'tradition.upanayanaMonthBranch'));
+});
+
 test('Kālaprakāśikā Chudakarana uses its own Uttarayana solar-sign rule', () => {
   const sets = getMuhurthamSourceRuleSets('chudakarana');
   const kp = sets.find(item => item.sourceId === 'kalaprakashika');
