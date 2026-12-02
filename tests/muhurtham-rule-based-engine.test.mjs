@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { getMuhurthamSourceRuleSets } from '../public/horoscope/muhurtham/source-rule-sets.mjs';
 import { CEREMONY_INPUT_PROFILES, getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
@@ -1218,4 +1219,21 @@ test('medical-event safety guidance is available to the Calendar panel', () => {
     assert.ok(source.includes('smvMuhurthamSafetyNote'));
     assert.ok(source.includes('profile?.safetyTa'));
   });
+});
+
+
+test('Calendar Muhurtham commits selected coordinates before optional timezone lookup', () => {
+  const panel = readFileSync(new URL('../public/horoscope/calendar/calendar-muhurtham-panel.mjs', import.meta.url), 'utf8');
+  const chooseStart = panel.indexOf('async function chooseLocation(path, place, input)');
+  const chooseEnd = panel.indexOf('\n  function readCeremonyInputs', chooseStart);
+  assert.ok(chooseStart >= 0 && chooseEnd > chooseStart);
+  const choose = panel.slice(chooseStart, chooseEnd);
+  const selected = choose.indexOf('selectedPlaces.set(path, basePlace)');
+  const eventLatitude = choose.indexOf("$('#smvMuhurthamLatitude').value = latitude");
+  const timezoneLookup = choose.indexOf('await resolveSelectedPlace(basePlace, path)');
+  assert.ok(selected >= 0 && eventLatitude >= 0 && timezoneLookup >= 0);
+  assert.ok(selected < timezoneLookup, 'place selection must not wait for timezone lookup');
+  assert.ok(eventLatitude < timezoneLookup, 'event coordinates must fill before timezone lookup');
+  assert.ok(choose.includes("timezone: 'Asia/Kolkata'"));
+  assert.ok(choose.includes("timezoneSource: 'india-standard-time-fallback'"));
 });
