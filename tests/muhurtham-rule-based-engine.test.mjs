@@ -79,14 +79,14 @@ test('rejects reversed or out-of-range ranges and missing candidate provider', (
 import { createMuhurthamCandidateProvider, calculateMuhurthamRange } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
 
 test('existing Swiss/Panchanga adapter maps calculated values without inventing auspicious status', async () => {
-  let chartInput, panchangaInput;
+  const chartInputs = [], panchangaInputs = [];
   const provider = createMuhurthamCandidateProvider({
     calculateChart: async input => {
-      chartInput = input;
+      chartInputs.push(input);
       return { engine: 'TEST-SWISS', ayanamsa: 23.5, lagna: { longitude: 120.5, rasi: 'சிம்மம்', nakshatra: 'மகம்', pada: 2 }, planets: [{ name: 'சூரியன்', longitude: 104.5, speed: 0.98, rasi: 'கடகம்', nakshatra: 'பூசம்', pada: 1, strength: { shadbala: 999 } }] };
     },
     calculatePanchanga: (input, chart) => {
-      panchangaInput = { input, chart };
+      panchangaInputs.push({ input, chart });
       return {
         ok: true, engine: 'TEST-PANCHANGA', calculationSystem: 'Thirukanitha / Swiss Ephemeris (sidereal Lahiri)',
         vara: 'செவ்வாய்', tithi: { number: 5, name: 'பஞ்சமி', half: 'சுக்ல பக்ஷம்', start: '06:00', end: '08:00' },
@@ -102,15 +102,24 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   const result = await provider({
     date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
   });
-  assert.equal(chartInput.time, '12:00:00');
-  assert.equal(chartInput.date, '2026-12-02');
-  assert.equal(panchangaInput.chart.engine, 'TEST-SWISS');
+  assert.ok(chartInputs.length > 100, 'daylight must be sampled repeatedly');
+  assert.equal(chartInputs[0].time, '06:12:00');
+  assert.equal(chartInputs[0].date, '2026-12-02');
+  assert.equal(chartInputs.at(-1).time, '18:02:00');
+  assert.equal(panchangaInputs.length, chartInputs.length);
+  assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
   assert.equal(result.panchanga.tithi.number, 5);
   assert.equal(result.panchanga.nakshatra.number, 10);
   assert.equal(result.panchanga.yoga.number, 3);
   assert.equal(result.panchanga.karana.number, 9);
   assert.equal(result.panchanga.vara.index, 3);
   assert.equal(result.panchanga.sunrise, '06:12:00');
+  assert.equal(result.panchanga.daytimeSamplingIntervalMinutes, 5);
+  assert.equal(result.panchanga.daytimeSampleCount, result.timeWindows.length);
+  assert.equal(result.timeWindows[0].start, '06:12:00');
+  assert.equal(result.timeWindows[0].panchanga.lagna.longitude, 120.5);
+  assert.equal(result.timeWindows[0].panchanga.tithi.number, 5);
+  assert.equal(result.timeWindows[0].panchanga.nakshatra.number, 10);
   assert.equal(result.panchanga.lagna.longitude, 120.5);
   assert.equal(result.panchanga.grahas[0].longitude, 104.5);
   assert.equal(Object.hasOwn(result.panchanga.grahas[0], 'strength'), false);
