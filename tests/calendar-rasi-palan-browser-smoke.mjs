@@ -971,11 +971,11 @@ try {
     const [day, month, year] = date.split('/').map(Number);
     return Date.UTC(year, month - 1, day, Number(hour), Number(minute), Number(second)) / 60000;
   };
-  const startDiff = Math.abs(localDateTimeMinutes(startDate, startHour, startMinute, startSecond) - Date.UTC(2026, 10, 10, 2, 48) / 60000);
-  const endDiff = Math.abs(localDateTimeMinutes(endDate, endHour, endMinute, endSecond) - Date.UTC(2026, 10, 12, 14, 18) / 60000);
-  assert.ok(startDiff <= 15, 'Nov 2026 Mesha-to-Vrichigam Chandrashtama entry must match the independent Lahiri reference within 15 minutes.');
-  assert.ok(endDiff <= 15, 'Nov 2026 Vrichigam egress must match the independent Lahiri reference within 15 minutes.');
-  assert.match(independentChandrashtamaCheck.starPeriod, /10\/11\/2026 02:48:28.*11\/11\/2026 05:/,
+  const startDiff = Math.abs(localDateTimeMinutes(startDate, startHour, startMinute, startSecond) - Date.UTC(2026, 10, 26, 7, 11, 13) / 60000);
+  const endDiff = Math.abs(localDateTimeMinutes(endDate, endHour, endMinute, endSecond) - Date.UTC(2026, 10, 28, 7, 22, 44) / 60000);
+  assert.ok(startDiff <= 15, '26 November 2026 Mesha-to-Vrichigam Chandrashtama entry must match the independent Lahiri reference within 15 minutes.');
+  assert.ok(endDiff <= 15, '28 November 2026 Vrichigam egress must match the independent Lahiri reference within 15 minutes.');
+  assert.match(independentChandrashtamaCheck.starPeriod, /26\/11\/2026 07:11:13.*26\/11\/2026 12:29:02/,
     'The complete Ashwini star projection must span the four corresponding transit Padas.');
   assert.deepEqual(independentChandrashtamaCheck.padas, [
     { birthPada: 1, targetStar: 15, targetPada: 4 },
@@ -1134,7 +1134,7 @@ try {
     time: row.querySelector('span')?.textContent || ''
   }));
   assert.deepEqual([ashwiniPada1.birthPada, ashwiniPada1.targetStar, ashwiniPada1.targetPada], [1,15,4]);
-  assert.match(ashwiniPada1.time, /10\/11\/2026 02:48:28 – 10\/11\/2026 09:19:30/);
+  assert.match(ashwiniPada1.time, /26\/11\/2026 07:11:13 – 26\/11\/2026 09:19:30/);
 
   // Bharani: full 13°20' period and its four separate Pada intervals.
   await page.select('#calStar', '1');
