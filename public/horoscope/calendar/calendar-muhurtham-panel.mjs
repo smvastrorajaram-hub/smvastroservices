@@ -135,23 +135,22 @@ if (root) {
           p.karana?.number ? L('Karana ', 'கரணம் ') + p.karana.number : '',
           p.lagna?.rasi ? L('Lagna ', 'லக்னம் ') + p.lagna.rasi : ''
         ].filter(Boolean).join(' · ');
-        lines.push('<li><strong>' + escapeHtml(window.start || '') + ' – ' + escapeHtml(window.end || '') + '</strong><span>' +
-          escapeHtml(detail || L('Panchanga details unavailable','பஞ்சாங்க விவரம் இல்லை')) + '</span><small>' +
-          escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</small>');
         const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
+        let windowStatus = L('Not classified','வகைப்படுத்தப்படவில்லை');
         if (sourceEvaluations.length) {
           const hasFailedRule = sourceEvaluations.some(source =>
             source.status === 'partial-rule-subset-not-satisfied');
           const needsInput = sourceEvaluations.some(source =>
             source.status === 'source-rule-input-required');
-          const sourceSummary = hasFailedRule
-            ? L('Some available rules are not satisfied','கிடைத்த சில விதிகள் பொருந்தவில்லை')
+          windowStatus = hasFailedRule
+            ? L('Available rules not satisfied','கிடைத்த விதிகள் பொருந்தவில்லை')
             : needsInput
-              ? L('Some rules need additional inputs','சில விதிகளுக்கு கூடுதல் தரவு தேவை')
-              : L('Available rule subsets are satisfied; full classification is pending','கிடைத்த விதித் தொகுதிகள் பொருந்துகின்றன; முழு வகைப்படுத்தல் நிலுவையில்');
-          lines.push('<small>' + escapeHtml(sourceSummary) + '</small>');
+              ? L('Additional inputs required','கூடுதல் தரவு தேவை')
+              : L('Known rules satisfied; full classification pending','கிடைத்த விதிகள் பொருந்துகின்றன; முழு வகைப்படுத்தல் நிலுவையில்');
         }
-        lines.push('</li>');
+        lines.push('<li><strong>' + escapeHtml(window.start || '') + ' – ' + escapeHtml(window.end || '') + '</strong><span>' +
+          escapeHtml(detail || L('Panchanga details unavailable','பஞ்சாங்க விவரம் இல்லை')) + '</span><small>' +
+          escapeHtml(windowStatus) + '</small></li>');
       }
       lines.push('</ol>');
     } else {
