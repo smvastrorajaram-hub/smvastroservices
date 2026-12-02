@@ -48,8 +48,9 @@ export const KALAPRAKASHIKA_SOURCE_RULES = Object.freeze({
   editor: 'N. P. Subramania Iyer',
   selectedWitness: Object.freeze({
     edition: 'First publication, 1917',
-    status: 'selected-edition-bibliographically-identified-scan-copy-level-collation-pending',
-    note: 'The publicly described DLI item in.ernet.dli.2015.45999 is the 1982 Asian Educational Services reprint, not a 1917 physical impression. NDLI separately catalogues a 1917 open-access Sanskrit text. Reprint page numbers must not be copied into the 1917 edition without concordance.'
+    status: '1917-NDLI-witness-catalogued-206-pages-page-image-collation-pending',
+    ndliRecord: 'https://ndl.iitkgp.ac.in/ch_document/e_bharatisampat/e_bharatisampat/njc2mdaxodg1mzmxotc4',
+    note: 'NDLI records a 1917 Sanskrit Kālaprakāśikā by Nṛsiṃha Sūri, edited by N. P. Subramania Iyer, 206 pages, open access. A separate DLI item in.ernet.dli.2015.45999 is the 1982 AES reprint. Reprint page numbers must not be copied into the 1917 witness without page concordance.'
   }),
   reprintOnlyLocators: Object.freeze([
     Object.freeze({
