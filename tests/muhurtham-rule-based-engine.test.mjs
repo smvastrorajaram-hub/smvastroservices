@@ -185,3 +185,76 @@ test('primary-edition source registry keeps ceremony timing separate from marria
   assert.ok(marriageCompatibility.every(x => x.ruleStatus === 'compatibility-rule-extraction-pending'));
   assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && x.verses.length && x.printedPages.length));
 });
+
+
+import { CEREMONY_INPUT_PROFILES, getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
+
+test('ceremony input profiles are independent and include source coverage status', () => {
+  for (const type of CEREMONY_TYPES) {
+    const profile = getCeremonyInputProfile(type.id);
+    assert.ok(profile, 'missing input profile for ' + type.id);
+    assert.equal(profile.labelTa, type.ta);
+    assert.ok(Array.isArray(profile.required));
+    assert.ok(Array.isArray(profile.conditional));
+    assert.ok(Array.isArray(profile.calculation));
+    assert.ok(Array.isArray(profile.pending));
+  }
+  assert.notEqual(CEREMONY_INPUT_PROFILES.vivaha, CEREMONY_INPUT_PROFILES.annaprasana);
+});
+
+test('Namakarana asks for birth date only; unresolved name-letter reading remains optional', () => {
+  const profile = getCeremonyInputProfile('namakarana');
+  assert.deepEqual(profile.required.map(x => x.path), ['child.birthDate']);
+  assert.ok(profile.conditional.some(x => x.path === 'child.birthNakshatraPada' && x.status === 'alternate-reading-pending'));
+  assert.equal(validateCeremonyInputs('namakarana', {}).valid, false);
+  assert.equal(validateCeremonyInputs('namakarana', { child: { birthDate: '2026-11-22' } }).valid, true);
+});
+
+test('Annaprashana requires only source-driven birth and month-parity inputs', () => {
+  const missing = validateCeremonyInputs('annaprasana', {});
+  assert.deepEqual(missing.missing.map(x => x.path), [
+    'child.birthDate', 'child.birthNakshatra', 'tradition.monthParityConvention'
+  ]);
+  const good = validateCeremonyInputs('annaprasana', {
+    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    tradition: { monthParityConvention: 'even-months-from-sixth' }
+  });
+  assert.equal(good.valid, true);
+  assert.deepEqual(validateCeremonyInputs('annaprasana', {
+    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    tradition: { monthParityConvention: 'arbitrary' }
+  }).invalid.map(x => x.path), ['tradition.monthParityConvention']);
+});
+
+test('Chudakarana, Vidyarambha and Upanayana require age source data, not generic sex or varna', () => {
+  for (const type of ['chudakarana', 'vidyarambha', 'upanayana']) {
+    assert.deepEqual(getCeremonyInputProfile(type).required.map(x => x.path), ['child.birthDate']);
+  }
+  assert.ok(!getCeremonyInputProfile('upanayana').required.some(x => x.path.includes('varna')));
+  assert.ok(getCeremonyInputProfile('upanayana').conditional.some(x => x.path === 'tradition.vedicShakha'));
+});
+
+test('Grihapravesha requires property direction and householder birth star', () => {
+  assert.deepEqual(validateCeremonyInputs('grihapravesha', {}).missing.map(x => x.path), [
+    'property.facingDirection', 'property.condition', 'householder.birthNakshatra'
+  ]);
+  assert.equal(validateCeremonyInputs('grihapravesha', {
+    property: { facingDirection: 'east', condition: 'new' },
+    householder: { birthNakshatra: 'Rohini' }
+  }).valid, true);
+});
+
+test('Vastu and Pratishtha preserve distinct ceremony inputs', () => {
+  assert.deepEqual(getCeremonyInputProfile('vastu').required, []);
+  assert.deepEqual(getCeremonyInputProfile('pratishtha').required.map(x => x.path), ['deity.installationType']);
+  assert.equal(validateCeremonyInputs('pratishtha', {}).valid, false);
+  assert.equal(validateCeremonyInputs('pratishtha', { deity: { installationType: 'image' } }).valid, true);
+});
+
+test('unsupported business and vehicle rules do not acquire invented required astrology inputs', () => {
+  assert.equal(getCeremonyInputProfile('business-opening').status, 'source-search-pending');
+  assert.equal(getCeremonyInputProfile('vehicle-purchase').status, 'source-search-pending');
+  assert.deepEqual(getCeremonyInputProfile('business-opening').required, []);
+  assert.deepEqual(getCeremonyInputProfile('vehicle-purchase').required, []);
+  assert.equal(validateCeremonyInputs('unknown', {}).status, 'unknown-ceremony-type');
+});
