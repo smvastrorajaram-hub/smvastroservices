@@ -482,6 +482,8 @@ async function attachCeremonyDerivedInputs({
     const isFirstBornDaughter = bride.isFirstBornDaughter === true || bride.isFirstBornDaughter === 'yes';
     const brideBirthRasiNumber = normalizeRasiNumber(bride.birthRasi);
     const groomBirthRasiNumber = normalizeRasiNumber(groom.birthRasi);
+    const brideBirthLagnaNumber = normalizeRasiNumber(bride.birthLagna);
+    const groomBirthLagnaNumber = normalizeRasiNumber(groom.birthLagna);
     const addMarriageInputs = candidatePanchanga => {
       const source = candidatePanchanga && typeof candidatePanchanga === 'object' ? candidatePanchanga : {};
       const grahas = Array.isArray(source.grahas) ? source.grahas : [];
@@ -526,6 +528,7 @@ async function attachCeremonyDerivedInputs({
           isFirstBornSon,
           birthNakshatraNumber: groomBirthNakshatraNumber,
           birthRasiNumber: groomBirthRasiNumber,
+          birthLagnaNumber: groomBirthLagnaNumber,
           sunFromJanmaRasiHouse,
           dharmasindhuSunBalaStatus: sunBalaStatus,
           dharmasindhuSunBalaEvaluated: sunBalaStatus != null
@@ -534,6 +537,7 @@ async function attachCeremonyDerivedInputs({
           isFirstBornDaughter,
           birthNakshatraNumber: brideBirthNakshatraNumber,
           birthRasiNumber: brideBirthRasiNumber,
+          birthLagnaNumber: brideBirthLagnaNumber,
           jupiterFromJanmaRasiHouse,
           dharmasindhuJupiterBalaStatus: jupiterBalaStatus,
           dharmasindhuJupiterBalaEvaluated: jupiterBalaStatus != null
@@ -553,7 +557,9 @@ async function attachCeremonyDerivedInputs({
         muhurtaChintamaniBrideBirthNakshatraNumber: brideBirthNakshatraNumber,
         kalaprakashikaBrideJupiterFromJanmaRasiHouse: enrichedPanchanga?.bride?.jupiterFromJanmaRasiHouse ?? null,
         dharmasindhuBrideJupiterBalaStatus: enrichedPanchanga?.bride?.dharmasindhuJupiterBalaStatus ?? null,
-        dharmasindhuGroomSunBalaStatus: enrichedPanchanga?.groom?.dharmasindhuSunBalaStatus ?? null
+        dharmasindhuGroomSunBalaStatus: enrichedPanchanga?.groom?.dharmasindhuSunBalaStatus ?? null,
+        martandaBrideBirthLagnaNumber: brideBirthLagnaNumber,
+        martandaGroomBirthLagnaNumber: groomBirthLagnaNumber
       }
     };
   }
