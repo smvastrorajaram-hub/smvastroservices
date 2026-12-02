@@ -107,8 +107,8 @@ export const ANNAPRASHANA_RULE_CATALOG = Object.freeze({
         'girl-odd-months-from-fifth': Object.freeze({ allowedMonths: Object.freeze([5, 7, 9, 11]), sourceMeaning: 'girl' })
       }),
       input: 'tradition.monthParityConvention',
-      status: 'source-month-sequence-confirmed-month-unit-method-pending',
-      explanationTa: 'மூல சுலோகம் 5.17 மற்றும் 1906 பதிப்பின் OCR செய்யப்பட்ட இந்தி விளக்கம்: ஆண் குழந்தைக்கு 6, 8, 10, 12-ஆம் மாதங்கள்; பெண் குழந்தைக்கு 5, 7, 9, 11-ஆம் மாதங்கள். பிறந்த நாளிலிருந்து மாத எண்ணை எந்த காலமுறைப்படி (சந்திர/சூரிய/காலண்டர்) கணக்கிடுவது என்பது இன்னும் உறுதிப்படுத்தப்படவில்லை; எனவே தேதி→மாத எண் மாற்றம் செயல்படுத்தப்படாது.',
+      status: 'source-month-sequence-confirmed-tradition-specific-month-method-no-universal-convention',
+      explanationTa: 'மூல சுலோகம் 5.17 மற்றும் 1906 பதிப்பின் OCR இந்தி உரை மாத வரிசையை உறுதிப்படுத்துகின்றன: ஆண் குழந்தைக்கு 6, 8, 10, 12; பெண் குழந்தைக்கு 5, 7, 9, 11. ஒப்பீட்டு ஆதாரங்களில் ஆபஸ்தம்ப உஜ்ஜ்வலா சந்திர/சூரிய மாதங்களை அனுமதிக்கிறது; தாத்பர்ய தர்ஷனம் சூரிய மாதத்தை; ப்ரயோக சந்திரிகா சாவன மாதத்தை குறிப்பிடுகிறது. முஹூர்த்த சிந்தாமணி 5.17 மற்றும் தர்மசிந்து மேற்கோள் மாத அலகைத் தீர்மானிக்கவில்லை. ஆகவே பொதுவான ஒரு முறையைத் தேர்ந்தெடுக்காமல், பிறந்த தேதி→மாத எண் கணக்கீடு முடக்கப்பட்டுள்ளது.',
       sourceId: 'mc-5-17-annaprashana'
     }),
     Object.freeze({
