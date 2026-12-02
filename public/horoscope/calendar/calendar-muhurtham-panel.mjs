@@ -141,7 +141,7 @@ if (root) {
         monthNumberFromBirth: solar.monthNumberFromBirth,
         monthParityConvention: readField(ceremonyInputs, 'tradition.monthParityConvention')
       });
-      lines.push('<p>' + escapeHtml(L('Tamil solar month from birth: ','பிறந்த நாளிலிருந்து தமிழ் சூரிய மாதம்: ')) +
+      lines.push('<p>' + escapeHtml(L('Annaprashana month-sequence check only — Tamil solar month from birth: ','அன்னப்பிராசன மாத வரிசைச் சரிபார்ப்பு மட்டும் — பிறந்த நாளிலிருந்து தமிழ் சூரிய மாதம்: ')) +
         '<strong>' + escapeHtml(solar.monthNumberFromBirth ?? '—') + '</strong>' +
         (branch.eligible === null ? '' : ' · ' + escapeHtml(branch.eligible ?
           L('Matches the selected month sequence','தேர்ந்தெடுத்த மாத வரிசையுடன் பொருந்துகிறது') :
