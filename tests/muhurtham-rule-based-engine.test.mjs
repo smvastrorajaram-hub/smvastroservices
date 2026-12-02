@@ -900,8 +900,18 @@ test('Muhurtacintamani general weekday-tithi kuyoga and Yamaghanṭaka rules app
   const source = result.timeWindowEvaluations.map(window =>
     window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
   assert.deepEqual(source.map(item => item.status), [
-    'partial-rule-subset-not-satisfied',
+    'partial-rule-subset-satisfied',
     'partial-rule-subset-satisfied',
     'partial-rule-subset-not-satisfied'
   ]);
+  const regional = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'grihapravesha',
+    panchanga: { vara: { index: 3 }, location: { kuyogaRegionApplicable: true } },
+    timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {
+      tithi: { number: 2 }, nakshatra: { number: 1 }
+    } }]
+  });
+  const regionalSource = regional.timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(item => item.sourceId === 'muhurta-cintamani');
+  assert.equal(regionalSource.status, 'partial-rule-subset-not-satisfied');
 });
