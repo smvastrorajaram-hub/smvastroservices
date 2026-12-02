@@ -105,6 +105,12 @@ if (root) {
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
     ] },
+    'tradition.upakarmaVeda': { type: 'select', label: 'வேத சாகை', en: 'Vedic branch', options: [
+      ['yajur','யஜுர்வேதம்','Yajur Veda'],['rig','ரிக்வேதம்','Rig Veda'],['sama','சாமவேதம்','Sama Veda']
+    ] },
+    'tradition.upakarmaRegion': { type: 'select', label: 'நர்மதை ஆற்றின் அடிப்படையிலான பிராந்தியம்', en: 'Region relative to the Narmada', options: [
+      ['south-of-narmada','நர்மதைக்கு தெற்கே','South of Narmada'],['north-of-narmada','நர்மதைக்கு வடக்கே','North of Narmada']
+    ] },
     'property.facingDirection': { type: 'select', label: 'வீட்டின் வாசல் திசை', en: 'House entrance direction', options: [
       ['east','கிழக்கு','East'],['south','தெற்கு','South'],['west','மேற்கு','West'],['north','வடக்கு','North']
     ] },
