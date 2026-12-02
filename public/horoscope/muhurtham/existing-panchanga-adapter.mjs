@@ -1078,6 +1078,14 @@ async function attachCeremonyDerivedInputs({
       const dayLengthForHora = sunsetForHora - sunriseForHora;
       const weekdayLords = ['sun','moon','mars','mercury','jupiter','venus','saturn'];
       const chaldeanHoraOrder = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
+      const sunForHoraLongitude = martandaGrahas.find(planet => planet.planetId === 'sun');
+      const sunHoraLongitude = normalizedLongitude(sunForHoraLongitude?.longitude);
+      const martandaHoraLagnaLongitude = normalizedLongitude(
+        Number.isFinite(lagnaLongitude) && sunHoraLongitude !== null
+          ? 2 * lagnaLongitude - sunHoraLongitude : Number.NaN
+      );
+      const martandaHoraLagnaRasiNumber = martandaHoraLagnaLongitude === null
+        ? null : Math.floor(martandaHoraLagnaLongitude / 30) + 1;
       let martandaHoraNumber = null;
       let martandaHoraPlanet = null;
       let martandaHoraClear = null;
@@ -1290,6 +1298,8 @@ async function attachCeremonyDerivedInputs({
         martandaGrahas: martandaGrahasWithAspects,
         martandaLagnaShadvarga: lagnaVargas,
         martandaKartariClear,
+        martandaHoraLagnaLongitude,
+        martandaHoraLagnaRasiNumber,
         martandaHoraNumber,
         martandaHoraPlanet,
         martandaHoraClear,
@@ -1351,6 +1361,8 @@ async function attachCeremonyDerivedInputs({
         martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? [],
         martandaLagnaShadvarga: enrichedPanchanga?.martandaLagnaShadvarga ?? null,
         martandaKartariClear: enrichedPanchanga?.martandaKartariClear ?? null,
+        martandaHoraLagnaLongitude: enrichedPanchanga?.martandaHoraLagnaLongitude ?? null,
+        martandaHoraLagnaRasiNumber: enrichedPanchanga?.martandaHoraLagnaRasiNumber ?? null,
         martandaHoraNumber: enrichedPanchanga?.martandaHoraNumber ?? null,
         martandaHoraPlanet: enrichedPanchanga?.martandaHoraPlanet ?? null,
         martandaHoraClear: enrichedPanchanga?.martandaHoraClear ?? null,
