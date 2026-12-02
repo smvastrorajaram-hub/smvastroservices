@@ -350,15 +350,27 @@ async function lunarRiseSet(input){
 }
 async function events(input){
  const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
- if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents:{moonrise:'—',moonset:'—'},tithiNumberAtMoonrise:null};
- const [r,mid,s,night,lunarEvents]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50'),lunarRiseSet(input)]);
- const moonriseTime=lunarEvents.moonrise==='—'?null:lunarEvents.moonrise;
+ const lunarEvents=await lunarRiseSet(input);
+ let moonriseTime=lunarEvents.moonrise==='—'?null:lunarEvents.moonrise;
+ let tithiMoonriseSourceDate=input.date;
+ // If no moonrise falls inside this local civil date, retain the tithi at the
+ // most recent actual moonrise before the date; never fabricate a +1 sequence.
+ if(!moonriseTime){
+  const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+  const previousLunarEvents=await lunarRiseSet({...input,date:previousDate});
+  if(previousLunarEvents.moonrise!=='—'){
+   moonriseTime=previousLunarEvents.moonrise;
+   tithiMoonriseSourceDate=previousDate;
+  }
+ }
  let tithiNumberAtMoonrise=null;
  if(moonriseTime){
-  const moonriseOffset=input.timezone?offsetMinutesAt(input.timezone,input.date,moonriseTime):Number(input.utcOffsetMinutes??330);
-  const moonriseState=await sample({...input,utcOffsetMinutes:moonriseOffset},moonriseTime);
+  const moonriseOffset=input.timezone?offsetMinutesAt(input.timezone,tithiMoonriseSourceDate,moonriseTime):Number(input.utcOffsetMinutes??330);
+  const moonriseState=await sample({...input,date:tithiMoonriseSourceDate,utcOffsetMinutes:moonriseOffset},moonriseTime);
   tithiNumberAtMoonrise=moonriseState.tithi;
  }
+ if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents,tithiNumberAtMoonrise,tithiMoonriseSourceDate};
+ const [r,mid,s,night]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50')]);
  const ev=[];const add=(en,ta,basis)=>ev.push({name:[en,ta],basis});
  if([11,26].includes(r.tithi))add('Ekadashi','ஏகாதசி','sunrise');
  if(r.tithi===6)add('Shashti','சஷ்டி','sunrise');
@@ -385,7 +397,7 @@ async function events(input){
   calculateSunMoon,
   offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
  });
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberAtMoonrise,lunarMonth};
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarEvents,tithiNumberAtMoonrise,tithiMoonriseSourceDate,lunarMonth};
 }
 
 function dateDistance(date,reference){
