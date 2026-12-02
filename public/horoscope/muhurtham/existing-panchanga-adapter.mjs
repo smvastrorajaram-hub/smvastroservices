@@ -352,17 +352,20 @@ export function createMuhurthamCandidateProvider({
 
   let calculateChart = injectedChart;
   let calculatePanchanga = injectedPanchanga;
+  let calculateSunMoon = null;
   let dependenciesPromise = null;
   const loadDependencies = async () => {
-    if (calculateChart && calculatePanchanga) return;
+    if (calculateChart && calculatePanchanga && calculateSunMoon) return;
     if (!dependenciesPromise) dependenciesPromise = Promise.all([
       import('../offline/swiss_vedic.browser.mjs'),
       import('../offline/transit_panchang.browser.mjs')
     ]).then(([swiss, transit]) => {
       calculateChart ||= swiss.calculateSwiss;
       calculatePanchanga ||= transit.panchang;
-      if (typeof calculateChart !== 'function' || typeof calculatePanchanga !== 'function') {
-        throw new TypeError('Existing Swiss/Panchanga calculation exports are unavailable.');
+      calculateSunMoon ||= swiss.calculateSunMoon;
+      if (typeof calculateChart !== 'function' || typeof calculatePanchanga !== 'function' ||
+          typeof calculateSunMoon !== 'function') {
+        throw new TypeError('Existing Swiss/Panchanga/Sun-Moon calculation exports are unavailable.');
       }
     }).catch(error => { dependenciesPromise = null; throw error; });
     await dependenciesPromise;
@@ -773,8 +776,18 @@ export function createMuhurthamCandidateProvider({
       panchanga: sample
     }));
     const panchangaData = toCandidatePanchanga(day, noonPanchanga, noonChart);
+    const lunarMonth = await calculateCalendarLunarMonthContext({
+      date, sunrise, utcOffsetMinutes: offset, calculateSunMoon
+    });
+    const lunarMonthInputs = lunarMonth.status === 'evaluated'
+      ? { lunarMonthNumber: lunarMonth.monthNumber } : {};
+    for (const window of windows) {
+      window.panchanga.lunarMonth = lunarMonth;
+      Object.assign(window.panchanga, lunarMonthInputs);
+    }
     return {
-      panchanga: { ...panchangaData, sunrise, sunset, daytimeSampleCount: samples.length,
+      panchanga: { ...panchangaData, sunrise, sunset, lunarMonth,
+        ...lunarMonthInputs, daytimeSampleCount: samples.length,
         daytimeStateWindowCount: windows.length, transitionBoundaryCount: transitions.length,
         daytimeSamplingIntervalMinutes: intervalMinutes },
       timeWindows: windows,
