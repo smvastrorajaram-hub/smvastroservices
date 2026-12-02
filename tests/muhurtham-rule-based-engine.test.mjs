@@ -103,8 +103,8 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
     date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
   });
   assert.ok(chartInputs.length > 100, 'daylight must be sampled repeatedly');
-  assert.equal(chartInputs[0].time, '06:12:00');
-  assert.equal(chartInputs[0].date, '2026-12-02');
+  assert.equal(chartInputs[1].time, '06:12:00', 'first sampled chart follows the noon reference chart');
+  assert.equal(chartInputs[1].date, '2026-12-02');
   assert.equal(chartInputs.at(-1).time, '18:02:59');
   assert.equal(panchangaInputs.length, 1, 'expensive Panchanga boundary search runs once for sunrise/sunset');
   assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
