@@ -128,6 +128,7 @@ async function calculateChandrashtamaWindows(input){
  const crossings=new Map();
  let previousTimestamp=scanStart;
  let previousLongitude=await moonAt(previousTimestamp);
+ const scanStartMoonLongitude=previousLongitude;
  let previousUnwrapped=previousLongitude;
  const firstCycle=Math.floor(previousUnwrapped/360)-1;
  let lastCycle=firstCycle;
@@ -190,12 +191,22 @@ async function calculateChandrashtamaWindows(input){
   });
  }
  windows.sort((a,b)=>a.startTimestamp-b.startTimestamp);
+ const requestedStartMoonLongitude=await moonAt(requestedStart);
+ const requestedStartLocal=chandrashtamaLocalParts(requestedStart,input);
  return {
   available:true,
   method:'Rasi-based Chandrashtama: transiting Moon in the eighth sidereal Rasi from Janma Rasi',
   engine:'SMV Swiss Ephemeris WASM · geocentric sidereal Lahiri',
   janmaRasiIndex,chandrashtamaRasiIndex,horizonDays,
+  requestedInputDate:String(input.date||''),
+  requestedInputTime:String(input.time||''),
+  requestedUtcOffsetMinutes:Number(input.utcOffsetMinutes??330),
+  requestedTimezone:String(input.timezone||''),
   requestedStartTimestamp:requestedStart,
+  requestedStartLocal,
+  requestedStartMoonLongitude,
+  scanStartTimestamp:scanStart,
+  scanStartMoonLongitude,
   windows
  };
 }
