@@ -19,7 +19,7 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
       Object.freeze({ topic: 'Annaprāśana', chapter: 5, verse: 17, printedPage: 61, scanLeaf: 'n77', status: 'primary-scan-locator-verified' }),
       Object.freeze({ topic: 'Cūḍākaraṇa / Chaula', chapter: 5, verse: 29, printedPage: 64, scanLeaf: 'n80', status: 'primary-scan-locator-verified' })
     ]),
-    rulePolicy: 'Primary authority. A rule is not executable until the relevant Sanskrit verse, commentary and printed scan reading are collated.'
+    rulePolicy: 'Primary authority. The source-located Namakarana and Annaprashana rule subsets are now executable per window; unimplemented commentary, weekday, birth-reference and other ceremony rules remain separate and pending.'
   }),
   Object.freeze({
     id: 'dharmasindhu',
