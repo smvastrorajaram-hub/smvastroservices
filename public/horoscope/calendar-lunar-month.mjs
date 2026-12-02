@@ -5,20 +5,22 @@
  * by Horoscope calculations.
  */
 const DAY = 86400000;
+// Chandramana month names are distinct from Tamil solar-month names.
+// Tamil equivalents follow the University of Madras Lexicon lunar-month list.
 const MONTHS = Object.freeze([
   null,
-  ['Chaitra', 'சித்திரை'],
-  ['Vaishakha', 'வைகாசி'],
-  ['Jyeshtha', 'ஆனி'],
-  ['Ashadha', 'ஆடி'],
-  ['Shravana', 'ஆவணி'],
-  ['Bhadrapada', 'புரட்டாசி'],
-  ['Ashwina', 'ஐப்பசி'],
-  ['Kartika', 'கார்த்திகை'],
-  ['Margashirsha', 'மார்கழி'],
-  ['Pausha', 'தை'],
-  ['Magha', 'மாசி'],
-  ['Phalguna', 'பங்குனி']
+  ['Chaitra', 'சைத்திரம்'],
+  ['Vaishakha', 'வைசாகம்'],
+  ['Jyeshtha', 'சியேட்டம்'],
+  ['Ashadha', 'ஆஷாடம்'],
+  ['Shravana', 'சிராவணம்'],
+  ['Bhadrapada', 'பாத்திரபதம்'],
+  ['Ashwina', 'ஆசுவீசம்'],
+  ['Kartika', 'கார்த்திகம்'],
+  ['Margashirsha', 'மார்க்கசிரம்'],
+  ['Pausha', 'புஷ்யம்'],
+  ['Magha', 'மாகம்'],
+  ['Phalguna', 'பால்குனம்']
 ]);
 const intervalCache = new Map();
 

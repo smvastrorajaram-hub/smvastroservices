@@ -25,12 +25,25 @@ test('Calendar Amanta month is bounded by exact new moons and assigned at local 
   assert.equal(result.convention, 'amanta');
   assert.equal(result.status, 'evaluated');
   assert.equal(result.monthEn, 'Ashwina');
+  assert.equal(result.monthTa, 'ஆசுவீசம்');
   assert.equal(result.monthNumber, 7);
   assert.equal(result.startLocal.date, '2026-01-01');
   assert.equal(result.startLocal.time, '00:00:00');
   assert.ok(Date.parse(result.endLocal.date + 'T' + result.endLocal.time + 'Z') >
     Date.parse(result.startLocal.date + 'T' + result.startLocal.time + 'Z'));
   assert.equal(result.assignment, 'local-sunrise');
+});
+
+test('Calendar uses the distinct Tamil Chandramana name and ordinal for Kartika', async () => {
+  clearAmantaMonthCacheForTests();
+  const result = await calculateAmantaLunarMonth({
+    date: '2026-01-15', sunrise: '06:00:00', latitude: 11.23, longitude: 78.88,
+    utcOffsetMinutes: 330, calculateSunMoon: syntheticSunMoon({ sunAtEpoch: 200 })
+  });
+  assert.equal(result.status, 'evaluated');
+  assert.equal(result.monthEn, 'Kartika');
+  assert.equal(result.monthTa, 'கார்த்திகம்');
+  assert.equal(result.monthNumber, 8);
 });
 
 test('Calendar labels a month with no solar ingress as Adhika, not an ordinary month', async () => {

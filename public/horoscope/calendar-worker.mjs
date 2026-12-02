@@ -5,7 +5,7 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
 import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
-import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261202-amanta-month-v1';
+import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261202-chandramasa-labels-v2';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
 import {getChandrashtamaRasiIndex,getChandrashtamaPadaSegments,normalizeSiderealLongitude} from './calendar-chandrashtama.mjs';
 const norm=n=>(n%360+360)%360;
