@@ -28,7 +28,7 @@ if (root) {
   };
   const today = () => {
     const now = new Date();
-    return formatDate([String(now.getFullYear()).padStart(4, '0'), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'));
+    return [String(now.getFullYear()).padStart(4, '0'), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   };
   const saved = (() => {
     try { return JSON.parse(localStorage.getItem('smv-calendar-settings') || '{}'); }
@@ -40,17 +40,46 @@ if (root) {
     offset: Number.isFinite(Number(saved.offset)) ? Number(saved.offset) : 330
   };
   const catalog = Object.freeze({ ...INITIAL_RULE_CATALOG, ...CEREMONY_RULE_CATALOGS });
+  const NAKSHATRA_OPTIONS = Object.freeze([
+    [1, 'அஸ்வினி', 'Ashwini'],
+    [2, 'பரணி', 'Bharani'],
+    [3, 'கார்த்திகை', 'Krittika'],
+    [4, 'ரோகிணி', 'Rohini'],
+    [5, 'மிருகசீரிடம்', 'Mrigashira'],
+    [6, 'திருவாதிரை', 'Ardra'],
+    [7, 'புனர்பூசம்', 'Punarvasu'],
+    [8, 'பூசம்', 'Pushya'],
+    [9, 'ஆயில்யம்', 'Ashlesha'],
+    [10, 'மகம்', 'Magha'],
+    [11, 'பூரம்', 'Purva Phalguni'],
+    [12, 'உத்திரம்', 'Uttara Phalguni'],
+    [13, 'ஹஸ்தம்', 'Hasta'],
+    [14, 'சித்திரை', 'Chitra'],
+    [15, 'சுவாதி', 'Swati'],
+    [16, 'விசாகம்', 'Vishakha'],
+    [17, 'அனுஷம்', 'Anuradha'],
+    [18, 'கேட்டை', 'Jyeshtha'],
+    [19, 'மூலம்', 'Mula'],
+    [20, 'பூராடம்', 'Purva Ashadha'],
+    [21, 'உத்திராடம்', 'Uttara Ashadha'],
+    [22, 'திருவோணம்', 'Shravana'],
+    [23, 'அவிட்டம்', 'Dhanishtha'],
+    [24, 'சதயம்', 'Shatabhisha'],
+    [25, 'பூரட்டாதி', 'Purva Bhadrapada'],
+    [26, 'உத்திரட்டாதி', 'Uttara Bhadrapada'],
+    [27, 'ரேவதி', 'Revati']
+  ]);
   const fieldDefinitions = {
     'child.birthDate': { type: 'date', label: 'குழந்தையின் பிறந்த தேதி', en: "Child's birth date" },
     'child.birthTime': { type: 'time', label: 'குழந்தையின் பிறந்த நேரம்', en: "Child's birth time" },
     'child.birthLatitude': { type: 'number', label: 'பிறந்த இட அட்சரேகை', en: 'Birth latitude', step: 'any' },
     'child.birthLongitude': { type: 'number', label: 'பிறந்த இட தீர்க்கரேகை', en: 'Birth longitude', step: 'any' },
     'child.birthUtcOffsetMinutes': { type: 'number', label: 'பிறந்த இட UTC வேறுபாடு (நிமிடம்)', en: 'Birth UTC offset (minutes)', step: '1' },
-    'child.birthNakshatra': { type: 'text', label: 'குழந்தையின் பிறந்த நட்சத்திரம்', en: "Child's birth nakshatra" },
+    'child.birthNakshatra': { type: 'select', label: 'குழந்தையின் பிறந்த நட்சத்திரம்', en: "Child's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'groom.isFirstBornSon': { type: 'select', label: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', en: 'Is the groom the first-born son?', options: [
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
     ] },
-    'groom.birthNakshatra': { type: 'text', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra" },
+    'groom.birthNakshatra': { type: 'select', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'tradition.monthParityConvention': { type: 'select', label: 'மாதக் கணக்கீட்டு மரபு', en: 'Month sequence branch', options: [
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
@@ -61,7 +90,7 @@ if (root) {
     'property.condition': { type: 'select', label: 'வீட்டின் நிலை', en: 'Property condition', options: [
       ['new','புதிய வீடு','New'],['old','பழைய வீடு','Old'],['other','மற்ற நிலை','Other']
     ] },
-    'householder.birthNakshatra': { type: 'text', label: 'வீட்டுத் தலைவரின் பிறந்த நட்சத்திரம்', en: "Householder's birth nakshatra" },
+    'householder.birthNakshatra': { type: 'select', label: 'வீட்டுத் தலைவரின் பிறந்த நட்சத்திரம்', en: "Householder's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'deity.installationType': { type: 'text', label: 'பிரதிஷ்டை / நிறுவல் வகை', en: 'Installation type' },
     'event.description': { type: 'text', label: 'நிகழ்ச்சி விவரம்', en: 'Event description' }
   };
@@ -73,7 +102,7 @@ if (root) {
     node[keys.at(-1)] = value;
   };
   const fieldValue = (path, value) => {
-    if (path.endsWith('birthDate') && value) return formatDate(value);
+    if (path.endsWith('birthDate') && value) return value;
     return value ?? '';
   };
   function renderFields(type) {
@@ -89,17 +118,16 @@ if (root) {
           def.options.map(([value, ta, en]) => '<option value="' + escapeHtml(value) + '">' + escapeHtml(L(en, ta)) + '</option>').join('') +
           '</select></label>';
       }
-      const typeAttr = def.type === 'date' ? 'text' : def.type;
-      const placeholder = def.type === 'date' ? 'DD/MM/YYYY' : '';
+      const typeAttr = def.type;
       const step = def.step ? ' step="' + def.step + '"' : '';
-      return '<label class="smv-muhurtham-field" for="' + id + '"><span>' + escapeHtml(label) + '</span><input id="' + id + '" data-path="' + escapeHtml(field.path) + '" type="' + typeAttr + '"'+step+' placeholder="' + placeholder + '" autocomplete="off" required></label>';
+      return '<label class="smv-muhurtham-field" for="' + id + '"><span>' + escapeHtml(label) + '</span><input id="' + id + '" data-path="' + escapeHtml(field.path) + '" type="' + typeAttr + '"'+step+' autocomplete="off" required></label>';
     }).join('');
   }
   function readCeremonyInputs(type) {
     const inputs = {};
     for (const control of $('#smvMuhurthamCeremonyFields').querySelectorAll('[data-path]')) {
       let value = control.value.trim();
-      if (control.dataset.path.endsWith('birthDate')) value = parseDisplayDate(value) || '';
+      if (control.dataset.path.endsWith('birthDate')) value = value || '';
       if (control.type === 'number' && value !== '') value = Number(value);
       writeField(inputs, control.dataset.path, value);
     }
@@ -183,7 +211,7 @@ if (root) {
             <select id="smvMuhurthamCeremony">${CEREMONY_TYPES.map(item => '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(L(item.en,item.ta))+'</option>').join('')}</select>
           </label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Event date (DD/MM/YYYY)','நிகழ்ச்சி தேதி (DD/MM/YYYY)'))}</span>
-            <input id="smvMuhurthamDate" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" value="${escapeHtml(today())}" required>
+            <input id="smvMuhurthamDate" type="date" min="0600-01-01" max="2999-12-31" value="${escapeHtml(today())}" required>
           </label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Latitude','அட்சரேகை'))}</span><input id="smvMuhurthamLatitude" type="number" step="any" value="${escapeHtml(defaults.latitude)}" required></label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Longitude','தீர்க்கரேகை'))}</span><input id="smvMuhurthamLongitude" type="number" step="any" value="${escapeHtml(defaults.longitude)}" required></label>
@@ -203,9 +231,9 @@ if (root) {
   $('#smvMuhurthamForm').addEventListener('submit', async event => {
     event.preventDefault();
     const ceremonyType = $('#smvMuhurthamCeremony').value;
-    const date = parseDisplayDate($('#smvMuhurthamDate').value);
+    const date = $('#smvMuhurthamDate').value;
     if (!date) {
-      showStatus(L('Enter a valid date as DD/MM/YYYY (year 0600–2999).','சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும் (ஆண்டு 0600–2999).'), 'error');
+      showStatus(L('Choose a valid date (year 0600–2999).','சரியான தேதியைத் தேர்ந்தெடுக்கவும் (ஆண்டு 0600–2999).'), 'error');
       return;
     }
     const rawLocation = [
