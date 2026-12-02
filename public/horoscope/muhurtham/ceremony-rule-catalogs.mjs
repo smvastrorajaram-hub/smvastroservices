@@ -131,6 +131,34 @@ export const CHUDAKARANA_RULE_CATALOG = Object.freeze({
   noteTa: 'வயது/வருடம், திதி, அயனம், வாரம், லக்னம், நவாம்சம், கிரக நிலை, நட்சத்திர வகை ஆகியவை ஒரே சுலோகத்தில் இணைந்துள்ளன. முழு உரை மற்றும் உரையாசிரியர் விளக்கம் ஒப்பிடும் வரை விதிகள் செயல்படுத்தப்படாது.'
 });
 
+/**
+ * Evaluate only the month-age branch stated in Muhurtacintamani 5.17.
+ * monthCount must already be calculated by the caller; this function does
+ * not assume a Gregorian, lunar, or solar month-counting convention.
+ */
+export function evaluateAnnaprashanaMonthRule({ monthCount, monthParityConvention } = {}) {
+  if (!Number.isInteger(monthCount) || monthCount < 1) {
+    return { status: 'month-count-required-or-invalid', eligible: null };
+  }
+  const branches = {
+    'boy-even-months-from-sixth': { minimumMonth: 6, parity: 'even' },
+    'girl-odd-months-from-fifth': { minimumMonth: 5, parity: 'odd' }
+  };
+  const branch = branches[monthParityConvention];
+  if (!branch) {
+    return { status: 'source-branch-required-or-invalid', eligible: null };
+  }
+  const parityMatches = branch.parity === 'even'
+    ? monthCount % 2 === 0
+    : monthCount % 2 === 1;
+  return {
+    status: 'evaluated',
+    eligible: monthCount >= branch.minimumMonth && parityMatches,
+    monthCount,
+    monthParityConvention
+  };
+}
+
 export const CEREMONY_RULE_CATALOGS = Object.freeze({
   namakarana: NAMAKARANA_RULE_CATALOG,
   annaprasana: ANNAPRASHANA_RULE_CATALOG,
