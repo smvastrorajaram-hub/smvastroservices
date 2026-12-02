@@ -556,8 +556,8 @@ test('source-specific runtime rules remain separate and are evaluated for every 
   const first = result.timeWindowEvaluations[0].sourceRuleEvaluations;
   const second = result.timeWindowEvaluations[1].sourceRuleEvaluations;
   assert.deepEqual(first.map(source => source.sourceId), [
-    'muhurta-cintamani', 'dharmasindhu', 'muhurta-martanda-1907',
-    'muhurta-martanda-1910', 'kalaprakashika', 'nirnaya-sindhu'
+    'muhurta-cintamani', 'dharmasindhu', 'muhurta-martanda',
+    'kalaprakashika', 'nirnaya-sindhu'
   ]);
   assert.equal(first[0].status, 'partial-rule-subset-satisfied');
   assert.equal(first[1].status, 'partial-rule-subset-satisfied');
@@ -567,7 +567,7 @@ test('source-specific runtime rules remain separate and are evaluated for every 
     'partial source coverage must never certify a complete ceremony');
   assert.equal(first[2].status, 'partial-rule-subset-satisfied');
   assert.ok(first.slice(3).every(source => source.status === 'source-rule-text-unavailable'));
-  assert.equal(MUHURTHAM_SOURCE_RULE_SETS.annaprasana.length, 6);
+  assert.equal(MUHURTHAM_SOURCE_RULE_SETS.annaprasana.length, 5);
 });
 
 test('Muhurtacintamani Namakarana rules are evaluated independently per time window', () => {
@@ -649,7 +649,7 @@ test('Muhūrta Mārtaṇḍa 1907 Vajra yoga restriction ends after nine ghatis'
     ]
   });
   const martanda = result.timeWindowEvaluations.map(window =>
-    window.sourceRuleEvaluations.find(source => source.sourceId === 'muhurta-martanda-1907'));
+    window.sourceRuleEvaluations.find(source => source.sourceId === 'muhurta-martanda'));
   assert.deepEqual(martanda.map(source => source.status), [
     'partial-rule-subset-not-satisfied', 'partial-rule-subset-satisfied'
   ]);
