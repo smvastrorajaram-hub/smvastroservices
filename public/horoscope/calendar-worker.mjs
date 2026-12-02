@@ -3,7 +3,7 @@ import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
-import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs';
+import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
 import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
