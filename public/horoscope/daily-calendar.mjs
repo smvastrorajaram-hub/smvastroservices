@@ -53,7 +53,7 @@ if(host){
    const moonrise=String(entry?.lunarEvents?.moonrise??'—');
    const selected=entry?.tithiNumberAtMoonrise;
    if(moonrise==='—')return selected===null;
-   return /^\\d{2}:\\d{2}$/.test(moonrise)&&Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
+   return /^\d{2}:\d{2}$/.test(moonrise)&&Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
   });
  }
  async function readPersistentMonth(key){
