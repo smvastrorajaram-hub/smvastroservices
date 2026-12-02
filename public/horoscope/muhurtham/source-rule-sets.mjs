@@ -75,8 +75,11 @@ const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-chaula-nakshatra-selection', 'nakshatra.number', 'in',
     [1, 5, 7, 8, 13, 14, 15, 18, 22, 23, 24, 27],
     'ds-3-46-chudakarana', 'Pariccheda 3 §46, p.137, leaf n159', DS,
-    'அஸ்வினி முதல் ரேவதி வரை நூலில் குறிப்பிடப்பட்ட 12 சுப நட்சத்திரங்கள்.')
-], 'Partial: auspicious nakshatra list is evaluated; birth-star exclusion requires a normalized birth-star number.');
+    'அஸ்வினி முதல் ரேவதி வரை நூலில் குறிப்பிடப்பட்ட 12 சுப நட்சத்திரங்கள்.'),
+  rule('ds-chaula-birth-star-exclusion', 'nakshatra.number', 'neqPath',
+    'child.birthNakshatraNumber', 'ds-3-46-chudakarana', 'Pariccheda 3 §46, p.137, leaf n159', DS,
+    'சூடாகரணத்தில் குழந்தையின் ஜன்ம நட்சத்திரத்தை எப்போதும் தவிர்க்க வேண்டும்.')
+], 'Partial: auspicious nakshatra list and birth-star exclusion are evaluated; other tithi, weekday and age conditions remain pending.');
 
 const NO_RULES = Object.freeze([]);
 const MM07_VAJRA_RULES = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇḍa', MM07, [
