@@ -32,6 +32,24 @@ function normalizeNakshatraNumber(value) {
   return englishIndex >= 0 ? englishIndex + 1 : null;
 }
 
+const RASI_NAMES_TA = Object.freeze([
+  'மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி',
+  'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்'
+]);
+const RASI_NAMES_EN = Object.freeze([
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+  'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'
+]);
+function normalizeRasiNumber(value) {
+  const numeric = Number(value);
+  if (Number.isInteger(numeric) && numeric >= 1 && numeric <= 12) return numeric;
+  const name = String(value ?? '').trim().toLocaleLowerCase();
+  const tamilIndex = RASI_NAMES_TA.findIndex(item => item.toLocaleLowerCase() === name);
+  if (tamilIndex >= 0) return tamilIndex + 1;
+  const englishIndex = RASI_NAMES_EN.findIndex(item => item === name);
+  return englishIndex >= 0 ? englishIndex + 1 : null;
+}
+
 function validDate(date) {
   const match = ISO_DATE.exec(String(date ?? ''));
   if (!match) throw new RangeError('Muhurtham date must use YYYY-MM-DD internally.');
@@ -488,17 +506,18 @@ async function attachCeremonyDerivedInputs({
         }
       };
     };
+    const enrichedPanchanga = addMarriageInputs(panchanga);
     const enrichedWindows = Array.isArray(timeWindows) ? timeWindows.map(window => ({
       ...window,
       panchanga: addMarriageInputs(window?.panchanga)
     })) : timeWindows;
     return {
-      panchanga: addMarriageInputs(panchanga),
+      panchanga: enrichedPanchanga,
       timeWindows: enrichedWindows,
       ceremonyCalculations: {
         kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber,
         muhurtaChintamaniBrideBirthNakshatraNumber: brideBirthNakshatraNumber,
-        kalaprakashikaBrideJupiterFromJanmaRasiHouse: jupiterFromJanmaRasiHousePlaceholder(brideBirthRasiNumber, panchanga)
+        kalaprakashikaBrideJupiterFromJanmaRasiHouse: enrichedPanchanga?.bride?.jupiterFromJanmaRasiHouse ?? null
       }
     };
   }
