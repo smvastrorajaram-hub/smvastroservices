@@ -24,8 +24,8 @@ test('Calendar Amanta month is bounded by exact new moons and assigned at local 
   });
   assert.equal(result.convention, 'amanta');
   assert.equal(result.status, 'evaluated');
-  assert.equal(result.monthEn, 'Ashwina');
-  assert.equal(result.monthTa, 'ஆசுவீசம்');
+  assert.equal(result.monthEn, 'Ashvina');
+  assert.equal(result.monthTa, 'ஆஸ்வீன');
   assert.equal(result.monthNumber, 7);
   assert.equal(result.startLocal.date, '2026-01-01');
   assert.equal(result.startLocal.time, '00:00:00');
@@ -42,7 +42,7 @@ test('Calendar uses the distinct Tamil Chandramana name and ordinal for Kartika'
   });
   assert.equal(result.status, 'evaluated');
   assert.equal(result.monthEn, 'Kartika');
-  assert.equal(result.monthTa, 'கார்த்திகம்');
+  assert.equal(result.monthTa, 'கார்த்தீக');
   assert.equal(result.monthNumber, 8);
 });
 

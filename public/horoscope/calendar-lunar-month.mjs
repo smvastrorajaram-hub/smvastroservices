@@ -6,21 +6,21 @@
  */
 const DAY = 86400000;
 // Chandramana month names are distinct from Tamil solar-month names.
-// Tamil equivalents follow the University of Madras Lexicon lunar-month list.
+// Tamil display labels follow the user's specified 1–12 sequence.
 const MONTHS = Object.freeze([
   null,
-  ['Chaitra', 'சைத்திரம்'],
-  ['Vaishakha', 'வைசாகம்'],
-  ['Jyeshtha', 'சியேட்டம்'],
-  ['Ashadha', 'ஆஷாடம்'],
-  ['Shravana', 'சிராவணம்'],
-  ['Bhadrapada', 'பாத்திரபதம்'],
-  ['Ashwina', 'ஆசுவீசம்'],
-  ['Kartika', 'கார்த்திகம்'],
-  ['Margashirsha', 'மார்க்கசிரம்'],
-  ['Pausha', 'புஷ்யம்'],
-  ['Magha', 'மாகம்'],
-  ['Phalguna', 'பால்குனம்']
+  ['Chaitra', 'சைத்ர'],
+  ['Vaishakha', 'வைஷாக'],
+  ['Jyeshtha', 'ஜேஷ்ட'],
+  ['Ashadha', 'ஆஷாட'],
+  ['Shravana', 'சிராவண'],
+  ['Bhadrapada', 'பாத்ரபத'],
+  ['Ashvina', 'ஆஸ்வீன'],
+  ['Kartika', 'கார்த்தீக'],
+  ['Margashira', 'மார்கசிர'],
+  ['Pushya', 'புஷ்ய'],
+  ['Magha', 'மாக'],
+  ['Phalguna', 'பால்குணா']
 ]);
 const intervalCache = new Map();
 
