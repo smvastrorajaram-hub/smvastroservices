@@ -189,6 +189,110 @@ export async function calculateAnnaprashanaSolarMonthNumber({
   };
 }
 
+/**
+ * Calendar-only amanta lunar-month context from the existing Swiss geocentric
+ * Sun/Moon positions. The month is assigned at the local sunrise boundary.
+ * No Horoscope module or shared Panchanga calculation is modified.
+ *
+ * Month numbering follows the Sun's sidereal sign at the preceding new moon:
+ * Pisces -> Chaitra (1), Aries -> Vaishakha (2), ... Aquarius -> Phalguna (12).
+ * Adhika/kshaya states are surfaced explicitly and are not coerced into an
+ * ordinary month number.
+ */
+export async function calculateCalendarLunarMonthContext({
+  date, sunrise, utcOffsetMinutes = 330, calculateSunMoon
+} = {}) {
+  const day = validDate(date);
+  const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(String(sunrise ?? ''));
+  if (!match) return { status: 'local-sunrise-required', convention: 'amanta' };
+  if (typeof calculateSunMoon !== 'function') {
+    return { status: 'swiss-sun-moon-provider-required', convention: 'amanta' };
+  }
+  const offset = Number(utcOffsetMinutes);
+  if (!Number.isFinite(offset) || Math.abs(offset) > 900) {
+    return { status: 'invalid-local-utc-offset', convention: 'amanta' };
+  }
+  const localStart = Date.UTC(day.year, day.month - 1, day.day,
+    Number(match[1]), Number(match[2]), Number(match[3] || 0));
+  const localParts = timestamp => {
+    const d = new Date(timestamp);
+    return {
+      date: [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]
+        .map((value, index) => String(value).padStart(index === 0 ? 4 : 2, '0')).join('-'),
+      time: [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
+        .map(value => String(value).padStart(2, '0')).join(':')
+    };
+  };
+  const positionAt = async timestamp => {
+    const parts = localParts(timestamp);
+    const positions = await calculateSunMoon({
+      date: parts.date, time: parts.time, utcOffsetMinutes: offset
+    });
+    const sun = Number(positions?.sunLongitude);
+    const moon = Number(positions?.moonLongitude);
+    if (!Number.isFinite(sun) || !Number.isFinite(moon)) {
+      throw new Error('Swiss geocentric Sun/Moon longitudes are unavailable for lunar-month calculation.');
+    }
+    return {
+      sunLongitude: ((sun % 360) + 360) % 360,
+      phase: ((moon - sun) % 360 + 360) % 360
+    };
+  };
+  const findNewMoon = async direction => {
+    let previousTime = localStart;
+    let previous = await positionAt(previousTime);
+    for (let step = 1; step <= 35; step++) {
+      const currentTime = localStart + direction * step * 86400000;
+      const current = await positionAt(currentTime);
+      const before = direction < 0 ? current : previous;
+      const after = direction < 0 ? previous : current;
+      const beforeTime = direction < 0 ? currentTime : previousTime;
+      const afterTime = direction < 0 ? previousTime : currentTime;
+      if (before.phase > 180 && after.phase <= 180) {
+        let low = beforeTime, high = afterTime;
+        while (high - low > 60000) {
+          const middle = Math.floor((low + high) / 2);
+          const probe = await positionAt(middle);
+          if (probe.phase > 180) low = middle;
+          else high = middle;
+        }
+        const exact = await positionAt(high);
+        return { timestamp: high, sunLongitude: exact.sunLongitude };
+      }
+      previousTime = currentTime;
+      previous = current;
+    }
+    return null;
+  };
+  const previousNewMoon = await findNewMoon(-1);
+  const nextNewMoon = await findNewMoon(1);
+  if (!previousNewMoon || !nextNewMoon) {
+    return { status: 'new-moon-boundary-not-found', convention: 'amanta' };
+  }
+  const solarSign = longitude => Math.floor(longitude / 30) + 1;
+  const startSolarSign = solarSign(previousNewMoon.sunLongitude);
+  const nextSolarSign = solarSign(nextNewMoon.sunLongitude);
+  const ingressCount = (nextSolarSign - startSolarSign + 12) % 12;
+  const base = {
+    convention: 'amanta',
+    monthSystem: 'sidereal-solar-sign-at-new-moon',
+    previousNewMoonLocal: localParts(previousNewMoon.timestamp),
+    nextNewMoonLocal: localParts(nextNewMoon.timestamp),
+    startSolarSign, nextSolarSign, solarIngressCount: ingressCount
+  };
+  if (ingressCount === 0) {
+    return { ...base, status: 'adhika-month', monthNumber: null, adhika: true, kshaya: false };
+  }
+  if (ingressCount !== 1) {
+    return { ...base, status: 'kshaya-or-irregular-month', monthNumber: null, adhika: false, kshaya: true };
+  }
+  return {
+    ...base, status: 'evaluated',
+    monthNumber: startSolarSign === 12 ? 1 : startSolarSign + 1,
+    adhika: false, kshaya: false
+  };
+}
+
 function toCandidatePanchanga(day, p, chart) {
   if (!p || p.ok !== true) throw new Error('Existing Panchanga calculation did not return a valid result.');
   return {
