@@ -1429,7 +1429,7 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaShadvargaClear,
         martandaPataRemainder,
         martandaPataClear,
-        martandaV24PlacementFlags,
+        martandaV24PlacementFlags: null,
         martandaV33SeventhAfflictionClear,
         martandaV33SeventhHouseDetails,
         groom: {
