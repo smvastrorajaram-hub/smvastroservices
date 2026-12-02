@@ -10,6 +10,7 @@ on:
       - 'public/horoscope/calendar-worker.mjs'
       - 'public/horoscope/calendar-worker-bootstrap.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/daily-calendar.css'
       - 'public/horoscope/calendar/sw.js'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
