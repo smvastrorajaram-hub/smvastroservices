@@ -274,7 +274,7 @@ if (root) {
         if (place && path === 'child.birthPlace') {
           const date = readField(inputs, 'child.birthDate') || root.querySelector('[data-path="child.birthDate"]')?.value || '';
           const time = root.querySelector('[data-path="child.birthTime"]')?.value || '12:00:00';
-          value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
+          if (date) value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
           writeField(inputs, 'child.birthLatitude', value.latitude);
           writeField(inputs, 'child.birthLongitude', value.longitude);
           writeField(inputs, 'child.birthUtcOffsetMinutes', value.utcOffsetMinutes);
@@ -282,7 +282,7 @@ if (root) {
         if (place && path === 'death.place') {
           const date = root.querySelector('[data-path="death.date"]')?.value || '';
           const time = root.querySelector('[data-path="death.time"]')?.value || '12:00:00';
-          value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
+          if (date) value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
         }
       } else if (control.type === 'number' && value !== '') {
         value = Number(value);
@@ -343,7 +343,7 @@ if (root) {
                 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட மூலநூல் விதிகள் இன்னும் இணைக்கப்படவில்லை.');
         const sourceDetails = sourceEvaluations.length
           ? '<details class="smv-muhurtham-source-details"><summary>' +
-            escapeHtml(L('Book-by-book rule results','ஒவ்வொரு நூலின் விதி முடிவுகள்')) +
+            escapeHtml(L('Source-by-source rule results','ஒவ்வொரு ஆதாரத்தின் விதி முடிவுகள்')) +
             '</summary><ul>' + sourceEvaluations.map(source => {
               const sourceStatus = source.status === 'partial-rule-subset-not-satisfied'
                 ? L('A tested rule exclusion was found','சோதிக்கப்பட்ட விதியில் தடை உள்ளது')
@@ -396,6 +396,19 @@ if (root) {
       lines.push('</ol>');
     } else {
       lines.push('<p>' + escapeHtml(L('No daylight windows were returned.','பகல் நேரச் சாளரங்கள் கிடைக்கவில்லை.')) + '</p>');
+    }
+    if (result.ceremonyCalculations?.deathReference) {
+      const death = result.ceremonyCalculations.deathReference;
+      const detail = [
+        death.tithi?.number ? L('Tithi ','திதி ') + death.tithi.number : '',
+        death.nakshatra?.name || '',
+        death.nakshatra?.pada ? L('Pada ','பாதம் ') + death.nakshatra.pada : '',
+        death.yoga?.number ? L('Yoga ','யோகம் ') + death.yoga.number : '',
+        death.karana?.number ? L('Karana ','கரணம் ') + death.karana.number : ''
+      ].filter(Boolean).join(' · ');
+      lines.push('<p class="smv-muhurtham-reference"><strong>' +
+        escapeHtml(L('Death-time Panchanga (calculated from the selected death place)','இறந்த நேரப் பஞ்சாங்கம் (தேர்ந்தெடுத்த இறந்த இடத்திலிருந்து கணக்கிடப்பட்டது)')) +
+        '</strong><br>' + escapeHtml(detail) + '</p>');
     }
     if (result.ceremonyCalculations?.annaprasanaSolarMonth) {
       const solar = result.ceremonyCalculations.annaprasanaSolarMonth;
