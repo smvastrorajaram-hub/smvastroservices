@@ -1305,6 +1305,33 @@ async function attachCeremonyDerivedInputs({
           Number.isInteger(planet.houseFromMarriageLagna) &&
           Number.isInteger(planet.houseFromMarriageMoon));
       const v24HasPossibleFault = Object.values(v24PlacementFlags).some(value => value === true);
+      // Verse 4.33: the 7th from wedding Lagna or Moon is adverse. Clear
+      // only when the text's explicit Sun or benefic-Moon-aspect exception holds.
+      const v33SeventhHouseGrahas = martandaGrahasWithAspects.filter(planet =>
+        Number(planet.houseFromMarriageLagna) === 7 ||
+        Number(planet.houseFromMarriageMoon) === 7);
+      const v33SeventhHouseKindsKnown = v33SeventhHouseGrahas.every(planet =>
+        isBeneficPlanet(planet) !== null || isMaleficPlanet(planet) !== null);
+      const v33SunCancellation = martandaGrahasWithAspects.some(planet =>
+        planet.planetId === 'sun' && [3,6,11].includes(Number(planet.houseFromMarriageLagna)));
+      const v33BeneficAspectCancellation = martandaGrahasWithAspects.some(planet =>
+        [1,4,5,9,10].includes(Number(planet.houseFromMarriageLagna)) &&
+        isBeneficPlanet(planet) === true &&
+        Number(planet.aspectStrengthToMarriageMoon) > 0);
+      const v33InputsComplete = v24InputsComplete &&
+        v33SeventhHouseKindsKnown &&
+        martandaGrahasWithAspects.every(planet =>
+          Number.isFinite(Number(planet.aspectStrengthToMarriageMoon)));
+      const martandaV33SeventhAfflictionClear = !v33InputsComplete ? null
+        : v33SeventhHouseGrahas.length === 0 ||
+          v33SunCancellation || v33BeneficAspectCancellation;
+      const martandaV33SeventhHouseDetails = v33SeventhHouseGrahas.map(planet => ({
+        planet: planet.planetId,
+        houseFromLagna: planet.houseFromMarriageLagna,
+        houseFromMoon: planet.houseFromMarriageMoon,
+        benefic: isBeneficPlanet(planet),
+        malefic: isMaleficPlanet(planet)
+      }));
       // Verses 4.25–4.26 give several sign, division, aspect and strength
       // cancellations. Until those are all graded, a chart with any raw
       // v.24 fault is deliberately left unclassified rather than rejected.
@@ -1401,6 +1428,8 @@ async function attachCeremonyDerivedInputs({
         martandaPataRemainder,
         martandaPataClear,
         martandaV24PlacementFlags,
+        martandaV33SeventhAfflictionClear,
+        martandaV33SeventhHouseDetails,
         groom: {
           isFirstBornSon,
           birthNakshatraNumber: groomBirthNakshatraNumber,
@@ -1469,7 +1498,9 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaShadvargaClear: enrichedPanchanga?.martandaLagnaShadvargaClear ?? null,
         martandaPataRemainder: enrichedPanchanga?.martandaPataRemainder ?? null,
         martandaPataClear: enrichedPanchanga?.martandaPataClear ?? null,
-        martandaV24PlacementFlags: enrichedPanchanga?.martandaV24PlacementFlags ?? null
+        martandaV24PlacementFlags: enrichedPanchanga?.martandaV24PlacementFlags ?? null,
+        martandaV33SeventhAfflictionClear: enrichedPanchanga?.martandaV33SeventhAfflictionClear ?? null,
+        martandaV33SeventhHouseDetails: enrichedPanchanga?.martandaV33SeventhHouseDetails ?? []
       }
     };
   }
