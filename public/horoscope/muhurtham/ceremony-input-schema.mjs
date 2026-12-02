@@ -110,7 +110,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       { path: 'tradition.vedicShakha', labelTa: 'வேத சாகை', purpose: 'சாகாதிபதி வாரம் / கிரகபலம் / லக்னம் தொடர்பான மேம்பட்ட விதி; விருப்பத் தேர்வு', sourceIds: ['mc-5-39-43-upanayana'], status: 'advanced-rule-pending' }
     ],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions', 'child natal chart only if the selected shakha-specific rule requires it'],
-    pending: ['Chapter 5 verses 39–43 are machine-parsed; exact printed-edition numbering and commentary concordance remain pending. No varna field is collected by default.']
+    pending: ['Chapter 5 verses 39–43 are machine-parsed; exact printed-edition numbering and commentary concordance remain pending. No varna field is collected by default.', 'Kālaprakāśikā Chapter VII: the three solar-month branches are source-located and selected explicitly; the general Uttarayana preference, age/year branch, Veda-lord strength/combustion and planetary conditions remain pending.']
   },
   grihapravesha: {
     status: 'text-e-text-locator',
