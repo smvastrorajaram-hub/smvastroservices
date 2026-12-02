@@ -284,11 +284,12 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
   }).invalid.map(x => x.path), ['tradition.monthParityConvention']);
   assert.equal(Object.hasOwn(boyBranch, 'childSex'), false);
   assert.ok(getCeremonyInputProfile('annaprasana').pending.some(item =>
-    item.includes('Ujjvala permits lunar or solar months') &&
-    item.includes('Tatparya Darshana specifies solar-month') &&
-    item.includes('Prayoga Chandrika specifies a savana month')));
-  assert.ok(getCeremonyInputProfile('annaprasana').pending.some(item =>
-    item.includes('must not be converted automatically to monthNumberFromBirth')));
+    item.includes('existing Thirukanitha Tamil solar-date calculation') &&
+    item.includes('Count the birth Tamil solar month as month 1')));
+  assert.deepEqual(getCeremonyInputProfile('annaprasana').required.slice(0, 5).map(field => field.path), [
+    'child.birthDate', 'child.birthTime', 'child.birthLatitude',
+    'child.birthLongitude', 'child.birthUtcOffsetMinutes'
+  ]);
 });
 
 import { evaluateAnnaprashanaMonthRule } from '../public/horoscope/muhurtham/ceremony-rule-catalogs.mjs';
