@@ -86,6 +86,7 @@ if (root) {
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
     ] },
     'groom.birthNakshatra': { type: 'select', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra", options: NAKSHATRA_OPTIONS },
+    'groom.birthRasi': { type: 'select', label: 'மணமகனின் பிறந்த ராசி', en: "Groom's birth Rasi", options: RASI_OPTIONS },
     'bride.isFirstBornDaughter': { type: 'select', label: 'மணமகள் முதற்பிறந்த பெண் மகளா?', en: 'Is the bride the first-born daughter?', options: [
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
     ] },
