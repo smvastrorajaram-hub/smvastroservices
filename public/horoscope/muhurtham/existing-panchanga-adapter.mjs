@@ -9,6 +9,28 @@ import { evaluateMuhurthamCandidate } from './rule-based-engine.mjs';
 import { evaluateAnnaprashanaMonthRule } from './ceremony-rule-catalogs.mjs';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const NAKSHATRA_NAMES_TA = Object.freeze([
+  'அஸ்வினி','பரணி','கார்த்திகை','ரோகிணி','மிருகசீரிஷம்','திருவாதிரை','புனர்பூசம்',
+  'பூசம்','ஆயில்யம்','மகம்','பூரம்','உத்திரம்','ஹஸ்தம்','சித்திரை','சுவாதி',
+  'விசாகம்','அனுஷம்','கேட்டை','மூலம்','பூராடம்','உத்திராடம்','திருவோணம்',
+  'அவிட்டம்','சதயம்','பூரட்டாதி','உத்திரட்டாதி','ரேவதி'
+]);
+const NAKSHATRA_NAMES_EN = Object.freeze([
+  'ashwini','bharani','krittika','rohini','mrigashira','ardra','punarvasu',
+  'pushya','ashlesha','magha','purva phalguni','uttara phalguni','hasta',
+  'chitra','swati','vishakha','anuradha','jyeshtha','mula','purva ashada',
+  'uttara ashada','shravana','dhanishtha','shatabhisha','purva bhadrapada',
+  'uttara bhadrapada','revati'
+]);
+function normalizeNakshatraNumber(value) {
+  const numeric = Number(value);
+  if (Number.isInteger(numeric) && numeric >= 1 && numeric <= 27) return numeric;
+  const name = String(value ?? '').trim().toLocaleLowerCase();
+  const tamilIndex = NAKSHATRA_NAMES_TA.findIndex(item => item.toLocaleLowerCase() === name);
+  if (tamilIndex >= 0) return tamilIndex + 1;
+  const englishIndex = NAKSHATRA_NAMES_EN.findIndex(item => item === name);
+  return englishIndex >= 0 ? englishIndex + 1 : null;
+}
 
 function validDate(date) {
   const match = ISO_DATE.exec(String(date ?? ''));
@@ -430,6 +452,18 @@ async function attachCeremonyDerivedInputs({
   panchanga, calculateTamilSolarDate
 }) {
   const child = ceremonyInputs?.child ?? {};
+  if (ceremonyType === 'vivaha') {
+    const groom = ceremonyInputs?.groom ?? {};
+    const groomBirthNakshatraNumber = normalizeNakshatraNumber(groom.birthNakshatra);
+    const isFirstBornSon = groom.isFirstBornSon === true || groom.isFirstBornSon === 'yes';
+    return {
+      panchanga: {
+        ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
+        groom: { isFirstBornSon, birthNakshatraNumber: groomBirthNakshatraNumber }
+      },
+      ceremonyCalculations: { kalaprakashikaGroomBirthNakshatraNumber: groomBirthNakshatraNumber }
+    };
+  }
   if (ceremonyType === 'namakarana') {
     let dayOfLife = null;
     try {
