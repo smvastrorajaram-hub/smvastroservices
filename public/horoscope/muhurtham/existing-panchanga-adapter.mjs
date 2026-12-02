@@ -5,8 +5,6 @@
  * Thirukanitha Panchanga implementation. It does not define auspicious rules,
  * add an ephemeris, or change the published annual Muhurtham lists.
  */
-import { calculateSwiss } from '../offline/swiss_vedic.browser.mjs';
-import { panchang } from '../offline/transit_panchang.browser.mjs';
 import { evaluateMuhurthamCandidate } from './rule-based-engine.mjs';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -65,12 +63,33 @@ function toCandidatePanchanga(day, p) {
  * application calculation functions imported above.
  */
 export function createMuhurthamCandidateProvider({
-  calculateChart = calculateSwiss,
-  calculatePanchanga = panchang
+  calculateChart: injectedChart,
+  calculatePanchanga: injectedPanchanga
 } = {}) {
-  if (typeof calculateChart !== 'function' || typeof calculatePanchanga !== 'function') {
-    throw new TypeError('Muhurtham provider requires chart and Panchanga calculation functions.');
+  if (injectedChart !== undefined && typeof injectedChart !== 'function') {
+    throw new TypeError('calculateChart must be a function when supplied.');
   }
+  if (injectedPanchanga !== undefined && typeof injectedPanchanga !== 'function') {
+    throw new TypeError('calculatePanchanga must be a function when supplied.');
+  }
+
+  let calculateChart = injectedChart;
+  let calculatePanchanga = injectedPanchanga;
+  let dependenciesPromise = null;
+  const loadDependencies = async () => {
+    if (calculateChart && calculatePanchanga) return;
+    if (!dependenciesPromise) dependenciesPromise = Promise.all([
+      import('../offline/swiss_vedic.browser.mjs'),
+      import('../offline/transit_panchang.browser.mjs')
+    ]).then(([swiss, transit]) => {
+      calculateChart ||= swiss.calculateSwiss;
+      calculatePanchanga ||= transit.panchang;
+      if (typeof calculateChart !== 'function' || typeof calculatePanchanga !== 'function') {
+        throw new TypeError('Existing Swiss/Panchanga calculation exports are unavailable.');
+      }
+    }).catch(error => { dependenciesPromise = null; throw error; });
+    await dependenciesPromise;
+  };
 
   return async function getMuhurthamCandidate({
     date, latitude, longitude, utcOffsetMinutes = 330, language = 'ta'
@@ -81,6 +100,7 @@ export function createMuhurthamCandidateProvider({
         Math.abs(lon) > 180 || Math.abs(offset) > 900) {
       throw new RangeError('Valid latitude, longitude and UTC offset are required.');
     }
+    await loadDependencies();
     const input = {
       date, time: '12:00:00', lat, lon, utcOffsetMinutes: offset,
       language, timezone: 'Asia/Kolkata'
