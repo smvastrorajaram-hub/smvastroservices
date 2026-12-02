@@ -2532,12 +2532,16 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
       [ta?'திதி':'Tithi',`${fmt(p?.tithi?.name||p?.tithi?.group||'')} · ${fmt(p?.tithi?.half||'')}${eventRangeHtml(p?.tithi)}`],
       [ta?'நட்சத்திரம்':'Nakshatra',`${fmt(p?.nakshatra?.name)} · ${esc2(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
       [ta?'யோகம்':'Yoga',`${fmt(p?.yoga?.name||'—')}${eventRangeHtml(p?.yoga)}`], [ta?'கரணம்':'Karana',`${fmt(p?.karana?.name||'—')}${eventRangeHtml(p?.karana)}`],
+      ...(p?.moonrise!==undefined||p?.moonset!==undefined?[
+        [ta?'சந்திர உதயம்':'Moonrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.moonrise||'—')}</span>`],
+        [ta?'சந்திர அஸ்தமனம்':'Moonset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.moonset||'—')}</span>`]
+      ]:[]),
       [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunrise||'—')}</span>`], [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunset||'—')}</span>`],
       [ta?'அயனாம்சம்':'Ayanamsa',esc2(formatAyanamsa(p?.ayanamsa))], [ta?'ராகு காலம்':'Rahu Kalam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.rahuKalam||'—')}</span>`],
       [ta?'எமகண்டம்':'Yamagandam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.yamagandam||'—')}</span>`], [ta?'குளிகை':'Gulikai',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.gulikai||'—')}</span>`],
       [ta?'நல்ல நேரம்':'Nalla Neram',`<span class="nalla-neram-time">${Array.isArray(p?.nallaNeram)?p.nallaNeram.map(esc2).join(' · '):esc2(p?.nallaNeram||'—')}</span>`]
     ];
-    const dailyTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${dailyRows.map((r,i)=>`<tr${rootId==='calDaily'&&i<=7?' class="smv-calendar-primary-result-row"':''}><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
+    const dailyTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${dailyRows.map((r,i)=>`<tr${rootId==='calDaily'&&i<=11?' class="smv-calendar-primary-result-row"':''}><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
     const calendarPanchangSlot=calendarPresentation?document.getElementById('calPanchangSource'):null;
     if(calendarPanchangSlot)calendarPanchangSlot.innerHTML=dailyTable;
     let h='';

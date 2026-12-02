@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261202-amanta-month-v1';
+ const MONTH_CACHE_REVISION='20261202-tithi-start-window-v1';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -50,8 +50,10 @@ if(host){
  function hasSunriseTithiNumbers(value){
   return Array.isArray(value)&&value.every(entry=>{
    if(entry?.unavailable===true)return true;
-   const number=Number(entry?.tithiNumberAtSunrise);
-   return Number.isInteger(number)&&number>=1&&number<=30;
+   const sunriseNumber=Number(entry?.tithiNumberAtSunrise);
+   const starts=entry?.tithiStartNumbers;
+   return Number.isInteger(sunriseNumber)&&sunriseNumber>=1&&sunriseNumber<=30&&
+    Array.isArray(starts)&&starts.every(value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=30);
   });
  }
  async function readPersistentMonth(key){
@@ -92,7 +94,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261202-user-chandramasa-names-v3',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261202-tithi-start-window-v1',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -263,13 +265,14 @@ function input(date,updateOffset=true,time='12:00'){
   const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
    const names=[...holidays(d.date),...d.events.map(e=>e.name)];
-   const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—',tithiNumber=Number(d.tithiNumberAtSunrise),tithiLabel=Number.isInteger(tithiNumber)&&tithiNumber>=1&&tithiNumber<=30?String(tithiNumber):'';
-   const pakshaClass=tithiLabel?(tithiNumber>=16?'cal-tithi-krishna':'cal-tithi-shukla'):'';
-   const pakshaName=tithiLabel?(tithiNumber>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை')):'';
+   const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
+   const tithiNumbers=Array.isArray(d.tithiStartNumbers)?d.tithiStartNumbers.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=30):[];
+   const tithiLabel=tithiNumbers.join(' · ');
+   const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const classes=[names.length?'cal-special':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi number','திதி எண்')+' '+tithiLabel,pakshaName]:[]),...labels].join(' · ');
-   const tithiHtml=tithiLabel?'<small class="cal-tithi-number '+pakshaClass+'">'+esc(tithiLabel)+'</small>':'';
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi starts on this Panchanga day','இந்தப் பஞ்சாங்க நாளில் தொடங்கும் திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
+   const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
    return '<button type="button" data-date="'+d.date+'" data-tamil-date="'+tamilDay+'" '+(d.date===selected?'aria-current="date" ':'')+'class="'+classes+'" aria-label="'+esc(aria)+'"><strong>'+Number(d.date.slice(8))+'</strong><small class="cal-day-tamil">'+tamilDay+'</small>'+tithiHtml+eventHtml+moreHtml+'</button>';
