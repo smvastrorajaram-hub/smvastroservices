@@ -959,13 +959,111 @@ async function attachCeremonyDerivedInputs({
       const relativeHouse = (candidateRasi, natalRasi) =>
         Number.isInteger(candidateRasi) && Number.isInteger(natalRasi)
           ? ((candidateRasi - natalRasi + 12) % 12) + 1 : null;
-      const martandaGrahas = grahas.map(item => ({
-        ...item,
-        houseFromMarriageLagna: relativeHouse(normalizeRasiNumber(item?.rasi) ??
-          longitudeRasi(item?.longitude), lagnaRasiNumber),
-        houseFromMarriageMoon: relativeHouse(normalizeRasiNumber(item?.rasi) ??
-          longitudeRasi(item?.longitude), moonRasiNumber)
-      }));
+      const planetIdentity = planet => {
+        const name = String(planet?.name ?? '').trim().toLocaleLowerCase();
+        if (['சூரியன்','சூரிய','sun','surya'].includes(name)) return 'sun';
+        if (['சந்திரன்','சந்திர','moon','chandra'].includes(name)) return 'moon';
+        if (['செவ்வாய்','குஜன்','mars','kuja','mangala'].includes(name)) return 'mars';
+        if (['புதன்','புத','budha','mercury'].includes(name)) return 'mercury';
+        if (['குரு','வியாழன்','jupiter','guru','brihaspati'].includes(name)) return 'jupiter';
+        if (['சுக்கிரன்','வெள்ளி','venus','shukra'].includes(name)) return 'venus';
+        if (['சனி','சனீஸ்வரன்','saturn','shani'].includes(name)) return 'saturn';
+        if (['ராகு','rahu','north node','ascending node'].includes(name)) return 'rahu';
+        if (['கேது','ketu','south node','descending node'].includes(name)) return 'ketu';
+        return null;
+      };
+      const signFromLongitude = longitude => {
+        const value = normalizedLongitude(longitude);
+        return value == null ? null : Math.floor(value / 30) + 1;
+      };
+      const shadvargaFromLongitude = longitude => {
+        const value = normalizedLongitude(longitude);
+        if (value == null) return null;
+        const rasi = Math.floor(value / 30) + 1;
+        const degree = value % 30;
+        const oddSign = rasi % 2 === 1;
+        const hora = oddSign ? (degree < 15 ? 5 : 4) : (degree < 15 ? 4 : 5);
+        const drekkana = ((rasi - 1 + Math.floor(degree / 10) * 4) % 12) + 1;
+        const navamsa = navamsaRasiFromLongitude(value);
+        const dwadashamsa = ((rasi - 1 + Math.min(11, Math.floor(degree / 2.5))) % 12) + 1;
+        const trimshamsaBands = oddSign
+          ? [[0,5,1],[5,10,11],[10,18,9],[18,25,3],[25,30,7]]
+          : [[0,5,7],[5,12,3],[12,20,9],[20,25,11],[25,30,1]];
+        const trimshamsa = trimshamsaBands.find(([from,to]) => degree >= from && degree < to)?.[2] ?? null;
+        return { rasi, hora, drekkana, navamsa, dwadashamsa, trimshamsa };
+      };
+      const martandaGrahas = grahas.map(item => {
+        const planetRasi = normalizeRasiNumber(item?.rasi) ?? longitudeRasi(item?.longitude);
+        const shadvarga = shadvargaFromLongitude(item?.longitude);
+        return {
+          ...item,
+          planetId: planetIdentity(item),
+          ...(shadvarga ? { shadvarga } : {}),
+          houseFromMarriageLagna: relativeHouse(planetRasi, lagnaRasiNumber),
+          houseFromMarriageMoon: relativeHouse(planetRasi, moonRasiNumber)
+        };
+      });
+      const isMoonFullOrWaxing = Number.isInteger(tithiNumber) && tithiNumber <= 15;
+      const isMaleficPlanet = planet => {
+        const id = planetIdentity(planet);
+        if (id === 'sun' || id === 'mars' || id === 'saturn' || id === 'rahu' || id === 'ketu') return true;
+        if (id === 'moon') return !isMoonFullOrWaxing;
+        if (id === 'mercury') {
+          const planetSign = normalizeRasiNumber(planet?.rasi) ?? longitudeRasi(planet?.longitude);
+          const conjoinedMalefic = martandaGrahas.some(other => other !== planet &&
+            normalizeRasiNumber(other?.rasi) === planetSign &&
+            ['sun','mars','saturn','rahu','ketu'].includes(other.planetId));
+          return conjoinedMalefic;
+        }
+        if (id === 'jupiter' || id === 'venus') return false;
+        return null;
+      };
+      const isBeneficPlanet = planet => {
+        const id = planetIdentity(planet);
+        if (id === 'jupiter' || id === 'venus') return true;
+        if (id === 'moon') return isMoonFullOrWaxing;
+        if (id === 'mercury') return !isMaleficPlanet(planet);
+        if (id === 'sun' || id === 'mars' || id === 'saturn' || id === 'rahu' || id === 'ketu') return false;
+        return null;
+      };
+      const debilitatedSigns = Object.freeze({
+        sun: 7, moon: 8, mars: 4, mercury: 12, jupiter: 10, venus: 6, saturn: 1
+      });
+      const isDebilitatedPlanet = planet => {
+        const id = planetIdentity(planet);
+        const debilitationSign = debilitatedSigns[id];
+        const sign = normalizeRasiNumber(planet?.rasi) ?? longitudeRasi(planet?.longitude);
+        return Number.isInteger(debilitationSign) && sign === debilitationSign;
+      };
+      const kartariForReference = (houseField, includeLagnaExceptions) => {
+        if (!Array.isArray(martandaGrahas) || martandaGrahas.length === 0) return null;
+        const twelfth = martandaGrahas.filter(planet => Number(planet[houseField]) === 12);
+        const second = martandaGrahas.filter(planet => Number(planet[houseField]) === 2);
+        const leftKinds = twelfth.map(isMaleficPlanet);
+        const rightKinds = second.map(isMaleficPlanet);
+        if (leftKinds.some(value => value === null) || rightKinds.some(value => value === null)) return null;
+        const leftMalefics = twelfth.filter(planet => isMaleficPlanet(planet) === true);
+        const rightMalefics = second.filter(planet => isMaleficPlanet(planet) === true);
+        if (!leftMalefics.length || !rightMalefics.length) return true;
+        const jupiterInTwelfth = twelfth.some(planet => planet.planetId === 'jupiter');
+        const beneficInLagna = includeLagnaExceptions && martandaGrahas.some(planet =>
+          Number(planet.houseFromMarriageLagna) === 1 && isBeneficPlanet(planet) === true);
+        const moonOrBeneficInSecond = second.some(planet =>
+          planet.planetId === 'moon' || isBeneficPlanet(planet) === true);
+        const strongBeneficInKendraTrikona = includeLagnaExceptions && martandaGrahas.some(planet =>
+          ['jupiter','venus','mercury'].includes(planet.planetId) &&
+          [1,4,5,7,9,10].includes(Number(planet.houseFromMarriageLagna)) &&
+          isBeneficPlanet(planet) === true);
+        const bothScissorsDebilitated = leftMalefics.every(isDebilitatedPlanet) &&
+          rightMalefics.every(isDebilitatedPlanet);
+        const cancelled = jupiterInTwelfth || beneficInLagna || moonOrBeneficInSecond ||
+          strongBeneficInKendraTrikona || bothScissorsDebilitated;
+        return cancelled;
+      };
+      const lagnaKartari = kartariForReference('houseFromMarriageLagna', true);
+      const moonKartari = kartariForReference('houseFromMarriageMoon', false);
+      const martandaKartariClear = lagnaKartari === null || moonKartari === null
+        ? null : lagnaKartari && moonKartari;
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
@@ -1005,6 +1103,8 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaNavamsaIndex: lagnaNavamsaIndex,
         martandaLagnaNavamsaClear,
         martandaGrahas,
+        martandaLagnaShadvarga: shadvargaFromLongitude(lagnaLongitude),
+        martandaKartariClear,
         groom: {
           isFirstBornSon,
           birthNakshatraNumber: groomBirthNakshatraNumber,
@@ -1053,7 +1153,9 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaNavamsaRasiNumber: enrichedPanchanga?.lagnaNavamsaRasiNumber ?? null,
         martandaLagnaNavamsaClear: enrichedPanchanga?.martandaLagnaNavamsaClear ?? null,
         martandaMoonRasiNumber: enrichedPanchanga?.moonRasiNumber ?? null,
-        martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? []
+        martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? [],
+        martandaLagnaShadvarga: enrichedPanchanga?.martandaLagnaShadvarga ?? null,
+        martandaKartariClear: enrichedPanchanga?.martandaKartariClear ?? null
       }
     };
   }
