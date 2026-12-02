@@ -1227,6 +1227,7 @@ test('Calendar Muhurtham commits selected coordinates before optional timezone l
   const chooseStart = panel.indexOf('async function chooseLocation(path, place, input)');
   const chooseEnd = panel.indexOf('\n  function readCeremonyInputs', chooseStart);
   assert.ok(chooseStart >= 0 && chooseEnd > chooseStart);
+  assert.match(panel, /const dateMatch = \/\^\\\\d\{4\}-\\\\d\{2\}-\\\\d\{2\}\$\//, 'timezone date parser must use digit classes');
   const choose = panel.slice(chooseStart, chooseEnd);
   const selected = choose.indexOf('selectedPlaces.set(path, basePlace)');
   const eventLatitude = choose.indexOf("$('#smvMuhurthamLatitude').value = latitude");
