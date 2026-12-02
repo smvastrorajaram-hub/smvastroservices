@@ -83,7 +83,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   const provider = createMuhurthamCandidateProvider({
     calculateChart: async input => {
       chartInputs.push(input);
-      return { engine: 'TEST-SWISS', ayanamsa: 23.5, lagna: { longitude: 120.5, rasi: 'சிம்மம்', nakshatra: 'மகம்', pada: 2 }, planets: [{ name: 'சூரியன்', longitude: 104.5, speed: 0.98, rasi: 'கடகம்', nakshatra: 'பூசம்', pada: 1, strength: { shadbala: 999 } }] };
+      return { engine: 'TEST-SWISS', ayanamsa: 23.5, lagna: { longitude: 120.5, rasi: 'சிம்மம்', nakshatra: 'மகம்', pada: 2 }, planets: [{ name: 'சூரியன்', longitude: 104.5, speed: 0.98, rasi: 'கடகம்', nakshatra: 'பூசம்', pada: 1, strength: { shadbala: 999 } }, { name: 'சந்திரன்', longitude: 164.5, speed: 13.2, rasi: 'கன்னி', nakshatra: 'ஹஸ்தம்', pada: 1 }] };
     },
     calculatePanchanga: (input, chart) => {
       panchangaInputs.push({ input, chart });
@@ -106,7 +106,7 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(chartInputs[0].time, '06:12:00');
   assert.equal(chartInputs[0].date, '2026-12-02');
   assert.equal(chartInputs.at(-1).time, '18:02:59');
-  assert.equal(panchangaInputs.length, chartInputs.length);
+  assert.equal(panchangaInputs.length, 1, 'expensive Panchanga boundary search runs once for sunrise/sunset');
   assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
   assert.equal(result.panchanga.tithi.number, 5);
   assert.equal(result.panchanga.nakshatra.number, 10);
@@ -118,8 +118,9 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(result.panchanga.daytimeSampleCount, result.timeWindows.length);
   assert.equal(result.timeWindows[0].start, '06:12:00');
   assert.equal(result.timeWindows[0].panchanga.lagna.longitude, 120.5);
-  assert.equal(result.timeWindows[0].panchanga.tithi.number, 5);
-  assert.equal(result.timeWindows[0].panchanga.nakshatra.number, 10);
+  assert.equal(result.timeWindows[0].panchanga.tithi.number, 6);
+  assert.equal(result.timeWindows[0].panchanga.nakshatra.number, 13);
+  assert.equal(result.timeWindows[0].panchanga.nakshatra.name, 'ஹஸ்தம்');
   assert.equal(result.panchanga.lagna.longitude, 120.5);
   assert.equal(result.panchanga.grahas[0].longitude, 104.5);
   assert.equal(Object.hasOwn(result.panchanga.grahas[0], 'strength'), false);
