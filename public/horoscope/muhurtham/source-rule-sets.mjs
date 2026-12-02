@@ -268,6 +268,14 @@ const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
 ], 'Partial: auspicious nakshatra list, birth-star exclusion, kshaura tithi and named yoga exclusions are evaluated. Ninth-day-from-last-cutting, shraddha/vrata day and sandhya exclusions remain pending.');
 
 const DS_VIVAHA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
+  rule('ds-vivaha-bride-jupiter-bala-evaluated', 'bride.dharmasindhuJupiterBalaEvaluated', 'eq',
+    true, 'ds-3-69-guru-ravi-bala', 'Tṛtīya Pariccheda §69, p.39 (1888 e-text; scan-leaf concordance pending)', DS,
+    'மணமகளின் ஜன்ம ராசியிலிருந்து குரு பலம் மற்றும் விதிவிலக்கு/பரிகார நிலை கணக்கிடப்பட்டிருக்க வேண்டும்.', null,
+    'primary-edition-e-text-transcribed-scan-not-crosschecked'),
+  rule('ds-vivaha-groom-sun-bala-evaluated', 'groom.dharmasindhuSunBalaEvaluated', 'eq',
+    true, 'ds-3-69-guru-ravi-bala', 'Tṛtīya Pariccheda §69, p.39 (1888 e-text; scan-leaf concordance pending)', DS,
+    'மணமகனின் ஜன்ம ராசியிலிருந்து சூரிய பலம் மற்றும் தேவையான கிரகயாக நிலை கணக்கிடப்பட்டிருக்க வேண்டும்.', null,
+    'primary-edition-e-text-transcribed-scan-not-crosschecked'),
   rule('ds-vivaha-amavasya-exclusion', 'tithi.number', 'neq',
     30, 'ds-3-75-vivaha-masa-muhurta', 'Tṛtīya Pariccheda §75, p.40 (1888 e-text; scan-leaf concordance pending)', DS,
     'அமாவாசை திருமணத்திற்கு நிஷித்தம்.', null,
