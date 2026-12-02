@@ -103,11 +103,13 @@ const NS_PRATISHTHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
   rule('ns-pratishtha-tithi-selection', 'tithi.number', 'in',
     [1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15],
     'ns-45-9-pratishtha', 'Pariccheda 3, Mūrti-pratiṣṭhā-nirṇaya, passage 45.9', NS,
-    'பிரதிஷ்டைக்கான மத்ஸ்ய புராண மேற்கோளில் சுப பலன் தரும் திதிகள் மட்டும்.'),
+    'பிரதிஷ்டைக்கான மத்ஸ்ய புராண மேற்கோளில் சுப பலன் தரும் திதிகள் மட்டும்.', null,
+    'source-text-transcribed-edition-page-not-located'),
   rule('ns-pratishtha-nakshatra-selection', 'nakshatra.number', 'in',
     [1, 4, 5, 8, 12, 13, 15, 17, 18, 19, 20, 21, 22, 25, 26, 27],
     'ns-45-9-pratishtha', 'Pariccheda 3, Mūrti-pratiṣṭhā-nirṇaya, passage 45.9', NS,
-    'பிரதிஷ்டைக்கு மத்ஸ்ய மேற்கோளில் பாராட்டப்பட்ட நட்சத்திரங்கள்.')
+    'பிரதிஷ்டைக்கு மத்ஸ்ய மேற்கோளில் பாராட்டப்பட்ட நட்சத்திரங்கள்.', null,
+    'source-text-transcribed-edition-page-not-located')
 ], 'Partial: passage 45.9 tithi and nakshatra selection only. Month variants, deity-specific exceptions and installation-type distinctions remain pending.');
 
 const EMPTY = Object.freeze([]);
