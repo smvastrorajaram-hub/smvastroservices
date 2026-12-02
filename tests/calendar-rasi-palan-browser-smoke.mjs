@@ -878,14 +878,14 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '10/11/2026');
+  }, '27/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const daily = document.querySelector('#smvDailyCalendar');
     const result = document.querySelector('#calChandrashtamaResult');
     const root = document.querySelector('#calChandrashtamaPeriods');
     const unavailable = root?.querySelector('.cal-note');
-    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
       (result?.dataset.resolved === 'true' || Boolean(unavailable));
   }, { timeout: 120000 });
   const historicalDateState = await page.$eval('#calChandrashtamaSection', section => {
@@ -907,12 +907,12 @@ try {
   assert.equal(historicalDateState.resolved, 'true',
     'Historical Chandrashtama calculation must resolve: ' + JSON.stringify(historicalDateState));
   assert.equal(historicalDateState.result, 'present',
-    '10/11/2026 must have the expected historical Chandrashtama: ' + JSON.stringify(historicalDateState));
+    '27/11/2026 must have the expected historical Chandrashtama: ' + JSON.stringify(historicalDateState));
   assert.equal(historicalDateState.windows.length, 1,
     'The selected historical day must show one Chandrashtama window: ' + JSON.stringify(historicalDateState));
   assert.equal(historicalDateState.windows[0].selected, true,
     'The historical Chandrashtama window must be marked selected: ' + JSON.stringify(historicalDateState));
-  assert.ok(historicalDateState.windows[0].rasiPeriod.includes('10/11/2026'),
+  assert.ok(historicalDateState.windows[0].rasiPeriod.includes('27/11/2026'),
     'The historical Rasi period must include the selected date: ' + JSON.stringify(historicalDateState));
   const pastDateStatus = await page.$eval('#calChandrashtamaResult', el => ({
     text: el.textContent.trim(), result: el.dataset.result,
@@ -988,15 +988,15 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '08/12/2026');
+  }, '24/12/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const windows = [...document.querySelectorAll('#calChandrashtamaPeriods .cal-chandra-window')];
     const result = document.querySelector('#calChandrashtamaResult');
-    return status.includes('08/12/2026') && result?.dataset.resolved === 'true' &&
+    return status.includes('24/12/2026') && result?.dataset.resolved === 'true' &&
       result.dataset.result === 'present' && windows.length === 1 &&
       windows[0].classList.contains('is-selected-date') &&
-      windows[0].dataset.startDate <= '2026-12-08' && windows[0].dataset.endDate >= '2026-12-08';
+      windows[0].dataset.startDate <= '2026-12-24' && windows[0].dataset.endDate >= '2026-12-24';
   }, { timeout: 120000 });
   const futureDateWindow = await page.$eval('#calChandrashtamaPeriods .cal-chandra-window', el => ({
     startDate: el.dataset.startDate, endDate: el.dataset.endDate,
@@ -1089,11 +1089,11 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '10/11/2026');
+  }, '27/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const daily = document.querySelector('#smvDailyCalendar');
-    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
       document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
       document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
   }, { timeout: 120000 });
@@ -1207,11 +1207,11 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '10/11/2026');
+  }, '27/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const daily = document.querySelector('#smvDailyCalendar');
-    return status.includes('10/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
+    return status.includes('27/11/2026') && daily && !daily.hasAttribute('aria-busy') &&
       document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true' &&
       document.querySelector('#calChandrashtamaPeriods .cal-chandra-window.is-selected-date');
   }, { timeout: 120000 });
