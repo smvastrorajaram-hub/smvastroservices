@@ -715,3 +715,25 @@ test('Vivaha input profile requests the data required by the conditional Kalapra
   assert.ok(required.includes('groom.isFirstBornSon'));
   assert.ok(required.includes('groom.birthNakshatra'));
 });
+
+
+test('Nirnaya Sindhu Pratishtha tithi and nakshatra rules are source-specific', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'pratishtha', panchanga: {},
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 4 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 4 }, nakshatra: { number: 4 }
+      } }
+    ]
+  });
+  const source = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'nirnaya-sindhu'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
+  ]);
+  assert.equal(source[0].reasons.length, 2);
+  assert.equal(source[0].eligible, null, 'partial passage coverage must not certify the entire Pratishtha election');
+});
