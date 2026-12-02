@@ -39,7 +39,7 @@ export const INITIAL_RULE_CATALOG = Object.freeze(
   })]))
 );
 
-const ISO_DATE = /^(\\d{4})-(\\d{2})-(\\d{2})$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 function parseDate(value) {
