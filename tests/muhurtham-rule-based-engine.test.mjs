@@ -284,6 +284,21 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
   assert.equal(Object.hasOwn(boyBranch, 'childSex'), false);
 });
 
+import { evaluateAnnaprashanaMonthRule } from '../public/horoscope/muhurtham/ceremony-rule-catalogs.mjs';
+
+test('Annaprashana month rule follows the two explicit branches in verse 5.17', () => {
+  const boy = monthCount => evaluateAnnaprashanaMonthRule({
+    monthCount, monthParityConvention: 'boy-even-months-from-sixth'
+  }).eligible;
+  const girl = monthCount => evaluateAnnaprashanaMonthRule({
+    monthCount, monthParityConvention: 'girl-odd-months-from-fifth'
+  }).eligible;
+  assert.deepEqual([5, 6, 7, 8, 10, 12].map(boy), [false, true, false, true, true, true]);
+  assert.deepEqual([4, 5, 6, 7, 9, 11].map(girl), [false, true, false, true, true, true]);
+  assert.equal(evaluateAnnaprashanaMonthRule({ monthCount: 6 }).eligible, null);
+  assert.equal(evaluateAnnaprashanaMonthRule({ monthCount: 0, monthParityConvention: 'boy-even-months-from-sixth' }).eligible, null);
+});
+
 test('Chudakarana, Vidyarambha and Upanayana require age source data, not generic sex or varna', () => {
   for (const type of ['chudakarana', 'vidyarambha', 'upanayana']) {
     assert.deepEqual(getCeremonyInputProfile(type).required.map(x => x.path), ['child.birthDate']);
