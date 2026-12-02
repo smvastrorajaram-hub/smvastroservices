@@ -77,6 +77,7 @@
 /* Force paksha colors on the tithi label itself, including Android WebView text fill. */
 #smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-krishna{color:#FF1493!important;-webkit-text-fill-color:#FF1493!important}
 #smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-shukla{color:#00C853!important;-webkit-text-fill-color:#00C853!important}
+#smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-none{color:#8a8f8d!important;-webkit-text-fill-color:#8a8f8d!important}
 #smvDailyCalendar .cal-lunar-month-summary{display:grid;gap:4px;margin:10px 0 14px;padding:10px 12px;border:1px solid #d6e3dc;border-radius:10px;background:#f7faf8}
 #smvDailyCalendar .cal-lunar-month-summary strong{font-size:14px}
 #smvDailyCalendar .cal-lunar-month-summary small{font-size:11px;line-height:1.5;color:#52665d}
