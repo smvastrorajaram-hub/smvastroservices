@@ -188,6 +188,8 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     return [item.id, {
       status: 'online-source-discovered-not-rule-audited',
       labelTa: item.ta,
+      ...(item.safetyTa ? { safetyTa: item.safetyTa } : {}),
+      ...(item.safetyEn ? { safetyEn: item.safetyEn } : {}),
       required: [...deathInputs, ...ancestorInputs],
       conditional: [],
       calculation: ['Existing Swiss Ephemeris / Thirukanitha Panchanga at the selected event location and local time.'],
