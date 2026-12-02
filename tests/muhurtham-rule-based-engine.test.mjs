@@ -677,3 +677,41 @@ test('Nirnaya Sindhu Pratishtha tithi and nakshatra rules are source-specific', 
   assert.equal(source[0].reasons.length, 2);
   assert.equal(source[0].eligible, null, 'partial passage coverage must not certify the entire Pratishtha election');
 });
+
+
+test('Kalaprakashika first-born groom birth-star rule is evaluated conditionally', async () => {
+  const result = await calculateMuhurthamRange({
+    startDate: '2026-12-02', endDate: '2026-12-02',
+    ceremonyType: 'vivaha', latitude: 11.23, longitude: 78.88,
+    ceremonyInputs: { groom: { isFirstBornSon: 'yes', birthNakshatra: 'Rohini' } },
+    candidateProvider: async () => ({
+      panchanga: {},
+      timeWindows: [
+        { start: '06:00:00', end: '07:00:00', panchanga: { nakshatra: { number: 4 } } },
+        { start: '07:00:00', end: '08:00:00', panchanga: { nakshatra: { number: 5 } } }
+      ]
+    })
+  });
+  const kp = result[0].timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(source => source.sourceId === 'kalaprakashika'));
+  assert.deepEqual(kp.map(source => source.status), [
+    'partial-rule-subset-not-satisfied', 'partial-rule-subset-satisfied'
+  ]);
+  assert.equal(kp[0].reasons[0].expected, 4);
+  assert.equal(kp[1].reasons[0].expected, 4);
+  const notFirstBorn = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'vivaha',
+    panchanga: { groom: { isFirstBornSon: false, birthNakshatraNumber: 4 } },
+    timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: { nakshatra: { number: 4 } } }]
+  });
+  const skipped = notFirstBorn.timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(source => source.sourceId === 'kalaprakashika');
+  assert.equal(skipped.status, 'partial-rule-subset-satisfied');
+  assert.equal(skipped.reasons[0].skipped, true);
+});
+
+test('Vivaha input profile requests the data required by the conditional Kalaprakashika rule', () => {
+  const required = getCeremonyInputProfile('vivaha').required.map(field => field.path);
+  assert.ok(required.includes('groom.isFirstBornSon'));
+  assert.ok(required.includes('groom.birthNakshatra'));
+});
