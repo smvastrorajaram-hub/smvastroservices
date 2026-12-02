@@ -1034,8 +1034,8 @@ test('repeated 5-minute sampling does not project the same rule boundary over an
         ayanamsa: 23.5,
         lagna: { longitude: 120, rasi: 'சிம்மம்' },
         planets: [
-          { name: 'சூரியன்', longitude: 100 + elapsedDays, speed: 1, rasi: 'கடகம்' },
-          { name: 'சந்திரன்', longitude: 160 + elapsedDays * 13, speed: 13, rasi: 'கன்னி' }
+          { name: 'சூரியன்', longitude: 100 + elapsedDays + 0.002 * elapsedDays * elapsedDays, speed: 1 + 0.004 * elapsedDays, rasi: 'கடகம்' },
+          { name: 'சந்திரன்', longitude: 160 + elapsedDays * 13 + 0.05 * elapsedDays * elapsedDays, speed: 13 + 0.1 * elapsedDays, rasi: 'கன்னி' }
         ]
       };
     },
