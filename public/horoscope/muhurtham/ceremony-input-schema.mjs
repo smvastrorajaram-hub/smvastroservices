@@ -100,16 +100,17 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     pending: ['Chapter 5 verses 37–38 are available in a machine-parsed e-text; printed scan and edition concordance not yet verified.']
   },
   upanayana: {
-    status: 'text-e-text-locator',
+    status: 'partial-source-coverage',
     labelTa: 'உபநயனம்',
     required: [
-      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'வயது / விருப்ப ஆண்டுக் கணக்கீடு', sourceIds: ['mc-5-39-43-upanayana'] }
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'வயது / விருப்ப ஆண்டுக் கணக்கீடு', sourceIds: ['mc-5-39-43-upanayana', 'kp-7-upanayana'] },
+      { path: 'tradition.upanayanaMonthBranch', labelTa: 'காலப்பிரகாசிகை மாதக் கிளை', purpose: 'மூலத்தில் வேறுபடுத்தப்பட்ட சூரிய மாதக் கிளைகளில் பொருத்தமானதைத் தேர்வு செய்ய; மூன்று கிளைகளையும் பொதுவான விதியாகக் கலக்கக்கூடாது', sourceIds: ['kp-7-upanayana'], allowedValues: ['chaitra-vaishakha', 'jyeshtha-ashadha', 'aswayuja-krittika'] }
     ],
     conditional: [
       { path: 'tradition.vedicShakha', labelTa: 'வேத சாகை', purpose: 'சாகாதிபதி வாரம் / கிரகபலம் / லக்னம் தொடர்பான மேம்பட்ட விதி; விருப்பத் தேர்வு', sourceIds: ['mc-5-39-43-upanayana'], status: 'advanced-rule-pending' }
     ],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions', 'child natal chart only if the selected shakha-specific rule requires it'],
-    pending: ['Chapter 5 verses 39–43 are machine-parsed; exact printed-edition numbering and commentary concordance remain pending. No varna field is collected by default.']
+    pending: ['Chapter 5 verses 39–43 are machine-parsed; exact printed-edition numbering and commentary concordance remain pending. No varna field is collected by default.', 'Kālaprakāśikā Chapter VII: the three solar-month branches are source-located and selected explicitly; the general Uttarayana preference, age/year branch, Veda-lord strength/combustion and planetary conditions remain pending.']
   },
   grihapravesha: {
     status: 'text-e-text-locator',
@@ -124,6 +125,17 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     ],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions'],
     pending: ['Chapter 13 e-text records unresolved readings and printed-page differences; no operational rule until collation.']
+  },
+  upakarma: {
+    status: 'partial-source-coverage',
+    labelTa: 'உபாகர்மம்',
+    required: [
+      { path: 'tradition.upakarmaVeda', labelTa: 'வேத சாகை', purpose: 'காலப்பிரகாசிகை அத்தியாயம் IX-இன் யஜுர் / ரிக் / சாம வேத தனித்தனி நாள் மற்றும் மாத விதிகளைத் தேர்வு செய்ய', sourceIds: ['kp-9-upakarma'], allowedValues: ['yajur', 'rig', 'sama'] },
+      { path: 'tradition.upakarmaRegion', labelTa: 'நர்மதை ஆற்றின் அடிப்படையிலான பிராந்தியம்', purpose: 'மூலத்தில் கூறிய நர்மதைக்கு தெற்கு / வடக்கு சூரிய ராசி விதியைத் தேர்வு செய்ய', sourceIds: ['kp-9-upakarma'], allowedValues: ['south-of-narmada', 'north-of-narmada'] }
+    ],
+    conditional: [],
+    calculation: ['Amanta lunar month at local sunrise and each time-window boundary', 'Veda-specific tithi and nakshatra branch', 'Narmada-region solar sign branch'],
+    pending: ['Malai-masam (two-full-moon month) identification is not yet implemented; such cases must remain unclassified.', 'Eclipse, pre-midnight Sankranti, Veda-lord Moudhya, and the choose-the-fewer-adverse-factors exception remain pending; no automatic eligibility result is certified from the partial source subset.']
   },
   vastu: {
     status: 'text-e-text-locator',

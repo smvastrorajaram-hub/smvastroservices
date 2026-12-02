@@ -2,6 +2,7 @@ import { CEREMONY_TYPES, INITIAL_RULE_CATALOG } from '../muhurtham/rule-based-en
 import { calculateMuhurthamForDate } from '../muhurtham/existing-panchanga-adapter.mjs?v=20261202-online-source-events-and-places-v2';
 import { CEREMONY_RULE_CATALOGS, evaluateAnnaprashanaMonthRule } from '../muhurtham/ceremony-rule-catalogs.mjs?v=20261202-online-source-events-and-places-v2';
 import { getCeremonyInputProfile, validateCeremonyInputs } from '../muhurtham/ceremony-input-schema.mjs?v=20261202-online-source-events-and-places-v2';
+import { summarizeMuhurthamWindows } from '../muhurtham/simple-result-summary.mjs?v=20261202-simple-results-v1';
 
 const root = document.getElementById('smvCalendarMuhurtham');
 if (root) {
@@ -103,6 +104,17 @@ if (root) {
     'tradition.monthParityConvention': { type: 'select', label: 'மாதக் கணக்கீட்டு மரபு', en: 'Month sequence branch', options: [
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
+    ] },
+    'tradition.upanayanaMonthBranch': { type: 'select', label: 'காலப்பிரகாசிகை மாதக் கிளை', en: 'Kalaprakashika solar-month branch', options: [
+      ['chaitra-vaishakha','சித்திரை / வைகாசி (மேஷம் / ரிஷபம்)','Chaitra / Vaishakha (Aries / Taurus)'],
+      ['jyeshtha-ashadha','ஆனி / ஆடி (மிதுனம் / கடகம்)','Jyeshtha / Ashadha (Gemini / Cancer)'],
+      ['aswayuja-krittika','ஐப்பசி / கார்த்திகை (துலாம் / விருச்சிகம்)','Aswayuja / Krittika (Libra / Scorpio)']
+    ] },
+    'tradition.upakarmaVeda': { type: 'select', label: 'வேத சாகை', en: 'Vedic branch', options: [
+      ['yajur','யஜுர்வேதம்','Yajur Veda'],['rig','ரிக்வேதம்','Rig Veda'],['sama','சாமவேதம்','Sama Veda']
+    ] },
+    'tradition.upakarmaRegion': { type: 'select', label: 'நர்மதை ஆற்றின் அடிப்படையிலான பிராந்தியம்', en: 'Region relative to the Narmada', options: [
+      ['south-of-narmada','நர்மதைக்கு தெற்கே','South of Narmada'],['north-of-narmada','நர்மதைக்கு வடக்கே','North of Narmada']
     ] },
     'property.facingDirection': { type: 'select', label: 'வீட்டின் வாசல் திசை', en: 'House entrance direction', options: [
       ['east','கிழக்கு','East'],['south','தெற்கு','South'],['west','மேற்கு','West'],['north','வடக்கு','North']
@@ -354,130 +366,27 @@ if (root) {
     status.className = 'smv-muhurtham-status is-' + kind;
     status.textContent = message;
   }
-  function renderResult(result, ceremonyInputs) {
+  function renderResult(result) {
     const output = $('#smvMuhurthamResults');
+    const summary = summarizeMuhurthamWindows(result);
     const lines = [];
-    if (result.status === 'source-verification-pending') {
-      lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</strong> — ' +
-        escapeHtml(L('Primary-source rule collation is incomplete. No final auspicious/inauspicious verdict is issued. The book-by-book checks available so far are shown below.','மூலநூல் விதி ஒப்பீடு இன்னும் முழுமையடையவில்லை. இறுதி சுபம்/அசுபம் தீர்ப்பு வழங்கப்படவில்லை. இதுவரை கிடைத்த ஒவ்வொரு நூலின் விதி மதிப்பீடும் கீழே தனித்தனியாகக் காட்டப்படுகிறது.')) + '</p>');
-    } else if (result.status === 'eligible') {
-      lines.push('<p class="smv-muhurtham-pending">' + escapeHtml(L('Eligible under the verified rule set.','சரிபார்க்கப்பட்ட விதிகளின்படி தகுதி உள்ளது.')) + '</p>');
-    } else {
-      lines.push('<p class="smv-muhurtham-pending">' + escapeHtml(L('Status: not classified / source verification pending.','நிலை: வகைப்படுத்தப்படவில்லை / மூலச் சரிபார்ப்பு நிலுவையில் உள்ளது.')) + '</p>');
-    }
-    const windows = Array.isArray(result.timeWindows) ? result.timeWindows : [];
-    if (windows.length) {
-      lines.push('<h4>' + escapeHtml(L('Calculated daylight time windows','கணக்கிடப்பட்ட பகல் நேரச் சாளரங்கள்')) + '</h4><ol class="smv-muhurtham-window-list">');
-      const windowEvaluations = Array.isArray(result.timeWindowEvaluations) ? result.timeWindowEvaluations : [];
-      for (let windowIndex = 0; windowIndex < windows.length; windowIndex++) {
-        const window = windows[windowIndex];
-        const p = window.panchanga || {};
-        const detail = [
-          p.tithi?.number ? L('Tithi ', 'திதி ') + p.tithi.number : '',
-          p.nakshatra?.name || '',
-          p.yoga?.number ? L('Yoga ', 'யோகம் ') + p.yoga.number : '',
-          p.karana?.number ? L('Karana ', 'கரணம் ') + p.karana.number : '',
-          p.lagna?.rasi ? L('Lagna ', 'லக்னம் ') + p.lagna.rasi : ''
-        ].filter(Boolean).join(' · ');
-        const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
-        const failedSources = sourceEvaluations.filter(source =>
-          source.status === 'partial-rule-subset-not-satisfied');
-        const onlineOnly = sourceEvaluations.length > 0 &&
-          sourceEvaluations.every(source => String(source.sourceId || '').startsWith('web-') ||
-            source.status === 'source-rule-text-unavailable');
-        const evaluatedSources = sourceEvaluations.filter(source =>
-          source.status !== 'source-rule-text-unavailable');
-        const windowStatus = failedSources.length
-          ? L('A source rule exclusion was detected; review the source-specific explanation.',
-              'ஒரு மூல விதியில் தடை கண்டறியப்பட்டுள்ளது; அந்த ஆதாரத்தின் விளக்கத்தைப் பார்க்கவும்.')
-          : onlineOnly
-            ? L('Web sources list this event; the tradition-specific rules are not yet audited.',
-                'இணைய ஆதாரங்களில் இந்த நிகழ்ச்சி உள்ளது; மரபுக்குரிய விதிகள் இன்னும் தணிக்கை செய்யப்படவில்லை.')
-          : evaluatedSources.length
-            ? L('No exclusion in the tested subsets; complete source coverage is pending.',
-                'சோதிக்கப்பட்ட விதித் தொகுதிகளில் தடை இல்லை; முழு மூலநூல் விதித் தொகுப்பு நிலுவையில் உள்ளது.')
-            : L('No ceremony-specific source rules are connected yet.',
-                'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட மூலநூல் விதிகள் இன்னும் இணைக்கப்படவில்லை.');
-        const sourceDetails = sourceEvaluations.length
-          ? '<details class="smv-muhurtham-source-details"><summary>' +
-            escapeHtml(L('Source-by-source rule results','ஒவ்வொரு ஆதாரத்தின் விதி முடிவுகள்')) +
-            '</summary><ul>' + sourceEvaluations.map(source => {
-              const sourceStatus = source.status === 'partial-rule-subset-not-satisfied'
-                ? L('A tested rule exclusion was found','சோதிக்கப்பட்ட விதியில் தடை உள்ளது')
-                : source.status === 'partial-rule-subset-satisfied'
-                  ? L('No exclusion among the tested rules; coverage is partial','சோதிக்கப்பட்ட விதிகளில் தடை இல்லை; விதித்தொகுப்பு முழுமையற்றது')
-                  : source.status === 'source-rule-input-required'
-                    ? L('Required calculation/input is missing','தேவையான கணக்கீடு / உள்ளீடு இல்லை')
-                    : L('Ceremony-specific rule text is not yet connected','நிகழ்ச்சிக்கான விதி இன்னும் இணைக்கப்படவில்லை');
-              const allReasons = source.reasons || [];
-              const reasonMarkup = allReasons.length
-                ? '<ul>' + allReasons.map(reason => {
-                    const kind = reason.pending
-                      ? L('Pending: ','நிலுவை: ')
-                      : reason.passed === false
-                        ? L('Not satisfied: ','பொருந்தவில்லை: ')
-                        : reason.passed === true
-                          ? L('Satisfied: ','பொருந்தியது: ')
-                          : L('Input/calculation required: ','உள்ளீடு / கணக்கீடு தேவை: ');
-                    const explanation = reason.explanationTa || reason.ruleId ||
-                      L('Unspecified rule','குறிப்பிடப்படாத விதி');
-                    const actual = reason.actual === undefined || reason.actual === null
-                      ? '' : ' · ' + L('Actual: ','கிடைத்த மதிப்பு: ') +
-                        (typeof reason.actual === 'object' ? JSON.stringify(reason.actual) : String(reason.actual));
-                    return '<li>' + escapeHtml(kind + explanation + actual) + '</li>';
-                  }).join('') + '</ul>'
-                : '<p>' + escapeHtml(source.status === 'source-rule-text-unavailable'
-                    ? L('No ceremony-specific rules from this source are connected yet.',
-                        'இந்த நூலிலிருந்து இந்த நிகழ்ச்சிக்கான விதிகள் இன்னும் இணைக்கப்படவில்லை.')
-                    : L('No individual rule details were returned.','தனிப்பட்ட விதி விவரங்கள் கிடைக்கவில்லை.')) + '</p>';
-              return '<li><strong>' + escapeHtml(source.work || source.sourceId || '') + '</strong> — ' +
-                escapeHtml(sourceStatus) + reasonMarkup +
-                (source.coverage ? '<p>' + escapeHtml(source.coverage) + '</p>' : '') +
-                (source.sourceUrl ? '<small><a href="' + escapeHtml(source.sourceUrl) +
-                  '" target="_blank" rel="noopener noreferrer">' +
-                  escapeHtml(L('Open source website','மூல இணையதளத்தைத் திறக்கவும்')) + '</a></small>' : '') +
-                (source.edition ? '<small>' + escapeHtml(source.edition) + '</small>' : '') +
-                '</li>';
-            }).join('') + '</ul></details>'
-          : '';
-        const mergedNote = Number(window.mergedWindowCount) > 1
-          ? '<small>' + escapeHtml(L(
-              window.mergedWindowCount + ' equivalent internal intervals combined',
-              window.mergedWindowCount + ' ஒரே முடிவுள்ள உள் நேரத் துண்டுகள் ஒன்றிணைக்கப்பட்டன'
-            )) + '</small>'
-          : '';
-        lines.push('<li><strong>' + escapeHtml(window.start || '') + ' – ' + escapeHtml(window.end || '') + '</strong><span>' +
-          escapeHtml(detail || L('Panchanga details unavailable','பஞ்சாங்க விவரம் இல்லை')) + '</span><small>' +
-          escapeHtml(windowStatus) + '</small>' + mergedNote + sourceDetails + '</li>');
-      }
-      lines.push('</ol>');
-    } else {
-      lines.push('<p>' + escapeHtml(L('No daylight windows were returned.','பகல் நேரச் சாளரங்கள் கிடைக்கவில்லை.')) + '</p>');
-    }
-    if (result.ceremonyCalculations?.deathReference) {
-      const death = result.ceremonyCalculations.deathReference;
-      const detail = [
-        death.tithi?.number ? L('Tithi ','திதி ') + death.tithi.number : '',
-        death.nakshatra?.name || '',
-        death.nakshatra?.pada ? L('Pada ','பாதம் ') + death.nakshatra.pada : '',
-        death.yoga?.number ? L('Yoga ','யோகம் ') + death.yoga.number : '',
-        death.karana?.number ? L('Karana ','கரணம் ') + death.karana.number : ''
-      ].filter(Boolean).join(' · ');
-      lines.push('<p class="smv-muhurtham-reference"><strong>' +
-        escapeHtml(L('Death-time Panchanga (calculated from the selected death place)','இறந்த நேரப் பஞ்சாங்கம் (தேர்ந்தெடுத்த இறந்த இடத்திலிருந்து கணக்கிடப்பட்டது)')) +
-        '</strong><br>' + escapeHtml(detail) + '</p>');
-    }
-    if (result.ceremonyCalculations?.annaprasanaSolarMonth) {
-      const solar = result.ceremonyCalculations.annaprasanaSolarMonth;
-      const branch = evaluateAnnaprashanaMonthRule({
-        monthNumberFromBirth: solar.monthNumberFromBirth,
-        monthParityConvention: readField(ceremonyInputs, 'tradition.monthParityConvention')
-      });
-      lines.push('<p>' + escapeHtml(L('Annaprashana month-sequence check only — Tamil solar month from birth: ','அன்னப்பிராசன மாத வரிசைச் சரிபார்ப்பு மட்டும் — பிறந்த நாளிலிருந்து தமிழ் சூரிய மாதம்: ')) +
-        '<strong>' + escapeHtml(solar.monthNumberFromBirth ?? '—') + '</strong>' +
-        (branch.eligible === null ? '' : ' · ' + escapeHtml(branch.eligible ?
-          L('Matches the selected month sequence','தேர்ந்தெடுத்த மாத வரிசையுடன் பொருந்துகிறது') :
-          L('Does not match the selected month sequence','தேர்ந்தெடுத்த மாத வரிசையுடன் பொருந்தவில்லை'))) + '</p>');
+    const topStatus = summary.auspicious.length
+      ? L('Auspicious time windows found.','சுப நேரங்கள் கிடைத்துள்ளன.')
+      : summary.inauspicious.length
+        ? L('Inauspicious restrictions found.','அசுபத் தடைகள் கண்டறியப்பட்டுள்ளன.')
+        : L('A final result is not available yet.','இறுதி முடிவு இன்னும் கிடைக்கவில்லை.');
+    lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(topStatus) + '</strong></p>');
+    const renderGroup = (title, items) => {
+      if (!items.length) return;
+      lines.push('<h4>' + escapeHtml(title) + '</h4><ol class="smv-muhurtham-window-list">' +
+        items.map(item => '<li><strong>' + escapeHtml(item.start || '') + ' – ' +
+          escapeHtml(item.end || '') + '</strong></li>').join('') + '</ol>');
+    };
+    renderGroup(L('Auspicious times','சுப நேரங்கள்'), summary.auspicious);
+    renderGroup(L('Inauspicious times','அசுப நேரங்கள்'), summary.inauspicious);
+    renderGroup(L('Not classified','இன்னும் வகைப்படுத்தப்படாத நேரங்கள்'), summary.unclassified);
+    if (!summary.auspicious.length && !summary.inauspicious.length && !summary.unclassified.length) {
+      lines.push('<p>' + escapeHtml(L('No time windows were returned for this date.','இந்தத் தேதிக்கான நேரச் சாளரங்கள் கிடைக்கவில்லை.')) + '</p>');
     }
     output.innerHTML = lines.join('');
     output.hidden = false;
@@ -591,7 +500,7 @@ if (root) {
         date, ceremonyType, latitude, longitude, utcOffsetMinutes,
         language: language(), ruleCatalog: catalog, ceremonyInputs
       });
-      renderResult(result, ceremonyInputs);
+      renderResult(result);
       showStatus(L('Calculation completed. Read the classification status carefully.','கணக்கீடு முடிந்தது. வகைப்படுத்தல் நிலையை கவனமாகப் பார்க்கவும்.'), 'success');
     } catch (error) {
       showStatus(L('Calculation could not be completed: ','கணக்கீட்டை முடிக்க முடியவில்லை: ') + String(error?.message || error).slice(0, 500), 'error');

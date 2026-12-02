@@ -19,6 +19,8 @@ on:
       - 'public/horoscope/daily-calendar.css'
       - 'public/horoscope/calendar-theme.css'
       - 'public/horoscope/calendar-worker.mjs'
+      - 'public/horoscope/calendar-tithi-starts.mjs'
+      - 'tests/calendar-tithi-starts.test.mjs'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/rasi-mana.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
@@ -46,6 +48,8 @@ on:
       - 'public/horoscope/daily-calendar.css'
       - 'public/horoscope/calendar-theme.css'
       - 'public/horoscope/calendar-worker.mjs'
+      - 'public/horoscope/calendar-tithi-starts.mjs'
+      - 'tests/calendar-tithi-starts.test.mjs'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/rasi-mana.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
@@ -80,6 +84,8 @@ jobs:
           set -euo pipefail
           node --check public/horoscope/calendar-rasi-palan.mjs
           node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/calendar-tithi-starts.mjs
+          node --check tests/calendar-tithi-starts.test.mjs
           node --check public/horoscope/daily-calendar.mjs
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check tests/calendar-graha-periods-regression.mjs
@@ -107,6 +113,8 @@ jobs:
         run: node tests/calendar-muhurta-lagna-regression.mjs
       - name: Run exact Chandrashtama Rasi and Nakshatra Pada regression
         run: node --test tests/calendar-chandrashtama-regression.mjs
+      - name: Run sunrise-day tithi-start assignment regression
+        run: node --test tests/calendar-tithi-starts.test.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 60

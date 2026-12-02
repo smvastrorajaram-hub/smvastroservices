@@ -339,6 +339,30 @@ test('Moon transit appears first, the eight other planets remain separate, and o
   assert.doesNotMatch(dailyCalendarSource, /Daily Rasi Palan/);
   assert.doesNotMatch(dailyCalendarSource, /All eight transit planets/);
 });
+test('Calendar includes Tamil Nadu 2027 Gazette holidays and keeps bank closing bank-only', () => {
+  assert.ok(calendarDataSource.includes('export const holidays2027='));
+  assert.ok(calendarDataSource.includes("'01-22':[['Thai Poosam','தைப்பூசம்']]"));
+  assert.ok(calendarDataSource.includes("'10-28':[['Deepavali','தீபாவளி']]"));
+  assert.ok(calendarDataSource.includes('export const bankAnnualClosing2027='));
+  assert.ok(dailyCalendarSource.includes("date.startsWith('2027-')?(holidays2027[date.slice(5)]||[]):[]"));
+  assert.ok(dailyCalendarSource.includes('bankAnnualClosing(selected)'));
+  assert.ok(dailyCalendarSource.includes('holidaySourceForDate(selected)'));
+});
+test('2027 Pongal observances stay separate from Gazette government holidays', () => {
+  assert.ok(calendarDataSource.includes('export const festivalObservances2027='));
+  assert.ok(calendarDataSource.includes("'01-14':[['Bhogi','போகி பண்டிகை']]"));
+  assert.ok(calendarDataSource.includes("'01-16':[['Mattu Pongal','மாட்டுப் பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-17':[['Kaanum Pongal','காணும் பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-15':[['Pongal','பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-16':[['Thiruvalluvar Day','திருவள்ளுவர் நாள்']]"));
+  assert.ok(calendarDataSource.includes("'01-17':[['Uzhavar Thirunal','உழவர் திருநாள்']]"));
+  assert.ok(dailyCalendarSource.includes('uniqueObservances([...holidays(d.date),...festivalObservances(d.date)'));
+  assert.ok(dailyCalendarSource.includes('uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name).filter(name=>!isOffGazetteDate2027(selected,name))])'));
+  assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(d.date,name)'));
+  assert.ok(dailyCalendarSource.includes('isOffGazetteDate2027(selected,name)'),
+    'Generated observances that duplicate a 2027 Gazette holiday on another date must be suppressed.');
+  assert.doesNotMatch(calendarDataSource.slice(calendarDataSource.indexOf('export const holidays2027='),calendarDataSource.indexOf('export const festivalObservances2027=')), /Bhogi|Mattu Pongal|Kaanum Pongal|போகி பண்டிகை|மாட்டுப் பொங்கல்|காணும் பொங்கல்/);
+});
 test('Calendar distinguishes Gazette government holidays from observances and does not add Sundays', () => {
   assert.ok(dailyCalendarSource.includes("L('Government holiday','அரசு விடுமுறை')"),
     'Official Tamil Nadu holidays must be explicitly identified as Government Holidays.');
@@ -363,6 +387,12 @@ test('Calendar distinguishes Gazette government holidays from observances and do
     'The Sunday weekday abbreviation is red.');
   assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-sunday>strong{color:#b42318!important'),
     'Only the Gregorian date number in Sunday cells is red.');
+  assert.match(dailyCalendarSource,/isGovernmentHoliday=holidays\\(d\\.date\\)\\.length>0\\|\\|additionalGovernmentLocalHolidays\\(d\\.date\\)\\.length>0/,
+    'Only official government holiday dates receive the dedicated date-number class.');
+  assert.ok(dailyCalendarSource.includes("isGovernmentHoliday?'cal-government-holiday-date':''"),
+    'Government holiday date styling is applied to the Gregorian date cell.');
+  assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-government-holiday-date>strong{color:#b42318!important;-webkit-text-fill-color:#b42318!important;font-weight:900!important}'),
+    'Only the Gregorian date number on government holidays is bold red.');
   assert.ok(!calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-sunday{color:'),
     'The entire Sunday date cell must not be recoloured.');
   assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-date-details-head::after{'),
@@ -1167,9 +1197,9 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
 });
 
 test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', () => {
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-calendar-three-digit-iso-v3'"),
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261202-amanta-month-v1'"),
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
-  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs')"),
+  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261202-amanta-month-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-janma-pancha-pakshi-v1'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');

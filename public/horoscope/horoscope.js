@@ -2489,7 +2489,8 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const transitRasiEn=v=>{const q=transitKey(v);return rmap[q]||({Mesha:'Aries',Vrishabha:'Taurus',Rishabha:'Taurus',Mithuna:'Gemini',Karka:'Cancer',Kataka:'Cancer',Simha:'Leo',Kanya:'Virgo',Tula:'Libra',Vrischika:'Scorpio',Dhanu:'Sagittarius',Dhanus:'Sagittarius',Makara:'Capricorn',Kumbha:'Aquarius',Meena:'Pisces'}[q])||q||'—';};
     const transitNakEn=v=>{const q=transitKey(v);return nmap[q]||q||'—';};
     const varamap={ஞாயிறு:'Sunday',திங்கள்:'Monday',செவ்வாய்:'Tuesday',புதன்:'Wednesday',வியாழன்:'Thursday',வெள்ளி:'Friday',சனி:'Saturday'};
-    const karanamap={கிம்ஸ்துக்னம்:'Kimstughna',பவம்:'Bava',பாலவம்:'Balava',கௌலவம்:'Kaulava',தைத்திலம்:'Taitila',கரசை:'Garaja',வணிஜம்:'Vanija',விஷ்டி:'Vishti',சகுனி:'Shakuni',சதுஷ்பாதம்:'Chatushpada',நாகம்:'Naga'};
+    const yogamap={விஷ்கம்பம்:'Vishkambha',ப்ரீதி:'Priti',ஆயுஷ்மான்:'Ayushman',சௌபாக்யம்:'Saubhagya',சோபனம்:'Shobhana',அதிகண்டம்:'Atiganda',சுகர்மம்:'Sukarma',திருதி:'Dhruti',சூலம்:'Shula',கண்டம்:'Ganda',விருத்தி:'Vriddhi',துருவம்:'Dhruva',வியாகாதம்:'Vyaghata',ஹர்ஷணம்:'Harshana',வஜ்ரம்:'Vajra',சித்தி:'Siddhi',வ்யதீபாதம்:'Vyatipata',வரீயான்:'Variyan',பரிகம்:'Parigha',சிவம்:'Shiva',சித்தம்:'Siddha',சாத்யம்:'Sadhya',சுபம்:'Shubha',சுப்பிரம்:'Shukra',பிராம்யம்:'Brahmya',ஐந்திரம்:'Aindra',வைதிருதி:'Vaidhriti'};
+    const karanamap={கிம்ஸ்துக்னம்:'Kimstughna',பவம்:'Bava',பாலவம்:'Balava',கௌலவம்:'Kaulava',தைதுலை:'Taitula',கரசை:'Karasai',வணிசை:'Vanisai',பத்திரை:'Bhadra',சகுனி:'Shakuni',சதுஷ்பாதம்:'Chatushpada',நாகவம்:'Naga'};
     const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const splitDateTime=v=>{const raw=String(v??'—').trim();const m=raw.match(/^(\d{3,4})-(\d{2})-(\d{2})[ T](\d{2}):([0-5]\d)(?::([0-5]\d))?/);if(m)return {date:String(Number(m[3])).padStart(2,'0')+'/'+m[2]+'/'+m[1],time:m[4]+':'+m[5]+':'+(m[6]||'00')};const legacy=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{3,4})[, T]+(\d{1,2}):([0-5]\d)(?::([0-5]\d))?/);return legacy?{date:String(Number(legacy[1])).padStart(2,'0')+'/'+String(Number(legacy[2])).padStart(2,'0')+'/'+legacy[3],time:legacy[4]+':'+legacy[5]+':'+(legacy[6]||'00')}:{date:raw,time:''};};
     const calendarPresentation = rootId === 'calDaily';
@@ -2502,7 +2503,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const compactCalendarTime=value=>{const match=String(value??'').match(/^(\d{2}:\d{2})(?::\d{2})?$/);return match?match[1]:String(value??'—');};
     const compactCalendarBoundary=(point,rangeEnd=false)=>'<span class="smv-calendar-event-boundary">'+(rangeEnd?'<strong class="smv-calendar-range-separator">-</strong>':'')+'<span class="smv-calendar-event-time">'+esc2(compactCalendarTime(point.time))+'</span><span class="smv-calendar-event-date">('+esc2(compactCalendarDate(point.date))+')</span></span>';
     const eventRangeHtml=o=>{const a=splitDateTime(o?.start),b=splitDateTime(o?.end);if(calendarPresentation)return '<small class="panchang-event-range smv-calendar-event-range">'+compactCalendarBoundary(a)+compactCalendarBoundary(b,true)+'</small>';return '<small class="panchang-event-range"><span class="'+eventDateClass+'"'+eventDateStyle+'>'+esc2(a.date)+'</span> <span class="'+eventTimeClass+'"'+eventTimeStyle+'>'+esc2(a.time)+'</span> <strong class="'+eventConnectorClass+'">to</strong> <span class="'+eventDateClass+'"'+eventDateStyle+'>'+esc2(b.date)+'</span> <span class="'+eventTimeClass+'"'+eventTimeStyle+'>'+esc2(b.time)+'</span></small>';};
-    const fmt=v=>{if(v&&typeof v==='object')v=v.name??v.label??v.value??v.rasi??v.planet??v.nakshatra??'';return ta?String(v??''):pmap[v]||rmap[v]||nmap[v]||varamap[v]||karanamap[v]||String(v??'')}; const horaNames=ta?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}:{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
+    const yogaTaByEn=Object.fromEntries(Object.entries(yogamap).map(([taName,enName])=>[enName,taName])); const karanaTaByEn=Object.fromEntries(Object.entries(karanamap).map(([taName,enName])=>[enName,taName])); const fmt=v=>{if(v&&typeof v==='object')v=v.name??v.label??v.value??v.rasi??v.planet??v.nakshatra??'';if(ta)return yogaTaByEn[v]||karanaTaByEn[v]||String(v??'');return pmap[v]||rmap[v]||nmap[v]||varamap[v]||yogamap[v]||karanamap[v]||String(v??'')}; const horaNames=ta?{Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி'}:{Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn'};
     const horaClass={Sun:'hora-sun',Moon:'hora-moon',Mars:'hora-mars',Mercury:'hora-mercury',Jupiter:'hora-jupiter',Venus:'hora-venus',Saturn:'hora-saturn'};
     const currentClock=String(t?.requested?.time||p?.requested?.time||'');
     const clockMinutes=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(Number(m[1])*60+Number(m[2])):null;};
@@ -2526,18 +2527,42 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const dailyTamilDate=(()=>{const v=String(p?.requested?.date||t?.requested?.date||'');const m=v.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return '—';const y=+m[1],mi=+m[2]-1,d=+m[3];const en=['January','February','March','April','May','June','July','August','September','October','November','December'];const taM=['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'];const ts=p?.tamilSolar;if(ts?.monthTa&&Number.isFinite(Number(ts.day)))return ta?`${ts.monthTa} - ${ts.day}, ${taM[mi]} ${d}, ${y}`:`${ts.monthEn}-${ts.day}, ${en[mi]} ${d}, ${y}`;return '—';})();
     const calendarNeutralTimeClass=rootId==='calDaily'?' smv-calendar-neutral-time':'';
     const calendarBrightRedTimeClass=rootId==='calDaily'?' smv-calendar-bright-red-time':'';
+    const calendarQuality=(kind,number)=>{
+      const n=Number(number);if(!Number.isInteger(n))return '';
+      const tag=(en,taText)=>' <small class="smv-calendar-quality-tag">'+(ta?taText:en)+'</small>';
+      if(kind==='yoga')return ([2,3,4,5,7,11,14,15,16,18,20,21,22,23,24,25,26].includes(n)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));
+      if(kind==='karana'){const ordinal=n===1||n>=57?1:((n-2)%7)+2;return ([2,3,4,5,6].includes(ordinal)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));}
+      if(kind==='tithi'){
+        const base=n>15?n-15:n;
+        if(n===15)return tag('Generally auspicious; avoid for marriage','பொது சுபம் (திருமணத்திற்கு தவிர்க்கவும்)');
+        if(n===30)return tag('Inauspicious for auspicious ceremonies','அசுபம்');
+        if([2,3,5,7,10,11,13].includes(base))return tag('Highly auspicious','உத்தம சுபம்');
+        if([6,12].includes(base))return tag('Moderately auspicious','மத்திமம்');
+        return tag('Inauspicious','அசுபம்');
+      }
+      if(kind==='nakshatra'){
+        if([4,5,7,8,12,13,15,17,21,22,27].includes(n))return tag('Highly auspicious','உத்தம சுபம்');
+        if([1,14,19,23,24,26].includes(n))return tag('Moderate','மத்திமம்');
+        return tag('Inauspicious','அசுபம்');
+      }
+      return '';
+    };
     const dailyRows=[
       [ta?'தேதி':'Date',dailyTamilDate],
       [ta?'சூரிய ராசி':'Sun Sign',fmt(p?.solarSign)], [ta?'சந்திர ராசி':'Moon Sign',fmt(p?.moonSign)], [ta?'வாரம்':'Vara',fmt(p?.vara||'—')],
-      [ta?'திதி':'Tithi',`${fmt(p?.tithi?.name||p?.tithi?.group||'')} · ${fmt(p?.tithi?.half||'')}${eventRangeHtml(p?.tithi)}`],
-      [ta?'நட்சத்திரம்':'Nakshatra',`${fmt(p?.nakshatra?.name)} · ${esc2(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
-      [ta?'யோகம்':'Yoga',`${fmt(p?.yoga?.name||'—')}${eventRangeHtml(p?.yoga)}`], [ta?'கரணம்':'Karana',`${fmt(p?.karana?.name||'—')}${eventRangeHtml(p?.karana)}`],
+      [ta?'திதி':'Tithi',`${fmt(p?.tithi?.name||p?.tithi?.group||'')}${calendarPresentation?calendarQuality('tithi',p?.tithi?.number):' · '+fmt(p?.tithi?.half||'')}${calendarPresentation?' · '+fmt(p?.tithi?.half||''):''}${eventRangeHtml(p?.tithi)}`],
+      [ta?'நட்சத்திரம்':'Nakshatra',`${fmt(p?.nakshatra?.name)}${calendarPresentation?calendarQuality('nakshatra',p?.nakshatra?.number):''} · ${esc2(p?.nakshatra?.pada||'')}${eventRangeHtml(p?.nakshatra)}`],
+      [ta?'யோகம்':'Yoga',`${fmt(p?.yoga?.name||'—')}${calendarPresentation?calendarQuality('yoga',p?.yoga?.number):''}${eventRangeHtml(p?.yoga)}`], [ta?'கரணம்':'Karana',`${fmt(p?.karana?.name||'—')}${calendarPresentation?calendarQuality('karana',p?.karana?.number):''}${eventRangeHtml(p?.karana)}`],
+      ...(p?.moonrise!==undefined||p?.moonset!==undefined?[
+        [ta?'சந்திர உதயம்':'Moonrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.moonrise||'—')}</span>`],
+        [ta?'சந்திர அஸ்தமனம்':'Moonset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.moonset||'—')}</span>`]
+      ]:[]),
       [ta?'சூரிய உதயம்':'Sunrise',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunrise||'—')}</span>`], [ta?'சூரிய அஸ்தமனம்':'Sunset',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.sunset||'—')}</span>`],
       [ta?'அயனாம்சம்':'Ayanamsa',esc2(formatAyanamsa(p?.ayanamsa))], [ta?'ராகு காலம்':'Rahu Kalam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.rahuKalam||'—')}</span>`],
       [ta?'எமகண்டம்':'Yamagandam',`<span class="panchang-time-result${calendarBrightRedTimeClass}">${esc2(p?.yamagandam||'—')}</span>`], [ta?'குளிகை':'Gulikai',`<span class="panchang-time-result${calendarNeutralTimeClass}">${esc2(p?.gulikai||'—')}</span>`],
       [ta?'நல்ல நேரம்':'Nalla Neram',`<span class="nalla-neram-time">${Array.isArray(p?.nallaNeram)?p.nallaNeram.map(esc2).join(' · '):esc2(p?.nallaNeram||'—')}</span>`]
     ];
-    const dailyTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${dailyRows.map((r,i)=>`<tr${rootId==='calDaily'&&i<=7?' class="smv-calendar-primary-result-row"':''}><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
+    const dailyTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${dailyRows.map((r,i)=>`<tr${rootId==='calDaily'&&i<=11?' class="smv-calendar-primary-result-row"':''}><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
     const calendarPanchangSlot=calendarPresentation?document.getElementById('calPanchangSource'):null;
     if(calendarPanchangSlot)calendarPanchangSlot.innerHTML=dailyTable;
     let h='';

@@ -1,7 +1,7 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
-import {signs,stars,planets,holidays2026,additionalGovernmentHolidays2026,holidaySource,favorable} from './calendar-data.mjs';
+import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261201-three-digit-year-iso-v3';
+ const MONTH_CACHE_REVISION='20261203-tithi-at-moonrise-v1';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -46,6 +46,15 @@ if(host){
   const days=new Date(Date.UTC(year,monthNumber,0)).getUTCDate();
   return value.length===days&&value.every((entry,index)=>
    entry&&entry.date===String(year).padStart(4,'0')+'-'+String(monthNumber).padStart(2,'0')+'-'+String(index+1).padStart(2,'0')&&Array.isArray(entry.events));
+ }
+ function hasMoonriseTithiNumbers(value){
+  return Array.isArray(value)&&value.every(entry=>{
+   if(entry?.unavailable===true)return true;
+   const moonrise=String(entry?.lunarEvents?.moonrise??'—');
+   const selected=entry?.tithiNumberAtMoonrise;
+   if(moonrise==='—')return selected===null;
+   return /^\d{2}:\d{2}$/.test(moonrise)&&Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
+  });
  }
  async function readPersistentMonth(key){
   const db=await openMonthCacheDb();if(!db)return null;
@@ -85,7 +94,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-calendar-three-digit-iso-v3',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-moonrise-v1',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -225,7 +234,17 @@ function input(date,updateOffset=true,time='12:00'){
  };
  $('#calGeo').onclick=()=>{if(!navigator.geolocation)return;$('#calStatus').textContent=L('Finding your location…','உங்கள் இருப்பிடம் தேடப்படுகிறது…');navigator.geolocation.getCurrentPosition(pos=>{cfg={...cfg,lat:+pos.coords.latitude.toFixed(5),lon:+pos.coords.longitude.toFixed(5),offset:-new Date().getTimezoneOffset(),place:L('Current location','தற்போதைய இடம்')};liveMode=false;selectedTime='';storage.set(cfg);month=null;monthCache.clear();shell();load()},()=>{$('#calStatus').textContent=L('Location permission unavailable. Enter coordinates above.','இருப்பிடம் கிடைக்கவில்லை. மேலே விவரங்களை உள்ளிடவும்.')},{timeout:10000});};
  }
- const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):[];
+ const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):date.startsWith('2027-')?(holidays2027[date.slice(5)]||[]):[];
+ const bankAnnualClosing=date=>date.startsWith('2027-')?(bankAnnualClosing2027[date.slice(5)]||[]):[];
+ const holidaySourceForDate=date=>date.startsWith('2027-')?holidaySource2027:holidaySource;
+ const festivalObservances=date=>date.startsWith('2027-')?(festivalObservances2027[date.slice(5)]||[]):[];
+ const normaliseObservance=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^diwali$/,'deepavali');
+ const nameValues=value=>Array.isArray(value)?value:[value];
+ const uniqueObservances=values=>values.filter((name,index,all)=>all.findIndex(other=>nameValues(name).some(value=>nameValues(other).some(otherValue=>normaliseObservance(value)===normaliseObservance(otherValue))))===index);
+ const isOffGazetteDate2027=(date,name)=>date.startsWith('2027-')&&nameValues(name).some(value=>{
+  const expected=Object.entries(holidays2027).find(([,items])=>items.some(item=>nameValues(item).some(officialName=>normaliseObservance(officialName)===normaliseObservance(value))));
+  return Boolean(expected&&date.slice(5)!==expected[0]);
+ });
  const additionalGovernmentLocalHolidays=date=>date.startsWith('2026-')?(additionalGovernmentHolidays2026[date.slice(5)]||[]):[];
 
  function dateInMonth(year,month,day){
@@ -255,14 +274,21 @@ function input(date,updateOffset=true,time='12:00'){
   const titleHtml='<div class="cal-month-title"><button type="button" data-month="-1" aria-label="'+L('Previous month','முந்தைய மாதம்')+'">‹</button><button type="button" class="cal-month-current" data-open-jump aria-expanded="false" aria-controls="calMonthJump"><strong>'+esc(monthTitle)+'</strong>'+(solarTitle?'<small>'+esc(solarTitle)+'</small>':'')+'</button><button type="button" data-month="1" aria-label="'+L('Next month','அடுத்த மாதம்')+'">›</button></div>';
   const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
-   const names=[...holidays(d.date),...d.events.map(e=>e.name)];
+   const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
+   const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
+   const selectedTithiNumber=Number(d.tithiNumberAtMoonrise);
+   const tithiNumbers=Number.isInteger(selectedTithiNumber)&&selectedTithiNumber>=1&&selectedTithiNumber<=30?[selectedTithiNumber]:[];
+   const tithiLabel=tithiNumbers.join(' · ');
+   const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
-   const classes=[names.length?'cal-special':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...labels].join(' · ');
+   const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
+    const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi selected for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்குத் தேர்ந்தெடுக்கப்பட்ட திதி')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels].join(' · ');
+   const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
-   return '<button type="button" data-date="'+d.date+'" data-tamil-date="'+tamilDay+'" '+(d.date===selected?'aria-current="date" ':'')+'class="'+classes+'" aria-label="'+esc(aria)+'"><strong>'+Number(d.date.slice(8))+'</strong><small class="cal-day-tamil">'+tamilDay+'</small>'+eventHtml+moreHtml+'</button>';
+   return '<button type="button" data-date="'+d.date+'" data-tamil-date="'+tamilDay+'" '+(d.date===selected?'aria-current="date" ':'')+'class="'+classes+'" aria-label="'+esc(aria)+'"><strong>'+Number(d.date.slice(8))+'</strong><small class="cal-day-tamil">'+tamilDay+'</small>'+tithiHtml+eventHtml+moreHtml+'</button>';
   }).join('');
   $('#calMonth').innerHTML=titleHtml+jumpHtml+'<div class="cal-month-grid">'+weekdays.map((x,i)=>'<b class="'+(i===0?'cal-weekday-sunday':'')+'">'+x+'</b>').join('')+'<span></span>'.repeat(first)+cells+'</div>';
   const applyDate=(date,anchor)=>{
@@ -467,18 +493,22 @@ function input(date,updateOffset=true,time='12:00'){
  function renderExtra(){if(!daily)return;const r=+cfg.rasi,n=+cfg.star,p=daily.en.p,ps=daily.en.t.planets,mo=ps.find(x=>x.name==='Moon');if(!mo)return;const moonPosition=getNakshatraPadaAtLongitude(mo.longitude);if(!moonPosition)return;const moonSign=moonPosition.signIndex,tara=((p.nakshatra.number-1-n+27)%27)%9;const taraNames=[['Janma · birth','ஜன்மம்'],['Sampat · prosperity','சம்பத்து'],['Vipat · caution','விபத்து'],['Kshema · wellbeing','க்ஷேமம்'],['Pratyak · obstacles','பிரத்தியக்கு'],['Sadhana · achievement','சாதனம்'],['Naidhana · caution','நைதனம்'],['Mitra · friendship','மித்திரம்'],['Parama Mitra · support','பரம மித்திரம்']];
  const officialHolidays=holidays(selected);
  const additionalLocalHolidays=additionalGovernmentLocalHolidays(selected);
- const normaliseObservance=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^diwali$/,'deepavali');
- const nameValues=value=>Array.isArray(value)?value:[value];
  const governmentHolidayKeys=new Set([...officialHolidays,...additionalLocalHolidays].flatMap(nameValues).map(normaliseObservance));
- const dailyObservances=daily.events.map(event=>event.name).filter(name=>
-  !nameValues(name).some(value=>governmentHolidayKeys.has(normaliseObservance(value))));
- const observanceTags=[
+  const dailyObservances=uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name).filter(name=>!isOffGazetteDate2027(selected,name))]).filter(name=>
+   !nameValues(name).some(value=>governmentHolidayKeys.has(normaliseObservance(value))));
+  const observanceTags=[
   ...officialHolidays.map(name=>({label:name[ta()?1:0]+' · '+L('Government holiday','அரசு விடுமுறை'),kind:'government'})),
   ...additionalLocalHolidays.map(name=>({label:name[ta()?1:0]+' · '+L('Government local holiday','அரசு உள்ளூர் விடுமுறை'),kind:'government'})),
   ...dailyObservances.map(name=>({label:name[ta()?1:0],kind:'observance'}))
  ];
  if(selected==='2026-04-01')observanceTags.push({label:ta()?'வங்கிக் கணக்கு ஆண்டு முடிவு · வங்கிகளுக்கு மட்டும்':'Bank annual closing · banks only',kind:'observance'});
- $('#calEvents').innerHTML=`<h3>${L('Festivals, vrats & holidays','பண்டிகைகள், விரதங்கள் & விடுமுறைகள்')}</h3><div class="cal-tags">${observanceTags.length?observanceTags.map(item=>`<span class="${item.kind==='government'?'cal-government-holiday':'cal-observance'}">${esc(item.label)}</span>`).join(''):L('No listed observance for this date.','இத்தேதியில் பட்டியலிட்ட சிறப்பு நாள் இல்லை.')}</div><p class="cal-holiday-source"><a href="${holidaySource}" target="_blank" rel="noopener">${L('Holiday source','விடுமுறை ஆதாரம்')}</a></p>`;
+ observanceTags.push(...bankAnnualClosing(selected).map(name=>({label:name[ta()?1:0],kind:'observance'})));
+ const lunarMonth=daily.lunarMonth||p.lunarMonth||null;
+ const lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'';
+ const lunarStart=lunarMonth?.startLocal?lunarMonth.startLocal.date+' '+lunarMonth.startLocal.time:'—';
+ const lunarEnd=lunarMonth?.endLocal?lunarMonth.endLocal.date+' '+lunarMonth.endLocal.time:'—';
+ const lunarMonthHtml=lunarMonthName?`<div class="cal-lunar-month-summary"><strong>${L('Amanta month boundaries','அமாந்த சந்திர மாத எல்லைகள்')}</strong><small>${L('Starts: ','தொடக்கம்: ')}${esc(lunarStart)} · ${L('Ends: ','முடிவு: ')}${esc(lunarEnd)} · ${L('Month at local sunrise','உள்ளூர் சூரிய உதயத்திலுள்ள மாதம்')}</small>${lunarMonth.status==='adhika-month'?'<small>'+L('Adhika month','அதிக மாதம்')+'</small>':''}${lunarMonth.status==='kshaya-or-irregular-month'?'<small>'+L('Kshaya / irregular month — name needs source review','க்ஷய / ஒழுங்கற்ற மாதம் — பெயர் சரிபார்ப்பு தேவை')+'</small>':''}</div>`:'';
+ $('#calEvents').innerHTML=lunarMonthHtml+`<h3>${L('Festivals, vrats & holidays','பண்டிகைகள், விரதங்கள் & விடுமுறைகள்')}</h3><div class="cal-tags">${observanceTags.length?observanceTags.map(item=>`<span class="${item.kind==='government'?'cal-government-holiday':'cal-observance'}">${esc(item.label)}</span>`).join(''):L('No listed observance for this date.','இத்தேதியில் பட்டியலிட்ட சிறப்பு நாள் இல்லை.')}</div><p class="cal-holiday-source"><a href="${holidaySourceForDate(selected)}" target="_blank" rel="noopener">${L('Holiday source','விடுமுறை ஆதாரம்')}</a></p>`;
  const taraBalaHtml=`<section id="calReadings" class="cal-tara-bala-section"><div class="cal-summary"><article><h4>${L('Tara Bala','தாராபலம்')}</h4><p>${taraNames[tara][ta()?1:0]}</p><p><b>${L('Transit Moon Rasi','கோச்சார சந்திர ராசி')}:</b> ${signs[moonSign][ta()?1:0]}</p><p>${[1,3,5,7,8].includes(tara)?L('Supportive star relationship for planned efforts.','திட்டமிட்ட முயற்சிகளுக்கு ஆதரவான நட்சத்திர உறவு.'):L('Give important work extra preparation and review.','முக்கிய பணிகளில் கூடுதல் தயாரிப்பும் சரிபார்ப்பும் தேவை.')}</p></article></div></section>`;
   $('#calChandrashtamaSection').innerHTML=`<h3 class="cal-section-title">${L('Chandrashtama','சந்திராஷ்டமம்')}</h3><div class="cal-summary"><article class="cal-chandrashtama"><h4 id="calChandrashtamaResult" class="cal-chandrashtama-result">${L('Chandrashtama:','சந்திராஷ்டமம் :')}</h4><p><b>${L('Your Janma Rasi','ஜன்ம ராசி')}:</b> ${signs[r][ta()?1:0]}</p><p><b>${L('Chandrashtama Rasi','சந்திராஷ்டம ராசி')}:</b> ${signs[getChandrashtamaRasiIndex(r)][ta()?1:0]}</p><p><b>${L('Moon Nakshatra / Pada','சந்திர நட்சத்திரம் / பாதம்')}:</b> ${esc(stars[moonPosition.nakshatraIndex]?.[ta()?1:0]||'—')} · ${L('Pada ','பாதம் ')}${esc(moonPosition.pada)}</p><div id="calChandrashtamaPeriods"></div></article></div>${taraBalaHtml}`;
   loadChandrashtamaWindows();
@@ -575,6 +605,12 @@ function input(date,updateOffset=true,time='12:00'){
  function renderDateDetails(){
   if(!daily)return;
   const p=daily.en.p,solar=p?.tamilSolar,weekday=new Date(selected+'T12:00:00Z').getUTCDay();
+   const lunarMonth=daily.lunarMonth||p?.lunarMonth||null,lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'—';
+   const selectedLunarTithiNumber=Number(daily.tithiNumberAtMoonrise);
+   const selectedLunarTithiLabel=Number.isInteger(selectedLunarTithiNumber)&&selectedLunarTithiNumber>=1&&selectedLunarTithiNumber<=30?String(selectedLunarTithiNumber):'';
+   const lunarMonthDisplayName=selectedLunarTithiLabel&&lunarMonthName!=='—'?selectedLunarTithiLabel+'-'+lunarMonthName:lunarMonthName;
+   const lunarMonthNumberValue=lunarMonth?.status==='adhika-month'?lunarMonth.baseMonthNumber:lunarMonth?.monthNumber;
+   const lunarMonthNumber=Number.isInteger(Number(lunarMonthNumberValue))&&Number(lunarMonthNumberValue)>=1&&Number(lunarMonthNumberValue)<=12?String(Number(lunarMonthNumberValue)):'—';
   const yearName=getTamilYearName(solar,selected,ta());
   const solarDay=Number(solar?.day),monthTa=solar?.monthTa||'—',monthEn=solar?.monthEn||'—';
   const tamilDate=Number.isFinite(solarDay)?String(solarDay)+' · '+(ta()?monthTa:monthEn)+' · '+yearName:'—';
@@ -653,6 +689,7 @@ function input(date,updateOffset=true,time='12:00'){
   $('#calDateDetailsExtra').innerHTML=
    '<div class="cal-details-summary">'+
     '<article class="cal-tamil-date-card"><small>'+L('Tamil date · month · year','தமிழ் தேதி · மாதம் · ஆண்டு')+'</small><strong>'+esc(tamilDate)+'</strong><span>'+esc((ta()?monthTa:monthEn)+' · '+yearName)+'</span></article>'+
+    '<article class="cal-lunar-date-card"><small>'+L('Amanta lunar month','அமாந்த சந்திர மாதம்')+'</small><strong>'+esc(lunarMonthDisplayName)+'</strong><span>'+L('Lunar month number','சந்திர மாத எண்')+' · '+esc(lunarMonthNumber)+'</span></article>'+
     '<div class="cal-day-yoga-cards" data-yoga-count="'+yogaSegments.length+'">'+yogaCardsHtml+'</div>'+
     '<div class="cal-panchang-detail-grid" role="group" aria-label="'+L('Daily Panchang details','தினசரி பஞ்சாங்க விவரங்கள்')+'">'+panchangDetailsHtml+'</div>'+
     '<article class="cal-day-yoga-card cal-thyajyam-card is-inauspicious"><small>'+L('Nakshatra Thyajyam','நட்சத்திர தியாஜ்யம்')+'</small><div class="cal-yoga-segments">'+thyajyamHtml+'</div></article>'+
@@ -801,18 +838,20 @@ function input(date,updateOffset=true,time='12:00'){
  function ensureMonth(key){
   const monthInput=input(key+'-01',false);
   const cacheKey=monthCacheKey(key,monthInput.utcOffsetMinutes);
-  if(month&&monthKey===key){
+  if(month&&monthKey===key&&hasMoonriseTithiNumbers(month)){
    if(pendingMonthCacheKey&&pendingMonthCacheKey!==cacheKey){
     monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;renderMonth();
    }
    return Promise.resolve(month);
   }
+  if(month&&monthKey===key){month=null;monthKey='';}
   if(pendingMonthCacheKey===cacheKey&&pendingMonthPromise)return pendingMonthPromise;
   const cached=monthCache.get(cacheKey);
-  if(cached){
+  if(cached&&hasMoonriseTithiNumbers(cached)){
    monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;
    month=cached;monthKey=key;renderMonth();return Promise.resolve(cached);
   }
+  if(cached)monthCache.delete(cacheKey);
   const request=++monthRequest,pendingKey=cacheKey,target=$('#calMonth');
   pendingMonthCacheKey=cacheKey;
   target.setAttribute('aria-busy','true');
@@ -820,7 +859,7 @@ function input(date,updateOffset=true,time='12:00'){
   const promise=(async()=>{
    const persisted=await readPersistentMonth(cacheKey);
    if(request!==monthRequest)return null;
-   if(persisted){
+   if(persisted&&hasMoonriseTithiNumbers(persisted)){
     rememberMonth(cacheKey,persisted,false);
     month=persisted;monthKey=key;renderMonth();
     return persisted;

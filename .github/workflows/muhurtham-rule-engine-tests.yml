@@ -6,9 +6,19 @@ on:
     paths:
       - 'public/horoscope/muhurtham/**'
       - 'public/horoscope/calendar/**'
+      - 'public/horoscope/calendar-lunar-month.mjs'
+      - 'public/horoscope/calendar-worker.mjs'
+      - 'public/horoscope/calendar-worker-bootstrap.mjs'
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/daily-calendar.css'
+      - 'public/horoscope/calendar/sw.js'
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
       - 'tests/muhurtham-rule-based-engine.test.mjs'
+      - 'tests/muhurtham-simple-result-summary.test.mjs'
+      - 'tests/muhurtham-calendar-lunar-month.test.mjs'
+      - 'tests/calendar-amanta-lunar-month.test.mjs'
+      - 'tests/muhurtham-upakarma-source.test.mjs'
       - '.github/workflows/muhurtham-rule-engine-tests.yml'
   push:
     branches:
@@ -19,6 +29,8 @@ on:
       - 'public/horoscope/offline/swiss_vedic.browser.mjs'
       - 'public/horoscope/offline/transit_panchang.browser.mjs'
       - 'tests/muhurtham-rule-based-engine.test.mjs'
+      - 'tests/muhurtham-simple-result-summary.test.mjs'
+      - 'tests/muhurtham-calendar-lunar-month.test.mjs'
       - '.github/workflows/muhurtham-rule-engine-tests.yml'
 
 permissions:
@@ -36,5 +48,10 @@ jobs:
           node-version: '22'
       - name: Syntax-check the Calendar Muhurtham browser panel
         run: node --check public/horoscope/calendar/calendar-muhurtham-panel.mjs
+      - name: Syntax-check Calendar Amanta month modules
+        run: |
+          node --check public/horoscope/calendar-lunar-month.mjs
+          node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/daily-calendar.mjs
       - name: Run focused Muhurtham engine and Calendar integration tests
-        run: node --test tests/muhurtham-rule-based-engine.test.mjs
+        run: node --test tests/muhurtham-rule-based-engine.test.mjs tests/muhurtham-simple-result-summary.test.mjs tests/muhurtham-calendar-lunar-month.test.mjs tests/calendar-amanta-lunar-month.test.mjs tests/muhurtham-upakarma-source.test.mjs
