@@ -183,7 +183,11 @@ test('primary-edition source registry keeps ceremony timing separate from marria
   assert.deepEqual(annaprashana.printedPages, [61]);
   assert.equal(marriageCompatibility.length, 3);
   assert.ok(marriageCompatibility.every(x => x.ruleStatus === 'compatibility-rule-extraction-pending'));
-  assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && x.verses.length && x.printedPages.length));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && x.verses.length && x.verificationStatus));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus === 'primary-scan-locator-verified').every(x => x.printedPages.length && x.scanLeaf));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus !== 'primary-scan-locator-verified').every(x => x.printedPages.length === 0));
+  assert.equal(MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-5-29-chaula-nakshatra').printedPages[0], 64);
+  assert.equal(MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-6-46-48-55-57-vivaha-muhurta').verificationStatus, 'machine-parsed-etext-with-edition-offset');
 });
 
 
