@@ -33,7 +33,8 @@ function weekdayIndex(year, month, day) {
 function solarMonthOrdinal(solarDate) {
   if (!solarDate || !Number.isInteger(solarDate.index) ||
       solarDate.index < 0 || solarDate.index > 11 ||
-      !ISO_DATE.test(String(solarDate.referenceDate ?? ''))) return null;
+      !ISO_DATE.test(String(solarDate.referenceDate ?? '')) ||
+      !ISO_DATE.test(String(solarDate.monthStartDate ?? ''))) return null;
   const civilYear = Number(String(solarDate.referenceDate).slice(0, 4));
   // Tamil solar year begins with Chithirai (index 0); Thai–Panguni
   // belong to the Tamil year that began in the previous Gregorian year.
@@ -56,15 +57,27 @@ export async function calculateAnnaprashanaSolarMonthNumber({
   eventDate, eventLatitude, eventLongitude, eventUtcOffsetMinutes = 330,
   calculateTamilSolarDate: injectedTamilSolarDate
 } = {}) {
-  const birth = validDate(birthDate), event = validDate(eventDate);
+  let birth, event;
+  try {
+    birth = validDate(birthDate);
+    event = validDate(eventDate);
+  } catch {
+    return { status: 'birth-or-event-date-required-or-invalid', monthNumberFromBirth: null };
+  }
   if (birth.timestamp > event.timestamp) {
     return { status: 'event-before-birth', monthNumberFromBirth: null };
   }
   if (!/^\d{2}:\d{2}(?::\d{2})?$/.test(String(birthTime ?? ''))) {
     return { status: 'birth-time-required-or-invalid', monthNumberFromBirth: null };
   }
-  const coordinates = [birthLatitude, birthLongitude, eventLatitude, eventLongitude].map(Number);
-  const offsets = [birthUtcOffsetMinutes, eventUtcOffsetMinutes].map(Number);
+  const rawCoordinates = [birthLatitude, birthLongitude, eventLatitude, eventLongitude];
+  const rawOffsets = [birthUtcOffsetMinutes, eventUtcOffsetMinutes];
+  if (rawCoordinates.some(value => value === undefined || value === null || value === '') ||
+      rawOffsets.some(value => value === undefined || value === null || value === '')) {
+    return { status: 'birth-and-event-location-required-or-invalid', monthNumberFromBirth: null };
+  }
+  const coordinates = rawCoordinates.map(Number);
+  const offsets = rawOffsets.map(Number);
   if (!coordinates.every(Number.isFinite) ||
       Math.abs(coordinates[0]) > 90 || Math.abs(coordinates[1]) > 180 ||
       Math.abs(coordinates[2]) > 90 || Math.abs(coordinates[3]) > 180 ||
