@@ -4,9 +4,9 @@
  * Only rules with a known source passage and unambiguous input mapping are
  * executable here. Partial rule sets never certify a whole ceremony.
  */
-const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa) =>
+const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa, when = null) =>
   Object.freeze({ id, path, operator, value, sourceId, verseRef, sourceEdition,
-    sourceStatus: 'verified', explanationTa });
+    sourceStatus: 'verified', explanationTa, ...(when ? { when: Object.freeze(when) } : {}) });
 
 const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
   sourceId: id, work, edition, status: rules.length ? 'partial-executable-rule-set' : 'source-rule-text-unavailable',
@@ -79,8 +79,12 @@ const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
 ], 'Partial: auspicious nakshatra list is evaluated; birth-star exclusion requires a normalized birth-star number.');
 
 const NO_RULES = Object.freeze([]);
-const PENDING_MM07 = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇḍa', MM07, NO_RULES,
-  'No ceremony-specific rule passage from the selected 1907 witness has yet been extracted into the runtime catalogue.');
+const MM07_VAJRA_RULES = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇḍa', MM07, [
+  rule('mm07-vajra-first-nine-ghatis', 'yoga.elapsedGhatis', 'gte', 9,
+    'mm-2-3-vajra-ghati', 'vol.2 v.2, p.3', MM07,
+    'வஜ்ர யோகத்தின் தொடக்க 9 கடிகைகள் தவிர்க்கப்பட வேண்டும்; அதன் பின் இந்தத் தடைவிதி முடியும்.',
+    { path: 'yoga.number', operator: 'eq', value: 15 })
+], 'Partial: only the Vajra yoga first-nine-ghati restriction is encoded; the other five bad-yoga entries on this passage remain pending.');
 const PENDING_MM10 = sourceSet('muhurta-martanda-1910', 'Muhūrta Mārtaṇḍa', MM10, NO_RULES,
   'No ceremony-specific rule passage from the selected 1910 Darśinī witness has yet been extracted into the runtime catalogue.');
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
@@ -90,15 +94,15 @@ const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
 
 const EMPTY = Object.freeze([]);
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
-  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS])
+  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS])
 });
 
 function pendingSet(id, work, edition, ceremony) {
