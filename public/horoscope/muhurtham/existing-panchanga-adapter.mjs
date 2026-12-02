@@ -59,8 +59,8 @@ function toCandidatePanchanga(day, p) {
 
 /**
  * Dependency-injectable factory permits deterministic adapter tests without
- * loading the browser WASM provider. Production defaults are the existing
- * application calculation functions imported above.
+ * loading the browser WASM provider. Production defaults are lazy-loaded from
+ * the existing application calculation modules.
  */
 export function createMuhurthamCandidateProvider({
   calculateChart: injectedChart,
@@ -158,6 +158,11 @@ export async function calculateMuhurthamRange({
   candidateProvider = getMuhurthamCandidate
 } = {}) {
   const start = validDate(startDate), end = validDate(endDate);
+  const lat = Number(latitude), lon = Number(longitude), offset = Number(utcOffsetMinutes);
+  if (![lat, lon, offset].every(Number.isFinite) || Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180 || Math.abs(offset) > 900) {
+    throw new RangeError('Valid latitude, longitude and UTC offset are required.');
+  }
   const toUtc = ({ year, month, day }) => {
     const d = new Date(0);
     d.setUTCHours(0, 0, 0, 0);
@@ -176,7 +181,7 @@ export async function calculateMuhurthamRange({
       String(d.getUTCMonth() + 1).padStart(2, '0'),
       String(d.getUTCDate()).padStart(2, '0')].join('-');
     const candidate = await candidateProvider({
-      date, latitude, longitude, utcOffsetMinutes, language
+      date, latitude: lat, longitude: lon, utcOffsetMinutes: offset, language
     });
     results.push(evaluateMuhurthamCandidate({
       date, ceremonyType, panchanga: candidate?.panchanga,
