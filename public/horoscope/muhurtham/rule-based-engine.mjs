@@ -1,0 +1,172 @@
+/**
+ * SMV ASTRO — independent Rule-Based Muhurtham Engine (600–2999).
+ *
+ * This module deliberately separates:
+ *   1) the immutable, externally published annual lists;
+ *   2) source-verified ceremony rules;
+ *   3) astronomical Panchanga/time-window inputs.
+ *
+ * No astrological rule is inferred here. The initial registry records ceremony
+ * scopes whose primary-text rule extraction/concordance must be completed
+ * before they can produce an eligible result.
+ */
+export const MUHURTHAM_ENGINE_ID = 'SMV_MUHURTHAM_RULE_ENGINE';
+export const MUHURTHAM_ENGINE_VERSION = '0.1.0-foundation';
+export const SUPPORTED_YEAR_MIN = 600;
+export const SUPPORTED_YEAR_MAX = 2999;
+
+export const CEREMONY_TYPES = Object.freeze([
+  { id: 'vivaha', ta: 'திருமணம்', en: 'Marriage' },
+  { id: 'upanayana', ta: 'உபநயனம்', en: 'Upanayana' },
+  { id: 'namakarana', ta: 'நாமகரணம்', en: 'Naming ceremony' },
+  { id: 'annaprasana', ta: 'அன்னப்பிராசனம்', en: 'First feeding' },
+  { id: 'chudakarana', ta: 'சூடாகரணம்', en: 'Chudakarana' },
+  { id: 'vidyarambha', ta: 'வித்யாரம்பம்', en: 'Beginning of learning' },
+  { id: 'grihapravesha', ta: 'கிரகப்பிரவேசம்', en: 'House entry' },
+  { id: 'vastu', ta: 'வாஸ்து / பூமி பூஜை', en: 'Vastu / ground ceremony' },
+  { id: 'pratishtha', ta: 'பிரதிஷ்டை', en: 'Deity installation' },
+  { id: 'business-opening', ta: 'தொழில் தொடக்கம்', en: 'Business opening' },
+  { id: 'vehicle-purchase', ta: 'வாகனம் வாங்குதல்', en: 'Vehicle purchase' },
+  { id: 'other-auspicious', ta: 'மற்ற சுபநிகழ்ச்சி', en: 'Other auspicious ceremony' }
+].map(Object.freeze));
+
+export const INITIAL_RULE_CATALOG = Object.freeze(
+  Object.fromEntries(CEREMONY_TYPES.map(({ id }) => [id, Object.freeze({
+    ceremonyType: id,
+    status: 'source-verification-pending',
+    rules: Object.freeze([]),
+    sources: Object.freeze([])
+  })]))
+);
+
+const ISO_DATE = /^(\\d{4})-(\\d{2})-(\\d{2})$/;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+function parseDate(value) {
+  const m = ISO_DATE.exec(String(value ?? ''));
+  if (!m) return null;
+  const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+  if (year < SUPPORTED_YEAR_MIN || year > SUPPORTED_YEAR_MAX) return null;
+  const d = new Date(0);
+  d.setUTCHours(0, 0, 0, 0);
+  d.setUTCFullYear(year, month - 1, day);
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+  return { year, month, day, timestamp: d.getTime() };
+}
+
+function readPath(object, path) {
+  return String(path).split('.').reduce((value, key) =>
+    value != null && own(Object(value), key) ? value[key] : undefined, object);
+}
+
+function compare(actual, operator, expected) {
+  if (actual === undefined || actual === null) return null;
+  switch (operator) {
+    case 'eq': return actual === expected;
+    case 'neq': return actual !== expected;
+    case 'in': return Array.isArray(expected) && expected.includes(actual);
+    case 'notIn': return Array.isArray(expected) && !expected.includes(actual);
+    case 'lt': return Number(actual) < Number(expected);
+    case 'lte': return Number(actual) <= Number(expected);
+    case 'gt': return Number(actual) > Number(expected);
+    case 'gte': return Number(actual) >= Number(expected);
+    case 'truthy': return Boolean(actual);
+    case 'falsy': return !actual;
+    default: throw new TypeError('Unsupported Muhurtham rule operator: ' + operator);
+  }
+}
+
+function validateRule(rule) {
+  if (!rule || typeof rule !== 'object' || !rule.id || !rule.path ||
+      !rule.operator || !own(rule, 'value') || !rule.sourceId) {
+    throw new TypeError('Each rule requires id, path, operator, value and sourceId.');
+  }
+  if (!['eq','neq','in','notIn','lt','lte','gt','gte','truthy','falsy'].includes(rule.operator)) {
+    throw new TypeError('Invalid rule operator: ' + rule.operator);
+  }
+  if (!rule.verseRef || !rule.sourceEdition || !rule.sourceStatus) {
+    throw new TypeError('Each rule requires verseRef, sourceEdition and sourceStatus.');
+  }
+}
+
+/**
+ * Evaluate one ceremony/date using already-calculated astronomical inputs.
+ * Unknown data or unresolved textual authority never silently passes a rule.
+ */
+export function evaluateMuhurthamCandidate({
+  date, ceremonyType, panchanga, timeWindows = [], ruleCatalog = INITIAL_RULE_CATALOG
+} = {}) {
+  const parsed = parseDate(date);
+  if (!parsed) return {
+    available: false, eligible: null, status: 'invalid-or-out-of-range-date',
+    engine: MUHURTHAM_ENGINE_ID, ceremonyType: ceremonyType ?? null, date: date ?? null
+  };
+  const catalog = ruleCatalog?.[ceremonyType];
+  if (!catalog) return {
+    available: false, eligible: null, status: 'unknown-ceremony-type',
+    engine: MUHURTHAM_ENGINE_ID, ceremonyType, date
+  };
+  if (!panchanga || typeof panchanga !== 'object') return {
+    available: false, eligible: null, status: 'panchanga-input-required',
+    engine: MUHURTHAM_ENGINE_ID, ceremonyType, date
+  };
+  if (catalog.status !== 'verified' || !Array.isArray(catalog.rules) || catalog.rules.length === 0) {
+    return {
+      available: true, eligible: null, status: 'source-verification-pending',
+      engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
+      ceremonyType, date, year: parsed.year, reasons: [],
+      sourceStatus: catalog.status, pendingRuleCount: catalog.rules?.length ?? 0,
+      timeWindows: Array.isArray(timeWindows) ? timeWindows : []
+    };
+  }
+
+  const results = catalog.rules.map(rule => {
+    validateRule(rule);
+    const actual = readPath(panchanga, rule.path);
+    const passed = compare(actual, rule.operator, rule.value);
+    return {
+      ruleId: rule.id, passed, actual: actual ?? null,
+      expected: rule.value, sourceId: rule.sourceId,
+      verseRef: rule.verseRef, sourceStatus: rule.sourceStatus,
+      explanationTa: rule.explanationTa ?? null
+    };
+  });
+  const unresolved = results.some(r => r.passed === null || r.sourceStatus !== 'verified');
+  const eligible = !unresolved && results.every(r => r.passed === true);
+  return {
+    available: true, eligible: unresolved ? null : eligible,
+    status: unresolved ? 'input-or-source-verification-pending' : eligible ? 'eligible' : 'rules-not-satisfied',
+    engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
+    ceremonyType, date, year: parsed.year, reasons: results,
+    timeWindows: Array.isArray(timeWindows) ? timeWindows : []
+  };
+}
+
+/**
+ * Deterministic batch evaluation. Candidate inputs are expected to be produced
+ * by the existing Swiss Ephemeris/Panchanga pipeline; this module does not
+ * introduce another ephemeris or modify that pipeline.
+ */
+export function evaluateMuhurthamRange({
+  startDate, endDate, ceremonyType, getCandidate, ruleCatalog = INITIAL_RULE_CATALOG
+} = {}) {
+  const start = parseDate(startDate), end = parseDate(endDate);
+  if (!start || !end || start.timestamp > end.timestamp) {
+    throw new RangeError('Valid startDate/endDate within 600–2999 are required.');
+  }
+  if (typeof getCandidate !== 'function') {
+    throw new TypeError('getCandidate(date) callback is required.');
+  }
+  const output = [];
+  for (let ts = start.timestamp; ts <= end.timestamp; ts += 86400000) {
+    const d = new Date(ts);
+    const date = [d.getUTCFullYear(), String(d.getUTCMonth()+1).padStart(2,'0'),
+      String(d.getUTCDate()).padStart(2,'0')].join('-');
+    const candidate = getCandidate(date) ?? {};
+    output.push(evaluateMuhurthamCandidate({
+      date, ceremonyType, panchanga: candidate.panchanga,
+      timeWindows: candidate.timeWindows, ruleCatalog
+    }));
+  }
+  return output;
+}
