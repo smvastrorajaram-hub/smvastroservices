@@ -1066,6 +1066,35 @@ async function attachCeremonyDerivedInputs({
       const moonKartari = kartariForReference('houseFromMarriageMoon');
       const martandaKartariClear = lagnaKartari === null || moonKartari === null
         ? null : lagnaKartari && moonKartari;
+      // Verse 4.32: weekday-based planetary hora, calculated on the
+      // sunrise-to-sunset twelve-part day used by this adapter's windows.
+      const weekdayForHora = Number(panchanga?.vara?.index);
+      const sunriseForHora = clockMinuteOfDay(panchanga?.sunrise);
+      const sunsetForHora = clockMinuteOfDay(panchanga?.sunset);
+      const minuteForHora = Number(source.timestampMinutes);
+      const dayLengthForHora = sunsetForHora - sunriseForHora;
+      const weekdayLords = ['sun','moon','mars','mercury','jupiter','venus','saturn'];
+      const chaldeanHoraOrder = ['saturn','jupiter','mars','sun','venus','mercury','moon'];
+      let martandaHoraNumber = null;
+      let martandaHoraPlanet = null;
+      let martandaHoraClear = null;
+      if (Number.isInteger(weekdayForHora) && weekdayForHora >= 0 && weekdayForHora <= 6 &&
+          Number.isFinite(sunriseForHora) && Number.isFinite(sunsetForHora) &&
+          Number.isFinite(minuteForHora) && dayLengthForHora > 0 &&
+          minuteForHora >= sunriseForHora && minuteForHora < sunsetForHora) {
+        const hourDuration = dayLengthForHora / 12;
+        const hourIndex = Math.min(11, Math.floor((minuteForHora - sunriseForHora) / hourDuration));
+        const dayLord = weekdayLords[weekdayForHora];
+        const firstHourIndex = chaldeanHoraOrder.indexOf(dayLord);
+        const horaLord = chaldeanHoraOrder[(firstHourIndex + hourIndex) % chaldeanHoraOrder.length];
+        const horaGraha = martandaGrahas.find(planet => planet.planetId === horaLord);
+        const dayLordIsMalefic = ['sun','mars','saturn'].includes(dayLord);
+        const horaIsMalefic = horaGraha ? isMaleficPlanet(horaGraha) : null;
+        martandaHoraNumber = hourIndex + 1;
+        martandaHoraPlanet = horaLord;
+        martandaHoraClear = !dayLordIsMalefic ? true
+          : horaIsMalefic === null ? null : !horaIsMalefic;
+      }
       const grahaAspectOffsets = planet => {
         const id = planet.planetId;
         return id === 'mars' ? [4,7,8]
@@ -1182,6 +1211,9 @@ async function attachCeremonyDerivedInputs({
         martandaGrahas: martandaGrahasWithAspects,
         martandaLagnaShadvarga: lagnaVargas,
         martandaKartariClear,
+        martandaHoraNumber,
+        martandaHoraPlanet,
+        martandaHoraClear,
         martandaLagnaGrahaVargaClear,
         martandaV24PlacementFlags,
         groom: {
@@ -1235,6 +1267,9 @@ async function attachCeremonyDerivedInputs({
         martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? [],
         martandaLagnaShadvarga: enrichedPanchanga?.martandaLagnaShadvarga ?? null,
         martandaKartariClear: enrichedPanchanga?.martandaKartariClear ?? null,
+        martandaHoraNumber: enrichedPanchanga?.martandaHoraNumber ?? null,
+        martandaHoraPlanet: enrichedPanchanga?.martandaHoraPlanet ?? null,
+        martandaHoraClear: enrichedPanchanga?.martandaHoraClear ?? null,
         martandaLagnaGrahaVargaClear: enrichedPanchanga?.martandaLagnaGrahaVargaClear ?? null,
         martandaV24PlacementFlags: enrichedPanchanga?.martandaV24PlacementFlags ?? null
       }
