@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getMuhurthamSourceRuleSets } from '../public/horoscope/muhurtham/source-rule-sets.mjs';
+import { getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
+
+test('Kālaprakāśikā Upakarma rules are separate from marriage month rules', () => {
+  const sets = getMuhurthamSourceRuleSets('upakarma');
+  const kp = sets.find(item => item.sourceId === 'kalaprakashika');
+  assert.ok(kp, 'Upakarma must have its own Kālaprakāśikā source set');
+  const ids = kp.rules.map(item => item.id);
+  assert.ok(ids.includes('kp-upakarma-no-adhika-month'));
+  assert.ok(ids.includes('kp-upakarma-yajur-ashadha-month'));
+  assert.ok(ids.includes('kp-upakarma-rig-shravana-star'));
+  assert.ok(ids.includes('kp-upakarma-samaveda-panchami'));
+  assert.ok(ids.includes('kp-upakarma-malai-masam-pending'));
+  assert.ok(!ids.includes('kp-vivaha-lunar-month-exclusions'));
+});
+
+test('Upakarma requires the Veda branch and Narmada region stated by its source', () => {
+  const profile = getCeremonyInputProfile('upakarma');
+  assert.ok(profile);
+  assert.deepEqual(profile.required.map(item => item.path), [
+    'tradition.upakarmaVeda', 'tradition.upakarmaRegion'
+  ]);
+  assert.equal(validateCeremonyInputs('upakarma', {}).valid, false);
+  assert.equal(validateCeremonyInputs('upakarma', {
+    tradition: { upakarmaVeda: 'sama', upakarmaRegion: 'south-of-narmada' }
+  }).valid, true);
+});
