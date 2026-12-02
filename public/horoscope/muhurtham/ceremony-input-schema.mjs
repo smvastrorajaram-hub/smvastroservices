@@ -15,7 +15,9 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'தனியாகச் சரிபார்க்கப்படும் தாராபலம் / பொருத்தம்', sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] },
       { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'தனியாகச் சரிபார்க்கப்படும் தாராபலம் / பொருத்தம்', sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] },
       { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] },
-      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] }
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] },
+      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'அத்தியாயம் 6.46–48 இன் ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதியைப் பரிசோதிக்க; பதிப்பு ஒப்பீடு நிலுவை', sourceIds: ['mc-6-46-48-55-57-vivaha-muhurta'], status: 'rule-extraction-pending' },
+      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'அத்தியாயம் 6.46–48 இன் ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதியைப் பரிசோதிக்க; பதிப்பு ஒப்பீடு நிலுவை', sourceIds: ['mc-6-46-48-55-57-vivaha-muhurta'], status: 'rule-extraction-pending' }
     ],
     calculation: ['candidate Panchanga', 'candidate Lagna and planetary positions'],
     pending: ['Chapter 6 marriage time-selection verses and printed-edition verse concordance']
