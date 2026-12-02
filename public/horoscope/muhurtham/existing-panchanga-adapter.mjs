@@ -50,6 +50,32 @@ function normalizeRasiNumber(value) {
   return englishIndex >= 0 ? englishIndex + 1 : null;
 }
 
+function clockMinuteOfDay(value) {
+  const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(String(value ?? ''));
+  if (!match) return null;
+  const hour = Number(match[1]), minute = Number(match[2]), second = Number(match[3] ?? 0);
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  return hour * 60 + minute + second / 60;
+}
+
+function normalizedLongitude(value) {
+  const longitude = Number(value);
+  return Number.isFinite(longitude) ? ((longitude % 360) + 360) % 360 : null;
+}
+
+function navamsaRasiFromLongitude(longitude) {
+  const normalized = normalizedLongitude(longitude);
+  if (normalized === null) return null;
+  const rasi = Math.floor(normalized / 30) + 1;
+  const within = normalized % 30;
+  const navamsa = Math.min(8, Math.floor(within / (30 / 9)));
+  const movable = [1,4,7,10], fixed = [2,5,8,11];
+  const first = movable.includes(rasi) ? rasi
+    : fixed.includes(rasi) ? ((rasi + 7) % 12) + 1
+    : ((rasi + 3) % 12) + 1;
+  return ((first - 1 + navamsa) % 12) + 1;
+}
+
 function validDate(date) {
   const match = ISO_DATE.exec(String(date ?? ''));
   if (!match) throw new RangeError('Muhurtham date must use YYYY-MM-DD internally.');
@@ -657,6 +683,175 @@ async function attachCeremonyDerivedInputs({
       const moonRasiNumber = normalizeRasiNumber(moon?.rasi) ?? longitudeRasi(moon?.longitude);
       const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ?? longitudeRasi(jupiter?.longitude);
       const sunRasiNumber = normalizeRasiNumber(sun?.rasi) ?? longitudeRasi(sun?.longitude);
+      const normalizedSunLongitude = normalizedLongitude(sun?.longitude);
+      const normalizedMoonLongitude = normalizedLongitude(moon?.longitude);
+      const sunNakshatraNumber = normalizedSunLongitude == null ? null
+        : Math.floor(normalizedSunLongitude / (360 / 27)) + 1;
+      const sunFourteenthNakshatraNumber = sunNakshatraNumber == null ? null
+        : ((sunNakshatraNumber - 1 + 13) % 27) + 1;
+
+      // Chapter 4, v.18: the Vishti halves are read from the exact 6-degree
+      // Karaṇa half, not inferred from the 30-tithi name alone.
+      const tithiNumber = Number(source.tithi?.number);
+      const tithiHalfNumber = Number(source.tithi?.halfNumber);
+      const pakshaTithiNumber = tithiNumber <= 15 ? tithiNumber : tithiNumber - 15;
+      const martandaVishtiClear = !Number.isInteger(tithiNumber) || ![1,2].includes(tithiHalfNumber)
+        ? null
+        : tithiNumber <= 15
+          ? !(([8,15].includes(pakshaTithiNumber) && tithiHalfNumber === 1) ||
+              ([4,11].includes(pakshaTithiNumber) && tithiHalfNumber === 2))
+          : !(([7,14].includes(pakshaTithiNumber) && tithiHalfNumber === 1) ||
+              ([3,10].includes(pakshaTithiNumber) && tithiHalfNumber === 2));
+
+      // Chapter 4, v.17: avoid the stated post-ingress interval for each
+      // graha. Planet speed is degrees/day from the same Swiss chart sample.
+      const ingressSpecs = [
+        { names: ['சூரியன்','சூரிய','sun','surya'], ghatis: 32 },
+        { names: ['சந்திரன்','சந்திர','moon','chandra'], ghatis: 2 },
+        { names: ['செவ்வாய்','குஜன்','mars','kuja','mangala'], ghatis: 9 },
+        { names: ['புதன்','budha','mercury'], ghatis: 2 },
+        { names: ['குரு','வியாழன்','jupiter','guru','brihaspati'], ghatis: 84 },
+        { names: ['சனி','சனீஸ்வரன்','saturn','shani'], ghatis: 150 },
+        { names: ['சுக்கிரன்','வெள்ளி','venus','shukra'], ghatis: 6 }
+      ];
+      const ingressChecks = ingressSpecs.map(spec => {
+        const planet = grahas.find(item => spec.names.includes(String(item?.name ?? '').trim().toLocaleLowerCase()));
+        const longitude = normalizedLongitude(planet?.longitude);
+        const speed = Number(planet?.speed);
+        if (longitude === null || !Number.isFinite(speed) || Math.abs(speed) < 0.001) return null;
+        const degreesIntoRasi = longitude % 30;
+        const retrograde = speed < 0;
+        const degreesSinceIngress = retrograde ? 30 - degreesIntoRasi : degreesIntoRasi;
+        const elapsedGhatis = degreesSinceIngress / Math.abs(speed) * 60;
+        return elapsedGhatis >= spec.ghatis;
+      });
+      const martandaPlanetaryIngressClear = ingressChecks.some(value => value === null)
+        ? null : ingressChecks.every(Boolean);
+
+      // Chapter 4, v.18: the 66-ghati seasonal junction is applied to the
+      // six solar-sign beginnings that start the traditional six seasons.
+      const seasonalSigns = [1,3,5,7,9,11];
+      const sunSpeed = Number(sun?.speed);
+      const sunDegreesIntoRasi = normalizedSunLongitude == null ? null : normalizedSunLongitude % 30;
+      const currentSunRasi = sunRasiNumber;
+      let martandaSeasonJunctionClear = null;
+      if (currentSunRasi && sunDegreesIntoRasi != null && Number.isFinite(sunSpeed) && Math.abs(sunSpeed) > 0.001) {
+        const elapsedSinceSolarIngress = sunDegreesIntoRasi / Math.abs(sunSpeed) * 60;
+        const nextSunRasi = currentSunRasi === 12 ? 1 : currentSunRasi + 1;
+        const ghatisToNextIngress = (30 - sunDegreesIntoRasi) / Math.abs(sunSpeed) * 60;
+        const currentSeasonalIngressBlocked = seasonalSigns.includes(currentSunRasi) &&
+          elapsedSinceSolarIngress < 66;
+        const nextSeasonalIngressBlocked = seasonalSigns.includes(nextSunRasi) &&
+          ghatisToNextIngress < 66;
+        martandaSeasonJunctionClear = !currentSeasonalIngressBlocked && !nextSeasonalIngressBlocked;
+      }
+
+      // Chapter 4, v.18–19: use the sampled Swiss longitudes and speeds to
+      // calculate the tithi, star and Rāśi junction intervals in ghaṭikās.
+      let martandaGandantaClear = null;
+      const moonSpeed = Math.abs(Number(moon?.speed));
+      const relativeLuminarySpeed = Math.abs(Number(moon?.speed) - Number(sun?.speed));
+      if (normalizedMoonLongitude != null && Number.isFinite(moonSpeed) && moonSpeed > 0.001 &&
+          normalizedSunLongitude != null && Number.isFinite(relativeLuminarySpeed) && relativeLuminarySpeed > 0.001) {
+        let gandanta = false;
+        const starWidth = 360 / 27;
+        const starNumber = Math.floor(normalizedMoonLongitude / starWidth) + 1;
+        const degreeIntoStar = normalizedMoonLongitude % starWidth;
+        const starElapsedGhatis = degreeIntoStar / moonSpeed * 60;
+        const starToEndGhatis = (starWidth - degreeIntoStar) / moonSpeed * 60;
+        if ([9,18,27].includes(starNumber) && starToEndGhatis <= 4) gandanta = true;
+        if ([10,19,1].includes(starNumber) && starElapsedGhatis <= 4) gandanta = true;
+
+        const moonDegreeInRasi = normalizedMoonLongitude % 30;
+        const moonRasi = Math.floor(normalizedMoonLongitude / 30) + 1;
+        const rasiToEndGhatis = (30 - moonDegreeInRasi) / moonSpeed * 60;
+        const rasiElapsedGhatis = moonDegreeInRasi / moonSpeed * 60;
+        if ([4,8,12].includes(moonRasi) && rasiToEndGhatis <= 1) gandanta = true;
+        if ([5,9,1].includes(moonRasi) && rasiElapsedGhatis <= 1) gandanta = true;
+
+        const elongation = ((normalizedMoonLongitude - normalizedSunLongitude) % 360 + 360) % 360;
+        const tithi = Math.floor(elongation / 12) + 1;
+        const tithiDegree = elongation % 12;
+        const tithiToEndGhatis = (12 - tithiDegree) / relativeLuminarySpeed * 60;
+        const tithiElapsedGhatis = tithiDegree / relativeLuminarySpeed * 60;
+        if ([5,10,15,20,25,30].includes(tithi) && tithiToEndGhatis <= 2) gandanta = true;
+        if ([6,11,16,21,26,1].includes(tithi) && tithiElapsedGhatis <= 2) gandanta = true;
+        martandaGandantaClear = !gandanta;
+      }
+
+      // Chapter 4, vv.22–23: scale each star's fixed poison figure to its
+      // actual duration from the Moon's instantaneous speed; v.23 exceptions
+      // cancel it for a suitably placed Moon.
+      let martandaNakshatraVishaClear = null;
+      if (normalizedMoonLongitude != null && Number.isFinite(moonSpeed) && moonSpeed > 0.001) {
+        const figures = [50,24,30,40,14,21,30,20,32,30,20,18,21,20,14,14,10,14,56,24,20,10,10,18,16,24,30];
+        const starWidth = 360 / 27;
+        const starNumber = Math.floor(normalizedMoonLongitude / starWidth) + 1;
+        const degreeIntoStar = normalizedMoonLongitude % starWidth;
+        const starDurationGhatis = starWidth / moonSpeed * 60;
+        const elapsedGhatis = degreeIntoStar / moonSpeed * 60;
+        const poisonStartGhatis = figures[starNumber - 1] * starDurationGhatis / 60;
+        const poisonEndGhatis = poisonStartGhatis + 4 * starDurationGhatis / 60;
+        const inPoisonTime = elapsedGhatis >= poisonStartGhatis && elapsedGhatis < poisonEndGhatis;
+
+        const moonRasi = moonRasiNumber;
+        const moonNavamsaRasi = navamsaRasiFromLongitude(normalizedMoonLongitude);
+        const moonInBeneficSign = [2,3,4,6,7,9,12].includes(moonRasi);
+        const moonInOwnNavamsa = moonNavamsaRasi === moonRasi;
+        const moonFromLagna = relativeHouse(moonRasi, lagnaRasiNumber);
+        const moonInKendraOrTrikona = [1,4,5,7,9,10].includes(moonFromLagna);
+        const lagnaLords = [
+          ['செவ்வாய்','mars','kuja'], ['சுக்கிரன்','venus','shukra'],
+          ['புதன்','mercury','budha'], ['சந்திரன்','moon','chandra'],
+          ['சூரியன்','sun','surya'], ['புதன்','mercury','budha'],
+          ['சுக்கிரன்','venus','shukra'], ['செவ்வாய்','mars','kuja'],
+          ['குரு','jupiter','guru'], ['சனி','saturn','shani'],
+          ['சனி','saturn','shani'], ['குரு','jupiter','guru']
+        ];
+        const lagnaLordAliases = lagnaRasiNumber ? lagnaLords[lagnaRasiNumber - 1] : [];
+        const lagnaLord = grahas.find(item =>
+          lagnaLordAliases.includes(String(item?.name ?? '').trim().toLocaleLowerCase()));
+        const lagnaLordInLagna = Boolean(lagnaLord) &&
+          (normalizeRasiNumber(lagnaLord.rasi) ?? longitudeRasi(lagnaLord.longitude)) === lagnaRasiNumber;
+        const vishaCancelled = moonInBeneficSign || moonInOwnNavamsa ||
+          moonInKendraOrTrikona || lagnaLordInLagna;
+        martandaNakshatraVishaClear = !inPoisonTime || vishaCancelled;
+      }
+
+      // Chapters 4.20–4.21: compute the daylight fractions from the actual
+      // sunrise/sunset of this date, not fixed clock-time Rahu/Gulikai bands.
+      const weekday = Number(panchanga?.vara?.index);
+      const sunriseMinute = clockMinuteOfDay(panchanga?.sunrise);
+      const sunsetMinute = clockMinuteOfDay(panchanga?.sunset);
+      const timestampMinute = Number(source.timestampMinutes);
+      const daylightLength = sunsetMinute - sunriseMinute;
+      let martandaDayPartsClear = null;
+      let martandaVivahaMuhurtaSegmentClear = null;
+      if (Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 &&
+          Number.isFinite(timestampMinute) && Number.isFinite(sunriseMinute) &&
+          Number.isFinite(sunsetMinute) && daylightLength > 0 &&
+          timestampMinute >= sunriseMinute && timestampMinute < sunsetMinute) {
+        const daylightFraction = (timestampMinute - sunriseMinute) / daylightLength;
+        const segment8 = Math.min(8, Math.floor(daylightFraction * 8) + 1);
+        const segment16 = Math.min(16, Math.floor(daylightFraction * 16) + 1);
+        const segment15 = Math.min(15, Math.floor(daylightFraction * 15) + 1);
+        const yamardhaByWeekday = [4,7,2,5,8,3,6];
+        const sixteenPartSequence = [14,12,10,8,6,4,2];
+        const kulikaPart = sixteenPartSequence[weekday];
+        const kalaPart = sixteenPartSequence[(weekday - 4 + 7) % 7];
+        const kantakaPart = sixteenPartSequence[(weekday - 3 + 7) % 7];
+        const yamaghantaPart = sixteenPartSequence[(weekday - 5 + 7) % 7];
+        martandaDayPartsClear = segment8 !== yamardhaByWeekday[weekday] &&
+          segment16 !== kulikaPart && segment16 !== kalaPart &&
+          segment16 !== kantakaPart && segment16 !== yamaghantaPart;
+        const forbiddenDayMuhurta = [null,9,null,null,12,9,1][weekday];
+        martandaVivahaMuhurtaSegmentClear = forbiddenDayMuhurta == null ||
+          segment15 !== forbiddenDayMuhurta;
+      }
+      const transitionTypes = Array.isArray(source.transitionTypes) ? source.transitionTypes : null;
+      const martandaTransitionClear = transitionTypes === null ? null
+        : !transitionTypes.some(type => ['tithi','nakshatra','yoga'].includes(type));
+
       const rawLagnaLongitude = source.lagna?.longitude;
       const lagnaLongitude = rawLagnaLongitude === undefined || rawLagnaLongitude === null ||
         rawLagnaLongitude === '' ? Number.NaN : Number(rawLagnaLongitude);
@@ -715,6 +910,15 @@ async function attachCeremonyDerivedInputs({
       return {
         ...source,
         ...(sunRasiNumber ? { sunRasiNumber } : {}),
+        ...(sunFourteenthNakshatraNumber ? { sunFourteenthNakshatraNumber } : {}),
+        martandaVishtiClear,
+        martandaTransitionClear,
+        martandaPlanetaryIngressClear,
+        martandaSeasonJunctionClear,
+        martandaGandantaClear,
+        martandaDayPartsClear,
+        martandaVivahaMuhurtaSegmentClear,
+        martandaNakshatraVishaClear,
         ...(lagnaRasiNumber ? { lagnaRasiNumber } : {}),
         ...(moonRasiNumber ? { moonRasiNumber } : {}),
         ...(lagnaNavamsaRasiNumber ? { lagnaNavamsaRasiNumber } : {}),
