@@ -230,14 +230,15 @@ export function createMuhurthamCandidateProvider({
     if (sunriseMinutes === null || sunsetMinutes === null || sunsetMinutes <= sunriseMinutes) {
       throw new Error('Existing Panchanga did not provide a valid sunrise-to-sunset interval.');
     }
-    const panchangaAt = (input, chart) => {
-      const value = calculatePanchanga(input, chart);
-      if (!value || value.ok !== true) return {};
+    // Match the existing Thirukanitha definitions: Yoga = Sun + Moon / 27;
+    // Karana = elongation / 6. Reuse the already-calculated Swiss longitudes
+    // rather than invoking the full Panchanga event-time solver at every sample.
+    const panchangaIndices = (sunLongitude, moonLongitude) => {
+      const sum = ((sunLongitude + moonLongitude) % 360 + 360) % 360;
+      const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
       return {
-        yoga: value.yoga ? { number: value.yoga.number ?? null, name: value.yoga.name ?? null,
-          start: value.yoga.start ?? null, end: value.yoga.end ?? null } : null,
-        karana: value.karana ? { number: value.karana.number ?? null, name: value.karana.name ?? null,
-          start: value.karana.start ?? null, end: value.karana.end ?? null } : null
+        yoga: { number: Math.floor(sum / (360 / 27)) + 1 },
+        karana: { number: Math.floor(elongation / 6) + 1 }
       };
     };
     const samples = [];
@@ -274,7 +275,7 @@ export function createMuhurthamCandidateProvider({
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
-        ...panchangaAt(input, chart),
+        ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null,
         sourceEngine: chart.engine ?? null
       });
@@ -303,7 +304,7 @@ export function createMuhurthamCandidateProvider({
           speed: planet.speed ?? null, rasi: planet.rasi ?? null, nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
-        ...panchangaAt(input, chart),
+        ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
     }
     const stateKey = sample => [
@@ -343,7 +344,7 @@ export function createMuhurthamCandidateProvider({
         })),
         tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
         nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
-        ...panchangaAt({ ...dayInput, time }, chart),
+        ...panchangaIndices(sunLongitude, moonLongitude),
         ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null
       };
     };
