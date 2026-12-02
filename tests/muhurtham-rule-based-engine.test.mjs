@@ -76,7 +76,7 @@ test('rejects reversed or out-of-range ranges and missing candidate provider', (
   }), TypeError);
 });
 
-import { createMuhurthamCandidateProvider } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
+import { createMuhurthamCandidateProvider, calculateMuhurthamRange } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
 
 test('existing Swiss/Panchanga adapter maps calculated values without inventing auspicious status', async () => {
   let chartInput, panchangaInput;
@@ -138,4 +138,30 @@ test('existing Panchanga adapter fails closed when Swiss chart or Panchanga is u
     calculatePanchanga: () => ({ ok: false })
   });
   await assert.rejects(noPanchanga({ date: '0600-01-01', latitude: 11, longitude: 78 }), /valid result/);
+});
+
+test('async Muhurtham range calculates every date inclusively and preserves pending rules', async () => {
+  const requested = [];
+  const result = await calculateMuhurthamRange({
+    startDate: '0600-01-01', endDate: '0600-01-03',
+    ceremonyType: 'vivaha', latitude: 11.23, longitude: 78.88,
+    candidateProvider: async ({ date }) => {
+      requested.push(date);
+      return { panchanga: { tithi: { number: 5 } }, timeWindows: [] };
+    }
+  });
+  assert.deepEqual(requested, ['0600-01-01', '0600-01-02', '0600-01-03']);
+  assert.deepEqual(result.map(x => x.date), requested);
+  assert.ok(result.every(x => x.status === 'source-verification-pending' && x.eligible === null));
+});
+
+test('async Muhurtham range rejects reversed dates and invalid providers', async () => {
+  await assert.rejects(calculateMuhurthamRange({
+    startDate: '2027-01-02', endDate: '2027-01-01',
+    ceremonyType: 'vivaha', candidateProvider: async () => ({ panchanga: {} })
+  }), RangeError);
+  await assert.rejects(calculateMuhurthamRange({
+    startDate: '2027-01-01', endDate: '2027-01-01',
+    ceremonyType: 'vivaha', candidateProvider: null
+  }), TypeError);
 });
