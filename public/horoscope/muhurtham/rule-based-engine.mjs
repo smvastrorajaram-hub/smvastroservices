@@ -110,13 +110,48 @@ export function evaluateMuhurthamCandidate({
     available: false, eligible: null, status: 'panchanga-input-required',
     engine: MUHURTHAM_ENGINE_ID, ceremonyType, date
   };
+  const windows = Array.isArray(timeWindows) ? timeWindows : [];
+  const evaluateWindow = (window, index) => {
+    const windowPanchanga = window?.panchanga;
+    if (catalog.status !== 'verified' || !Array.isArray(catalog.rules) ||
+        catalog.rules.length === 0 || !windowPanchanga || typeof windowPanchanga !== 'object') {
+      return {
+        windowIndex: index, start: window?.start ?? null, end: window?.end ?? null,
+        eligible: null, status: catalog.status !== 'verified' || !catalog.rules?.length
+          ? 'source-verification-pending' : 'window-panchanga-required',
+        sourceStatus: catalog.status, reasons: []
+      };
+    }
+    const reasons = catalog.rules.map(rule => {
+      validateRule(rule);
+      const actual = readPath(windowPanchanga, rule.path);
+      const passed = compare(actual, rule.operator, rule.value);
+      return {
+        ruleId: rule.id, passed, actual: actual ?? null, expected: rule.value,
+        sourceId: rule.sourceId, verseRef: rule.verseRef,
+        sourceStatus: rule.sourceStatus, explanationTa: rule.explanationTa ?? null
+      };
+    });
+    const unresolved = reasons.some(reason =>
+      reason.passed === null || reason.sourceStatus !== 'verified');
+    const eligible = !unresolved && reasons.every(reason => reason.passed === true);
+    return {
+      windowIndex: index, start: window?.start ?? null, end: window?.end ?? null,
+      eligible: unresolved ? null : eligible,
+      status: unresolved ? 'input-or-source-verification-pending'
+        : eligible ? 'eligible' : 'rules-not-satisfied',
+      sourceStatus: catalog.status, reasons
+    };
+  };
+  const timeWindowEvaluations = windows.map(evaluateWindow);
+
   if (catalog.status !== 'verified' || !Array.isArray(catalog.rules) || catalog.rules.length === 0) {
     return {
       available: true, eligible: null, status: 'source-verification-pending',
       engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
       ceremonyType, date, year: parsed.year, reasons: [],
       sourceStatus: catalog.status, pendingRuleCount: catalog.rules?.length ?? 0,
-      timeWindows: Array.isArray(timeWindows) ? timeWindows : []
+      timeWindows: windows, timeWindowEvaluations
     };
   }
 
@@ -138,7 +173,7 @@ export function evaluateMuhurthamCandidate({
     status: unresolved ? 'input-or-source-verification-pending' : eligible ? 'eligible' : 'rules-not-satisfied',
     engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
     ceremonyType, date, year: parsed.year, reasons: results,
-    timeWindows: Array.isArray(timeWindows) ? timeWindows : []
+    timeWindows: windows, timeWindowEvaluations
   };
 }
 
