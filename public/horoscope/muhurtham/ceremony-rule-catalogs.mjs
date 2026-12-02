@@ -144,8 +144,10 @@ export function evaluateAnnaprashanaMonthRule({ monthNumberFromBirth, monthParit
     'boy-even-months-from-sixth': [6, 8, 10, 12],
     'girl-odd-months-from-fifth': [5, 7, 9, 11]
   };
+  if (!Object.prototype.hasOwnProperty.call(branches, monthParityConvention)) {
+    return { status: 'source-branch-required-or-invalid', eligible: null };
+  }
   const allowedMonths = branches[monthParityConvention];
-  if (!allowedMonths) return { status: 'source-branch-required-or-invalid', eligible: null };
   return {
     status: 'evaluated',
     eligible: allowedMonths.includes(monthNumberFromBirth),
