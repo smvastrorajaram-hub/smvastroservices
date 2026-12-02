@@ -333,7 +333,7 @@ async function events(input){
   calculateSunMoon,
   offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
  });
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarMonth};
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,tithiNumberAtSunrise:r.tithi,lunarMonth};
 }
 
 function dateDistance(date,reference){
@@ -441,7 +441,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtSunrise:ev.tithiNumberAtSunrise,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 

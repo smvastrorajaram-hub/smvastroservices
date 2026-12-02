@@ -201,6 +201,8 @@ html body.calendar-only>header.calendar-topbar{
 #smvDailyCalendar .cal-details-summary>article>span{color:#586e62;font-size:12px;font-weight:500;line-height:1.4}
 #smvDailyCalendar .cal-tamil-date-card>strong{color:#15564e;font-size:25px;font-weight:850;line-height:1.2;font-variant-numeric:tabular-nums}
 #smvDailyCalendar .cal-tamil-date-card>span{color:#536f60;font-size:13px;font-weight:650}
+#smvDailyCalendar .cal-lunar-date-card>strong{color:#15564e;font-size:22px;font-weight:850;line-height:1.2}
+#smvDailyCalendar .cal-lunar-date-card>span{color:#536f60;font-size:13px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
 #smvDailyCalendar .cal-amirthadi-yoga-card{gap:2px;padding:8px 10px;border-top:2px solid #2c875c}
 #smvDailyCalendar .cal-amirthadi-yoga-card.is-inauspicious{border-top-color:#b42318}
 #smvDailyCalendar .cal-amirthadi-yoga-card.is-unknown{border-top-color:#8b948b}
