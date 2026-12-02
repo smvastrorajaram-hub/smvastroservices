@@ -260,22 +260,65 @@ if (root) {
   }
 
   async function chooseLocation(path, place, input) {
+    const latitude = Number(place?.latitude ?? place?.lat);
+    const longitude = Number(place?.longitude ?? place?.lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      showStatus(L('This search result has invalid coordinates. Choose another place.','இந்த இடத்தின் கோஆர்டினேட்கள் தவறானவை. வேறு இடத்தைத் தேர்ந்தெடுக்கவும்.'), 'error');
+      return;
+    }
+
+    // Commit the selected result immediately. Time-zone lookup is supplemental:
+    // a slow or unavailable timezone endpoint must never discard the place or
+    // prevent the event latitude/longitude from being populated.
+    const basePlace = { ...place, latitude, longitude };
+    selectedPlaces.set(path, basePlace);
+    if (input) input.value = placeLabel(basePlace);
+    const list = root.querySelector('[data-location-results-for="' + path.replace(/"/g, '\\"') + '"]');
+    if (list) list.hidden = true;
+    if (path === 'event.location') {
+      $('#smvMuhurthamLatitude').value = latitude;
+      $('#smvMuhurthamLongitude').value = longitude;
+    }
+
     try {
-      const resolved = await resolveSelectedPlace(place, path);
+      let resolved;
+      try {
+        resolved = await resolveSelectedPlace(basePlace, path);
+      } catch (timezoneError) {
+        const country = String(place?.countryCode || place?.countryName || place?.country || '').toLowerCase();
+        const isIndia = country === 'in' || country.includes('india') ||
+          (latitude >= 6 && latitude <= 37 && longitude >= 68 && longitude <= 98);
+        if (!isIndia) throw timezoneError;
+        const date = path === 'child.birthPlace'
+          ? (root.querySelector('[data-path="child.birthDate"]')?.value || $('#smvMuhurthamDate').value || today())
+          : path === 'death.place'
+            ? (root.querySelector('[data-path="death.date"]')?.value || $('#smvMuhurthamDate').value || today())
+            : ($('#smvMuhurthamDate').value || today());
+        const time = path === 'child.birthPlace'
+          ? (root.querySelector('[data-path="child.birthTime"]')?.value || '12:00:00')
+          : path === 'death.place'
+            ? (root.querySelector('[data-path="death.time"]')?.value || '12:00:00')
+            : '12:00:00';
+        resolved = {
+          ...basePlace,
+          timezone: 'Asia/Kolkata',
+          timezoneSource: 'india-standard-time-fallback',
+          utcOffsetMinutes: offsetForTimezone('Asia/Kolkata', date, time)
+        };
+      }
       selectedPlaces.set(path, resolved);
       if (input) input.value = placeLabel(resolved);
-      const list = root.querySelector('[data-location-results-for="' + path.replace(/"/g, '\\"') + '"]');
-      if (list) list.hidden = true;
       if (path === 'event.location') {
-        $('#smvMuhurthamLatitude').value = resolved.latitude;
-        $('#smvMuhurthamLongitude').value = resolved.longitude;
         $('#smvMuhurthamOffset').value = resolved.utcOffsetMinutes;
         showStatus(L('Event place selected: ','நிகழ்ச்சி இடம் தேர்ந்தெடுக்கப்பட்டது: ') + placeLabel(resolved));
       } else {
         showStatus(L('Place selected: ','இடம் தேர்ந்தெடுக்கப்பட்டது: ') + placeLabel(resolved));
       }
     } catch (error) {
-      showStatus(String(error?.message || error).slice(0, 350), 'error');
+      // Keep the place and coordinates selected even when timezone resolution
+      // is unavailable; tell the user which supplemental value needs attention.
+      showStatus(L('Place and coordinates selected, but time zone could not be resolved: ','இடமும் கோஆர்டினேட்களும் தேர்ந்தெடுக்கப்பட்டன; ஆனால் நேர மண்டலத்தைத் தீர்மானிக்க முடியவில்லை: ') + String(error?.message || error).slice(0, 220), 'error');
     }
   }
 
