@@ -76,7 +76,7 @@ test('rejects reversed or out-of-range ranges and missing candidate provider', (
   }), TypeError);
 });
 
-import { createMuhurthamCandidateProvider, calculateMuhurthamRange } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
+import { createMuhurthamCandidateProvider, calculateMuhurthamRange, calculateAnnaprashanaSolarMonthNumber } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
 
 test('existing Swiss/Panchanga adapter maps calculated values without inventing auspicious status', async () => {
   const chartInputs = [], panchangaInputs = [];
@@ -265,10 +265,11 @@ test('Namakarana asks for birth date only; unresolved name-letter reading remain
 test('Annaprashana preserves the two sex-specific month branches stated in Muhurtacintamani 5.17 without storing child sex', () => {
   const missing = validateCeremonyInputs('annaprasana', {});
   assert.deepEqual(missing.missing.map(x => x.path), [
-    'child.birthDate', 'child.birthNakshatra', 'tradition.monthParityConvention'
+    'child.birthDate', 'child.birthTime', 'child.birthLatitude', 'child.birthLongitude',
+    'child.birthUtcOffsetMinutes', 'child.birthNakshatra', 'tradition.monthParityConvention'
   ]);
   const boyBranch = validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'boy-even-months-from-sixth' }
   });
   const girlBranch = validateCeremonyInputs('annaprasana', {
@@ -291,6 +292,53 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
 });
 
 import { evaluateAnnaprashanaMonthRule } from '../public/horoscope/muhurtham/ceremony-rule-catalogs.mjs';
+
+test('Annaprashana age month reuses the existing Tamil solar calendar and counts birth month as month one', async () => {
+  const calls = [];
+  const calculateTamilSolarDate = input => {
+    calls.push(input);
+    if (input.mode === 'birth') {
+      return { index: 0, referenceDate: '2025-04-20', monthTa: 'சித்திரை', monthStartDate: '2025-04-14' };
+    }
+    return { index: 5, referenceDate: '2025-09-20', monthTa: 'புரட்டாசி', monthStartDate: '2025-09-17' };
+  };
+  const result = await calculateAnnaprashanaSolarMonthNumber({
+    birthDate: '2025-04-20', birthTime: '05:30',
+    birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330,
+    eventDate: '2025-09-20', eventLatitude: 11.23, eventLongitude: 78.88,
+    eventUtcOffsetMinutes: 330, calculateTamilSolarDate
+  });
+  assert.equal(result.status, 'evaluated');
+  assert.equal(result.monthSystem, 'tamil-solar-month');
+  assert.equal(result.countingConvention, 'birth-solar-month-is-month-1');
+  assert.equal(result.monthNumberFromBirth, 6);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].mode, 'birth');
+  assert.equal(calls[0].time, '05:30');
+  assert.equal(calls[0].lat, 11.23);
+  assert.equal(calls[1].mode, 'daily');
+  assert.equal(calls[1].date, '2025-09-20');
+});
+
+test('Annaprashana Tamil solar month calculation handles the Tamil-year rollover and fails closed on missing birth context', async () => {
+  const calculateTamilSolarDate = input => input.mode === 'birth'
+    ? { index: 11, referenceDate: '2025-03-20', monthStartDate: '2025-03-14' }
+    : { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' };
+  const result = await calculateAnnaprashanaSolarMonthNumber({
+    birthDate: '2025-03-20', birthTime: '06:00',
+    birthLatitude: 11.23, birthLongitude: 78.88,
+    eventDate: '2025-04-20', eventLatitude: 11.23, eventLongitude: 78.88,
+    calculateTamilSolarDate
+  });
+  assert.equal(result.monthNumberFromBirth, 2);
+  const missingTime = await calculateAnnaprashanaSolarMonthNumber({
+    birthDate: '2025-03-20', birthLatitude: 11.23, birthLongitude: 78.88,
+    eventDate: '2025-04-20', eventLatitude: 11.23, eventLongitude: 78.88,
+    calculateTamilSolarDate
+  });
+  assert.equal(missingTime.status, 'birth-time-required-or-invalid');
+  assert.equal(missingTime.monthNumberFromBirth, null);
+});
 
 test('Annaprashana month rule follows the explicit 1906 commentary month lists in verse 5.17', () => {
   const boy = monthNumberFromBirth => evaluateAnnaprashanaMonthRule({
