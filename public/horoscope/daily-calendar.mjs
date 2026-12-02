@@ -394,6 +394,17 @@ function input(date,updateOffset=true,time='12:00'){
    status.textContent=hasChandrashtama?L('Chandrashtama: Yes','சந்திராஷ்டமம் : உண்டு'):L('Chandrashtama: No','சந்திராஷ்டமம் : இல்லை');
    status.dataset.result=hasChandrashtama?'present':'absent';
    status.dataset.resolved='true';
+   status.dataset.inputDate=String(result.requestedInputDate||'');
+   status.dataset.inputTime=String(result.requestedInputTime||'');
+   status.dataset.inputOffset=String(result.requestedUtcOffsetMinutes??'');
+   status.dataset.inputTimezone=String(result.requestedTimezone||'');
+   status.dataset.janmaRasiIndex=String(result.janmaRasiIndex??'');
+   status.dataset.targetRasiIndex=String(result.chandrashtamaRasiIndex??'');
+   status.dataset.requestedStartTimestamp=String(result.requestedStartTimestamp??'');
+   status.dataset.requestedStartLocalDate=String(result.requestedStartLocal?.date||'');
+   status.dataset.requestedStartLocalTime=String(result.requestedStartLocal?.time||'');
+   status.dataset.requestedMoonLongitude=String(result.requestedStartMoonLongitude??'');
+   status.dataset.scanStartMoonLongitude=String(result.scanStartMoonLongitude??'');
    status.classList.toggle('is-present',hasChandrashtama);
    status.classList.toggle('is-absent',!hasChandrashtama);
   }
