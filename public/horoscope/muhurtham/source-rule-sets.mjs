@@ -62,8 +62,14 @@ const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-anna-nakshatra-selection', 'nakshatra.number', 'in',
     [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 22, 23, 24, 27],
     'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
-    'நூலில் குறிப்பிடப்பட்ட 14 சுப நட்சத்திரங்கள்.')
-], 'Partial: tithi, weekday and nakshatra rules. Yoga/Bhadra exclusions and age-month branch remain separate pending checks.');
+    'நூலில் குறிப்பிடப்பட்ட 14 சுப நட்சத்திரங்கள்.'),
+  rule('ds-anna-yoga-exclusions', 'yoga.number', 'notIn',
+    [6, 9, 10, 15, 17, 19, 27], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
+    'கண்டம், அதிகண்டம், வஜ்ரம், சூலம், பரிகம், வைதிருதி, வியதீபாதம் ஆகிய யோகங்களைத் தவிர்க்க வேண்டும்.'),
+  rule('ds-anna-bhadra-karana-exclusion', 'karana.number', 'notIn',
+    [8, 15, 22, 29, 36, 43, 50], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
+    'பத்ரா / விஷ்டி கரணத்தைத் தவிர்க்க வேண்டும்.')
+], 'Partial: tithi, weekday, nakshatra, named yoga and Bhadra-karana rules; age-month branch remains separate.');
 
 const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-chaula-nakshatra-selection', 'nakshatra.number', 'in',
