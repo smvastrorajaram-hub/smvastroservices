@@ -37,6 +37,12 @@ export const ONLINE_CEREMONY_WEBSITE_SOURCES = Object.freeze({
     url: 'https://www.shreekundli.com/muhurat',
     scope: 'Contemporary online event directory: vehicle, house entry, business, travel, treatment, job joining, property, education, naming, engagement, feeding, tonsure, ear piercing, construction, contracts and legal filing. Website taxonomy only; no rules imported as authoritative.'
   }),
+  tempora: Object.freeze({
+    id: 'tempora-muhurta-findings',
+    title: 'Muhurta: time selection — Tempora / Findings',
+    url: 'https://www.tempora.ltd/findings/muhurta',
+    scope: 'Contemporary event directory for business launch, property purchase, travel, loan signing, court filing, education-start and selected samskara occasions. Uses its own stated ayanamsa; no rules or dates are imported into the Lahiri calculation.'
+  }),
   avyani: Object.freeze({
     id: 'avyani-vastu-business-rituals',
     title: 'Vastu and Business Rituals — Avyani',
