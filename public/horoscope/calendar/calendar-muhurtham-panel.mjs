@@ -152,6 +152,10 @@ if (root) {
                   : L('Rule text not yet available in runtime','விதி உரை இன்னும் engine-ல் இல்லை');
             lines.push('<li><strong>' + escapeHtml(source.work || source.sourceId) + '</strong><span>' +
               escapeHtml(source.edition || '') + '</span><small>' + escapeHtml(sourceStatus) + '</small>');
+            if (source.coverage) lines.push('<small>' + escapeHtml(source.coverage) + '</small>');
+            if (source.reasons?.some(reason => reason.sourceStatus && reason.sourceStatus !== 'verified')) {
+              lines.push('<small>' + escapeHtml(L('Transcribed source text; selected-edition page concordance pending','மூல உரை படியெடுக்கப்பட்டது; தேர்ந்தெடுத்த பதிப்பின் பக்க ஒப்புமை நிலுவையில்')) + '</small>');
+            }
             if (source.reasons?.length) {
               lines.push('<ul>');
               for (const reason of source.reasons) {
