@@ -337,6 +337,7 @@ function toCandidatePanchanga(day, p, chart) {
 export function createMuhurthamCandidateProvider({
   calculateChart: injectedChart,
   calculatePanchanga: injectedPanchanga,
+  calculateSunMoon: injectedSunMoon,
   sampleIntervalMinutes = 5
 } = {}) {
   if (injectedChart !== undefined && typeof injectedChart !== 'function') {
@@ -352,10 +353,11 @@ export function createMuhurthamCandidateProvider({
 
   let calculateChart = injectedChart;
   let calculatePanchanga = injectedPanchanga;
-  let calculateSunMoon = null;
+  let calculateSunMoon = injectedSunMoon ?? null;
   let dependenciesPromise = null;
   const loadDependencies = async () => {
     if (calculateChart && calculatePanchanga && calculateSunMoon) return;
+    if (calculateChart && calculatePanchanga && injectedChart && injectedPanchanga) return;
     if (!dependenciesPromise) dependenciesPromise = Promise.all([
       import('../offline/swiss_vedic.browser.mjs'),
       import('../offline/transit_panchang.browser.mjs')
