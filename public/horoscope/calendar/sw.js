@@ -62,8 +62,7 @@ const REQUIRED_CORE = new Set([
  '../offline/ephe/semo_18.se1',
  '../offline/ephe/sepl_24.se1',
  '../offline/ephe/semo_24.se1',
- '../location-search-online-offline.js'
-
+ '../location-search-online-offline.js',
  './calendar-muhurtham-panel.mjs','./calendar-muhurtham-panel.css',
  '../muhurtham/rule-based-engine.mjs','../muhurtham/ceremony-input-schema.mjs','../muhurtham/ceremony-rule-catalogs.mjs','../muhurtham/source-registry.mjs','../muhurtham/existing-panchanga-adapter.mjs',]);
 const cacheURL = path => new URL(path, self.registration.scope).href;
