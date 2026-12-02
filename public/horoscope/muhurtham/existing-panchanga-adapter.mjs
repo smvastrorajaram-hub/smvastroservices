@@ -683,6 +683,13 @@ async function attachCeremonyDerivedInputs({
       const moonRasiNumber = normalizeRasiNumber(moon?.rasi) ?? longitudeRasi(moon?.longitude);
       const jupiterRasiNumber = normalizeRasiNumber(jupiter?.rasi) ?? longitudeRasi(jupiter?.longitude);
       const sunRasiNumber = normalizeRasiNumber(sun?.rasi) ?? longitudeRasi(sun?.longitude);
+      const rawLagnaLongitude = source.lagna?.longitude;
+      const lagnaLongitude = rawLagnaLongitude === undefined || rawLagnaLongitude === null ||
+        rawLagnaLongitude === '' ? Number.NaN : Number(rawLagnaLongitude);
+      const lagnaRasiNumber = normalizeRasiNumber(source.lagna?.rasi) ??
+        (Number.isFinite(lagnaLongitude)
+          ? Math.floor((((lagnaLongitude % 360) + 360) % 360) / 30) + 1
+          : null);
       const normalizedSunLongitude = normalizedLongitude(sun?.longitude);
       const normalizedMoonLongitude = normalizedLongitude(moon?.longitude);
       const sunNakshatraNumber = normalizedSunLongitude == null ? null
@@ -853,13 +860,6 @@ async function attachCeremonyDerivedInputs({
       const martandaTransitionClear = transitionTypes === null ? null
         : !transitionTypes.some(type => ['tithi','nakshatra','yoga'].includes(type));
 
-      const rawLagnaLongitude = source.lagna?.longitude;
-      const lagnaLongitude = rawLagnaLongitude === undefined || rawLagnaLongitude === null ||
-        rawLagnaLongitude === '' ? Number.NaN : Number(rawLagnaLongitude);
-      const lagnaRasiNumber = normalizeRasiNumber(source.lagna?.rasi) ??
-        (Number.isFinite(lagnaLongitude)
-          ? Math.floor((((lagnaLongitude % 360) + 360) % 360) / 30) + 1
-          : null);
       const lagnaDegreesWithinRasi = Number.isFinite(lagnaLongitude)
         ? (((lagnaLongitude % 30) + 30) % 30) : null;
       const lagnaNavamsaIndex = lagnaDegreesWithinRasi == null
