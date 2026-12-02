@@ -157,7 +157,7 @@ if (root) {
     const lines = [];
     if (result.status === 'source-verification-pending') {
       lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(L('Not classified','வகைப்படுத்தப்படவில்லை')) + '</strong> — ' +
-        escapeHtml(L('Primary-source rule collation is incomplete. No time is being labelled auspicious or inauspicious.','மூலநூல் விதி ஒப்பீடு இன்னும் முழுமையடையவில்லை. எந்த நேரமும் சுபம் அல்லது அசுபம் என்று குறிக்கப்படவில்லை.')) + '</p>');
+        escapeHtml(L('Primary-source rule collation is incomplete. No final auspicious/inauspicious verdict is issued. The book-by-book checks available so far are shown below.','மூலநூல் விதி ஒப்பீடு இன்னும் முழுமையடையவில்லை. இறுதி சுபம்/அசுபம் தீர்ப்பு வழங்கப்படவில்லை. இதுவரை கிடைத்த ஒவ்வொரு நூலின் விதி மதிப்பீடும் கீழே தனித்தனியாகக் காட்டப்படுகிறது.')) + '</p>');
     } else if (result.status === 'eligible') {
       lines.push('<p class="smv-muhurtham-pending">' + escapeHtml(L('Eligible under the verified rule set.','சரிபார்க்கப்பட்ட விதிகளின்படி தகுதி உள்ளது.')) + '</p>');
     } else {
@@ -178,21 +178,58 @@ if (root) {
           p.lagna?.rasi ? L('Lagna ', 'லக்னம் ') + p.lagna.rasi : ''
         ].filter(Boolean).join(' · ');
         const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
-        let windowStatus = L('Not classified','வகைப்படுத்தப்படவில்லை');
-        if (sourceEvaluations.length) {
-          const hasFailedRule = sourceEvaluations.some(source =>
-            source.status === 'partial-rule-subset-not-satisfied');
-          const needsInput = sourceEvaluations.some(source =>
-            source.status === 'source-rule-input-required');
-          windowStatus = hasFailedRule
-            ? L('Available rules not satisfied','கிடைத்த விதிகள் பொருந்தவில்லை')
-            : needsInput
-              ? L('Additional inputs required','கூடுதல் தரவு தேவை')
-              : L('Known rules satisfied; full classification pending','கிடைத்த விதிகள் பொருந்துகின்றன; முழு வகைப்படுத்தல் நிலுவையில்');
-        }
+        const failedSources = sourceEvaluations.filter(source =>
+          source.status === 'partial-rule-subset-not-satisfied');
+        const evaluatedSources = sourceEvaluations.filter(source =>
+          source.status !== 'source-rule-text-unavailable');
+        const windowStatus = failedSources.length
+          ? L('A known rule exclusion was found; the complete decision is pending.',
+              'கிடைத்த மூலநூல் விதிகளில் தடை கண்டறியப்பட்டுள்ளது; முழுத் தீர்ப்பு நிலுவையில் உள்ளது.')
+          : evaluatedSources.length
+            ? L('No exclusion in the tested subsets; complete source coverage is pending.',
+                'சோதிக்கப்பட்ட விதித் தொகுதிகளில் தடை இல்லை; முழு மூலநூல் விதித் தொகுப்பு நிலுவையில் உள்ளது.')
+            : L('No ceremony-specific source rules are connected yet.',
+                'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட மூலநூல் விதிகள் இன்னும் இணைக்கப்படவில்லை.');
+        const sourceDetails = sourceEvaluations.length
+          ? '<details class="smv-muhurtham-source-details"><summary>' +
+            escapeHtml(L('Book-by-book rule results','ஒவ்வொரு நூலின் விதி முடிவுகள்')) +
+            '</summary><ul>' + sourceEvaluations.map(source => {
+              const sourceStatus = source.status === 'partial-rule-subset-not-satisfied'
+                ? L('A tested rule exclusion was found','சோதிக்கப்பட்ட விதியில் தடை உள்ளது')
+                : source.status === 'partial-rule-subset-satisfied'
+                  ? L('No exclusion among the tested rules; coverage is partial','சோதிக்கப்பட்ட விதிகளில் தடை இல்லை; விதித்தொகுப்பு முழுமையற்றது')
+                  : source.status === 'source-rule-input-required'
+                    ? L('Required calculation/input is missing','தேவையான கணக்கீடு / உள்ளீடு இல்லை')
+                    : L('Ceremony-specific rule text is not yet connected','நிகழ்ச்சிக்கான விதி இன்னும் இணைக்கப்படவில்லை');
+              const relevantReasons = (source.reasons || []).filter(reason =>
+                reason.pending || reason.passed === false || reason.passed === null);
+              const reasonMarkup = relevantReasons.length
+                ? '<ul>' + relevantReasons.map(reason => {
+                    const kind = reason.passed === false
+                      ? L('Rule not satisfied: ','விதித் தடை: ')
+                      : reason.pending
+                        ? L('Pending source comparison: ','மூல ஒப்பீடு நிலுவை: ')
+                        : L('Input/calculation required: ','உள்ளீடு / கணக்கீடு தேவை: ');
+                    return '<li>' + escapeHtml(kind +
+                      (reason.explanationTa || reason.ruleId || L('Unspecified rule','குறிப்பிடப்படாத விதி'))) + '</li>';
+                  }).join('') + '</ul>'
+                : '<p>' + escapeHtml(L('No failed or missing item in the tested subset; this is not a complete approval.',
+                    'சோதிக்கப்பட்ட விதித்தொகுதியில் தோல்வி அல்லது விடுபட்ட உள்ளீடு இல்லை; இது முழுமையான சுபச் சான்று அல்ல.')) + '</p>';
+              return '<li><strong>' + escapeHtml(source.work || source.sourceId || '') + '</strong> — ' +
+                escapeHtml(sourceStatus) + reasonMarkup +
+                (source.edition ? '<small>' + escapeHtml(source.edition) + '</small>' : '') +
+                '</li>';
+            }).join('') + '</ul></details>'
+          : '';
+        const mergedNote = Number(window.mergedWindowCount) > 1
+          ? '<small>' + escapeHtml(L(
+              window.mergedWindowCount + ' equivalent internal intervals combined',
+              window.mergedWindowCount + ' ஒரே முடிவுள்ள உள் நேரத் துண்டுகள் ஒன்றிணைக்கப்பட்டன'
+            )) + '</small>'
+          : '';
         lines.push('<li><strong>' + escapeHtml(window.start || '') + ' – ' + escapeHtml(window.end || '') + '</strong><span>' +
           escapeHtml(detail || L('Panchanga details unavailable','பஞ்சாங்க விவரம் இல்லை')) + '</span><small>' +
-          escapeHtml(windowStatus) + '</small></li>');
+          escapeHtml(windowStatus) + '</small>' + mergedNote + sourceDetails + '</li>');
       }
       lines.push('</ol>');
     } else {
