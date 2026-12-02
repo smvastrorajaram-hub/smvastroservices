@@ -178,7 +178,7 @@ const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
     'திருமணத்தில் வியாழக்கிழமை பூசம் நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
     { path: 'vara.index', operator: 'eq', value: 4 },
     'source-text-transcribed-edition-page-not-located')
-], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions plus 6.53 tithi, nakshatra and benefic-weekday subset and 1.22 Thursday–Puṣya exclusion. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
+], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions; 6.13 solar-sign subset; 6.53 tithi, nakshatra and benefic-weekday subset; and 1.22 Thursday–Puṣya exclusion. The 6.13 Gemini/Ashadha, Hari-śayana and other month exceptions; 6.14 birth-month/tithi; 6.41 Gandānta; 6.46–48 Janma-Lagna; and 6.55–57 nakshatra-vedha calculations remain pending.');
 
 const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
@@ -352,7 +352,7 @@ const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP,
     true, 'kp-14-vivaha-election', 'Chapter XIV, p.82 (1917 library-scan OCR)', KP,
     'சுக்கிர/குரு உதயத்திற்குப் பிந்தைய நாட்கள் மற்றும் அஸ்தத்திற்கு முந்தைய நாட்கள் தனித்தனியாகக் கணக்கிடப்பட வேண்டும்.', null,
     'primary-library-scan-OCR-text-locator-only')
-], 'Partial: the 1917 Chapter XIV time-selection rules now include late-Krishna tithi, prohibited lunar months, Lagna signs, weekdays, first-born-son birth month/day/star and bride-Jupiter transit conditions. Planetary house combinations, visibility windows, bride age branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
+], 'Partial: the 1917 Chapter XIV time-selection rules now evaluate late-Krishna tithi, prohibited lunar months, Lagna signs, weekdays and bride-Jupiter transit from Janma Rasi. First-born-son birth month/day are located but not yet calculated; planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
 
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
