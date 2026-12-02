@@ -129,9 +129,15 @@ export function evaluateMuhurthamCandidate({
       }
       const reasons = sourceSet.rules.map(rule => {
         const actual = readPath(inputs, rule.path);
-        const passed = compare(actual, rule.operator, rule.value);
+        const condition = rule.when
+          ? compare(readPath(inputs, rule.when.path), rule.when.operator, rule.when.value)
+          : true;
+        const passed = condition === false ? true
+          : condition === null ? null : compare(actual, rule.operator, rule.value);
         return {
-          ruleId: rule.id, passed, actual: actual ?? null, expected: rule.value,
+          ruleId: rule.id, passed, skipped: condition === false,
+          actual: actual ?? null, expected: rule.value,
+          condition: rule.when ? { ...rule.when, actual: readPath(inputs, rule.when.path) ?? null } : null,
           sourceId: rule.sourceId, verseRef: rule.verseRef,
           sourceEdition: rule.sourceEdition, sourceStatus: rule.sourceStatus,
           explanationTa: rule.explanationTa ?? null
