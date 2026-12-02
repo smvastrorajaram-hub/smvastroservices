@@ -1,0 +1,100 @@
+/**
+ * Runtime Muhurta rule sets kept strictly separate by authoritative work.
+ *
+ * Only rules with a known source passage and unambiguous input mapping are
+ * executable here. Partial rule sets never certify a whole ceremony.
+ */
+const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa) =>
+  Object.freeze({ id, path, operator, value, sourceId, verseRef, sourceEdition,
+    sourceStatus: 'verified', explanationTa });
+
+const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
+  sourceId: id, work, edition, status: rules.length ? 'partial-executable-rule-set' : 'source-rule-text-unavailable',
+  coverage, rules: Object.freeze(rules)
+});
+
+const MC = 'Muhūrtacintāmaṇi — Rāma Daivajña, Venkateshwar Steam Press, Bombay, 1906';
+const DS = 'Dharmasindhu — Kāśīnātha Upādhyāya, Nirṇayasāgara Press, Bombay, 1888';
+const MM07 = 'Muhūrta Mārtaṇḍa — Nārāyaṇa Daivajña, Jagadīśvara Press, 1907';
+const MM10 = 'Muhūrta Mārtaṇḍa — Nārāyaṇa Daivajña, Khemraj Śrī Kṛṣṇadās Prakāśan, 1910, Darśinī';
+const KP = 'Kālaprakāśikā — Nṛsiṃha Sūri, 1917 first edition';
+const NS = 'Nirṇaya Sindhu — Kamalākara Bhaṭṭa, Nirṇaya Sāgara Press, 1949, fifth edition';
+
+const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  rule('mc-nama-tithi-exclusions', 'tithi.number', 'notIn',
+    [4, 8, 9, 14, 15, 30], 'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
+    'ரிக்த மற்றும் பர்வ திதிகளைத் தவிர்க்க வேண்டும்.'),
+  rule('mc-nama-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27],
+    'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
+    'மிருது, த்ருவ, க்ஷிப்ர, சர வகை நட்சத்திரங்கள் மட்டும்.')
+], 'Partial: tithi exclusions and nakshatra-class selection are evaluated; day-of-life and weekday commentary rules are not included.');
+
+const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  rule('mc-anna-tithi-exclusions', 'tithi.number', 'notIn',
+    [1, 4, 6, 8, 9, 11, 14, 30], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'நந்தா, ரிக்த, அஷ்டமி மற்றும் அமாவாசைத் திதிகளைத் தவிர்க்க வேண்டும்.'),
+  rule('mc-anna-weekday-exclusions', 'vara.index', 'notIn',
+    [0, 2, 6], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'ஞாயிறு, செவ்வாய், சனி தவிர்க்கப்படுகின்றன.'),
+  rule('mc-anna-lagna-exclusions', 'lagna.rasi', 'notIn',
+    ['மேஷம்', 'மீனம்', 'விருச்சிகம்'], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'மேஷம், மீனம், விருச்சிக லக்னங்களைத் தவிர்க்க வேண்டும்.'),
+  rule('mc-anna-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27, 28],
+    'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'ஸ்திர, மிருது, லகு, சர வகை நட்சத்திரங்களில் ஒன்று தேவை.'),
+  rule('mc-anna-month-branch', 'monthNumberFromBirth', 'in',
+    [5, 6, 7, 8, 9, 10, 11, 12], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
+    'மாதத் தகுதி: தேர்ந்தெடுத்த ஆண்/பெண் மாதக் கிளையுடன் தனியாகச் சரிபார்க்கப்படும்.')
+], 'Partial: tithi, weekday, Lagna and nakshatra selection are evaluated per window; the selected sex-neutral month branch is evaluated only when explicitly supplied.');
+
+const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
+  rule('ds-anna-tithi-selection', 'tithi.number', 'in',
+    [2, 3, 5, 7, 10, 13], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
+    'துவிதியை, திருதியை, பஞ்சமி, சப்தமி, தசமி, திரயோதசி திதிகள்.'),
+  rule('ds-anna-weekday-selection', 'vara.index', 'in',
+    [3, 4, 5], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
+    'புதன், வியாழன், வெள்ளி; ஞாயிறு/திங்கள் சில சமயங்களில் மட்டும் என்று தனியே குறிப்பிடப்பட்டுள்ளது.'),
+  rule('ds-anna-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 22, 23, 24, 27],
+    'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
+    'நூலில் குறிப்பிடப்பட்ட 14 சுப நட்சத்திரங்கள்.')
+], 'Partial: tithi, weekday and nakshatra rules. Yoga/Bhadra exclusions and age-month branch remain separate pending checks.');
+
+const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
+  rule('ds-chaula-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 5, 7, 8, 13, 14, 15, 18, 22, 23, 24, 27],
+    'ds-3-46-chudakarana', 'Pariccheda 3 §46, p.137, leaf n159', DS,
+    'அஸ்வினி முதல் ரேவதி வரை நூலில் குறிப்பிடப்பட்ட 12 சுப நட்சத்திரங்கள்.')
+], 'Partial: auspicious nakshatra list is evaluated; birth-star exclusion requires a normalized birth-star number.');
+
+const NO_RULES = Object.freeze([]);
+const PENDING_MM = sourceSet('muhurta-martanda', 'Muhūrta Mārtaṇḍa', MM07 + ' / ' + MM10, NO_RULES,
+  'No ceremony-specific rule passage has yet been extracted into the runtime catalogue.');
+const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
+  'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
+const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
+  'No ceremony-specific rule passage has yet been extracted into the runtime catalogue.');
+
+const EMPTY = Object.freeze([]);
+export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
+  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, PENDING_MM, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, PENDING_MM, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), PENDING_MM, PENDING_KP, PENDING_NS]),
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), PENDING_MM, PENDING_KP, PENDING_NS])
+});
+
+function pendingSet(id, work, edition, ceremony) {
+  return sourceSet(id, work, edition, EMPTY, 'No extracted rule for ' + ceremony + ' is available in the current runtime catalogue.');
+}
+function PENDING_MC(ceremony) { return pendingSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, ceremony); }
+function PENDING_DS(ceremony) { return pendingSet('dharmasindhu', 'Dharmasindhu', DS, ceremony); }
+export function getMuhurthamSourceRuleSets(ceremonyType) {
+  return MUHURTHAM_SOURCE_RULE_SETS[ceremonyType] ?? EMPTY;
+}
