@@ -42,9 +42,11 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     role: 'comparative-muhurta-source',
     edition: 'Selected witnesses confirmed by the user: Jagadīśvara Press, 1907 and Khemraj 1910 with Darśinī commentary. Treat them as two selected witnesses; no further PDF identity comparison is required.',
     knownLocators: Object.freeze([
-      Object.freeze({ topic: 'General Muhurta — Vajra yoga first nine ghaṭīs', volume: 2, printedPage: 3, witness: 'Jagadīśvara Press, 1907', status: 'source-locator-recorded-runtime-subset-implemented' })
+      Object.freeze({ topic: 'General Muhurta — Vajra yoga first nine ghaṭīs', volume: 2, printedPage: 3, witness: 'Jagadīśvara Press, 1907', status: 'secondary-edition-catalogue-locator-runtime-subset-implemented' }),
+      Object.freeze({ topic: 'Vivāha — Chapter 4, verses 4.14 and 4.21 partial text', volume: 1, printedPage: null, witness: 'Jagadīśvara Press, 1907; online Sanskrit transcription only', status: 'secondary-transcription-subset-implemented-1907-page-concordance-pending' }),
+      Object.freeze({ topic: 'Vivāha — Chapter 4, verses 4.13–4.39', volume: null, printedPage: null, witness: 'Khemraj Śrī Kṛṣṇadās Prakāśan, 1910, Darśinī', status: 'independent-witness-scan-identifier-and-text-extraction-pending' })
     ]),
-    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. The 1907 Vajra first-nine-ghaṭī subset is implemented; 1910 and the other five bad-yoga entries remain pending until their rule text is available.'
+    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. The 1907 Vajra subset and provisional Chapter 4 v.14/v.21 text subset are implemented as partial only; the latter is not claimed as printed-scan verified. The 1910 Darśinī witness remains an independent pending source until its exact scan/OCR is located. Chapter 4 vv.1–12 are compatibility, not time-window rules.'
   }),
   Object.freeze({
     id: 'kalaprakashika',
