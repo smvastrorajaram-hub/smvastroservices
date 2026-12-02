@@ -286,17 +286,17 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
 
 import { evaluateAnnaprashanaMonthRule } from '../public/horoscope/muhurtham/ceremony-rule-catalogs.mjs';
 
-test('Annaprashana month rule follows the two explicit branches in verse 5.17', () => {
-  const boy = monthCount => evaluateAnnaprashanaMonthRule({
-    monthCount, monthParityConvention: 'boy-even-months-from-sixth'
+test('Annaprashana month rule follows the explicit 1906 commentary month lists in verse 5.17', () => {
+  const boy = monthNumberFromBirth => evaluateAnnaprashanaMonthRule({
+    monthNumberFromBirth, monthParityConvention: 'boy-even-months-from-sixth'
   }).eligible;
-  const girl = monthCount => evaluateAnnaprashanaMonthRule({
-    monthCount, monthParityConvention: 'girl-odd-months-from-fifth'
+  const girl = monthNumberFromBirth => evaluateAnnaprashanaMonthRule({
+    monthNumberFromBirth, monthParityConvention: 'girl-odd-months-from-fifth'
   }).eligible;
-  assert.deepEqual([5, 6, 7, 8, 10, 12].map(boy), [false, true, false, true, true, true]);
-  assert.deepEqual([4, 5, 6, 7, 9, 11].map(girl), [false, true, false, true, true, true]);
-  assert.equal(evaluateAnnaprashanaMonthRule({ monthCount: 6 }).eligible, null);
-  assert.equal(evaluateAnnaprashanaMonthRule({ monthCount: 0, monthParityConvention: 'boy-even-months-from-sixth' }).eligible, null);
+  assert.deepEqual([5, 6, 7, 8, 9, 10, 11, 12, 13].map(boy), [false, true, false, true, false, true, false, true, false]);
+  assert.deepEqual([4, 5, 6, 7, 8, 9, 10, 11, 12].map(girl), [false, true, false, true, false, true, false, true, false]);
+  assert.equal(evaluateAnnaprashanaMonthRule({ monthNumberFromBirth: 6 }).eligible, null);
+  assert.equal(evaluateAnnaprashanaMonthRule({ monthNumberFromBirth: 0, monthParityConvention: 'boy-even-months-from-sixth' }).eligible, null);
 });
 
 test('Chudakarana, Vidyarambha and Upanayana require age source data, not generic sex or varna', () => {
