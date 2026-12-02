@@ -1098,26 +1098,45 @@ async function attachCeremonyDerivedInputs({
         martandaHoraClear = !dayLordIsMalefic ? true
           : horaIsMalefic === null ? null : !horaIsMalefic;
       }
-      const grahaAspectOffsets = planet => {
-        const id = planet.planetId;
-        return id === 'mars' ? [4,7,8]
-          : id === 'jupiter' ? [5,7,9]
-          : id === 'saturn' ? [3,7,10] : [7];
+      const grahaAspectStrengths = planet => {
+        const strengths = { 3: 0.25, 4: 0.5, 5: 0.75, 7: 1, 8: 0.5, 9: 0.75, 10: 0.25 };
+        if (planet.planetId === 'mars') { strengths[4] = 1; strengths[8] = 1; }
+        if (planet.planetId === 'jupiter') { strengths[5] = 1; strengths[9] = 1; }
+        if (planet.planetId === 'saturn') { strengths[3] = 1; strengths[10] = 1; }
+        return Object.entries(strengths).map(([offset, strength]) => ({
+          offset: Number(offset), strength
+        }));
+      };
+      const aspectOnReference = (planet, houseField) => {
+        const house = Number(planet[houseField]);
+        if (!Number.isInteger(house) || house < 1 || house > 12) return null;
+        const aspects = grahaAspectStrengths(planet).map(({offset,strength}) => ({
+          house: ((house + offset - 2) % 12) + 1, strength
+        }));
+        return aspects.find(item => item.house === 1)?.strength ?? 0;
       };
       const martandaGrahasWithAspects = martandaGrahas.map(planet => {
+        const lagnaAspectStrength = aspectOnReference(planet, 'houseFromMarriageLagna');
+        const moonAspectStrength = aspectOnReference(planet, 'houseFromMarriageMoon');
+        const aspectHouses = grahaAspectStrengths(planet);
         const lagnaHouse = Number(planet.houseFromMarriageLagna);
         const moonHouse = Number(planet.houseFromMarriageMoon);
-        const offsets = grahaAspectOffsets(planet);
-        const lagnaAspectHouses = Number.isInteger(lagnaHouse)
-          ? offsets.map(offset => ((lagnaHouse + offset - 2) % 12) + 1) : [];
-        const moonAspectHouses = Number.isInteger(moonHouse)
-          ? offsets.map(offset => ((moonHouse + offset - 2) % 12) + 1) : [];
+        const housesFromLagna = Number.isInteger(lagnaHouse)
+          ? aspectHouses.map(({offset,strength}) => ({
+            house: ((lagnaHouse + offset - 2) % 12) + 1, strength
+          })) : [];
+        const housesFromMoon = Number.isInteger(moonHouse)
+          ? aspectHouses.map(({offset,strength}) => ({
+            house: ((moonHouse + offset - 2) % 12) + 1, strength
+          })) : [];
         return {
           ...planet,
-          aspectsMarriageLagna: lagnaAspectHouses.includes(1),
-          aspectsMarriageMoon: moonAspectHouses.includes(1),
-          aspectHousesFromMarriageLagna: lagnaAspectHouses,
-          aspectHousesFromMarriageMoon: moonAspectHouses
+          aspectsMarriageLagna: lagnaAspectStrength >= 1,
+          aspectsMarriageMoon: moonAspectStrength >= 1,
+          aspectStrengthToMarriageLagna: lagnaAspectStrength,
+          aspectStrengthToMarriageMoon: moonAspectStrength,
+          aspectHousesFromMarriageLagna: housesFromLagna,
+          aspectHousesFromMarriageMoon: housesFromMoon
         };
       });
       const signLords = ['mars','venus','mercury','moon','sun','mercury',
