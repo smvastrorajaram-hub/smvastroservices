@@ -304,7 +304,7 @@ const DS_VIVAHA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
 const NO_RULES = Object.freeze([]);
 const MM_GENERAL_RULES = sourceSet('muhurta-martanda', 'Muhūrta Mārtaṇḍa', MM, [
   rule('mm-vajra-first-nine-ghatis', 'yoga.elapsedGhatis', 'gte', 9,
-    'mm-general-vajra', 'vol.2 v.2, p.3', MM,
+    'mm-2-3-vajra-ghati', 'vol.2 v.2, p.3', MM,
     'வஜ்ர யோகத்தின் தொடக்க 9 கடிகைகள் தவிர்க்கப்பட வேண்டும்; அதன் பின் இந்தத் தடைவிதி முடியும்.',
     { path: 'yoga.number', operator: 'eq', value: 15 },
     'source-text-transcribed-book-witness')
