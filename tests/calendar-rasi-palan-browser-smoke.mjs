@@ -414,7 +414,7 @@ try {
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
   assert.ok(dateTimeControlLayout.timeDelta<=1,
     'The initial Time value must remain within one minute of the current local time, not reset to sunrise: '+JSON.stringify(dateTimeControlLayout));
-  const chosenPanchangTime='10:27';
+  const chosenPanchangTime='10:27:00';
   await page.evaluate(time=>{
     const input=document.querySelector('#calTime');
     const period=document.querySelector('#calTimePeriod');
