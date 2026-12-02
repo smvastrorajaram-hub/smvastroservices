@@ -109,7 +109,13 @@ export const NIRNAYA_SINDHU_SOURCE_RULES = Object.freeze({
     upanayana: pending('Selected 1949 fifth-edition page and passage not yet visually collated.'),
     vivaha: pending('Selected 1949 fifth-edition page and passage not yet visually collated.'),
     grihapravesha: pending('Selected 1949 fifth-edition page and passage not yet visually collated.'),
-    pratishtha: pending('Selected 1949 fifth-edition page and passage not yet visually collated.')
+    pratishtha: Object.freeze({
+      status: 'partial-rule-implemented',
+      executable: true,
+      ruleIds: Object.freeze(['ns-pratishtha-tithi-selection', 'ns-pratishtha-nakshatra-selection']),
+      passage: 'Pariccheda 3, Mūrti-pratiṣṭhā-nirṇaya, passage 45.9',
+      note: 'Tithi and nakshatra selections are implemented from the Matsya quotation in the work; month variants and deity-specific exceptions remain pending.'
+    })
   })
 });
 
