@@ -1267,10 +1267,13 @@ async function attachCeremonyDerivedInputs({
         (martandaPataRemainder === 2 && (weekdayForPata === 2 || isDayForPata)) ||
         (martandaPataRemainder === 4 && (isDayForPata || weekdayForPata === 6 || weekdayForPata === 1)) ||
         (martandaPataRemainder === 6 && [4,2].includes(weekdayForPata));
+      // A strong Lagna cancels Pāta under v.26. When the Lagna is not
+      // strong and the remainder is adverse, Sun/Moon strength could still
+      // cancel it; those full strengths are not yet evaluated, so keep null.
       const martandaPataClear = martandaLagnaShadvargaClear === true
         ? true
-        : martandaLagnaShadvargaClear === false && martandaPataRemainder !== null
-          ? !pataBadContext : null;
+        : martandaLagnaShadvargaClear === false && martandaPataRemainder !== null &&
+          !pataBadContext ? true : null;
       const marsInEighth = martandaGrahasWithAspects.some(planet =>
         planet.planetId === 'mars' && Number(planet.houseFromMarriageLagna) === 8);
       const beneficInEighth = martandaGrahasWithAspects.some(planet =>
