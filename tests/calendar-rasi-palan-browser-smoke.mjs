@@ -730,9 +730,9 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-08');
+  }, '08/11/2026');
   await page.waitForFunction(() =>
-    document.querySelector('#calDate')?.value === '2026-11-08' &&
+    document.querySelector('#calDate')?.value === '08/11/2026' &&
     Boolean(document.querySelector('#calEvents .cal-government-holiday')),
     { timeout: 120000 });
   const officialHolidaySmoke = await page.$eval('#calEvents', section => ({
@@ -754,9 +754,9 @@ try {
   await page.$eval('#calDate', (el, date) => {
     el.value = date;
     el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, '2026-11-09');
+  }, '09/11/2026');
   await page.waitForFunction(() =>
-    document.querySelector('#calDate')?.value === '2026-11-09' &&
+    document.querySelector('#calDate')?.value === '09/11/2026' &&
     [...document.querySelectorAll('#calEvents .cal-government-holiday')].some(el=>
       /Additional local holiday after Deepavali|தீபாவளிக்கு அடுத்த நாள்/.test(el.textContent||'')),
     { timeout: 120000 });
