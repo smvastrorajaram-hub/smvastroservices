@@ -128,6 +128,10 @@ if (root) {
   function renderFields(type) {
     const profile = getCeremonyInputProfile(type);
     const fields = (profile?.required || []).map(field => ({ ...field, definition: fieldDefinitions[field.path] }));
+    const activePaths = new Set(fields.map(field => field.path));
+    for (const path of [...selectedPlaces.keys()]) {
+      if (path !== 'event.location' && !activePaths.has(path)) selectedPlaces.delete(path);
+    }
     $('#smvMuhurthamCeremonyFields').innerHTML = fields.map(field => {
       const def = field.definition;
       if (!def) return '';
@@ -212,6 +216,12 @@ if (root) {
 
   async function searchLocationInput(input) {
     const path = input.dataset.path || 'event.location';
+    selectedPlaces.delete(path);
+    if (path === 'event.location') {
+      $('#smvMuhurthamLatitude').value = defaults.latitude;
+      $('#smvMuhurthamLongitude').value = defaults.longitude;
+      $('#smvMuhurthamOffset').value = defaults.offset;
+    }
     const query = input.value.trim();
     const oldController = locationSearchControllers.get(path);
     oldController?.abort();
@@ -466,7 +476,15 @@ if (root) {
       <div id="smvMuhurthamResults" class="smv-muhurtham-results" hidden></div>
     </div>`;
   root.addEventListener('input', event => {
-    if (event.target?.dataset?.locationSearch === '1') searchLocationInput(event.target);
+    if (event.target?.dataset?.locationSearch === '1') {
+      searchLocationInput(event.target);
+      return;
+    }
+    if (['smvMuhurthamLatitude','smvMuhurthamLongitude','smvMuhurthamOffset'].includes(event.target?.id)) {
+      selectedPlaces.delete('event.location');
+      const placeInput = $('#smvMuhurthamEventPlace');
+      if (placeInput) placeInput.value = '';
+    }
   });
   root.addEventListener('click', event => {
     const button = event.target?.closest?.('[data-location-path][data-place-index]');
