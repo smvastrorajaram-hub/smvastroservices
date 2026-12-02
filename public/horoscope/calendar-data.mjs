@@ -36,4 +36,10 @@ export const holidays2027={
 '10-09':[['Vijaya Dasami','விஜயதசமி']], '10-28':[['Deepavali','தீபாவளி']],
 '12-25':[['Christmas','கிறிஸ்துமஸ்']]
 };
+// Cultural festival observances are not Gazette government holidays.
+export const festivalObservances2027={
+'01-14':[['Bhogi','போகி பண்டிகை']],
+'01-16':[['Mattu Pongal','மாட்டுப் பொங்கல்']],
+'01-17':[['Kaanum Pongal','காணும் பொங்கல்']]
+};
 export const bankAnnualClosing2027={'04-01':[['Annual closing of accounts · banks only','வங்கிகள் ஆண்டு கணக்கு முடிவு · வங்கிகளுக்கு மட்டும்']]};

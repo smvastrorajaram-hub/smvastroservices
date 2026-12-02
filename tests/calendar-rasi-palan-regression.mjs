@@ -348,6 +348,18 @@ test('Calendar includes Tamil Nadu 2027 Gazette holidays and keeps bank closing 
   assert.ok(dailyCalendarSource.includes('bankAnnualClosing(selected)'));
   assert.ok(dailyCalendarSource.includes('holidaySourceForDate(selected)'));
 });
+test('2027 Pongal observances stay separate from Gazette government holidays', () => {
+  assert.ok(calendarDataSource.includes('export const festivalObservances2027='));
+  assert.ok(calendarDataSource.includes("'01-14':[['Bhogi','போகி பண்டிகை']]"));
+  assert.ok(calendarDataSource.includes("'01-16':[['Mattu Pongal','மாட்டுப் பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-17':[['Kaanum Pongal','காணும் பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-15':[['Pongal','பொங்கல்']]"));
+  assert.ok(calendarDataSource.includes("'01-16':[['Thiruvalluvar Day','திருவள்ளுவர் நாள்']]"));
+  assert.ok(calendarDataSource.includes("'01-17':[['Uzhavar Thirunal','உழவர் திருநாள்']]"));
+  assert.ok(dailyCalendarSource.includes('uniqueObservances([...holidays(d.date),...festivalObservances(d.date)'));
+  assert.ok(dailyCalendarSource.includes('uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name)])'));
+  assert.doesNotMatch(calendarDataSource.slice(calendarDataSource.indexOf('export const holidays2027='),calendarDataSource.indexOf('export const festivalObservances2027=')), /Bhogi|Mattu Pongal|Kaanum Pongal|போகி பண்டிகை|மாட்டுப் பொங்கல்|காணும் பொங்கல்/);
+});
 test('Calendar distinguishes Gazette government holidays from observances and does not add Sundays', () => {
   assert.ok(dailyCalendarSource.includes("L('Government holiday','அரசு விடுமுறை')"),
     'Official Tamil Nadu holidays must be explicitly identified as Government Holidays.');

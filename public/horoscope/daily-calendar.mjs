@@ -1,7 +1,7 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
-import {signs,stars,planets,holidays2026,holidays2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
+import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
@@ -237,6 +237,10 @@ function input(date,updateOffset=true,time='12:00'){
  const holidays=date=>date.startsWith('2026-')?(holidays2026[date.slice(5)]||[]):date.startsWith('2027-')?(holidays2027[date.slice(5)]||[]):[];
  const bankAnnualClosing=date=>date.startsWith('2027-')?(bankAnnualClosing2027[date.slice(5)]||[]):[];
  const holidaySourceForDate=date=>date.startsWith('2027-')?holidaySource2027:holidaySource;
+ const festivalObservances=date=>date.startsWith('2027-')?(festivalObservances2027[date.slice(5)]||[]):[];
+ const normaliseObservance=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^diwali$/,'deepavali');
+ const nameValues=value=>Array.isArray(value)?value:[value];
+ const uniqueObservances=values=>values.filter((name,index,all)=>all.findIndex(other=>nameValues(name).some(value=>nameValues(other).some(otherValue=>normaliseObservance(value)===normaliseObservance(otherValue))))===index);
  const additionalGovernmentLocalHolidays=date=>date.startsWith('2026-')?(additionalGovernmentHolidays2026[date.slice(5)]||[]):[];
 
  function dateInMonth(year,month,day){
@@ -266,10 +270,7 @@ function input(date,updateOffset=true,time='12:00'){
   const titleHtml='<div class="cal-month-title"><button type="button" data-month="-1" aria-label="'+L('Previous month','முந்தைய மாதம்')+'">‹</button><button type="button" class="cal-month-current" data-open-jump aria-expanded="false" aria-controls="calMonthJump"><strong>'+esc(monthTitle)+'</strong>'+(solarTitle?'<small>'+esc(solarTitle)+'</small>':'')+'</button><button type="button" data-month="1" aria-label="'+L('Next month','அடுத்த மாதம்')+'">›</button></div>';
   const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
-   const names=[...holidays(d.date),...d.events.map(e=>e.name)].filter((name,index,all)=>{
-    const label=String(Array.isArray(name)?name[ta()?1:0]:name).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'');
-    return all.findIndex(other=>String(Array.isArray(other)?other[ta()?1:0]:other).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'' )===label)===index;
-   });
+   const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...d.events.map(e=>e.name)]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
    const tithiNumbers=Array.isArray(d.tithiStartNumbers)?d.tithiStartNumbers.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=30):[];
    const tithiLabel=tithiNumbers.join(' · ');
@@ -485,12 +486,10 @@ function input(date,updateOffset=true,time='12:00'){
  function renderExtra(){if(!daily)return;const r=+cfg.rasi,n=+cfg.star,p=daily.en.p,ps=daily.en.t.planets,mo=ps.find(x=>x.name==='Moon');if(!mo)return;const moonPosition=getNakshatraPadaAtLongitude(mo.longitude);if(!moonPosition)return;const moonSign=moonPosition.signIndex,tara=((p.nakshatra.number-1-n+27)%27)%9;const taraNames=[['Janma · birth','ஜன்மம்'],['Sampat · prosperity','சம்பத்து'],['Vipat · caution','விபத்து'],['Kshema · wellbeing','க்ஷேமம்'],['Pratyak · obstacles','பிரத்தியக்கு'],['Sadhana · achievement','சாதனம்'],['Naidhana · caution','நைதனம்'],['Mitra · friendship','மித்திரம்'],['Parama Mitra · support','பரம மித்திரம்']];
  const officialHolidays=holidays(selected);
  const additionalLocalHolidays=additionalGovernmentLocalHolidays(selected);
- const normaliseObservance=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^diwali$/,'deepavali');
- const nameValues=value=>Array.isArray(value)?value:[value];
  const governmentHolidayKeys=new Set([...officialHolidays,...additionalLocalHolidays].flatMap(nameValues).map(normaliseObservance));
- const dailyObservances=daily.events.map(event=>event.name).filter(name=>
-  !nameValues(name).some(value=>governmentHolidayKeys.has(normaliseObservance(value))));
- const observanceTags=[
+  const dailyObservances=uniqueObservances([...festivalObservances(selected),...daily.events.map(event=>event.name)]).filter(name=>
+   !nameValues(name).some(value=>governmentHolidayKeys.has(normaliseObservance(value))));
+  const observanceTags=[
   ...officialHolidays.map(name=>({label:name[ta()?1:0]+' · '+L('Government holiday','அரசு விடுமுறை'),kind:'government'})),
   ...additionalLocalHolidays.map(name=>({label:name[ta()?1:0]+' · '+L('Government local holiday','அரசு உள்ளூர் விடுமுறை'),kind:'government'})),
   ...dailyObservances.map(name=>({label:name[ta()?1:0],kind:'observance'}))
