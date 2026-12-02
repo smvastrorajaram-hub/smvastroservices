@@ -129,9 +129,16 @@ export function evaluateMuhurthamCandidate({
       }
       const reasons = sourceSet.rules.map(rule => {
         const actual = readPath(inputs, rule.path);
-        const condition = rule.when
-          ? compare(readPath(inputs, rule.when.path), rule.when.operator, rule.when.value)
-          : true;
+        const whenConditions = rule.when
+          ? (Array.isArray(rule.when) ? rule.when : [rule.when]) : [];
+        const conditionResults = whenConditions.map(conditionRule => {
+          const conditionActual = readPath(inputs, conditionRule.path);
+          if (conditionActual == null && conditionRule.whenMissing === 'skip') return false;
+          return compare(conditionActual, conditionRule.operator, conditionRule.value);
+        });
+        const condition = !whenConditions.length ? true
+          : conditionResults.includes(false) ? false
+            : conditionResults.includes(null) ? null : true;
         const expected = rule.operator === 'neqPath' ? readPath(inputs, rule.value) : rule.value;
         const passed = condition === false ? true
           : condition === null || actual == null || expected == null ? null
@@ -140,7 +147,11 @@ export function evaluateMuhurthamCandidate({
         return {
           ruleId: rule.id, passed, skipped: condition === false,
           actual: actual ?? null, expected: expected ?? null,
-          condition: rule.when ? { ...rule.when, actual: readPath(inputs, rule.when.path) ?? null } : null,
+          condition: !rule.when ? null : Array.isArray(rule.when)
+            ? rule.when.map(conditionRule => ({
+                ...conditionRule, actual: readPath(inputs, conditionRule.path) ?? null
+              }))
+            : { ...rule.when, actual: readPath(inputs, rule.when.path) ?? null },
           sourceId: rule.sourceId, verseRef: rule.verseRef,
           sourceEdition: rule.sourceEdition, sourceStatus: rule.sourceStatus,
           explanationTa: rule.explanationTa ?? null
