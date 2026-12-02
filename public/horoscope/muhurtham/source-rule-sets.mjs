@@ -4,9 +4,9 @@
  * Only rules with a known source passage and unambiguous input mapping are
  * executable here. Partial rule sets never certify a whole ceremony.
  */
-const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa, when = null) =>
+const rule = (id, path, operator, value, sourceId, verseRef, sourceEdition, explanationTa, when = null, sourceStatus = 'verified') =>
   Object.freeze({ id, path, operator, value, sourceId, verseRef, sourceEdition,
-    sourceStatus: 'verified', explanationTa, ...(when ? { when: Object.freeze(when) } : {}) });
+    sourceStatus, explanationTa, ...(when ? { when: Object.freeze(when) } : {}) });
 
 const sourceSet = (id, work, edition, rules, coverage) => Object.freeze({
   sourceId: id, work, edition, status: rules.length ? 'partial-executable-rule-set' : 'source-rule-text-unavailable',
@@ -87,6 +87,14 @@ const MM07_VAJRA_RULES = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇ�
 ], 'Partial: only the Vajra yoga first-nine-ghati restriction is encoded; the other five bad-yoga entries on this passage remain pending.');
 const PENDING_MM10 = sourceSet('muhurta-martanda-1910', 'Muhūrta Mārtaṇḍa', MM10, NO_RULES,
   'No ceremony-specific rule passage from the selected 1910 Darśinī witness has yet been extracted into the runtime catalogue.');
+const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
+  rule('kp-vivaha-firstborn-son-janma-star-avoidance', 'nakshatra.number', 'neqPath',
+    'groom.birthNakshatraNumber', 'kp-14-1-vivaha', 'Chapter XIV, passage 1 (transcribed text)', KP,
+    'முதற்பிறந்த ஆண் மகனின் திருமணத்தில் மட்டும் ஜன்ம நட்சத்திரத்தைத் தவிர்க்க வேண்டும்; பெண்கள் மற்றும் பிற மகன்களுக்கு இந்தத் தடை பொருந்தாது.',
+    { path: 'groom.isFirstBornSon', operator: 'eq', value: true },
+    'source-text-transcribed-edition-page-not-located')
+], 'Partial: first-born son Janma-nakshatra restriction only. Birth month and birth-day restrictions in the same passage are not yet calculated.');
+
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
 const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
@@ -107,7 +115,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, KP_VIVAHA_BIRTHSTAR, PENDING_NS]),
   vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
