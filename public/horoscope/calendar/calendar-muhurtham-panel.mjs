@@ -166,7 +166,7 @@ if (root) {
   ].filter(Boolean).join(', ');
 
   function offsetForTimezone(timeZone, dateValue, timeValue = '12:00:00') {
-    const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateValue || ''));
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ''));
     if (!dateMatch || !timeZone) throw new Error('Choose a date and a place with a resolved time zone.');
     const [year, month, day] = dateMatch.slice(1).map(Number);
     const [hour = 12, minute = 0, second = 0] = String(timeValue || '12:00:00').split(':').map(Number);
