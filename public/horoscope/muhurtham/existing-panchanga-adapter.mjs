@@ -148,22 +148,30 @@ export function createMuhurthamCandidateProvider({
       if (!chart || !Array.isArray(chart.planets)) {
         throw new Error('Swiss Ephemeris returned no planetary chart at ' + time + '.');
       }
-      const calculated = await calculatePanchanga(input, chart);
-      if (!calculated || calculated.ok !== true) {
-        throw new Error('Panchanga calculation failed at ' + time + '.');
+      const sun = chart.planets.find(planet => planet.name === 'சூரியன்');
+      const moon = chart.planets.find(planet => planet.name === 'சந்திரன்');
+      const sunLongitude = Number(sun?.longitude), moonLongitude = Number(moon?.longitude);
+      if (!Number.isFinite(sunLongitude) || !Number.isFinite(moonLongitude)) {
+        throw new Error('Sun/Moon longitudes are unavailable at ' + time + '.');
       }
-      const state = toCandidatePanchanga(day, calculated, chart);
+      const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
+      const tithiNumber = Math.floor(elongation / 12) + 1;
+      const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
       samples.push({
         time, timestampMinutes: minute,
-        lagna: state.lagna,
-        grahas: state.grahas,
-        tithi: state.tithi,
-        nakshatra: state.nakshatra,
-        yoga: state.yoga,
-        karana: state.karana,
-        vara: state.vara,
-        ayanamsa: state.ayanamsa,
-        sourceEngine: state.sourceEngine
+        lagna: chart.lagna ? {
+          longitude: chart.lagna.longitude ?? null, rasi: chart.lagna.rasi ?? null,
+          nakshatra: chart.lagna.nakshatra ?? null, pada: chart.lagna.pada ?? null
+        } : null,
+        grahas: chart.planets.map(planet => ({
+          name: planet.name ?? null, longitude: planet.longitude ?? null,
+          speed: planet.speed ?? null, rasi: planet.rasi ?? null,
+          nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null
+        })),
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ayanamsa: chart.ayanamsa ?? null,
+        sourceEngine: chart.engine ?? null
       });
     }
     const finalMinute = Math.max(sunriseMinutes, sunsetMinutes - 1 / 60);
@@ -174,12 +182,23 @@ export function createMuhurthamCandidateProvider({
       const input = { ...dayInput, time };
       const chart = await calculateChart(input);
       if (!chart || !Array.isArray(chart.planets)) throw new Error('Swiss Ephemeris returned no sunset-edge chart.');
-      const calculated = await calculatePanchanga(input, chart);
-      if (!calculated || calculated.ok !== true) throw new Error('Panchanga calculation failed at sunset edge.');
-      const state = toCandidatePanchanga(day, calculated, chart);
-      samples.push({ time, timestampMinutes: finalMinute, lagna: state.lagna, grahas: state.grahas,
-        tithi: state.tithi, nakshatra: state.nakshatra, yoga: state.yoga, karana: state.karana,
-        vara: state.vara, ayanamsa: state.ayanamsa, sourceEngine: state.sourceEngine });
+      const sun = chart.planets.find(planet => planet.name === 'சூரியன்');
+      const moon = chart.planets.find(planet => planet.name === 'சந்திரன்');
+      const sunLongitude = Number(sun?.longitude), moonLongitude = Number(moon?.longitude);
+      if (!Number.isFinite(sunLongitude) || !Number.isFinite(moonLongitude)) {
+        throw new Error('Sun/Moon longitudes are unavailable at sunset edge.');
+      }
+      const elongation = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
+      const tithiNumber = Math.floor(elongation / 12) + 1;
+      const nakshatraNumber = Math.floor((((moonLongitude % 360) + 360) % 360) / (360 / 27)) + 1;
+      samples.push({ time, timestampMinutes: finalMinute,
+        lagna: chart.lagna ? { longitude: chart.lagna.longitude ?? null, rasi: chart.lagna.rasi ?? null,
+          nakshatra: chart.lagna.nakshatra ?? null, pada: chart.lagna.pada ?? null } : null,
+        grahas: chart.planets.map(planet => ({ name: planet.name ?? null, longitude: planet.longitude ?? null,
+          speed: planet.speed ?? null, rasi: planet.rasi ?? null, nakshatra: planet.nakshatra ?? null, pada: planet.pada ?? null })),
+        tithi: { number: tithiNumber, half: tithiNumber <= 15 ? 'சுக்ல பக்ஷம்' : 'கிருஷ்ண பக்ஷம்' },
+        nakshatra: { number: nakshatraNumber, name: moon.nakshatra ?? null, pada: moon.pada ?? null },
+        ayanamsa: chart.ayanamsa ?? null, sourceEngine: chart.engine ?? null });
     }
     const windows = samples.map((sample, index) => ({
       type: 'astronomical-sample',
