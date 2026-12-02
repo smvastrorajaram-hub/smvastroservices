@@ -129,6 +129,7 @@ export function evaluateMuhurthamCandidate({
       }
       const reasons = sourceSet.rules.map(rule => {
         const actual = readPath(inputs, rule.path);
+        const isPendingRule = rule.executionStatus === 'pending';
         const whenConditions = rule.when
           ? (Array.isArray(rule.when) ? rule.when : [rule.when]) : [];
         const conditionResults = whenConditions.map(conditionRule => {
@@ -140,12 +141,14 @@ export function evaluateMuhurthamCandidate({
           : conditionResults.includes(false) ? false
             : conditionResults.includes(null) ? null : true;
         const expected = rule.operator === 'neqPath' ? readPath(inputs, rule.value) : rule.value;
-        const passed = condition === false ? true
-          : condition === null || actual == null || expected == null ? null
-            : rule.operator === 'neqPath' ? actual !== expected
-              : compare(actual, rule.operator, rule.value);
+        const passed = isPendingRule ? null
+          : condition === false ? true
+            : condition === null || actual == null || expected == null ? null
+              : rule.operator === 'neqPath' ? actual !== expected
+                : compare(actual, rule.operator, rule.value);
         return {
-          ruleId: rule.id, passed, skipped: condition === false,
+          ruleId: rule.id, passed, skipped: !isPendingRule && condition === false,
+          pending: isPendingRule,
           actual: actual ?? null, expected: expected ?? null,
           condition: !rule.when ? null : Array.isArray(rule.when)
             ? rule.when.map(conditionRule => ({
@@ -157,15 +160,18 @@ export function evaluateMuhurthamCandidate({
           explanationTa: rule.explanationTa ?? null
         };
       });
-      const missing = reasons.filter(reason => reason.passed === null);
-      const failed = reasons.filter(reason => reason.passed === false);
+      const pendingRules = reasons.filter(reason => reason.pending);
+      const evaluatedReasons = reasons.filter(reason => !reason.pending);
+      const missing = evaluatedReasons.filter(reason => reason.passed === null);
+      const failed = evaluatedReasons.filter(reason => reason.passed === false);
       return {
         sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
         status: missing.length ? 'source-rule-input-required'
           : failed.length ? 'partial-rule-subset-not-satisfied' : 'partial-rule-subset-satisfied',
         eligible: null, complete: false, coverage: sourceSet.coverage,
         missingRuleIds: missing.map(reason => reason.ruleId),
-        failedRuleIds: failed.map(reason => reason.ruleId), reasons
+        failedRuleIds: failed.map(reason => reason.ruleId),
+        pendingRuleIds: pendingRules.map(reason => reason.ruleId), reasons
       };
     });
   };
