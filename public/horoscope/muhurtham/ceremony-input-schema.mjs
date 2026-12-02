@@ -11,18 +11,42 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     status: 'partial-source-coverage',
     labelTa: 'திருமணம்',
     required: [
-      { path: 'groom.isFirstBornSon', labelTa: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', purpose: 'காலப்பிரகாசிகை திருமண நட்சத்திர விதி எந்தக் கிளையில் பொருந்தும் என்பதைத் தீர்மானிக்க', sourceIds: ['kp-14-1-vivaha'], allowedValues: ['yes', 'no'] },
-      { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத் தடை மற்றும் பொருத்த விதிகளைச் சரிபார்க்க', sourceIds: ['kp-14-1-vivaha', 'mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] }
+      { path: 'groom.isFirstBornSon', labelTa: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', purpose: 'காலப்பிரகாசிகை XIV மற்றும் முஹூர்த்த சிந்தாமணி 6.14 ஆகியவற்றின் முதற்பிறந்த மகன் காலவிதிக் கிளையைத் தீர்மானிக்க', sourceIds: ['kp-14-1-vivaha', 'mc-6-14-vivaha-firstborn'], allowedValues: ['yes', 'no'] },
+      { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகனுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['kp-14-1-vivaha', 'mc-6-14-vivaha-firstborn'] },
+      { path: 'bride.isFirstBornDaughter', labelTa: 'மணமகள் முதற்பிறந்த பெண் மகளா?', purpose: 'முஹூர்த்த சிந்தாமணி 6.14-இன் முதற்பிறந்த மகள் காலவிதிக் கிளையைத் தீர்மானிக்க', sourceIds: ['mc-6-14-vivaha-firstborn'], allowedValues: ['yes', 'no'] },
+      { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'முதற்பிறந்த மணமகளுக்கான ஜன்ம நட்சத்திரத் தடையை மட்டும் மதிப்பிட; ஜாதகப் பொருத்தக் கணக்கில் இதன் முடிவு பயன்படுத்தப்படாது', sourceIds: ['mc-6-14-vivaha-firstborn'] },
+      { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'காலப்பிரகாசிகை XIV-இல் மணமகளின் ஜன்ம ராசியிலிருந்து குரு கோச்சார இடத்தை கணக்கிட', sourceIds: ['kp-14-vivaha-election'] }
     ],
     conditional: [
-      { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'தனியாகச் சரிபார்க்கப்படும் தாராபலம் / பொருத்தம்', sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] },
-      { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] },
-      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] },
-      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'அத்தியாயம் 6.46–48 இன் ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதியைப் பரிசோதிக்க; பதிப்பு ஒப்பீடு நிலுவை', sourceIds: ['mc-6-46-48-55-57-vivaha-muhurta'], status: 'rule-extraction-pending' },
-      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'அத்தியாயம் 6.46–48 இன் ஜன்ம லக்னத்திலிருந்து எட்டாம் இட விதியைப் பரிசோதிக்க; பதிப்பு ஒப்பீடு நிலுவை', sourceIds: ['mc-6-46-48-55-57-vivaha-muhurta'], status: 'rule-extraction-pending' }
+      { path: 'bride.birthLagna', labelTa: 'மணமகளின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
+      { path: 'groom.birthLagna', labelTa: 'மணமகனின் பிறந்த லக்னம்', purpose: 'முஹூர்த்த சிந்தாமணி 6.46–48-இன் ஜன்ம லக்னம் சார்ந்த எட்டாம் இட விதியை மதிப்பிட; கணக்கீடு நிலுவை', sourceIds: ['mc-6-46-48-vivaha-muhurta'], status: 'calculation-pending' },
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனி ஜாதகப் பொருத்தக் கணக்கிற்கான உள்ளீடு; முகூர்த்த நேரத் தேர்வில் பயன்படுத்தப்படாது', sourceIds: ['mc-6-31-32-vivaha-bhakuta'], status: 'matching-domain-only' }
     ],
-    calculation: ['candidate Panchanga', 'candidate Lagna and planetary positions'],
-    pending: ['Chapter 6 marriage time-selection verses and printed-edition verse concordance']
+    horoscopeMatching: {
+      domain: 'marriage-compatibility',
+      sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'],
+      inputs: ['bride.birthNakshatra', 'groom.birthNakshatra', 'bride.birthRasi', 'groom.birthRasi'],
+      status: 'separate-calculation-domain',
+      note: 'அஷ்டகூடம், நாடி, பகூடம், ராசி/நட்சத்திரப் பொருத்தம் ஆகியவை தனி கணக்கீடு. இவற்றின் முடிவுகள் முகூர்த்த நேரச் சாளர விதிகளுக்குள் செலுத்தப்படக்கூடாது.'
+    },
+    calculation: [
+      'candidate Panchanga: tithi, weekday, nakshatra, lunar month and solar sign/month',
+      'candidate Lagna and planetary positions for each time window',
+      'Jupiter transit from bride Janma Rasi (Kālaprakāśikā XIV)',
+      'first-born bride/groom birth-month, birth-tithi and birth-star comparison (Muhūrtacintāmaṇi 6.14)',
+      'planetary rise/combustion windows and source-specific Lagna conditions',
+      'separate horoscope-matching calculation; never imported into time-window evaluation'
+    ],
+    pending: [
+      'Birth-month and birth-tithi comparisons in Muhūrtacintāmaṇi 6.14 require the bride/groom birth Panchanga to be calculated from birth date, time, location and UTC offset; current UI collects only birth nakshatra.',
+      'Kālaprakāśikā XIV first-born-son birth-month and birth-day comparisons require birth Panchanga and are not yet calculated.',
+      'Kālaprakāśikā XIV bride-age year branch, Jupiter transit from Janma Rasi, Venus/Jupiter rise and combustion windows, and full planetary-house combinations remain pending.',
+      'Dharmasindhu 1888 §75 month branches, Ghāta-candra, graha-in-Lagna and 21 mahādoṣas remain pending.',
+      'Muhūrtacintāmaṇi 6.13 month exceptions/Hari-śayana, 6.41 Gandānta, 6.46–48 Janma-Lagna conditions and 6.55–57 nakshatra-vedha remain pending.',
+      'Muhūrta Mārtaṇḍa 1907 additional marriage rules and the independent 1910 Darśinī witness remain pending.',
+      'Nirṇaya Sindhu 1949 marriage passages beyond the located Uttarayana, solar-month and Ratnamālā nakshatra/weekday rules remain pending.',
+      'Chapter XIII / Ashtakoota horoscope matching is not a time-window filter and is evaluated separately.'
+    ]
   },
   namakarana: {
     status: 'source-located',
