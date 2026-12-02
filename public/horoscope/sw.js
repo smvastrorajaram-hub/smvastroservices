@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-80ea4af0b1819e11' : 'smv-3537ea78e569e1dd';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-a59b7dbfad5cb8e' : 'smv-a59b7dbfad5cb8e';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v346-muhurtham-source-rules-20261202' : 'v346-muhurtham-source-rules-20261202';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v347-muhurtham-source-rules-20261202' : 'v347-muhurtham-source-rules-20261202';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
