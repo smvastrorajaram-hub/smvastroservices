@@ -47,6 +47,10 @@ if (root) {
     'child.birthLongitude': { type: 'number', label: 'பிறந்த இட தீர்க்கரேகை', en: 'Birth longitude', step: 'any' },
     'child.birthUtcOffsetMinutes': { type: 'number', label: 'பிறந்த இட UTC வேறுபாடு (நிமிடம்)', en: 'Birth UTC offset (minutes)', step: '1' },
     'child.birthNakshatra': { type: 'text', label: 'குழந்தையின் பிறந்த நட்சத்திரம்', en: "Child's birth nakshatra" },
+    'groom.isFirstBornSon': { type: 'select', label: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', en: 'Is the groom the first-born son?', options: [
+      ['yes','ஆம்','Yes'],['no','இல்லை','No']
+    ] },
+    'groom.birthNakshatra': { type: 'text', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra" },
     'tradition.monthParityConvention': { type: 'select', label: 'மாதக் கணக்கீட்டு மரபு', en: 'Month sequence branch', options: [
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
