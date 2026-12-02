@@ -368,6 +368,10 @@ const MM07_VIVAHA_RULES = sourceSet('muhurta-martanda-1907-vivaha', 'Muhūrta M�
     true, 'mm07-ch4-vivaha-election-rules', 'Chapter 4, v.31 (secondary Sanskrit transcription; 1907 page concordance pending)', MM07,
     'லக்னத்தின் இறுதி நவாம்சம் தவிர்க்கப்பட வேண்டும்; சர ராசியில் சர நவாம்சம் வரக்கூடாது; வர்கோத்தம விதிவிலக்கு தனியே பொருந்தும்.',
     null, 'secondary-transcription-not-1907-scan-verified'),
+  rule('mm07-vivaha-lagna-five-benefic-vargas-pending', 'martandaLagnaFiveGoodPlanetsClear', 'eq',
+    true, 'mm07-ch4-vivaha-election-rules', 'Chapter 4, v.31 (secondary Sanskrit transcription; 1907 page concordance pending)', MM07,
+    'லக்னத்தில் குறைந்தது ஐந்து சுப வர்க ஆதரவு உள்ளதா என்பதை முழு ஷட்வர்க பலக் கணக்கீட்டுடன் சரிபார்க்க வேண்டும்.',
+    null, 'secondary-transcription-not-1907-scan-verified'),
 
   // The following are independent Chapter 4 conditions. They intentionally
   // remain unresolved until the 1907 print and the 1910 Darśinī commentary
