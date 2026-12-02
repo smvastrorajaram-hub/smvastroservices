@@ -1257,6 +1257,37 @@ async function attachCeremonyDerivedInputs({
       // v.24 fault is deliberately left unclassified rather than rejected.
       const martandaLagnaGrahaVargaClear = !v24InputsComplete || v24HasPossibleFault
         ? null : true;
+      const goodPlanetForWeddingLagna = planet => {
+        const house = Number(planet.houseFromMarriageLagna);
+        const id = planet.planetId;
+        if (!Number.isInteger(house) || house < 1 || house > 12 || !id) return null;
+        if (house === 7 || (id === 'venus' && house === 3) ||
+            (id === 'mercury' && house === 10) ||
+            (id === 'moon' && house === 12) ||
+            (id === 'rahu' && house === 4)) return false;
+        if (house === 1 && id === 'moon' && moonInLagnaWithMalefic) return false;
+        if (house === 6 && moonAndVenusInSixth && ['moon','venus'].includes(id)) return false;
+        if (house === 8 && marsAndBeneficsInEighth &&
+            (id === 'mars' || isBeneficPlanet(planet) === true)) return false;
+        if (house === 11) return true;
+        const malefic = isMaleficPlanet(planet);
+        if (malefic === null) return null;
+        if (malefic && [3,6,8].includes(house)) return true;
+        if (id === 'moon' && [2,3,4].includes(house)) return true;
+        return isBeneficPlanet(planet);
+      };
+      const lagnaGoodPlanetAssessments = martandaGrahasWithAspects.map(planet => ({
+        planet: planet.planetId,
+        house: planet.houseFromMarriageLagna,
+        good: goodPlanetForWeddingLagna(planet)
+      }));
+      const allLagnaGoodPlanetInputsKnown = allClassicalGrahasPresent &&
+        lagnaGoodPlanetAssessments.length === 9 &&
+        lagnaGoodPlanetAssessments.every(item => typeof item.good === 'boolean');
+      const martandaLagnaGoodPlanetCount = allLagnaGoodPlanetInputsKnown
+        ? lagnaGoodPlanetAssessments.filter(item => item.good).length : null;
+      const martandaLagnaFiveGoodPlanetsClear = martandaLagnaGoodPlanetCount === null
+        ? null : martandaLagnaGoodPlanetCount >= 5;
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
@@ -1304,6 +1335,9 @@ async function attachCeremonyDerivedInputs({
         martandaHoraPlanet,
         martandaHoraClear,
         martandaLagnaGrahaVargaClear,
+        martandaLagnaGoodPlanetAssessments: lagnaGoodPlanetAssessments,
+        martandaLagnaGoodPlanetCount,
+        martandaLagnaFiveGoodPlanetsClear,
         martandaLagnaVargaAssessment: lagnaVargaAssessment,
         martandaLagnaGoodVargaCount,
         martandaLagnaShadvargaClear,
@@ -1367,6 +1401,9 @@ async function attachCeremonyDerivedInputs({
         martandaHoraPlanet: enrichedPanchanga?.martandaHoraPlanet ?? null,
         martandaHoraClear: enrichedPanchanga?.martandaHoraClear ?? null,
         martandaLagnaGrahaVargaClear: enrichedPanchanga?.martandaLagnaGrahaVargaClear ?? null,
+        martandaLagnaGoodPlanetAssessments: enrichedPanchanga?.martandaLagnaGoodPlanetAssessments ?? [],
+        martandaLagnaGoodPlanetCount: enrichedPanchanga?.martandaLagnaGoodPlanetCount ?? null,
+        martandaLagnaFiveGoodPlanetsClear: enrichedPanchanga?.martandaLagnaFiveGoodPlanetsClear ?? null,
         martandaLagnaVargaAssessment: enrichedPanchanga?.martandaLagnaVargaAssessment ?? [],
         martandaLagnaGoodVargaCount: enrichedPanchanga?.martandaLagnaGoodVargaCount ?? null,
         martandaLagnaShadvargaClear: enrichedPanchanga?.martandaLagnaShadvargaClear ?? null,
