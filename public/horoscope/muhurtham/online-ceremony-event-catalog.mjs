@@ -142,6 +142,7 @@ const travel = 'பயணம் மற்றும் வாகனம்';
 const agriculture = 'வேளாண்மை';
 const pitru = 'பித்ரு கர்மா / இறுதிச் சடங்குகள்';
 const worship = 'விரதம், வேதம், வழிபாடு';
+const health = 'ஆரோக்கியம் மற்றும் தனிப்பட்ட நிகழ்ச்சிகள்';
 
 const event = (id, ta, en, groupTa, groupEn, sourceIds, extra = {}) =>
   Object.freeze({ id, ta, en, groupTa, groupEn, sourceIds: Object.freeze(sourceIds), ...extra });
@@ -233,12 +234,12 @@ export const ONLINE_CEREMONY_EVENT_TYPES = Object.freeze([
   event('gold-purchase','தங்கம் / நகை வாங்குதல்','Gold / Jewellery Purchase',work,'Business, work and transactions',['shreekundli']),
   event('trading-market-entry','பங்கு / வர்த்தக முதலீடு தொடக்கம்','Trading / Market Entry',work,'Business, work and transactions',['shreekundli','tempora']),
   event('vehicle-booking-payment','வாகன முன்பதிவு / முன்பணம்','Vehicle Booking / Advance Payment',travel,'Travel and vehicles',['shreekundliVehicle','shreekundli']),
-  event('medical-treatment-start','மருத்துவ சிகிச்சை / therapy தொடக்கம்','Medical Treatment / Therapy Start',worship,'Health and personal rites',['shreekundli','avyaniPujaCatalogue'],{safety:'ஜோதிட நேரத் தேர்வு காரணமாக மருத்துவர் பரிந்துரைத்த சிகிச்சையைத் தாமதிக்கவோ அவசர சிகிச்சையை நிறுத்தவோ கூடாது.'}),
-  event('surgery-start','திட்டமிட்ட அறுவைச் சிகிச்சை','Planned Surgery',worship,'Health and personal rites',['shreekundli'],{safety:'அறுவைச் சிகிச்சை நேரத்தை மருத்துவக் குழுவே தீர்மானிக்க வேண்டும். ஜோதிட நேரம் காரணமாக சிகிச்சையைத் தாமதிக்கவோ மாற்றவோ கூடாது.'}),
+  event('medical-treatment-start','மருத்துவ சிகிச்சை / therapy தொடக்கம்','Medical Treatment / Therapy Start',health,'Health and personal rites',['shreekundli','avyaniPujaCatalogue'],{safetyTa:'ஜோதிட நேரத் தேர்வு காரணமாக மருத்துவர் பரிந்துரைத்த சிகிச்சையைத் தாமதிக்கவோ அவசர சிகிச்சையை நிறுத்தவோ கூடாது.',safetyEn:'Never delay clinician-recommended treatment or emergency care to wait for an astrological time.'}),
+  event('surgery-start','திட்டமிட்ட அறுவைச் சிகிச்சை','Planned Surgery',health,'Health and personal rites',['shreekundli'],{safetyTa:'அறுவைச் சிகிச்சை நேரத்தை மருத்துவக் குழுவே தீர்மானிக்க வேண்டும். ஜோதிட நேரம் காரணமாக சிகிச்சையைத் தாமதிக்கவோ மாற்றவோ கூடாது.',safetyEn:'The treating medical team must determine surgery timing. Do not delay or reschedule surgery for an astrological time.'}),
   event('patha-parayana','பாராயணம் / வேத–புராணப் பாராயணம்','Paatha / Scriptural Recitation',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue','inflibnet16']),
   event('temple-seva','கோவில் சேவை / நித்ய–நைமித்திக பூஜை','Temple Seva / Periodic Worship',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue']),
   event('festival-puja','திருவிழா / பண்டிகைச் சடங்கு','Festival / Seasonal Puja',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue']),
-  event('health-ayushya-puja','ஆயுஷ்ய / ஆரோக்கிய / நீண்ட ஆயுள் பூஜை','Ayushya / Health / Longevity Puja',worship,'Health and personal rites',['avyaniPujaCatalogue','parasharaManual']),
+  event('health-ayushya-puja','ஆயுஷ்ய / ஆரோக்கிய / நீண்ட ஆயுள் பூஜை','Ayushya / Health / Longevity Puja',health,'Health and personal rites',['avyaniPujaCatalogue','parasharaManual']),
   event('children-milestone-ritual','குழந்தைகளுக்கான வளர்ச்சி நிலைச் சடங்கு','Children’s Milestone Ritual',lifecycle,'Life-cycle samskaras',['avyaniPujaCatalogue','ncf16']),
   event('education-ritual','கல்வி / கலை / குருகுலச் சடங்கு','Education / Arts / Gurukula Ritual',worship,'Education, Veda and temple rites',['avyaniPujaCatalogue','inflibnet16']),
   event('marriage-family-ritual','திருமணத்திற்கு முந்தைய / பிந்தைய குடும்பச் சடங்கு','Pre- / Post-marriage Family Ritual',lifecycle,'Life-cycle and family occasions',['avyaniPujaCatalogue','shreekundli']),
