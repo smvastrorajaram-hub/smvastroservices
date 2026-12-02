@@ -212,10 +212,14 @@ test('Annaprashana range attaches the selected Tamil solar month to each date ca
       birthDate: '2025-04-20', birthTime: '05:30',
       birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330
     } },
-    calculateTamilSolarDate: input => input.mode === 'birth'
-      ? { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' }
-      : { index: 5, referenceDate: '2025-09-20', monthStartDate: '2025-09-17' },
-    candidateProvider: async () => ({ panchanga: {}, timeWindows: [] })
+    calculateTamilSolarDate: input => {
+      assert.equal(input.mode, 'birth', 'event Tamil solar month must be reused from candidate Panchanga');
+      return { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' };
+    },
+    candidateProvider: async () => ({
+      panchanga: { tamilSolar: { index: 5, referenceDate: '2025-09-20', monthStartDate: '2025-09-17' } },
+      timeWindows: []
+    })
   });
   assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthNumberFromBirth, 6);
   assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthSystem, 'tamil-solar-month');
