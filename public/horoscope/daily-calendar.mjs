@@ -47,14 +47,10 @@ if(host){
   return value.length===days&&value.every((entry,index)=>
    entry&&entry.date===String(year).padStart(4,'0')+'-'+String(monthNumber).padStart(2,'0')+'-'+String(index+1).padStart(2,'0')&&Array.isArray(entry.events));
  }
- function hasMoonriseTithiNumbers(value){
+ function hasDurationBasedTithiNumbers(value){
   return Array.isArray(value)&&value.every(entry=>{
-   if(entry?.unavailable===true)return true;
-   const moonrise=String(entry?.lunarEvents?.moonrise??'—');
-   const selected=entry?.tithiNumberAtMoonrise;
-   const validNumber=Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
-   if(moonrise==='—')return validNumber&&/^\d{4}-\d{2}-\d{2}$/.test(String(entry?.tithiMoonriseSourceDate||''))&&entry.tithiMoonriseSourceDate<=entry.date;
-   return /^\d{2}:\d{2}$/.test(moonrise)&&validNumber;
+   const selected=entry?.tithiNumberByDuration;
+   return Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
   });
  }
  async function readPersistentMonth(key){
@@ -95,7 +91,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-moonrise-v2',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-duration-v1',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -278,14 +274,14 @@ function input(date,updateOffset=true,time='12:00'){
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
-   const selectedTithiNumber=Number(d.tithiNumberAtMoonrise);
+   const selectedTithiNumber=Number(d.tithiNumberByDuration);
    const tithiNumbers=Number.isInteger(selectedTithiNumber)&&selectedTithiNumber>=1&&selectedTithiNumber<=30?[selectedTithiNumber]:[];
    const tithiLabel=tithiNumbers.join(' · ');
    const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
     const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi selected for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்குத் தேர்ந்தெடுக்கப்பட்ட திதி')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels].join(' · ');
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi with the longest duration on this date','இந்த நாளில் அதிக நேரம் நீடித்த திதி')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels].join(' · ');
    const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
@@ -607,7 +603,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(!daily)return;
   const p=daily.en.p,solar=p?.tamilSolar,weekday=new Date(selected+'T12:00:00Z').getUTCDay();
    const lunarMonth=daily.lunarMonth||p?.lunarMonth||null,lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'—';
-   const selectedLunarTithiNumber=Number(daily.tithiNumberAtMoonrise);
+   const selectedLunarTithiNumber=Number(daily.tithiNumberByDuration);
    const selectedLunarTithiLabel=Number.isInteger(selectedLunarTithiNumber)&&selectedLunarTithiNumber>=1&&selectedLunarTithiNumber<=30?String(selectedLunarTithiNumber):'';
    const lunarMonthDisplayName=selectedLunarTithiLabel&&lunarMonthName!=='—'?selectedLunarTithiLabel+'-'+lunarMonthName:lunarMonthName;
    const lunarMonthNumberValue=lunarMonth?.status==='adhika-month'?lunarMonth.baseMonthNumber:lunarMonth?.monthNumber;
@@ -839,7 +835,7 @@ function input(date,updateOffset=true,time='12:00'){
  function ensureMonth(key){
   const monthInput=input(key+'-01',false);
   const cacheKey=monthCacheKey(key,monthInput.utcOffsetMinutes);
-  if(month&&monthKey===key&&hasMoonriseTithiNumbers(month)){
+  if(month&&monthKey===key&&hasDurationBasedTithiNumbers(month)){
    if(pendingMonthCacheKey&&pendingMonthCacheKey!==cacheKey){
     monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;renderMonth();
    }
@@ -848,7 +844,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(month&&monthKey===key){month=null;monthKey='';}
   if(pendingMonthCacheKey===cacheKey&&pendingMonthPromise)return pendingMonthPromise;
   const cached=monthCache.get(cacheKey);
-  if(cached&&hasMoonriseTithiNumbers(cached)){
+  if(cached&&hasDurationBasedTithiNumbers(cached)){
    monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;
    month=cached;monthKey=key;renderMonth();return Promise.resolve(cached);
   }
@@ -860,7 +856,7 @@ function input(date,updateOffset=true,time='12:00'){
   const promise=(async()=>{
    const persisted=await readPersistentMonth(cacheKey);
    if(request!==monthRequest)return null;
-   if(persisted&&hasMoonriseTithiNumbers(persisted)){
+   if(persisted&&hasDurationBasedTithiNumbers(persisted)){
     rememberMonth(cacheKey,persisted,false);
     month=persisted;monthKey=key;renderMonth();
     return persisted;
