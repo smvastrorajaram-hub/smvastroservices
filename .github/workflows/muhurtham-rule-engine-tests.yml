@@ -1,0 +1,35 @@
+name: Muhurtham Rule Engine Focused Tests
+
+on:
+  pull_request:
+    paths:
+      - 'public/horoscope/muhurtham/**'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/transit_panchang.browser.mjs'
+      - 'tests/muhurtham-rule-based-engine.test.mjs'
+      - '.github/workflows/muhurtham-rule-engine-tests.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'public/horoscope/muhurtham/**'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/transit_panchang.browser.mjs'
+      - 'tests/muhurtham-rule-based-engine.test.mjs'
+      - '.github/workflows/muhurtham-rule-engine-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  focused-muhurtham-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run focused Muhurtham engine tests
+        run: node --test tests/muhurtham-rule-based-engine.test.mjs
