@@ -31,6 +31,18 @@ export const ONLINE_CEREMONY_WEBSITE_SOURCES = Object.freeze({
     url: 'https://ignca.gov.in/Asi_data/8253.pdf',
     scope: 'Textual/academic discussion of annual Vedic-study opening and suspension rites and differing timing traditions.'
   }),
+  shreekundliVehicle: Object.freeze({
+    id: 'shreekundli-vehicle-purchase-muhurat',
+    title: 'Vehicle Purchase Muhurat 2026–27 — ShreeKundli',
+    url: 'https://www.shreekundli.com/muhurat/vehicle',
+    scope: 'A current event-specific online muhurta page listing vehicle nakshatras, tithi exclusions, weekdays and Kharmas avoidance. Secondary website guidance only; it is not treated as a primary scripture edition.'
+  }),
+  avyaniPujaCatalogue: Object.freeze({
+    id: 'avyani-puja-catalogue',
+    title: 'Puja Catalogue — Avyani',
+    url: 'https://avyani.com/en/explore/book-a-puja',
+    scope: 'A contemporary ritual directory with separate temple seva, festival, Vastu, business, marriage, health, children and education ritual categories. Used for event discovery only.'
+  }),
   shreekundli: Object.freeze({
     id: 'shreekundli-event-muhurats',
     title: 'Shubh Muhurat — ShreeKundli',
@@ -217,5 +229,19 @@ export const ONLINE_CEREMONY_EVENT_TYPES = Object.freeze([
   event('traipakshika-shraddha','திரைபக்ஷிக சிராத்தம்','Traipakshika Shraddha',pitru,'Pitru and post-death rites',['kamakotiDharma']),
   event('vrishotsarga','வ்ருஷோத்ஸர்கம்','Vrishotsarga',pitru,'Pitru and post-death rites',['kamakotiDharma','garudaPeople']),
   event('preta-kriya','பிரேத கிரியை / மரணத்திற்குப் பிந்தைய கிரியைகள்','Preta Kriya / Post-death Rites',pitru,'Pitru and post-death rites',['garudaPeople','kamakotiDharma']),
-  event('panchaka-water-offering-review','பஞ்சக கால தர்ப்பணம் / நீர்க்கடன் ஆய்வு','Panchaka Water-offering Review',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath'])
+  event('panchaka-water-offering-review','பஞ்சக கால தர்ப்பணம் / நீர்க்கடன் ஆய்வு','Panchaka Water-offering Review',pitru,'Pitru and post-death rites',['garudaPeople','oxfordDeath']),
+  event('gold-purchase','தங்கம் / நகை வாங்குதல்','Gold / Jewellery Purchase',work,'Business, work and transactions',['shreekundli']),
+  event('trading-market-entry','பங்கு / வர்த்தக முதலீடு தொடக்கம்','Trading / Market Entry',work,'Business, work and transactions',['shreekundli','tempora']),
+  event('vehicle-booking-payment','வாகன முன்பதிவு / முன்பணம்','Vehicle Booking / Advance Payment',travel,'Travel and vehicles',['shreekundliVehicle','shreekundli']),
+  event('medical-treatment-start','மருத்துவ சிகிச்சை / therapy தொடக்கம்','Medical Treatment / Therapy Start',worship,'Health and personal rites',['shreekundli','avyaniPujaCatalogue'],{safety:'ஜோதிட நேரத் தேர்வு காரணமாக மருத்துவர் பரிந்துரைத்த சிகிச்சையைத் தாமதிக்கவோ அவசர சிகிச்சையை நிறுத்தவோ கூடாது.'}),
+  event('surgery-start','திட்டமிட்ட அறுவைச் சிகிச்சை','Planned Surgery',worship,'Health and personal rites',['shreekundli'],{safety:'அறுவைச் சிகிச்சை நேரத்தை மருத்துவக் குழுவே தீர்மானிக்க வேண்டும். ஜோதிட நேரம் காரணமாக சிகிச்சையைத் தாமதிக்கவோ மாற்றவோ கூடாது.'}),
+  event('patha-parayana','பாராயணம் / வேத–புராணப் பாராயணம்','Paatha / Scriptural Recitation',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue','inflibnet16']),
+  event('temple-seva','கோவில் சேவை / நித்ய–நைமித்திக பூஜை','Temple Seva / Periodic Worship',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue']),
+  event('festival-puja','திருவிழா / பண்டிகைச் சடங்கு','Festival / Seasonal Puja',worship,'Veda, temple and festival rites',['avyaniPujaCatalogue']),
+  event('health-ayushya-puja','ஆயுஷ்ய / ஆரோக்கிய / நீண்ட ஆயுள் பூஜை','Ayushya / Health / Longevity Puja',worship,'Health and personal rites',['avyaniPujaCatalogue','parasharaManual']),
+  event('children-milestone-ritual','குழந்தைகளுக்கான வளர்ச்சி நிலைச் சடங்கு','Children’s Milestone Ritual',lifecycle,'Life-cycle samskaras',['avyaniPujaCatalogue','ncf16']),
+  event('education-ritual','கல்வி / கலை / குருகுலச் சடங்கு','Education / Arts / Gurukula Ritual',worship,'Education, Veda and temple rites',['avyaniPujaCatalogue','inflibnet16']),
+  event('marriage-family-ritual','திருமணத்திற்கு முந்தைய / பிந்தைய குடும்பச் சடங்கு','Pre- / Post-marriage Family Ritual',lifecycle,'Life-cycle and family occasions',['avyaniPujaCatalogue','shreekundli']),
+  event('ayudha-puja','ஆயுத பூஜை','Ayudha Puja',work,'Business, work and transactions',['avyaniPujaCatalogue','avyani']),
+  event('dhanteras-purchase','தன்தேரஸ் / தீபாவளி வாங்குதல்','Dhanteras / Diwali Purchase',work,'Business, work and transactions',['shreekundli','avyaniPujaCatalogue'])
 ]);
