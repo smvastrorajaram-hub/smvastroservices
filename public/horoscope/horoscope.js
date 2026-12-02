@@ -2530,7 +2530,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
       const n=Number(number);if(!Number.isInteger(n))return '';
       const tag=(en,taText)=>' <small class="smv-calendar-quality-tag">'+(ta?taText:en)+'</small>';
       if(kind==='yoga')return ([2,3,4,5,7,11,14,15,16,18,20,21,22,23,24,25,26].includes(n)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));
-      if(kind==='karana')return ([2,3,4,5,6].includes(n)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));
+      if(kind==='karana'){const ordinal=n===1||n>=57?1:((n-2)%7)+2;return ([2,3,4,5,6].includes(ordinal)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));}
       if(kind==='tithi'){
         const base=n>15?n-15:n;
         if(n===15)return tag('Auspicious for general observances','பொது சுபம்');
