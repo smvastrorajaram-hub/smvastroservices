@@ -31,7 +31,7 @@ const MC_NAMAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC,
     [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27],
     'mc-5-11-namakarana', '5.11, p.60, leaf n76', MC,
     'மிருது, த்ருவ, க்ஷிப்ர, சர வகை நட்சத்திரங்கள் மட்டும்.')
-], 'Partial: tithi exclusions and nakshatra-class selection are evaluated; day-of-life and weekday commentary rules are not included.');
+], 'Partial: day-of-life, tithi exclusions and nakshatra-class selection are evaluated; weekday commentary rules remain pending.');
 
 const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   rule('mc-anna-tithi-exclusions', 'tithi.number', 'notIn',
