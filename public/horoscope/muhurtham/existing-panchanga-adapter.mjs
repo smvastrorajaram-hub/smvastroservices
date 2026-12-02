@@ -1155,6 +1155,59 @@ async function attachCeremonyDerivedInputs({
       const allClassicalGrahasPresent = ['sun','moon','mars','mercury','jupiter','venus','saturn','rahu','ketu']
         .every(id => Boolean(byGraha(id)));
       const lagnaVargas = shadvargaFromLongitude(lagnaLongitude);
+      const seventhSign = sign => Number.isInteger(sign) ? ((sign + 5 - 1) % 12) + 1 : null;
+      const navamsaHouseOfGraha = planet =>
+        lagnaVargas && Number.isInteger(planet?.shadvarga?.navamsa)
+          ? relativeHouse(planet.shadvarga.navamsa, lagnaVargas.navamsa) : null;
+      const signSupportByLords = (targetSign, division, candidateLords) => {
+        const ascendantSign = division === 'rasi' ? lagnaRasiNumber : lagnaVargas?.navamsa;
+        const targetHouse = relativeHouse(targetSign, ascendantSign);
+        if (!Number.isInteger(targetHouse) || !candidateLords.length ||
+            candidateLords.some(id => !id)) return null;
+        let hasUnknown = false;
+        for (const lordId of [...new Set(candidateLords)]) {
+          const planet = martandaGrahasWithAspects.find(item => item.planetId === lordId);
+          if (!planet) { hasUnknown = true; continue; }
+          const planetHouse = division === 'rasi'
+            ? Number(planet.houseFromMarriageLagna) : navamsaHouseOfGraha(planet);
+          if (!Number.isInteger(planetHouse) || planetHouse < 1 || planetHouse > 12) {
+            hasUnknown = true;
+            continue;
+          }
+          if (planetHouse === targetHouse) return true;
+          const offset = ((targetHouse - planetHouse + 12) % 12) + 1;
+          const aspect = grahaAspectStrengths(planet)
+            .find(item => item.offset === offset)?.strength ?? 0;
+          if (aspect > 0) return true;
+        }
+        return hasUnknown ? null : false;
+      };
+      const lagnaSignLord = lordOfSign(lagnaRasiNumber);
+      const lagnaNavamsaSignLord = lordOfSign(lagnaVargas?.navamsa);
+      const femaleSeventhRasi = seventhSign(lagnaRasiNumber);
+      const femaleSeventhNavamsa = seventhSign(lagnaVargas?.navamsa);
+      const femaleSeventhRasiLord = lordOfSign(femaleSeventhRasi);
+      const femaleSeventhNavamsaLord = lordOfSign(femaleSeventhNavamsa);
+      const maleLagnaSignSupported = signSupportByLords(
+        lagnaRasiNumber, 'rasi', [lagnaSignLord, lagnaNavamsaSignLord]);
+      const maleNavamsaSignSupported = signSupportByLords(
+        lagnaVargas?.navamsa, 'navamsa', [lagnaNavamsaSignLord, lagnaSignLord]);
+      const femaleSeventhRasiSupported = signSupportByLords(
+        femaleSeventhRasi, 'rasi', [femaleSeventhRasiLord, femaleSeventhNavamsaLord]);
+      const femaleSeventhNavamsaSupported = signSupportByLords(
+        femaleSeventhNavamsa, 'navamsa', [femaleSeventhNavamsaLord, femaleSeventhRasiLord]);
+      const supportPairClear = (first, second) =>
+        first === false || second === false ? false
+          : first === true && second === true ? true : null;
+      const martandaBrideLagnaNavamsaLordsClear = supportPairClear(
+        maleLagnaSignSupported, maleNavamsaSignSupported);
+      const martandaGroomSeventhLagnaNavamsaLordsClear = supportPairClear(
+        femaleSeventhRasiSupported, femaleSeventhNavamsaSupported);
+      const martandaLagnaNavamsaLordsClear =
+        martandaBrideLagnaNavamsaLordsClear === false ||
+        martandaGroomSeventhLagnaNavamsaLordsClear === false ? false
+        : martandaBrideLagnaNavamsaLordsClear === true &&
+          martandaGroomSeventhLagnaNavamsaLordsClear === true ? true : null;
       const naturalFriends = Object.freeze({
         sun: ['jupiter','mars','moon'],
         moon: ['sun','mercury'],
@@ -1340,6 +1393,9 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaGoodPlanetCount,
         martandaLagnaFiveGoodPlanetsClear,
         martandaLagnaVargaAssessment: lagnaVargaAssessment,
+        martandaBrideLagnaNavamsaLordsClear,
+        martandaGroomSeventhLagnaNavamsaLordsClear,
+        martandaLagnaNavamsaLordsClear,
         martandaLagnaGoodVargaCount,
         martandaLagnaShadvargaClear,
         martandaPataRemainder,
@@ -1406,6 +1462,9 @@ async function attachCeremonyDerivedInputs({
         martandaLagnaGoodPlanetCount: enrichedPanchanga?.martandaLagnaGoodPlanetCount ?? null,
         martandaLagnaFiveGoodPlanetsClear: enrichedPanchanga?.martandaLagnaFiveGoodPlanetsClear ?? null,
         martandaLagnaVargaAssessment: enrichedPanchanga?.martandaLagnaVargaAssessment ?? [],
+        martandaBrideLagnaNavamsaLordsClear: enrichedPanchanga?.martandaBrideLagnaNavamsaLordsClear ?? null,
+        martandaGroomSeventhLagnaNavamsaLordsClear: enrichedPanchanga?.martandaGroomSeventhLagnaNavamsaLordsClear ?? null,
+        martandaLagnaNavamsaLordsClear: enrichedPanchanga?.martandaLagnaNavamsaLordsClear ?? null,
         martandaLagnaGoodVargaCount: enrichedPanchanga?.martandaLagnaGoodVargaCount ?? null,
         martandaLagnaShadvargaClear: enrichedPanchanga?.martandaLagnaShadvargaClear ?? null,
         martandaPataRemainder: enrichedPanchanga?.martandaPataRemainder ?? null,
