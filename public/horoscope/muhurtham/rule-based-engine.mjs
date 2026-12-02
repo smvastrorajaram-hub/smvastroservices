@@ -10,8 +10,10 @@
  * scopes whose primary-text rule extraction/concordance must be completed
  * before they can produce an eligible result.
  */
+import { getMuhurthamSourceRuleSets } from './source-rule-sets.mjs';
+
 export const MUHURTHAM_ENGINE_ID = 'SMV_MUHURTHAM_RULE_ENGINE';
-export const MUHURTHAM_ENGINE_VERSION = '0.1.0-foundation';
+export const MUHURTHAM_ENGINE_VERSION = '0.2.0-source-rule-evaluation';
 export const SUPPORTED_YEAR_MIN = 600;
 export const SUPPORTED_YEAR_MAX = 2999;
 
@@ -111,15 +113,52 @@ export function evaluateMuhurthamCandidate({
     engine: MUHURTHAM_ENGINE_ID, ceremonyType, date
   };
   const windows = Array.isArray(timeWindows) ? timeWindows : [];
+  const sourceRuleSets = getMuhurthamSourceRuleSets(ceremonyType);
+  const evaluateSourceRules = (window, index) => {
+    const inputs = {
+      ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
+      ...(window?.panchanga && typeof window.panchanga === 'object' ? window.panchanga : {})
+    };
+    return sourceRuleSets.map(sourceSet => {
+      if (!Array.isArray(sourceSet.rules) || sourceSet.rules.length === 0) {
+        return {
+          sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+          status: 'source-rule-text-unavailable', eligible: null, complete: false,
+          coverage: sourceSet.coverage, reasons: []
+        };
+      }
+      const reasons = sourceSet.rules.map(rule => {
+        const actual = readPath(inputs, rule.path);
+        const passed = compare(actual, rule.operator, rule.value);
+        return {
+          ruleId: rule.id, passed, actual: actual ?? null, expected: rule.value,
+          sourceId: rule.sourceId, verseRef: rule.verseRef,
+          sourceEdition: rule.sourceEdition, sourceStatus: rule.sourceStatus,
+          explanationTa: rule.explanationTa ?? null
+        };
+      });
+      const missing = reasons.filter(reason => reason.passed === null);
+      const failed = reasons.filter(reason => reason.passed === false);
+      return {
+        sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+        status: missing.length ? 'source-rule-input-required'
+          : failed.length ? 'partial-rule-subset-not-satisfied' : 'partial-rule-subset-satisfied',
+        eligible: null, complete: false, coverage: sourceSet.coverage,
+        missingRuleIds: missing.map(reason => reason.ruleId),
+        failedRuleIds: failed.map(reason => reason.ruleId), reasons
+      };
+    });
+  };
   const evaluateWindow = (window, index) => {
     const windowPanchanga = window?.panchanga;
+    const sourceRuleEvaluations = evaluateSourceRules(window, index);
     if (catalog.status !== 'verified' || !Array.isArray(catalog.rules) ||
         catalog.rules.length === 0 || !windowPanchanga || typeof windowPanchanga !== 'object') {
       return {
         windowIndex: index, start: window?.start ?? null, end: window?.end ?? null,
         eligible: null, status: catalog.status !== 'verified' || !catalog.rules?.length
           ? 'source-verification-pending' : 'window-panchanga-required',
-        sourceStatus: catalog.status, reasons: []
+        sourceStatus: catalog.status, reasons: [], sourceRuleEvaluations
       };
     }
     const reasons = catalog.rules.map(rule => {
@@ -140,7 +179,7 @@ export function evaluateMuhurthamCandidate({
       eligible: unresolved ? null : eligible,
       status: unresolved ? 'input-or-source-verification-pending'
         : eligible ? 'eligible' : 'rules-not-satisfied',
-      sourceStatus: catalog.status, reasons
+      sourceStatus: catalog.status, reasons, sourceRuleEvaluations
     };
   };
   const timeWindowEvaluations = windows.map(evaluateWindow);
@@ -151,6 +190,10 @@ export function evaluateMuhurthamCandidate({
       engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
       ceremonyType, date, year: parsed.year, reasons: [],
       sourceStatus: catalog.status, pendingRuleCount: catalog.rules?.length ?? 0,
+      sourceRuleCoverage: sourceRuleSets.map(sourceSet => ({
+        sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+        status: sourceSet.status, coverage: sourceSet.coverage
+      })),
       timeWindows: windows, timeWindowEvaluations
     };
   }
