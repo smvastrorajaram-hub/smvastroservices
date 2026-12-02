@@ -1149,3 +1149,73 @@ test('online event sources remain provenance-only until their tradition-specific
   assert.ok(sources.every(source => source.rules.length === 0));
   assert.ok(sources.every(source => /^https:\/\//.test(source.sourceUrl)));
 });
+
+
+test('expanded online event catalogue includes the additional purchase, health, temple and ritual occasions', () => {
+  assert.ok(CEREMONY_TYPES.length >= 100);
+  for (const id of [
+    'gold-purchase','trading-market-entry','vehicle-booking-payment',
+    'medical-treatment-start','surgery-start','patha-parayana','temple-seva',
+    'festival-puja','health-ayushya-puja','children-milestone-ritual',
+    'education-ritual','marriage-family-ritual','ayudha-puja','dhanteras-purchase'
+  ]) {
+    assert.ok(CEREMONY_TYPES.some(item => item.id === id), id + ' must be selectable');
+    assert.ok(getCeremonyInputProfile(id), id + ' must have an input profile');
+  }
+  assert.equal(getCeremonyInputProfile('surgery-start').safetyTa.includes('தாமதிக்கவோ மாற்றவோ கூடாது'), true);
+});
+
+test('ShreeKundli vehicle purchase web rules evaluate but never certify a final eligible result', () => {
+  const favourable = evaluateMuhurthamCandidate({
+    date: '2026-12-02',
+    ceremonyType: 'vehicle-purchase',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [{
+      start: '09:00:00', end: '10:00:00',
+      panchanga: {
+        nakshatra: { number: 4 }, tithi: { number: 5 },
+        vara: { index: 3 }, sunRasiNumber: 8
+      }
+    }]
+  });
+  const source = favourable.timeWindowEvaluations[0].sourceRuleEvaluations[0];
+  assert.equal(source.sourceId, 'shreekundli-vehicle-purchase-muhurat');
+  assert.equal(source.status, 'partial-rule-subset-satisfied');
+  assert.ok(source.reasons.every(rule => rule.passed === true));
+  assert.equal(favourable.eligible, null);
+  assert.equal(favourable.status, 'source-verification-pending');
+  assert.ok(favourable.sourceRuleCoverage.some(item =>
+    item.sourceId === 'shreekundli-vehicle-purchase-muhurat' &&
+    item.sourceUrl === 'https://www.shreekundli.com/muhurat/vehicle'));
+});
+
+test('ShreeKundli business-start web rules expose each exclusion separately', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02',
+    ceremonyType: 'business-opening',
+    panchanga: { vara: { index: 2 } },
+    timeWindows: [{
+      start: '09:00:00', end: '10:00:00',
+      panchanga: {
+        nakshatra: { number: 19 }, tithi: { number: 4 }, vara: { index: 2 }
+      }
+    }]
+  });
+  const source = result.timeWindowEvaluations[0].sourceRuleEvaluations[0];
+  assert.equal(source.sourceId, 'shreekundli-event-muhurats');
+  assert.equal(source.status, 'partial-rule-subset-not-satisfied');
+  assert.deepEqual(source.reasons.map(rule => rule.passed), [false,false,false]);
+  assert.equal(result.eligible, null);
+});
+
+test('medical-event safety guidance is available to the Calendar panel', () => {
+  const treatment = getCeremonyInputProfile('medical-treatment-start');
+  const surgery = getCeremonyInputProfile('surgery-start');
+  assert.ok(treatment.safetyTa);
+  assert.ok(surgery.safetyTa);
+  const panel = readFile(new URL('../public/horoscope/calendar/calendar-muhurtham-panel.mjs', import.meta.url), 'utf8');
+  return panel.then(source => {
+    assert.ok(source.includes('smvMuhurthamSafetyNote'));
+    assert.ok(source.includes('profile?.safetyTa'));
+  });
+});
