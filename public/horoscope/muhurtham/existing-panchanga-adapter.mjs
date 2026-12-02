@@ -497,81 +497,116 @@ export function createMuhurthamCandidateProvider({
       if (!Number.isFinite(deltaGhatis)) return;
       addBoundarySecond(sample.timestampMinutes * 60 + deltaGhatis * 24 * 60);
     };
+    // Each rule family gets one projected boundary per discrete source state.
+    // The former implementation projected the same boundary from every 5-minute
+    // sample, creating many almost-identical second-level cuts across the day.
+    let lastMoonStarNumber = null;
+    let lastMoonRasiNumber = null;
+    let lastTithiNumber = null;
+    let lastSunRasiNumber = null;
+    const lastPlanetRasiBySource = new Map();
     for (const sample of samples) {
-      const sampleSecond = sample.timestampMinutes * 60;
       const moon = findGraha(sample, ['சந்திரன்','சந்திர','moon','chandra']);
       const sun = findGraha(sample, ['சூரியன்','சூரிய','sun','surya']);
       const moonLongitude = Number(moon?.longitude);
       const moonSpeed = Math.abs(Number(moon?.speed));
       const sunLongitude = Number(sun?.longitude);
       const sunSpeed = Math.abs(Number(sun?.speed));
-      if (Number.isFinite(moonLongitude) && Number.isFinite(moonSpeed) && moonSpeed > 0.001) {
+      const hasMoonMotion = Number.isFinite(moonLongitude) &&
+        Number.isFinite(moonSpeed) && moonSpeed > 0.001;
+
+      if (hasMoonMotion) {
         const starWidth = 360 / 27;
         const normalizedMoon = ((moonLongitude % 360) + 360) % 360;
         const starNumber = Math.floor(normalizedMoon / starWidth) + 1;
         const starProgress = normalizedMoon % starWidth;
-        const starLengthGhatis = starWidth / moonSpeed * 60;
-        const elapsedStarGhatis = starProgress / moonSpeed * 60;
-        const fixedFigure = moonPoisonFigures[starNumber - 1];
-        const poisonStart = fixedFigure * starLengthGhatis / 60;
-        const poisonEnd = poisonStart + 4 * starLengthGhatis / 60;
-        addGhatiBoundary(sample, poisonStart - elapsedStarGhatis);
-        addGhatiBoundary(sample, poisonEnd - elapsedStarGhatis);
-
-        const starToEndGhatis = (starWidth - starProgress) / moonSpeed * 60;
-        if ([9,18,27].includes(starNumber)) {
-          addGhatiBoundary(sample, starToEndGhatis - 4);
-          addGhatiBoundary(sample, starToEndGhatis + 4);
-        }
-        if ([10,19,1].includes(starNumber) && elapsedStarGhatis < 4) {
-          addGhatiBoundary(sample, 4 - elapsedStarGhatis);
-        }
         const moonRasi = Math.floor(normalizedMoon / 30) + 1;
         const moonDegree = normalizedMoon % 30;
-        const rasiToEndGhatis = (30 - moonDegree) / moonSpeed * 60;
-        if ([4,8,12].includes(moonRasi)) {
-          addGhatiBoundary(sample, rasiToEndGhatis - 1);
-          addGhatiBoundary(sample, rasiToEndGhatis + 1);
+
+        // Star poison and star-gandanta boundaries are projected only once
+        // while the Moon remains in the same nakshatra.
+        if (starNumber !== lastMoonStarNumber) {
+          lastMoonStarNumber = starNumber;
+          const starLengthGhatis = starWidth / moonSpeed * 60;
+          const elapsedStarGhatis = starProgress / moonSpeed * 60;
+          const fixedFigure = moonPoisonFigures[starNumber - 1];
+          const poisonStart = fixedFigure * starLengthGhatis / 60;
+          const poisonEnd = poisonStart + 4 * starLengthGhatis / 60;
+          addGhatiBoundary(sample, poisonStart - elapsedStarGhatis);
+          addGhatiBoundary(sample, poisonEnd - elapsedStarGhatis);
+
+          const starToEndGhatis = (starWidth - starProgress) / moonSpeed * 60;
+          if ([9,18,27].includes(starNumber)) {
+            addGhatiBoundary(sample, starToEndGhatis - 4);
+            addGhatiBoundary(sample, starToEndGhatis + 4);
+          }
+          if ([10,19,1].includes(starNumber) && elapsedStarGhatis < 4) {
+            addGhatiBoundary(sample, 4 - elapsedStarGhatis);
+          }
         }
-        if ([5,9,1].includes(moonRasi) && moonDegree / moonSpeed * 60 < 1) {
-          addGhatiBoundary(sample, 1 - moonDegree / moonSpeed * 60);
+
+        // Rāśi gandānta boundaries have their own state key because a sign
+        // ingress can occur inside a single nakshatra.
+        if (moonRasi !== lastMoonRasiNumber) {
+          lastMoonRasiNumber = moonRasi;
+          const rasiToEndGhatis = (30 - moonDegree) / moonSpeed * 60;
+          if ([4,8,12].includes(moonRasi)) {
+            addGhatiBoundary(sample, rasiToEndGhatis - 1);
+            addGhatiBoundary(sample, rasiToEndGhatis + 1);
+          }
+          if ([5,9,1].includes(moonRasi) && moonDegree / moonSpeed * 60 < 1) {
+            addGhatiBoundary(sample, 1 - moonDegree / moonSpeed * 60);
+          }
         }
       }
+
       const elongation = Number.isFinite(moonLongitude) && Number.isFinite(sunLongitude)
         ? ((moonLongitude - sunLongitude) % 360 + 360) % 360 : Number.NaN;
       const relativeSpeed = Math.abs(Number(moon?.speed) - Number(sun?.speed));
       if (Number.isFinite(elongation) && Number.isFinite(relativeSpeed) && relativeSpeed > 0.001) {
         const tithi = Math.floor(elongation / 12) + 1;
-        const progress = elongation % 12;
-        const elapsedTithiGhatis = progress / relativeSpeed * 60;
-        const tithiToEndGhatis = (12 - progress) / relativeSpeed * 60;
-        if ([5,10,15,20,25,30].includes(tithi)) {
-          addGhatiBoundary(sample, tithiToEndGhatis - 2);
-          addGhatiBoundary(sample, tithiToEndGhatis + 2);
-        }
-        if ([6,11,16,21,26,1].includes(tithi) && elapsedTithiGhatis < 2) {
-          addGhatiBoundary(sample, 2 - elapsedTithiGhatis);
+        if (tithi !== lastTithiNumber) {
+          lastTithiNumber = tithi;
+          const progress = elongation % 12;
+          const elapsedTithiGhatis = progress / relativeSpeed * 60;
+          const tithiToEndGhatis = (12 - progress) / relativeSpeed * 60;
+          if ([5,10,15,20,25,30].includes(tithi)) {
+            addGhatiBoundary(sample, tithiToEndGhatis - 2);
+            addGhatiBoundary(sample, tithiToEndGhatis + 2);
+          }
+          if ([6,11,16,21,26,1].includes(tithi) && elapsedTithiGhatis < 2) {
+            addGhatiBoundary(sample, 2 - elapsedTithiGhatis);
+          }
         }
       }
+
       if (Number.isFinite(sunLongitude) && Number.isFinite(sunSpeed) && sunSpeed > 0.001) {
         const sunRasi = Math.floor((((sunLongitude % 360) + 360) % 360) / 30) + 1;
-        const degree = ((sunLongitude % 30) + 30) % 30;
-        const nextRasi = sunRasi === 12 ? 1 : sunRasi + 1;
-        if (seasonalSunSigns.includes(nextRasi)) {
-          const toIngressGhatis = (30 - degree) / sunSpeed * 60;
-          addGhatiBoundary(sample, toIngressGhatis);
-          addGhatiBoundary(sample, toIngressGhatis + 66);
-        }
-        if (seasonalSunSigns.includes(sunRasi)) {
-          const sinceIngressGhatis = degree / sunSpeed * 60;
-          if (sinceIngressGhatis < 66) addGhatiBoundary(sample, 66 - sinceIngressGhatis);
+        if (sunRasi !== lastSunRasiNumber) {
+          lastSunRasiNumber = sunRasi;
+          const degree = ((sunLongitude % 30) + 30) % 30;
+          const nextRasi = sunRasi === 12 ? 1 : sunRasi + 1;
+          if (seasonalSunSigns.includes(nextRasi)) {
+            const toIngressGhatis = (30 - degree) / sunSpeed * 60;
+            addGhatiBoundary(sample, toIngressGhatis);
+            addGhatiBoundary(sample, toIngressGhatis + 66);
+          }
+          if (seasonalSunSigns.includes(sunRasi)) {
+            const sinceIngressGhatis = degree / sunSpeed * 60;
+            if (sinceIngressGhatis < 66) addGhatiBoundary(sample, 66 - sinceIngressGhatis);
+          }
         }
       }
+
       for (const entry of planetIngressGhatis) {
         const planet = findGraha(sample, entry.names);
         const longitude = Number(planet?.longitude);
         const speed = Math.abs(Number(planet?.speed));
         if (!Number.isFinite(longitude) || !Number.isFinite(speed) || speed < 0.001) continue;
+        const rasiNumber = Math.floor((((longitude % 360) + 360) % 360) / 30) + 1;
+        const stateId = entry.names[0];
+        if (lastPlanetRasiBySource.get(stateId) === rasiNumber) continue;
+        lastPlanetRasiBySource.set(stateId, rasiNumber);
         const degree = ((longitude % 30) + 30) % 30;
         const retrograde = Number(planet.speed) < 0;
         const ageGhatis = (retrograde ? 30 - degree : degree) / speed * 60;
