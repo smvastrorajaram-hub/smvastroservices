@@ -584,3 +584,46 @@ test('Muhurtacintamani Namakarana rules are evaluated independently per time win
     'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
   ]);
 });
+
+
+test('Namakarana day-of-life rule is derived inclusively from birth and event dates', async () => {
+  const result = await calculateMuhurthamRange({
+    startDate: '2026-12-02', endDate: '2026-12-02',
+    ceremonyType: 'namakarana', latitude: 11.23, longitude: 78.88,
+    ceremonyInputs: { child: { birthDate: '2026-11-21' } },
+    candidateProvider: async () => ({
+      panchanga: { vara: { index: 3 } },
+      timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 1 }
+      } }]
+    })
+  });
+  assert.equal(result[0].ceremonyCalculations.namakaranaDayOfLife, 12);
+  const mc = result[0].timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(source => source.sourceId === 'muhurta-cintamani');
+  assert.equal(mc.reasons.find(reason => reason.ruleId === 'mc-nama-day-of-life').passed, true);
+});
+
+test('Annaprashana selected month branch is passed into each source-window evaluation', async () => {
+  const result = await calculateMuhurthamRange({
+    startDate: '2025-09-20', endDate: '2025-09-20',
+    ceremonyType: 'annaprasana', latitude: 11.23, longitude: 78.88,
+    ceremonyInputs: { child: {
+      birthDate: '2025-04-20', birthTime: '05:30',
+      birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330
+    }, tradition: { monthParityConvention: 'boy-even-months-from-sixth' } },
+    calculateTamilSolarDate: input => input.mode === 'birth'
+      ? { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' }
+      : { index: 5, referenceDate: '2025-09-20', monthStartDate: '2025-09-17' },
+    candidateProvider: async () => ({
+      panchanga: { vara: { index: 3 } },
+      timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
+      } }]
+    })
+  });
+  assert.equal(result[0].ceremonyCalculations.annaprashanaMonthRule.eligible, true);
+  const mc = result[0].timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(source => source.sourceId === 'muhurta-cintamani');
+  assert.equal(mc.reasons.find(reason => reason.ruleId === 'mc-anna-month-branch').passed, true);
+});
