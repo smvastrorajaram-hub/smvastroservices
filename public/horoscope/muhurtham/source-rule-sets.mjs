@@ -128,6 +128,12 @@ const MC_UPANAYANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, 
     'source-text-transcribed-edition-page-not-located')
 ], 'Partial: tithi, weekday, nakshatra, Uttarayana and before-afternoon checks; family-tradition age calculation remains pending.');
 
+const DS_NAMAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
+  rule('ds-nama-eleventh-day', 'dayOfLife', 'in',
+    [11], 'ds-3-40-namakarana', 'Tṛtīya Pariccheda §40, pp.132–134', DS,
+    'ஜாதகர்மத்திற்குப் பின் பிறந்த நாளிலேயே சில மரபுகளில்; இல்லையெனில் பதினொன்றாம் நாளில் நாமகரணம்.')
+], 'Partial: the eleventh-day option is evaluated; same-day-after-Jātakarma requires the Jātakarma completion time and remains pending.');
+
 const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-anna-tithi-selection', 'tithi.number', 'in',
     [2, 3, 5, 7, 10, 13], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
@@ -154,8 +160,14 @@ const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
     'அஸ்வினி முதல் ரேவதி வரை நூலில் குறிப்பிடப்பட்ட 12 சுப நட்சத்திரங்கள்.'),
   rule('ds-chaula-birth-star-exclusion', 'nakshatra.number', 'neqPath',
     'child.birthNakshatraNumber', 'ds-3-46-chudakarana', 'Pariccheda 3 §46, p.137, leaf n159', DS,
-    'சூடாகரணத்தில் குழந்தையின் ஜன்ம நட்சத்திரத்தை எப்போதும் தவிர்க்க வேண்டும்.')
-], 'Partial: auspicious nakshatra list and birth-star exclusion are evaluated; other tithi, weekday and age conditions remain pending.');
+    'சூடாகரணத்தில் குழந்தையின் ஜன்ம நட்சத்திரத்தை எப்போதும் தவிர்க்க வேண்டும்.'),
+  rule('ds-kshaura-tithi-exclusions', 'tithi.number', 'notIn',
+    [1, 4, 6, 8, 9, 14, 15, 30], 'ds-p238-kshaura', 'Pariccheda 3, pp.238–239', DS,
+    'க்ஷௌரத்தில் பிரதமை, ரிக்த, ஷஷ்டி, அஷ்டமி, சதுர்த்தசி, பௌர்ணமி, அமாவாசை தவிர்க்கப்படுகின்றன.'),
+  rule('ds-kshaura-yoga-exclusions', 'yoga.number', 'notIn',
+    [17, 27], 'ds-p238-kshaura', 'Pariccheda 3, pp.238–239', DS,
+    'வியதீபாதம் மற்றும் வைதிருதி யோகங்களைத் தவிர்க்க வேண்டும்.')
+], 'Partial: auspicious nakshatra list, birth-star exclusion, kshaura tithi and named yoga exclusions are evaluated. Ninth-day-from-last-cutting, shraddha/vrata day and sandhya exclusions remain pending.');
 
 const NO_RULES = Object.freeze([]);
 const MM07_VAJRA_RULES = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇḍa', MM07, [
@@ -194,7 +206,7 @@ const NS_PRATISHTHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
 
 const EMPTY = Object.freeze([]);
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
-  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vivaha: Object.freeze([MC_VIVAHA, PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, KP_VIVAHA_BIRTHSTAR, PENDING_NS]),
