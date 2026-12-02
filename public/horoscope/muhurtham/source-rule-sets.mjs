@@ -44,9 +44,6 @@ const MC_ANNAPRASHANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', M
     [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27, 28],
     'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
     'ஸ்திர, மிருது, லகு, சர வகை நட்சத்திரங்களில் ஒன்று தேவை.'),
-  rule('mc-anna-month-branch', 'monthNumberFromBirth', 'in',
-    [5, 6, 7, 8, 9, 10, 11, 12], 'mc-5-17-annaprashana', '5.17, p.61, leaf n77', MC,
-    'மாதத் தகுதி: தேர்ந்தெடுத்த ஆண்/பெண் மாதக் கிளையுடன் தனியாகச் சரிபார்க்கப்படும்.')
 ], 'Partial: tithi, weekday, Lagna and nakshatra selection are evaluated per window; the selected sex-neutral month branch is evaluated only when explicitly supplied.');
 
 const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
@@ -70,8 +67,10 @@ const DS_CHUDAKARANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
 ], 'Partial: auspicious nakshatra list is evaluated; birth-star exclusion requires a normalized birth-star number.');
 
 const NO_RULES = Object.freeze([]);
-const PENDING_MM = sourceSet('muhurta-martanda', 'Muhūrta Mārtaṇḍa', MM07 + ' / ' + MM10, NO_RULES,
-  'No ceremony-specific rule passage has yet been extracted into the runtime catalogue.');
+const PENDING_MM07 = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇḍa', MM07, NO_RULES,
+  'No ceremony-specific rule passage from the selected 1907 witness has yet been extracted into the runtime catalogue.');
+const PENDING_MM10 = sourceSet('muhurta-martanda-1910', 'Muhūrta Mārtaṇḍa', MM10, NO_RULES,
+  'No ceremony-specific rule passage from the selected 1910 Darśinī witness has yet been extracted into the runtime catalogue.');
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
 const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
@@ -79,15 +78,15 @@ const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
 
 const EMPTY = Object.freeze([]);
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
-  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, PENDING_MM, PENDING_KP, PENDING_NS]),
-  chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, PENDING_MM, PENDING_KP, PENDING_NS]),
-  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), PENDING_MM, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), PENDING_MM, PENDING_KP, PENDING_NS])
+  namakarana: Object.freeze([MC_NAMAKARANA, PENDING_DS('namakarana'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([PENDING_MC('chudakarana'), DS_CHUDAKARANA, PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vidyarambha: Object.freeze([PENDING_MC('vidyarambha'), PENDING_DS('vidyarambha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), PENDING_MM07, PENDING_MM10, PENDING_KP, PENDING_NS])
 });
 
 function pendingSet(id, work, edition, ceremony) {
