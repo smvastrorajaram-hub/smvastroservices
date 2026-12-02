@@ -91,6 +91,16 @@ const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
 const PENDING_NS = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, NO_RULES,
   'No ceremony-specific rule passage has yet been extracted into the runtime catalogue.');
+const NS_PRATISHTHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
+  rule('ns-pratishtha-tithi-selection', 'tithi.number', 'in',
+    [1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15],
+    'ns-45-9-pratishtha', 'Pariccheda 3, Mūrti-pratiṣṭhā-nirṇaya, passage 45.9', NS,
+    'பிரதிஷ்டைக்கான மத்ஸ்ய புராண மேற்கோளில் சுப பலன் தரும் திதிகள் மட்டும்.'),
+  rule('ns-pratishtha-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 4, 5, 8, 12, 13, 15, 17, 18, 19, 20, 21, 22, 25, 26, 27],
+    'ns-45-9-pratishtha', 'Pariccheda 3, Mūrti-pratiṣṭhā-nirṇaya, passage 45.9', NS,
+    'பிரதிஷ்டைக்கு மத்ஸ்ய மேற்கோளில் பாராட்டப்பட்ட நட்சத்திரங்கள்.')
+], 'Partial: passage 45.9 tithi and nakshatra selection only. Month variants, deity-specific exceptions and installation-type distinctions remain pending.');
 
 const EMPTY = Object.freeze([]);
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
@@ -102,7 +112,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS])
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, NS_PRATISHTHA])
 });
 
 function pendingSet(id, work, edition, ceremony) {
