@@ -442,7 +442,7 @@ import { readFile } from 'node:fs/promises';
 test('Muhurtham engine modules are included in the required offline horoscope shell', async () => {
   const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   for (const asset of [
-    './muhurtham/rule-based-engine.mjs',
+    './muhurtham/rule-based-engine.mjs','./muhurtham/source-rule-sets.mjs',
     './muhurtham/ceremony-input-schema.mjs',
     './muhurtham/ceremony-rule-catalogs.mjs',
     './muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs',
@@ -452,7 +452,7 @@ test('Muhurtham engine modules are included in the required offline horoscope sh
   }
   const requiredCore = serviceWorker.slice(serviceWorker.indexOf('const REQUIRED_CORE'), serviceWorker.indexOf('const ONLINE_ONLY_ROOTS'));
   for (const asset of [
-    './muhurtham/rule-based-engine.mjs',
+    './muhurtham/rule-based-engine.mjs','./muhurtham/source-rule-sets.mjs',
     './muhurtham/ceremony-input-schema.mjs',
     './muhurtham/ceremony-rule-catalogs.mjs',
     './muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs',
@@ -488,7 +488,7 @@ test('Calendar Muhurtham panel is mounted and its calculation assets are require
   for (const asset of [
     './calendar-muhurtham-panel.mjs',
     './calendar-muhurtham-panel.css',
-    '../muhurtham/rule-based-engine.mjs',
+    '../muhurtham/rule-based-engine.mjs','../muhurtham/source-rule-sets.mjs',
     '../muhurtham/ceremony-input-schema.mjs',
     '../muhurtham/ceremony-rule-catalogs.mjs',
     '../muhurtham/source-registry.mjs','../muhurtham/authority-books.mjs',
@@ -531,4 +531,56 @@ test('every daylight time window receives its own explicit source-pending evalua
   assert.ok(result.timeWindowEvaluations.every(window =>
     window.status === 'source-verification-pending' && window.eligible === null
   ));
+});
+
+
+import { MUHURTHAM_SOURCE_RULE_SETS } from '../public/horoscope/muhurtham/source-rule-sets.mjs';
+
+test('source-specific runtime rules remain separate and are evaluated for every daylight window', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'annaprasana',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 4 }, nakshatra: { number: 4 }, lagna: { rasi: 'மிதுனம்' }
+      } }
+    ]
+  });
+  assert.equal(result.timeWindowEvaluations.length, 2);
+  const first = result.timeWindowEvaluations[0].sourceRuleEvaluations;
+  const second = result.timeWindowEvaluations[1].sourceRuleEvaluations;
+  assert.deepEqual(first.map(source => source.sourceId), [
+    'muhurta-cintamani', 'dharmasindhu', 'muhurta-martanda-1907',
+    'muhurta-martanda-1910', 'kalaprakashika', 'nirnaya-sindhu'
+  ]);
+  assert.equal(first[0].status, 'partial-rule-subset-satisfied');
+  assert.equal(first[1].status, 'partial-rule-subset-satisfied');
+  assert.equal(second[0].status, 'partial-rule-subset-not-satisfied');
+  assert.equal(second[1].status, 'partial-rule-subset-not-satisfied');
+  assert.ok(first.every(source => source.eligible === null && source.complete === false),
+    'partial source coverage must never certify a complete ceremony');
+  assert.ok(first.slice(2).every(source => source.status === 'source-rule-text-unavailable'));
+  assert.equal(MUHURTHAM_SOURCE_RULE_SETS.annaprasana.length, 6);
+});
+
+test('Muhurtacintamani Namakarana rules are evaluated independently per time window', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'namakarana', panchanga: {},
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 1 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 8 }, nakshatra: { number: 1 }
+      } }
+    ]
+  });
+  const sourceWindows = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(source => source.sourceId === 'muhurta-cintamani'));
+  assert.deepEqual(sourceWindows.map(source => source.status), [
+    'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
+  ]);
 });
