@@ -5,6 +5,7 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst
 import {calculateSwiss,calculateSunMoon,calculateLahiriContextAt} from './offline/swiss_vedic.browser.mjs';
 import {panchang,transit,calendarTamil,solarNoaa,tamilSolarDate,nextSolarIngress,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,calculateAhasRatriPramana,calculateDinantham} from './offline/transit_panchang.browser.mjs';
 import {getTamilDayYoga} from './tamil-day-classifications.mjs';
+import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261202-amanta-month-v1';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
 import {getChandrashtamaRasiIndex,getChandrashtamaPadaSegments,normalizeSiderealLongitude} from './calendar-chandrashtama.mjs';
 const norm=n=>(n%360+360)%360;
@@ -326,7 +327,13 @@ async function events(input){
  if(r.solar===3&&mid.tithi===30)add('Aadi Amavasya','ஆடி அமாவாசை','midday');
  if(r.solar===9&&mid.tithi===30)add('Thai Amavasya','தை அமாவாசை','midday');
  if(r.solar===5&&mid.tithi===30)add('Mahalaya Amavasya','மகாளய அமாவாசை','midday');
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar};
+ const lunarMonth = await calculateAmantaLunarMonth({
+  date: input.date, sunrise: rise, latitude: input.lat, longitude: input.lon,
+  utcOffsetMinutes: input.utcOffsetMinutes, timezone: input.timezone,
+  calculateSunMoon,
+  offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
+ });
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,lunarMonth};
 }
 
 function dateDistance(date,reference){
@@ -400,7 +407,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
  else if(kind==='panchang-at'){const sm=await calculateSunMoon(input);const elong=norm(sm.moonLongitude-sm.sunLongitude),moonLongitude=norm(sm.moonLongitude),nakshatraArc=360/27;result={tithi:{number:Math.floor(elong/12)+1},nakshatra:{number:Math.floor(moonLongitude/nakshatraArc)+1},moonRasiIndex:Math.floor(moonLongitude/30),nakshatraIndex:Math.floor(moonLongitude/nakshatraArc),nakshatraPada:Math.floor((moonLongitude%nakshatraArc)/(nakshatraArc/4))+1,sunrise:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),sunset:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false)};}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
- else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];const dates=Array.from({length:days},(_,index)=>`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(index+1).padStart(2,'0')}`);for(let start=0;start<dates.length;start+=5){const batch=await Promise.all(dates.slice(start,start+5).map(date=>events({...input,date})));result.push(...batch);self.postMessage({id,progress:{phase:'days',completed:Math.min(start+5,days),total:days}});}self.postMessage({id,progress:{phase:'solar',completed:days,total:days}});result=await attachTamilSolarDates(input,result);}
+ else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];const dates=Array.from({length:days},(_,index)=>`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(index+1).padStart(2,'0')}`);for(let start=0;start<dates.length;start+=5){const batchDates=dates.slice(start,start+5);const batch=[];if(batchDates.length){batch.push(await events({...input,date:batchDates[0]}));if(batchDates.length>1)batch.push(...await Promise.all(batchDates.slice(1).map(date=>events({...input,date}))));}result.push(...batch);self.postMessage({id,progress:{phase:'days',completed:Math.min(start+batch.length,days),total:days}});}self.postMessage({id,progress:{phase:'solar',completed:days,total:days}});result=await attachTamilSolarDates(input,result);}
  else {self.postMessage({id,progress:{phase:'daily-chart',kind}});const chart=await calculateSwiss(input);self.postMessage({id,progress:{phase:'daily-events',kind}});const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input);const beforeSunrise=clockSecond(input.time)<clockSecond(p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaa(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
  let nextOffset=Number(input.utcOffsetMinutes??330);
  if(input.timezone){
@@ -434,7 +441,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p,t,previousNight},ta:{p:calendarTamil(p),t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
