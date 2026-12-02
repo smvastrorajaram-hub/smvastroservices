@@ -262,20 +262,26 @@ test('Namakarana asks for birth date only; unresolved name-letter reading remain
   assert.equal(validateCeremonyInputs('namakarana', { child: { birthDate: '2026-11-22' } }).valid, true);
 });
 
-test('Annaprashana requires only source-driven birth and month-parity inputs', () => {
+test('Annaprashana preserves the two sex-specific month branches stated in Muhurtacintamani 5.17 without storing child sex', () => {
   const missing = validateCeremonyInputs('annaprasana', {});
   assert.deepEqual(missing.missing.map(x => x.path), [
     'child.birthDate', 'child.birthNakshatra', 'tradition.monthParityConvention'
   ]);
-  const good = validateCeremonyInputs('annaprasana', {
+  const boyBranch = validateCeremonyInputs('annaprasana', {
     child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
-    tradition: { monthParityConvention: 'even-months-from-sixth' }
+    tradition: { monthParityConvention: 'boy-even-months-from-sixth' }
   });
-  assert.equal(good.valid, true);
+  const girlBranch = validateCeremonyInputs('annaprasana', {
+    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    tradition: { monthParityConvention: 'girl-odd-months-from-fifth' }
+  });
+  assert.equal(boyBranch.valid, true);
+  assert.equal(girlBranch.valid, true);
   assert.deepEqual(validateCeremonyInputs('annaprasana', {
     child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
-    tradition: { monthParityConvention: 'arbitrary' }
+    tradition: { monthParityConvention: 'gender-neutral-even-odd' }
   }).invalid.map(x => x.path), ['tradition.monthParityConvention']);
+  assert.equal(Object.hasOwn(boyBranch, 'childSex'), false);
 });
 
 test('Chudakarana, Vidyarambha and Upanayana require age source data, not generic sex or varna', () => {
