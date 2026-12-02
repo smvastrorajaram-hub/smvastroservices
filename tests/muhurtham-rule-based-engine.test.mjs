@@ -204,6 +204,24 @@ test('async Muhurtham range calculates every date inclusively and preserves pend
   assert.ok(result.every(x => x.status === 'source-verification-pending' && x.eligible === null));
 });
 
+test('Annaprashana range attaches the selected Tamil solar month to each date calculation', async () => {
+  const result = await calculateMuhurthamRange({
+    startDate: '2025-09-20', endDate: '2025-09-20',
+    ceremonyType: 'annaprasana', latitude: 11.23, longitude: 78.88,
+    ceremonyInputs: { child: {
+      birthDate: '2025-04-20', birthTime: '05:30',
+      birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330
+    } },
+    calculateTamilSolarDate: input => input.mode === 'birth'
+      ? { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' }
+      : { index: 5, referenceDate: '2025-09-20', monthStartDate: '2025-09-17' },
+    candidateProvider: async () => ({ panchanga: {}, timeWindows: [] })
+  });
+  assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthNumberFromBirth, 6);
+  assert.equal(result[0].ceremonyCalculations.annaprasanaSolarMonth.monthSystem, 'tamil-solar-month');
+  assert.equal(result[0].eligible, null, 'unverified ceremony rules must remain unclassified');
+});
+
 test('async Muhurtham range rejects reversed dates and invalid providers', async () => {
   await assert.rejects(calculateMuhurthamRange({
     startDate: '2027-01-02', endDate: '2027-01-01',
@@ -327,7 +345,7 @@ test('Annaprashana Tamil solar month calculation handles the Tamil-year rollover
     : { index: 0, referenceDate: '2025-04-20', monthStartDate: '2025-04-14' };
   const result = await calculateAnnaprashanaSolarMonthNumber({
     birthDate: '2025-03-20', birthTime: '06:00',
-    birthLatitude: 11.23, birthLongitude: 78.88,
+    birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330,
     eventDate: '2025-04-20', eventLatitude: 11.23, eventLongitude: 78.88,
     calculateTamilSolarDate
   });
