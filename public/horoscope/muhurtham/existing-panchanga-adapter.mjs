@@ -241,6 +241,7 @@ export function createMuhurthamCandidateProvider({
         karana: { number: Math.floor(elongation / 6) + 1 }
       };
     };
+    let sunriseYogaStartTimestamp = null;
     const samples = [];
     for (let minute = sunriseMinutes; minute < sunsetMinutes; minute += intervalMinutes) {
       const wholeSeconds = Math.round(minute * 60);
@@ -252,6 +253,11 @@ export function createMuhurthamCandidateProvider({
       const chart = await calculateChart(input);
       if (!chart || !Array.isArray(chart.planets)) {
         throw new Error('Swiss Ephemeris returned no planetary chart at ' + time + '.');
+      }
+      if (!samples.length) {
+        const sunrisePanchanga = calculatePanchanga(input, chart);
+        const startTimestamp = Number(sunrisePanchanga?.yoga?.startTimestamp);
+        if (Number.isFinite(startTimestamp)) sunriseYogaStartTimestamp = startTimestamp;
       }
       const sun = chart.planets.find(planet => planet.name === 'சூரியன்');
       const moon = chart.planets.find(planet => planet.name === 'சந்திரன்');
@@ -370,6 +376,18 @@ export function createMuhurthamCandidateProvider({
       transitions.push({ time: boundarySample.time, second: high,
         before: leftState, after: stateKey(boundarySample) });
       refinedSamples.push(boundarySample);
+    }
+
+    let activeYogaStartTimestamp = sunriseYogaStartTimestamp;
+    for (let index = 0; index < refinedSamples.length; index++) {
+      const sample = refinedSamples[index];
+      const sampleTimestamp = day.timestamp + sample.timestampMinutes * 60000 - offset * 60000;
+      if (index > 0 && sample.yoga?.number !== refinedSamples[index - 1].yoga?.number) {
+        activeYogaStartTimestamp = sampleTimestamp;
+      }
+      const elapsedGhatis = Number.isFinite(activeYogaStartTimestamp)
+        ? Math.max(0, (sampleTimestamp - activeYogaStartTimestamp) / 1440000) : null;
+      sample.yoga = { ...(sample.yoga ?? {}), elapsedGhatis };
     }
 
     const windows = refinedSamples.map((sample, index) => ({
