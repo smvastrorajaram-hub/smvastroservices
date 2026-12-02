@@ -99,6 +99,15 @@ const MC_CHUDAKARANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
     'உத்தராயண காலம் மட்டும்.')
 ], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions plus tithi, weekday, nakshatra and Uttarayana are evaluated; age/year and Chaitra-month exclusions remain pending.');
 
+const MC_GRIHAPRAVESHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  ...MC_GENERAL_RULES,
+  rule('mc-grihapravesha-tuesday-ashwini-exclusion', 'nakshatra.number', 'neq',
+    1, 'mc-1-22-grihapravesha-vivaha', '1.22 (transcribed text)', MC,
+    'கிரகப்பிரவேசத்தில் செவ்வாய்க்கிழமை அஸ்வினி நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
+    { path: 'vara.index', operator: 'eq', value: 2 },
+    'source-text-transcribed-edition-page-not-located')
+], 'Partial: general Muhurta subset plus the Tuesday–Aśvinī Gṛhapraveśa exclusion from 1.22.');
+
 const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   ...MC_GENERAL_RULES,
   rule('mc-vivaha-tithi-exclusions', 'tithi.number', 'notIn',
@@ -113,6 +122,11 @@ const MC_VIVAHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
   rule('mc-vivaha-weekday-selection', 'vara.index', 'in',
     [1, 3, 4, 5], 'mc-6-53-vivaha-muhurta', 'Vivāha-prakaraṇa 6.53 (transcribed text)', MC,
     'சுப கிரக வாரங்கள்: திங்கள், புதன், வியாழன், வெள்ளி.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-vivaha-thursday-pushya-exclusion', 'nakshatra.number', 'neq',
+    8, 'mc-1-22-grihapravesha-vivaha', '1.22 (transcribed text)', MC,
+    'திருமணத்தில் வியாழக்கிழமை பூசம் நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
+    { path: 'vara.index', operator: 'eq', value: 4 },
     'source-text-transcribed-edition-page-not-located')
 ], 'Partial: global Yamaghaṇṭaka and region-scoped weekday–tithi kuyoga restrictions plus 6.53 tithi, nakshatra and benefic-weekday subset. 6.13 solar-sign rule, Gemini/Ashadha condition and Hari-śayana exclusion remain pending.');
 
@@ -246,7 +260,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   vivaha: Object.freeze([MC_VIVAHA, PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, KP_VIVAHA_BIRTHSTAR, PENDING_NS]),
   vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, NS_PRATISHTHA])
 });
