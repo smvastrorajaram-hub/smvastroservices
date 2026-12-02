@@ -563,6 +563,14 @@ const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP,
     'primary-library-scan-OCR-text-locator-only')
 ], 'Partial: the 1917 Chapter XIV time-selection rules record late-Krishna tithi, the four prohibited lunar months, Lagna signs and weekdays. Chapter IX pp.57–60 in the same work explicitly reckons its named lunar months from the New Moon, establishing the Amanta convention used by the Chapter XIV month exclusions. The ordinary month restriction is executable per window; adhika/kshaya and additional month exceptions remain separate/unclassified. First-born birth month/day, planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
 
+const KP_CHUDAKARANA = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
+  rule('kp-choula-uttarayana-solar-signs', 'sunRasiNumber', 'in',
+    [10, 11, 12, 1, 2, 3], 'kp-5-chudakarana', 'Chapter V, p.37 (1917 first-edition scan)', KP,
+    'சூடாகரணம் உத்தராயணத்தில் மட்டும்; மகரம் முதல் மிதுனம் வரையிலான சூரிய நிரயண ராசிகள். தட்சிணாயனம் இந்த மூலத்தில் அனுமதிக்கப்படவில்லை.', null,
+    'primary-library-scan-OCR-text-locator-only')
+], 'Partial primary-scan subset: the Uttarayana solar-sign window is represented. The six individual solar-sign benefit gradings and other source conditions remain pending.',
+'https://archive.org/details/pli.kerala.rare.10320');
+
 const KP_UPAKARMA = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
   rule('kp-upakarma-no-adhika-month', 'lunarMonth.adhika', 'eq',
     false, 'kp-9-upakarma', 'Chapter IX, p.58 and footnote (1917 first-edition scan)', KP,
@@ -858,7 +866,7 @@ const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze({
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
-  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, KP_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
   vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
