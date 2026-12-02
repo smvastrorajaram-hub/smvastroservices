@@ -225,6 +225,10 @@ export function evaluateMuhurthamCandidate({
     status: unresolved ? 'input-or-source-verification-pending' : eligible ? 'eligible' : 'rules-not-satisfied',
     engine: MUHURTHAM_ENGINE_ID, engineVersion: MUHURTHAM_ENGINE_VERSION,
     ceremonyType, date, year: parsed.year, reasons: results,
+    sourceRuleCoverage: sourceRuleSets.map(sourceSet => ({
+      sourceId: sourceSet.sourceId, work: sourceSet.work, edition: sourceSet.edition,
+      status: sourceSet.status, coverage: sourceSet.coverage
+    })),
     timeWindows: windows, timeWindowEvaluations
   };
 }
