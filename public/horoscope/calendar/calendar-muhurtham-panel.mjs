@@ -69,6 +69,12 @@ if (root) {
     [26, 'உத்திரட்டாதி', 'Uttara Bhadrapada'],
     [27, 'ரேவதி', 'Revati']
   ]);
+  const RASI_OPTIONS = Object.freeze([
+    [1, 'மேஷம்', 'Aries'], [2, 'ரிஷபம்', 'Taurus'], [3, 'மிதுனம்', 'Gemini'],
+    [4, 'கடகம்', 'Cancer'], [5, 'சிம்மம்', 'Leo'], [6, 'கன்னி', 'Virgo'],
+    [7, 'துலாம்', 'Libra'], [8, 'விருச்சிகம்', 'Scorpio'], [9, 'தனுசு', 'Sagittarius'],
+    [10, 'மகரம்', 'Capricorn'], [11, 'கும்பம்', 'Aquarius'], [12, 'மீனம்', 'Pisces']
+  ]);
   const fieldDefinitions = {
     'child.birthDate': { type: 'date', label: 'குழந்தையின் பிறந்த தேதி', en: "Child's birth date" },
     'child.birthTime': { type: 'time', label: 'குழந்தையின் பிறந்த நேரம்', en: "Child's birth time" },
@@ -80,6 +86,11 @@ if (root) {
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
     ] },
     'groom.birthNakshatra': { type: 'select', label: 'மணமகனின் பிறந்த நட்சத்திரம்', en: "Groom's birth nakshatra", options: NAKSHATRA_OPTIONS },
+    'bride.isFirstBornDaughter': { type: 'select', label: 'மணமகள் முதற்பிறந்த பெண் மகளா?', en: 'Is the bride the first-born daughter?', options: [
+      ['yes','ஆம்','Yes'],['no','இல்லை','No']
+    ] },
+    'bride.birthNakshatra': { type: 'select', label: 'மணமகளின் பிறந்த நட்சத்திரம்', en: "Bride's birth nakshatra", options: NAKSHATRA_OPTIONS },
+    'bride.birthRasi': { type: 'select', label: 'மணமகளின் பிறந்த ராசி', en: "Bride's birth Rasi", options: RASI_OPTIONS },
     'tradition.monthParityConvention': { type: 'select', label: 'மாதக் கணக்கீட்டு மரபு', en: 'Month sequence branch', options: [
       ['boy-even-months-from-sixth', 'ஆண் குழந்தை: 6, 8, 10, 12', 'Boy: 6, 8, 10, 12'],
       ['girl-odd-months-from-fifth', 'பெண் குழந்தை: 5, 7, 9, 11', 'Girl: 5, 7, 9, 11']
