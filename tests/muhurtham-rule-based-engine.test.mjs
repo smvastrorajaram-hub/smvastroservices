@@ -687,8 +687,12 @@ test('Kalaprakashika first-born groom birth-star rule is evaluated conditionally
     candidateProvider: async () => ({
       panchanga: {},
       timeWindows: [
-        { start: '06:00:00', end: '07:00:00', panchanga: { nakshatra: { number: 4 } } },
-        { start: '07:00:00', end: '08:00:00', panchanga: { nakshatra: { number: 5 } } }
+        { start: '06:00:00', end: '07:00:00', panchanga: {
+          tithi: { number: 2 }, nakshatra: { number: 4 }, yoga: { number: 1 }
+        } },
+        { start: '07:00:00', end: '08:00:00', panchanga: {
+          tithi: { number: 2 }, nakshatra: { number: 5 }, yoga: { number: 1 }
+        } }
       ]
     })
   });
@@ -870,4 +874,26 @@ test('Muhurtacintamani marriage tithi, nakshatra and weekday subset is independe
   assert.deepEqual(source.map(item => item.status), [
     'partial-rule-subset-satisfied', 'partial-rule-subset-not-satisfied'
   ]);
+});
+
+
+test('Dharmasindhu Namakarana eleventh-day rule remains separate from Muhurtacintamani', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'namakarana',
+    panchanga: { dayOfLife: 11 },
+    timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {} }]
+  });
+  const sources = result.timeWindowEvaluations[0].sourceRuleEvaluations;
+  const mc = sources.find(item => item.sourceId === 'muhurta-cintamani');
+  const ds = sources.find(item => item.sourceId === 'dharmasindhu');
+  assert.equal(mc.reasons.find(reason => reason.ruleId === 'mc-nama-day-of-life').passed, true);
+  assert.equal(ds.reasons.find(reason => reason.ruleId === 'ds-nama-eleventh-day').passed, true);
+  const twelfth = evaluateMuhurthamCandidate({
+    date: '2026-12-03', ceremonyType: 'namakarana',
+    panchanga: { dayOfLife: 12 },
+    timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {} }]
+  });
+  const ds12 = twelfth.timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(item => item.sourceId === 'dharmasindhu');
+  assert.equal(ds12.status, 'partial-rule-subset-not-satisfied');
 });
