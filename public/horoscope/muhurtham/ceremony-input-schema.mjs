@@ -38,13 +38,17 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     status: 'source-located',
     labelTa: 'அன்னப்பிராசனம்',
     required: [
-      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'பிறந்த தேதி ஆதாரமாக; மாத எண் கணக்கீட்டின் காலமுறை இன்னும் உறுதிப்படுத்தப்படவில்லை', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'ஏற்கெனவே உள்ள தமிழ் சூரிய மாதக் கணக்கீட்டில் பிறந்த மாதத்தை நிர்ணயிக்க', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthTime', labelTa: 'குழந்தையின் பிறந்த நேரம்', purpose: 'சூரிய உதயத்திற்கு முன் பிறந்திருந்தால் சரியான தமிழ் சூரிய நாளைத் தேர்ந்தெடுக்க', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthLatitude', labelTa: 'பிறந்த இடத்தின் அட்சரேகை', purpose: 'பிறந்த இடத்தின் சூரிய உதய எல்லையைப் பயன்படுத்த', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthLongitude', labelTa: 'பிறந்த இடத்தின் தீர்க்கரேகை', purpose: 'பிறந்த இடத்தின் சூரிய உதய எல்லையைப் பயன்படுத்த', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthUtcOffsetMinutes', labelTa: 'பிறந்த இடத்தின் நேர மண்டல வேறுபாடு', purpose: 'பிறந்த இடத்தின் உள்ளூர் சூரிய உதய நேரத்தைச் சரியாகக் கணக்கிட', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத்திலிருந்து கணக்கிடப்படும் இடங்களைச் சரிபார்க்க', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'tradition.monthParityConvention', labelTa: 'மூல உரையின் மாத விதிக் கிளை', purpose: 'மூல உரைப்படி ஆண் குழந்தைக்கான ஆறாம் மாதம் முதல் இரட்டை மாதங்கள் அல்லது பெண் குழந்தைக்கான ஐந்தாம் மாதம் முதல் ஒற்றை மாதங்கள் என்ற கிளையைத் தேர்வு செய்ய; குழந்தையின் பாலினத் தகவலைச் சேமிக்காது', sourceIds: ['mc-5-17-annaprashana'], allowedValues: ['boy-even-months-from-sixth', 'girl-odd-months-from-fifth'] }
     ],
     conditional: [],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra', 'candidate Lagna and planetary positions: Lagna, 8th house, 10th house'],
-    pending: ['Comparative source review confirms that Annaprashana age-month reckoning is tradition/commentary-specific: Apastamba Ujjvala permits lunar or solar months; Tatparya Darshana specifies solar-month reckoning by day-count from birth; Prayoga Chandrika specifies a savana month. Muhurtacintamani 5.17 and the cited Dharmasindhu passage do not identify the month unit. Therefore no universal lunar/solar/civil-calendar convention is inferred, and birthDate must not be converted automatically to monthNumberFromBirth until the user-selected source tradition and its exact month-boundary rule are independently established.', 'Confirm the precise interpretation of the janma-lagna / eighth-house compound against the printed commentary before enabling those checks.']
+    pending: ['SMV ASTRO implementation convention selected: use the existing Thirukanitha Tamil solar-date calculation (Chithirai through Panguni), including its exact Lahiri solar ingress and local sunrise-based civil-date assignment. Count the birth Tamil solar month as month 1; calculate the event month from the same existing function. Birth time, birth coordinates and birth UTC offset are required to resolve pre-sunrise birth dates correctly. This is the selected SMV ASTRO calculation convention, not a claim that Muhurtacintamani 5.17 itself names Tamil month labels.', 'Confirm the precise interpretation of the janma-lagna / eighth-house compound against the printed commentary before enabling those checks.']
   },
   chudakarana: {
     status: 'source-located',
