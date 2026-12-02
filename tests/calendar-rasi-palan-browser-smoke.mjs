@@ -385,14 +385,22 @@ try {
   const dateTimeControlLayout = await page.$eval('.cal-date-time-fields', wrapper => {
     const date=wrapper.querySelector('#calDate');
     const time=wrapper.querySelector('#calTime');
+    const period=wrapper.querySelector('#calTimePeriod');
     const dateRect=date?.getBoundingClientRect();
     const timeRect=time?.getBoundingClientRect();
+    const selectedTime=time?.value||'';
+    const selectedPeriod=period?.value||'AM';
+    const expected=new Date(Date.now()+330*60000);
+    const expectedMinutes=expected.getUTCHours()*60+expected.getUTCMinutes();
+    const shownHour=Number(selectedTime.slice(0,2))%12+(selectedPeriod==='PM'?12:0);
+    const shownMinutes=shownHour*60+Number(selectedTime.slice(3,5));
+    const timeDelta=Math.abs(shownMinutes-expectedMinutes);
     return {
       hasDate:Boolean(date),
       hasTime:Boolean(time),
       timeBelowDate:Boolean(dateRect&&timeRect&&timeRect.top>=dateRect.bottom-1),
       timeEnabled:Boolean(time&&!time.disabled),
-      selectedTime:time?.value||''
+      selectedTime,selectedPeriod,timeDelta
     };
   });
   assert.equal(dateTimeControlLayout.hasDate,true,'The Calendar must retain its date selector.');
@@ -404,7 +412,8 @@ try {
     return card?.querySelector('span')?.textContent?.match(/\d{2}:\d{2}/)?.[0]||'';
   });
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
-  assert.equal(dateTimeControlLayout.selectedTime,liveStartup.time,'The initial Time value must remain the automatically selected current local time, not be reset to sunrise.');
+  assert.ok(dateTimeControlLayout.timeDelta<=1,
+    'The initial Time value must remain within one minute of the current local time, not reset to sunrise: '+JSON.stringify(dateTimeControlLayout));
   const chosenPanchangTime='10:27';
   await page.$eval('#calTime',(element,value)=>{
     element.value=value;
