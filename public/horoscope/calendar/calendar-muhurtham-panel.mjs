@@ -132,6 +132,12 @@ if (root) {
     for (const path of [...selectedPlaces.keys()]) {
       if (path !== 'event.location' && !activePaths.has(path)) selectedPlaces.delete(path);
     }
+    const safety = $('#smvMuhurthamSafetyNote');
+    if (safety) {
+      const notice = profile?.safetyTa || '';
+      safety.textContent = notice ? L(profile?.safetyEn || notice, notice) : '';
+      safety.hidden = !notice;
+    }
     $('#smvMuhurthamCeremonyFields').innerHTML = fields.map(field => {
       const def = field.definition;
       if (!def) return '';
@@ -470,6 +476,7 @@ if (root) {
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('UTC offset (minutes)','UTC வேறுபாடு (நிமிடம்)'))}</span><input id="smvMuhurthamOffset" type="number" step="1" value="${escapeHtml(defaults.offset)}" required></label>
         </div>
         <div id="smvMuhurthamCeremonyFields" class="smv-muhurtham-grid"></div>
+        <p id="smvMuhurthamSafetyNote" class="smv-muhurtham-safety" hidden></p>
         <button class="smv-muhurtham-submit" type="submit">${escapeHtml(L('Calculate Muhurtham windows','முகூர்த்த நேரங்களைக் கணக்கிடு'))}</button>
       </form>
       <p id="smvMuhurthamStatus" class="smv-muhurtham-status" role="status" aria-live="polite">${escapeHtml(L('Choose a ceremony and date.','நிகழ்ச்சி வகை மற்றும் தேதியைத் தேர்ந்தெடுக்கவும்.'))}</p>
