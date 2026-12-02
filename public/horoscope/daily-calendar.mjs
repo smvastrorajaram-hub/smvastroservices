@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261202-tithi-start-window-v1';
+ const MONTH_CACHE_REVISION='20261203-tithi-single-number-v1';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -52,7 +52,9 @@ if(host){
    if(entry?.unavailable===true)return true;
    const sunriseNumber=Number(entry?.tithiNumberAtSunrise);
    const starts=entry?.tithiStartNumbers;
+   const selected=Number(entry?.tithiNumberForSunriseDay);
    return Number.isInteger(sunriseNumber)&&sunriseNumber>=1&&sunriseNumber<=30&&
+    Number.isInteger(selected)&&selected>=1&&selected<=30&&
     Array.isArray(starts)&&starts.every(value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=30);
   });
  }
@@ -277,13 +279,14 @@ function input(date,updateOffset=true,time='12:00'){
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
-   const tithiNumbers=Array.isArray(d.tithiStartNumbers)?d.tithiStartNumbers.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=30):[];
-   const tithiLabel=tithiNumbers.join(' · ');
+   const selectedTithi=Number(d.tithiNumberForSunriseDay);
+   const tithiNumbers=Number.isInteger(selectedTithi)&&selectedTithi>=1&&selectedTithi<=30?[selectedTithi]:[];
+   const tithiLabel=tithiNumbers.length?String(tithiNumbers[0]):'';
    const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
     const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi starts on this Panchanga day','இந்தப் பஞ்சாங்க நாளில் தொடங்கும் திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi assigned to this sunrise day','இந்தச் சூரிய உதய நாளுக்கான திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
    const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
@@ -807,7 +810,12 @@ function input(date,updateOffset=true,time='12:00'){
   storage.set(cfg);
   return true;
  }
-  function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
+  function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;
+ const tithiNumber=Number(daily.tithiNumberForSunriseDay??daily.tithiNumberAtSunrise);
+ const tithiNames={en:['Pratipada','Dvitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima','Pratipada','Dvitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Amavasya'],ta:['பிரதமை','துவிதியை','திரிதியை','சதுர்த்தி','பஞ்சமி','ஷஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி','பௌர்ணமி','பிரதமை','துவிதியை','திரிதியை','சதுர்த்தி','பஞ்சமி','ஷஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி','அமாவாசை']};
+ const displayTithi=Number.isInteger(tithiNumber)&&tithiNumber>=1&&tithiNumber<=30?{...daily[lang].p.tithi,number:tithiNumber,name:tithiNames[lang][tithiNumber-1],half:tithiNumber<=15?(lang==='ta'?'சுக்ல பக்ஷம்':'Shukla Paksha'):(lang==='ta'?'கிருஷ்ண பக்ஷம்':'Krishna Paksha'),group:tithiNumber===15?(lang==='ta'?'பௌர்ணமி':'Full Moon'):tithiNumber===30?(lang==='ta'?'அமாவாசை':'New Moon'):(lang==='ta'?'சந்திர திதி':'Lunar Tithi'),start:null,end:null,displayOnly:true}:daily[lang].p.tithi;
+ const displayP={...daily[lang].p,tithi:displayTithi};
+ window.SMVRenderDaily(daily[lang].t,displayP,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}

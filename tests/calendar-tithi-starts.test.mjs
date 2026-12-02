@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findTithiStartsInInterval} from '../public/horoscope/calendar-tithi-starts.mjs';
+import {findTithiStartsInInterval,selectTithiForSunriseDay} from '../public/horoscope/calendar-tithi-starts.mjs';
 const HOUR=60*60*1000;
 const startsAt=(initial,transitions)=>async timestamp=>{let value=initial;for(const [at,next] of transitions){if(timestamp>=at)value=next;else break;}return value;};
 test('shows the tithi that starts on each sunrise day, not the tithi that ends',async()=>{
@@ -25,4 +25,10 @@ test('reports multiple tithi starts in one sunrise day',async()=>{
 test('returns no label when no tithi begins during the sunrise day',async()=>{
  const sample=startsAt(7,[[30*HOUR,8]]);
  assert.deepEqual(await findTithiStartsInInterval(0,24*HOUR,sample),[]);
+});
+
+test('selects one final tithi label for both Calendar and daily Panchang',()=>{
+ assert.equal(selectTithiForSunriseDay(9,[10]),10);
+ assert.equal(selectTithiForSunriseDay(10,[11,12]),12);
+ assert.equal(selectTithiForSunriseDay(9,[]),9);
 });

@@ -6,6 +6,12 @@ function validTithi(value) {
   if (!Number.isInteger(number) || number < 1 || number > 30) throw new RangeError('Tithi sampler must return an integer from 1 to 30.');
   return number;
 }
+export function selectTithiForSunriseDay(sunriseTithi,starts){
+  const sunrise=validTithi(sunriseTithi);
+  if(!Array.isArray(starts))throw new TypeError('Tithi starts must be an array.');
+  if(!starts.length)return sunrise;
+  return validTithi(starts[starts.length-1]);
+}
 export async function findTithiStartsInInterval(startTimestamp,endTimestamp,sampleTithi,{stepMilliseconds=TITHI_SCAN_STEP_MS}={}) {
   const start=Number(startTimestamp),end=Number(endTimestamp),step=Number(stepMilliseconds);
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw new RangeError('A valid sunrise-to-next-sunrise interval is required.');

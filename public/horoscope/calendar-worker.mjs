@@ -8,7 +8,7 @@ import {getTamilDayYoga} from './tamil-day-classifications.mjs';
 import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3';
 import {meanObliquityAtJulianDay,calculateSolarSignRasiMana,calculateRemainingSolarSignRasiMana} from './offline/rasi-mana.browser.mjs';
 import {getChandrashtamaRasiIndex,getChandrashtamaPadaSegments,normalizeSiderealLongitude} from './calendar-chandrashtama.mjs';
-import {findTithiStartsInInterval} from './calendar-tithi-starts.mjs?v=20261202-tithi-start-window-v1';
+import {findTithiStartsInInterval,selectTithiForSunriseDay} from './calendar-tithi-starts.mjs?v=20261202-tithi-start-window-v1';
 const norm=n=>(n%360+360)%360;
 const cache=new Map();
 const sampleCache=new Map();
@@ -398,7 +398,8 @@ async function events(input){
   calculateSunMoon,
   offsetMinutesAt: (zone, day, time) => offsetMinutesAt(zone, day, time)
  });
- return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,tithiNumberAtSunrise:r.tithi,tithiStartNumbers,lunarMonth};
+ const tithiNumberForSunriseDay=selectTithiForSunriseDay(r.tithi,tithiStartNumbers);
+ return {date:input.date,events:ev,moon:r.moon,star:r.star,sunStar:r.sunStar,tithiNumberAtSunrise:r.tithi,tithiStartNumbers,tithiNumberForSunriseDay,lunarMonth};
 }
 
 function dateDistance(date,reference){
