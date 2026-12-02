@@ -348,10 +348,6 @@ async function lunarRiseSet(input){
  }
  return {moonrise:found.moonrise||'—',moonset:found.moonset||'—'};
 }
-async function moonrise(input){
- const result=await lunarRiseSet(input);
- return result.moonrise==='—'?null:result.moonrise;
-}
 async function events(input){
  const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
  if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents:{moonrise:'—',moonset:'—'},tithiNumberAtMoonrise:null};
