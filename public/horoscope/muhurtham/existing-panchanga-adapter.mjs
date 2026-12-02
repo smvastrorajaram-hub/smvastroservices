@@ -20,7 +20,7 @@ function validDate(date) {
       d.getUTCDate() !== day || year < 600 || year > 2999) {
     throw new RangeError('Muhurtham date must be valid and within 600–2999.');
   }
-  return { year, month, day };
+  return { year, month, day, timestamp: d.getTime() };
 }
 
 function weekdayIndex(year, month, day) {
