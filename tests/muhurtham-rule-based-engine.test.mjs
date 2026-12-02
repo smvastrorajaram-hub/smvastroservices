@@ -545,7 +545,7 @@ test('source-specific runtime rules remain separate and are evaluated for every 
     panchanga: { vara: { index: 3 }, annaprashanaMonthEligible: true },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 4 }, yoga: { number: 1 }, karana: { number: 1 }, lagna: { rasi: 'மிதுனம்' }
+        tithi: { number: 13 }, nakshatra: { number: 4 }, yoga: { number: 1 }, karana: { number: 1 }, lagna: { rasi: 'மிதுனம்' }
       } },
       { start: '07:00:00', end: '08:00:00', panchanga: {
         tithi: { number: 4 }, nakshatra: { number: 4 }, yoga: { number: 1 }, karana: { number: 1 }, lagna: { rasi: 'மிதுனம்' }
@@ -571,10 +571,10 @@ test('source-specific runtime rules remain separate and are evaluated for every 
 
 test('Muhurtacintamani Namakarana rules are evaluated independently per time window', () => {
   const result = evaluateMuhurthamCandidate({
-    date: '2026-12-02', ceremonyType: 'namakarana', panchanga: { dayOfLife: 11 },
+    date: '2026-12-02', ceremonyType: 'namakarana', panchanga: { dayOfLife: 11, vara: { index: 3 } },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 1 }
+        tithi: { number: 13 }, nakshatra: { number: 1 }
       } },
       { start: '07:00:00', end: '08:00:00', panchanga: {
         tithi: { number: 8 }, nakshatra: { number: 1 }
@@ -819,7 +819,7 @@ test('Muhurtacintamani Vidyarambha transcribed rule subset is evaluated per wind
     panchanga: { vara: { index: 3 }, sunRasiNumber: 10 },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 13 }
+        tithi: { number: 5 }, nakshatra: { number: 13 }
       } },
       { start: '07:00:00', end: '08:00:00', panchanga: {
         tithi: { number: 4 }, nakshatra: { number: 13 }
@@ -841,10 +841,10 @@ test('Muhurtacintamani Upanayana subset checks paksha tithi, weekday, nakshatra,
     panchanga: { vara: { index: 3 }, sunRasiNumber: 10 },
     timeWindows: [
       { start: '11:00:00', end: '12:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 13 }, timestampMinutes: 660
+        tithi: { number: 5 }, nakshatra: { number: 13 }, timestampMinutes: 660
       } },
       { start: '13:00:00', end: '14:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 13 }, timestampMinutes: 780
+        tithi: { number: 5 }, nakshatra: { number: 13 }, timestampMinutes: 780
       } }
     ]
   });
@@ -862,7 +862,7 @@ test('Muhurtacintamani marriage tithi, nakshatra and weekday subset is independe
     panchanga: { vara: { index: 3 } },
     timeWindows: [
       { start: '06:00:00', end: '07:00:00', panchanga: {
-        tithi: { number: 2 }, nakshatra: { number: 13 }
+        tithi: { number: 13 }, nakshatra: { number: 13 }
       } },
       { start: '07:00:00', end: '08:00:00', panchanga: {
         tithi: { number: 4 }, nakshatra: { number: 13 }
