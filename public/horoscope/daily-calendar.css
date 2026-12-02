@@ -74,6 +74,8 @@
 #smvDailyCalendar .cal-month-grid button{position:relative;min-height:88px;padding:8px!important;gap:5px;border-radius:12px;overflow:hidden;align-items:flex-start}
 #smvDailyCalendar .cal-month-grid strong{font-size:18px;line-height:1;font-weight:800}
 #smvDailyCalendar .cal-month-grid .cal-tithi-number{display:block;width:100%;font-size:10px;line-height:1.2;font-weight:850;color:#315b55;font-variant-numeric:tabular-nums}
+#smvDailyCalendar .cal-month-grid button>.cal-tithi-number.cal-tithi-krishna{color:#54205f}
+#smvDailyCalendar .cal-month-grid button>.cal-tithi-number.cal-tithi-shukla{color:#4b0082}
 #smvDailyCalendar .cal-lunar-month-summary{display:grid;gap:4px;margin:10px 0 14px;padding:10px 12px;border:1px solid #d6e3dc;border-radius:10px;background:#f7faf8}
 #smvDailyCalendar .cal-lunar-month-summary strong{font-size:14px}
 #smvDailyCalendar .cal-lunar-month-summary small{font-size:11px;line-height:1.5;color:#52665d}
