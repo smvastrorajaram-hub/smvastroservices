@@ -33,3 +33,5 @@
 .smv-muhurtham-location-empty{margin:4px;padding:8px;font-size:.85rem;color:var(--cal-muted,#58706b)}
 .smv-muhurtham-reference{margin:14px 0;padding:10px 12px;border:1px solid var(--cal-border,#d8e4df);border-radius:9px;font-size:.9rem}
 .smv-muhurtham-source-details a{color:var(--cal-link,#145b8c);text-decoration:underline}
+
+.smv-muhurtham-safety{margin:8px 0 14px;padding:10px 12px;border-left:3px solid #a66b24;background:var(--cal-input,#f8f5ef);color:var(--cal-text,#173b38);font-size:.88rem;line-height:1.45}
