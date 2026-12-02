@@ -482,7 +482,7 @@ test('Calendar Muhurtham panel is mounted and its calculation assets are require
   assert.ok(calendarIndex.includes('calendar-muhurtham-panel.mjs'), 'Calendar page must load the Muhurtham panel module');
   assert.ok(panel.includes('calculateMuhurthamForDate'), 'Panel must call the existing Muhurtham date adapter');
   assert.ok(panel.includes('DD/MM/YYYY'), 'Panel must preserve the user-facing date format');
-  assert.ok(panel.includes('not-classified'), 'Panel must not present pending windows as auspicious');
+  assert.ok(panel.includes('Not classified'), 'Panel must not present pending windows as auspicious');
   const core = calendarWorker.slice(calendarWorker.indexOf('const CORE=['), calendarWorker.indexOf('];', calendarWorker.indexOf('const CORE=[')));
   const requiredCore = calendarWorker.slice(calendarWorker.indexOf('const REQUIRED_CORE = new Set(['), calendarWorker.indexOf(']);', calendarWorker.indexOf('const REQUIRED_CORE = new Set([')));
   for (const asset of [
