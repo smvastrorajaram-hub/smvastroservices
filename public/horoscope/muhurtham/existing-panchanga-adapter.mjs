@@ -6,6 +6,7 @@
  * add an ephemeris, or change the published annual Muhurtham lists.
  */
 import { evaluateMuhurthamCandidate } from './rule-based-engine.mjs';
+import { evaluateAnnaprashanaMonthRule } from './ceremony-rule-catalogs.mjs';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -395,10 +396,23 @@ async function attachCeremonyDerivedInputs({
   ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
   panchanga, calculateTamilSolarDate
 }) {
+  const child = ceremonyInputs?.child ?? {};
+  if (ceremonyType === 'namakarana') {
+    let dayOfLife = null;
+    try {
+      const birth = validDate(child.birthDate), event = validDate(date);
+      if (birth.timestamp <= event.timestamp) {
+        dayOfLife = Math.floor((event.timestamp - birth.timestamp) / 86400000) + 1;
+      }
+    } catch { /* Missing/invalid birth date remains an unresolved rule input. */ }
+    return {
+      panchanga: { ...(panchanga && typeof panchanga === 'object' ? panchanga : {}), dayOfLife },
+      ceremonyCalculations: { namakaranaDayOfLife: dayOfLife }
+    };
+  }
   if (ceremonyType !== 'annaprasana') {
     return { panchanga, ceremonyCalculations: null };
   }
-  const child = ceremonyInputs?.child ?? {};
   const solarMonth = await calculateAnnaprashanaSolarMonthNumber({
     birthDate: child.birthDate,
     birthTime: child.birthTime,
@@ -412,12 +426,20 @@ async function attachCeremonyDerivedInputs({
     eventTamilSolar: panchanga?.tamilSolar,
     calculateTamilSolarDate
   });
+  const monthRule = evaluateAnnaprashanaMonthRule({
+    monthNumberFromBirth: solarMonth.monthNumberFromBirth,
+    monthParityConvention: ceremonyInputs?.tradition?.monthParityConvention
+  });
   return {
     panchanga: {
       ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
-      monthNumberFromBirth: solarMonth.monthNumberFromBirth
+      monthNumberFromBirth: solarMonth.monthNumberFromBirth,
+      annaprashanaMonthEligible: monthRule.eligible
     },
-    ceremonyCalculations: { annaprasanaSolarMonth: solarMonth }
+    ceremonyCalculations: {
+      annaprashanaSolarMonth: solarMonth,
+      annaprashanaMonthRule: monthRule
+    }
   };
 }
 
