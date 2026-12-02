@@ -32,7 +32,9 @@ export const CEREMONY_TYPES = Object.freeze([
   { id: 'vehicle-purchase', ta: 'வாகனம் வாங்குதல்', en: 'Vehicle purchase', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
   { id: 'other-auspicious', ta: 'மற்ற சுபநிகழ்ச்சி', en: 'Other auspicious ceremony', groupTa: 'முக்கிய நிகழ்ச்சிகள்', groupEn: 'Core ceremonies' },
   ...ONLINE_CEREMONY_EVENT_TYPES.map(item => Object.freeze({
-    id: item.id, ta: item.ta, en: item.en, groupTa: item.groupTa, groupEn: item.groupEn
+    id: item.id, ta: item.ta, en: item.en, groupTa: item.groupTa, groupEn: item.groupEn,
+    ...(item.safetyTa ? { safetyTa: item.safetyTa } : {}),
+    ...(item.safetyEn ? { safetyEn: item.safetyEn } : {})
   }))
 ]);
 
