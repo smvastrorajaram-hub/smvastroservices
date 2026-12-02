@@ -360,6 +360,14 @@ const MM07_VIVAHA_RULES = sourceSet('muhurta-martanda-1907-vivaha', 'Muhūrta M�
     'சனிக்கிழமை ஹஸ்தம் நட்சத்திரத்தைத் தவிர்க்க வேண்டும்.',
     { path: 'vara.index', operator: 'eq', value: 6 },
     'secondary-transcription-not-1907-scan-verified'),
+  rule('mm07-vivaha-moon-libra-capricorn-exclusion', 'moonRasiNumber', 'notIn',
+    [7, 10], 'mm07-ch4-vivaha-election-rules', 'Chapter 4, v.31 (secondary Sanskrit transcription; 1907 page concordance pending)', MM07,
+    'சந்திரன் துலாம் அல்லது மகர ராசியில் இருக்கும்போது திருமண லக்னத் தேர்வைத் தவிர்க்க வேண்டும்.',
+    null, 'secondary-transcription-not-1907-scan-verified'),
+  rule('mm07-vivaha-lagna-navamsa-clear', 'martandaLagnaNavamsaClear', 'eq',
+    true, 'mm07-ch4-vivaha-election-rules', 'Chapter 4, v.31 (secondary Sanskrit transcription; 1907 page concordance pending)', MM07,
+    'லக்னத்தின் இறுதி நவாம்சம் தவிர்க்கப்பட வேண்டும்; சர ராசியில் சர நவாம்சம் வரக்கூடாது; வர்கோத்தம விதிவிலக்கு தனியே பொருந்தும்.',
+    null, 'secondary-transcription-not-1907-scan-verified'),
 
   // The following are independent Chapter 4 conditions. They intentionally
   // remain unresolved until the 1907 print and the 1910 Darśinī commentary
