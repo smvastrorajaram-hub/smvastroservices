@@ -509,7 +509,10 @@ test('the Muhurtham project is restricted to the five user-approved source books
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[0].role, 'primary-rule-source');
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].printedPage, 135);
   assert.equal(MUHURTHAM_AUTHORITY_BOOKS[1].knownLocators[0].scanLeaf, 'n157');
-  for (const book of MUHURTHAM_AUTHORITY_BOOKS.slice(2)) {
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators.length, 1);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[0].printedPage, 3);
+  assert.equal(MUHURTHAM_AUTHORITY_BOOKS[2].knownLocators[0].witness, 'Jagadīśvara Press, 1907');
+  for (const book of MUHURTHAM_AUTHORITY_BOOKS.slice(3)) {
     assert.deepEqual(book.knownLocators, [], book.id + ' must not claim unverified page/verse locators');
   }
   assert.deepEqual(EXCLUDED_MUHURTA_SOURCES.map(source => source.work), ['Sarva Muhurta Chintamani']);
