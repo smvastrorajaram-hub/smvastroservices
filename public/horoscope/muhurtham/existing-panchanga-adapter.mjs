@@ -1003,13 +1003,14 @@ async function attachCeremonyDerivedInputs({
           houseFromMarriageMoon: relativeHouse(planetRasi, moonRasiNumber)
         };
       });
-      const isMoonFullOrWaxing = Number.isInteger(tithiNumber) && tithiNumber <= 15;
+      const isMoonFullOrWaxing = Number.isInteger(tithiNumber) ? tithiNumber <= 15 : null;
       const isMaleficPlanet = planet => {
         const id = planetIdentity(planet);
         if (id === 'sun' || id === 'mars' || id === 'saturn' || id === 'rahu' || id === 'ketu') return true;
-        if (id === 'moon') return !isMoonFullOrWaxing;
+        if (id === 'moon') return isMoonFullOrWaxing === null ? null : !isMoonFullOrWaxing;
         if (id === 'mercury') {
           const planetSign = normalizeRasiNumber(planet?.rasi) ?? longitudeRasi(planet?.longitude);
+          if (!Number.isInteger(planetSign)) return null;
           const conjoinedMalefic = martandaGrahas.some(other => other !== planet &&
             (normalizeRasiNumber(other?.rasi) ?? longitudeRasi(other?.longitude)) === planetSign &&
             ['sun','mars','saturn','rahu','ketu'].includes(other.planetId));
@@ -1021,7 +1022,7 @@ async function attachCeremonyDerivedInputs({
       const isBeneficPlanet = planet => {
         const id = planetIdentity(planet);
         if (id === 'jupiter' || id === 'venus') return true;
-        if (id === 'moon') return isMoonFullOrWaxing;
+        if (id === 'moon') return isMoonFullOrWaxing === null ? null : isMoonFullOrWaxing;
         if (id === 'mercury') return !isMaleficPlanet(planet);
         if (id === 'sun' || id === 'mars' || id === 'saturn' || id === 'rahu' || id === 'ketu') return false;
         return null;
@@ -1035,7 +1036,7 @@ async function attachCeremonyDerivedInputs({
         const sign = normalizeRasiNumber(planet?.rasi) ?? longitudeRasi(planet?.longitude);
         return Number.isInteger(debilitationSign) && sign === debilitationSign;
       };
-      const kartariForReference = (houseField, includeLagnaExceptions) => {
+      const kartariForReference = houseField => {
         if (!Array.isArray(martandaGrahas) || martandaGrahas.length === 0) return null;
         const twelfth = martandaGrahas.filter(planet => Number(planet[houseField]) === 12);
         const second = martandaGrahas.filter(planet => Number(planet[houseField]) === 2);
@@ -1046,7 +1047,7 @@ async function attachCeremonyDerivedInputs({
         const rightMalefics = second.filter(planet => isMaleficPlanet(planet) === true);
         if (!leftMalefics.length || !rightMalefics.length) return true;
         const jupiterInTwelfth = twelfth.some(planet => planet.planetId === 'jupiter');
-        const beneficInLagna = includeLagnaExceptions && martandaGrahas.some(planet =>
+        const beneficInLagna = martandaGrahas.some(planet =>
           Number(planet.houseFromMarriageLagna) === 1 && isBeneficPlanet(planet) === true);
         const moonOrBeneficInSecond = second.some(planet =>
           planet.planetId === 'moon' || isBeneficPlanet(planet) === true);
@@ -1060,8 +1061,8 @@ async function attachCeremonyDerivedInputs({
           strongBeneficInKendraTrikona || bothScissorsDebilitated;
         return cancelled;
       };
-      const lagnaKartari = kartariForReference('houseFromMarriageLagna', true);
-      const moonKartari = kartariForReference('houseFromMarriageMoon', false);
+      const lagnaKartari = kartariForReference('houseFromMarriageLagna');
+      const moonKartari = kartariForReference('houseFromMarriageMoon');
       const martandaKartariClear = lagnaKartari === null || moonKartari === null
         ? null : lagnaKartari && moonKartari;
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
