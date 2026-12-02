@@ -155,10 +155,11 @@ if (root) {
             if (source.reasons?.length) {
               lines.push('<ul>');
               for (const reason of source.reasons) {
-                const outcome = reason.passed === true
-                  ? L('Satisfied','பொருந்துகிறது')
-                  : reason.passed === false ? L('Not satisfied','பொருந்தவில்லை')
-                    : L('Input pending','தரவு நிலுவையில்');
+                const outcome = reason.skipped
+                  ? L('Not applicable to this case','இந்தச் சூழலுக்குப் பொருந்தாது')
+                  : reason.passed === true ? L('Satisfied','பொருந்துகிறது')
+                    : reason.passed === false ? L('Not satisfied','பொருந்தவில்லை')
+                      : L('Input pending','தரவு நிலுவையில்');
                 lines.push('<li><span>' + escapeHtml(reason.explanationTa || reason.ruleId) +
                   '</span><small>' + escapeHtml(outcome) + '</small></li>');
               }
