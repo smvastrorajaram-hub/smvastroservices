@@ -136,3 +136,20 @@ export const CEREMONY_RULE_CATALOGS = Object.freeze({
 export function getCeremonyRuleCatalog(ceremonyType) {
   return CEREMONY_RULE_CATALOGS[ceremonyType] ?? null;
 }
+
+/** Return rule-by-rule explanations with the complete printed-source locator. */
+export function getCeremonyRuleExplanations(ceremonyType) {
+  const catalog = getCeremonyRuleCatalog(ceremonyType);
+  if (!catalog) return [];
+  return catalog.rules.map(rule => Object.freeze({
+    ...rule,
+    work: catalog.source.work,
+    author: catalog.source.author,
+    chapter: catalog.source.chapter,
+    verse: catalog.source.verse,
+    edition: catalog.source.edition,
+    printedPage: catalog.source.printedPage,
+    scanLeaf: catalog.source.scanLeaf,
+    verification: catalog.source.verification
+  }));
+}
