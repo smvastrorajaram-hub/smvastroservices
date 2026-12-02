@@ -350,7 +350,7 @@ async function lunarRiseSet(input){
 }
 async function tithiForLocalDate(input){
  const date=String(input.date||'');
- if(!/^\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ if(date.length!==10||date[4]!=='-'||date[7]!=='-')return null;
  const [year,month,day]=date.split('-').map(Number);
  const nextDate=new Date(Date.UTC(year,month-1,day+1,12)).toISOString().slice(0,10);
  const startOffset=input.timezone?offsetMinutesAt(input.timezone,date,'00:00'):Number(input.utcOffsetMinutes??330);
