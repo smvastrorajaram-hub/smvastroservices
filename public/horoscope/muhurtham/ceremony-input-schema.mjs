@@ -42,6 +42,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
       'Birth-month and birth-tithi comparisons in Muhūrtacintāmaṇi 6.14 require the bride/groom birth Panchanga to be calculated from birth date, time, location and UTC offset; current UI collects only birth nakshatra.',
       'Kālaprakāśikā XIV first-born-son birth-month and birth-day comparisons require birth Panchanga and are not yet calculated.',
       'Kālaprakāśikā XIV bride-age year branch, Jupiter transit from Janma Rasi, Venus/Jupiter rise and combustion windows, and full planetary-house combinations remain pending.',
+      'Dharmasindhu 1888 §69 bride-Jupiter/groom-Sun bala houses are calculated, but shubha/remedy-required/nindita grading and required pūjā/Graha-yajña confirmation are not yet used for final eligibility.',
       'Dharmasindhu 1888 §75 month branches, Ghāta-candra, graha-in-Lagna and 21 mahādoṣas remain pending.',
       'Muhūrtacintāmaṇi 6.13 month exceptions/Hari-śayana, 6.41 Gandānta, 6.46–48 Janma-Lagna conditions and 6.55–57 nakshatra-vedha remain pending.',
       'Muhūrta Mārtaṇḍa 1907 additional marriage rules and the independent 1910 Darśinī witness remain pending.',
