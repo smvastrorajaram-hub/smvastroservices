@@ -144,13 +144,16 @@ try {
     const moonSummary = document.querySelector('#calChandrashtamaSection')?.textContent || '';
     const date = document.querySelector('#calDate')?.value || '';
     const time = document.querySelector('#calTime')?.value || '';
+    const timePeriod = document.querySelector('#calTimePeriod')?.value || 'AM';
     const expectedMinute = expected.slice(11,16);
     const isoDate = expected.slice(0,10);
     const expectedDate = isoDate.slice(8,10)+'/'+isoDate.slice(5,7)+'/'+isoDate.slice(0,4);
-    const timeDelta = Math.abs((Number(time.slice(0,2))*60+Number(time.slice(3,5))) -
-      (Number(expectedMinute.slice(0,2))*60+Number(expectedMinute.slice(3,5))));
+    const shownHour = Number(time.slice(0,2)) % 12 + (timePeriod === 'PM' ? 12 : 0);
+    const shownMinuteOfDay = shownHour*60 + Number(time.slice(3,5));
+    const expectedMinuteOfDay = Number(expectedMinute.slice(0,2))*60 + Number(expectedMinute.slice(3,5));
+    const timeDelta = Math.abs(shownMinuteOfDay - expectedMinuteOfDay);
     return {
-      date, expectedDate, time, timeDelta,
+      date, expectedDate, time, timePeriod, timeDelta,
       timeEnabled: !document.querySelector('#calTime')?.disabled,
       star, pada,
       moonSummary,
