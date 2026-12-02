@@ -781,11 +781,26 @@ export function createMuhurthamCandidateProvider({
     const lunarMonth = await calculateCalendarLunarMonthContext({
       date, sunrise, utcOffsetMinutes: offset, calculateSunMoon
     });
+    const lunarMonthContexts = [{ from: sunrise, value: lunarMonth }];
+    const nextMonthBoundary = lunarMonth?.nextNewMoonLocal;
+    const boundaryTime = String(nextMonthBoundary?.time ?? '');
+    if (nextMonthBoundary?.date === date && boundaryTime > sunrise && boundaryTime < sunset) {
+      const afterBoundaryMonth = await calculateCalendarLunarMonthContext({
+        date, sunrise: boundaryTime, utcOffsetMinutes: offset, calculateSunMoon
+      });
+      lunarMonthContexts.push({ from: boundaryTime, value: afterBoundaryMonth });
+    }
     const lunarMonthInputs = lunarMonth.status === 'evaluated'
       ? { lunarMonthNumber: lunarMonth.monthNumber } : {};
     for (const window of windows) {
-      window.panchanga.lunarMonth = lunarMonth;
-      Object.assign(window.panchanga, lunarMonthInputs);
+      const activeMonth = lunarMonthContexts.reduce((active, context) =>
+        window.start >= context.from ? context.value : active, lunarMonth);
+      window.panchanga.lunarMonth = activeMonth;
+      if (activeMonth?.status === 'evaluated') {
+        window.panchanga.lunarMonthNumber = activeMonth.monthNumber;
+      } else {
+        delete window.panchanga.lunarMonthNumber;
+      }
     }
     return {
       panchanga: { ...panchangaData, sunrise, sunset, lunarMonth,
