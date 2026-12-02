@@ -1287,7 +1287,8 @@ async function attachCeremonyDerivedInputs({
       const martandaLagnaGoodPlanetCount = allLagnaGoodPlanetInputsKnown
         ? lagnaGoodPlanetAssessments.filter(item => item.good).length : null;
       const martandaLagnaFiveGoodPlanetsClear = martandaLagnaGoodPlanetCount === null
-        ? null : martandaLagnaGoodPlanetCount >= 5;
+        ? null : martandaLagnaGoodPlanetCount >= 5 ? true
+          : v24HasPossibleFault ? null : false;
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
