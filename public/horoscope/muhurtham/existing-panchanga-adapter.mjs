@@ -1065,6 +1065,81 @@ async function attachCeremonyDerivedInputs({
       const moonKartari = kartariForReference('houseFromMarriageMoon');
       const martandaKartariClear = lagnaKartari === null || moonKartari === null
         ? null : lagnaKartari && moonKartari;
+      const grahaAspectOffsets = planet => {
+        const id = planet.planetId;
+        return id === 'mars' ? [4,7,8]
+          : id === 'jupiter' ? [5,7,9]
+          : id === 'saturn' ? [3,7,10] : [7];
+      };
+      const martandaGrahasWithAspects = martandaGrahas.map(planet => {
+        const lagnaHouse = Number(planet.houseFromMarriageLagna);
+        const moonHouse = Number(planet.houseFromMarriageMoon);
+        const offsets = grahaAspectOffsets(planet);
+        const lagnaAspectHouses = Number.isInteger(lagnaHouse)
+          ? offsets.map(offset => ((lagnaHouse + offset - 2) % 12) + 1) : [];
+        const moonAspectHouses = Number.isInteger(moonHouse)
+          ? offsets.map(offset => ((moonHouse + offset - 2) % 12) + 1) : [];
+        return {
+          ...planet,
+          aspectsMarriageLagna: lagnaAspectHouses.includes(1),
+          aspectsMarriageMoon: moonAspectHouses.includes(1),
+          aspectHousesFromMarriageLagna: lagnaAspectHouses,
+          aspectHousesFromMarriageMoon: moonAspectHouses
+        };
+      });
+      const signLords = ['mars','venus','mercury','moon','sun','mercury',
+        'venus','mars','jupiter','saturn','saturn','jupiter'];
+      const lordOfSign = sign => Number.isInteger(sign) && sign >= 1 && sign <= 12
+        ? signLords[sign - 1] : null;
+      const byGraha = id => martandaGrahasWithAspects.find(planet => planet.planetId === id);
+      const allClassicalGrahasPresent = ['sun','moon','mars','mercury','jupiter','venus','saturn','rahu','ketu']
+        .every(id => Boolean(byGraha(id)));
+      const lagnaVargas = shadvargaFromLongitude(lagnaLongitude);
+      const vargaLords = lagnaVargas
+        ? [lordOfSign(lagnaVargas.rasi), lordOfSign(lagnaVargas.navamsa),
+           lordOfSign(lagnaVargas.drekkana)] : [];
+      const vargaLordInSixthOrEighth = vargaLords.some(id =>
+        Number.isInteger(byGraha(id)?.houseFromMarriageLagna) &&
+        [6,8].includes(Number(byGraha(id).houseFromMarriageLagna)));
+      const marsInEighth = martandaGrahasWithAspects.some(planet =>
+        planet.planetId === 'mars' && Number(planet.houseFromMarriageLagna) === 8);
+      const beneficInEighth = martandaGrahasWithAspects.some(planet =>
+        Number(planet.houseFromMarriageLagna) === 8 && isBeneficPlanet(planet) === true);
+      const marsAndBeneficsInEighth = marsInEighth && beneficInEighth;
+      const moonInLagnaWithMalefic = martandaGrahasWithAspects.some(planet =>
+        planet.planetId === 'moon' && Number(planet.houseFromMarriageLagna) === 1) &&
+        martandaGrahasWithAspects.some(planet =>
+          Number(planet.houseFromMarriageLagna) === 1 && isMaleficPlanet(planet) === true);
+      const moonAndVenusInSixth = martandaGrahasWithAspects.some(planet =>
+        planet.planetId === 'moon' && Number(planet.houseFromMarriageLagna) === 6) &&
+        martandaGrahasWithAspects.some(planet =>
+          planet.planetId === 'venus' && Number(planet.houseFromMarriageLagna) === 6);
+      const v24PlacementFlags = {
+        moonWithMaleficsInLagna: moonInLagnaWithMalefic,
+        moonAndVenusInSixth: moonAndVenusInSixth,
+        anyPlanetInSeventh: martandaGrahasWithAspects.some(planet =>
+          Number(planet.houseFromMarriageLagna) === 7),
+        mercuryInTenth: martandaGrahasWithAspects.some(planet =>
+          planet.planetId === 'mercury' && Number(planet.houseFromMarriageLagna) === 10),
+        moonInTwelfth: martandaGrahasWithAspects.some(planet =>
+          planet.planetId === 'moon' && Number(planet.houseFromMarriageLagna) === 12),
+        rahuInFourth: martandaGrahasWithAspects.some(planet =>
+          planet.planetId === 'rahu' && Number(planet.houseFromMarriageLagna) === 4),
+        marsAndBeneficsInEighth,
+        venusInThird: martandaGrahasWithAspects.some(planet =>
+          planet.planetId === 'venus' && Number(planet.houseFromMarriageLagna) === 3),
+        rasiNavamsaDrekkanaLordInSixthOrEighth: vargaLordInSixthOrEighth
+      };
+      const v24InputsComplete = allClassicalGrahasPresent && lagnaVargas &&
+        martandaGrahasWithAspects.every(planet =>
+          Number.isInteger(planet.houseFromMarriageLagna) &&
+          Number.isInteger(planet.houseFromMarriageMoon));
+      const v24HasPossibleFault = Object.values(v24PlacementFlags).some(value => value === true);
+      // Verses 4.25–4.26 give several sign, division, aspect and strength
+      // cancellations. Until those are all graded, a chart with any raw
+      // v.24 fault is deliberately left unclassified rather than rejected.
+      const martandaLagnaGrahaVargaClear = !v24InputsComplete || v24HasPossibleFault
+        ? null : true;
       const jupiterFromJanmaRasiHouse = brideBirthRasiNumber && jupiterRasiNumber
         ? ((jupiterRasiNumber - brideBirthRasiNumber + 12) % 12) + 1
         : null;
@@ -1103,9 +1178,11 @@ async function attachCeremonyDerivedInputs({
         ...(lagnaNavamsaRasiNumber ? { lagnaNavamsaRasiNumber } : {}),
         martandaLagnaNavamsaIndex: lagnaNavamsaIndex,
         martandaLagnaNavamsaClear,
-        martandaGrahas,
-        martandaLagnaShadvarga: shadvargaFromLongitude(lagnaLongitude),
+        martandaGrahas: martandaGrahasWithAspects,
+        martandaLagnaShadvarga: lagnaVargas,
         martandaKartariClear,
+        martandaLagnaGrahaVargaClear,
+        martandaV24PlacementFlags,
         groom: {
           isFirstBornSon,
           birthNakshatraNumber: groomBirthNakshatraNumber,
@@ -1156,7 +1233,9 @@ async function attachCeremonyDerivedInputs({
         martandaMoonRasiNumber: enrichedPanchanga?.moonRasiNumber ?? null,
         martandaGrahaHousePositions: enrichedPanchanga?.martandaGrahas ?? [],
         martandaLagnaShadvarga: enrichedPanchanga?.martandaLagnaShadvarga ?? null,
-        martandaKartariClear: enrichedPanchanga?.martandaKartariClear ?? null
+        martandaKartariClear: enrichedPanchanga?.martandaKartariClear ?? null,
+        martandaLagnaGrahaVargaClear: enrichedPanchanga?.martandaLagnaGrahaVargaClear ?? null,
+        martandaV24PlacementFlags: enrichedPanchanga?.martandaV24PlacementFlags ?? null
       }
     };
   }
