@@ -604,26 +604,50 @@ const DHANISHTA_PANCHAKA_WEB = sourceSet(
   GP_ONLINE.url,
   [
     rule(
-      'gp-dhanishta-panchaka-revathi-stars',
+      'gp-dhanishta-death-revathi-stars',
+      'death.nakshatra.number',
+      'notIn',
+      [24,25,26,27],
+      'garuda-preta-4-176-183',
+      'Preta Khaṇḍa 4.176–183 (online translation)',
+      GP_ONLINE.url,
+      'இறந்த நேரத்தில் சதயம் முதல் ரேவதி வரையிலான நட்சத்திரங்கள் இருந்தனவா என்பதைச் சரிபார்க்க வேண்டும்; தனிஷ்டாவின் பிற்கால இரண்டு பாதங்களுக்கான தனி சோதனை கீழே உள்ளது.',
+      null,
+      'secondary-web-translation-needs-sampradaya-review'
+    ),
+    rule(
+      'gp-dhanishta-death-last-two-padas',
+      'death.nakshatra.pada',
+      'notIn',
+      [3,4],
+      'garuda-preta-4-176-183',
+      'Preta Khaṇḍa 4.176–183 (online translation)',
+      GP_ONLINE.url,
+      'இறந்த நேரத்தில் தனிஷ்டா நட்சத்திரத்தின் 3 அல்லது 4ஆம் பாதம் இருந்தால் பஞ்சகத்தில் நிகழ்ந்ததாக இந்த உரைச் சோதனை குறிக்கிறது.',
+      { path: 'death.nakshatra.number', operator: 'eq', value: 23 },
+      'secondary-web-translation-needs-sampradaya-review'
+    ),
+    rule(
+      'gp-dhanishta-cremation-revathi-stars',
       'nakshatra.number',
       'notIn',
       [24,25,26,27],
       'garuda-preta-4-176-183',
       'Preta Khaṇḍa 4.176–183 (online translation)',
       GP_ONLINE.url,
-      'புனர்பூசம்? இல்லை: தனிஷ்டாவின் பிற்கால 2 பாதங்களிலிருந்து ரேவதி வரை உள்ள நட்சத்திரங்கள் பஞ்சக ஆய்வில் சேர்கின்றன; இந்தச் சோதனை ரேவதி வரை உள்ள 24–27 நட்சத்திரங்களை அடையாளப்படுத்துகிறது.',
+      'தேர்ந்தெடுத்த தகன நேரம் சதயம் முதல் ரேவதி வரையிலான பஞ்சக நட்சத்திரங்களில் உள்ளதா என்பதைச் சரிபார்க்கிறது.',
       null,
       'secondary-web-translation-needs-sampradaya-review'
     ),
     rule(
-      'gp-dhanishta-panchaka-last-two-padas',
+      'gp-dhanishta-cremation-last-two-padas',
       'nakshatra.pada',
       'notIn',
       [3,4],
       'garuda-preta-4-176-183',
       'Preta Khaṇḍa 4.176–183 (online translation)',
       GP_ONLINE.url,
-      'தனிஷ்டா நட்சத்திரத்தின் 3 மற்றும் 4ஆம் பாதங்களே பஞ்சக எல்லைக்குள் வருகின்றன; 1 மற்றும் 2ஆம் பாதங்கள் இதில் சேராது.',
+      'தனிஷ்டா 3–4ஆம் பாதங்களில் தகன நேரம் வந்தால் பஞ்சகத் தடைச் சுட்டி வழங்குகிறது; 1–2ஆம் பாதங்கள் இதில் சேராது.',
       { path: 'nakshatra.number', operator: 'eq', value: 23 },
       'secondary-web-translation-needs-sampradaya-review'
     )
