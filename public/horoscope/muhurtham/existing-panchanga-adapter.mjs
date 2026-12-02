@@ -9,7 +9,7 @@ import { calculateSwiss } from '../offline/swiss_vedic.browser.mjs';
 import { panchang } from '../offline/transit_panchang.browser.mjs';
 import { evaluateMuhurthamCandidate } from './rule-based-engine.mjs';
 
-const ISO_DATE = /^(\\d{4})-(\\d{2})-(\\d{2})$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function validDate(date) {
   const match = ISO_DATE.exec(String(date ?? ''));
