@@ -75,3 +75,67 @@ test('rejects reversed or out-of-range ranges and missing candidate provider', (
     ceremonyType: 'vivaha'
   }), TypeError);
 });
+
+import { createMuhurthamCandidateProvider } from '../public/horoscope/muhurtham/existing-panchanga-adapter.mjs';
+
+test('existing Swiss/Panchanga adapter maps calculated values without inventing auspicious status', async () => {
+  let chartInput, panchangaInput;
+  const provider = createMuhurthamCandidateProvider({
+    calculateChart: async input => {
+      chartInput = input;
+      return { engine: 'TEST-SWISS', ayanamsa: 23.5, planets: [{ name: 'சூரியன்' }] };
+    },
+    calculatePanchanga: (input, chart) => {
+      panchangaInput = { input, chart };
+      return {
+        ok: true, engine: 'TEST-PANCHANGA', calculationSystem: 'Thirukanitha / Swiss Ephemeris (sidereal Lahiri)',
+        vara: 'செவ்வாய்', tithi: { number: 5, name: 'பஞ்சமி', half: 'சுக்ல பக்ஷம்', start: '06:00', end: '08:00' },
+        nakshatra: { number: 10, name: 'மகம்', pada: 2, start: '07:00', end: '09:00' },
+        yoga: { number: 3, name: 'ஆயுஷ்மான்', start: '05:00', end: '11:00' },
+        karana: { number: 9, name: 'பவ', start: '06:00', end: '07:00' },
+        sunrise: '06:12:00', sunset: '18:03:00', rahuKalam: '15:00 - 16:30',
+        yamagandam: '09:00 - 10:30', gulikai: '12:00 - 13:30',
+        hora: [{ number: 1, planet: 'Mars', start: 360, end: 420, range: '06:00 - 07:00' }]
+      };
+    }
+  });
+  const result = await provider({
+    date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
+  });
+  assert.equal(chartInput.time, '12:00:00');
+  assert.equal(chartInput.date, '2026-12-02');
+  assert.equal(panchangaInput.chart.engine, 'TEST-SWISS');
+  assert.equal(result.panchanga.tithi.number, 5);
+  assert.equal(result.panchanga.nakshatra.number, 10);
+  assert.equal(result.panchanga.yoga.number, 3);
+  assert.equal(result.panchanga.karana.number, 9);
+  assert.equal(result.panchanga.vara.index, 3);
+  assert.equal(result.panchanga.sunrise, '06:12:00');
+  assert.equal(result.timeWindows[0].type, 'hora');
+  assert.equal(result.timeWindows[0].auspiciousness, 'not-classified');
+  assert.equal(result.calculation.engine, 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA');
+});
+
+test('existing Panchanga adapter rejects invalid date and location before calculations', async () => {
+  let calls = 0;
+  const provider = createMuhurthamCandidateProvider({
+    calculateChart: async () => { calls++; return { planets: [] }; },
+    calculatePanchanga: () => { calls++; return { ok: true }; }
+  });
+  await assert.rejects(provider({ date: '0600-02-30', latitude: 11, longitude: 78 }), RangeError);
+  await assert.rejects(provider({ date: '0600-01-01', latitude: 91, longitude: 78 }), RangeError);
+  assert.equal(calls, 0);
+});
+
+test('existing Panchanga adapter fails closed when Swiss chart or Panchanga is unavailable', async () => {
+  const noChart = createMuhurthamCandidateProvider({
+    calculateChart: async () => null,
+    calculatePanchanga: () => ({ ok: true })
+  });
+  await assert.rejects(noChart({ date: '0600-01-01', latitude: 11, longitude: 78 }), /no planetary chart/);
+  const noPanchanga = createMuhurthamCandidateProvider({
+    calculateChart: async () => ({ planets: [] }),
+    calculatePanchanga: () => ({ ok: false })
+  });
+  await assert.rejects(noPanchanga({ date: '0600-01-01', latitude: 11, longitude: 78 }), /valid result/);
+});
