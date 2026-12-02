@@ -125,6 +125,17 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions'],
     pending: ['Chapter 13 e-text records unresolved readings and printed-page differences; no operational rule until collation.']
   },
+  upakarma: {
+    status: 'partial-source-coverage',
+    labelTa: 'உபாகர்மம்',
+    required: [
+      { path: 'tradition.upakarmaVeda', labelTa: 'வேத சாகை', purpose: 'காலப்பிரகாசிகை அத்தியாயம் IX-இன் யஜுர் / ரிக் / சாம வேத தனித்தனி நாள் மற்றும் மாத விதிகளைத் தேர்வு செய்ய', sourceIds: ['kp-9-upakarma'], allowedValues: ['yajur', 'rig', 'sama'] },
+      { path: 'tradition.upakarmaRegion', labelTa: 'நர்மதை ஆற்றின் அடிப்படையிலான பிராந்தியம்', purpose: 'மூலத்தில் கூறிய நர்மதைக்கு தெற்கு / வடக்கு சூரிய ராசி விதியைத் தேர்வு செய்ய', sourceIds: ['kp-9-upakarma'], allowedValues: ['south-of-narmada', 'north-of-narmada'] }
+    ],
+    conditional: [],
+    calculation: ['Amanta lunar month at local sunrise and each time-window boundary', 'Veda-specific tithi and nakshatra branch', 'Narmada-region solar sign branch'],
+    pending: ['Malai-masam (two-full-moon month) identification is not yet implemented; such cases must remain unclassified.', 'Eclipse, pre-midnight Sankranti, Veda-lord Moudhya, and the choose-the-fewer-adverse-factors exception remain pending; no automatic eligibility result is certified from the partial source subset.']
+  },
   vastu: {
     status: 'text-e-text-locator',
     labelTa: 'வாஸ்து / பூமி பூஜை',
