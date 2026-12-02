@@ -129,7 +129,7 @@ export function createMuhurthamCandidateProvider({
     const sunrise = String(noonPanchanga.sunrise || '');
     const sunset = String(noonPanchanga.sunset || '');
     const toMinutes = value => {
-      const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(value);
+      const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
       return match ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3] || 0) / 60 : null;
     };
     const sunriseMinutes = toMinutes(sunrise), sunsetMinutes = toMinutes(sunset);
