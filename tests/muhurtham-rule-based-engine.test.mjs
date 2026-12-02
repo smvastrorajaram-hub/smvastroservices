@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getMuhurthamSourceRuleSets } from '../public/horoscope/muhurtham/source-rule-sets.mjs';
+import { getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
+import { ONLINE_CEREMONY_EVENT_TYPES } from '../public/horoscope/muhurtham/online-ceremony-event-catalog.mjs';
 import {
   CEREMONY_TYPES, INITIAL_RULE_CATALOG, evaluateMuhurthamCandidate,
   evaluateMuhurthamRange, SUPPORTED_YEAR_MIN, SUPPORTED_YEAR_MAX
@@ -449,7 +452,7 @@ import { readFile } from 'node:fs/promises';
 test('Muhurtham engine modules are included in the required offline horoscope shell', async () => {
   const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   for (const asset of [
-    './muhurtham/rule-based-engine.mjs','./muhurtham/source-rule-sets.mjs',
+    './muhurtham/rule-based-engine.mjs','./muhurtham/online-ceremony-event-catalog.mjs','./muhurtham/source-rule-sets.mjs',
     './muhurtham/ceremony-input-schema.mjs',
     './muhurtham/ceremony-rule-catalogs.mjs',
     './muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs',
@@ -495,7 +498,7 @@ test('Calendar Muhurtham panel is mounted and its calculation assets are require
   for (const asset of [
     './calendar-muhurtham-panel.mjs',
     './calendar-muhurtham-panel.css',
-    '../muhurtham/rule-based-engine.mjs','../muhurtham/source-rule-sets.mjs',
+    '../muhurtham/rule-based-engine.mjs','../muhurtham/online-ceremony-event-catalog.mjs','../muhurtham/source-rule-sets.mjs',
     '../muhurtham/ceremony-input-schema.mjs',
     '../muhurtham/ceremony-rule-catalogs.mjs',
     '../muhurtham/source-registry.mjs','../muhurtham/authority-books.mjs',
@@ -1057,4 +1060,92 @@ test('repeated 5-minute sampling does not project the same rule boundary over an
   assert.ok(result.timeWindows.length < 100,
     'same-state projected boundaries must not create hundreds of tiny adjacent windows');
   assert.ok(result.timeWindows.every(window => window.start < window.end));
+});
+
+
+test('online-source event directory expands the selector beyond the original ceremony list', () => {
+  assert.ok(CEREMONY_TYPES.length >= 70);
+  for (const id of [
+    'garbhadhana','pumsavana','simantonnayana','jatakarma','nishkramana',
+    'karnavedha','vedarambha','keshanta','samavartana','upakarma','utsarjana',
+    'bhumi-pujan','shilanyas','well-borewell-opening','property-purchase',
+    'office-opening','factory-opening','journey-start','ploughing-start','seed-sowing',
+    'antyeshti','masika-shraddha','sapindikarana','mahalaya-shraddha',
+    'mahalaya-amavasya-tarpana','tripindi-shraddha','narayana-bali',
+    'dhanishta-panchaka-review','panchaka-shanti'
+  ]) {
+    assert.ok(CEREMONY_TYPES.some(item => item.id === id), id + ' must be selectable');
+    assert.ok(getCeremonyInputProfile(id), id + ' must have an input/provenance profile');
+    assert.ok(getMuhurthamSourceRuleSets(id).length > 0, id + ' must keep source provenance separate');
+  }
+  assert.ok(ONLINE_CEREMONY_EVENT_TYPES.length >= 60);
+});
+
+test('Annaprashana uses a selectable birth place rather than manual-only birth coordinates', () => {
+  const profile = getCeremonyInputProfile('annaprasana');
+  const required = profile.required.map(field => field.path);
+  assert.ok(required.includes('child.birthPlace'));
+  assert.ok(required.includes('child.birthDate'));
+  assert.ok(required.includes('child.birthTime'));
+  assert.equal(required.includes('child.birthLatitude'), false);
+  assert.equal(required.includes('child.birthLongitude'), false);
+  assert.equal(required.includes('child.birthUtcOffsetMinutes'), false);
+  const invalid = validateCeremonyInputs('annaprasana', {
+    child: { birthDate: '2024-02-01', birthTime: '08:15:00', birthNakshatra: 'Rohini' },
+    tradition: { monthParityConvention: 'boy-even-months-from-sixth' }
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.missing.some(field => field.path === 'child.birthPlace'));
+});
+
+test('Dhanishtha Panchaka source rules check death moment and each candidate cremation window independently', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02',
+    ceremonyType: 'dhanishta-panchaka-review',
+    panchanga: {
+      vara: { index: 3 },
+      death: { nakshatra: { number: 23, pada: 4 } }
+    },
+    timeWindows: [
+      { start: '06:00:00', end: '06:15:00', panchanga: { nakshatra: { number: 23, pada: 2 } } },
+      { start: '06:15:00', end: '06:30:00', panchanga: { nakshatra: { number: 23, pada: 4 } } },
+      { start: '06:30:00', end: '06:45:00', panchanga: { nakshatra: { number: 25, pada: 1 } } },
+      { start: '06:45:00', end: '07:00:00', panchanga: { nakshatra: { number: 22, pada: 4 } } }
+    ]
+  });
+  assert.equal(result.status, 'source-verification-pending');
+  assert.equal(result.eligible, null);
+  const sourceFor = window => window.sourceRuleEvaluations
+    .find(source => source.sourceId === 'garuda-purana-preta-khanda-online');
+  const deathRules = sourceFor(result.timeWindowEvaluations[0]).reasons;
+  assert.equal(deathRules.find(rule => rule.ruleId === 'gp-dhanishta-death-last-two-padas').passed, false);
+  assert.equal(deathRules.find(rule => rule.ruleId === 'gp-dhanishta-death-revathi-stars').passed, true);
+  const windowRules = result.timeWindowEvaluations.map(window => sourceFor(window).reasons);
+  assert.equal(windowRules[0].find(rule => rule.ruleId === 'gp-dhanishta-cremation-last-two-padas').passed, true);
+  assert.equal(windowRules[1].find(rule => rule.ruleId === 'gp-dhanishta-cremation-last-two-padas').passed, false);
+  assert.equal(windowRules[2].find(rule => rule.ruleId === 'gp-dhanishta-cremation-revathi-stars').passed, false);
+  assert.equal(windowRules[3].find(rule => rule.ruleId === 'gp-dhanishta-cremation-revathi-stars').passed, true);
+  assert.equal(
+    result.sourceRuleCoverage.find(source => source.sourceId === 'garuda-purana-preta-khanda-online').sourceUrl,
+    'https://vedicpeople.com/puranas/maha-puranas/garuda-purana/preta-khanda/read/as-is-translation/chapter-004/'
+  );
+});
+
+test('Dhanishtha Panchaka review requires death date, time and selected death place', () => {
+  const profile = getCeremonyInputProfile('dhanishta-panchaka-review');
+  assert.deepEqual(profile.required.map(field => field.path), [
+    'death.date','death.time','death.place'
+  ]);
+  const result = validateCeremonyInputs('dhanishta-panchaka-review', {
+    death: { date: '2026-12-02', time: '14:15:00' }
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.missing.some(field => field.path === 'death.place'));
+});
+
+test('online event sources remain provenance-only until their tradition-specific rules are audited', () => {
+  const sources = getMuhurthamSourceRuleSets('bhumi-pujan');
+  assert.ok(sources.length >= 2);
+  assert.ok(sources.every(source => source.rules.length === 0));
+  assert.ok(sources.every(source => /^https:\/\//.test(source.sourceUrl)));
 });
