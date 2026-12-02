@@ -563,6 +563,58 @@ const KP_VIVAHA_BIRTHSTAR = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP,
     'primary-library-scan-OCR-text-locator-only')
 ], 'Partial: the 1917 Chapter XIV time-selection rules record late-Krishna tithi, Lagna signs and weekdays; the lunar-month names on p.85 are transcribed, but amanta versus purnimanta month boundaries are not established by the inspected passage, so that restriction is pending and is not executable. First-born-son birth month/day are located but not yet calculated; planetary house combinations, visibility windows, bride-age quality branch and additional exceptions remain pending. Chapter XIII horoscope matching is not imported into this time-window set.');
 
+const KP_UPAKARMA = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, [
+  rule('kp-upakarma-no-adhika-month', 'lunarMonth.adhika', 'eq',
+    false, 'kp-9-upakarma', 'Chapter IX, p.58 and footnote (1917 first-edition scan)', KP,
+    'அதிக மாதத்தில் உபாகர்மம் செய்யக்கூடாது; மூலத்தின் Athimasam தடையை அமாந்த அதிக மாதத்துடன் ஒப்பிடுகிறது.', null,
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-yajur-ashadha-month', 'lunarMonthNumber', 'eq',
+    4, 'kp-9-upakarma', 'Chapter IX, pp.57–58 (1917 first-edition scan)', KP,
+    'யஜுர்வேதிகளுக்கு ஆஷாட அமாவாசைக்குப் பின் வரும் ஆஷாட பௌர்ணமி; அமாந்த மாத எண் 4.', 
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'yajur' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-yajur-purnima', 'tithi.number', 'eq',
+    15, 'kp-9-upakarma', 'Chapter IX, p.57 (1917 first-edition scan)', KP,
+    'யஜுர்வேத உபாகர்மத்திற்கு பௌர்ணமி திதி அவசியம்.',
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'yajur' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-south-cancer-sun', 'sunRasiNumber', 'eq',
+    4, 'kp-9-upakarma', 'Chapter IX, p.58 (1917 first-edition scan)', KP,
+    'நர்மதைக்கு தெற்கே இருப்பவர்களுக்கு சூரியன் கடகத்தில் இருக்கும் காலம்.',
+    [{ path: 'upakarmaRegion', operator: 'eq', value: 'south-of-narmada' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-north-leo-sun', 'sunRasiNumber', 'eq',
+    5, 'kp-9-upakarma', 'Chapter IX, p.58 (1917 first-edition scan)', KP,
+    'நர்மதைக்கு வடக்கே இருப்பவர்களுக்கு சூரியன் சிம்மத்தில் இருக்கும் காலம்.',
+    [{ path: 'upakarmaRegion', operator: 'eq', value: 'north-of-narmada' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-rig-shravana-star', 'nakshatra.number', 'eq',
+    22, 'kp-9-upakarma', 'Chapter IX, p.57 (1917 first-edition scan)', KP,
+    'ரிக்வேதிகளுக்கு அதே பௌர்ணமி நேரத்தில் திருவோணம் நட்சத்திரம் வேண்டும்.',
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'rig' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-samaveda-shravana-month', 'lunarMonthNumber', 'eq',
+    5, 'kp-9-upakarma', 'Chapter IX, p.57 (1917 first-edition scan)', KP,
+    'சாமவேதிகளுக்கு ஆவணி அமாந்த மாதம்.',
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'sama' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-samaveda-panchami', 'tithi.number', 'eq',
+    5, 'kp-9-upakarma', 'Chapter IX, p.57 (1917 first-edition scan)', KP,
+    'சாமவேதிகளுக்கு சுக்ல பக்ஷ பஞ்சமி.',
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'sama' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-samaveda-hasta', 'nakshatra.number', 'eq',
+    13, 'kp-9-upakarma', 'Chapter IX, p.57 (1917 first-edition scan)', KP,
+    'சாமவேதிகளுக்கு ஹஸ்தம் நட்சத்திரம்.',
+    [{ path: 'upakarmaVeda', operator: 'eq', value: 'sama' }],
+    'primary-library-scan-OCR-text-locator-only'),
+  rule('kp-upakarma-malai-masam-pending', 'lunarMonth.malaiMasam', 'eq',
+    false, 'kp-9-upakarma', 'Chapter IX, p.58 footnote (1917 first-edition scan)', KP,
+    'மலமாசம் / மலைய்மாசம் என OCR-இல் உள்ள இரு பௌர்ணமி மாதத் தடையின் கணக்கீடு இன்னும் உறுதிப்படுத்தப்படவில்லை.', null,
+    'primary-library-scan-OCR-text-locator-only')
+], 'Partial primary-scan subset: Veda-specific month/tithi/nakshatra branches, Narmada-region solar-sign branch and Athimasam exclusion are represented independently. Malai-masam identification, eclipse and pre-midnight Sankranti exclusions, Moudhya, and the choose-the-fewer-defects exception remain pending.',
+'https://www.astrojyoti.com/wp-content/uploads/2019/09/Kalaprakasika_text.pdf');
+
 const PENDING_KP = sourceSet('kalaprakashika', 'Kālaprakāśikā', KP, NO_RULES,
   'No ceremony-specific election rule passage has yet been extracted into the runtime catalogue.');
 const NS_VIVAHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
@@ -771,6 +823,7 @@ const ONLINE_CEREMONY_SOURCE_RULE_SETS = Object.freeze({
           ));
     return [item.id, Object.freeze(sets)];
   })),
+  'upakarma': Object.freeze([KP_UPAKARMA]),
   'vehicle-purchase': Object.freeze([VEHICLE_PURCHASE_WEB_RULES]),
   'business-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
   'office-opening': Object.freeze([BUSINESS_ONLINE_RULES]),
@@ -787,7 +840,8 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
   pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA]),
-  ...ONLINE_CEREMONY_SOURCE_RULE_SETS
+  ...ONLINE_CEREMONY_SOURCE_RULE_SETS,
+  upakarma: Object.freeze([KP_UPAKARMA, ...(ONLINE_CEREMONY_SOURCE_RULE_SETS.upakarma ?? [])])
 });
 
 
