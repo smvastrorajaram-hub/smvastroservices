@@ -30,7 +30,7 @@ function weekdayIndex(year, month, day) {
   return date.getUTCDay();
 }
 
-function toCandidatePanchanga(day, p) {
+function toCandidatePanchanga(day, p, chart) {
   if (!p || p.ok !== true) throw new Error('Existing Panchanga calculation did not return a valid result.');
   return {
     tithi: { number: p.tithi?.number ?? null, name: p.tithi?.name ?? null,
@@ -51,7 +51,15 @@ function toCandidatePanchanga(day, p) {
       number: h.number, planet: h.planetEn ?? h.planet,
       start: h.start, end: h.end, range: h.range
     })) : [],
-    ayanamsa: p.ayanamsa ?? null,
+    lagna: chart?.lagna ? {
+      longitude: chart.lagna.longitude ?? null, rasi: chart.lagna.rasi ?? null,
+      nakshatra: chart.lagna.nakshatra ?? null, pada: chart.lagna.pada ?? null
+    } : null,
+    grahas: Array.isArray(chart?.planets) ? chart.planets.map(g => ({
+      name: g.name ?? null, longitude: g.longitude ?? null, speed: g.speed ?? null,
+      rasi: g.rasi ?? null, nakshatra: g.nakshatra ?? null, pada: g.pada ?? null
+    })) : [],
+    ayanamsa: p.ayanamsa ?? chart?.ayanamsa ?? null,
     calculationSystem: p.calculationSystem ?? null,
     sourceEngine: p.engine ?? null
   };
@@ -110,7 +118,7 @@ export function createMuhurthamCandidateProvider({
       throw new Error('Existing Swiss Ephemeris calculation returned no planetary chart.');
     }
     const calculated = calculatePanchanga(input, chart);
-    const panchangaData = toCandidatePanchanga(day, calculated);
+    const panchangaData = toCandidatePanchanga(day, calculated, chart);
     return {
       panchanga: panchangaData,
       timeWindows: panchangaData.hora.map(h => ({
