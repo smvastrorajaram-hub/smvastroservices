@@ -471,3 +471,30 @@ test('Annaprashana solar-month calculator rejects an event date before the birth
   assert.equal(result.status, 'event-before-birth');
   assert.equal(result.monthNumberFromBirth, null);
 });
+
+
+test('Calendar Muhurtham panel is mounted and its calculation assets are required offline', async () => {
+  const calendarIndex = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+  const panel = await readFile(new URL('../public/horoscope/calendar/calendar-muhurtham-panel.mjs', import.meta.url), 'utf8');
+  const calendarWorker = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+  assert.ok(calendarIndex.includes('id="smvCalendarMuhurtham"'), 'Calendar page must mount the separate Muhurtham section');
+  assert.ok(calendarIndex.includes('calendar-muhurtham-panel.css'), 'Calendar page must load the Muhurtham stylesheet');
+  assert.ok(calendarIndex.includes('calendar-muhurtham-panel.mjs'), 'Calendar page must load the Muhurtham panel module');
+  assert.ok(panel.includes('calculateMuhurthamForDate'), 'Panel must call the existing Muhurtham date adapter');
+  assert.ok(panel.includes('DD/MM/YYYY'), 'Panel must preserve the user-facing date format');
+  assert.ok(panel.includes('not-classified'), 'Panel must not present pending windows as auspicious');
+  const core = calendarWorker.slice(calendarWorker.indexOf('const CORE=['), calendarWorker.indexOf('];', calendarWorker.indexOf('const CORE=[')));
+  const requiredCore = calendarWorker.slice(calendarWorker.indexOf('const REQUIRED_CORE = new Set(['), calendarWorker.indexOf(']);', calendarWorker.indexOf('const REQUIRED_CORE = new Set([')));
+  for (const asset of [
+    './calendar-muhurtham-panel.mjs',
+    './calendar-muhurtham-panel.css',
+    '../muhurtham/rule-based-engine.mjs',
+    '../muhurtham/ceremony-input-schema.mjs',
+    '../muhurtham/ceremony-rule-catalogs.mjs',
+    '../muhurtham/source-registry.mjs',
+    '../muhurtham/existing-panchanga-adapter.mjs'
+  ]) {
+    assert.ok(core.includes("'" + asset + "'"), asset + ' must be in Calendar offline precache');
+    assert.ok(requiredCore.includes("'" + asset + "'"), asset + ' must be required for Calendar offline readiness');
+  }
+});
