@@ -1664,7 +1664,7 @@ export async function calculateMuhurthamReferenceMoment({
     nakshatra: {
       number: nakshatraNumber,
       name: NAKSHATRA_NAMES_TA[nakshatraNumber - 1],
-      pada: Number.isInteger(Number(moon.pada)) ? Number(moon.pada) : computedPada
+      pada: moon?.pada != null && Number.isInteger(Number(moon.pada)) ? Number(moon.pada) : computedPada
     },
     yoga: { number: Math.floor(yogaSum / (360 / 27)) + 1 },
     karana: { number: Math.floor(elongation / 6) + 1 },
@@ -1753,6 +1753,7 @@ export async function calculateMuhurthamRange({
   if (typeof candidateProvider !== 'function') {
     throw new TypeError('candidateProvider must be a function.');
   }
+  const deathReference = await calculateDeathReference(ceremonyInputs, language);
   const results = [];
   for (let ts = startMs; ts <= endMs; ts += 86400000) {
     const d = new Date(ts);
@@ -1767,13 +1768,21 @@ export async function calculateMuhurthamRange({
       utcOffsetMinutes: offset, panchanga: candidate?.panchanga,
       timeWindows: candidate?.timeWindows, calculateTamilSolarDate
     });
+    const evaluatedPanchanga = deathReference
+      ? { ...derived.panchanga, death: deathReference }
+      : derived.panchanga;
     results.push({
       ...evaluateMuhurthamCandidate({
-        date, ceremonyType, panchanga: derived.panchanga,
+        date, ceremonyType, panchanga: evaluatedPanchanga,
         timeWindows: derived.timeWindows ?? candidate?.timeWindows,
         ...(ruleCatalog ? { ruleCatalog } : {})
       }),
-      ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
+      ...((derived.ceremonyCalculations || deathReference) ? {
+        ceremonyCalculations: {
+          ...(derived.ceremonyCalculations ?? {}),
+          ...(deathReference ? { deathReference } : {})
+        }
+      } : {})
     });
   }
   return results;
