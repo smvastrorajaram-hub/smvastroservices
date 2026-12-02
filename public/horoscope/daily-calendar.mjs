@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261203-tithi-at-moonrise-v2';
+ const MONTH_CACHE_REVISION='20261203-tithi-date-transition-v1';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -47,9 +47,9 @@ if(host){
   return value.length===days&&value.every((entry,index)=>
    entry&&entry.date===String(year).padStart(4,'0')+'-'+String(monthNumber).padStart(2,'0')+'-'+String(index+1).padStart(2,'0')&&Array.isArray(entry.events));
  }
- function hasDurationBasedTithiNumbers(value){
+ function hasDateTransitionTithiNumbers(value){
   return Array.isArray(value)&&value.every(entry=>{
-   const selected=entry?.tithiNumberByDuration;
+   const selected=entry?.tithiNumberByDate;
    return Number.isInteger(Number(selected))&&Number(selected)>=1&&Number(selected)<=30;
   });
  }
@@ -91,7 +91,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-duration-v1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-date-transition-v1',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -274,7 +274,7 @@ function input(date,updateOffset=true,time='12:00'){
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
-   const selectedTithiNumber=Number(d.tithiNumberByDuration);
+   const selectedTithiNumber=Number(d.tithiNumberByDate);
    const tithiNumbers=Number.isInteger(selectedTithiNumber)&&selectedTithiNumber>=1&&selectedTithiNumber<=30?[selectedTithiNumber]:[];
    const tithiLabel=tithiNumbers.join(' · ');
    const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
@@ -603,7 +603,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(!daily)return;
   const p=daily.en.p,solar=p?.tamilSolar,weekday=new Date(selected+'T12:00:00Z').getUTCDay();
    const lunarMonth=daily.lunarMonth||p?.lunarMonth||null,lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'—';
-   const selectedLunarTithiNumber=Number(daily.tithiNumberByDuration);
+   const selectedLunarTithiNumber=Number(daily.tithiNumberByDate);
    const selectedLunarTithiLabel=Number.isInteger(selectedLunarTithiNumber)&&selectedLunarTithiNumber>=1&&selectedLunarTithiNumber<=30?String(selectedLunarTithiNumber):'';
    const lunarMonthDisplayName=selectedLunarTithiLabel&&lunarMonthName!=='—'?selectedLunarTithiLabel+'-'+lunarMonthName:lunarMonthName;
    const lunarMonthNumberValue=lunarMonth?.status==='adhika-month'?lunarMonth.baseMonthNumber:lunarMonth?.monthNumber;
@@ -835,7 +835,7 @@ function input(date,updateOffset=true,time='12:00'){
  function ensureMonth(key){
   const monthInput=input(key+'-01',false);
   const cacheKey=monthCacheKey(key,monthInput.utcOffsetMinutes);
-  if(month&&monthKey===key&&hasDurationBasedTithiNumbers(month)){
+  if(month&&monthKey===key&&hasDateTransitionTithiNumbers(month)){
    if(pendingMonthCacheKey&&pendingMonthCacheKey!==cacheKey){
     monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;renderMonth();
    }
@@ -844,7 +844,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(month&&monthKey===key){month=null;monthKey='';}
   if(pendingMonthCacheKey===cacheKey&&pendingMonthPromise)return pendingMonthPromise;
   const cached=monthCache.get(cacheKey);
-  if(cached&&hasDurationBasedTithiNumbers(cached)){
+  if(cached&&hasDateTransitionTithiNumbers(cached)){
    monthRequest++;pendingMonthCacheKey='';pendingMonthPromise=null;
    month=cached;monthKey=key;renderMonth();return Promise.resolve(cached);
   }
@@ -856,7 +856,7 @@ function input(date,updateOffset=true,time='12:00'){
   const promise=(async()=>{
    const persisted=await readPersistentMonth(cacheKey);
    if(request!==monthRequest)return null;
-   if(persisted&&hasDurationBasedTithiNumbers(persisted)){
+   if(persisted&&hasDateTransitionTithiNumbers(persisted)){
     rememberMonth(cacheKey,persisted,false);
     month=persisted;monthKey=key;renderMonth();
     return persisted;
