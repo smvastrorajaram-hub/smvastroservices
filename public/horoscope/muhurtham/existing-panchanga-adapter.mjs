@@ -55,6 +55,7 @@ export async function calculateAnnaprashanaSolarMonthNumber({
   birthDate, birthTime, birthLatitude, birthLongitude,
   birthUtcOffsetMinutes,
   eventDate, eventLatitude, eventLongitude, eventUtcOffsetMinutes = 330,
+  eventTamilSolar: suppliedEventTamilSolar,
   calculateTamilSolarDate: injectedTamilSolarDate
 } = {}) {
   let birth, event;
@@ -93,7 +94,7 @@ export async function calculateAnnaprashanaSolarMonthNumber({
     date: birthDate, time: birthTime, mode: 'birth',
     lat: coordinates[0], lon: coordinates[1], utcOffsetMinutes: offsets[0]
   });
-  const eventTamilSolar = calculateTamilSolarDate({
+  const eventTamilSolar = suppliedEventTamilSolar ?? calculateTamilSolarDate({
     date: eventDate, mode: 'daily',
     lat: coordinates[2], lon: coordinates[3], utcOffsetMinutes: offsets[1]
   });
@@ -152,7 +153,8 @@ function toCandidatePanchanga(day, p, chart) {
     })) : [],
     ayanamsa: p.ayanamsa ?? chart?.ayanamsa ?? null,
     calculationSystem: p.calculationSystem ?? null,
-    sourceEngine: p.engine ?? null
+    sourceEngine: p.engine ?? null,
+    tamilSolar: p.tamilSolar ?? null
   };
 }
 
@@ -407,6 +409,7 @@ async function attachCeremonyDerivedInputs({
     eventLatitude: latitude,
     eventLongitude: longitude,
     eventUtcOffsetMinutes: utcOffsetMinutes,
+    eventTamilSolar: panchanga?.tamilSolar,
     calculateTamilSolarDate
   });
   return {
