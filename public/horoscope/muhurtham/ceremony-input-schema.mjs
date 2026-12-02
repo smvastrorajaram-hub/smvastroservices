@@ -1,0 +1,168 @@
+/**
+ * Ceremony-specific input contract for SMV ASTRO Muhurtham.
+ *
+ * This describes data needed to apply source-located rules. It is not itself
+ * an auspiciousness rule-set. A field is required only where the cited source
+ * actually depends on it; unresolved textual readings remain conditional or
+ * pending and must not be silently activated.
+ */
+export const CEREMONY_INPUT_PROFILES = Object.freeze({
+  vivaha: {
+    status: 'partial-source-coverage',
+    labelTa: 'திருமணம்',
+    required: [],
+    conditional: [
+      { path: 'bride.birthNakshatra', labelTa: 'மணமகளின் பிறந்த நட்சத்திரம்', purpose: 'தனியாகச் சரிபார்க்கப்படும் தாராபலம் / பொருத்தம்', sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] },
+      { path: 'groom.birthNakshatra', labelTa: 'மணமகனின் பிறந்த நட்சத்திரம்', purpose: 'தனியாகச் சரிபார்க்கப்படும் தாராபலம் / பொருத்தம்', sourceIds: ['mc-6-21-vivaha-ashtakuta', 'mc-6-31-32-vivaha-bhakuta', 'mc-6-34-vivaha-nadi'] },
+      { path: 'bride.birthRasi', labelTa: 'மணமகளின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] },
+      { path: 'groom.birthRasi', labelTa: 'மணமகனின் பிறந்த ராசி', purpose: 'தனியாகச் சரிபார்க்கப்படும் ராசிப் பொருத்தம்', sourceIds: ['mc-6-31-32-vivaha-bhakuta'] }
+    ],
+    calculation: ['candidate Panchanga', 'candidate Lagna and planetary positions'],
+    pending: ['Chapter 6 marriage time-selection verses and printed-edition verse concordance']
+  },
+  namakarana: {
+    status: 'source-located',
+    labelTa: 'நாமகரணம்',
+    required: [
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: '11/12-ஆம் நாளைக் கணக்கிட', sourceIds: ['mc-5-11-namakarana'] }
+    ],
+    conditional: [
+      { path: 'child.birthNakshatraPada', labelTa: 'பிறந்த நட்சத்திரம் / பாதம்', purpose: 'பெயரின் முதல் எழுத்து தொடர்பான மாற்றுப் பாடத்தைத் தனியாக மதிப்பிட; இன்னும் ஒப்பீடு நிலுவை', sourceIds: [], status: 'alternate-reading-pending' }
+    ],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra'],
+    pending: ['1906 scan verse 11 gives day/tithi/star election; a separate e-text maps name letters from birth-star pada. Do not combine these readings until edition concordance is complete.']
+  },
+  annaprasana: {
+    status: 'source-located',
+    labelTa: 'அன்னப்பிராசனம்',
+    required: [
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'பிறந்ததிலிருந்து மாத எண்ணிக்கையை கணக்கிட', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத்திலிருந்து கணக்கிடப்படும் இடங்களைச் சரிபார்க்க', sourceIds: ['mc-5-17-annaprashana'] },
+      { path: 'tradition.monthParityConvention', labelTa: 'மாத எண்ணிக்கை மரபு', purpose: 'பதிப்பில் கூறிய ஆண்/பெண் மாத-ஒற்றை/இரட்டை விதியை, குழந்தையின் பாலினத் தகவலைச் சேமிக்காமல் தேர்வு செய்ய', sourceIds: ['mc-5-17-annaprashana'], allowedValues: ['even-months-from-sixth', 'odd-months-from-fifth'] }
+    ],
+    conditional: [],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra', 'candidate Lagna and planetary positions: Lagna, 8th house, 10th house'],
+    pending: ['Confirm the precise interpretation of the janma-lagna / eighth-house compound against the printed commentary before enabling those checks.']
+  },
+  chudakarana: {
+    status: 'source-located',
+    labelTa: 'சூடாகரணம்',
+    required: [
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'மூன்றாம் ஆண்டு / ஒற்றை ஆண்டு நிபந்தனைகளை மதிப்பிட', sourceIds: ['mc-5-29-chaula-nakshatra'] }
+    ],
+    conditional: [
+      { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரம் / தாராபல விதிகளைச் சரிபார்க்க; தனி rule activation நிலுவை', sourceIds: ['mc-5-29-chaula-nakshatra'], status: 'rule-extraction-pending' }
+    ],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra, paksha', 'candidate Lagna, Navamsha and planetary positions'],
+    pending: ['Pregnancy-related exception in verse 31 is not collected or evaluated in this input profile.']
+  },
+  vidyarambha: {
+    status: 'text-e-text-locator',
+    labelTa: 'வித்யாரம்பம்',
+    required: [
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'ஐந்தாம் வயது நிபந்தனையை மதிப்பிட', sourceIds: ['mc-5-37-38-vidyarambha'] }
+    ],
+    conditional: [],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra, paksha', 'candidate Lagna and planetary positions: benefic placement and combustion status'],
+    pending: ['Chapter 5 verses 37–38 are available in a machine-parsed e-text; printed scan and edition concordance not yet verified.']
+  },
+  upanayana: {
+    status: 'text-e-text-locator',
+    labelTa: 'உபநயனம்',
+    required: [
+      { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'வயது / விருப்ப ஆண்டுக் கணக்கீடு', sourceIds: ['mc-5-39-43-upanayana'] }
+    ],
+    conditional: [
+      { path: 'tradition.vedicShakha', labelTa: 'வேத சாகை', purpose: 'சாகாதிபதி வாரம் / கிரகபலம் / லக்னம் தொடர்பான மேம்பட்ட விதி; விருப்பத் தேர்வு', sourceIds: ['mc-5-39-43-upanayana'], status: 'advanced-rule-pending' }
+    ],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions', 'child natal chart only if the selected shakha-specific rule requires it'],
+    pending: ['Chapter 5 verses 39–43 are machine-parsed; exact printed-edition numbering and commentary concordance remain pending. No varna field is collected by default.']
+  },
+  grihapravesha: {
+    status: 'text-e-text-locator',
+    labelTa: 'கிரகப்பிரவேசம்',
+    required: [
+      { path: 'property.facingDirection', labelTa: 'வீட்டின் வாசல் திசை', purpose: 'அத்தியாயம் 13-இல் திசை சார்ந்த திதி / சூரிய விதிகள்', sourceIds: ['mc-13-1-5-grihapravesha'] },
+      { path: 'property.condition', labelTa: 'வீட்டின் நிலை', purpose: 'புதிய வீடு / பழைய வீடு / அவசர நுழைவு வேறுபாடு', sourceIds: ['mc-13-1-5-grihapravesha'] },
+      { path: 'householder.birthNakshatra', labelTa: 'வீட்டுத் தலைவரின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத்திலிருந்து உபசய / மிருத்யு நட்சத்திரக் கணக்கீடு', sourceIds: ['mc-13-1-5-grihapravesha'] }
+    ],
+    conditional: [
+      { path: 'event.isReturnFromJourney', labelTa: 'பயணத்திலிருந்து திரும்பிய பின் நுழைவா?', purpose: 'அத்தியாயம் 13.1-இன் சூழல்', sourceIds: ['mc-13-1-5-grihapravesha'] }
+    ],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra, ayana', 'candidate Lagna and planetary positions'],
+    pending: ['Chapter 13 e-text records unresolved readings and printed-page differences; no operational rule until collation.']
+  },
+  vastu: {
+    status: 'text-e-text-locator',
+    labelTa: 'வாஸ்து / பூமி பூஜை',
+    required: [],
+    conditional: [
+      { path: 'property.ritualSubtype', labelTa: 'சடங்கு வகை', purpose: 'வாஸ்து அர்ச்சனை / பூதபலி / பூமி அமர்த்தல் ஆகியவற்றை வேறுபடுத்த', sourceIds: ['mc-5-21-bhumyupaveshana', 'mc-13-3-vastu'] }
+    ],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra', 'candidate Lagna and planetary positions'],
+    pending: ['Chapter 5 verse 21 and Chapter 13 verse 3 are e-text locators only; print collation required.']
+  },
+  pratishtha: {
+    status: 'text-e-text-locator',
+    labelTa: 'பிரதிஷ்டை',
+    required: [
+      { path: 'deity.installationType', labelTa: 'பிரதிஷ்டை வகை / தெய்வ வகை', purpose: 'சிலா / மூர்த்தி / கிரக / பிற நிறுவல் விதிகளை வேறுபடுத்த', sourceIds: ['mc-2-61-63-pratishtha'] }
+    ],
+    conditional: [],
+    calculation: ['candidate Panchanga: tithi, weekday, nakshatra, paksha, ayana', 'Jupiter, Moon and Venus visibility / combustion and candidate planetary positions'],
+    pending: ['Chapter 2 verses 61–63 are machine-parsed; printed plate and verse-boundary concordance required.']
+  },
+  'business-opening': {
+    status: 'source-search-pending',
+    labelTa: 'தொழில் தொடக்கம்',
+    required: [],
+    conditional: [{ path: 'event.businessType', labelTa: 'தொழில் வகை', purpose: 'பின்னர் உறுதிப்படுத்தப்படும் தனிப்பட்ட மூல விதிகளுக்கான சூழல்', sourceIds: [], status: 'not-yet-source-backed' }],
+    calculation: ['candidate Panchanga and location/time'],
+    pending: ['No ceremony-specific primary-text rule has yet been verified.']
+  },
+  'vehicle-purchase': {
+    status: 'source-search-pending',
+    labelTa: 'வாகனம் வாங்குதல்',
+    required: [],
+    conditional: [{ path: 'event.vehicleUse', labelTa: 'வாகனப் பயன்பாடு', purpose: 'பின்னர் உறுதிப்படுத்தப்படும் தனிப்பட்ட மூல விதிகளுக்கான சூழல்', sourceIds: [], status: 'not-yet-source-backed' }],
+    calculation: ['candidate Panchanga and location/time'],
+    pending: ['No ceremony-specific primary-text rule has yet been verified.']
+  },
+  'other-auspicious': {
+    status: 'source-search-pending',
+    labelTa: 'மற்ற சுபநிகழ்ச்சி',
+    required: [{ path: 'event.description', labelTa: 'நிகழ்ச்சி விவரம்', purpose: 'சரியான நூல் விதியைத் தேர்ந்தெடுக்க' }],
+    conditional: [],
+    calculation: ['candidate Panchanga and location/time'],
+    pending: ['A generic fallback rule is deliberately not supplied.']
+  }
+});
+
+const own = (value, key) => Object.prototype.hasOwnProperty.call(Object(value), key);
+function readPath(value, path) {
+  return String(path).split('.').reduce((node, key) =>
+    node != null && own(node, key) ? node[key] : undefined, value);
+}
+
+export function getCeremonyInputProfile(ceremonyType) {
+  return CEREMONY_INPUT_PROFILES[ceremonyType] ?? null;
+}
+
+export function validateCeremonyInputs(ceremonyType, inputs = {}) {
+  const profile = getCeremonyInputProfile(ceremonyType);
+  if (!profile) return { valid: false, status: 'unknown-ceremony-type', missing: [], invalid: [] };
+  const missing = profile.required
+    .filter(field => readPath(inputs, field.path) === undefined ||
+      readPath(inputs, field.path) === null || readPath(inputs, field.path) === '')
+    .map(field => ({ path: field.path, labelTa: field.labelTa }));
+  const invalid = profile.required
+    .filter(field => field.allowedValues && readPath(inputs, field.path) != null &&
+      !field.allowedValues.includes(readPath(inputs, field.path)))
+    .map(field => ({ path: field.path, allowedValues: [...field.allowedValues] }));
+  return {
+    valid: missing.length === 0 && invalid.length === 0,
+    status: missing.length || invalid.length ? 'required-inputs-missing-or-invalid' : 'inputs-valid',
+    ceremonyType, sourceCoverage: profile.status, missing, invalid,
+    pending: [...profile.pending]
+  };
+}
