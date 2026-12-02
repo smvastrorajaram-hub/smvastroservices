@@ -75,12 +75,18 @@ if (root) {
     [7, 'துலாம்', 'Libra'], [8, 'விருச்சிகம்', 'Scorpio'], [9, 'தனுசு', 'Sagittarius'],
     [10, 'மகரம்', 'Capricorn'], [11, 'கும்பம்', 'Aquarius'], [12, 'மீனம்', 'Pisces']
   ]);
+  const selectedPlaces = new Map();
+  const locationSuggestions = new Map();
+  const locationSearchControllers = new Map();
   const fieldDefinitions = {
+    'child.birthPlace': { type: 'location', label: 'குழந்தை பிறந்த இடம்', en: "Child's birth place" },
+    'death.date': { type: 'date', label: 'இறந்த தேதி', en: 'Date of death' },
+    'death.time': { type: 'time', label: 'இறந்த நேரம்', en: 'Time of death' },
+    'death.place': { type: 'location', label: 'இறந்த இடம்', en: 'Place of death' },
+    'ancestor.deathDate': { type: 'date', label: 'முன்னோர் இறந்த தேதி', en: "Ancestor's date of death" },
+
     'child.birthDate': { type: 'date', label: 'குழந்தையின் பிறந்த தேதி', en: "Child's birth date" },
     'child.birthTime': { type: 'time', label: 'குழந்தையின் பிறந்த நேரம்', en: "Child's birth time" },
-    'child.birthLatitude': { type: 'number', label: 'பிறந்த இட அட்சரேகை', en: 'Birth latitude', step: 'any' },
-    'child.birthLongitude': { type: 'number', label: 'பிறந்த இட தீர்க்கரேகை', en: 'Birth longitude', step: 'any' },
-    'child.birthUtcOffsetMinutes': { type: 'number', label: 'பிறந்த இட UTC வேறுபாடு (நிமிடம்)', en: 'Birth UTC offset (minutes)', step: '1' },
     'child.birthNakshatra': { type: 'select', label: 'குழந்தையின் பிறந்த நட்சத்திரம்', en: "Child's birth nakshatra", options: NAKSHATRA_OPTIONS },
     'groom.isFirstBornSon': { type: 'select', label: 'மணமகன் முதற்பிறந்த ஆண் மகனா?', en: 'Is the groom the first-born son?', options: [
       ['yes','ஆம்','Yes'],['no','இல்லை','No']
@@ -132,18 +138,157 @@ if (root) {
           def.options.map(([value, ta, en]) => '<option value="' + escapeHtml(value) + '">' + escapeHtml(L(en, ta)) + '</option>').join('') +
           '</select></label>';
       }
+      if (def.type === 'location') {
+        return '<label class="smv-muhurtham-field" for="' + id + '"><span>' + escapeHtml(label) + '</span>' +
+          '<input id="' + id + '" data-path="' + escapeHtml(field.path) + '" data-location-search="1" type="search" autocomplete="off" placeholder="' +
+          escapeHtml(L('Search city, town or village','நகரம், ஊர் அல்லது கிராமத்தைத் தேடுங்கள்')) + '" required>' +
+          '<div class="smv-muhurtham-location-results" data-location-results-for="' + escapeHtml(field.path) + '" hidden></div></label>';
+      }
       const typeAttr = def.type;
       const step = def.step ? ' step="' + def.step + '"' : '';
       return '<label class="smv-muhurtham-field" for="' + id + '"><span>' + escapeHtml(label) + '</span><input id="' + id + '" data-path="' + escapeHtml(field.path) + '" type="' + typeAttr + '"'+step+' autocomplete="off" required></label>';
     }).join('');
   }
+  const placeLabel = place => [
+    place?.place || place?.name || place?.displayName,
+    place?.adminName || place?.admin1,
+    place?.countryName || place?.country
+  ].filter(Boolean).join(', ');
+
+  function offsetForTimezone(timeZone, dateValue, timeValue = '12:00:00') {
+    const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateValue || ''));
+    if (!dateMatch || !timeZone) throw new Error('Choose a date and a place with a resolved time zone.');
+    const [year, month, day] = dateMatch.slice(1).map(Number);
+    const [hour = 12, minute = 0, second = 0] = String(timeValue || '12:00:00').split(':').map(Number);
+    const instant = Date.UTC(year, month - 1, day, hour, minute, second);
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date(instant));
+    const values = Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
+    const asUtc = Date.UTC(values.year, values.month - 1, values.day, values.hour, values.minute, values.second);
+    return Math.round((asUtc - instant) / 60000);
+  }
+
+  function renderLocationSuggestions(path) {
+    const panel = root.querySelector('[data-location-results-for="' + path.replace(/"/g, '\\"') + '"]');
+    if (!panel) return;
+    const rows = locationSuggestions.get(path) || [];
+    panel.innerHTML = rows.length
+      ? rows.map((place, index) => '<button type="button" class="smv-muhurtham-location-result" data-location-path="' +
+          escapeHtml(path) + '" data-place-index="' + index + '"><strong>' +
+          escapeHtml(placeLabel(place)) + '</strong><small>' +
+          escapeHtml([place.latitude ?? place.lat, place.longitude ?? place.lon].join(', ')) +
+          '</small></button>').join('')
+      : '<p class="smv-muhurtham-location-empty">' + escapeHtml(L('No matching places found. Try another spelling.','இடம் கிடைக்கவில்லை. வேறு எழுத்து முறையில் தேடுங்கள்.')) + '</p>';
+    panel.hidden = false;
+  }
+
+  async function resolveSelectedPlace(place, path) {
+    let resolved = place;
+    if (typeof window.__smvResolvePlaceTimezone === 'function') {
+      resolved = await window.__smvResolvePlaceTimezone(place);
+    }
+    const timeZone = String(resolved?.timezone || '');
+    if (!timeZone) throw new Error(L('Time zone could not be resolved for this place.','இந்த இடத்திற்கான நேர மண்டலத்தைத் தீர்மானிக்க முடியவில்லை.'));
+    let date = $('#smvMuhurthamDate').value || today();
+    let time = '12:00:00';
+    if (path === 'child.birthPlace') {
+      date = root.querySelector('[data-path="child.birthDate"]')?.value || date;
+      time = root.querySelector('[data-path="child.birthTime"]')?.value || '12:00:00';
+    } else if (path === 'death.place') {
+      date = root.querySelector('[data-path="death.date"]')?.value || date;
+      time = root.querySelector('[data-path="death.time"]')?.value || '12:00:00';
+    }
+    const offset = offsetForTimezone(timeZone, date, time);
+    return {
+      ...resolved,
+      latitude: Number(resolved.latitude ?? resolved.lat),
+      longitude: Number(resolved.longitude ?? resolved.lon),
+      timezone: timeZone,
+      utcOffsetMinutes: offset
+    };
+  }
+
+  async function searchLocationInput(input) {
+    const path = input.dataset.path || 'event.location';
+    const query = input.value.trim();
+    const oldController = locationSearchControllers.get(path);
+    oldController?.abort();
+    const panel = root.querySelector('[data-location-results-for="' + path.replace(/"/g, '\\"') + '"]');
+    if (query.length < 2) {
+      panel && (panel.hidden = true);
+      locationSuggestions.delete(path);
+      return;
+    }
+    const controller = new AbortController();
+    locationSearchControllers.set(path, controller);
+    if (typeof window.__smvSearchPlacesOnlineOffline !== 'function') {
+      showStatus(L('Location search is unavailable.','இடத் தேடல் வசதி கிடைக்கவில்லை.'), 'error');
+      return;
+    }
+    const publish = rows => {
+      if (controller.signal.aborted) return;
+      locationSuggestions.set(path, Array.isArray(rows) ? rows : []);
+      renderLocationSuggestions(path);
+    };
+    try {
+      const rows = await window.__smvSearchPlacesOnlineOffline(query, 35, controller.signal, publish);
+      publish(rows);
+    } catch (error) {
+      if (error?.name !== 'AbortError') showStatus(
+        L('Location search failed: ','இடத் தேடல் தோல்வி: ') + String(error?.message || error).slice(0, 180),
+        'error'
+      );
+    }
+  }
+
+  async function chooseLocation(path, place, input) {
+    try {
+      const resolved = await resolveSelectedPlace(place, path);
+      selectedPlaces.set(path, resolved);
+      if (input) input.value = placeLabel(resolved);
+      const list = root.querySelector('[data-location-results-for="' + path.replace(/"/g, '\\"') + '"]');
+      if (list) list.hidden = true;
+      if (path === 'event.location') {
+        $('#smvMuhurthamLatitude').value = resolved.latitude;
+        $('#smvMuhurthamLongitude').value = resolved.longitude;
+        $('#smvMuhurthamOffset').value = resolved.utcOffsetMinutes;
+        showStatus(L('Event place selected: ','நிகழ்ச்சி இடம் தேர்ந்தெடுக்கப்பட்டது: ') + placeLabel(resolved));
+      } else {
+        showStatus(L('Place selected: ','இடம் தேர்ந்தெடுக்கப்பட்டது: ') + placeLabel(resolved));
+      }
+    } catch (error) {
+      showStatus(String(error?.message || error).slice(0, 350), 'error');
+    }
+  }
+
   function readCeremonyInputs(type) {
     const inputs = {};
     for (const control of $('#smvMuhurthamCeremonyFields').querySelectorAll('[data-path]')) {
+      const path = control.dataset.path;
       let value = control.value.trim();
-      if (control.dataset.path.endsWith('birthDate')) value = value || '';
-      if (control.type === 'number' && value !== '') value = Number(value);
-      writeField(inputs, control.dataset.path, value);
+      if (control.dataset.locationSearch === '1') {
+        const place = selectedPlaces.get(path);
+        value = place ? { ...place } : '';
+        if (place && path === 'child.birthPlace') {
+          const date = readField(inputs, 'child.birthDate') || root.querySelector('[data-path="child.birthDate"]')?.value || '';
+          const time = root.querySelector('[data-path="child.birthTime"]')?.value || '12:00:00';
+          value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
+          writeField(inputs, 'child.birthLatitude', value.latitude);
+          writeField(inputs, 'child.birthLongitude', value.longitude);
+          writeField(inputs, 'child.birthUtcOffsetMinutes', value.utcOffsetMinutes);
+        }
+        if (place && path === 'death.place') {
+          const date = root.querySelector('[data-path="death.date"]')?.value || '';
+          const time = root.querySelector('[data-path="death.time"]')?.value || '12:00:00';
+          value.utcOffsetMinutes = offsetForTimezone(place.timezone, date, time);
+        }
+      } else if (control.type === 'number' && value !== '') {
+        value = Number(value);
+      }
+      if (path.endsWith('birthDate') || path.endsWith('deathDate')) value = value || '';
+      writeField(inputs, path, value);
     }
     return inputs;
   }
@@ -180,11 +325,17 @@ if (root) {
         const sourceEvaluations = windowEvaluations[windowIndex]?.sourceRuleEvaluations || [];
         const failedSources = sourceEvaluations.filter(source =>
           source.status === 'partial-rule-subset-not-satisfied');
+        const onlineOnly = sourceEvaluations.length > 0 &&
+          sourceEvaluations.every(source => String(source.sourceId || '').startsWith('web-') ||
+            source.status === 'source-rule-text-unavailable');
         const evaluatedSources = sourceEvaluations.filter(source =>
           source.status !== 'source-rule-text-unavailable');
         const windowStatus = failedSources.length
-          ? L('A known rule exclusion was found; the complete decision is pending.',
-              'கிடைத்த மூலநூல் விதிகளில் தடை கண்டறியப்பட்டுள்ளது; முழுத் தீர்ப்பு நிலுவையில் உள்ளது.')
+          ? L('A source rule exclusion was detected; review the source-specific explanation.',
+              'ஒரு மூல விதியில் தடை கண்டறியப்பட்டுள்ளது; அந்த ஆதாரத்தின் விளக்கத்தைப் பார்க்கவும்.')
+          : onlineOnly
+            ? L('Web sources list this event; the tradition-specific rules are not yet audited.',
+                'இணைய ஆதாரங்களில் இந்த நிகழ்ச்சி உள்ளது; மரபுக்குரிய விதிகள் இன்னும் தணிக்கை செய்யப்படவில்லை.')
           : evaluatedSources.length
             ? L('No exclusion in the tested subsets; complete source coverage is pending.',
                 'சோதிக்கப்பட்ட விதித் தொகுதிகளில் தடை இல்லை; முழு மூலநூல் விதித் தொகுப்பு நிலுவையில் உள்ளது.')
@@ -224,6 +375,10 @@ if (root) {
                     : L('No individual rule details were returned.','தனிப்பட்ட விதி விவரங்கள் கிடைக்கவில்லை.')) + '</p>';
               return '<li><strong>' + escapeHtml(source.work || source.sourceId || '') + '</strong> — ' +
                 escapeHtml(sourceStatus) + reasonMarkup +
+                (source.coverage ? '<p>' + escapeHtml(source.coverage) + '</p>' : '') +
+                (source.sourceUrl ? '<small><a href="' + escapeHtml(source.sourceUrl) +
+                  '" target="_blank" rel="noopener noreferrer">' +
+                  escapeHtml(L('Open source website','மூல இணையதளத்தைத் திறக்கவும்')) + '</a></small>' : '') +
                 (source.edition ? '<small>' + escapeHtml(source.edition) + '</small>' : '') +
                 '</li>';
             }).join('') + '</ul></details>'
@@ -266,10 +421,26 @@ if (root) {
       <form id="smvMuhurthamForm" novalidate>
         <div class="smv-muhurtham-grid">
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Ceremony','நிகழ்ச்சி வகை'))}</span>
-            <select id="smvMuhurthamCeremony">${CEREMONY_TYPES.map(item => '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(L(item.en,item.ta))+'</option>').join('')}</select>
+            <select id="smvMuhurthamCeremony">${(() => {
+              const groups = new Map();
+              for (const item of CEREMONY_TYPES) {
+                const group = L(item.groupEn || 'Core ceremonies', item.groupTa || 'முக்கிய நிகழ்ச்சிகள்');
+                if (!groups.has(group)) groups.set(group, []);
+                groups.get(group).push(item);
+              }
+              return [...groups.entries()].map(([group, items]) =>
+                '<optgroup label="' + escapeHtml(group) + '">' +
+                items.map(item => '<option value="' + escapeHtml(item.id) + '">' +
+                  escapeHtml(L(item.en, item.ta)) + '</option>').join('') + '</optgroup>'
+              ).join('');
+            })()}</select>
           </label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Event date (DD/MM/YYYY)','நிகழ்ச்சி தேதி (DD/MM/YYYY)'))}</span>
             <input id="smvMuhurthamDate" type="date" min="0600-01-01" max="2999-12-31" value="${escapeHtml(today())}" required>
+          </label>
+          <label class="smv-muhurtham-field"><span>${escapeHtml(L('Search event location','நிகழ்ச்சி நடைபெறும் இடத்தைத் தேடித் தேர்ந்தெடுக்கவும்'))}</span>
+            <input id="smvMuhurthamEventPlace" type="search" data-location-search="1" data-path="event.location" autocomplete="off" placeholder="${escapeHtml(L('Search city, town or village','நகரம், ஊர் அல்லது கிராமத்தைத் தேடுங்கள்'))}">
+            <div class="smv-muhurtham-location-results" data-location-results-for="event.location" hidden></div>
           </label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Latitude','அட்சரேகை'))}</span><input id="smvMuhurthamLatitude" type="number" step="any" value="${escapeHtml(defaults.latitude)}" required></label>
           <label class="smv-muhurtham-field"><span>${escapeHtml(L('Longitude','தீர்க்கரேகை'))}</span><input id="smvMuhurthamLongitude" type="number" step="any" value="${escapeHtml(defaults.longitude)}" required></label>
@@ -281,6 +452,19 @@ if (root) {
       <p id="smvMuhurthamStatus" class="smv-muhurtham-status" role="status" aria-live="polite">${escapeHtml(L('Choose a ceremony and date.','நிகழ்ச்சி வகை மற்றும் தேதியைத் தேர்ந்தெடுக்கவும்.'))}</p>
       <div id="smvMuhurthamResults" class="smv-muhurtham-results" hidden></div>
     </div>`;
+  root.addEventListener('input', event => {
+    if (event.target?.dataset?.locationSearch === '1') searchLocationInput(event.target);
+  });
+  root.addEventListener('click', event => {
+    const button = event.target?.closest?.('[data-location-path][data-place-index]');
+    if (!button) return;
+    const path = button.dataset.locationPath;
+    const place = locationSuggestions.get(path)?.[Number(button.dataset.placeIndex)];
+    if (!place) return;
+    const input = [...root.querySelectorAll('[data-location-search="1"]')].find(item =>
+      (item.dataset.path || 'event.location') === path);
+    chooseLocation(path, place, input);
+  });
   renderFields($('#smvMuhurthamCeremony').value);
   $('#smvMuhurthamCeremony').addEventListener('change', () => {
     $('#smvMuhurthamResults').hidden = true;
@@ -299,9 +483,13 @@ if (root) {
       $('#smvMuhurthamLongitude').value.trim(),
       $('#smvMuhurthamOffset').value.trim()
     ];
-    const latitude = Number(rawLocation[0]);
-    const longitude = Number(rawLocation[1]);
-    const utcOffsetMinutes = Number(rawLocation[2]);
+    const selectedEventPlace = selectedPlaces.get('event.location');
+    const eventOffset = selectedEventPlace
+      ? offsetForTimezone(selectedEventPlace.timezone, date, '12:00:00')
+      : Number(rawLocation[2]);
+    const latitude = selectedEventPlace ? selectedEventPlace.latitude : Number(rawLocation[0]);
+    const longitude = selectedEventPlace ? selectedEventPlace.longitude : Number(rawLocation[1]);
+    const utcOffsetMinutes = eventOffset;
     if (rawLocation.some(value => value === '') ||
         ![latitude, longitude, utcOffsetMinutes].every(Number.isFinite) ||
         Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || Math.abs(utcOffsetMinutes) > 900) {
