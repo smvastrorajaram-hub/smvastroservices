@@ -291,13 +291,13 @@ test('Annaprashana preserves the two sex-specific month branches stated in Muhur
     tradition: { monthParityConvention: 'boy-even-months-from-sixth' }
   });
   const girlBranch = validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'girl-odd-months-from-fifth' }
   });
   assert.equal(boyBranch.valid, true);
   assert.equal(girlBranch.valid, true);
   assert.deepEqual(validateCeremonyInputs('annaprasana', {
-    child: { birthDate: '2026-06-01', birthNakshatra: 'Rohini' },
+    child: { birthDate: '2026-06-01', birthTime: '10:00', birthLatitude: 11.23, birthLongitude: 78.88, birthUtcOffsetMinutes: 330, birthNakshatra: 'Rohini' },
     tradition: { monthParityConvention: 'gender-neutral-even-odd' }
   }).invalid.map(x => x.path), ['tradition.monthParityConvention']);
   assert.equal(Object.hasOwn(boyBranch, 'childSex'), false);
