@@ -40,7 +40,7 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
     sourceUrl: 'https://acharane.com/sources/mc-5-17-annaprashana/',
     verificationStatus: 'primary-scan-locator-verified',
     ruleStatus: 'rule-extraction-pending',
-    note: '1906 scan locator verified. The verse requires birth-date month count, birth-star-derived positions, candidate tithi/weekday/nakshatra and Lagna. The month-parity branch is user-selected so the app need not collect a child sex field.'
+    note: '1906 scan locator verified at printed p.61 / leaf n77. OCR of the 1906 Hindi commentary enumerates boys' months 6/8/10/12 and girls' months 5/7/9/11. The text does not establish whether age-month boundaries are lunar, solar or civil-calendar months; do not derive a month number from birth/event dates until that convention is independently verified. The app selects a source branch without storing child sex.'
   },
   {
     id: 'mc-6-21-vivaha-ashtakuta',
