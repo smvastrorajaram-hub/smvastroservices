@@ -162,7 +162,8 @@ const MM07_VAJRA_RULES = sourceSet('muhurta-martanda-1907', 'Muhūrta Mārtaṇ�
   rule('mm07-vajra-first-nine-ghatis', 'yoga.elapsedGhatis', 'gte', 9,
     'mm-2-3-vajra-ghati', 'vol.2 v.2, p.3', MM07,
     'வஜ்ர யோகத்தின் தொடக்க 9 கடிகைகள் தவிர்க்கப்பட வேண்டும்; அதன் பின் இந்தத் தடைவிதி முடியும்.',
-    { path: 'yoga.number', operator: 'eq', value: 15 })
+    { path: 'yoga.number', operator: 'eq', value: 15 },
+    'secondary-scan-derived-rule-summary')
 ], 'Partial: only the Vajra yoga first-nine-ghati restriction is encoded; the other five bad-yoga entries on this passage remain pending.');
 const PENDING_MM10 = sourceSet('muhurta-martanda-1910', 'Muhūrta Mārtaṇḍa', MM10, NO_RULES,
   'No ceremony-specific rule passage from the selected 1910 Darśinī witness has yet been extracted into the runtime catalogue.');
