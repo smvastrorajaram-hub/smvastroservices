@@ -133,8 +133,9 @@ export const CHUDAKARANA_RULE_CATALOG = Object.freeze({
 
 /**
  * Evaluate only the month-age branch stated in Muhurtacintamani 5.17.
- * monthCount must already be calculated by the caller; this function does
- * not assume a Gregorian, lunar, or solar month-counting convention.
+ * monthNumberFromBirth is calculated by the adapter from the existing
+ * Thirukanitha Tamil solar-date function; this function only checks the
+ * source-stated month sequence.
  */
 export function evaluateAnnaprashanaMonthRule({ monthNumberFromBirth, monthParityConvention } = {}) {
   if (!Number.isInteger(monthNumberFromBirth) || monthNumberFromBirth < 1) {
