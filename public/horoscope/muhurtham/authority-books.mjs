@@ -38,8 +38,10 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     author: 'Nārāyaṇa Daivajña',
     role: 'comparative-muhurta-source',
     edition: 'Selected witnesses confirmed by the user: Jagadīśvara Press, 1907 and Khemraj 1910 with Darśinī commentary. Treat them as two selected witnesses; no further PDF identity comparison is required.',
-    knownLocators: Object.freeze([]),
-    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. Implement already-extracted rule data without requesting further PDF comparison. Do not invent missing rule text.'
+    knownLocators: Object.freeze([
+      Object.freeze({ topic: 'General Muhurta — Vajra yoga first nine ghaṭīs', volume: 2, printedPage: 3, witness: 'Jagadīśvara Press, 1907', status: 'source-locator-recorded-runtime-subset-implemented' })
+    ]),
+    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. The 1907 Vajra first-nine-ghaṭī subset is implemented; 1910 and the other five bad-yoga entries remain pending until their rule text is available.'
   }),
   Object.freeze({
     id: 'kalaprakashika',
