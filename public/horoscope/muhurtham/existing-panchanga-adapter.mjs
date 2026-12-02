@@ -60,7 +60,7 @@ export async function calculateAnnaprashanaSolarMonthNumber({
   if (birth.timestamp > event.timestamp) {
     return { status: 'event-before-birth', monthNumberFromBirth: null };
   }
-  if (!/^\\d{2}:\\d{2}(?::\\d{2})?$/.test(String(birthTime ?? ''))) {
+  if (!/^\d{2}:\d{2}(?::\d{2})?$/.test(String(birthTime ?? ''))) {
     return { status: 'birth-time-required-or-invalid', monthNumberFromBirth: null };
   }
   const coordinates = [birthLatitude, birthLongitude, eventLatitude, eventLongitude].map(Number);
