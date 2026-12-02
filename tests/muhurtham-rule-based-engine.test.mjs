@@ -879,3 +879,29 @@ test('Dharmasindhu Namakarana eleventh-day rule remains separate from Muhurtacin
     .find(item => item.sourceId === 'dharmasindhu');
   assert.equal(ds12.status, 'partial-rule-subset-not-satisfied');
 });
+
+
+test('Muhurtacintamani general weekday-tithi kuyoga and Yamaghanṭaka rules apply to every ceremony', () => {
+  const result = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'grihapravesha',
+    panchanga: { vara: { index: 3 } },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: {
+        tithi: { number: 2 }, nakshatra: { number: 1 }
+      } },
+      { start: '07:00:00', end: '08:00:00', panchanga: {
+        tithi: { number: 13 }, nakshatra: { number: 1 }
+      } },
+      { start: '08:00:00', end: '09:00:00', panchanga: {
+        tithi: { number: 13 }, nakshatra: { number: 19 }
+      } }
+    ]
+  });
+  const source = result.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
+  assert.deepEqual(source.map(item => item.status), [
+    'partial-rule-subset-not-satisfied',
+    'partial-rule-subset-satisfied',
+    'partial-rule-subset-not-satisfied'
+  ]);
+});
