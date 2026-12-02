@@ -33,7 +33,7 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
       Object.freeze({ topic: 'Nāmakaraṇa', printedPage: '132–134', status: 'source-locator-recorded; eleventh-day subset implemented' }),
       Object.freeze({ topic: 'Kṣaura', printedPage: '238–239', status: 'source-locator-recorded; tithi and yoga subset implemented' })
     ]),
-    rulePolicy: 'Keep its age-month and election conditions as a distinct Dharmasindhu tradition; partial Annaprāśana and Cūḍākaraṇa nakshatra subsets are now evaluated per window. Do not merge them into Muhūrtacintāmaṇi 5.17; unresolved age-month and other election conditions remain pending.'
+    rulePolicy: 'Keep its age-month and election conditions as a distinct Dharmasindhu tradition; partial Nāmakaraṇa, Annaprāśana, Cūḍākaraṇa and Kṣaura subsets are now evaluated per window. Do not merge them into Muhūrtacintāmaṇi 5.17; unresolved age-month and other election conditions remain pending.'
   }),
   Object.freeze({
     id: 'muhurta-martanda',
