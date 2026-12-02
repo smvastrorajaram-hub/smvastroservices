@@ -1167,9 +1167,9 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
 });
 
 test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', () => {
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261201-calendar-three-digit-iso-v3'"),
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261202-amanta-month-v1'"),
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
-  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs')"),
+  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261202-amanta-month-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-janma-pancha-pakshi-v1'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
