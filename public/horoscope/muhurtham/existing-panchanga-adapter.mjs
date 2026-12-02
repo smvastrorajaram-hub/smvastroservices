@@ -1011,7 +1011,7 @@ async function attachCeremonyDerivedInputs({
         if (id === 'mercury') {
           const planetSign = normalizeRasiNumber(planet?.rasi) ?? longitudeRasi(planet?.longitude);
           const conjoinedMalefic = martandaGrahas.some(other => other !== planet &&
-            normalizeRasiNumber(other?.rasi) === planetSign &&
+            (normalizeRasiNumber(other?.rasi) ?? longitudeRasi(other?.longitude)) === planetSign &&
             ['sun','mars','saturn','rahu','ketu'].includes(other.planetId));
           return conjoinedMalefic;
         }
@@ -1050,9 +1050,9 @@ async function attachCeremonyDerivedInputs({
           Number(planet.houseFromMarriageLagna) === 1 && isBeneficPlanet(planet) === true);
         const moonOrBeneficInSecond = second.some(planet =>
           planet.planetId === 'moon' || isBeneficPlanet(planet) === true);
-        const strongBeneficInKendraTrikona = includeLagnaExceptions && martandaGrahas.some(planet =>
+        const strongBeneficInKendraTrikona = martandaGrahas.some(planet =>
           ['jupiter','venus','mercury'].includes(planet.planetId) &&
-          [1,4,5,7,9,10].includes(Number(planet.houseFromMarriageLagna)) &&
+          [1,4,5,7,9,10].includes(Number(planet[houseField])) &&
           isBeneficPlanet(planet) === true);
         const bothScissorsDebilitated = leftMalefics.every(isDebilitatedPlanet) &&
           rightMalefics.every(isDebilitatedPlanet);
