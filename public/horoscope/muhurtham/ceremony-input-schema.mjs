@@ -31,6 +31,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     },
     calculation: [
       'candidate Panchanga: tithi, weekday, nakshatra, lunar month and solar sign/month',
+      'marriage month basis: Nirṇaya Sindhu 1949 explicitly prescribes solar-month reckoning; Kālaprakāśikā and Dharmasindhu lunar-month exclusions/branches are calculated separately, never substituted with the solar month',
       'candidate Lagna and planetary positions for each time window',
       'Jupiter transit from bride Janma Rasi (Kālaprakāśikā XIV)',
       'first-born bride/groom birth-month, birth-tithi and birth-star comparison (Muhūrtacintāmaṇi 6.14)',
