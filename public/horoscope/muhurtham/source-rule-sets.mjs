@@ -88,6 +88,30 @@ const MC_VIDYARAMBHA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC
     'source-text-transcribed-edition-page-not-located')
 ], 'Partial: tithi, weekday, nakshatra and Uttarayana are evaluated from the available transcription; fifth-year and worship-preparation conditions remain pending.');
 
+const MC_UPANAYANA = sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, [
+  rule('mc-upanayana-tithi-selection', 'tithi.number', 'in',
+    [2, 3, 5, 10, 11, 12, 17, 18, 20], 'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
+    'துவிதியை, திருதியை, பஞ்சமி, தசமி, ஏகாதசி, துவாதசி; கிருஷ்ண பக்ஷத்தின் முதல் மூன்றில் ஒரு பகுதி மட்டும்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-upanayana-weekday-selection', 'vara.index', 'in',
+    [0, 1, 3, 4, 5], 'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
+    'ஞாயிறு, திங்கள், புதன், வியாழன், வெள்ளிக்கிழமைகள்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-upanayana-nakshatra-selection', 'nakshatra.number', 'in',
+    [1, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+    'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
+    'க்ஷிப்ர, த்ருவ, சர, மிருது வகைகள்; ஆயில்யம், மூலம், மூன்று பூர்வங்கள், திருவாதிரை.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-upanayana-uttarayana', 'sunRasiNumber', 'in',
+    [1, 2, 3, 10, 11, 12], 'mc-5-40-upanayana', '5.40 with 5.26 commentary', MC,
+    'உத்தராயணம்.', null,
+    'source-text-transcribed-edition-page-not-located'),
+  rule('mc-upanayana-before-afternoon', 'timestampMinutes', 'lt',
+    720, 'mc-5-40-upanayana', '5.40 (transcribed text)', MC,
+    'பிற்பகல் நேரத்தில் செய்யக்கூடாது.', null,
+    'source-text-transcribed-edition-page-not-located')
+], 'Partial: tithi, weekday, nakshatra, Uttarayana and before-afternoon checks; family-tradition age calculation remains pending.');
+
 const DS_ANNAPRASHANA = sourceSet('dharmasindhu', 'Dharmasindhu', DS, [
   rule('ds-anna-tithi-selection', 'tithi.number', 'in',
     [2, 3, 5, 7, 10, 13], 'ds-3-42-annaprashana', 'Pariccheda 3 §42, p.135, leaf n157', DS,
@@ -158,7 +182,7 @@ export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
   chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vivaha: Object.freeze([PENDING_MC('vivaha'), PENDING_DS('vivaha'), MM07_VAJRA_RULES, PENDING_MM10, KP_VIVAHA_BIRTHSTAR, PENDING_NS]),
   vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([PENDING_MC('upanayana'), PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   grihapravesha: Object.freeze([PENDING_MC('grihapravesha'), PENDING_DS('grihapravesha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, PENDING_NS]),
   pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM07_VAJRA_RULES, PENDING_MM10, PENDING_KP, NS_PRATISHTHA])
