@@ -37,4 +37,4 @@ jobs:
       - name: Syntax-check the Calendar Muhurtham browser panel
         run: node --check public/horoscope/calendar/calendar-muhurtham-panel.mjs
       - name: Run focused Muhurtham engine and Calendar integration tests
-        run: node --test tests/muhurtham-rule-based-engine.test.mjs
+        run: node --test tests/muhurtham-rule-based-engine.test.mjs tests/muhurtham-simple-result-summary.test.mjs
