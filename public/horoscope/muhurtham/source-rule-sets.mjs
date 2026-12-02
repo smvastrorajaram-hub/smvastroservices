@@ -252,7 +252,7 @@ function pendingSet(id, work, edition, ceremony) {
   return sourceSet(id, work, edition, EMPTY, 'No extracted rule for ' + ceremony + ' is available in the current runtime catalogue.');
 }
 function PENDING_MC(ceremony) {
-  return sourceSet('muhurta-cintamani', 'Muhūrtacintāṇi', MC, MC_GENERAL_RULES,
+  return sourceSet('muhurta-cintamani', 'Muhūrtacintāmaṇi', MC, MC_GENERAL_RULES,
     'General 1.8–1.9 weekday–tithi and Yamaghaṇṭaka restrictions are evaluated; ceremony-specific rules for ' + ceremony + ' remain pending.');
 }
 function PENDING_DS(ceremony) { return pendingSet('dharmasindhu', 'Dharmasindhu', DS, ceremony); }
