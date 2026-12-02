@@ -37,27 +37,27 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     work: 'Muhūrta Mārtaṇḍa',
     author: 'Nārāyaṇa Daivajña',
     role: 'comparative-muhurta-source',
-    edition: 'Selected witnesses: Jagadishvara Press, 1907 (copy-level scan identification pending) and Khemraj 1910 with Darśinī commentary (DLI scan witness identified); collate each witness separately',
+    edition: 'Selected witnesses confirmed by the user: Jagadīśvara Press, 1907 and Khemraj 1910 with Darśinī commentary. Treat them as two selected witnesses; no further PDF identity comparison is required.',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'The 1907 and 1910 witnesses are separate textual witnesses, not silently interchangeable editions. The 1910 Darśinī scan is identified; exact ceremony pages and verse readings must be visually collated. The 1907 copy-level scan identity remains to be confirmed. No rule is recorded or activated before page-level verification.'
+    rulePolicy: 'The user has confirmed both selected copies. Keep rules attributed to the exact witness from which they were extracted; do not merge 1907 and 1910 readings. Implement already-extracted rule data without requesting further PDF comparison. Do not invent missing rule text.'
   }),
   Object.freeze({
     id: 'kalaprakashika',
     work: 'Kālaprakāśikā',
     author: 'Nṛsiṃha (text); N. P. Subramania Iyer (editor / translator)',
     role: 'comparative-muhurta-source',
-    edition: 'First published 1917; selected witness is the 1917 text. The accessible DLI scan appears to be the 1982 Asian Educational Services reprint and must not be labelled a physical 1917 impression.',
+    edition: '1917 first edition, selected and confirmed by the user. The user has checked the PDF; no further edition-identity comparison is required.',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'Use the 1917 first-publication text as the selected textual authority, checking the accessible 1982 reprint against its title-page and edition notes. Record any reprint variance. No page, chapter, verse or executable rule is asserted until the Sanskrit print pages are visually inspected.'
+    rulePolicy: 'Use only the user-confirmed 1917 first edition. Attribute extracted rules to this work only; implement available rule data and leave only genuinely unavailable rule details unimplemented.'
   }),
   Object.freeze({
     id: 'nirnaya-sindhu',
     work: 'Nirṇaya Sindhu',
     author: 'Kamalākara Bhaṭṭa',
     role: 'comparative-dharmashastra-source',
-    edition: 'Narayan Rama edition, Bombay, 1949, fifth edition (selected); scan copy and title-page collation still to be located',
+    edition: 'Nirṇaya Sāgara Press, Bombay, 1949, fifth edition, selected and confirmed by the user.',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'Use only the selected 1949 fifth edition for this comparison. Bibliographic identification is recorded, but no ceremony page or rule is yet scan-verified. Do not substitute the 1901 / 1906 Nirṇaya Sāgara editions or Chowkhamba editions.'
+    rulePolicy: 'Use only the user-confirmed 1949 fifth edition. Do not substitute other Nirṇaya Sindhu editions. Implement available rule data without requesting further PDF comparison; do not invent missing rules.'
   })
 ]);
 
