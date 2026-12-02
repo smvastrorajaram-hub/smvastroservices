@@ -72,13 +72,18 @@ function toCandidatePanchanga(day, p, chart) {
  */
 export function createMuhurthamCandidateProvider({
   calculateChart: injectedChart,
-  calculatePanchanga: injectedPanchanga
+  calculatePanchanga: injectedPanchanga,
+  sampleIntervalMinutes = 5
 } = {}) {
   if (injectedChart !== undefined && typeof injectedChart !== 'function') {
     throw new TypeError('calculateChart must be a function when supplied.');
   }
   if (injectedPanchanga !== undefined && typeof injectedPanchanga !== 'function') {
     throw new TypeError('calculatePanchanga must be a function when supplied.');
+  }
+  const intervalMinutes = Number(sampleIntervalMinutes);
+  if (!Number.isInteger(intervalMinutes) || intervalMinutes < 1 || intervalMinutes > 30) {
+    throw new RangeError('sampleIntervalMinutes must be an integer from 1 to 30.');
   }
 
   let calculateChart = injectedChart;
@@ -109,26 +114,92 @@ export function createMuhurthamCandidateProvider({
       throw new RangeError('Valid latitude, longitude and UTC offset are required.');
     }
     await loadDependencies();
-    const input = {
+    const dayInput = {
       date, time: '12:00:00', lat, lon, utcOffsetMinutes: offset,
       language, timezone: 'Asia/Kolkata'
     };
-    const chart = await calculateChart(input);
-    if (!chart || !Array.isArray(chart.planets)) {
+    const noonChart = await calculateChart(dayInput);
+    if (!noonChart || !Array.isArray(noonChart.planets)) {
       throw new Error('Existing Swiss Ephemeris calculation returned no planetary chart.');
     }
-    const calculated = calculatePanchanga(input, chart);
-    const panchangaData = toCandidatePanchanga(day, calculated, chart);
+    const noonPanchanga = calculatePanchanga(dayInput, noonChart);
+    if (!noonPanchanga || noonPanchanga.ok !== true) {
+      throw new Error('Existing Panchanga calculation returned no valid noon reference.');
+    }
+    const sunrise = String(noonPanchanga.sunrise || '');
+    const sunset = String(noonPanchanga.sunset || '');
+    const toMinutes = value => {
+      const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(value);
+      return match ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3] || 0) / 60 : null;
+    };
+    const sunriseMinutes = toMinutes(sunrise), sunsetMinutes = toMinutes(sunset);
+    if (sunriseMinutes === null || sunsetMinutes === null || sunsetMinutes <= sunriseMinutes) {
+      throw new Error('Existing Panchanga did not provide a valid sunrise-to-sunset interval.');
+    }
+    const samples = [];
+    for (let minute = sunriseMinutes; minute < sunsetMinutes; minute += intervalMinutes) {
+      const wholeSeconds = Math.round(minute * 60);
+      const hh = Math.floor(wholeSeconds / 3600);
+      const mm = Math.floor((wholeSeconds % 3600) / 60);
+      const ss = wholeSeconds % 60;
+      const time = [hh, mm, ss].map(value => String(value).padStart(2, '0')).join(':');
+      const input = { ...dayInput, time };
+      const chart = await calculateChart(input);
+      if (!chart || !Array.isArray(chart.planets)) {
+        throw new Error('Swiss Ephemeris returned no planetary chart at ' + time + '.');
+      }
+      const calculated = await calculatePanchanga(input, chart);
+      if (!calculated || calculated.ok !== true) {
+        throw new Error('Panchanga calculation failed at ' + time + '.');
+      }
+      const state = toCandidatePanchanga(day, calculated, chart);
+      samples.push({
+        time, timestampMinutes: minute,
+        lagna: state.lagna,
+        grahas: state.grahas,
+        tithi: state.tithi,
+        nakshatra: state.nakshatra,
+        yoga: state.yoga,
+        karana: state.karana,
+        vara: state.vara,
+        ayanamsa: state.ayanamsa,
+        sourceEngine: state.sourceEngine
+      });
+    }
+    const finalMinute = Math.max(sunriseMinutes, sunsetMinutes - 1 / 60);
+    if (!samples.length || samples[samples.length - 1].timestampMinutes < finalMinute - 0.001) {
+      const wholeSeconds = Math.round(finalMinute * 60);
+      const time = [Math.floor(wholeSeconds / 3600), Math.floor((wholeSeconds % 3600) / 60), wholeSeconds % 60]
+        .map(value => String(value).padStart(2, '0')).join(':');
+      const input = { ...dayInput, time };
+      const chart = await calculateChart(input);
+      if (!chart || !Array.isArray(chart.planets)) throw new Error('Swiss Ephemeris returned no sunset-edge chart.');
+      const calculated = await calculatePanchanga(input, chart);
+      if (!calculated || calculated.ok !== true) throw new Error('Panchanga calculation failed at sunset edge.');
+      const state = toCandidatePanchanga(day, calculated, chart);
+      samples.push({ time, timestampMinutes: finalMinute, lagna: state.lagna, grahas: state.grahas,
+        tithi: state.tithi, nakshatra: state.nakshatra, yoga: state.yoga, karana: state.karana,
+        vara: state.vara, ayanamsa: state.ayanamsa, sourceEngine: state.sourceEngine });
+    }
+    const windows = samples.map((sample, index) => ({
+      type: 'astronomical-sample',
+      start: sample.time,
+      end: index + 1 < samples.length ? samples[index + 1].time : sunset,
+      sampleIntervalMinutes: intervalMinutes,
+      auspiciousness: 'not-classified',
+      panchanga: sample
+    }));
+    const panchangaData = toCandidatePanchanga(day, noonPanchanga, noonChart);
     return {
-      panchanga: panchangaData,
-      timeWindows: panchangaData.hora.map(h => ({
-        type: 'hora', planet: h.planet, start: h.start, end: h.end,
-        range: h.range, auspiciousness: 'not-classified'
-      })),
+      panchanga: { ...panchangaData, sunrise, sunset, daytimeSampleCount: samples.length,
+        daytimeSamplingIntervalMinutes: intervalMinutes },
+      timeWindows: windows,
       calculation: {
         engine: 'EXISTING_SWISS_EPHEMERIS_AND_TRANSIT_PANCHANGA',
-        chartEngine: chart.engine ?? null,
-        ayanamsa: chart.ayanamsa ?? null,
+        chartEngine: noonChart.engine ?? null,
+        ayanamsa: noonChart.ayanamsa ?? null,
+        sampling: 'sunrise-to-sunset',
+        sampleIntervalMinutes: intervalMinutes,
         date, latitude: lat, longitude: lon, utcOffsetMinutes: offset
       }
     };
