@@ -40,7 +40,7 @@ export const CEREMONY_INPUT_PROFILES = Object.freeze({
     required: [
       { path: 'child.birthDate', labelTa: 'குழந்தையின் பிறந்த தேதி', purpose: 'பிறந்ததிலிருந்து மாத எண்ணிக்கையை கணக்கிட', sourceIds: ['mc-5-17-annaprashana'] },
       { path: 'child.birthNakshatra', labelTa: 'குழந்தையின் பிறந்த நட்சத்திரம்', purpose: 'ஜன்ம நட்சத்திரத்திலிருந்து கணக்கிடப்படும் இடங்களைச் சரிபார்க்க', sourceIds: ['mc-5-17-annaprashana'] },
-      { path: 'tradition.monthParityConvention', labelTa: 'மாத எண்ணிக்கை மரபு', purpose: 'பதிப்பில் கூறிய ஆண்/பெண் மாத-ஒற்றை/இரட்டை விதியை, குழந்தையின் பாலினத் தகவலைச் சேமிக்காமல் தேர்வு செய்ய', sourceIds: ['mc-5-17-annaprashana'], allowedValues: ['even-months-from-sixth', 'odd-months-from-fifth'] }
+      { path: 'tradition.monthParityConvention', labelTa: 'மூல உரையின் மாத விதிக் கிளை', purpose: 'மூல உரைப்படி ஆண் குழந்தைக்கான ஆறாம் மாதம் முதல் இரட்டை மாதங்கள் அல்லது பெண் குழந்தைக்கான ஐந்தாம் மாதம் முதல் ஒற்றை மாதங்கள் என்ற கிளையைத் தேர்வு செய்ய; குழந்தையின் பாலினத் தகவலைச் சேமிக்காது', sourceIds: ['mc-5-17-annaprashana'], allowedValues: ['boy-even-months-from-sixth', 'girl-odd-months-from-fifth'] }
     ],
     conditional: [],
     calculation: ['candidate Panchanga: tithi, weekday, nakshatra', 'candidate Lagna and planetary positions: Lagna, 8th house, 10th house'],
