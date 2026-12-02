@@ -915,3 +915,30 @@ test('Muhurtacintamani general weekday-tithi kuyoga and Yamaghanṭaka rules app
     .find(item => item.sourceId === 'muhurta-cintamani');
   assert.equal(regionalSource.status, 'partial-rule-subset-not-satisfied');
 });
+
+
+test('Muhurtacintamani 1.22 applies the ceremony-specific weekday-star exclusions', () => {
+  const griha = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'grihapravesha',
+    panchanga: { vara: { index: 2 } },
+    timeWindows: [
+      { start: '06:00:00', end: '07:00:00', panchanga: { tithi: { number: 13 }, nakshatra: { number: 1 } } },
+      { start: '07:00:00', end: '08:00:00', panchanga: { tithi: { number: 13 }, nakshatra: { number: 2 } } }
+    ]
+  });
+  const grihaSource = griha.timeWindowEvaluations.map(window =>
+    window.sourceRuleEvaluations.find(item => item.sourceId === 'muhurta-cintamani'));
+  assert.equal(grihaSource[0].reasons.find(reason => reason.ruleId === 'mc-grihapravesha-tuesday-ashwini-exclusion').passed, false);
+  assert.equal(grihaSource[1].reasons.find(reason => reason.ruleId === 'mc-grihapravesha-tuesday-ashwini-exclusion').passed, true);
+
+  const vivaha = evaluateMuhurthamCandidate({
+    date: '2026-12-02', ceremonyType: 'vivaha',
+    panchanga: { vara: { index: 4 } },
+    timeWindows: [{ start: '06:00:00', end: '07:00:00', panchanga: {
+      tithi: { number: 13 }, nakshatra: { number: 8 }
+    } }]
+  });
+  const marriageSource = vivaha.timeWindowEvaluations[0].sourceRuleEvaluations
+    .find(item => item.sourceId === 'muhurta-cintamani');
+  assert.equal(marriageSource.reasons.find(reason => reason.ruleId === 'mc-vivaha-thursday-pushya-exclusion').passed, false);
+});
