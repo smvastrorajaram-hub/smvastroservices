@@ -971,7 +971,7 @@ test('adjacent internal intervals with the same Panchanga state and same source 
     nakshatra: { number: 4, name: 'ரோகிணி' },
     yoga: { number: 2 },
     karana: { number: 48 },
-    lagna: { rasi: 'மேஷம்' }
+    lagna: { rasi: 'மிதுனம்' }
   };
   const result = evaluateMuhurthamCandidate({
     date: '2026-12-02',
@@ -1002,7 +1002,7 @@ test('adjacent intervals are not merged when a source rule outcome changes even 
     nakshatra: { number: 4, name: 'ரோகிணி' },
     yoga: { number: 2 },
     karana: { number: 48 },
-    lagna: { rasi: 'மேஷம்' }
+    lagna: { rasi: 'மிதுனம்' }
   };
   const result = evaluateMuhurthamCandidate({
     date: '2026-12-02',
@@ -1019,4 +1019,42 @@ test('adjacent intervals are not merged when a source rule outcome changes even 
   const second = result.timeWindowEvaluations[1].sourceRuleEvaluations.find(source =>
     source.sourceId === 'muhurta-cintamani');
   assert.notEqual(first.status, second.status);
+});
+
+
+test('repeated 5-minute sampling does not project the same rule boundary over and over', async () => {
+  const provider = createMuhurthamCandidateProvider({
+    sampleIntervalMinutes: 5,
+    calculateChart: async input => {
+      const time = String(input.time || '12:00:00');
+      const [hour, minute, second] = time.split(':').map(Number);
+      const elapsedDays = (hour * 3600 + minute * 60 + second - 6 * 3600) / 86400;
+      return {
+        engine: 'TEST-SWISS',
+        ayanamsa: 23.5,
+        lagna: { longitude: 120, rasi: 'சிம்மம்' },
+        planets: [
+          { name: 'சூரியன்', longitude: 100 + elapsedDays, speed: 1, rasi: 'கடகம்' },
+          { name: 'சந்திரன்', longitude: 160 + elapsedDays * 13, speed: 13, rasi: 'கன்னி' }
+        ]
+      };
+    },
+    calculatePanchanga: () => ({
+      ok: true,
+      sunrise: '06:00:00',
+      sunset: '18:00:00',
+      vara: 'புதன்',
+      tithi: { number: 6 },
+      nakshatra: { number: 13 },
+      yoga: { number: 2 },
+      karana: { number: 48 }
+    })
+  });
+  const result = await provider({
+    date: '2026-12-02', latitude: 11.23, longitude: 78.88, utcOffsetMinutes: 330
+  });
+  assert.ok(result.panchanga.daytimeSampleCount > 100, 'the five-minute astronomical sampling remains in place');
+  assert.ok(result.timeWindows.length < 100,
+    'same-state projected boundaries must not create hundreds of tiny adjacent windows');
+  assert.ok(result.timeWindows.every(window => window.start < window.end));
 });
