@@ -250,7 +250,7 @@ export async function calculateCalendarLunarMonthContext({
       const afterTime = direction < 0 ? previousTime : currentTime;
       if (before.phase > 180 && after.phase <= 180) {
         let low = beforeTime, high = afterTime;
-        while (high - low > 60000) {
+        while (high - low > 1000) {
           const middle = Math.floor((low + high) / 2);
           const probe = await positionAt(middle);
           if (probe.phase > 180) low = middle;
