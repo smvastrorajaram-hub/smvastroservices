@@ -112,6 +112,22 @@ export const MUHURTHAM_SOURCE_REGISTRY = Object.freeze([
   {"id":"mc-6-14-vivaha-firstborn","work":"Muhurtacintamani","author":"Rama Daivajna","section":"Vivaha Prakaranam","chapter":6,"verses":[14],"ceremonyType":"vivaha","domain":"ceremony-muhurta","edition":"Muhurtacintamani, Venkateshwar Steam Press, Bombay, 1906; Archive scan OCR witness","printedPages":[],"sourceUrl":"https://archive.org/details/MuhurtaChintamaniVenkateshwarPress1906ShriKrishnaMuseumKurukshetra","verificationStatus":"primary-scan-OCR-text-locator-only","ruleStatus":"partial-runtime-subset-implemented","note":"OCR identifies birth-month, birth-nakshatra and birth-tithi exclusions for first-born son and first-born daughter marriages. Birth Panchanga computation and printed page/scan-leaf concordance remain pending."},
   {"id":"ds-3-75-vivaha-masa-muhurta","work":"Dharmasindhu","author":"Kashinatha Upadhyaya","section":"Tṛtīya Pariccheda, Vivāha","chapter":3,"verses":[],"ceremonyType":"vivaha","domain":"ceremony-muhurta","edition":"Dharmasindhu, Nirṇaya Sāgara Press, 1888; e-text witness","printedPages":[40],"sourceUrl":"https://cdsharma.in/dharma-nirnay?t=path&g=ds&p=40","verificationStatus":"primary-edition-e-text-transcribed-scan-not-crosschecked","ruleStatus":"partial-runtime-subset-implemented","note":"§75 gives the Amavasya prohibition, conditional marriage months, tithi/weekday/nakshatra grades, Ghāta-candra, Lagna-graha rules and 21 mahādoṣas. Only the explicit Amavasya exclusion is executable; preferences and missing calculations remain separate/pending."},
   {
+    id: 'kp-5-chudakarana',
+    work: 'Kālaprakāśikā',
+    author: 'Nṛsiṃha Sūri',
+    section: 'Chapter V, Chūḍākaraṇa',
+    chapter: 5,
+    verses: [],
+    ceremonyType: 'chudakarana',
+    domain: 'ceremony-muhurta',
+    edition: 'Kālaprakāśikā, N. P. Subramania Iyer; 1917 first-edition library-scan witness',
+    printedPages: [37, 38],
+    sourceUrl: 'https://archive.org/details/pli.kerala.rare.10320',
+    verificationStatus: 'primary-scan-OCR-text-locator-only',
+    ruleStatus: 'partial-runtime-subset-implemented',
+    note: 'Chapter V p.37 states that Chudakarana is to be performed during Uttarayana, from the Sun entering Capricorn through Gemini; the southern course is unfavourable. The six solar-sign outcomes are graded benefits, not additional universal prohibitions. This is a solar-sign/ayana rule, not a lunar-month rule.'
+  },
+  {
     id: 'kp-9-upakarma',
     work: 'Kālaprakāśikā',
     author: 'Nṛsiṃha Sūri',
