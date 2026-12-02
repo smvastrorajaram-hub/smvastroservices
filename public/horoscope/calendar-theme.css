@@ -514,6 +514,8 @@ html body.calendar-only>header.calendar-topbar{
 /* Sunday is identified only by its weekday label and Gregorian date number. */
 #smvDailyCalendar .cal-month-grid>b.cal-weekday-sunday{color:#b42318!important;-webkit-text-fill-color:#b42318!important}
 #smvDailyCalendar .cal-month-grid button.cal-sunday>strong{color:#b42318!important;-webkit-text-fill-color:#b42318!important}
+/* Gazette government holidays: colour and bold only the Gregorian date number. */
+#smvDailyCalendar .cal-month-grid button.cal-government-holiday-date>strong{color:#b42318!important;-webkit-text-fill-color:#b42318!important;font-weight:900!important}
 
  
 /* Calendar-only heading alignment: no inherited header ornament or flex-line title. */

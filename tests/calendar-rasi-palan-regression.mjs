@@ -387,6 +387,12 @@ test('Calendar distinguishes Gazette government holidays from observances and do
     'The Sunday weekday abbreviation is red.');
   assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-sunday>strong{color:#b42318!important'),
     'Only the Gregorian date number in Sunday cells is red.');
+  assert.match(dailyCalendarSource,/isGovernmentHoliday=holidays\\(d\\.date\\)\\.length>0\\|\\|additionalGovernmentLocalHolidays\\(d\\.date\\)\\.length>0/,
+    'Only official government holiday dates receive the dedicated date-number class.');
+  assert.ok(dailyCalendarSource.includes("isGovernmentHoliday?'cal-government-holiday-date':''"),
+    'Government holiday date styling is applied to the Gregorian date cell.');
+  assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-government-holiday-date>strong{color:#b42318!important;-webkit-text-fill-color:#b42318!important;font-weight:900!important}'),
+    'Only the Gregorian date number on government holidays is bold red.');
   assert.ok(!calendarThemeCssSource.includes('#smvDailyCalendar .cal-month-grid button.cal-sunday{color:'),
     'The entire Sunday date cell must not be recoloured.');
   assert.ok(calendarThemeCssSource.includes('#smvDailyCalendar .cal-date-details-head::after{'),
