@@ -37,27 +37,27 @@ export const MUHURTHAM_AUTHORITY_BOOKS = Object.freeze([
     work: 'Muhūrta Mārtaṇḍa',
     author: 'Nārāyaṇa Daivajña',
     role: 'comparative-muhurta-source',
-    edition: 'Jagadishvara Press, 1907',
+    edition: 'Selected witnesses: Jagadishvara Press, 1907 (copy-level scan identification pending) and Khemraj 1910 with Darśinī commentary (DLI scan witness identified); collate each witness separately',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'Bibliographic / comparison source only at present. Exact printed pages, chapter-verse locators and rule text must be collated before any rule is recorded or activated.'
+    rulePolicy: 'The 1907 and 1910 witnesses are separate textual witnesses, not silently interchangeable editions. The 1910 Darśinī scan is identified; exact ceremony pages and verse readings must be visually collated. The 1907 copy-level scan identity remains to be confirmed. No rule is recorded or activated before page-level verification.'
   }),
   Object.freeze({
     id: 'kalaprakashika',
     work: 'Kālaprakāśikā',
-    author: null,
+    author: 'Nṛsiṃha (text); N. P. Subramania Iyer (editor / translator)',
     role: 'comparative-muhurta-source',
-    edition: '1917 edition; publisher and exact copy-level details not yet collated',
+    edition: 'First published 1917; selected witness is the 1917 text. The accessible DLI scan appears to be the 1982 Asian Educational Services reprint and must not be labelled a physical 1917 impression.',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'Comparison source for hora sequence, day periods and doṣa rules. No page, chapter, verse or executable rule is asserted until the 1917 print is inspected.'
+    rulePolicy: 'Use the 1917 first-publication text as the selected textual authority, checking the accessible 1982 reprint against its title-page and edition notes. Record any reprint variance. No page, chapter, verse or executable rule is asserted until the Sanskrit print pages are visually inspected.'
   }),
   Object.freeze({
     id: 'nirnaya-sindhu',
     work: 'Nirṇaya Sindhu',
     author: 'Kamalākara Bhaṭṭa',
     role: 'comparative-dharmashastra-source',
-    edition: 'Work dated 1612; 1899 commentary-edition and 1918 print-edition references recorded; exact selected copy not yet fixed',
+    edition: 'Narayan Rama edition, Bombay, 1949, fifth edition (selected); scan copy and title-page collation still to be located',
     knownLocators: Object.freeze([]),
-    rulePolicy: 'Ritual and Dharmaśāstra comparison only. Edition-specific chapter, page and passage must be identified before extracting or activating a rule.'
+    rulePolicy: 'Use only the selected 1949 fifth edition for this comparison. Bibliographic identification is recorded, but no ceremony page or rule is yet scan-verified. Do not substitute the 1901 / 1906 Nirṇaya Sāgara editions or Chowkhamba editions.'
   })
 ]);
 
