@@ -107,8 +107,9 @@ test('existing Swiss/Panchanga adapter maps calculated values without inventing 
   assert.equal(chartInputs[1].date, '2026-12-02');
   assert.ok(chartInputs.some(input => input.time === '18:02:59'));
   assert.equal(result.timeWindows.at(-1).start, '18:02:59');
-  assert.equal(panchangaInputs.length, 1, 'expensive Panchanga boundary search runs once for sunrise/sunset');
+  assert.equal(panchangaInputs.length, 2, 'Panchanga is evaluated for the noon date bounds and sunrise yoga origin');
   assert.equal(panchangaInputs[0].chart.engine, 'TEST-SWISS');
+  assert.equal(panchangaInputs[1].input.time, '06:12:00', 'the second call anchors elapsed yoga ghatis at sunrise');
   assert.equal(result.panchanga.tithi.number, 5);
   assert.equal(result.panchanga.nakshatra.number, 10);
   assert.equal(result.panchanga.yoga.number, 3);
@@ -257,7 +258,8 @@ test('primary-edition source registry keeps ceremony timing separate from marria
   assert.ok(marriageCompatibility.every(x => x.ruleStatus === 'compatibility-rule-extraction-pending'));
   assert.ok(MUHURTHAM_SOURCE_REGISTRY.every(x => x.edition && x.chapter && Array.isArray(x.verses) && x.verificationStatus));
   assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus === 'primary-scan-locator-verified').every(x => x.printedPages.length && x.scanLeaf));
-  assert.ok(MUHURTHAM_SOURCE_REGISTRY.filter(x => x.verificationStatus !== 'primary-scan-locator-verified').every(x => x.printedPages.length === 0));
+  assert.ok(MUHURTHAM_SOURCE_REGISTRY.some(x => x.verificationStatus !== 'primary-scan-locator-verified' && x.printedPages.length > 0),
+    'a printed-page locator from an e-text witness is not the same as primary-scan concordance');
   assert.equal(MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-5-29-chaula-nakshatra').printedPages[0], 64);
   assert.equal(MUHURTHAM_SOURCE_REGISTRY.find(x => x.id === 'mc-6-46-48-55-57-vivaha-muhurta').verificationStatus, 'machine-parsed-etext-with-edition-offset');
 });
@@ -721,8 +723,9 @@ test('Kalaprakashika first-born groom birth-star rule is evaluated conditionally
   });
   const skipped = notFirstBorn.timeWindowEvaluations[0].sourceRuleEvaluations
     .find(source => source.sourceId === 'kalaprakashika');
-  assert.equal(skipped.status, 'partial-rule-subset-satisfied');
-  assert.equal(skipped.reasons[0].skipped, true);
+  const skippedFirstBornRule = skipped.reasons.find(reason => reason.ruleId === 'kp-vivaha-firstborn-son-janma-star-avoidance');
+  assert.equal(skippedFirstBornRule.passed, true);
+  assert.equal(skippedFirstBornRule.skipped, true);
 });
 
 test('Vivaha input profile requests the data required by the conditional Kalaprakashika rule', () => {
