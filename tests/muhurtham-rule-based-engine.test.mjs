@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getMuhurthamSourceRuleSets } from '../public/horoscope/muhurtham/source-rule-sets.mjs';
-import { getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
+import { CEREMONY_INPUT_PROFILES, getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
 import { ONLINE_CEREMONY_EVENT_TYPES } from '../public/horoscope/muhurtham/online-ceremony-event-catalog.mjs';
 import {
   CEREMONY_TYPES, INITIAL_RULE_CATALOG, evaluateMuhurthamCandidate,
@@ -270,7 +270,7 @@ test('primary-edition source registry keeps ceremony timing separate from marria
 });
 
 
-import { CEREMONY_INPUT_PROFILES, getCeremonyInputProfile, validateCeremonyInputs } from '../public/horoscope/muhurtham/ceremony-input-schema.mjs';
+
 
 test('ceremony input profiles are independent and include source coverage status', () => {
   for (const type of CEREMONY_TYPES) {
