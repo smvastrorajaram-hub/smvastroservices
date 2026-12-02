@@ -310,10 +310,11 @@ const MM_GENERAL_RULES = sourceSet('muhurta-martanda', 'Muhūrta Mārtaṇḍa',
     'source-text-transcribed-book-witness')
 ], 'General Muhūrta rule: Vajra-yoga first nine ghaṭikās are avoided; applied by the common Mārtaṇḍa rule set.');
 /*
- * Chapter 4 time-election subset, kept separate from 4.1–4.12 horoscope
- * matching. The Sanskrit chapter transcript is a secondary online witness;
- * its exact folio/page concordance to the user's selected 1907 print has not
- * yet been demonstrated. Executable rules therefore remain partial only.
+ * One runtime rule set for the Muhūrta Mārtaṇḍa book. Chapter 4 verses
+ * 4.1–4.12 remain in the marriage-compatibility domain and are not time filters.
+ * The online Chapter 4 Sanskrit transcription is the text witness used to
+ * map the election rules; edition notes remain provenance metadata, not a
+ * second engine or a separate 1907/1910 calculation path.
  */
 const MM_VIVAHA_RULES = sourceSet('muhurta-martanda', 'Muhūrta Mārtaṇḍa', MM, [
   ...MM_GENERAL_RULES.rules,
@@ -574,15 +575,15 @@ const NS_PRATISHTHA = sourceSet('nirnaya-sindhu', 'Nirṇaya Sindhu', NS, [
 
 const EMPTY = Object.freeze([]);
 export const MUHURTHAM_SOURCE_RULE_SETS = Object.freeze({
-  namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VAJRA_RULES, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
-  vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_VAJRA_RULES, PENDING_KP, PENDING_NS]),
-  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_VAJRA_RULES, PENDING_KP, NS_PRATISHTHA])
+  namakarana: Object.freeze([MC_NAMAKARANA, DS_NAMAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  annaprasana: Object.freeze([MC_ANNAPRASHANA, DS_ANNAPRASHANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  chudakarana: Object.freeze([MC_CHUDAKARANA, DS_CHUDAKARANA, MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  vivaha: Object.freeze([MC_VIVAHA, DS_VIVAHA, MM_VIVAHA_RULES, KP_VIVAHA_BIRTHSTAR, NS_VIVAHA]),
+  vidyarambha: Object.freeze([MC_VIDYARAMBHA, PENDING_DS('vidyarambha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  upanayana: Object.freeze([MC_UPANAYANA, PENDING_DS('upanayana'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  grihapravesha: Object.freeze([MC_GRIHAPRAVESHA, PENDING_DS('grihapravesha'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  vastu: Object.freeze([PENDING_MC('vastu'), PENDING_DS('vastu'), MM_GENERAL_RULES, PENDING_KP, PENDING_NS]),
+  pratishtha: Object.freeze([PENDING_MC('pratishtha'), PENDING_DS('pratishtha'), MM_GENERAL_RULES, PENDING_KP, NS_PRATISHTHA])
 });
 
 function pendingSet(id, work, edition, ceremony) {
