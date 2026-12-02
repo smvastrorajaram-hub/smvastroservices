@@ -52,7 +52,7 @@ function solarMonthOrdinal(solarDate) {
  */
 export async function calculateAnnaprashanaSolarMonthNumber({
   birthDate, birthTime, birthLatitude, birthLongitude,
-  birthUtcOffsetMinutes = 330,
+  birthUtcOffsetMinutes,
   eventDate, eventLatitude, eventLongitude, eventUtcOffsetMinutes = 330,
   calculateTamilSolarDate: injectedTamilSolarDate
 } = {}) {
@@ -376,18 +376,54 @@ export const getMuhurthamCandidate = createMuhurthamCandidateProvider();
  * Calculate one date and pass its real Panchanga inputs to the independent
  * ceremony rule engine. Pending textual rules remain pending.
  */
+async function attachCeremonyDerivedInputs({
+  ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
+  panchanga, calculateTamilSolarDate
+}) {
+  if (ceremonyType !== 'annaprasana') {
+    return { panchanga, ceremonyCalculations: null };
+  }
+  const child = ceremonyInputs?.child ?? {};
+  const solarMonth = await calculateAnnaprashanaSolarMonthNumber({
+    birthDate: child.birthDate,
+    birthTime: child.birthTime,
+    birthLatitude: child.birthLatitude,
+    birthLongitude: child.birthLongitude,
+    birthUtcOffsetMinutes: child.birthUtcOffsetMinutes,
+    eventDate: date,
+    eventLatitude: latitude,
+    eventLongitude: longitude,
+    eventUtcOffsetMinutes: utcOffsetMinutes,
+    calculateTamilSolarDate
+  });
+  return {
+    panchanga: {
+      ...(panchanga && typeof panchanga === 'object' ? panchanga : {}),
+      monthNumberFromBirth: solarMonth.monthNumberFromBirth
+    },
+    ceremonyCalculations: { annaprasanaSolarMonth: solarMonth }
+  };
+}
+
 export async function calculateMuhurthamForDate({
   date, ceremonyType, latitude, longitude, utcOffsetMinutes = 330,
-  language = 'ta', ruleCatalog
+  language = 'ta', ruleCatalog, ceremonyInputs, calculateTamilSolarDate
 } = {}) {
   const candidate = await getMuhurthamCandidate({
     date, latitude, longitude, utcOffsetMinutes, language
   });
-  return evaluateMuhurthamCandidate({
-    date, ceremonyType, panchanga: candidate.panchanga,
-    timeWindows: candidate.timeWindows,
-    ...(ruleCatalog ? { ruleCatalog } : {})
+  const derived = await attachCeremonyDerivedInputs({
+    ceremonyType, ceremonyInputs, date, latitude, longitude, utcOffsetMinutes,
+    panchanga: candidate.panchanga, calculateTamilSolarDate
   });
+  return {
+    ...evaluateMuhurthamCandidate({
+      date, ceremonyType, panchanga: derived.panchanga,
+      timeWindows: candidate.timeWindows,
+      ...(ruleCatalog ? { ruleCatalog } : {})
+    }),
+    ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
+  };
 }
 
 /**
@@ -397,8 +433,8 @@ export async function calculateMuhurthamForDate({
  */
 export async function calculateMuhurthamRange({
   startDate, endDate, ceremonyType, latitude, longitude,
-  utcOffsetMinutes = 330, language = 'ta', ruleCatalog,
-  candidateProvider = getMuhurthamCandidate
+  utcOffsetMinutes = 330, language = 'ta', ruleCatalog, ceremonyInputs,
+  calculateTamilSolarDate, candidateProvider = getMuhurthamCandidate
 } = {}) {
   const start = validDate(startDate), end = validDate(endDate);
   const lat = Number(latitude), lon = Number(longitude), offset = Number(utcOffsetMinutes);
@@ -426,11 +462,19 @@ export async function calculateMuhurthamRange({
     const candidate = await candidateProvider({
       date, latitude: lat, longitude: lon, utcOffsetMinutes: offset, language
     });
-    results.push(evaluateMuhurthamCandidate({
-      date, ceremonyType, panchanga: candidate?.panchanga,
-      timeWindows: candidate?.timeWindows,
-      ...(ruleCatalog ? { ruleCatalog } : {})
-    }));
+    const derived = await attachCeremonyDerivedInputs({
+      ceremonyType, ceremonyInputs, date, latitude: lat, longitude: lon,
+      utcOffsetMinutes: offset, panchanga: candidate?.panchanga,
+      calculateTamilSolarDate
+    });
+    results.push({
+      ...evaluateMuhurthamCandidate({
+        date, ceremonyType, panchanga: derived.panchanga,
+        timeWindows: candidate?.timeWindows,
+        ...(ruleCatalog ? { ruleCatalog } : {})
+      }),
+      ...(derived.ceremonyCalculations ? { ceremonyCalculations: derived.ceremonyCalculations } : {})
+    });
   }
   return results;
 }
