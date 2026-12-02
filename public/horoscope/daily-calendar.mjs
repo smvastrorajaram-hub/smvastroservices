@@ -279,13 +279,14 @@ function input(date,updateOffset=true,time='12:00'){
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
-   const tithiNumbers=Array.isArray(d.tithiStartNumbers)?d.tithiStartNumbers.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=30):[];
+   const selectedTithiNumber=Number(d.tithiNumberForSunriseDay??d.tithiNumberAtSunrise);
+   const tithiNumbers=Number.isInteger(selectedTithiNumber)&&selectedTithiNumber>=1&&selectedTithiNumber<=30?[selectedTithiNumber]:[];
    const tithiLabel=tithiNumbers.join(' · ');
    const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
     const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi starts on this Panchanga day','இந்தப் பஞ்சாங்க நாளில் தொடங்கும் திதி')+' '+tithiLabel,...pakshaNames]:[L('No new tithi starts during this Panchanga day','இந்தப் பஞ்சாங்க நாளில் புதிய திதி தொடங்கவில்லை')]),...labels].join(' · ');
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi selected for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்குத் தேர்ந்தெடுக்கப்பட்ட திதி')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels].join(' · ');
    const tithiHtml=tithiNumbers.length?tithiNumbers.map(n=>'<small class="cal-tithi-number '+(n>=16?'cal-tithi-krishna':'cal-tithi-shukla')+'">'+esc(String(n))+'</small>').join(''):'<small class="cal-tithi-number cal-tithi-none">—</small>';
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
