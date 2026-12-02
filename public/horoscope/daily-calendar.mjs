@@ -18,7 +18,7 @@ if(host){
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
  let pendingMonthCacheKey='',pendingMonthPromise=null,monthCacheDbPromise=null;
- const MONTH_CACHE_REVISION='20261203-tithi-sunrise-display-v2';
+ const MONTH_CACHE_REVISION='20261203-tithi-at-sunrise-v3';
  const monthCacheKey=(key,offset=cfg.offset)=>[MONTH_CACHE_REVISION,Number(cfg.lat).toFixed(5),Number(cfg.lon).toFixed(5),Number(offset),String(cfg.timezone||''),key].join('|');
  function openMonthCacheDb(){
   if(!('indexedDB' in window))return Promise.resolve(null);
@@ -279,7 +279,7 @@ function input(date,updateOffset=true,time='12:00'){
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
    const labels=names.map(n=>n[ta()?1:0]),tamilDay=d.tamilSolar?.day??'—';
-   const selectedTithiNumber=Number(d.tithiNumberForSunriseDay??d.tithiNumberAtSunrise);
+   const selectedTithiNumber=Number(d.tithiNumberAtSunrise);
    const tithiNumbers=Number.isInteger(selectedTithiNumber)&&selectedTithiNumber>=1&&selectedTithiNumber<=30?[selectedTithiNumber]:[];
    const tithiLabel=tithiNumbers.join(' · ');
    const pakshaNames=tithiNumbers.map(n=>n>=16?L('Krishna Paksha','தேய்பிறை'):L('Shukla Paksha','வளர்பிறை'));
@@ -608,7 +608,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(!daily)return;
   const p=daily.en.p,solar=p?.tamilSolar,weekday=new Date(selected+'T12:00:00Z').getUTCDay();
    const lunarMonth=daily.lunarMonth||p?.lunarMonth||null,lunarMonthName=lunarMonth?(ta()?lunarMonth.monthTa:lunarMonth.monthEn):'—';
-   const selectedLunarTithiNumber=Number(daily.tithiNumberForSunriseDay??daily.tithiNumberAtSunrise);
+   const selectedLunarTithiNumber=Number(daily.tithiNumberAtSunrise);
    const selectedLunarTithiLabel=Number.isInteger(selectedLunarTithiNumber)&&selectedLunarTithiNumber>=1&&selectedLunarTithiNumber<=30?String(selectedLunarTithiNumber):'';
    const lunarMonthDisplayName=selectedLunarTithiLabel&&lunarMonthName!=='—'?selectedLunarTithiLabel+'-'+lunarMonthName:lunarMonthName;
    const lunarMonthNumberValue=lunarMonth?.status==='adhika-month'?lunarMonth.baseMonthNumber:lunarMonth?.monthNumber;
