@@ -47,5 +47,10 @@ jobs:
           node-version: '22'
       - name: Syntax-check the Calendar Muhurtham browser panel
         run: node --check public/horoscope/calendar/calendar-muhurtham-panel.mjs
+      - name: Syntax-check Calendar Amanta month modules
+        run: |
+          node --check public/horoscope/calendar-lunar-month.mjs
+          node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/daily-calendar.mjs
       - name: Run focused Muhurtham engine and Calendar integration tests
         run: node --test tests/muhurtham-rule-based-engine.test.mjs tests/muhurtham-simple-result-summary.test.mjs tests/muhurtham-calendar-lunar-month.test.mjs tests/calendar-amanta-lunar-month.test.mjs tests/muhurtham-upakarma-source.test.mjs
