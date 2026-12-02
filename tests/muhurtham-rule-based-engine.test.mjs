@@ -445,7 +445,7 @@ test('Muhurtham engine modules are included in the required offline horoscope sh
     './muhurtham/rule-based-engine.mjs',
     './muhurtham/ceremony-input-schema.mjs',
     './muhurtham/ceremony-rule-catalogs.mjs',
-    './muhurtham/source-registry.mjs',
+    './muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs',
     './muhurtham/existing-panchanga-adapter.mjs'
   ]) {
     assert.ok(serviceWorker.includes("'" + asset + "'"), asset + ' must be precached');
@@ -455,7 +455,7 @@ test('Muhurtham engine modules are included in the required offline horoscope sh
     './muhurtham/rule-based-engine.mjs',
     './muhurtham/ceremony-input-schema.mjs',
     './muhurtham/ceremony-rule-catalogs.mjs',
-    './muhurtham/source-registry.mjs',
+    './muhurtham/source-registry.mjs','./muhurtham/authority-books.mjs',
     './muhurtham/existing-panchanga-adapter.mjs'
   ]) {
     assert.ok(requiredCore.includes("'" + asset + "'"), asset + ' must be required for offline shell readiness');
@@ -491,7 +491,7 @@ test('Calendar Muhurtham panel is mounted and its calculation assets are require
     '../muhurtham/rule-based-engine.mjs',
     '../muhurtham/ceremony-input-schema.mjs',
     '../muhurtham/ceremony-rule-catalogs.mjs',
-    '../muhurtham/source-registry.mjs',
+    '../muhurtham/source-registry.mjs','../muhurtham/authority-books.mjs',
     '../muhurtham/existing-panchanga-adapter.mjs'
   ]) {
     assert.ok(core.includes("'" + asset + "'"), asset + ' must be in Calendar offline precache');
