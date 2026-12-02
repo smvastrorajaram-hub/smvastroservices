@@ -396,6 +396,24 @@ async function events(input){
  const rise=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),set=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false);
  const [lunarEvents,tithiSelection]=await Promise.all([lunarRiseSet(input),tithiWithLongestDuration(input)]);
  const tithiNumberByDuration=tithiSelection?.number??null;
+ // Keep the existing moonrise check only for the Sankatahara Chathurthi observance;
+ // it does not participate in the monthly calendar's selected tithi number.
+ let moonriseTime=lunarEvents.moonrise==='—'?null:lunarEvents.moonrise;
+ let tithiMoonriseSourceDate=input.date;
+ if(!moonriseTime){
+  const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+  const previousLunarEvents=await lunarRiseSet({...input,date:previousDate});
+  if(previousLunarEvents.moonrise!=='—'){
+   moonriseTime=previousLunarEvents.moonrise;
+   tithiMoonriseSourceDate=previousDate;
+  }
+ }
+ let tithiNumberAtMoonrise=null;
+ if(moonriseTime){
+  const moonriseOffset=input.timezone?offsetMinutesAt(input.timezone,tithiMoonriseSourceDate,moonriseTime):Number(input.utcOffsetMinutes??330);
+  const moonriseState=await sample({...input,date:tithiMoonriseSourceDate,utcOffsetMinutes:moonriseOffset},moonriseTime);
+  tithiNumberAtMoonrise=moonriseState.tithi;
+ }
  if(!rise||!set)return {date:input.date,events:[],unavailable:true,lunarEvents,tithiNumberByDuration,tithiDurationMilliseconds:tithiSelection?.durationMilliseconds??null,tithiDurations:tithiSelection?.intervals||[]};
  const [r,mid,s,night]=await Promise.all([sample(input,rise),sample(input,'12:00'),sample(input,set),sample(input,'23:50')]);
  const ev=[];const add=(en,ta,basis)=>ev.push({name:[en,ta],basis});
@@ -532,7 +550,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtMoonrise:ev.tithiNumberAtMoonrise,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberByDuration:ev.tithiNumberByDuration,tithiDurationMilliseconds:ev.tithiDurationMilliseconds,tithiDurations:ev.tithiDurations,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
