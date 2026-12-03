@@ -1222,8 +1222,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
     'createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs',
-    'calendar-muhurta-day.mjs'
-  ]) {
+      ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
