@@ -199,7 +199,7 @@ export async function muhurtaDay(input){
 
 // Dhanishta Panchami: evaluate the death-nakshatra at the Calendar's already-selected local date/time.
 export function calculateDhanishtaPanchamiAtSelectedTime(context,input){
- const match=String(input.time||'12:00:00').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+ const match=String(input.time||'12:00:00').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  if(!match)throw new Error('A valid selected Calendar time is required for Dhanishta Panchami.');
  const time=String(match[1]).padStart(2,'0')+':'+match[2]+':'+(match[3]||'00');
  const offset=Number(input.utcOffsetMinutes??330);
