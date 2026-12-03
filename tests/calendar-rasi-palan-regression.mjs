@@ -1175,9 +1175,12 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   const cacheReleasePairs = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource].map(source => {
-    const match = source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/);
-    assert.ok(match, 'Every shared-origin service worker declares a cache release.');
-    return [match[1], match[2]];
+    const declaration = source.split('\\n').find(line =>
+      line.includes('SMV_CACHE_RELEASE') && line.includes('IS_PAGES_DEV_HOST'));
+    assert.ok(declaration, 'Every shared-origin service worker declares a cache release.');
+    const ids = [...declaration.matchAll(/'([^']+)'/g)].map(match => match[1]);
+    assert.equal(ids.length, 2, 'Each service worker declares a Pages.dev and production cache release.');
+    return ids;
   });
   assert.equal(new Set(cacheReleasePairs.map(pair => pair[0])).size, 1,
     'All three Pages.dev apps must share one synchronized offline cache release.');
