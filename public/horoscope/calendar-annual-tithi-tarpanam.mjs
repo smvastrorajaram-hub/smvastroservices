@@ -4,7 +4,7 @@
 import { calculateAmantaLunarMonth } from './calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3';
 
 const MINUTE = 60000;
-const DAY = 86400000;
+const DAY = 86400000;\nconst TITHI_TA = ['பிரதமை','துவிதியை','திருதியை','சதுர்த்தி','பஞ்சமி','சஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி'];
 const norm = value => ((Number(value) % 360) + 360) % 360;
 const pad = value => String(value).padStart(2, '0');
 
@@ -47,7 +47,7 @@ async function tithiOverlap(input, start, end, wanted, providers) {
   const step = 5 * MINUTE;
   let previousTime = start;
   let previousValue = await valueAt(start);
-  let total = previousValue === wanted ? 1 : 0;
+  let total = 0;
   let first = previousValue === wanted ? start : null;
   let last = null;
   for (let timestamp = start + step; timestamp <= end; timestamp += step) {
@@ -90,7 +90,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     ...input, date: selectedLocal.date, time: selectedLocal.time, utcOffsetMinutes: selectedOffset
   });
   const tithiNumber = Math.floor(norm(deathState.moonLongitude - deathState.sunLongitude) / 12) + 1;
-  const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';
+  const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';\n  const deathTithiName = tithiNumber === 15 ? 'பௌர்ணமி' : tithiNumber === 30 ? 'அமாவாசை' : TITHI_TA[(tithiNumber - 1) % 15];
 
   const deathMonth = await calculateAmantaLunarMonth({
     date: selectedLocal.date, sunrise: selectedLocal.time, latitude: input.lat, longitude: input.lon,
@@ -100,7 +100,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   if (deathMonth.status !== 'evaluated' || !Number.isInteger(deathMonth.monthNumber)) {
     return { id: 'tithiTarpanam', windows: [], details: {
       status: 'not-classified', reason: 'death-lunar-month-unresolved',
-      selectedTs: selectedTimestamp, tithiNumber, paksha, lunarMonth: deathMonth
+      selectedTs: selectedTimestamp, tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
     }};
   }
 
@@ -143,7 +143,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     details: {
       status: chosen ? 'calculated' : 'not-classified',
       reason: chosen ? null : 'matching-tithi-not-found-in-aparahna',
-      selectedTs: selectedTimestamp, deathTithiNumber: tithiNumber, paksha,
+      selectedTs: selectedTimestamp, deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonthNumber: deathMonth.monthNumber, lunarMonthTa: deathMonth.monthTa,
       nextYear: targetYear, chosen,
       alternatives: candidates.slice(1, 3)
