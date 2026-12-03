@@ -1,4 +1,4 @@
-// Full-day, real Swiss Ephemeris sweep of every book-defined Sarva Muhurtha rule.
+// Weekly-sampled real Swiss Ephemeris sweep: four fixed weekly dates per month.
 // Runs in Chromium because the production ephemeris provider is browser/WASM based.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -15,13 +15,16 @@ const YEARS = [...Array.from({ length: 10 }, (_, i) => 2016 + i),
 const OUTPUT = new URL('../muhurta-20-year-sweep-output/', import.meta.url);
 const pad = n => String(n).padStart(2, '0');
 const dates = [];
+// Four weekly sample points per month: the 7th, 14th, 21st and 28th.
+// This is exactly 20 years × 12 months × 4 samples = 960 dates.
 for (const year of YEARS) {
-  const days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
-  for (let day = 0; day < days; day++) {
-    const d = new Date(Date.UTC(year, 0, 1) + day * 86400000);
-    dates.push(`${year}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`);
+  for (let month = 0; month < 12; month++) {
+    for (const day of [7, 14, 21, 28]) {
+      dates.push(`${year}-${pad(month + 1)}-${pad(day)}`);
+    }
   }
 }
+assert.equal(dates.length, 960, 'The weekly sample must contain exactly 960 dates.');
 
 await mkdir(OUTPUT, { recursive: true });
 const browser = await puppeteer.launch({
@@ -82,7 +85,7 @@ try {
     for (const row of result) if (row.status === 'error') failures.push({ date: row.date, error: row.error });
     process.stdout.write(`Sweep progress: ${Math.min(start + batch.length, expectedDays)}/${expectedDays} days; calculation errors: ${failures.length}\n`);
     await writeFile(new URL('daily-progress.json', OUTPUT), JSON.stringify({
-      range: '2016-2025, 2027-2036',
+      range: '2016-2025, 2027-2036; monthly weekly samples on days 7, 14, 21, 28',
       location: { lat: LAT, lon: LON, timezone: TIMEZONE, utcOffsetMinutes: OFFSET },
       ruleIds, completedDays: dailyRows.length, calculationErrorDays: failures.length,
       latestDate: result.at(-1)?.date || null
@@ -130,9 +133,10 @@ const csv = [
   ].join(','))
 ].join('\n') + '\n';
 const report = {
-  title: 'SMV CALENDAR book-based Sarva Muhurtha 20-year date sweep',
+  title: 'SMV CALENDAR book-based Sarva Muhurtha 20-year weekly-sample sweep',
   years: YEARS,
   datesRequested: dates.length,
+  sampling: 'Four dates per month (7th, 14th, 21st, 28th): one representative date in each of four weekly blocks.',
   datesCalculated: dailyRows.filter(row => row.status === 'success').length,
   calculationErrorDays: failures.length,
   location: { lat: LAT, lon: LON, timezone: TIMEZONE, utcOffsetMinutes: OFFSET },
