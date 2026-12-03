@@ -147,6 +147,7 @@ jobs:
           node --check public/horoscope/calendar-worker.mjs
           node --check tests/calendar-muhurtham-event-catalog.test.mjs
           node --check tests/calendar-muhurta-engine.test.mjs
+          node --check tests/calendar-muhurta-20-year-sweep.mjs
       - name: Run date-based Muhurtham event selector tests
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Run Muhurtham engine, couple-profile and Pushkara tests
