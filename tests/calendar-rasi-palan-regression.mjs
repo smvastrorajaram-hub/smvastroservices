@@ -627,7 +627,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'A cached Calendar page must schedule background refresh without blocking its response');
    assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.ok(dailyCalendarSource.includes('if(parseDisplayDate(el.value))commitDate()'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
-   assert.ok(dailyCalendarSource.includes('commitTime();};') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
+   assert.ok(dailyCalendarSource.includes('if(!commitTime())return;};') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -1223,7 +1223,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
   assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261202-amanta-month-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-tithi-sunrise-v1'),
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
   assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1'"),
     'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
