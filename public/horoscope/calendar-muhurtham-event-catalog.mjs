@@ -61,7 +61,7 @@ const COMPUTED_EVENT_IDS = new Set([
   'pudhuvahanam', 'uzhavu', 'eruvida', 'vidhai', 'kathirarukka',
   'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
   'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
-  'prayanam', 'kadan', 'thozhil'
+  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami'
 ]);
 
 function escapeHtml(value) {
@@ -86,6 +86,10 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
     if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
     if (event.id === 'vivaham' && !weddingProfile) continue;
     const result = byId.get(event.id);
+    if (event.id === 'dhanishtaPanchami') {
+      if (result?.details && typeof result.details === 'object') eligible.push({ ...event, details: result.details });
+      continue;
+    }
     const windows = Array.isArray(result?.windows) ? result.windows : [];
     if (windows.length) eligible.push({ ...event, windows });
   }
@@ -165,7 +169,7 @@ export function renderMuhurthamEventCatalog({
   return `
     <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}">
       <header class="cal-muhurtham-heading">
-        <div><p class="cal-muhurtham-eyebrow">${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>${title}</h3></div>
+        <h3>${title}</h3>
         <strong class="cal-muhurtham-date">${escapeHtml(dateLabel)}</strong>
       </header>
       <div class="cal-muhurtham-controls">
@@ -273,7 +277,8 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     '</article>';
   };
 
-  const categoryEvents = () => MUHURTHAM_EVENTS.filter(event => event.category === categoryInput.value);
+  const categoryEvents = () => MUHURTHAM_EVENTS.filter(event =>
+    event.category === categoryInput.value && COMPUTED_EVENT_IDS.has(event.id));
   const refreshSubcategories = () => {
     const events = categoryEvents();
     if (!events.some(event => event.id === selectedEventId)) selectedEventId = '';
@@ -326,8 +331,29 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     }
     if (!visible.some(event => event.id === selectedEventId)) selectedEventId = visible[0].id;
     const selected = visible.find(event => event.id === selectedEventId);
-    detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
-      '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
+    if (selected.details?.nakshatraNumber) {
+      const item = selected.details;
+      const selectedAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
+      const starEnd = formatLocal(item.nakshatraEndTs, timezone, utcOffsetMinutes, tamil);
+      const periodEnd = item.applies ? formatLocal(item.periodEndTs, timezone, utcOffsetMinutes, tamil) : null;
+      const starName = stars[item.nakshatraNumber - 1]?.[tamil ? 1 : 0] || stars[item.nakshatraNumber - 1]?.[0] || String(item.nakshatraNumber);
+      const selectedLabel = selectedAt && typeof selectedAt !== 'string' ? selectedAt.date + ' · ' + selectedAt.time : '—';
+      const starEndLabel = starEnd && typeof starEnd !== 'string' ? starEnd.date + ' · ' + starEnd.time : '—';
+      const periodEndLabel = periodEnd && typeof periodEnd !== 'string' ? periodEnd.date + ' · ' + periodEnd.time : '—';
+      const body = item.applies
+        ? '<span>' + (tamil ? 'தோஷக் காலம்' : 'Dosha period') + ': ' + escapeHtml(item.durationMonths) + (tamil ? ' மாதங்கள்' : ' months') + '</span>' +
+          '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>' +
+          '<small>' + (tamil ? 'PDF பக்கம் 122-ல் உள்ள நட்சத்திர அடிப்படையிலான கால அளவு. தேர்ந்தெடுத்த தேதி/நேரத்திலிருந்து கணக்கிடப்பட்டது.' : 'Nakshatra-based duration from PDF page 122, counted from the selected date and time.') + '</small>'
+        : '<span>' + (tamil ? 'இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122-ல் தனிஷ்டா பஞ்சமி தோஷக் காலம் குறிப்பிடப்படவில்லை.' : 'PDF page 122 does not assign a Dhanishta Panchami period to this Nakshatra.') + '</span>';
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
+        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
+        '<span>' + (tamil ? 'நட்சத்திரம்' : 'Nakshatra') + ': ' + escapeHtml(starName) + ' · ' +
+          (tamil ? 'நட்சத்திரம் முடியும் நேரம்' : 'Nakshatra ends') + ': ' + escapeHtml(starEndLabel) + '</span>' + body + '</article></div>';
+    } else {
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
+    }
     list.querySelectorAll('[data-event-id]').forEach(button => {
       button.addEventListener('click', () => {
         selectedEventId = button.dataset.eventId;
