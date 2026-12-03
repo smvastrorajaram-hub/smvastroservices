@@ -360,14 +360,15 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const item = selected.details;
       const chosen = item.chosen;
       const deathAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
-      const aparahnaAt = chosen ? formatLocal(chosen.aparahnaStartTs, timezone, utcOffsetMinutes, tamil) : null;
+      const tithiStartAt = chosen ? formatLocal(chosen.tithiStartTs, timezone, utcOffsetMinutes, tamil) : null;
+      const tithiEndAt = chosen ? formatLocal(chosen.tithiEndTs, timezone, utcOffsetMinutes, tamil) : null;
+      const tithiSpan = tithiStartAt && tithiEndAt && typeof tithiStartAt !== 'string' && typeof tithiEndAt !== 'string' ? tithiStartAt.time + '–' + tithiEndAt.time : '—';
       const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
-      const aparahnaLabel = aparahnaAt && typeof aparahnaAt !== 'string' ? aparahnaAt.time : '—';
       const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
       const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
       const body = item.status === 'calculated' && chosen
         ? '<strong>' + (tamil ? 'அடுத்த ஆண்டு திவசம்' : 'Next annual observance') + ': ' + escapeHtml(dateLabel) + '</strong>' +
-          '<span>' + (tamil ? 'அபராஹ்ண நேரம்' : 'Aparahna') + ': ' + escapeHtml(aparahnaLabel) + ' · ' +
+          '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நேரம்' : 'Tithi during Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
           (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
           '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை அடுத்த ஆண்டில் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in the next year.') + '</small>'
         : '<span>' + (tamil ? 'இந்தத் தேதிக்கான அடுத்த ஆண்டு திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The next annual date could not be classified reliably; no date has been guessed.') + '</span>';
