@@ -201,7 +201,7 @@ export function shoolaTravelBlocked(weekday,direction){
 function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAllow&&!rule.monthsAllow.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,allow:rule.monthsAllow};
  if(rule.monthsAvoid&&rule.monthsAvoid.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,avoid:rule.monthsAvoid,source:rule.monthsAvoidSource};
- if(rule.lunarMonthsAllow&&(!Number.isInteger(ctx.lunarMonth)||!rule.lunarMonthsAllow.includes(ctx.lunarMonth)))return {code:ctx.lunarMonthStatus==='adhika-month'?'adhikaLunarMonth':'lunarMonth',month:ctx.lunarMonth,allow:rule.lunarMonthsAllow,status:ctx.lunarMonthStatus};
+ if(rule.lunarMonthsAllow&&(ctx.lunarMonthStatus==='adhika-month'||!Number.isInteger(ctx.lunarMonth)||!rule.lunarMonthsAllow.includes(ctx.lunarMonth)))return {code:ctx.lunarMonthStatus==='adhika-month'?'adhikaLunarMonth':'lunarMonth',month:ctx.lunarMonth,allow:rule.lunarMonthsAllow,status:ctx.lunarMonthStatus};
  if(rule.lunarMonthsAvoid&&Number.isInteger(ctx.lunarMonth)&&rule.lunarMonthsAvoid.includes(ctx.lunarMonth))return {code:'lunarMonth',month:ctx.lunarMonth,avoid:rule.lunarMonthsAvoid};
  if(rule.unresolvedConditions?.length)return {code:'unverifiedRule',conditions:rule.unresolvedConditions};
  if(rule.twoTithiTwoNakDayAvoid&&ctx.twoTithiTwoNak)return {code:'twoTithiTwoNak'};
