@@ -4,6 +4,7 @@ import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './cal
 import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
+import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-pushkara-times-v1';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-event-profile-rules-v2';
@@ -597,6 +598,7 @@ function input(date,updateOffset=true,time='12:00'){
        ? L('Theipirai','தேய்பிறை')
        : '')
    : '';
+  const pushkaraMuhurtham=getPushkaraMuhurtham(selected,classification.available&&classification.isSubhaMuhurtham);
   const verdict=classification.available
    ? (classification.isSubhaMuhurtham
       ? (classification.paksha==='valarpirai'
@@ -648,6 +650,7 @@ function input(date,updateOffset=true,time='12:00'){
     '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
+    (pushkaraMuhurtham?'<div class="cal-muhurta-lagna-item cal-pushkara-annual-item"><small>'+L('Published Pushkara Muhurtham','வெளியிடப்பட்ட புஷ்கர முகூர்த்தம்')+'</small><strong>'+L('Morning auspicious time','காலை நல்ல நேரம்')+': '+esc(pushkaraMuhurtham.goodTime||'—')+'</strong><span>'+L('Pushkara Navamsa for tying the thali','தாலி கட்ட புஷ்கர நவாம்சம்')+': '+esc(pushkaraMuhurtham.thaliTime||L('Not specified in source','மூல அட்டவணையில் குறிப்பிடப்படவில்லை'))+'</span><span>'+L('Source: MUHURTHAM PUSHKARA.pdf','ஆதாரம்: MUHURTHAM PUSHKARA.pdf')+'</span></div>':'')+
    '</div>';
  }
 
