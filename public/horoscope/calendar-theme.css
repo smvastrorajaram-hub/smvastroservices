@@ -922,3 +922,16 @@ html body.calendar-only>header.calendar-topbar{
     font-size:12px;
   }
 }
+
+/* Selected-day Panchang activities. */
+#smvDailyCalendar .cal-panchang-activities{margin:14px 0 4px;padding:13px 0 2px;border-top:1px solid var(--cal-line,#d9e5df)}
+#smvDailyCalendar .cal-panchang-activities>h3{margin:0 0 5px;color:#15564e;text-align:center;font-size:18px;font-weight:850}
+#smvDailyCalendar .cal-panchang-activities-date{margin:0 0 11px;color:#64766c;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#smvDailyCalendar .cal-panchang-activities-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#smvDailyCalendar .cal-panchang-activity-item{min-width:0;padding:10px 11px;border:1px solid #e0e8e1;border-radius:9px;background:#fff}
+#smvDailyCalendar .cal-panchang-activity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#smvDailyCalendar .cal-panchang-activity-head strong{color:#174f45;font-size:13px}
+#smvDailyCalendar .cal-panchang-activity-head span{color:#53695e;font-size:12px;text-align:right}
+#smvDailyCalendar .cal-panchang-activity-item p{margin:7px 0 0;color:#455d51;font-size:12px;line-height:1.6}
+#smvDailyCalendar .cal-panchang-activity-item small{display:block;margin-top:7px;color:#75847a;font-size:10px;line-height:1.4}
+@media(max-width:560px){#smvDailyCalendar .cal-panchang-activities-grid{grid-template-columns:1fr}#smvDailyCalendar .cal-panchang-activities>h3{font-size:16px}}
