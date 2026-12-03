@@ -1,5 +1,5 @@
 import { CEREMONY_TYPES, INITIAL_RULE_CATALOG } from '../muhurtham/rule-based-engine.mjs?v=20261202-online-source-events-and-places-v2';
-import { calculateMuhurthamForDate } from '../muhurtham/existing-panchanga-adapter.mjs?v=20261202-online-source-events-and-places-v2';
+import { calculateMuhurthamForDate } from '../muhurtham/existing-panchanga-adapter.mjs?v=20261203-muhurtham-location-event-results-v1';
 import { CEREMONY_RULE_CATALOGS, evaluateAnnaprashanaMonthRule } from '../muhurtham/ceremony-rule-catalogs.mjs?v=20261202-online-source-events-and-places-v2';
 import { getCeremonyInputProfile, validateCeremonyInputs } from '../muhurtham/ceremony-input-schema.mjs?v=20261202-online-source-events-and-places-v2';
 import { summarizeMuhurthamWindows } from '../muhurtham/simple-result-summary.mjs?v=20261202-simple-results-v1';
