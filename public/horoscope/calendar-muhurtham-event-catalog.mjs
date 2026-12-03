@@ -316,7 +316,9 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       ? ''
       : !hasLoaded
         ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
-        : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
+        : categoryInput.value === 'caution'
+          ? (selectedEventId ? (tamil ? 'கவன விதி' : 'Caution rule') : (tamil ? categoryEvents().length + ' கவன விதிகள்' : categoryEvents().length + ' caution rules'))
+          : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
     list.innerHTML = visible.map(event => {
       const label = tamil ? event.ta : event.en;
       const selected = event.id === selectedEventId;
@@ -336,7 +338,9 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     if (!visible.length) {
       list.innerHTML = '<p class="cal-muhurtham-empty">' +
         (hasLoaded
-          ? (tamil ? 'இந்தத் தேதிக்கு பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No eligible events for this date.')
+          ? (categoryInput.value === 'caution'
+            ? (tamil ? 'தடை / கவன விதிகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்.' : 'Select one of the restriction and caution rules.')
+            : (tamil ? 'இந்தத் தேதிக்கு பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No eligible events for this date.'))
           : (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculating…')) +
       '</p>';
       detail.replaceChildren();
