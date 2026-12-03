@@ -372,7 +372,7 @@ try {
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
     const calculationFailed = /Unable to calculate|கணக்கிட முடியவில்லை/.test(status);
-    const sunriseRendered = [...(document.querySelectorAll('#calDateDetailsExtra .cal-muhurta-card') || [])]
+    const sunriseRendered = [...(document.querySelectorAll('#calDateDetailsExtra .cal-detail-card') || [])]
       .some(card => /Sunrise:|சூரிய உதயம்/.test(card.querySelector('span')?.textContent || ''));
     const timeEnabled = Boolean(document.querySelector('#calTime') && !document.querySelector('#calTime').disabled);
     const monthRendered = Boolean(document.querySelector('#calMonth .cal-month-grid button'));
@@ -408,7 +408,7 @@ try {
   assert.equal(dateTimeControlLayout.timeBelowDate,true,'The Time control must be physically below Date.');
   assert.equal(dateTimeControlLayout.timeEnabled,true,'The current-time selector must remain enabled after the daily Panchang is resolved.');
   const displayedSunrise = await page.$eval('#calDateDetailsExtra', root => {
-    const card=[...root.querySelectorAll('.cal-muhurta-card')].find(item=>/Sunrise:|சூரிய உதயம்/.test(item.querySelector('span')?.textContent||''));
+    const card=[...root.querySelectorAll('.cal-detail-card')].find(item=>/Sunrise:|சூரிய உதயம்/.test(item.querySelector('span')?.textContent||''));
     return card?.querySelector('span')?.textContent?.match(/\d{2}:\d{2}/)?.[0]||'';
   });
   assert.match(displayedSunrise,/^\d{2}:\d{2}$/,'The selected date must display its calculated local sunrise.');
@@ -424,7 +424,7 @@ try {
   },chosenPanchangTime);
   await page.waitForFunction(time=>{
     const status=document.querySelector('#calStatus')?.textContent||'';
-    const lagna=[...document.querySelectorAll('#calMuhurtaLagna .cal-muhurta-lagna-item')][1]?.querySelector('span')?.textContent||'';
+    const lagna=[...document.querySelectorAll('#calLagnaSummary .cal-lagna-summary-item')][0]?.querySelector('span')?.textContent||'';
     return status.includes(' · '+time+' · UTC ')&&lagna.includes(time.slice(0,5));
   },{timeout:120000},chosenPanchangTime);
   assert.equal(await page.$eval('#calTime',element=>element.value),chosenPanchangTime,
@@ -454,7 +454,7 @@ try {
     'The Tamil date beneath the Gregorian number must retain its normal colour.');
   assert.notEqual(sundayCalendarStyle.ordinaryDateColor,'rgb(180, 35, 24)',
     'Dates in all non-Sunday columns must retain their normal colour.');
-  await page.waitForSelector('#calMuhurtaLagna .cal-muhurta-lagna-grid .cal-muhurta-lagna-item', { timeout: 30000 });
+  await page.waitForSelector('#calLagnaSummary .cal-lagna-summary-grid .cal-lagna-summary-item', { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true', { timeout: 180000 });
   await page.waitForFunction(() =>
     Boolean(document.querySelector('#calReadings .cal-summary>article') && document.querySelector('#calEvents > h3')) &&
@@ -608,7 +608,7 @@ try {
       const cards = [...yogaWrapper.querySelectorAll(':scope > .cal-amirthadi-yoga-card')];
       const panchang = clone.querySelector('.cal-panchang-detail-grid');
       const thyajyam = clone.querySelector('.cal-thyajyam-card');
-      const dayLength = [...clone.querySelectorAll('.cal-muhurta-card')]
+      const dayLength = [...clone.querySelectorAll('.cal-detail-card')]
         .find(card => /Ahas : Day length|அகஸ் :- பகல் மானம்/.test(card.textContent || ''));
       const dateRect = rect(date), yogaRects = cards.map(rect);
       const panchangRect = rect(panchang), thyajyamRect = rect(thyajyam), dayLengthRect = rect(dayLength);
@@ -1290,7 +1290,7 @@ try {
       document.querySelector('#calChandrashtamaResult')?.dataset.resolved === 'true';
   }, { timeout: 120000 }, chandrashtamaOriginalDate);
 
-  const resultPlacement = await page.$eval('#calMuhurtaLagna', el => {
+  const resultPlacement = await page.$eval('#calLagnaSummary', el => {
     const dateDetails = document.querySelector('#calDateDetails');
     const summary = document.querySelector('#calDateDetailsExtra');
     const flagsCard = summary?.querySelector('.cal-day-flags-card');
@@ -1335,16 +1335,12 @@ try {
   const requestedLayout = await page.evaluate(() => {
     const grid = document.querySelector('#calDateDetailsExtra .cal-details-summary');
     const flags = grid?.querySelector('.cal-day-flags-card');
-    const abhijit = [...(grid?.querySelectorAll('.cal-muhurta-card') || [])]
-      .find(card => /Abhijit Muhurtham|அபிஜித் முகூர்த்தம்/.test(card.textContent || ''));
     const shoolam = grid?.querySelector('.cal-shoolam-card');
     const shoolamMain = shoolam?.querySelector('.cal-shoolam-main');
     const thyajyam = grid?.querySelector('.cal-thyajyam-card');
     const thyajyamSegment = thyajyam?.querySelector('.cal-yoga-segment.is-inauspicious');
     const thyajyamTime = thyajyamSegment?.querySelector('.cal-yoga-segment-time');
-    if (!grid || !flags || !abhijit || !shoolam || !shoolamMain || !thyajyam || !thyajyamSegment || !thyajyamTime) return { available: false };
-    const flagsRect = flags.getBoundingClientRect();
-    const abhijitRect = abhijit.getBoundingClientRect();
+    if (!grid || !flags || !shoolam || !shoolamMain || !thyajyam || !thyajyamSegment || !thyajyamTime) return { available: false };
     const shoolamRect = shoolam.getBoundingClientRect();
     const mainRect = shoolamMain.getBoundingClientRect();
     const gridRect = grid.getBoundingClientRect();
@@ -1353,8 +1349,6 @@ try {
     return {
       available: true,
       width: window.innerWidth,
-      flagsLeftOfAbhijit: flagsRect.left < abhijitRect.left,
-      flagsAndAbhijitShareRow: Math.abs(flagsRect.top - abhijitRect.top) < 1,
       shoolamFullWidth: Math.abs(shoolamRect.width - gridRect.width) < 1,
       shoolamContentCentered: Math.abs((mainRect.left + mainRect.width / 2) - (shoolamRect.left + shoolamRect.width / 2)) < 1,
       thyajyamBorderLeftWidth: getComputedStyle(thyajyam).borderLeftWidth,
@@ -1368,8 +1362,6 @@ try {
     };
   });
   assert.equal(requestedLayout.available, true, 'Requested Date Details cards must render.');
-  assert.equal(requestedLayout.flagsLeftOfAbhijit, true, 'Kari/Thaniya must be on the left of Abhijit Muhurtham.');
-  assert.equal(requestedLayout.flagsAndAbhijitShareRow, true, 'Kari/Thaniya and Abhijit must share one row.');
   assert.equal(requestedLayout.shoolamFullWidth, true, 'Travel Shoolam must occupy its own full-width row.');
   assert.equal(requestedLayout.shoolamContentCentered, true, 'Travel Shoolam content must be centered.');
   assert.notEqual(requestedLayout.thyajyamBorderLeftColor, 'rgb(182, 91, 80)', 'The old red left stripe on the Nakshatra Thyajyam card must be removed; the neutral card outline may remain.');
@@ -1565,27 +1557,25 @@ try {
       deviceScaleFactor: detailsOriginalViewport.deviceScaleFactor || 1
     });
   }
-  const muhurtaLagnaUi = await page.$eval('#calMuhurtaLagna', el => ({
-    labels: [...el.querySelectorAll('.cal-muhurta-lagna-item > small')].map(node => node.textContent.trim()),
-    verdict: el.querySelector('.cal-subha-verdict')?.textContent.trim() || '',
-    balanceLine: el.querySelector('.cal-rasi-balance-line')?.textContent.trim() || '',
-    phaseLabel: el.querySelector('.cal-subha-verdict')?.nextElementSibling?.textContent.trim() || ''
+  const lagnaSummaryUi = await page.$eval('#calLagnaSummary', el => ({
+    labels: [...el.querySelectorAll('.cal-lagna-summary-item > small')].map(node => node.textContent.trim()),
+    lagnaTime: el.querySelector('.cal-lagna-summary-item:first-child span')?.textContent.trim() || '',
+    balanceLine: el.querySelector('.cal-rasi-balance-line')?.textContent.trim() || ''
   }));
-  assert.equal(muhurtaLagnaUi.labels.length, 3, 'Date Details must show Subha Muhurtham, current Lagna, and Rasi Mana Lagna balance separately.');
-  assert.ok(/Subha Muhurtham|சுபமுகூர்த்தம்/.test(muhurtaLagnaUi.labels[0]), 'Left item must identify the Subha Muhurtham day.');
-  assert.ok(/Lagna|லக்னம்/.test(muhurtaLagnaUi.labels[1]), 'Middle item must identify the current or selected-time Lagna.');
-  assert.ok(/Rasi Mana|ராசி மான/.test(muhurtaLagnaUi.labels[2]), 'Third item must identify the solar-sign Rasi Mana balance.');
-  assert.ok(muhurtaLagnaUi.verdict.length > 0, 'The Panchanga day assessment must render a result.');
-  assert.ok(muhurtaLagnaUi.balanceLine.length > 0, 'The solar-ingress Lagna-balance line must render a status.');
+  assert.equal(lagnaSummaryUi.labels.length, 2, 'Date Details must show only the selected-time Lagna and Rasi Mana Lagna balance.');
+  assert.ok(/Lagna|லக்னம்/.test(lagnaSummaryUi.labels[0]), 'First item must identify the current or selected-time Lagna.');
+  assert.ok(/Rasi Mana|ராசி மான/.test(lagnaSummaryUi.labels[1]), 'Second item must identify the solar-sign Rasi Mana balance.');
+  assert.ok(lagnaSummaryUi.lagnaTime.length > 0, 'The selected-time Lagna and its calculation time must render.');
+  assert.ok(lagnaSummaryUi.balanceLine.length > 0, 'The solar-ingress Lagna-balance line must render a status.');
 
   await page.waitForFunction(() => {
-    const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
+    const line = document.querySelector('#calLagnaSummary .cal-rasi-balance-line')?.textContent || '';
     return line && !/being calculated|கணக்கிடப்படுகிறது/i.test(line);
   }, { timeout: 90000 });
-  const completedLagnaBalance = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
+  const completedLagnaBalance = await page.$eval('#calLagnaSummary .cal-rasi-balance-line', el => el.textContent.trim());
   assert.ok(!/unavailable|கணக்கிட முடியவில்லை/i.test(completedLagnaBalance), 'Solar-ingress Lagna balance must calculate successfully: ' + completedLagnaBalance);
   assert.ok(/Lagna balance|லக்ன இருப்பு/.test(completedLagnaBalance), 'The completed result must contain the Lagna balance value.');
-  const currentBalanceMeta = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-meta', el => el.textContent.trim());
+  const currentBalanceMeta = await page.$eval('#calLagnaSummary .cal-rasi-balance-meta', el => el.textContent.trim());
   assert.match(currentBalanceMeta, /Sun at sunrise|உதயத்தில் சூரியன்/,
     'The current date must show the Sun longitude used at local sunrise.');
   assert.match(currentBalanceMeta, /Fixed until next sunrise|அடுத்த சூ\.உதயம் வரை மாறாது/,
@@ -1595,7 +1585,7 @@ try {
 
   // Every selected date is a sunrise snapshot; wall-clock minutes do not decrement it.
   const originalCalendarDate = await page.$eval('#calDate', el => el.value);
-  const originalBalanceText = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
+  const originalBalanceText = await page.$eval('#calLagnaSummary .cal-rasi-balance-line', el => el.textContent.trim());
   const selectedTestDate = '2027-02-10';
   const selectedTestDisplayDate = '10/02/2027';
   await page.$eval('#calDate', (el, date) => {
@@ -1604,12 +1594,12 @@ try {
   }, selectedTestDisplayDate);
   await page.waitForFunction(({displayDate,oldBalance}) => {
     const status = document.querySelector('#calStatus')?.textContent || '';
-    const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
+    const line = document.querySelector('#calLagnaSummary .cal-rasi-balance-line')?.textContent || '';
     return status.includes(displayDate) && line && line !== oldBalance &&
       !/being calculated|கணக்கிடப்படுகிறது/i.test(line);
   }, { timeout: 90000 }, {displayDate:selectedTestDisplayDate,oldBalance:originalBalanceText});
-  const selectedDateBalance = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-line', el => el.textContent.trim());
-  const selectedDateBalanceMeta = await page.$eval('#calMuhurtaLagna .cal-rasi-balance-meta', el => el.textContent.trim());
+  const selectedDateBalance = await page.$eval('#calLagnaSummary .cal-rasi-balance-line', el => el.textContent.trim());
+  const selectedDateBalanceMeta = await page.$eval('#calLagnaSummary .cal-rasi-balance-meta', el => el.textContent.trim());
   const selectedDateSunriseMatch = selectedDateBalanceMeta.match(/(?:Sunrise|சூ\.உதயம்):\s*(\d{2}):(\d{2})/);
   assert.ok(selectedDateSunriseMatch, 'The selected-date balance must disclose that date\'s local sunrise: ' + selectedDateBalanceMeta);
   assert.match(selectedDateBalanceMeta, /Sun at sunrise|உதயத்தில் சூரியன்/,
@@ -1621,7 +1611,7 @@ try {
   const selectedDateTimeValue = await page.$eval('#calTime', el => el.value);
   assert.equal(selectedDateTimeValue, selectedDateSunriseMatch[1]+':'+selectedDateSunriseMatch[2],
     'The Time control must default to the selected date\'s calculated local sunrise.');
-  const selectedDateLagnaTime = await page.$eval('#calMuhurtaLagna .cal-muhurta-lagna-item:nth-child(2) span', el => el.textContent.trim());
+  const selectedDateLagnaTime = await page.$eval('#calLagnaSummary .cal-lagna-summary-item:nth-child(1) span', el => el.textContent.trim());
   assert.ok(selectedDateLagnaTime.includes(selectedDateTimeValue),
     'The separate selected-time Lagna must use the selected sunrise/default time, not the old fixed noon time.');
   await page.$eval('#calDate', (el, date) => {
@@ -1630,7 +1620,7 @@ try {
   }, originalCalendarDate);
   await page.waitForFunction(({date,oldBalance}) => {
     const status = document.querySelector('#calStatus')?.textContent || '';
-    const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
+    const line = document.querySelector('#calLagnaSummary .cal-rasi-balance-line')?.textContent || '';
     return status.includes(date) && line && line !== oldBalance &&
       !/being calculated|கணக்கிடப்படுகிறது/i.test(line);
   }, { timeout: 90000 }, {date:originalCalendarDate,oldBalance:selectedDateBalance});
@@ -1776,10 +1766,10 @@ try {
   }, '25/11/2026');
   await page.waitForFunction(() => {
     const status = document.querySelector('#calStatus')?.textContent || '';
-    const line = document.querySelector('#calMuhurtaLagna .cal-rasi-balance-line')?.textContent || '';
+    const line = document.querySelector('#calLagnaSummary .cal-rasi-balance-line')?.textContent || '';
     return status.includes('25/11/2026') && /3 na 56 vi|3 நா 56 வி/.test(line);
   }, { timeout: 90000 });
-  const nov25Rendered = await page.$eval('#calMuhurtaLagna', el => ({
+  const nov25Rendered = await page.$eval('#calLagnaSummary', el => ({
     balance:el.querySelector('.cal-rasi-balance-line')?.textContent.trim()||'',
     meta:el.querySelector('.cal-rasi-balance-meta')?.textContent.trim()||''
   }));
@@ -1852,34 +1842,6 @@ try {
 
 
   const calendarDate = await page.$eval('#calDate', el => el.value);
-
-  // Confirm the published Tamil annual list controls the two requested 2026
-  // examples; no live Panchanga score may override the published date table.
-  async function checkMuhurthamDate(date, expectedPattern) {
-    const [year, month, day] = date.split('-');
-    const displayDate = day + '/' + month + '/' + year;
-    await page.$eval('#calDate', (el, value) => {
-      el.value = value;
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    }, displayDate);
-    await page.waitForFunction(({ date: value, displayDate: shownDate, pattern }) => {
-      const status = document.querySelector('#calStatus')?.textContent || '';
-      const verdict = document.querySelector('#calMuhurtaLagna .cal-subha-verdict')?.textContent || '';
-      return status.includes(shownDate) && new RegExp(pattern).test(verdict);
-    }, { timeout: 90000 }, { date, displayDate, pattern: expectedPattern.source });
-    const verdict = await page.$eval('#calMuhurtaLagna .cal-subha-verdict', el => el.textContent.trim());
-    assert.match(verdict, expectedPattern, 'Published Muhurtham list classification for ' + date);
-  }
-  await checkMuhurthamDate('2026-11-11', /Valarpirai Subha Muhurtham day|வளர்பிறை சுபமுகூர்த்த நாள்/);
-  await checkMuhurthamDate('2026-11-13', /Valarpirai Subha Muhurtham day|வளர்பிறை சுபமுகூர்த்த நாள்/);
-  await checkMuhurthamDate('2026-11-12', /^No$|^இல்லை$/);
-  const negativeMuhurtham = await page.$eval('#calMuhurtaLagna', el => ({
-    verdict: el.querySelector('.cal-subha-verdict')?.textContent.trim() || '',
-    phase: el.querySelector('.cal-subha-verdict')?.nextElementSibling?.textContent.trim() || ''
-  }));
-  assert.ok(['No','இல்லை'].includes(negativeMuhurtham.verdict), 'A non-Muhurtham date must show only No / இல்லை.');
-  assert.equal(negativeMuhurtham.phase, '', 'A non-Muhurtham date must not append a paksha label.');
-  await checkMuhurthamDate(calendarDate, /Subha Muhurtham day|சுபமுகூர்த்த நாள்|^No$|^இல்லை$/);
 
   // Regression: Calendar transit chart must retain all nine grahas around 12 August 2026.
   // Tamil uses வ / அ markers; English retains R / C. The chart and status table must agree.
