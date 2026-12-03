@@ -86,8 +86,14 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
     if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
     if (event.id === 'vivaham' && !weddingProfile) continue;
     const result = byId.get(event.id);
-    if (event.id === 'dhanishtaPanchami' || event.id === 'tithiTarpanam') {
+    if (event.id === 'dhanishtaPanchami') {
       if (result?.details && typeof result.details === 'object') eligible.push({ ...event, details: result.details });
+      continue;
+    }
+    if (event.id === 'tithiTarpanam') {
+      if (['calculated', 'not-classified'].includes(result?.details?.status)) {
+        eligible.push({ ...event, details: result.details });
+      }
       continue;
     }
     const windows = Array.isArray(result?.windows) ? result.windows : [];
