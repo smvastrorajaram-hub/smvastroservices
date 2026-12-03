@@ -1175,7 +1175,7 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   const cacheReleasePairs = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource].map(source => {
-    const match = source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \\? '([^']+)' : '([^']+)';/);
+    const match = source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/);
     assert.ok(match, 'Every shared-origin service worker declares a cache release.');
     return [match[1], match[2]];
   });
