@@ -41,7 +41,7 @@ test('Muhurtham event IDs are unique and required event families are present', (
 test('selected-date catalogue is labelled as a first-phase list, not as a calculated verdict', () => {
   const html = renderMuhurthamEventCatalog({ date: '2026-12-03', tamil: true });
   assert.match(html, /தேர்ந்தெடுத்த நாள்/);
-  assert.match(html, /நிகழ்ச்சிகளின் வகைகள்/);
+  assert.match(html, /நிகழ்ச்சி வகைகள்/);
   assert.match(html, /கணக்கிடப்படவில்லை/);
   assert.match(html, /calMuhurthamCategory/);
   assert.match(html, /calMuhurthamSearch/);
