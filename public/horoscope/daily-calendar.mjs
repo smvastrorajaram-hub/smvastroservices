@@ -298,12 +298,14 @@ function input(date,updateOffset=true,time='12:00'){
    const isSunday=new Date(d.date+'T12:00:00Z').getUTCDay()===0;
    const isGovernmentHoliday=holidays(d.date).length>0||additionalGovernmentLocalHolidays(d.date).length>0;
     const classes=[names.length?'cal-special':'',isGovernmentHoliday?'cal-government-holiday-date':'',d.date===today?'cal-today':(d.date<today?'cal-date-past':'cal-date-future'),isSunday?'cal-sunday':''].filter(Boolean).join(' ');
-   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi for this Panchanga day (at sunrise)','இந்தப் பஞ்சாங்க நாளுக்கான திதி (சூரிய உதயம்)')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels].join(' · ');
+   const pushkaraRow=getPushkaraMuhurtham(d.date,classifySubhaMuhurtham({date:d.date}).isSubhaMuhurtham);
+   const pushkaraHtml=pushkaraRow?'<span class="cal-pushkara-date-times" aria-hidden="true"><small><b>'+L('Good time','நல்ல நேரம்')+'</b> '+esc(pushkaraRow.goodTime||'—')+'</small><small><b>'+L('Pushkara Navamsa','புஷ்கர நவாம்சம்')+'</b> '+esc(pushkaraRow.thaliTime??'—')+'</small></span>':'';
+   const aria=[d.date,L('Tamil date','தமிழ் தேதி')+' '+tamilDay,...(tithiLabel?[L('Tithi for this Panchanga day (at sunrise)','இந்தப் பஞ்சாங்க நாளுக்கான திதி (சூரிய உதயம்)')+' '+tithiLabel,...pakshaNames]:[L('Tithi unavailable for this Panchanga day','இந்தப் பஞ்சாங்க நாளுக்கான திதி கிடைக்கவில்லை')]),...labels,...(pushkaraRow?[L('Sunrise-based good time','சூரிய உதய அடிப்படையிலான நல்ல நேரம்')+' '+(pushkaraRow.goodTime||'—'),L('Pushkara Navamsa time for tying the thali','தாலி கட்டுவதற்கான புஷ்கர நவாம்ச நேரம்')+' '+(pushkaraRow.thaliTime??'—')]:[])].join(' · ');
    const tithiClass=n=>n>=16?'cal-tithi-krishna':'cal-tithi-shukla';
    const tithiHtml=tithiNumbers.length===1?'<small class="cal-tithi-number '+tithiClass(tithiNumbers[0])+'">'+esc(String(tithiNumbers[0]))+'</small>':(tithiNumbers.length?'<small class="cal-tithi-number cal-tithi-multi">'+tithiNumbers.map(n=>'<span class="'+tithiClass(n)+'">'+esc(String(n))+'</span>').join('<span class="cal-tithi-sep">·</span>')+'</small>':'<small class="cal-tithi-number cal-tithi-none">—</small>');
    const eventHtml=labels.length?'<small class="cal-event-name">'+esc(labels[0])+'</small>':'';
    const moreHtml=labels.length>1?'<small class="cal-event-more">+'+(labels.length-1)+'</small>':'';
-   return '<button type="button" data-date="'+d.date+'" data-tamil-date="'+tamilDay+'" '+(d.date===selected?'aria-current="date" ':'')+'class="'+classes+'" aria-label="'+esc(aria)+'"><strong>'+Number(d.date.slice(8))+'</strong><small class="cal-day-tamil">'+tamilDay+'</small>'+tithiHtml+eventHtml+moreHtml+'</button>';
+   return '<button type="button" data-date="'+d.date+'" data-tamil-date="'+tamilDay+'" '+(d.date===selected?'aria-current="date" ':'')+'class="'+classes+(pushkaraRow?' cal-pushkara-date':'')+'" aria-label="'+esc(aria)+'"><strong>'+Number(d.date.slice(8))+'</strong><small class="cal-day-tamil">'+tamilDay+'</small>'+tithiHtml+eventHtml+moreHtml+pushkaraHtml+'</button>';
   }).join('');
   $('#calMonth').innerHTML=titleHtml+jumpHtml+'<div class="cal-month-grid">'+weekdays.map((x,i)=>'<b class="'+(i===0?'cal-weekday-sunday':'')+'">'+x+'</b>').join('')+'<span></span>'.repeat(first)+cells+'</div>';
   const applyDate=(date,anchor)=>{
@@ -598,7 +600,6 @@ function input(date,updateOffset=true,time='12:00'){
        ? L('Theipirai','தேய்பிறை')
        : '')
    : '';
-  const pushkaraMuhurtham=getPushkaraMuhurtham(selected,classification.available&&classification.isSubhaMuhurtham);
   const verdict=classification.available
    ? (classification.isSubhaMuhurtham
       ? (classification.paksha==='valarpirai'
@@ -647,7 +648,7 @@ function input(date,updateOffset=true,time='12:00'){
   }
   target.innerHTML=
    '<div class="cal-muhurta-lagna-grid">'+
-    '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span>'+(pushkaraMuhurtham?'<span class="cal-pushkara-time"><b>'+L('Sunrise-based good time','சூரிய உதய அடிப்படையிலான நல்ல நேரம்')+'</b>: '+esc(pushkaraMuhurtham.goodTime||'—')+'</span><span class="cal-pushkara-time"><b>'+L('Pushkara Navamsa for tying the thali','தாலி கட்டுவதற்கான புஷ்கர நவாம்ச நேரம்')+'</b>: '+esc(pushkaraMuhurtham.thaliTime??'—')+'</span>':'')+'</div>'+
+    '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
 
