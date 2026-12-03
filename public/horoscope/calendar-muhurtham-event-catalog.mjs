@@ -68,7 +68,7 @@ const COMPUTED_EVENT_IDS = new Set([
   'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras',
   'adhomukhaNakshatras', 'samamukhaNakshatras'
 ]);
-const EVENT_PROFILE_SPECS = Object.freeze({
+export const EVENT_PROFILE_SPECS = Object.freeze({
   kumbabhishekam: {
     titleTa: 'யஜமானர் மற்றும் தெய்வ விவரங்கள்', titleEn: 'Yajamana and deity details',
     noteTa: 'யஜமானரின் ஜன்ம நட்சத்திரத்திலிருந்து தாராபலம் பார்க்கப்படும். உபய லக்னம் பெண் தெய்வங்களுக்கு மட்டுமே அனுமதி.',
