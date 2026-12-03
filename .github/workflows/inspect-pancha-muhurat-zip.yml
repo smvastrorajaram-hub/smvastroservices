@@ -1,0 +1,25 @@
+name: Temporary Pancha Muhurat ZIP Inspection
+
+on:
+  push:
+    branches:
+      - research/pancha-muhurat-zip-inspection-20261203
+    paths:
+      - .github/workflows/inspect-pancha-muhurat-zip.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout inspection branch
+        uses: actions/checkout@v4
+      - name: Upload original archive for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: pancha-muhurat-source-archive
+          path: public/assets/PANCHA MUHURAT.zip
+          if-no-files-found: error
+          retention-days: 1
