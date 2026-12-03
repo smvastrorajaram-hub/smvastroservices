@@ -155,7 +155,7 @@ export async function muhurtaDay(input){
  const chartNoon=await calculateSwiss({...input,time:'12:00'});
  const p=panchang({...input,time:'12:00'},chartNoon);
  const tamil=p.tamilSolar||tamilSolarDate({...input,time:'12:00'});
- const parseRange=text=>{const m=String(text||'').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);return m?[tsFromLocal(date,m[1],offset),tsFromLocal(date,m[2],offset)]:null;};
+ const parseRange=text=>{const m=String(text||'').trim().match(/^(\d{1,2}:[0-5]\d(?::[0-5]\d)?)\s*-\s*(\d{1,2}:[0-5]\d(?::[0-5]\d)?)$/);return m?[tsFromLocal(date,m[1],offset),tsFromLocal(date,m[2],offset)]:null;};
  const bad=[];
  const rahu=parseRange(p.rahuKalam),yama=parseRange(p.yamagandam),gulikai=parseRange(p.gulikai);
  if(rahu)bad.push(rahu);if(yama)bad.push(yama);
