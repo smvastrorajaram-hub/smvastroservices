@@ -1,8 +1,6 @@
-// SMV CALENDAR — first-phase Muhurtham event catalogue.
-// Event labels and the 27 Sarva Muhurtha entries are transcribed from
-// public/assets/PANCHA MUHURAT.zip (calendar-karyangal-data.mjs).
-// This file is catalogue-only: it deliberately does not calculate a Muhurtham
-// verdict or time window. Date-specific rule evaluation is a later phase.
+// SMV CALENDAR — date-specific Muhurtham event selector and results UI.
+// The catalogue groups the Sarva Muhurtha activities into four fixed categories.
+// Date, place and astronomical windows are calculated by the Calendar worker.
 
 export const MUHURTHAM_SUPPORTED_YEARS = Object.freeze({ min: 1800, max: 2399 });
 
