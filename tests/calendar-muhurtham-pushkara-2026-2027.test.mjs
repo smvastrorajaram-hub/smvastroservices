@@ -8,7 +8,7 @@ import {
 
 test('Pushkara PDF rows are exposed only for dates in the published Subha Muhurtham list', () => {
   const dates = getPushkaraMuhurthamDates();
-  assert.equal(dates.length, 40);
+  assert.equal(dates.length, 50);
   for (const date of dates) {
     assert.equal(classifySubhaMuhurtham({ date }).isSubhaMuhurtham, true, date);
     assert.ok(getPushkaraMuhurtham(date, true), date);
@@ -23,7 +23,10 @@ test('Pushkara results are hidden for non-published dates and unsupported years'
 });
 
 test('source gaps and parenthesized Pushkara windows are preserved', () => {
+  assert.equal(getPushkaraMuhurtham('2026-06-04', true).thaliTime, '07:55–08:07');
   assert.equal(getPushkaraMuhurtham('2026-06-24', true).thaliTime, null);
+  assert.equal(getPushkaraMuhurtham('2026-08-31', true).thaliTime, '(09:45–09:55)');
+  assert.equal(getPushkaraMuhurtham('2026-11-29', true).thaliTime, '09:10–09:20');
   assert.equal(getPushkaraMuhurtham('2026-06-25', true).thaliTime, '(08:45–08:55)');
   assert.equal(getPushkaraMuhurtham('2027-02-08', true).thaliTime, '(07:04–07:14)');
 });
