@@ -142,6 +142,10 @@ function input(date,updateOffset=true,time='12:00'){
    try{offset=offsetMinutesAt(cfg.timezone,date,selectedClock.slice(0,5))}
    catch(error){console.warn('Calendar timezone unavailable',error)}
   }
+  if(!Number.isFinite(offset)||offset < -840||offset > 840){
+   if(cfg.timezone)throw new Error('தேர்ந்தெடுத்த இடத்தின் நேர மண்டலத்தைத் தீர்மானிக்க முடியவில்லை.');
+   offset=330;
+  }
   if(updateOffset)cfg.offset=offset;
   return {date,time:selectedClock,lat:+cfg.lat,lon:+cfg.lon,utcOffsetMinutes:offset,timezone:cfg.timezone||'',language:'en'};
  }
