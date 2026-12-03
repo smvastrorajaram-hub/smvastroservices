@@ -48,7 +48,10 @@ export const MUHURTHAM_EVENTS = Object.freeze([
   { id: 'tithiTarpanam', category: 'asubha', ta: 'திதி தர்ப்பணம்', en: 'Tithi Tarpanam', stageNote: true },
 
   { id: 'mrutaNakshatra', category: 'caution', ta: 'ம்ருத நட்சத்திரம்', en: 'Mruta Nakshatra', noteTa: 'சூரியன் இருக்கும் நட்சத்திரம், அதற்கு முந்தைய நட்சத்திரம், அடுத்த நட்சத்திரம் ஆகிய மூன்றிலும் சுபகாரியங்களைத் தவிர்க்க வேண்டும். சூரியன் திருவாதிரையில் பிரவேசித்த பின் 10 நாட்களும் சுபகாரியங்களுக்கு உகந்தவை அல்ல.' , noteEn: 'Avoid auspicious activities on the Sun’s current nakshatra and the immediately preceding and following nakshatras. Also avoid the 10 days after the Sun enters Ardra.' },
-  { id: 'noLendingNakshatra', category: 'caution', ta: 'கடன் கொடுக்க / வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்', en: 'Nakshatras to avoid for lending or borrowing', noteTa: 'பரணி, கிருத்திகை, திருவாதிரை, ஆயில்யம், மகம், பூரம், சித்திரை, சுவாதி, விசாகம், கேட்டை, பூராடம், பூரட்டாதி ஆகிய 12 நட்சத்திரங்களில் கடன் கொடுக்கவும் வாங்கவும் கூடாது. இந்த நட்சத்திரங்களில் கடன் கொடுத்தால் திரும்பப் பெறுவது கடினம்; கடன் வாங்கினால் திரும்பச் செலுத்துவது கடினம் என்று நூல் குறிப்பிடுகிறது.', noteEn: 'Do not lend or borrow on Bharani, Krittika, Ardra, Ashlesha, Magha, Purva Phalguni, Chitra, Swati, Vishakha, Jyeshtha, Purva Ashadha or Purva Bhadrapada.' }
+  { id: 'noLendingNakshatra', category: 'caution', ta: 'கடன் கொடுக்க / வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்', en: 'Nakshatras to avoid for lending or borrowing', noteTa: 'பரணி, கிருத்திகை, திருவாதிரை, ஆயில்யம், மகம், பூரம், சித்திரை, சுவாதி, விசாகம், கேட்டை, பூராடம், பூரட்டாதி ஆகிய 12 நட்சத்திரங்களில் கடன் கொடுக்கவும் வாங்கவும் கூடாது. இந்த நட்சத்திரங்களில் கடன் கொடுத்தால் திரும்பப் பெறுவது கடினம்; கடன் வாங்கினால் திரும்பச் செலுத்துவது கடினம் என்று நூல் குறிப்பிடுகிறது.', noteEn: 'Do not lend or borrow on Bharani, Krittika, Ardra, Ashlesha, Magha, Purva Phalguni, Chitra, Swati, Vishakha, Jyeshtha, Purva Ashadha or Purva Bhadrapada.' },
+  { id: 'urdhvaMukhaNakshatras', category: 'caution', ta: 'மேல் நோக்கு நட்சத்திரங்கள்', en: 'Upward-looking nakshatras', noteTa: 'ரோகிணி, திருவாதிரை, பூசம், உத்திரம், உத்திராடம், திருவோணம், அவிட்டம், சதயம், உத்திரட்டாதி ஆகியவை மேல் நோக்கு நட்சத்திரங்கள். கோபுரம், மாடம், மதில், வாசல், கிணறு, குளம் போன்றவற்றை அமைத்தல் மற்றும் உயரமான கட்டுமானப் பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Rohini, Ardra, Pushya, Uttara Phalguni, Uttara Ashadha, Shravana, Dhanishta, Shatabhisha and Uttara Bhadrapada are upward-looking stars, suitable for elevated structures and related works.' },
+  { id: 'adhomukhaNakshatras', category: 'caution', ta: 'கீழ் நோக்கு நட்சத்திரங்கள்', en: 'Downward-looking nakshatras', noteTa: 'பரணி, கிருத்திகை, ஆயில்யம், மகம், பூரம், விசாகம், மூலம், பூராடம், பூரட்டாதி ஆகியவை கீழ் நோக்கு நட்சத்திரங்கள். குளம், கிணறு, புதையல், தானியக் களஞ்சியம், வேலி போன்ற நிலத்தடி அல்லது தரை சார்ந்த பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Bharani, Krittika, Ashlesha, Magha, Purva Phalguni, Vishakha, Mula, Purva Ashadha and Purva Bhadrapada are downward-looking stars, suitable for wells, ponds, buried stores and ground-related works.' },
+  { id: 'samamukhaNakshatras', category: 'caution', ta: 'சம நோக்கு நட்சத்திரங்கள்', en: 'Level-looking nakshatras', noteTa: 'அசுவினி, மிருகசீரிடம், புனர்பூசம், ஹஸ்தம், சித்திரை, சுவாதி, அனுஷம், கேட்டை, ரேவதி ஆகியவை சம நோக்கு நட்சத்திரங்கள். உழவு, பயிர் வளர்ப்பு, வாசற்கால் வைத்தல், கால்வாய் வெட்டுதல் போன்ற தரை மட்டப் பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Ashwini, Mrigashirsha, Punarvasu, Hasta, Chitra, Swati, Anuradha, Jyeshtha and Revati are level-looking stars, suitable for cultivation and level-ground works.' }
 ]);
 
 const CATEGORY_BY_ID = new Map(MUHURTHAM_EVENT_CATEGORIES.map(category => [category.id, category]));
@@ -62,7 +65,8 @@ const COMPUTED_EVENT_IDS = new Set([
   'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
   'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
   'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami', 'tithiTarpanam',
-  'mrutaNakshatra', 'noLendingNakshatra'
+  'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras',
+  'adhomukhaNakshatras', 'samamukhaNakshatras'
 ]);
 
 function escapeHtml(value) {
