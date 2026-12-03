@@ -6,7 +6,7 @@ The active test set follows the calculation and UI paths currently used by SMV A
 
 - `.github/workflows/horoscope-matching-dst-qa.yml`: Horoscope and Marriage Matching calculations, Dasa, report/save/print behavior, published prediction rules, location search, timezone/DST, Bhava/Varga, Ashtakavarga, and current customer-visible result rules.
 - `.github/workflows/true-bphs-de441-provider-regression.yml`: JPL DE441 BPHS provider, shared BPHS Shadbala assembly, Effective Lahiri frame selection, BPHS Ch.27 Cheshta input contract, and the Swiss .se1 offline/provider-failure fallback.
-- `.github/workflows/calendar-rasi-palan-qa.yml`: SMV CALENDAR daily/monthly Panchang, Rasi Palan, Graha periods, Chandrashtama, Muhurtham, Lagna balance, and browser preview.
+- `.github/workflows/calendar-rasi-palan-qa.yml`: SMV CALENDAR daily/monthly Panchang, Rasi Palan, Graha periods, Chandrashtama, Lagna balance, and browser preview.
 - `.github/workflows/storage-and-safe-sw-updates.yml`: safe origin storage, three-app cache synchronization, offline assets, India place shards, and Service Worker update behavior.
 - `.github/workflows/pages-dev-origin-independence.yml`: Pages.dev host separation and independence from the production origin.
 - `.github/workflows/location-search-performance-qa.yml`: online/offline place search and the location-search performance target.
