@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-e018d939541240fa' : 'smv-12a5db15270ae442';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-cf6bc13c88497034' : 'smv-3f7d0793a6652ec4';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
@@ -29,10 +29,7 @@ const CORE=[
  '../offline/ephe/semo_18.se1',
  '../offline/ephe/sepl_24.se1',
  '../offline/ephe/semo_24.se1',
- '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json',
-
- './calendar-muhurtham-panel.mjs','./calendar-muhurtham-panel.css',
- '../muhurtham/rule-based-engine.mjs','../muhurtham/online-ceremony-event-catalog.mjs','../muhurtham/source-rule-sets.mjs','../muhurtham/ceremony-input-schema.mjs','../muhurtham/ceremony-rule-catalogs.mjs','../muhurtham/source-registry.mjs','../muhurtham/authority-books.mjs','../muhurtham/existing-panchanga-adapter.mjs',];
+ '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/timezone.mjs','../offline/places/tz-boundary-lookup.mjs','../offline/places/india-manifest.json'];
 function fixed(url,r){const h=new Headers(r.headers),p=new URL(url,self.location.origin).pathname.toLowerCase();if(/\.m?js$/.test(p))h.set('Content-Type','text/javascript; charset=utf-8');if(/\.webmanifest$/.test(p))h.set('Content-Type','application/manifest+json; charset=utf-8');if(/\.json$/.test(p))h.set('Content-Type','application/json; charset=utf-8');if(/\.wasm$/.test(p))h.set('Content-Type','application/wasm');if(/\.data$/.test(p))h.set('Content-Type','application/octet-stream');return new Response(r.clone().body,{status:r.status,statusText:r.statusText,headers:h});}
 const REQUIRED_CORE = new Set([
  ...PAGES_DEV_HELPER_FILES,'./index.html','./admin.html','./calendar-pwa.mjs','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css',
@@ -62,9 +59,7 @@ const REQUIRED_CORE = new Set([
  '../offline/ephe/semo_18.se1',
  '../offline/ephe/sepl_24.se1',
  '../offline/ephe/semo_24.se1',
- '../location-search-online-offline.js',
- './calendar-muhurtham-panel.mjs','./calendar-muhurtham-panel.css',
- '../muhurtham/rule-based-engine.mjs','../muhurtham/online-ceremony-event-catalog.mjs','../muhurtham/source-rule-sets.mjs','../muhurtham/ceremony-input-schema.mjs','../muhurtham/ceremony-rule-catalogs.mjs','../muhurtham/source-registry.mjs','../muhurtham/authority-books.mjs','../muhurtham/existing-panchanga-adapter.mjs',]);
+ '../location-search-online-offline.js']);
 const cacheURL = path => new URL(path, self.registration.scope).href;
 const backgroundRefreshes=new Set();
 function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheKey){

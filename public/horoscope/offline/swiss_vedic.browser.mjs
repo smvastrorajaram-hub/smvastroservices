@@ -597,7 +597,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const ascLon=Number.isFinite(asc)?norm360(asc):cusps[0];
   const ascZ=zodiac(ascLon), ascNk=nakshatra(ascLon);
 
-  // Calendar minute-by-minute muhurta sampling needs only the nine geocentric
+  // Lightweight Calendar position sampling needs only the nine geocentric
   // sidereal longitudes, their basic combustion state, and the Ascendant.
   // Return before the second Porphyry-cusp calculation, Bhava construction,
   // and Phase-2 enrichment. This keeps every astronomical input identical
