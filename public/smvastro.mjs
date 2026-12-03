@@ -95,6 +95,85 @@ function smvApiBackend(path) {
 // SMV ASTRO application APIs with an implemented Cloudflare route use one Worker origin; Auth, Registration, Horoscope/Calendar and unported APIs are intentionally excluded.
 const BACKEND=RAZORPAY_BACKEND_URL; window.SMV_BACKEND_URL=RAZORPAY_BACKEND_URL;
 
+const SMV_TURNSTILE_ENABLED = location.hostname === "smvastroservices.pages.dev";
+const SMV_TURNSTILE_SITE_KEY = "0x4AAAAAAGSBcHExPqAmMvym";
+const SMV_TURNSTILE_VERIFY_URL = "https://smvastroservices.astroservices.workers.dev/api/security/turnstile/verify";
+let smvTurnstileWidgetId = null, smvTurnstileToken = "", smvTurnstileContainerId = "", smvTurnstileServerUnavailable = false;
+let smvTurnstileLoadPromise = null;
+function smvLoadTurnstile(){
+ if(!SMV_TURNSTILE_ENABLED)return Promise.resolve(false);
+ if(window.turnstile)return Promise.resolve(true);
+ if(smvTurnstileLoadPromise)return smvTurnstileLoadPromise;
+ smvTurnstileLoadPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async=true;script.defer=true;
+  script.onload=()=>resolve(!!window.turnstile);
+  script.onerror=()=>reject(new Error("Cloudflare verification could not be loaded. Please refresh and try again."));
+  document.head.appendChild(script);
+ });
+ return smvTurnstileLoadPromise;
+}
+async function smvMountTurnstile(containerId){
+ if(!SMV_TURNSTILE_ENABLED)return true;
+ const container=$(containerId);if(!container)return false;
+ smvTurnstileContainerId=containerId;smvTurnstileToken="";
+ if(smvTurnstileWidgetId!==null)try{window.turnstile?.remove(smvTurnstileWidgetId);}catch(_e){}
+ smvTurnstileWidgetId=null;
+ container.replaceChildren();
+ container.setAttribute("aria-label","Cloudflare human verification");
+ try{
+  await smvLoadTurnstile();
+  if(!window.turnstile)throw new Error("Cloudflare verification is unavailable.");
+  smvTurnstileWidgetId=window.turnstile.render(container,{
+   sitekey:SMV_TURNSTILE_SITE_KEY,
+   action:"smv_auth",
+   callback:token=>{smvTurnstileToken=String(token||"");},
+   "expired-callback":()=>{smvTurnstileToken="";},
+   "error-callback":()=>{smvTurnstileToken="";},
+   theme:"auto",
+   size:"flexible",
+   retry:"auto"
+  });
+  return true;
+ }catch(error){
+  container.textContent=error?.message||"Cloudflare verification could not be loaded.";
+  return false;
+ }
+}
+async function smvRequireTurnstileVerification(messageTarget){
+ if(!SMV_TURNSTILE_ENABLED)return true;
+ if(smvTurnstileServerUnavailable){
+  if(messageTarget)messageTarget.innerHTML='<span class="error">Cloudflare verification is temporarily unavailable because the production Worker secret is not configured. Please contact the site administrator; do not keep retrying.</span>';
+  return false;
+ }
+ if(!smvTurnstileToken){
+  if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first.</span>';
+  if(smvTurnstileContainerId)await smvMountTurnstile(smvTurnstileContainerId);
+  return false;
+ }
+ const token=smvTurnstileToken;smvTurnstileToken="";
+ try{
+  const response=await fetch(SMV_TURNSTILE_VERIFY_URL,{
+   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify({token}),cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result?.ok!==true){const error=new Error(result?.code==="TURNSTILE_NOT_CONFIGURED"?"Cloudflare verification is not configured on the server yet.":"Cloudflare verification failed. Please try again.");error.code=result?.code||"TURNSTILE_VERIFICATION_FAILED";throw error;}
+  if(smvTurnstileWidgetId!==null)window.turnstile?.reset(smvTurnstileWidgetId);
+  return true;
+ }catch(error){
+  if(error?.code==="TURNSTILE_NOT_CONFIGURED"){
+   smvTurnstileServerUnavailable=true;
+   if(messageTarget)messageTarget.innerHTML='<span class="error">Cloudflare verification is temporarily unavailable because the production Worker secret is not configured. Please contact the site administrator; do not keep retrying.</span>';
+   return false;
+  }
+  if(messageTarget)messageTarget.innerHTML='<span class="error">'+escapeHtml(error?.message||"Cloudflare verification failed. Please try again.")+'</span>';
+  if(smvTurnstileWidgetId!==null)window.turnstile?.reset(smvTurnstileWidgetId);
+  return false;
+ }
+}
+
 
 let smvHomeWalletOffersFetchedAt=0, smvHomeWalletOffersRequest=null;
 let smvCurrentWalletRechargeOffers=[];
@@ -510,7 +589,7 @@ function smvConfirm(title,message,okText="OK",cancelText="CANCEL",danger=false){
 
 // ---------- Navigation ----------
 function openRegister(){hidePrimarySections("register-flow");show("register-flow");go("register-flow");}
-function openAstroRegister(){hidePrimarySections("astro-register-form");show("astro-register-form");go("astro-register-form");}
+function openAstroRegister(){hidePrimarySections("astro-register-form");show("astro-register-form");if(SMV_TURNSTILE_ENABLED)smvMountTurnstile("smvAstroRegistrationTurnstile");go("astro-register-form");}
 
 async function openCustomerRegistration(){
   if(currentUser){
@@ -964,10 +1043,12 @@ function openAuth(mode="login"){
     ${!isLogin?`<label class="auth-field-label">Full Name</label><input class="auth-field" id="name" placeholder="Your full name" autocomplete="name"><label class="auth-field-label">Mobile Number</label><input class="auth-field" id="phone" placeholder="Your mobile number" autocomplete="tel">`:""}
     <label class="auth-field-label"><strong>${isLogin?"Email / Customer ID / Astrologer ID":"Email"}</strong></label><input class="auth-field" id="email" type="${isLogin?'text':'email'}" placeholder="${isLogin?'Email / Customer ID / Astrologer ID':'Email'}" autocomplete="${isLogin?'username':'email'}"${isLogin?' autocapitalize="none" spellcheck="false"':''}>
     <label class="auth-field-label"><strong>Password</strong></label><div class="password-wrap"><input class="auth-field" id="password" type="password" placeholder="Minimum 6 characters" autocomplete="${isLogin?"current-password":"new-password"}"><button type="button" class="password-toggle" id="passwordToggle" aria-label="Show password" aria-pressed="false">${smvPasswordEye(false)}</button></div>
+    <div id="smvAuthTurnstile" class="smv-turnstile-widget"></div>
     <button class="btn auth-submit" id="submitAuth">${isLogin?"LOGIN":"CREATE ACCOUNT"}</button>
     ${isLogin?`<div class="auth-divider" aria-hidden="true"><span>OR</span></div><button type="button" class="btn auth-google" id="googleAuthBtn"><span class="google-g" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.797 2.715v2.258h2.909c1.702-1.567 2.684-3.877 2.684-6.614Z"/><path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.956-2.181l-2.909-2.258c-.806.54-1.835.859-3.047.859-2.344 0-4.328-1.585-5.037-3.715H.956v2.332A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.963 10.705A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.168.281-1.705V4.963H.956A9 9 0 0 0 0 9c0 1.45.347 2.824.956 4.037l3.007-2.332Z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.507.454 3.44 1.345l2.581-2.581C13.464.892 11.426 0 9 0A9 9 0 0 0 .956 4.963l3.007 2.332C4.672 5.165 6.656 3.58 9 3.58Z"/></svg></span><span>Continue with Google</span></button><div class="auth-note"><a href="#" id="forgotAuth">Forgot Password?</a><span aria-hidden="true"> · </span><a href="#" id="switchAuth">Create new customer account</a></div>`:`<button class="btn gray auth-secondary" id="switchAuth">I already have an account</button>`}
   </div>`);
   $("modal")?.classList.add("auth-modal-active");
+  if(SMV_TURNSTILE_ENABLED)smvMountTurnstile("smvAuthTurnstile");
   const passwordToggle=$("passwordToggle");
   passwordToggle.onclick=()=>{const p=$("password");const showing=p.type==="text";p.type=showing?"password":"text";passwordToggle.innerHTML=smvPasswordEye(!showing);passwordToggle.setAttribute("aria-pressed",String(!showing));passwordToggle.setAttribute("aria-label",showing?"Show password":"Hide password")};
   $("submitAuth").onclick=()=>submitAuth(mode); $("switchAuth").onclick=(e)=>{e?.preventDefault?.();openAuth(isLogin?"register":"login")};
@@ -1095,6 +1176,7 @@ async function signInWithGoogle(){
   }
   btn.disabled=true; btn.querySelector('span:last-child').textContent='Signing in with Google...';
   try{
+    if(!await smvRequireTurnstileVerification(msg))return;
     smvGoogleLoginInProgress=true;
     let result;
     if(window.SMVNativeCalls?.isNativeApp?.()===true){
@@ -1183,6 +1265,7 @@ async function submitAuth(mode){
  if(!rawLogin||!password){msg.innerHTML='<span class="error">Please enter your Email, Customer ID or Astrologer ID and password.</span>';return;}
  const btn=$("submitAuth");btn.disabled=true;btn.textContent=mode==="login"?"Signing in...":"Creating...";
  try{
+  if(!await smvRequireTurnstileVerification(msg))return;
   if(mode==="login"){
     const resolvedLogin=await smvResolveLoginIdentifier(rawLogin);
     const email=resolvedLogin.email;
@@ -1500,6 +1583,7 @@ $("astroRegistrationForm")?.addEventListener("submit",async e=>{
  btn.disabled=true;btn.textContent="CREATING ACCOUNT...";message("astroRegMsg",'<span class="small">Creating your account...</span>');
  smvRegistrationInProgress=true;
  try{
+  if(!await smvRequireTurnstileVerification($("astroRegMsg")))return;
   const photoData=await compressPhoto(photoFile);
   let cred=null, createdNewAstroAuthUser=false, profileResponse=null, verificationResult=null;
   try{
