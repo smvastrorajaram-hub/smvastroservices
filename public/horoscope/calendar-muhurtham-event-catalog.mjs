@@ -336,6 +336,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const eventProfileSummary = root.querySelector('#calMuhurthamEventProfileSummary');
   const eventProfileFields = root.querySelector('#calMuhurthamEventProfileFields');
   const count = root.querySelector('#calMuhurthamCount');
+  const getLocalTimes = () => root.ownerDocument.querySelector('#calMuhurthamLocalTimes');
   const list = root.querySelector('#calMuhurthamEventList');
   const detail = root.querySelector('#calMuhurthamResult');
   if (!categoryInput || !subcategoryInput || !weddingDetails || !eventDetails || !eventProfileSummary || !eventProfileFields || !count || !list || !detail) return;
@@ -561,6 +562,25 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   })[code] || (tamil ? 'குறிப்பிட்ட விதி காரணமாக நேரம் தகுதியற்றது.' : 'This time does not satisfy the event rule.');
 
   const render = () => {
+    // renderMuhurtaLagna() may replace its card after async Rasi Mana results;
+    // always resolve the live panel instead of retaining a detached DOM node.
+    const localTimes = getLocalTimes();
+    const dayTimes = currentResults.find(item => item?.id === 'localSelectedDayTimes');
+    if (dayTimes && localTimes) {
+      const nalla = dayTimes.localNallaNeram?.windows || [];
+      const nallaHtml = nalla.length ? nalla.map(item => {
+        const start = formatLocal(item.startTs, timezone, utcOffsetMinutes, tamil);
+        const end = formatLocal(item.endTs, timezone, utcOffsetMinutes, tamil);
+        const range = start && end && typeof start !== 'string' && typeof end !== 'string' ? start.time + '–' + end.time : '—';
+        const half = item.half === 'morning' ? (tamil ? 'காலை' : 'Morning') : (tamil ? 'பிற்பகல்' : 'Afternoon');
+        return '<span>' + escapeHtml(half + ' · ' + (item.periodLabel?.[tamil ? 1 : 0] || item.period)) + ': ' + escapeHtml(range) + '</span>';
+      }).join('') : '<span>' + (tamil ? 'இந்த நாளில் தடைக்காலங்களை நீக்கிய பின் நல்ல நேரம் கிடைக்கவில்லை.' : 'No favourable Gowri interval remains after exclusions.') + '</span>';
+      const pushkara = dayTimes.pushkara;
+      const pushkaraHtml = pushkara ? (pushkara.available
+        ? '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.localTime) + '</span></article>'
+        : '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.printedTime || '—') + (tamil ? ' · சேலம் அச்சு நேரம்; உள்ளூர் லக்ன மாற்றம் உறுதிப்படுத்தப்படவில்லை.' : ' · Salem printed time; local ascendant adjustment was not verified.') + '</span></article>') : '';
+      localTimes.innerHTML = '<h4>' + (tamil ? 'தேர்ந்தெடுத்த நாளின் உள்ளூர் நேரங்கள்' : 'Selected date local timings') + '</h4><article><strong>' + (tamil ? 'கௌரி நல்ல நேரம்' : 'Gowri Nalla Neram') + '</strong>' + nallaHtml + '</article>' + pushkaraHtml;
+    } else { localTimes.replaceChildren(); }
     const visible = visibleEvents();
     count.textContent = calculationError
       ? ''

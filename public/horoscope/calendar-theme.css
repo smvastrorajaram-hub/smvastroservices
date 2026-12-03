@@ -870,6 +870,36 @@ html body.calendar-only>header.calendar-topbar{
   line-height:1.35;
   text-align:right;
 }
+#smvDailyCalendar .cal-muhurtham-local-times{
+  display:grid;
+  gap:7px;
+  margin:9px 0 12px;
+  padding:10px;
+  border:1px solid #dce8df;
+  border-radius:10px;
+  background:#f8fbf8;
+}
+#smvDailyCalendar .cal-muhurtham-local-times:empty{display:none}
+#smvDailyCalendar .cal-muhurtham-local-times h4{
+  margin:0;
+  color:#15564e;
+  font-size:13px;
+  font-weight:850;
+}
+#smvDailyCalendar .cal-muhurtham-local-times article{
+  display:grid;
+  gap:4px;
+}
+#smvDailyCalendar .cal-muhurtham-local-times strong{
+  color:#174f45;
+  font-size:12px;
+}
+#smvDailyCalendar .cal-muhurtham-local-times span{
+  color:#5d7066;
+  font-size:11px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
 #smvDailyCalendar .cal-muhurtham-result{
   margin-top:12px;
   padding-top:11px;

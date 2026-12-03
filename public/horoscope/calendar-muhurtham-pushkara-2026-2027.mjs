@@ -1,4 +1,4 @@
-// Source: MUHURTHAM PUSHKARA.pdf, pages 28–29 (2026–2027 table).
+// Source: MUHURTHAM PUSHKARA.pdf, pages 28–30 (2026–2028 tables).
 // Rows are restricted to dates already present in the published annual Subha Muhurtham list.
 // goodTime is the printed morning time range; thaliTime is the printed Pushkara Navamsa time.
 // Parentheses and unavailable ("—") entries are preserved as source qualifiers.
@@ -42,13 +42,55 @@ const PUSHKARA_ROWS = Object.freeze({
   '2027-03-25': { goodTime: '09:30–11:00', thaliTime: '10:13–10:26' },
   '2027-04-04': { goodTime: '09:00–10:00', thaliTime: '09:33–09:45' },
   '2027-04-08': { goodTime: '08:30–10:00', thaliTime: '09:17–09:30' },
-  '2027-04-11': { goodTime: '06:30–08:00', thaliTime: '07:35–07:46' }
+  '2027-04-11': { goodTime: '06:30–08:00', thaliTime: '07:35–07:46' },
+
+  // 2027–2028 table: printed pages 29–30. These are the PDF's final
+  // Pushkara Navamsa (thali-tying) Lagna intervals, not its broader good-time
+  // column. Keep only dates already classified as annual Subha Muhurtham.
+  '2027-04-18': { thaliTime: '08:38–08:50' },
+  '2027-04-23': { thaliTime: '08:20–08:30' },
+  '2027-04-26': { thaliTime: '09:45–09:58' },
+  '2027-05-09': { thaliTime: '07:17–07:28' },
+  '2027-05-12': { thaliTime: '05:33–05:43' },
+  '2027-05-16': { thaliTime: '09:11–09:22' },
+  '2027-05-17': { thaliTime: '06:44–06:54' },
+  '2027-05-19': { thaliTime: '06:36–06:46' },
+  '2027-05-26': { thaliTime: '06:09–06:19' },
+  '2027-05-27': { thaliTime: '09:55–10:05' },
+  '2027-06-07': { thaliTime: '(07:00–07:10)' },
+  '2027-06-10': { thaliTime: '09:00–09:12' },
+  '2027-06-13': { thaliTime: '07:21–07:32' },
+  '2027-06-17': { thaliTime: '(10:40–10:50)' },
+  '2027-06-24': { thaliTime: '08:05–08:15' },
+  '2027-06-25': { thaliTime: '06:34–06:44' },
+  '2027-07-09': { thaliTime: '10:07–10:18' },
+  '2027-07-14': { thaliTime: '06:47–07:00' },
+  '2027-08-23': { thaliTime: '07:10–07:23' },
+  '2027-08-27': { thaliTime: '06:54–07:04' },
+  '2027-08-29': { thaliTime: '06:48–06:58' },
+  '2027-09-03': { thaliTime: '06:27–06:37' },
+  '2027-09-05': { thaliTime: '06:19–06:30' },
+  '2027-09-12': { thaliTime: '05:52–06:00' },
+  '2027-09-13': { thaliTime: '10:08–10:18' },
+  '2027-10-20': { thaliTime: '07:12–07:24' },
+  '2027-10-22': { thaliTime: '07:04–07:16' },
+  '2027-10-27': { thaliTime: '07:12–07:24' },
+  '2027-11-08': { thaliTime: '06:25–06:37' },
+  '2027-11-10': { thaliTime: '06:18–06:30' },
+  '2027-11-11': { thaliTime: '07:56–08:08' },
+  '2027-11-12': { thaliTime: '10:15–10:27' },
+  '2027-11-18': { thaliTime: '09:52–10:00' },
+  '2027-11-25': { thaliTime: '05:18–05:30' },
+  '2027-12-02': { thaliTime: '08:56–09:08' },
+  '2027-12-08': { thaliTime: '10:07–10:19' },
+  '2027-12-09': { thaliTime: '08:29–08:42' },
+  '2027-12-10': { thaliTime: '10:00–10:10' }
 });
 
 export function getPushkaraMuhurtham(date, isPublishedSubhaDate = false) {
   if (!isPublishedSubhaDate || !/^202[67]-\d{2}-\d{2}$/.test(String(date || ''))) return null;
   const row = PUSHKARA_ROWS[date];
-  return row ? { date, ...row, source: 'MUHURTHAM PUSHKARA.pdf', sourcePages: [28, 29] } : null;
+  return row ? { date, ...row, source: 'MUHURTHAM PUSHKARA.pdf', sourcePages: date >= '2027-06-17' ? [30] : date >= '2027-04-18' ? [29] : [28, 29] } : null;
 }
 
 export function getPushkaraMuhurthamDates() {
