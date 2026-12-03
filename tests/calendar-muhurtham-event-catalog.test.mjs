@@ -84,6 +84,19 @@ test('Dhanishta Panchami is selectable only from its actual calculated details r
   assert.equal(calculated[0].details.durationMonths, 6);
 });
 
+test('annual tithi-tarpanam is selectable only from an actual calculation result', () => {
+  assert.deepEqual(eligibleMuhurthamEvents([
+    { id: 'tithiTarpanam', windows: [window] },
+    { id: 'tithiTarpanam', details: { applies: true } }
+  ]), []);
+  const result = eligibleMuhurthamEvents([{
+    id: 'tithiTarpanam', windows: [],
+    details: { status: 'calculated', deathTithiNumber: 5, chosen: { date: '2027-12-01' } }
+  }]);
+  assert.deepEqual(result.map(event => event.id), ['tithiTarpanam']);
+  assert.equal(result[0].details.deathTithiNumber, 5);
+});
+
 test('marriage and thali Pushkara results require the bride and groom details', () => {
   const results = [{
     id: 'vivaham',
