@@ -56,10 +56,12 @@ const DERIVED_EVENTS = Object.freeze([
   { id: 'thaliKnot', category: 'subha', ta: 'தாலி முடிச்சிடும் புஷ்கர நேரம்', en: 'Thali-knot Pushkara window' }
 ]);
 const COMPUTED_EVENT_IDS = new Set([
-  'mangalyam', 'vivaham', 'seemantham', 'thottil', 'kaadhukuththa',
-  'vidyarambam', 'eruvida', 'kathirarukka', 'dhaniyamKalanjiyam',
-  'dhaniyamSelavida', 'aabaranam', 'kodi', 'marundunnal', 'kulithal',
-  'grihaArambam'
+  'kumbabhishekam', 'mangalyam', 'vivaham', 'nishekam', 'pumsavanam',
+  'seemantham', 'thottil', 'kaadhukuththa', 'vidyarambam', 'upanayanam',
+  'pudhuvahanam', 'uzhavu', 'eruvida', 'vidhai', 'kathirarukka',
+  'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
+  'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
+  'prayanam', 'kadan', 'thozhil'
 ]);
 
 function escapeHtml(value) {
