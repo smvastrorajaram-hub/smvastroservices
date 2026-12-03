@@ -1461,6 +1461,17 @@ try {
     const nallaNeramItem=items.find(item=>/^(?:Nalla Neram|நல்ல நேரம்)$/i.test(item.querySelector('small')?.textContent?.trim()||''));
     const nallaNeramTime=nallaNeramItem?.querySelector('.nalla-neram-time');
     const style = element => element ? getComputedStyle(element) : null;
+    const qualityFor = pattern => {
+      const item=items.find(entry=>pattern.test(entry.querySelector('small')?.textContent?.trim()||''));
+      const tag=item?.querySelector('.smv-calendar-quality-tag');
+      return {text:tag?.textContent.trim()||'',className:tag?.className||'',color:style(tag)?.color||''};
+    };
+    const panchangQuality = {
+      tithi:qualityFor(/^(?:Tithi|திதி)$/),
+      nakshatra:qualityFor(/^(?:Nakshatra|நட்சத்திரம்)$/),
+      yoga:qualityFor(/^(?:Namah Yoga|நாம யோகம்)$/),
+      karana:qualityFor(/^(?:Karana|கரணம்)$/)
+    };
     return {
       panchangItemCount: items.length,
       primaryResultWeights: primaryResults.map(element => style(element)?.fontWeight || ''),
@@ -1488,6 +1499,7 @@ try {
       nallaNeramTimeColor:style(nallaNeramTime)?.color||'',
       nallaNeramTimeWeight:style(nallaNeramTime)?.fontWeight||'',
       namahYogaValue,
+      panchangQuality,
       redTimeColors: redTimes.map(element => style(element)?.color || ''),
       normalHoraCount: normalHora.length,
       normalHoraColor: style(normalHora[0])?.color || '',
@@ -1497,6 +1509,18 @@ try {
     };
   });
   assert.equal(dailyTypography.panchangItemCount, 14, 'All fourteen non-date Panchang values must be present.');
+  const quality=dailyTypography.panchangQuality;
+  assert.ok(['சுபம்','அசுபம்'].includes(quality.tithi.text), 'Tithi must show only Shubham or Ashubham.');
+  assert.ok(!/உத்தமம்|அதமம்|மத்திமம்/.test(quality.tithi.text), 'Tithi must not show Nakshatra grading words.');
+  assert.equal(quality.tithi.color,quality.tithi.text==='சுபம்'?'rgb(0, 230, 118)':'rgb(255, 0, 0)');
+  assert.ok(['உத்தமம்','மத்திமம்','அதமம்'].includes(quality.nakshatra.text), 'Nakshatra must show only Uttamam, Madhimam or Athamam.');
+  assert.ok(!/சுபம்|அசுபம்/.test(quality.nakshatra.text), 'Nakshatra must not append Shubham/Ashubham.');
+  const nakshatraColor={உத்தமம்:'rgb(0, 230, 118)',மத்திமம்:'rgb(255, 152, 0)',அதமம்:'rgb(255, 0, 0)'}[quality.nakshatra.text];
+  assert.equal(quality.nakshatra.color,nakshatraColor);
+  for(const kind of ['yoga','karana']){
+    assert.ok(['சுபம்','அசுபம்'].includes(quality[kind].text),kind+' must retain its binary status.');
+    assert.equal(quality[kind].color,quality[kind].text==='சுபம்'?'rgb(0, 230, 118)':'rgb(255, 0, 0)');
+  }
   assert.equal(dailyTypography.primaryResultWeights.length, 7, 'Sun Sign through Karana must all be present in the main Panchang results.');
   assert.ok(dailyTypography.primaryResultWeights.every(weight => weight === '700'), 'Sun Sign through Karana results must be bold.');
   assert.equal(dailyTypography.yogaLabel, 'நாம யோகம்', 'The Tamil Calendar yoga label must display the complete wording நாம யோகம்.');
