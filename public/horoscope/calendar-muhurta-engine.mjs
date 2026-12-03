@@ -78,6 +78,12 @@ function checkCell(rule,cell,ctx,profile){
   for(const bad of rule.badIn)for(const h of bad.houses)for(const g of occupiedBy(cell,houseSign(cell,h)))if(bad.planets.includes(g)){fails.push('badPlanet');break;}
  }
  if(rule.gsAsta&&(cell.asta.jupiter||cell.asta.venus))fails.push('asta');
+ if(rule.venusVakra){
+  if(typeof cell.venusRetrograde!=='boolean')fails.push('planetStateUnavailable');
+  else if(cell.venusRetrograde)fails.push('venusRetrograde');
+ }
+ if(rule.sunSignAvoid&&rule.sunSignAvoid.includes(cell.sunSign))fails.push('sunSign');
+ if(rule.chaturmasAvoid&&isChaturmasLunarTithi(ctx.lunarMonth,cell.tithi))fails.push('chaturmas');
  if(rule.weekdayBad&&rule.weekdayBad.includes(weekday))fails.push('weekday');
  const birthWeekdays=profileNumbers(profile,'weekdays','weekday');
  if(rule.janmaVaraCaution&&birthWeekdays.includes(weekday))fails.push('janmaVara');
@@ -137,6 +143,7 @@ function checkCell(rule,cell,ctx,profile){
   if(birthLagnas.some(lagna=>wrap(cell.lagna-lagna)===7))fails.push('janmaLagnaAshtama');
  }
  if(cell.pushkaraNavamsa)tags.push({code:'pushkaraNavamsa'});
+ if(rule.preferredLunarMonths&&rule.preferredLunarMonths.includes(ctx.lunarMonth))tags.push({code:'preferredLunarMonth'});
 
  if(rule.beneficIn7Bonus&&[3,4,5].some(g=>cell.signs[g]===houseSign(cell,7)))tags.push({code:'beneficIn7'});
  if(lagnaGrade==='S'&&rule.id==='kumbabhishekam')tags.push({code:'femaleDeity'});
@@ -154,18 +161,21 @@ function checkCell(rule,cell,ctx,profile){
 function effectiveWeekday(cell,ctx){
  return cell.startTs<ctx.sunriseTs?(Number(ctx.weekday)+6)%7:Number(ctx.weekday);
 }
-function pakshaTithi(number){
- const n=Number(number);
- if(!Number.isInteger(n)||n<1||n>30)return null;
- if(n===30)return 15;
- return n>15?n-15:n;
-}
 export function agniVasaRemainder(tithi,weekday){
- const t=pakshaTithi(tithi);
- if(!t)return null;
- // Muhurta Chintamani 2.36: increase the paksha tithi by one, add
- // the weekday number (Sunday=1 ... Saturday=7), and divide by four.
- return (t+1+(Number(weekday)+1))%4;
+ const t=Number(tithi),d=Number(weekday);
+ if(!Number.isInteger(t)||t<1||t>30||!Number.isInteger(d)||d<0||d>6)return null;
+ // Muhurta Chintamani, Nakshatra Prakarana 2.36:
+ // (continuous tithi number 1–30 + 1 + vara number Sunday=1…Saturday=7) / 4.
+ return (t+1+(d+1))%4;
+}
+export function isChaturmasLunarTithi(lunarMonth,tithi){
+ const m=Number(lunarMonth),t=Number(tithi);
+ if(!Number.isInteger(m)||m<1||m>12||!Number.isInteger(t)||t<1||t>30)return null;
+ // Chaturmas: Ashadha Shukla Ekadashi through Kartika Shukla Ekadashi.
+ if(m===4)return t>=11;
+ if(m===5||m===6||m===7)return true;
+ if(m===8)return t<=11;
+ return false;
 }
 export function yoginiDirectionForTithi(number){
  let n=Number(number);
@@ -203,6 +213,7 @@ function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAvoid&&rule.monthsAvoid.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,avoid:rule.monthsAvoid,source:rule.monthsAvoidSource};
  if(rule.lunarMonthsAllow&&(ctx.lunarMonthStatus==='adhika-month'||!Number.isInteger(ctx.lunarMonth)||!rule.lunarMonthsAllow.includes(ctx.lunarMonth)))return {code:ctx.lunarMonthStatus==='adhika-month'?'adhikaLunarMonth':'lunarMonth',month:ctx.lunarMonth,allow:rule.lunarMonthsAllow,status:ctx.lunarMonthStatus};
  if(rule.lunarMonthsAvoid&&Number.isInteger(ctx.lunarMonth)&&rule.lunarMonthsAvoid.includes(ctx.lunarMonth))return {code:'lunarMonth',month:ctx.lunarMonth,avoid:rule.lunarMonthsAvoid};
+ if(rule.avoidAdhikaLunar&&ctx.lunarMonthStatus==='adhika-month')return {code:'adhikaLunarMonth',status:ctx.lunarMonthStatus};
  if(rule.unresolvedConditions?.length)return {code:'unverifiedRule',conditions:rule.unresolvedConditions};
  if(rule.twoTithiTwoNakDayAvoid&&ctx.twoTithiTwoNak)return {code:'twoTithiTwoNak'};
  if(rule.eldestAaniCaution&&profile?.eldest===true&&ctx.tamilMonth===2)return {code:'eldestAani'};
