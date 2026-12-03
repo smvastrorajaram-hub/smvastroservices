@@ -138,8 +138,9 @@ test('marriage and thali Pushkara results require the bride and groom details', 
   };
   const eligible = eligibleMuhurthamEvents(results, profile);
   assert.deepEqual(eligible.filter(event => event.category !== 'caution').map(event => event.id), ['vivaham', 'thaliKnot']);
-  assert.equal(eligible[1].windows.length, 1);
-  assert.ok(eligible[1].windows[0].tags.some(tag => tag.code === 'pushkaraNavamsa'));
+  const thaliKnot = eligible.find(event => event.id === 'thaliKnot');
+  assert.equal(thaliKnot.windows.length, 1);
+  assert.ok(thaliKnot.windows[0].tags.some(tag => tag.code === 'pushkaraNavamsa'));
 });
 
 test('the thali-knot result is never inferred from a non-Pushkara marriage window', () => {
