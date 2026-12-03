@@ -1,6 +1,6 @@
 # SMV CALENDAR — Exact Chandrashtama Rasi and Nakshatra-Pada windows
 
-**Scope:** Add exact start/end timings for the complete Rasi-based Chandrashtama transit and each Nakshatra Pada within that Rasi. The existing Chandrashtama Rasi result, Panchanga, Hora, Tara Bala, Subha Muhurtham and unrelated Calendar calculations remain unchanged.
+**Scope:** Add exact start/end timings for the complete Rasi-based Chandrashtama transit and each Nakshatra Pada within that Rasi. The existing Chandrashtama Rasi result, Panchanga, Hora, Tara Bala and unrelated Calendar calculations remain unchanged.
 
 ## 1. Existing Calendar behaviour
 
