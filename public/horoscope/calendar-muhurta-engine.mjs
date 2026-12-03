@@ -20,7 +20,9 @@ const wrap=n=>((n%12)+12)%12;
 const profileNumbers=(profile,many,one)=>{
  const raw=profile?.[many]??profile?.[one];
  const values=Array.isArray(raw)?raw:(raw===undefined||raw===null||raw===''?[]:[raw]);
- return [...new Set(values.map(Number).filter(value=>Number.isInteger(value)&&value>=0))];
+ const max=many==='stars'||many==='eldestStars'?27:many==='weekdays'?6:11;
+ const min=many==='stars'||many==='eldestStars'?1:0;
+ return [...new Set(values.map(Number).filter(value=>Number.isInteger(value)&&value>=min&&value<=max))];
 };
 
 function beneficConnection(cell){
@@ -72,8 +74,8 @@ function checkCell(rule,cell,ctx,profile){
   if(rule.vishtiOk)tags.push({code:'vishtiGood'});else fails.push('vishti');
  }
  const birthStars=profileNumbers(profile,'stars','star');
- if(rule.janmaStarBlocks&&birthStars.includes(cell.nak))fails.push('janmaStar');
- if(rule.id==='vivaham'){
+ if(rule.janmaStarBlocks&&profile?.scope!=='vivaham'&&birthStars.includes(cell.nak))fails.push('janmaStar');
+ if(rule.id==='vivaham'&&profile?.scope==='vivaham'){
   const eldestStars=profileNumbers(profile,'eldestStars','eldestStar');
   if(rule.janmaStarCaution&&eldestStars.includes(cell.nak))fails.push('janmaStar');
   const birthRasis=profileNumbers(profile,'rasis','rasi');
