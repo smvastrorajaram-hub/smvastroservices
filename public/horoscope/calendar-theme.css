@@ -935,3 +935,56 @@ html body.calendar-only>header.calendar-topbar{
 #smvDailyCalendar .cal-panchang-activity-item p{margin:7px 0 0;color:#455d51;font-size:12px;line-height:1.6}
 #smvDailyCalendar .cal-panchang-activity-item small{display:block;margin-top:7px;color:#75847a;font-size:10px;line-height:1.4}
 @media(max-width:560px){#smvDailyCalendar .cal-panchang-activities-grid{grid-template-columns:1fr}#smvDailyCalendar .cal-panchang-activities>h3{font-size:16px}}
+
+/* Event-specific profile inputs for the rule-based Muhurtham catalogue. */
+#smvDailyCalendar .cal-muhurtham-profile-note{
+  grid-column:1/-1;
+  margin:0;
+  padding:9px 11px;
+  border:1px solid #dce8df;
+  border-radius:9px;
+  background:#f1f7f2;
+  color:#526b5e;
+  font-size:12px;
+  line-height:1.55;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid>label>span{
+  display:block;
+  margin:0 0 5px;
+  color:#355d4f;
+  font-size:12px;
+  font-weight:750;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid select{
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  padding:8px 10px;
+  border:1px solid #cfded2;
+  border-radius:8px;
+  background:#fff;
+  color:#174f47;
+  font:inherit;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid .cal-muhurtham-eldest{
+  display:flex;
+  grid-column:1/-1;
+  align-items:center;
+  gap:9px;
+  padding:10px;
+  border:1px solid #dce8df;
+  border-radius:9px;
+  background:#fff;
+  color:#315c4c;
+  font-size:12px;
+  font-weight:700;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid .cal-muhurtham-eldest input{
+  width:18px;
+  height:18px;
+  flex:0 0 auto;
+  accent-color:#176d62;
+}
+@media(max-width:560px){
+  #smvDailyCalendar .cal-muhurtham-profile-note{font-size:11.5px}
+}

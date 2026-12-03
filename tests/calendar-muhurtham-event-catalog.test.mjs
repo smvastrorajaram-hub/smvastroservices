@@ -29,7 +29,7 @@ test('Muhurtham heading is centered above the selected date and time on a separa
   assert.match(css, /\.cal-muhurtham-planner\{[^}]*width:100%!important/);
   assert.match(css, /\.cal-muhurtham-heading\{[\s\S]*?flex-direction:\s*column!important;[\s\S]*?align-items:\s*center!important;/);
   assert.match(css, /\.cal-muhurtham-heading h3\{[\s\S]*?text-align:\s*center!important;/);
-  assert.match(css, /\.cal-muhurtham-date\{[\s\S]*?white-space:\s*nowrap;/);
+  assert.match(css, /\.cal-muhurtham-date\{[\s\S]*?white-space:\s*normal;/);
 });
 
 test('unlisted Dhanishta Panchami Nakshatras display the no-dosha status', async () => {
@@ -79,7 +79,7 @@ test('all 27 book-defined Sarva Muhurtha activities are eligible for computed re
   const eligible = eligibleMuhurthamEvents(results, profile);
   assert.equal(SARVA_MUHURTA_RULES.length, 27);
   assert.deepEqual(
-    eligible.filter(event => event.category !== 'caution').map(event => event.id).sort(),
+    eligible.filter(event => event.category !== 'caution' && !event.needsProfile).map(event => event.id).sort(),
     SARVA_MUHURTA_RULES.map(rule => rule.id).sort()
   );
 });
@@ -92,7 +92,7 @@ test('only event types with an actual calculated window are made selectable', ()
     { id: 'theettu', windows: [window] },
     { id: 'tithiTarpanam', windows: [window] }
   ]);
-  assert.deepEqual(eligible.map(event => event.id), ['seemantham', 'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']);
+  assert.deepEqual(eligible.filter(event => !event.needsProfile).map(event => event.id), ['seemantham', 'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']);
 });
 
 test('Dhanishta Panchami is selectable only from its actual calculated details result', () => {
@@ -101,13 +101,13 @@ test('Dhanishta Panchami is selectable only from its actual calculated details r
     { id: 'theettu', details: { applies: true } },
     { id: 'tithiTarpanam', details: { applies: true } }
   ]);
-  assert.deepEqual(notCalculated.filter(event => event.category !== 'caution'), []);
+  assert.deepEqual(notCalculated.filter(event => event.category !== 'caution' && !event.needsProfile), []);
   const calculated = eligibleMuhurthamEvents([{
     id: 'dhanishtaPanchami',
     windows: [],
     details: { nakshatraNumber: 23, applies: true, durationMonths: 6 }
   }]);
-  assert.deepEqual(calculated.filter(event => event.category !== 'caution').map(event => event.id), ['dhanishtaPanchami']);
+  assert.deepEqual(calculated.filter(event => event.category !== 'caution' && !event.needsProfile).map(event => event.id), ['dhanishtaPanchami']);
   assert.equal(calculated[0].details.durationMonths, 6);
 });
 
@@ -120,7 +120,7 @@ test('annual tithi-tarpanam is selectable only from an actual calculation result
     id: 'tithiTarpanam', windows: [],
     details: { status: 'calculated', deathTithiNumber: 5, chosen: { date: '2027-12-01' } }
   }]);
-  assert.deepEqual(result.filter(event => event.category !== 'caution').map(event => event.id), ['tithiTarpanam']);
+  assert.deepEqual(result.filter(event => event.category !== 'caution' && !event.needsProfile).map(event => event.id), ['tithiTarpanam']);
   assert.equal(result[0].details.deathTithiNumber, 5);
 });
 
@@ -139,7 +139,7 @@ test('marriage and thali Pushkara results require the bride and groom details', 
     stars: [1, 2], eldestStars: [], eldest: false
   };
   const eligible = eligibleMuhurthamEvents(results, profile);
-  assert.deepEqual(eligible.filter(event => event.category !== 'caution').map(event => event.id), ['vivaham', 'thaliKnot']);
+  assert.deepEqual(eligible.filter(event => event.category !== 'caution' && !event.needsProfile).map(event => event.id), ['vivaham', 'thaliKnot']);
   const thaliKnot = eligible.find(event => event.id === 'thaliKnot');
   assert.equal(thaliKnot.windows.length, 1);
   assert.ok(thaliKnot.windows[0].tags.some(tag => tag.code === 'pushkaraNavamsa'));
@@ -151,7 +151,7 @@ test('the thali-knot result is never inferred from a non-Pushkara marriage windo
     stars: [1, 2], eldestStars: [], eldest: false
   };
   const eligible = eligibleMuhurthamEvents([{ id: 'vivaham', windows: [window] }], profile);
-  assert.deepEqual(eligible.filter(event => event.category !== 'caution').map(event => event.id), ['vivaham']);
+  assert.deepEqual(eligible.filter(event => event.category !== 'caution' && !event.needsProfile).map(event => event.id), ['vivaham']);
 });
 
 test('the UI shows date selectors and couple inputs, not catalogue notes or staged rule text', () => {

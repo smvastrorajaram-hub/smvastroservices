@@ -24,6 +24,7 @@ on:
       - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurtham-event-profiles.test.mjs'
       - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'public/horoscope/calendar-chandrashtama.mjs'
@@ -68,6 +69,7 @@ on:
       - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurtham-event-profiles.test.mjs'
       - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'tests/calendar-muhurta-lagna-regression.mjs'
@@ -154,6 +156,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Run 27-event Muhurtham rules and profile regression
+        run: node --test tests/calendar-muhurtham-event-profiles.test.mjs
       - name: Syntax-check New Muhurtham calculation modules and tests
         run: |
           node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
@@ -167,6 +172,7 @@ jobs:
           node --check tests/calendar-dhanishta-panchami.test.mjs
           node --check tests/calendar-muhurtham-event-catalog.test.mjs
           node --check tests/calendar-muhurta-engine.test.mjs
+          node --check tests/calendar-muhurtham-event-profiles.test.mjs
           node --check tests/calendar-muhurta-20-year-sweep.mjs
       - name: Run Dhanishta Panchami source-period tests
         run: node --test tests/calendar-dhanishta-panchami.test.mjs

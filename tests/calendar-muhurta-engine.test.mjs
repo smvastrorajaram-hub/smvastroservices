@@ -9,7 +9,7 @@ import {muhurtaTimestampFromLocal} from '../public/horoscope/calendar-muhurta-da
 const MINUTE = 60000;
 const endTs = 60 * MINUTE;
 
-function context({ moonSign = 0, lagna = 0, pushkara = false, tamilMonth = 0 } = {}) {
+function context({ moonSign = 0, lagna = 0, pushkara = false, tamilMonth = 0, venusRetrograde = false } = {}) {
   return {
     date: '2026-12-03',
     weekday: 4,
@@ -36,7 +36,8 @@ function context({ moonSign = 0, lagna = 0, pushkara = false, tamilMonth = 0 } =
       lagna,
       signs: [0, moonSign, 2, 3, 4, 5, 6, 7, 8],
       asta: { mars: false, mercury: false, jupiter: false, venus: false, saturn: false },
-      pushkaraNavamsa: pushkara
+      pushkaraNavamsa: pushkara,
+      venusRetrograde
     }]
   };
 }
@@ -46,7 +47,8 @@ function rule({
   lagna = 0,
   janmaStarCaution = false,
   janmaStarBlocks = false,
-  eldestAaniCaution = false
+  eldestAaniCaution = false,
+  venusVakra = false
 } = {}) {
   return {
     id,
@@ -57,7 +59,8 @@ function rule({
     mrutaExempt: true,
     janmaStarCaution,
     janmaStarBlocks,
-    eldestAaniCaution
+    eldestAaniCaution,
+    venusVakra
   };
 }
 
@@ -148,6 +151,24 @@ test('wedding birth stars do not accidentally filter unrelated Janma-star rules'
   const unrelated = rule({ id: 'vidhai', janmaStarBlocks: true });
   const result = evaluateDay(ctx, marriageProfile({ stars: [1, 2] }), [unrelated])[0];
   assert.equal(result.windows.length, 1);
+});
+
+
+test('Griha Pravesam excludes the whole Venus-retrograde interval, but allows direct motion', () => {
+  const grihaPravesamRule = rule({ id: 'grihaPravesam', venusVakra: true });
+  const direct = evaluateDay(context({ venusRetrograde: false }), null, [grihaPravesamRule])[0];
+  const retrograde = evaluateDay(context({ venusRetrograde: true }), null, [grihaPravesamRule])[0];
+  assert.equal(direct.windows.length, 1);
+  assert.equal(retrograde.windows.length, 0);
+  assert.equal(retrograde.reasons.some(item => item.code === 'venusRetrograde'), true);
+});
+
+test('Griha Pravesam is not classified if Swiss Venus motion state is unavailable', () => {
+  const ctx = context();
+  delete ctx.cells[0].venusRetrograde;
+  const result = evaluateDay(ctx, null, [rule({ id: 'grihaPravesam', venusVakra: true })])[0];
+  assert.equal(result.windows.length, 0);
+  assert.equal(result.reasons.some(item => item.code === 'planetStateUnavailable'), true);
 });
 
 test('Aani restriction is applied only when the eldest-child condition is selected', () => {
