@@ -3,6 +3,7 @@ import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDispla
 import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
+import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs';
 
@@ -213,7 +214,7 @@ function input(date,updateOffset=true,time='12:00'){
   if(host.dataset.placeOutsideBound!=='1'){host.dataset.placeOutsideBound='1';document.addEventListener('pointerdown',e=>{const b=document.getElementById('calPlaceResults'),i=document.getElementById('calPlace');if(b&&i&&e.target!==i&&!b.contains(e.target)){b.replaceChildren();b.classList.remove('is-open')}},{passive:true});}
  }
  // Keep the three-result summary immediately after Travel Shoolam and the Kari/Thaniya day flags.
- function shell(){const pagesDevHost=location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev');const calendarAppPage=location.hostname==='calendar.smvastroservices.in'||location.pathname.startsWith('/horoscope/calendar/');host.innerHTML=`<header class="cal-header"><div><p>SMV CALENDAR</p><h2>${L('Your day, guided by the sky','உங்கள் நாளுக்கான ஜோதிட வழிகாட்டி')}</h2><span>${L('Panchang · Hora · Transits · Tamil calendar','பஞ்சாங்கம் · ஹோரை · கோச்சாரம் · தமிழ் நாட்காட்டி')}</span></div><a class="cal-download-app-link"${calendarAppPage&&pagesDevHost?' hidden aria-hidden="true"':''} href="${calendarAppPage?'#smvCalendarAndroidApkSection':(location.hostname==='smvastroservices.pages.dev'?'/horoscope/calendar/?lang=':'https://calendar.smvastroservices.in/?lang=')+(ta()?'ta':'en')}"${calendarAppPage?'':' target="_blank" rel="noopener"'}><span class="cal-app-badge" aria-hidden="true">APK</span>${calendarAppPage?L('Download Android App','Android App பதிவிறக்கம்'):L('Open Calendar','காலண்டரைத் திறக்க')}</a></header><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{3,4}" value="${formatDisplayDate(selected)}"></label><label>${L('Time','நேரம்')}<span class="cal-time-entry-controls"><input id="calTime" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="hh:mm:ss" pattern="(0[1-9]|1[0-2]):[0-5][0-9]:[0-5][0-9]" value="${formatDisplayTime(selectedTime).split(' ')[0]}"><select id="calTimePeriod" aria-label="${L('AM or PM','காலை அல்லது மாலை')}"><option value="AM" ${formatDisplayTime(selectedTime).endsWith('AM')?'selected':''}>AM</option><option value="PM" ${formatDisplayTime(selectedTime).endsWith('PM')?'selected':''}>PM</option></select></span></label></div><label>${L('Moon Sign','சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Nakshatra','நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Nakshatra Pada','நட்சத்திர பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><div id="calMonth"></div><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calLagnaSummary" class="cal-lagna-summary-section" aria-live="polite"></div><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calPanchaPakshi" class="cal-pancha-pakshi smv-css-island"></section><section id="calEvents"></section><div id="calDaily"></div></section>`;
+ function shell(){const pagesDevHost=location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev');const calendarAppPage=location.hostname==='calendar.smvastroservices.in'||location.pathname.startsWith('/horoscope/calendar/');host.innerHTML=`<header class="cal-header"><div><p>SMV CALENDAR</p><h2>${L('Your day, guided by the sky','உங்கள் நாளுக்கான ஜோதிட வழிகாட்டி')}</h2><span>${L('Panchang · Hora · Transits · Tamil calendar','பஞ்சாங்கம் · ஹோரை · கோச்சாரம் · தமிழ் நாட்காட்டி')}</span></div><a class="cal-download-app-link"${calendarAppPage&&pagesDevHost?' hidden aria-hidden="true"':''} href="${calendarAppPage?'#smvCalendarAndroidApkSection':(location.hostname==='smvastroservices.pages.dev'?'/horoscope/calendar/?lang=':'https://calendar.smvastroservices.in/?lang=')+(ta()?'ta':'en')}"${calendarAppPage?'':' target="_blank" rel="noopener"'}><span class="cal-app-badge" aria-hidden="true">APK</span>${calendarAppPage?L('Download Android App','Android App பதிவிறக்கம்'):L('Open Calendar','காலண்டரைத் திறக்க')}</a></header><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{3,4}" value="${formatDisplayDate(selected)}"></label><label>${L('Time','நேரம்')}<span class="cal-time-entry-controls"><input id="calTime" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="hh:mm:ss" pattern="(0[1-9]|1[0-2]):[0-5][0-9]:[0-5][0-9]" value="${formatDisplayTime(selectedTime).split(' ')[0]}"><select id="calTimePeriod" aria-label="${L('AM or PM','காலை அல்லது மாலை')}"><option value="AM" ${formatDisplayTime(selectedTime).endsWith('AM')?'selected':''}>AM</option><option value="PM" ${formatDisplayTime(selectedTime).endsWith('PM')?'selected':''}>PM</option></select></span></label></div><label>${L('Moon Sign','சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Nakshatra','நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Nakshatra Pada','நட்சத்திர பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><div id="calMonth"></div><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calMuhurtaLagna" class="cal-muhurta-lagna-section" aria-live="polite"></div><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calPanchaPakshi" class="cal-pancha-pakshi smv-css-island"></section><section id="calEvents"></section><div id="calDaily"></div></section>`;
   if(calendarAppPage&&!pagesDevHost){const appLink=$('.cal-download-app-link');if(appLink)appLink.hidden=false;}
  syncBirthSelectors();
  bindPlaceSearch();
@@ -536,9 +537,24 @@ function input(date,updateOffset=true,time='12:00'){
   return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  }
 
- function renderLagnaSummary(){
-  const target=$('#calLagnaSummary');
+ function renderMuhurtaLagna(){
+  const target=$('#calMuhurtaLagna');
   if(!target||!daily)return;
+  const classification=classifySubhaMuhurtham({date:selected});
+  const phaseLabel=classification.available&&classification.isSubhaMuhurtham
+   ? (classification.paksha==='valarpirai'
+      ? L('Valarpirai','வளர்பிறை')
+      : classification.paksha==='theipirai'
+       ? L('Theipirai','தேய்பிறை')
+       : '')
+   : '';
+  const verdict=classification.available
+   ? (classification.isSubhaMuhurtham
+      ? (classification.paksha==='valarpirai'
+        ? L('Valarpirai Subha Muhurtham day','வளர்பிறை சுபமுகூர்த்த நாள்')
+        : L('Theipirai Subha Muhurtham day','தேய்பிறை சுபமுகூர்த்த நாள்'))
+      : L('No','இல்லை'))
+   : L('Annual Muhurtham list unavailable','இந்த ஆண்டிற்கான வெளியிடப்பட்ட பட்டியல் கிடைக்கவில்லை');
   const lagnaRaw=String(daily.en?.t?.lagna?.rasi||'');
   const lagnaIndex=signs.findIndex(s=>s[0]===lagnaRaw||s[1]===lagnaRaw);
   const lagnaName=lagnaIndex>=0?signs[lagnaIndex][ta()?1:0]:'—';
@@ -579,9 +595,10 @@ function input(date,updateOffset=true,time='12:00'){
    }
   }
   target.innerHTML=
-   '<div class="cal-lagna-summary-grid">'+
-    '<div class="cal-lagna-summary-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
-    '<div class="cal-lagna-summary-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
+   '<div class="cal-muhurta-lagna-grid">'+
+    '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span></div>'+
+    '<div class="cal-muhurta-lagna-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
+    '<div class="cal-muhurta-lagna-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
    '</div>';
  }
 
@@ -606,8 +623,14 @@ function input(date,updateOffset=true,time='12:00'){
   const weekdayName=(ta()?['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[weekday];
   const yogaSegments=Array.isArray(daily.amirthadiYogaSegments)?daily.amirthadiYogaSegments:[];
   const dayFlags=getTamilCalendarDayFlags(solar);
-  const sunrise=clockMinutes(p?.sunrise);
+  const sunrise=clockMinutes(p?.sunrise),sunset=clockMinutes(p?.sunset);
   const kariEndTime=dayFlags.kari&&sunrise!=null?clockText(sunrise+144):null;
+  const priorSunset=clockMinutes(daily.previousSunset);
+  const nightLength=sunrise!=null&&priorSunset!=null?sunrise+1440-priorSunset:null;
+  const nightMuhurta=nightLength>0?nightLength/15:null;
+  const brahma=nightMuhurta? [clockText(sunrise+1440-nightMuhurta*2),clockText(sunrise+1440-nightMuhurta)]:null;
+  const daylight=sunrise!=null&&sunset!=null?(sunset-sunrise+1440)%1440:null;
+  const abhijit=daylight>0?[clockText(sunrise+daylight*7/15),clockText(sunrise+daylight*8/15)]:null;
   const shool=[
    {directionEn:'West',directionTa:'மேற்கு',remedyEn:'Jaggery',remedyTa:'வெல்லம்'},
    {directionEn:'East',directionTa:'கிழக்கு',remedyEn:'Curd',remedyTa:'தயிர்'},
@@ -670,18 +693,20 @@ function input(date,updateOffset=true,time='12:00'){
     '<div class="cal-day-yoga-cards" data-yoga-count="'+yogaSegments.length+'">'+yogaCardsHtml+'</div>'+
     '<div class="cal-panchang-detail-grid" role="group" aria-label="'+L('Daily Panchang details','தினசரி பஞ்சாங்க விவரங்கள்')+'">'+panchangDetailsHtml+'</div>'+
     '<article class="cal-day-yoga-card cal-thyajyam-card is-inauspicious"><small>'+L('Nakshatra Thyajyam','நட்சத்திர தியாஜ்யம்')+'</small><div class="cal-yoga-segments">'+thyajyamHtml+'</div></article>'+
-    '<article class="cal-detail-card"><small>'+L('Ahas : Day length','அகஸ் :- பகல் மானம்')+'</small><strong>'+esc(ahasText)+'</strong><span>'+L('Sunrise: ','சூரிய உதயம்: ')+(ahas?.sunrise||'—')+' · '+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(ahas?.sunset||'—')+'</span></article>'+
-    '<article class="cal-detail-card"><small>'+L('Ahas : Night length','அகஸ் :- இரவு மானம்')+'</small><strong>'+esc(ratriText)+'</strong><span>'+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(p?.sunset||'—')+' · '+L('Next sunrise: ','மறுநாள் சூரிய உதயம்: ')+(daily.nextSunrise||'—')+'</span></article>'+
-    '<article class="cal-detail-card"><small>'+L('Dinantham / Night reference','தினாந்தம் (இரவு)')+'</small><strong>'+esc(dinanthamText)+'</strong><span>'+L('Midpoint of the third night yama','இரவு மூன்றாம் யாமத்தின் நடுப்புள்ளி')+'</span></article>'+
-    '<article class="cal-detail-card"><small>'+L('Nethiram','நேத்திரம்')+'</small><strong>'+esc(nethiramJeevan.available?String(nethiramJeevan.nethiram):'—')+'</strong><span>'+L('Sun star: ','சூரிய நட்சத்திரம்: ')+esc(sunStarName)+' · '+L('Day star at sunrise: ','உதய நட்சத்திரம்: ')+esc(dayStarName)+'</span></article>'+
-    '<article class="cal-detail-card"><small>'+L('Jeevan','ஜீவன்')+'</small><strong>'+esc(nethiramJeevan.available?String(nethiramJeevan.jeevan):'—')+'</strong><span>'+L('Calculated from the Sun and sunrise Nakshatras','சூரிய மற்றும் உதய நட்சத்திர அடிப்படையில்')+'</span></article>'+
-    '<article class="cal-detail-card"><small>'+L('Nakshatra day direction','நட்சத்திர நோக்கு நாள்')+'</small><strong>'+esc(nakshatraDirection.available?(nakshatraDirection.symbol+' '+(ta()?nakshatraDirection.ta:nakshatraDirection.en)):'—')+'</strong><span>'+esc(dayStarName)+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Ahas : Day length','அகஸ் :- பகல் மானம்')+'</small><strong>'+esc(ahasText)+'</strong><span>'+L('Sunrise: ','சூரிய உதயம்: ')+(ahas?.sunrise||'—')+' · '+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(ahas?.sunset||'—')+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Ahas : Night length','அகஸ் :- இரவு மானம்')+'</small><strong>'+esc(ratriText)+'</strong><span>'+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(p?.sunset||'—')+' · '+L('Next sunrise: ','மறுநாள் சூரிய உதயம்: ')+(daily.nextSunrise||'—')+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Dinantham / Night reference','தினாந்தம் (இரவு)')+'</small><strong>'+esc(dinanthamText)+'</strong><span>'+L('Midpoint of the third night yama','இரவு மூன்றாம் யாமத்தின் நடுப்புள்ளி')+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Nethiram','நேத்திரம்')+'</small><strong>'+esc(nethiramJeevan.available?String(nethiramJeevan.nethiram):'—')+'</strong><span>'+L('Sun star: ','சூரிய நட்சத்திரம்: ')+esc(sunStarName)+' · '+L('Day star at sunrise: ','உதய நட்சத்திரம்: ')+esc(dayStarName)+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Jeevan','ஜீவன்')+'</small><strong>'+esc(nethiramJeevan.available?String(nethiramJeevan.jeevan):'—')+'</strong><span>'+L('Calculated from the Sun and sunrise Nakshatras','சூரிய மற்றும் உதய நட்சத்திர அடிப்படையில்')+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Nakshatra day direction','நட்சத்திர நோக்கு நாள்')+'</small><strong>'+esc(nakshatraDirection.available?(nakshatraDirection.symbol+' '+(ta()?nakshatraDirection.ta:nakshatraDirection.en)):'—')+'</strong><span>'+esc(dayStarName)+'</span></article>'+
+    '<article class="cal-muhurta-card"><small>'+L('Brahma Muhurtham','பிரம்ம முகூர்த்தம்')+'</small><strong>'+(brahma?brahma.join(' – '):'—')+'</strong><span>'+L('14th of 15 equal parts of the preceding night','முந்தைய இரவின் 15 சம முகூர்த்தங்களில் 14-வது')+'</span></article>'+
     '<article class="cal-day-flags-card"><div class="cal-day-flags"><div class="cal-day-flag '+(!dayFlags.available?'is-unknown':dayFlags.kari?'is-marked':'is-clear')+'"><small>'+L('Kari Naal','கரி நாள்')+'</small><strong>'+(!dayFlags.available?'—':dayFlags.kari?L('Yes','உள்ளது'):L('No','இல்லை'))+'</strong>'+(dayFlags.kari?'<small>'+L('Monthly Tyajyam ends ','மாதத் தியாஜ்ய முடிவு ')+esc(kariEndTime||'—')+'</small>':'')+'</div><div class="cal-day-flag '+(!dayFlags.thaniyaAvailable?'is-unknown':dayFlags.thaniya?'is-marked':'is-clear')+'"><small>'+L('Thaniya Naal','தனிய நாள்')+'</small><strong>'+(!dayFlags.thaniyaAvailable?'—':dayFlags.thaniya?L('Yes','உள்ளது'):L('No','இல்லை'))+'</strong><small>'+L('Sri Thanigai calculation','ஸ்ரீ தணிகை கணிதம்')+'</small></div></div></article>' +
+    '<article class="cal-muhurta-card"><small>'+L('Abhijit Muhurtham','அபிஜித் முகூர்த்தம்')+'</small><strong>'+(abhijit?abhijit.join(' – '):'—')+'</strong><span>'+L('The 8th of 15 equal daytime Muhurtas','பகல் நேரத்தின் 15 சம முகூர்த்தங்களில் 8-வது')+'</span></article>' +
     '<article class="cal-shoolam-card"><div class="cal-shoolam-main"><small>'+L('Travel Shoolam','பயண சூலம்')+'</small><strong>'+(ta()?shool.directionTa:shool.directionEn)+'</strong><span>'+L('Pariharam','பரிகாரம்')+': '+(ta()?shool.remedyTa:shool.remedyEn)+'</span></div></article>' +
    '</div>';
 
 
-  renderLagnaSummary();
+  renderMuhurtaLagna();
  }
 
 
@@ -913,12 +938,12 @@ function input(date,updateOffset=true,time='12:00'){
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=balance;
     daily.solarSignRasiManaLoaded=true;
-    renderLagnaSummary();
+    renderMuhurtaLagna();
    }).catch(error=>{
     if(request!==dayRequest||selected!==requestedDate)return;
     daily.solarSignRasiMana=null;
     daily.solarSignRasiManaLoaded=true;
-    renderLagnaSummary();
+    renderMuhurtaLagna();
     console.warn('Calendar solar-sign Rasi Mana unavailable.',error);
    });
    host.removeAttribute('aria-busy');
@@ -962,7 +987,7 @@ function input(date,updateOffset=true,time='12:00'){
     refreshLiveMoonSelectors(date,time);
    }
    updateHora();
-   if(selected===date&&daily?.solarSignRasiManaLoaded)renderLagnaSummary();
+   if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();
    panchaPakshiPanel?.tick();
    lastDate=date;
    return;
@@ -973,7 +998,7 @@ function input(date,updateOffset=true,time='12:00'){
    lastDate=date;load();
   }else{
    updateHora();
-   if(selected===date&&daily?.solarSignRasiManaLoaded)renderLagnaSummary();
+   if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();
    panchaPakshiPanel?.tick();
   }
  },60000);
