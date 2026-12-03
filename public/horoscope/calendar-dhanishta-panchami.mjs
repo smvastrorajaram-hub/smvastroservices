@@ -6,7 +6,7 @@ export const DHANISHTA_PANCHAMI_DURATION_MONTHS = Object.freeze({
 });
 
 function addCalendarMonths(date, months) {
-  const match = String(date || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const match = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) throw new TypeError('A valid YYYY-MM-DD date is required.');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const source = new Date(Date.UTC(year, month - 1, day, 12));
@@ -24,7 +24,7 @@ function addCalendarMonths(date, months) {
 export function calculateDhanishtaPanchamiPeriod({ nakshatraNumber, date, time = '12:00:00' } = {}) {
   const number = Number(nakshatraNumber);
   const durationMonths = DHANISHTA_PANCHAMI_DURATION_MONTHS[number] || null;
-  const clock = String(time).match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+  const clock = String(time).match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
   if (!clock) throw new TypeError('A valid local time is required.');
   const normalizedTime = String(clock[1]).padStart(2, '0') + ':' + clock[2] + ':' + (clock[3] || '00');
   return {
