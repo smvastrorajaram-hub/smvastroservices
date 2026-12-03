@@ -152,46 +152,47 @@ export function renderMuhurthamEventCatalog({
   const categories = MUHURTHAM_EVENT_CATEGORIES.map(category =>
     '<option value="' + category.id + '">' + escapeHtml(tamil ? category.ta : category.en) + '</option>'
   ).join('');
-  const signOptions = optionList(signs, tamil);
-  const starOptions = optionList(stars, tamil);
-  const profileField = (id, label, options) =>
+  const profileValues = weddingProfile || {};
+  const brideStar = Number.isInteger(profileValues.stars?.[0]) ? profileValues.stars[0] - 1 : '';
+  const groomStar = Number.isInteger(profileValues.stars?.[1]) ? profileValues.stars[1] - 1 : '';
+  const profileField = (id, label, items, selected = '') =>
     '<label><span>' + escapeHtml(label) + '</span><select id="' + id + '"><option value="">' +
-    (tamil ? 'தேர்ந்தெடுக்கவும்' : 'Select') + '</option>' + options + '</select></label>';
+    (tamil ? 'தேர்ந்தெடுக்கவும்' : 'Select') + '</option>' + optionList(items, tamil, selected) + '</select></label>';
   const status = error
     ? escapeHtml(error)
     : loading
       ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
       : '';
   return \`
-    <div class="cal-muhurtham-panel" data-muhurtham-date="\${date}">
+    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}">
       <header class="cal-muhurtham-heading">
-        <div><p class="cal-muhurtham-eyebrow">\${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>\${title}</h3></div>
-        <strong class="cal-muhurtham-date">\${escapeHtml(dateLabel)}</strong>
+        <div><p class="cal-muhurtham-eyebrow">${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>${title}</h3></div>
+        <strong class="cal-muhurtham-date">${escapeHtml(dateLabel)}</strong>
       </header>
       <div class="cal-muhurtham-controls">
-        <label><span>\${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">\${categories}</select></label>
-        <label><span>\${tamil ? 'நிகழ்ச்சியைத் தேடுக' : 'Search events'}</span><input id="calMuhurthamSearch" type="search" maxlength="80" placeholder="\${tamil ? 'திருமணம், காது குத்த…' : 'Marriage, ear piercing…'}"></label>
+        <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
+        <label><span>${tamil ? 'நிகழ்ச்சியைத் தேடுக' : 'Search events'}</span><input id="calMuhurthamSearch" type="search" maxlength="80" placeholder="${tamil ? 'திருமணம், காது குத்த…' : 'Marriage, ear piercing…'}"></label>
       </div>
       <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile">
-        <summary>\${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
+        <summary>${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
         <div class="cal-muhurtham-profile-grid">
           <section>
-            <h4>\${tamil ? 'மணமகள்' : 'Bride'}</h4>
-            \${profileField('calMuhurthamBrideRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signOptions)}
-            \${profileField('calMuhurthamBrideLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signOptions)}
-            \${profileField('calMuhurthamBrideStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', starOptions)}
-            <label class="cal-muhurtham-eldest"><input id="calMuhurthamBrideEldest" type="checkbox"><span>\${tamil ? 'மூத்த புத்திரி' : 'Eldest daughter'}</span></label>
+            <h4>${tamil ? 'மணமகள்' : 'Bride'}</h4>
+            ${profileField('calMuhurthamBrideRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signs, profileValues.rasis?.[0] ?? '')}
+            ${profileField('calMuhurthamBrideLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signs, profileValues.lagnas?.[0] ?? '')}
+            ${profileField('calMuhurthamBrideStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', stars, brideStar)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamBrideEldest" type="checkbox" ${profileValues.eldestStars?.includes(profileValues.stars?.[0]) ? 'checked' : ''}><span>${tamil ? 'மூத்த புத்திரி' : 'Eldest daughter'}</span></label>
           </section>
           <section>
-            <h4>\${tamil ? 'மணமகன்' : 'Groom'}</h4>
-            \${profileField('calMuhurthamGroomRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signOptions)}
-            \${profileField('calMuhurthamGroomLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signOptions)}
-            \${profileField('calMuhurthamGroomStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', starOptions)}
-            <label class="cal-muhurtham-eldest"><input id="calMuhurthamGroomEldest" type="checkbox"><span>\${tamil ? 'மூத்த புத்திரன்' : 'Eldest son'}</span></label>
+            <h4>${tamil ? 'மணமகன்' : 'Groom'}</h4>
+            ${profileField('calMuhurthamGroomRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signs, profileValues.rasis?.[1] ?? '')}
+            ${profileField('calMuhurthamGroomLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signs, profileValues.lagnas?.[1] ?? '')}
+            ${profileField('calMuhurthamGroomStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', stars, groomStar)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamGroomEldest" type="checkbox" ${profileValues.eldestStars?.includes(profileValues.stars?.[1]) ? 'checked' : ''}><span>${tamil ? 'மூத்த புத்திரன்' : 'Eldest son'}</span></label>
           </section>
         </div>
       </details>
-      <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">\${status}</p>
+      <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">${status}</p>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
       <div class="cal-muhurtham-result" id="calMuhurthamResult" aria-live="polite"></div>
     </div>\`;
