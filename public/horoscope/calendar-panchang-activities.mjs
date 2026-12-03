@@ -8,7 +8,7 @@ const WEEKDAYS=[
 {ta:'வெள்ளி',en:'Friday',taWork:'சுபகாரியங்கள்',enWork:'Auspicious activities'},
 {ta:'சனி',en:'Saturday',taWork:'சில தொழில் சார்ந்த பணிகள், சாந்தி பூஜை',enWork:'Certain business-related activities and Shanti puja'}
 ];
-const FORBIDDEN=/(வதம்|யுத்தம்|போர்|பகை|ஆயுத|சிறை|அழித்தல்|விஷ|மாரணம்|சண்டை|குரூர|பந்தனம்|சத்ரு|மித்ரபேதம்|மல்யுத்தம்|கொலை|விரட்டுதல்|அவமானம்)/i;
+const FORBIDDEN=/(வதம்|யுத்தம்|போர்|பகை|ஆயுத|சிறை|அழித்தல்|விஷ(?!்ணு)|மாரணம்|சண்டை|குரூர|பந்தனம்|சத்ரு|மித்ரபேதம்|மல்யுத்தம்|கொலை|விரட்டுதல்|அவமானம்)/i;
 const NEGATIVE=/(கூடாது|தீமை|பின்னமாகும்|தவிர மற்ற|நீங்கலாக)/i;
 function cleanActivity(value){return String(value||'').split(/[;,.।]/).map(x=>x.trim()).filter(x=>x&&!FORBIDDEN.test(x)&&!NEGATIVE.test(x)).join(' · ');}
 function rangeOf(factor){return [factor?.start,factor?.end].filter(Boolean).join(' – ');}
