@@ -30,6 +30,12 @@ test('Muhurtham heading is centered above the selected date and time on a separa
   assert.match(css, /\.cal-muhurtham-date\{[\s\S]*?white-space:\s*nowrap;/);
 });
 
+test('unlisted Dhanishta Panchami Nakshatras display the no-dosha status', async () => {
+  const source = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
+  assert.match(source, /தனிஷ்டா பஞ்சமி தோஷம் இல்லை/);
+  assert.match(source, /No Dhanishta Panchami Dosha/);
+});
+
 test('unlisted Dhanishta Panchami Nakshatras do not display a PDF explanatory note', async () => {
   const source = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122/);
