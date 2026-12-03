@@ -369,7 +369,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த இறந்த நேரம்' : 'Selected death date and time') + ': ' +
         escapeHtml(deathAt && typeof deathAt !== 'string' ? deathAt.date + ' · ' + deathAt.time : '—') + '</strong>' +
-        '<span>' + (tamil ? 'திதி எண்' : 'Tithi number') + ': ' + escapeHtml(item.deathTithiNumber) + ' · ' +
+        '<span>' + (tamil ? 'இறந்த நேரத் திதி' : 'Death tithi') + ': ' + escapeHtml(item.deathTithiName || item.deathTithiNumber) + ' · ' +
         escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாத எண்' : 'Amanta month number') + ': ' +
         escapeHtml(item.lunarMonthNumber) + (item.lunarMonthTa ? ' · ' + escapeHtml(item.lunarMonthTa) : '') + '</span>' +
         body + '</article></div>';
