@@ -7,7 +7,7 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-muhurta-lunar-month-rules-v1';
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
-import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-engine-v1';
+import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 
 const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
@@ -128,13 +128,14 @@ export async function muhurtaDay(input){
    const chart=positionsAt(input,key);
    const byName=new Map(chart.planets.map(p=>[p.name,p]));
    const signs=GRAHA_NAMES.map((name,i)=>Math.floor(norm((byName.get(name)||chart.planets[i]).longitude)/30));
-   const venus=byName.get('சுக்கிரன்')||chart.planets[5];
+   const venus=byName.get('சுக்கிரன்')||chart.planets.find(p=>p.name==='சுக்கிரன்');
    const venusRetrograde=typeof venus?.strength?.retrograde==='boolean'
-    ?venus.strength.retrograde:Number(venus?.speed)<-1e-7;
+    ?venus.strength.retrograde
+    :Number.isFinite(Number(venus?.speed))?Number(venus.speed)<-1e-7:null;
    const lagnaLongitude=norm(chart.lagna.longitude);
    const lagna=Math.floor(lagnaLongitude/30);
    const pushkaraNavamsa=isPushkaraNavamsa(lagna,lagnaLongitude);
-   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde?'VR':'VD')};
+   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde===null?'VU':venusRetrograde?'VR':'VD')};
    posCache.set(key,v);
   }
   return v.key;
