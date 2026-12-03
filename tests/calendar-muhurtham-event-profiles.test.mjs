@@ -63,7 +63,7 @@ test('Agni-vasa separately identifies Bhumi, Akasha and Patala from tithi and we
   assert.equal(agniVasaState(1,2),'akasha');
   assert.equal(agniVasaState(1,3),'patala');
   assert.equal(agniVasaState(1,4),'earth');
-  assert.equal(agniVasaState(16,3),agniVasaState(1,3));
+  assert.equal(agniVasaState(16,3),'akasha');
   assert.equal(agniVasaState(31,3),null);
 });
 
