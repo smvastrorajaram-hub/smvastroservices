@@ -64,7 +64,8 @@ test('category catalogue and event identifiers stay stable and unique', () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const id of [
     'vivaham', 'mangalyam', 'kaadhukuththa', 'grihaPravesam',
-    'dhanishtaPanchami', 'theettu', 'tithiTarpanam', 'mrutaNakshatra', 'noLendingNakshatra'
+    'dhanishtaPanchami', 'theettu', 'tithiTarpanam', 'mrutaNakshatra', 'noLendingNakshatra',
+    'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras'
   ]) assert.ok(ids.includes(id), 'Missing event: ' + id);
 });
 
@@ -90,7 +91,7 @@ test('only event types with an actual calculated window are made selectable', ()
     { id: 'theettu', windows: [window] },
     { id: 'tithiTarpanam', windows: [window] }
   ]);
-  assert.deepEqual(eligible.map(event => event.id), ['seemantham', 'mrutaNakshatra', 'noLendingNakshatra']);
+  assert.deepEqual(eligible.map(event => event.id), ['seemantham', 'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']);
 });
 
 test('Dhanishta Panchami is selectable only from its actual calculated details result', () => {
@@ -179,6 +180,9 @@ test('restriction and caution subcategories remain selectable and show the sourc
   assert.match(html, /value="caution">தடை \/ கவன விதிகள்/);
   assert.ok(MUHURTHAM_EVENTS.some(event => event.id === 'mrutaNakshatra' && event.category === 'caution' && event.noteTa.includes('திருவாதிரை')));
   assert.ok(MUHURTHAM_EVENTS.some(event => event.id === 'noLendingNakshatra' && event.category === 'caution' && event.noteTa.includes('பரணி') && event.noteTa.includes('பூரட்டாதி')));
+  for (const id of ['urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']) {
+    assert.ok(MUHURTHAM_EVENTS.some(event => event.id === id && event.category === 'caution' && event.noteTa.length > 40));
+  }
   const eligible = eligibleMuhurthamEvents([]);
   assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra']);
 });
