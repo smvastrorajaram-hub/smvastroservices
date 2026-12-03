@@ -16,24 +16,7 @@ const OUTPUT = new URL('../muhurta-20-year-sweep-output/', import.meta.url);
 const pad = n => String(n).padStart(2, '0');
 const dates = [];
 for (const year of YEARS) {
-  const days = new Date(Date.UTC(year, 1, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 2, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 3, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 4, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 5, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 6, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 7, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 8, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 9, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 10, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 11, 0)).getUTCDate() +
-    new Date(Date.UTC(year, 12, 0)).getUTCDate();
-  for (let day = 1; day <= days; day++) dates.push(`${year}-${pad(1)}-${pad(day)}`);
-}
-// Replace the month-by-month construction above with the exact UTC calendar-day count.
-dates.length = 0;
-for (const year of YEARS) {
-  const days = new Date(Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)).getTime() / 86400000;
+  const days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
   for (let day = 0; day < days; day++) {
     const d = new Date(Date.UTC(year, 0, 1) + day * 86400000);
     dates.push(`${year}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`);
