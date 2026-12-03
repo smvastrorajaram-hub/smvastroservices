@@ -6,7 +6,8 @@ import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from '
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
-import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-local-muhurtham-times-v3';
+import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
+import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-lagna-times-v1';
 import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
 
 const host=document.getElementById('smvDailyCalendar');
@@ -97,7 +98,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-local-muhurtham-times-v1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-lagna-times-v1',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -565,6 +566,15 @@ function input(date,updateOffset=true,time='12:00'){
   const initialKey=cacheKey(initialProfile);
   const hasInitial=muhurthamResultCache.has(initialKey);
   const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
+  const classification=classifySubhaMuhurtham({date});
+  const pdfRow=getPushkaraMuhurtham(date,classification.available&&classification.isSubhaMuhurtham);
+  const pdfLagnaInterval=Number.isInteger(pdfRow?.lagnaIndex)
+   ?daily?.lagnaIntervals?.intervals?.find(item=>item.signIndex===pdfRow.lagnaIndex)||null
+   :null;
+  const pdfLagna=pdfLagnaInterval?{
+   ...pdfLagnaInterval,
+   lagnaName:signs[pdfLagnaInterval.signIndex]?.[ta()?1:0]||'—'
+  }:null;
   target.innerHTML=renderMuhurthamEventCatalogHtml({
    date,time:String(dayInput.time||selectedTime),tamil:ta(),signs,stars,timezone:dayInput.timezone,
    utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
@@ -572,7 +582,7 @@ function input(date,updateOffset=true,time='12:00'){
   });
   bindMuhurthamEventCatalog(target,ta(),{
    signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
-   weddingProfile:initialProfile,contextKey,
+   weddingProfile:initialProfile,contextKey,pdfLagna,
    ...(hasInitial?{initialResults,initialProfile}:{}),
    calculate:async profile=>{
     muhurthamWeddingProfile=profile||null;
@@ -604,13 +614,22 @@ function input(date,updateOffset=true,time='12:00'){
         : L('Theipirai Subha Muhurtham day','தேய்பிறை சுபமுகூர்த்த நாள்'))
       : L('No','இல்லை'))
    : L('Annual Muhurtham list unavailable','இந்த ஆண்டிற்கான வெளியிடப்பட்ட பட்டியல் கிடைக்கவில்லை');
-  const lagnaRaw=String(daily.en?.t?.lagna?.rasi||'');
-  const lagnaIndex=signs.findIndex(s=>s[0]===lagnaRaw||s[1]===lagnaRaw);
-  const lagnaName=lagnaIndex>=0?signs[lagnaIndex][ta()?1:0]:'—';
-  const calculationTime=String(daily.en?.t?.requested?.time||daily.en?.p?.requested?.time||'—');
   const currentLocal=localNow();
-  const isCurrentTime=selected===currentLocal.slice(0,10)&&selectedTime===currentLocal.slice(11,19);
-  const lagnaHeading=isCurrentTime?L('Current Lagna','நடப்பு லக்னம்'):L('Lagna at selected time','தேர்ந்தெடுத்த நேர லக்னம்');
+  const currentLocalKey=currentLocal.slice(0,19);
+  const lagnaIntervals=Array.isArray(daily.lagnaIntervals?.intervals)?daily.lagnaIntervals.intervals:[];
+  const lagnaRowsHtml=lagnaIntervals.map(item=>{
+   const signName=signs[Number(item.signIndex)]?.[ta()?1:0]||'—';
+   const startDate=String(item.startDate||selected),endDate=String(item.endDate||selected);
+   const startLabel=(startDate===selected?'':formatDisplayDate(startDate)+' ')+String(item.startTime||'—');
+   const endLabel=(endDate===selected?'':formatDisplayDate(endDate)+' ')+String(item.endTime||'—');
+   const intervalStart=startDate+'T'+String(item.startTime||'00:00:00');
+   const intervalEnd=endDate+'T'+String(item.endTime||'00:00:00');
+   const current=selected===currentLocal.slice(0,10)&&currentLocalKey>=intervalStart&&currentLocalKey<intervalEnd;
+   return '<div class="cal-lagna-time-row'+(current?' is-current':'')+'"'+(current?' aria-current="time"':'')+'><strong>'+esc(signName)+'</strong><span>'+esc(startLabel+' – '+endLabel)+'</span></div>';
+  }).join('');
+  const lagnaTimesHtml=lagnaRowsHtml
+   ?'<div class="cal-lagna-time-list">'+lagnaRowsHtml+'</div>'
+   :'<span class="cal-lagna-time-unavailable">'+L('Lagna intervals are unavailable for this location/date.','இந்த இடம் / தேதிக்கான லக்ன நேரங்களைக் கணக்கிட முடியவில்லை.')+'</span>';
   const balance=daily.solarSignRasiMana;
   let balanceLine=L('Solar-sign Rasi Mana is being calculated…','சூரிய ராசி மானம் கணக்கிடப்படுகிறது…');
   let balanceMeta='';
@@ -649,7 +668,7 @@ function input(date,updateOffset=true,time='12:00'){
   target.innerHTML=
    '<div class="cal-muhurta-lagna-grid">'+
     '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span><section class="cal-muhurtham-local-times" id="calMuhurthamLocalTimes" aria-live="polite">'+localTimesHtml+'</section></div>'+
-    '<div class="cal-muhurta-lagna-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
+    '<div class="cal-muhurta-lagna-item cal-muhurta-lagna-times-item"><small>'+L('Lagna Times','லக்ன நேரங்கள்')+'</small>'+lagnaTimesHtml+'</div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
    '</div>';
  }
