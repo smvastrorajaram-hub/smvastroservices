@@ -7,7 +7,7 @@ import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-caution-rules-v10';
-import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-common-vara-activities-v1';
+import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
