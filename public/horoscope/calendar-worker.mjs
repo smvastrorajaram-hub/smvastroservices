@@ -1,5 +1,6 @@
 import {formatIsoCalendarDateParts} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
-import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-muhurtham-engine-v2';\nimport {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261203-annual-tithi-v1';
+import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-muhurtham-engine-v2';
+import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261203-annual-tithi-v1';
 import {evaluateDay as evaluateMuhurtaDay} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-engine-v1';
 import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
