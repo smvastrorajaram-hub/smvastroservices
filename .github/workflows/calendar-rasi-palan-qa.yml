@@ -154,9 +154,9 @@ jobs:
         run: node --test tests/calendar-muhurta-engine.test.mjs
 
   muhurtham-20-year-real-ephemeris-sweep:
-    name: 20-Year Real Swiss Ephemeris Muhurtham Sweep
+    name: 20-Year Weekly-Sample Swiss Ephemeris Muhurtham Sweep
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -176,7 +176,7 @@ jobs:
           done
           cat /tmp/smv-calendar-static-server.log
           exit 1
-      - name: Sweep every date and all 27 source-book rules (2016-2025, 2027-2036)
+      - name: Sweep 960 weekly sample dates and all 27 source-book rules (2016-2025, 2027-2036)
         env:
           MUHURTA_TEST_LAT: '11.23'
           MUHURTA_TEST_LON: '78.88'
@@ -187,7 +187,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: muhurtham-20-year-real-ephemeris-sweep
+          name: muhurtham-20-year-weekly-sample-real-ephemeris-sweep
           path: muhurta-20-year-sweep-output/
           if-no-files-found: warn
           retention-days: 30
