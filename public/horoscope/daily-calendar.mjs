@@ -7,6 +7,7 @@ import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-caution-rules-v10';
+import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-common-vara-activities-v1';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
@@ -725,6 +726,7 @@ function input(date,updateOffset=true,time='12:00'){
     const yogaLabel=/^(Namah Yoga|நாம யோகம்)$/i.test(label)?' cal-name-yoga-label':'';
     return '<article class="cal-panchang-detail-item smv-css-island'+primary+'"><small class="cal-panchang-detail-label'+yogaLabel+'">'+esc(label)+'</small><strong>'+(row.cells?.[1]?.innerHTML||'—')+'</strong></article>';
    }).join('');
+  const panchangActivitiesHtml=renderPanchangActivities({date:selected,time:selectedTime,p,tamil:ta()});
   const yogaReferenceHtml='<small class="cal-yoga-reference">'+L('Sunrise star: ','உதய நட்சத்திரம்: ')+dayStarName+(Number.isInteger(dayStar)?' ('+dayStar+')':'')+'</small>';
   const yogaCardsHtml=yogaSegments.length?yogaSegments.map(segment=>{
    const yogaName=ta()?segment.ta:segment.en;
@@ -739,7 +741,7 @@ function input(date,updateOffset=true,time='12:00'){
     '<article class="cal-tamil-date-card"><small>'+L('Tamil date · month · year','தமிழ் தேதி · மாதம் · ஆண்டு')+'</small><strong>'+esc(tamilDate)+'</strong><span>'+esc((ta()?monthTa:monthEn)+' · '+yearName)+'</span></article>'+
     '<article class="cal-lunar-date-card"><small>'+L('Amanta lunar month','அமாந்த சந்திர மாதம்')+'</small><strong>'+esc(lunarMonthDisplayName)+'</strong><span>'+L('Lunar month number','சந்திர மாத எண்')+' · '+esc(lunarMonthNumber)+'</span></article>'+
     '<div class="cal-day-yoga-cards" data-yoga-count="'+yogaSegments.length+'">'+yogaCardsHtml+'</div>'+
-    '<div class="cal-panchang-detail-grid" role="group" aria-label="'+L('Daily Panchang details','தினசரி பஞ்சாங்க விவரங்கள்')+'">'+panchangDetailsHtml+'</div>'+
+    '<div class="cal-panchang-detail-grid" role="group" aria-label="'+L('Daily Panchang details','தினசரி பஞ்சாங்க விவரங்கள்')+'">'+panchangDetailsHtml+'</div>'+panchangActivitiesHtml+
     '<article class="cal-day-yoga-card cal-thyajyam-card is-inauspicious"><small>'+L('Nakshatra Thyajyam','நட்சத்திர தியாஜ்யம்')+'</small><div class="cal-yoga-segments">'+thyajyamHtml+'</div></article>'+
     '<article class="cal-muhurta-card"><small>'+L('Ahas : Day length','அகஸ் :- பகல் மானம்')+'</small><strong>'+esc(ahasText)+'</strong><span>'+L('Sunrise: ','சூரிய உதயம்: ')+(ahas?.sunrise||'—')+' · '+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(ahas?.sunset||'—')+'</span></article>'+
     '<article class="cal-muhurta-card"><small>'+L('Ahas : Night length','அகஸ் :- இரவு மானம்')+'</small><strong>'+esc(ratriText)+'</strong><span>'+L('Sunset: ','சூரிய அஸ்தமனம்: ')+(p?.sunset||'—')+' · '+L('Next sunrise: ','மறுநாள் சூரிய உதயம்: ')+(daily.nextSunrise||'—')+'</span></article>'+
