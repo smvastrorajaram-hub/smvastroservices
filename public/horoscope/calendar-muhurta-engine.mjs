@@ -169,9 +169,11 @@ function agniVasaRemainder(tithi,weekday){
  return (t+1+(Number(weekday)+1))%4;
 }
 function yoginiDirectionForTithi(number){
- const t=pakshaTithi(number);
- const map={1:'east',2:'north',3:'south-east',4:'south-west',5:'south',6:'west',7:'north-west',8:'north-east',9:'east',10:'north',11:'south-east',12:'south-west',13:'south',14:'west',15:'north-west'};
- return t?map[t]:null;
+ let n=Number(number);
+ if(!Number.isInteger(n)||n<1||n>30)return null;
+ if(n>=16&&n<=29)n-=15;
+ const map={1:'east',9:'east',2:'north',10:'north',3:'south-east',11:'south-east',4:'south-west',12:'south-west',5:'south',13:'south',6:'west',14:'west',7:'north-west',15:'north-west',8:'north-east',30:'north-east'};
+ return map[n]||null;
 }
 function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAllow&&!rule.monthsAllow.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,allow:rule.monthsAllow};
@@ -226,7 +228,7 @@ export function evaluateDay(ctx,profile=null,rules=SARVA_MUHURTA_RULES){
    cellFails.push(check.fails);
    if(check.fails.length)continue;
    const tags=check.tags.slice();
-   if(rule.weekdayGood&&rule.weekdayGood.includes(effectiveWeekday(ctx.cells.find(cell=>cell.startTs<=startTs&&cell.endTs>=endTs)||ctx.cells[0],ctx)))tags.push({code:'weekdayGood'});
+   if(rule.weekdayGood&&rule.weekdayGood.includes(effectiveWeekday(cell,ctx)))tags.push({code:'weekdayGood'});
    if(rule.daytimeGood&&startTs>=ctx.sunriseTs&&endTs<=ctx.sunsetTs)tags.push({code:'daytime'});
    if(rule.sunriseBonus&&startTs<ctx.sunriseTs+60*minute&&endTs>ctx.sunriseTs)tags.push({code:'sunriseRide'});
    raw.push({startTs,endTs,lagna:cell.lagna,nak:cell.nak,tithi:cell.tithi,yoga:cell.yoga,karana:cell.karana,lagnaGrade:check.lagnaGrade,nakGrade:check.nakGrade,tithiGrade:check.tithiGrade,tags,tagKey:JSON.stringify(tags)});
