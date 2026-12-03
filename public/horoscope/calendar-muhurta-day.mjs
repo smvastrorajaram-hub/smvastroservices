@@ -27,7 +27,25 @@ function localParts(input,ts,withSeconds=false){
  const p=n=>String(n).padStart(2,'0');
  return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
-const tsFromLocal=(date,hhmm,offset)=>Date.parse(date+'T'+hhmm+':00Z')-offset*MIN;
+export function muhurtaTimestampFromLocal(date, clock, offsetMinutes) {
+ const dateText=String(date??''),timeText=String(clock??'');
+ const dateMatch=dateText.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+ const timeMatch=timeText.match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d)(?:\\.(\\d+))?)?$/);
+ const offset=Number(offsetMinutes);
+ if(!dateMatch||!timeMatch)throw new Error('முகூர்த்தக் கணக்கீட்டிற்கான தேதி / சூரிய நேரம் சரியாக இல்லை.');
+ const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
+ const hour=Number(timeMatch[1]),minute=Number(timeMatch[2]),second=Number(timeMatch[3]||0);
+ const check=new Date(0);
+ check.setUTCFullYear(year,month-1,day);
+ check.setUTCHours(0,0,0,0);
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||
+    hour>23||!Number.isFinite(offset)||offset < -720||offset>840) {
+  throw new Error('முகூர்த்தக் கணக்கீட்டிற்கான தேதி / நேர மண்டலம் சரியாக இல்லை.');
+ }
+ const fractionMs=timeMatch[4]?Math.round(Number('0.'+timeMatch[4])*1000):0;
+ return Date.UTC(year,month-1,day,hour,minute,second,fractionMs)-offset*MIN;
+}
+const tsFromLocal=muhurtaTimestampFromLocal;
 const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
 
 function baseInputFor(input){
