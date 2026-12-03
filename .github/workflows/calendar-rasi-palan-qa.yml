@@ -1,7 +1,7 @@
 name: SMV CALENDAR Rasi Palan Scoped QA
 on:
   push:
-    branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118']
+    branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118', 'feature/new-muhurtham-event-catalog-1800-2399']
     paths:
       - 'public/horoscope/calendar/**'
       - 'public/horoscope/sw.js'
