@@ -168,8 +168,9 @@ export function renderMuhurthamEventCatalog({
       </header>
       <div class="cal-muhurtham-controls">
         <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
+        <label><span>${tamil ? 'துணை நிகழ்ச்சி' : 'Sub-category'}</span><select id="calMuhurthamSubcategory"></select></label>
       </div>
-      <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile">
+      <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile" hidden>
         <summary>${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
         <div class="cal-muhurtham-profile-grid">
           <section>
@@ -197,16 +198,18 @@ export function renderMuhurthamEventCatalog({
 export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   if (!root) return;
   const categoryInput = root.querySelector('#calMuhurthamCategory');
+  const subcategoryInput = root.querySelector('#calMuhurthamSubcategory');
+  const weddingDetails = root.querySelector('#calMuhurthamWeddingProfile');
   const count = root.querySelector('#calMuhurthamCount');
   const list = root.querySelector('#calMuhurthamEventList');
   const detail = root.querySelector('#calMuhurthamResult');
-  if (!categoryInput || !count || !list || !detail) return;
+  if (!categoryInput || !subcategoryInput || !weddingDetails || !count || !list || !detail) return;
   const {
     signs = [], stars = [], timezone = '',
     utcOffsetMinutes = 0, weddingProfile = null
   } = options;
   let currentResults = Array.isArray(options.results) ? options.results : [];
-  let selectedEventId = '';
+  let selectedEventId = subcategoryInput.value || '';
   let activeProfile = weddingProfile;
   let request = 0;
   let hasLoaded = Array.isArray(options.results);
@@ -268,10 +271,20 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     '</article>';
   };
 
+  const categoryEvents = () => MUHURTHAM_EVENTS.filter(event => event.category === categoryInput.value);
+  const refreshSubcategories = () => {
+    const events = categoryEvents();
+    if (!events.some(event => event.id === selectedEventId)) selectedEventId = events[0]?.id || '';
+    subcategoryInput.innerHTML = events.map(event =>
+      '<option value="' + event.id + '">' + escapeHtml(tamil ? event.ta : event.en) + '</option>'
+    ).join('');
+    subcategoryInput.value = selectedEventId;
+    weddingDetails.hidden = selectedEventId !== 'vivaham';
+    if (selectedEventId !== 'vivaham') { weddingDetails.open = false; }
+  };
   const visibleEvents = () => {
-    const category = categoryInput.value || MUHURTHAM_EVENT_CATEGORIES[0].id;
-    return eligibleMuhurthamEvents(currentResults, activeProfile)
-      .filter(event => event.category === category);
+    const selected = eligibleMuhurthamEvents(currentResults, activeProfile).find(event => event.id === selectedEventId);
+    return selected ? [selected] : [];
   };
 
   const render = () => {
@@ -352,7 +365,31 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   for (const id of profileControls) root.querySelector('#' + id)?.addEventListener('change', onProfileChange);
   root.querySelector('#calMuhurthamBrideEldest')?.addEventListener('change', onProfileChange);
   root.querySelector('#calMuhurthamGroomEldest')?.addEventListener('change', onProfileChange);
-  categoryInput.addEventListener('change', render);
+  categoryInput.addEventListener('change', () => {
+    selectedEventId = '';
+    refreshSubcategories();
+    if (selectedEventId !== 'vivaham' && activeProfile) void calculate(null);
+    else render();
+  });
+  subcategoryInput.addEventListener('change', () => {
+    selectedEventId = subcategoryInput.value;
+    weddingDetails.hidden = selectedEventId !== 'vivaham';
+    if (selectedEventId === 'vivaham') {
+      weddingDetails.open = true;
+      const profile = readWeddingProfile();
+      if (profile) { previousProfileKey = JSON.stringify(profile); void calculate(profile); }
+      else {
+        currentResults = []; activeProfile = null; hasLoaded = false; calculationError = '';
+        render();
+        count.textContent = tamil ? 'திருமணத்திற்கு மணமகள் / மணமகன் விவரங்களைத் தேர்ந்தெடுக்கவும்.' : 'Enter bride and groom details for marriage.';
+      }
+    } else {
+      weddingDetails.open = false;
+      previousProfileKey = '';
+      if (activeProfile) void calculate(null); else render();
+    }
+  });
+  refreshSubcategories();
   if (options.initialResults) {
     currentResults = options.initialResults;
     hasLoaded = true;
@@ -360,7 +397,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     render();
   } else {
     render();
-    void calculate(weddingProfile || null);
+    void calculate(null);
   }
   return { recalculate: profile => calculate(profile) };
 }
