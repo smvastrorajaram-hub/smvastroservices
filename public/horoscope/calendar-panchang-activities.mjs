@@ -15,8 +15,9 @@ function rangeOf(factor){return [factor?.start,factor?.end].filter(Boolean).join
 function card(label,name,activity,range){return '<article class="cal-panchang-activity-item"><div class="cal-panchang-activity-head"><strong>'+label+'</strong><span>'+name+'</span></div><p>'+activity+'</p>'+(range?'<small>'+range+'</small>':'')+'</article>';}
 export function renderPanchangActivities({date,time,p,tamil=true}={}){
 if(!p||!date)return '';
-const selectedClock=String(time||'').match(/^(\d{2}):(\d{2})/),sunriseClock=String(p.sunrise||'').match(/^(\d{1,2}):(\d{2})/);
-let varaDate=date;if(selectedClock&&sunriseClock&&(Number(selectedClock[1])*60+Number(selectedClock[2]))<(Number(sunriseClock[1])*60+Number(sunriseClock[2]))){const prev=new Date(date+'T12:00:00Z');prev.setUTCDate(prev.getUTCDate()-1);varaDate=prev.toISOString().slice(0,10);}
+const selectedClock=String(time||'').match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i),sunriseClock=String(p.sunrise||'').match(/^(\d{1,2}):(\d{2})/);
+const selectedHour=selectedClock?Number(selectedClock[1])%12+(String(selectedClock[3]||'').toUpperCase()==='PM'?12:0):null;
+let varaDate=date;if(selectedClock&&sunriseClock&&(selectedHour*60+Number(selectedClock[2]))<(Number(sunriseClock[1])*60+Number(sunriseClock[2]))){const prev=new Date(date+'T12:00:00Z');prev.setUTCDate(prev.getUTCDate()-1);varaDate=prev.toISOString().slice(0,10);}
 const weekday=new Date(varaDate+'T12:00:00Z').getUTCDay(),day=WEEKDAYS[weekday];
 const tn=Number(p.tithi?.number),tr=tn===30?AMAVASAI_KARYANGAL:TITHI_KARYANGAL[((tn-1)%15+15)%15];
 const tithiText=tn===30?'முன்னோர் வழிபாடு, தர்ப்பணம்':cleanActivity(tr?.text);
