@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calculateLocalGowriNallaNeram} from '../public/horoscope/calendar-local-gowri-neram.mjs';
-import {parsePrintedWindow,formatWindow,shiftPrintedPushkaraWindow} from '../public/horoscope/calendar-muhurtham-local-pushkara.mjs';
+import {parsePrintedWindow,formatWindow,shiftPrintedPushkaraWindow,calculateLagnaIntervals} from '../public/horoscope/calendar-muhurtham-local-pushkara.mjs';
 import {getPushkaraMuhurtham,getPushkaraMuhurthamDates} from '../public/horoscope/calendar-muhurtham-pushkara-2026-2027.mjs';
 import {classifySubhaMuhurtham} from '../public/horoscope/calendar-muhurta-classification.mjs';
 import {readFile} from 'node:fs/promises';
@@ -107,4 +107,45 @@ test('selected-place Lagna crossings shift the final printed Pushkara interval w
  assert.equal(result.available,true);
  assert.equal(result.startShiftMinutes,6);
  assert.equal(result.endShiftMinutes,6);
+});
+
+test('local sunrise-anchored Lagna cycle returns all 12 full sign intervals to one-second precision',()=>{
+ const sunriseTs=Date.parse('2026-04-20T00:30:00Z');
+ const day=86400000;
+ const norm=value=>((value%360)+360)%360;
+ const lagnaAt=ts=>norm(45+361*(ts-sunriseTs)/day);
+ const result=calculateLagnaIntervals({lagnaAt,sunriseTs});
+ assert.equal(result.available,true);
+ assert.equal(result.intervals.length,12);
+ assert.deepEqual(result.intervals.map(item=>item.signIndex),[1,2,3,4,5,6,7,8,9,10,11,0]);
+ assert.ok(result.intervals[0].startTs<sunriseTs);
+ assert.ok(result.intervals[0].endTs>sunriseTs);
+ for(let i=0;i<result.intervals.length;i++){
+  const item=result.intervals[i];
+  assert.equal(item.startTs%1000,0);
+  assert.equal(item.endTs%1000,0);
+  assert.ok(item.endTs>item.startTs);
+  assert.ok(Math.abs(norm(lagnaAt(item.endTs))-((item.signIndex+1)%12)*30)<0.01);
+ }
+});
+
+test('PDF final-column Lagna signs are available independently of the printed thali window',()=>{
+ assert.equal(getPushkaraMuhurtham('2026-06-24',true)?.thaliTime,null);
+ assert.equal(getPushkaraMuhurtham('2026-06-24',true)?.lagnaIndex,3);
+ assert.equal(getPushkaraMuhurtham('2026-04-20',true)?.lagnaIndex,0);
+ assert.equal(getPushkaraMuhurtham('2027-11-25',true)?.lagnaIndex,6);
+});
+
+test('Calendar displays the 12 local Lagna intervals with a live outline and the PDF Lagna below Gowri',async()=>{
+ const daily=await readFile(new URL('../public/horoscope/daily-calendar.mjs',import.meta.url),'utf8');
+ const catalog=await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs',import.meta.url),'utf8');
+ const worker=await readFile(new URL('../public/horoscope/calendar-worker.mjs',import.meta.url),'utf8');
+ const css=await readFile(new URL('../public/horoscope/calendar-theme.css',import.meta.url),'utf8');
+ assert.ok(daily.includes("L('Lagna Times','லக்ன நேரங்கள்')"));
+ assert.ok(daily.includes('class="cal-lagna-time-row'));
+ assert.ok(daily.includes('currentLocalKey>=intervalStart&&currentLocalKey<intervalEnd'));
+ assert.ok(worker.includes('localLagnaCycleForDate(input,p.sunrise)'));
+ assert.ok(worker.includes('previousSunset,lagnaIntervals'));
+ assert.ok(catalog.includes('pdfLagna.startTime + '–' + pdfLagna.endTime'));
+ assert.ok(css.includes('.cal-lagna-time-row.is-current'));
 });
