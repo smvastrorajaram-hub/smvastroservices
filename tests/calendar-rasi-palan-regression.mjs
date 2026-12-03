@@ -626,8 +626,8 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
    assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
-   assert.ok(dailyCalendarSource.includes('if(parseDisplayDate(el.value))commitDate()'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
-   assert.ok(dailyCalendarSource.includes('commitTime();};') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
+   assert.ok(dailyCalendarSource.includes('dateInputTimer=setTimeout(commitDate,180)'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
+   assert.ok(dailyCalendarSource.includes('timeInputTimer=setTimeout(commitTime,180)') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
