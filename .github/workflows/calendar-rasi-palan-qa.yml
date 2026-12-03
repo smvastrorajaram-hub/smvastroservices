@@ -1,7 +1,7 @@
 name: SMV CALENDAR Rasi Palan Scoped QA
 on:
   push:
-    branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118']
+    branches: [main, 'feat/calendar-muhurta-day-lagna-balance', 'feat/calendar-exact-chandrashtama-windows-20261118', 'feature/new-muhurtham-event-catalog-1800-2399']
     paths:
       - 'public/horoscope/calendar/**'
       - 'public/horoscope/sw.js'
@@ -12,6 +12,19 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-panchang-activities.mjs'
+      - 'tests/calendar-panchang-activities.test.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
+      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
+      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
+      - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-muhurta-engine.mjs'
+      - 'tests/calendar-dhanishta-panchami.test.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'public/horoscope/calendar-chandrashtama.mjs'
       - 'tests/calendar-chandrashtama-regression.mjs'
@@ -43,6 +56,19 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-panchang-activities.mjs'
+      - 'tests/calendar-panchang-activities.test.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
+      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
+      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
+      - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-muhurta-engine.mjs'
+      - 'tests/calendar-dhanishta-panchami.test.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'tests/calendar-muhurta-lagna-regression.mjs'
       - 'public/horoscope/daily-calendar.css'
@@ -87,6 +113,8 @@ jobs:
           node --check public/horoscope/calendar-tithi-starts.mjs
           node --check tests/calendar-tithi-starts.test.mjs
           node --check public/horoscope/daily-calendar.mjs
+          node --check public/horoscope/calendar-panchang-activities.mjs
+          node --check tests/calendar-panchang-activities.test.mjs
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check tests/calendar-graha-periods-regression.mjs
           node --check public/horoscope/calendar-muhurta-classification.mjs
@@ -115,6 +143,79 @@ jobs:
         run: node --test tests/calendar-chandrashtama-regression.mjs
       - name: Run sunrise-day tithi-start assignment regression
         run: node --test tests/calendar-tithi-starts.test.mjs
+      - name: Run selected-day Panchang activities regression
+        run: node --test tests/calendar-panchang-activities.test.mjs
+  muhurtham-catalog-regression:
+    name: New Muhurtham Catalogue Scoped Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check New Muhurtham calculation modules and tests
+        run: |
+          node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
+          node --check public/horoscope/calendar-karyangal-data.mjs
+          node --check public/horoscope/calendar-dhanishta-panchami.mjs
+          node --check public/horoscope/calendar-annual-tithi-tarpanam.mjs
+          node --check tests/calendar-annual-tithi-tarpanam.test.mjs
+          node --check public/horoscope/calendar-muhurta-day.mjs
+          node --check public/horoscope/calendar-muhurta-engine.mjs
+          node --check public/horoscope/calendar-worker.mjs
+          node --check tests/calendar-dhanishta-panchami.test.mjs
+          node --check tests/calendar-muhurtham-event-catalog.test.mjs
+          node --check tests/calendar-muhurta-engine.test.mjs
+          node --check tests/calendar-muhurta-20-year-sweep.mjs
+      - name: Run Dhanishta Panchami source-period tests
+        run: node --test tests/calendar-dhanishta-panchami.test.mjs
+      - name: Run annual tithi-tarpanam calculation tests
+        run: node --test tests/calendar-annual-tithi-tarpanam.test.mjs
+      - name: Run date-based Muhurtham event selector tests
+        run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
+      - name: Run Muhurtham engine, couple-profile and Pushkara tests
+        run: node --test tests/calendar-muhurta-engine.test.mjs
+
+  muhurtham-20-year-real-ephemeris-sweep:
+    name: 20-Year Weekly-Sample Swiss Ephemeris Muhurtham Sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and existing project dependencies
+        run: npm install --no-save --package-lock=false --no-audit --no-fund
+      - name: Start exact-branch public source server
+        run: |
+          node tests/serve-public.mjs > /tmp/smv-calendar-static-server.log 2>&1 &
+          echo $! > /tmp/smv-calendar-static-server.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/horoscope/calendar/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/smv-calendar-static-server.log
+          exit 1
+      - name: Sweep 960 weekly sample dates and all 27 source-book rules (2016-2025, 2027-2036)
+        env:
+          MUHURTA_TEST_LAT: '11.23'
+          MUHURTA_TEST_LON: '78.88'
+          MUHURTA_TEST_TIMEZONE: Asia/Kolkata
+          MUHURTA_TEST_UTC_OFFSET_MINUTES: '330'
+        run: node tests/calendar-muhurta-20-year-sweep.mjs
+      - name: Upload full daily results and event-year summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: muhurtham-20-year-weekly-sample-real-ephemeris-sweep
+          path: muhurta-20-year-sweep-output/
+          if-no-files-found: warn
+          retention-days: 30
+
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 60

@@ -1,0 +1,490 @@
+// SMV CALENDAR — date-specific Muhurtham event selector and results UI.
+// The catalogue groups the Sarva Muhurtha activities into four fixed categories.
+// Date, place and astronomical windows are calculated by the Calendar worker.
+
+export const MUHURTHAM_SUPPORTED_YEARS = Object.freeze({ min: 1800, max: 2399 });
+
+export const MUHURTHAM_EVENT_CATEGORIES = Object.freeze([
+  { id: 'subha', ta: 'சுப நிகழ்ச்சிகள்', en: 'Auspicious events' },
+  { id: 'daily', ta: 'பொது / வாழ்வியல் காரியங்கள்', en: 'General and everyday activities' },
+  { id: 'asubha', ta: 'அசுபம் / பித்ரு காரியங்கள்', en: 'Inauspicious and ancestral observances' },
+  { id: 'caution', ta: 'தடை / கவன விதிகள்', en: 'Restrictions and cautions' }
+]);
+
+// notes intentionally describe only the source table's printed notes.
+// They are not presented as a completed date/time calculation.
+export const MUHURTHAM_EVENTS = Object.freeze([
+  { id: 'vivaham', category: 'subha', ta: 'திருமணம்', en: 'Marriage', noteTa: 'மூல அட்டவணை: திதி, நட்சத்திரம், லக்னம், கிரக அஸ்தமனம் மற்றும் 7/8ம் இடச் சுத்தி பார்க்கப்பட வேண்டும். இந்த ZIP விதிப்பட்டியலில் ஆடி, புரட்டாசி, மார்கழி, மாசி மாதங்கள் தவிர்க்கப்பட்டுள்ளன.' },
+  { id: 'mangalyam', category: 'subha', ta: 'மாங்கல்யம் செய்தல்', en: 'Preparing the Mangalya (thali)', noteTa: 'இது மாங்கல்யம் தயாரிப்பதற்கான விதி; திருமண நாளில் தாலி கட்டும் துல்லிய நேரம் இதனால் கணக்கிடப்படாது.' },
+  { id: 'kumbabhishekam', category: 'subha', ta: 'கோயில் கும்பாபிஷேகம்', en: 'Temple Kumbhabhishekam', noteTa: 'மூல அட்டவணையில் சித்திரை, வைகாசி, ஆனி, தை, பங்குனி மாதங்கள்; குரு/சுக்கிர அஸ்தமனம், லக்னம் மற்றும் 8/12ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளன.' },
+  { id: 'grihaArambam', category: 'subha', ta: 'புதுமனை கட்டத் தொடங்குதல்', en: 'Starting house construction', noteTa: 'மூல அட்டவணையில் ஆனி, ஆடி, புரட்டாசி, மார்கழி மாதங்கள் தவிர்க்கப்பட்டு 8/12ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'grihaPravesam', category: 'subha', ta: 'புதுமனை புகுதல் / கிரகப்பிரவேசம்', en: 'Housewarming (Grihapravesam)', noteTa: 'மூல அட்டவணையில் ஆனி, ஆடி, புரட்டாசி, மார்கழி மாதங்கள் தவிர்க்கப்பட்டு குரு/சுக்கிர அஸ்தமனம் மற்றும் 8/12ம் இடச் சுத்தி பார்க்கப்படுகிறது.' },
+  { id: 'upanayanam', category: 'subha', ta: 'உபநயனம்', en: 'Upanayanam', noteTa: 'மூல அட்டவணையில் தை முதல் ஆனி வரையிலான குறிப்பிட்ட தமிழ் மாதங்கள் மற்றும் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளன; வேதப் பிரிவின்படி கிரக அஸ்தமனக் குறிப்புகளும் உள்ளன.' },
+  { id: 'seemantham', category: 'subha', ta: 'சீமந்தம்', en: 'Seemantham', noteTa: 'மூல அட்டவணையில் 8/9ம் இடச் சுத்தி மற்றும் பகல் 12 மணிக்குள் நிறைவு செய்ய வேண்டும் என்று குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'nishekam', category: 'subha', ta: 'நிஷேகம்', en: 'Nishekam (Garbhadhana)', noteTa: 'மூல அட்டவணையில் ஜன்ம நட்சத்திர விலக்கு, சுபர் தொடர்புள்ள லக்னம் மற்றும் 1/7/8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'pumsavanam', category: 'subha', ta: 'பும்சவனம்', en: 'Pumsavanam', noteTa: 'மூல அட்டவணையில் கர்ப்பத்தின் 3ம் மாதம் மற்றும் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'thottil', category: 'subha', ta: 'குழந்தையைத் தொட்டிலில் இடுதல்', en: 'Placing a child in the cradle', noteTa: 'மூல அட்டவணையில் சுபர் பார்வையுள்ள லக்னம் மற்றும் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'kaadhukuththa', category: 'subha', ta: 'காது குத்துதல்', en: 'Ear piercing', noteTa: 'மூல அட்டவணையில் 8ம் இடச் சுத்தி, சுபர் பார்வையுள்ள லக்னம்; ஒரே பகலில் இரண்டு திதி மற்றும் இரண்டு நட்சத்திரங்கள் சேரும் நாளைத் தவிர்க்கும் குறிப்பு உள்ளது.' },
+  { id: 'vidyarambam', category: 'subha', ta: 'வித்தியாரம்பம்', en: 'Beginning education', noteTa: 'மூல அட்டவணையில் 4/8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'pudhuvahanam', category: 'subha', ta: 'புதிய வாகனத்தில் முதன்முறையாக ஏறுதல்', en: 'First ride in a new vehicle', noteTa: 'மூல அட்டவணை: சூரிய உதய நேரத்தில் ஏறுதல் நன்று.' },
+  { id: 'aabaranam', category: 'subha', ta: 'புதிய ஆபரணம் அணிதல்', en: 'Wearing new jewellery', noteTa: 'மூல அட்டவணை: சனிக்கிழமை நன்று; பெண்களுக்கு விசேஷக் குறிப்பு உள்ளது.' },
+  { id: 'kodi', category: 'subha', ta: 'புதிய ஆடை அணிதல்', en: 'Wearing new clothes', noteTa: 'மூல அட்டவணையில் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'thozhil', category: 'subha', ta: 'தொழில் / வியாபாரம் தொடங்குதல்', en: 'Starting a business or occupation', noteTa: 'மூல அட்டவணையில் ஜன்ம வாரம் தவிர்ப்பு மற்றும் 4/10ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
+
+  { id: 'uzhavu', category: 'daily', ta: 'உழவு ஆரம்பித்தல்', en: 'Starting ploughing', noteTa: 'மூல அட்டவணை: ஆகாச–பாதாள யோகினி தவிர்க்கப்பட வேண்டும்.' },
+  { id: 'eruvida', category: 'daily', ta: 'எருவிடுதல்', en: 'Applying manure', noteTa: 'மூல அட்டவணை: செவ்வாய்க்கிழமை நன்று.' },
+  { id: 'vidhai', category: 'daily', ta: 'விதை விதைத்தல்', en: 'Sowing seeds', noteTa: 'மூல அட்டவணையில் ஜன்ம நட்சத்திரம், ஆகாச–பாதாள யோகினி விலக்கு மற்றும் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளன.' },
+  { id: 'kathirarukka', category: 'daily', ta: 'கதிரறுத்தல்', en: 'Harvesting', noteTa: 'மூல அட்டவணை: சனிக்கிழமை நன்று என்று குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'dhaniyamKalanjiyam', category: 'daily', ta: 'தானியத்தை களஞ்சியத்தில் சேமித்தல்', en: 'Storing grain in a granary' },
+  { id: 'dhaniyamSelavida', category: 'daily', ta: 'களஞ்சியத்திலிருந்து தானியம் எடுத்தல்', en: 'Taking grain out for use', noteTa: 'மூல அட்டவணை: சனிக்கிழமை நன்று; வெள்ளிக்கிழமை கூடாது.' },
+  { id: 'maadu', category: 'daily', ta: 'மாடு முதலான கால்நடைகள் வாங்குதல் / விற்றல்', en: 'Buying or selling cattle', noteTa: 'மூல அட்டவணையில் 8ம் இடச் சுத்தி; மாடு கொடுத்தலுக்கு புதன்/வெள்ளி தவிர்ப்பு குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'marundunnal', category: 'daily', ta: 'நோயாளி மருந்து தொடங்குதல்', en: 'Patient starting medicine', noteTa: 'மூல அட்டவணை: ஞாயிறு நன்று; 8ம் இடச் சுத்தி.' },
+  { id: 'kulithal', category: 'daily', ta: 'நோயாளி நீராடுதல்', en: 'Patient taking a bath', noteTa: 'மூல அட்டவணை: பகல் நேரம்; செவ்வாய், புதன், வியாழன் நன்று.' },
+  { id: 'prayanam', category: 'daily', ta: 'பயணம் தொடங்குதல்', en: 'Starting a journey', noteTa: 'மூல அட்டவணை: சூலம்/யோகினி தவிர்ப்பு; புதன், வியாழன், வெள்ளி நன்று.' },
+  { id: 'kadan', category: 'daily', ta: 'கடன் தீர்த்தல்', en: 'Repaying a debt', noteTa: 'மூல அட்டவணையில் செவ்வாய்/ஞாயிறு/சனி, மேஷம்/விருச்சிகம், விஷ்டி மற்றும் சர லக்னம் தொடர்பான தனி குறிப்புகள் உள்ளன.' },
+
+  { id: 'dhanishtaPanchami', category: 'asubha', ta: 'தனிஷ்டா பஞ்சமி', en: 'Dhanishta Panchami', stageNote: true },
+  { id: 'theettu', category: 'asubha', ta: 'தீட்டு / அசௌச விவரம்', en: 'Theettu / ritual-impurity period', stageNote: true },
+  { id: 'tithiTarpanam', category: 'asubha', ta: 'திதி தர்ப்பணம்', en: 'Tithi Tarpanam', stageNote: true },
+
+  { id: 'mrutaNakshatra', category: 'caution', ta: 'ம்ருத நட்சத்திரம்', en: 'Mruta Nakshatra', noteTa: 'சூரியன் இருக்கும் நட்சத்திரம், அதற்கு முந்தைய நட்சத்திரம், அடுத்த நட்சத்திரம் ஆகிய மூன்றிலும் சுபகாரியங்களைத் தவிர்க்க வேண்டும். சூரியன் திருவாதிரையில் பிரவேசித்த பின் 10 நாட்களும் சுபகாரியங்களுக்கு உகந்தவை அல்ல.' , noteEn: 'Avoid auspicious activities on the Sun’s current nakshatra and the immediately preceding and following nakshatras. Also avoid the 10 days after the Sun enters Ardra.' },
+  { id: 'noLendingNakshatra', category: 'caution', ta: 'கடன் கொடுக்க / வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்', en: 'Nakshatras to avoid for lending or borrowing', noteTa: 'பரணி, கிருத்திகை, திருவாதிரை, ஆயில்யம், மகம், பூரம், சித்திரை, சுவாதி, விசாகம், கேட்டை, பூராடம், பூரட்டாதி ஆகிய 12 நட்சத்திரங்களில் கடன் கொடுக்கவும் வாங்கவும் கூடாது. இந்த நட்சத்திரங்களில் கடன் கொடுத்தால் திரும்பப் பெறுவது கடினம்; கடன் வாங்கினால் திரும்பச் செலுத்துவது கடினம் என்று நூல் குறிப்பிடுகிறது.', noteEn: 'Do not lend or borrow on Bharani, Krittika, Ardra, Ashlesha, Magha, Purva Phalguni, Chitra, Swati, Vishakha, Jyeshtha, Purva Ashadha or Purva Bhadrapada.' },
+  { id: 'urdhvaMukhaNakshatras', category: 'caution', ta: 'மேல் நோக்கு நட்சத்திரங்கள்', en: 'Upward-looking nakshatras', noteTa: 'ரோகிணி, திருவாதிரை, பூசம், உத்திரம், உத்திராடம், திருவோணம், அவிட்டம், சதயம், உத்திரட்டாதி ஆகியவை மேல் நோக்கு நட்சத்திரங்கள். கோபுரம், மாடம், மதில், வாசல், கிணறு, குளம் போன்றவற்றை அமைத்தல் மற்றும் உயரமான கட்டுமானப் பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Rohini, Ardra, Pushya, Uttara Phalguni, Uttara Ashadha, Shravana, Dhanishta, Shatabhisha and Uttara Bhadrapada are upward-looking stars, suitable for elevated structures and related works.' },
+  { id: 'adhomukhaNakshatras', category: 'caution', ta: 'கீழ் நோக்கு நட்சத்திரங்கள்', en: 'Downward-looking nakshatras', noteTa: 'பரணி, கிருத்திகை, ஆயில்யம், மகம், பூரம், விசாகம், மூலம், பூராடம், பூரட்டாதி ஆகியவை கீழ் நோக்கு நட்சத்திரங்கள். குளம், கிணறு, புதையல், தானியக் களஞ்சியம், வேலி போன்ற நிலத்தடி அல்லது தரை சார்ந்த பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Bharani, Krittika, Ashlesha, Magha, Purva Phalguni, Vishakha, Mula, Purva Ashadha and Purva Bhadrapada are downward-looking stars, suitable for wells, ponds, buried stores and ground-related works.' },
+  { id: 'samamukhaNakshatras', category: 'caution', ta: 'சம நோக்கு நட்சத்திரங்கள்', en: 'Level-looking nakshatras', noteTa: 'அசுவினி, மிருகசீரிடம், புனர்பூசம், ஹஸ்தம், சித்திரை, சுவாதி, அனுஷம், கேட்டை, ரேவதி ஆகியவை சம நோக்கு நட்சத்திரங்கள். உழவு, பயிர் வளர்ப்பு, வாசற்கால் வைத்தல், கால்வாய் வெட்டுதல் போன்ற தரை மட்டப் பணிகளுக்கு இவை உகந்தவை.', noteEn: 'Ashwini, Mrigashirsha, Punarvasu, Hasta, Chitra, Swati, Anuradha, Jyeshtha and Revati are level-looking stars, suitable for cultivation and level-ground works.' }
+]);
+
+const CATEGORY_BY_ID = new Map(MUHURTHAM_EVENT_CATEGORIES.map(category => [category.id, category]));
+const DERIVED_EVENTS = Object.freeze([
+  { id: 'thaliKnot', category: 'subha', ta: 'தாலி முடிச்சிடும் புஷ்கர நேரம்', en: 'Thali-knot Pushkara window' }
+]);
+const COMPUTED_EVENT_IDS = new Set([
+  'kumbabhishekam', 'mangalyam', 'vivaham', 'nishekam', 'pumsavanam',
+  'seemantham', 'thottil', 'kaadhukuththa', 'vidyarambam', 'upanayanam',
+  'pudhuvahanam', 'uzhavu', 'eruvida', 'vidhai', 'kathirarukka',
+  'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
+  'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
+  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami', 'tithiTarpanam',
+  'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras',
+  'adhomukhaNakshatras', 'samamukhaNakshatras'
+]);
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
+function validMuhurthamDate(value) {
+  const date = String(value ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const year = Number(date.slice(0, 4));
+  if (year < MUHURTHAM_SUPPORTED_YEARS.min || year > MUHURTHAM_SUPPORTED_YEARS.max) return false;
+  const parsed = new Date(date + 'T12:00:00Z');
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+export function eligibleMuhurthamEvents(results, weddingProfile = null) {
+  const byId = new Map((Array.isArray(results) ? results : []).map(item => [item.id, item]));
+  const eligible = [];
+  for (const event of MUHURTHAM_EVENTS) {
+    if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
+    if (event.id === 'vivaham' && !weddingProfile) continue;
+    const result = byId.get(event.id);
+    if (event.id === 'dhanishtaPanchami') {
+      if (result?.details && typeof result.details === 'object') eligible.push({ ...event, details: result.details });
+      continue;
+    }
+    if (event.id === 'tithiTarpanam') {
+      if (['calculated', 'not-classified'].includes(result?.details?.status)) {
+        eligible.push({ ...event, details: result.details });
+      }
+      continue;
+    }
+    if (event.category === 'caution') {
+      eligible.push({ ...event, details: { kind: 'source-rule' } });
+      continue;
+    }
+    const windows = Array.isArray(result?.windows) ? result.windows : [];
+    if (windows.length) eligible.push({ ...event, windows });
+  }
+  const marriage = byId.get('vivaham');
+  const pushkaraWindows = weddingProfile && Array.isArray(marriage?.windows)
+    ? marriage.windows.filter(window => Array.isArray(window.tags) && window.tags.some(tag => tag.code === 'pushkaraNavamsa'))
+    : [];
+  if (pushkaraWindows.length) {
+    eligible.push({ ...DERIVED_EVENTS[0], windows: pushkaraWindows });
+  }
+  return eligible;
+}
+
+function formatLocal(timestamp, timezone, utcOffsetMinutes, tamil) {
+  const date = new Date(Number(timestamp));
+  if (!Number.isFinite(date.getTime())) return '—';
+  let parts;
+  if (timezone) {
+    try {
+      const values = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(date);
+      parts = Object.fromEntries(values.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+    } catch (_) {}
+  }
+  if (!parts) {
+    const local = new Date(date.getTime() + Number(utcOffsetMinutes || 0) * 60000);
+    const pad = value => String(value).padStart(2, '0');
+    parts = {
+      year: String(local.getUTCFullYear()),
+      month: pad(local.getUTCMonth() + 1),
+      day: pad(local.getUTCDate()),
+      hour: pad(local.getUTCHours()),
+      minute: pad(local.getUTCMinutes())
+    };
+  }
+  const dateText = [parts.day, parts.month, parts.year].join('/');
+  const timeText = parts.hour + ':' + parts.minute;
+  return { date: dateText, time: timeText };
+}
+
+function optionList(items, tamil, selected = '') {
+  return items.map((item, index) => {
+    const label = Array.isArray(item) ? item[tamil ? 1 : 0] : item;
+    return '<option value="' + index + '"' + (String(index) === String(selected) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+  }).join('');
+}
+
+export function renderMuhurthamEventCatalog({
+  date, time = '', tamil = true, signs = [], stars = [], results = null, loading = true,
+  error = '', timezone = '', utcOffsetMinutes = 0, weddingProfile = null, contextKey = ''
+} = {}) {
+  const title = tamil ? 'முகூர்த்தத் தேர்வு' : 'Muhurtham selection';
+  if (!validMuhurthamDate(date)) {
+    return '<div class="cal-muhurtham-panel"><header class="cal-muhurtham-heading"><h3>' + title + '</h3></header><p class="cal-muhurtham-range-note">' +
+      (tamil ? '1800–2399 ஆண்டுகளுக்குள் உள்ள தேதிகளைத் தேர்ந்தெடுக்கவும்.' : 'Select a date between 1800 and 2399.') +
+      '</p></div>';
+  }
+  const dateLabel = String(date).split('-').reverse().join('/');
+  const timeMatch = String(time || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  const timeLabel = timeMatch ? (() => {
+    const hour = Number(timeMatch[1]);
+    return String(hour % 12 || 12).padStart(2, '0') + ':' + timeMatch[2] + ':' + (timeMatch[3] || '00') + (hour >= 12 ? ' pm' : ' am');
+  })() : '—';
+  const categories = MUHURTHAM_EVENT_CATEGORIES.map(category =>
+    '<option value="' + category.id + '">' + escapeHtml(tamil ? category.ta : category.en) + '</option>'
+  ).join('');
+  const profileValues = weddingProfile || {};
+  const brideStar = Number.isInteger(profileValues.stars?.[0]) ? profileValues.stars[0] - 1 : '';
+  const groomStar = Number.isInteger(profileValues.stars?.[1]) ? profileValues.stars[1] - 1 : '';
+  const profileField = (id, label, items, selected = '') =>
+    '<label><span>' + escapeHtml(label) + '</span><select id="' + id + '"><option value="">' +
+    (tamil ? 'தேர்ந்தெடுக்கவும்' : 'Select') + '</option>' + optionList(items, tamil, selected) + '</select></label>';
+  const status = error
+    ? escapeHtml(error)
+    : loading
+      ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
+      : '';
+  return `
+    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}">
+      <header class="cal-muhurtham-heading">
+        <h3>${title}</h3>
+        <strong class="cal-muhurtham-date">${escapeHtml(tamil ? 'தேர்ந்தெடுக்கப்பட்ட தேதி மற்றும் நேரம்' : 'Selected date and time')}: ${escapeHtml(dateLabel)} ; ${escapeHtml(timeLabel)}</strong>
+      </header>
+      <div class="cal-muhurtham-controls">
+        <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
+        <label><span>${tamil ? 'துணை நிகழ்ச்சி' : 'Sub-category'}</span><select id="calMuhurthamSubcategory"></select></label>
+      </div>
+      <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile" hidden>
+        <summary>${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
+        <div class="cal-muhurtham-profile-grid">
+          <section>
+            <h4>${tamil ? 'மணமகள்' : 'Bride'}</h4>
+            ${profileField('calMuhurthamBrideRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signs, profileValues.rasis?.[0] ?? '')}
+            ${profileField('calMuhurthamBrideLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signs, profileValues.lagnas?.[0] ?? '')}
+            ${profileField('calMuhurthamBrideStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', stars, brideStar)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamBrideEldest" type="checkbox" ${profileValues.eldestStars?.includes(profileValues.stars?.[0]) ? 'checked' : ''}><span>${tamil ? 'மூத்த புத்திரி' : 'Eldest daughter'}</span></label>
+          </section>
+          <section>
+            <h4>${tamil ? 'மணமகன்' : 'Groom'}</h4>
+            ${profileField('calMuhurthamGroomRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signs, profileValues.rasis?.[1] ?? '')}
+            ${profileField('calMuhurthamGroomLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signs, profileValues.lagnas?.[1] ?? '')}
+            ${profileField('calMuhurthamGroomStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', stars, groomStar)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamGroomEldest" type="checkbox" ${profileValues.eldestStars?.includes(profileValues.stars?.[1]) ? 'checked' : ''}><span>${tamil ? 'மூத்த புத்திரன்' : 'Eldest son'}</span></label>
+          </section>
+        </div>
+      </details>
+      <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">${status}</p>
+      <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
+      <div class="cal-muhurtham-result" id="calMuhurthamResult" aria-live="polite"></div>
+    </div>`;
+}
+
+export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
+  if (!root) return;
+  const categoryInput = root.querySelector('#calMuhurthamCategory');
+  const subcategoryInput = root.querySelector('#calMuhurthamSubcategory');
+  const weddingDetails = root.querySelector('#calMuhurthamWeddingProfile');
+  const count = root.querySelector('#calMuhurthamCount');
+  const list = root.querySelector('#calMuhurthamEventList');
+  const detail = root.querySelector('#calMuhurthamResult');
+  if (!categoryInput || !subcategoryInput || !weddingDetails || !count || !list || !detail) return;
+  const {
+    signs = [], stars = [], timezone = '',
+    utcOffsetMinutes = 0, weddingProfile = null
+  } = options;
+  let currentResults = Array.isArray(options.results) ? options.results : [];
+  let selectedEventId = subcategoryInput.value || '';
+  let activeProfile = weddingProfile;
+  let request = 0;
+  let hasLoaded = Array.isArray(options.results);
+  let calculationError = '';
+  const panel = root.querySelector('.cal-muhurtham-panel');
+  const panelDate = panel?.dataset.muhurthamDate || '';
+  const panelContext = panel?.dataset.muhurthamContext || '';
+  const isCurrentPanel = () => root.isConnected &&
+    root.querySelector('.cal-muhurtham-panel')?.dataset.muhurthamDate === panelDate &&
+    root.querySelector('.cal-muhurtham-panel')?.dataset.muhurthamContext === panelContext;
+
+  const inputValue = id => root.querySelector('#' + id)?.value ?? '';
+  const readWeddingProfile = () => {
+    const fields = [
+      Number(inputValue('calMuhurthamBrideRasi')),
+      Number(inputValue('calMuhurthamBrideLagna')),
+      Number(inputValue('calMuhurthamBrideStar')),
+      Number(inputValue('calMuhurthamGroomRasi')),
+      Number(inputValue('calMuhurthamGroomLagna')),
+      Number(inputValue('calMuhurthamGroomStar'))
+    ];
+    if (fields.some((value, index) => {
+      const max = [11, 11, 26, 11, 11, 26][index];
+      return inputValue([
+        'calMuhurthamBrideRasi','calMuhurthamBrideLagna','calMuhurthamBrideStar',
+        'calMuhurthamGroomRasi','calMuhurthamGroomLagna','calMuhurthamGroomStar'
+      ][index]) === '' || !Number.isInteger(value) || value < 0 || value > max;
+    })) return null;
+    const brideEldest = Boolean(root.querySelector('#calMuhurthamBrideEldest')?.checked);
+    const groomEldest = Boolean(root.querySelector('#calMuhurthamGroomEldest')?.checked);
+    const starsOneBased = [fields[2] + 1, fields[5] + 1];
+    return {
+      scope: 'vivaham',
+      rasis: [fields[0], fields[3]],
+      lagnas: [fields[1], fields[4]],
+      stars: starsOneBased,
+      eldestStars: [brideEldest ? starsOneBased[0] : null, groomEldest ? starsOneBased[1] : null].filter(Number.isInteger),
+      eldest: brideEldest || groomEldest
+    };
+  };
+
+  const windowHtml = item => {
+    const start = formatLocal(item.startTs, timezone, utcOffsetMinutes, tamil);
+    const end = formatLocal(item.endTs, timezone, utcOffsetMinutes, tamil);
+    if (!start || !end || typeof start === 'string' || typeof end === 'string') return '';
+    const dateLabel = start.date === end.date
+      ? start.date
+      : start.date + ' – ' + end.date;
+    const lagna = Number(item.lagna);
+    const lagnaName = signs[lagna]?.[tamil ? 1 : 0] || signs[lagna]?.[0] || '—';
+    const starNumber = Number(item.nak);
+    const starName = stars[starNumber - 1]?.[tamil ? 1 : 0] || stars[starNumber - 1]?.[0] || String(starNumber);
+    const pushkara = Array.isArray(item.tags) && item.tags.some(tag => tag.code === 'pushkaraNavamsa');
+    return '<article class="cal-muhurtham-window">' +
+      '<strong>' + escapeHtml(dateLabel) + ' · ' + escapeHtml(start.time) + '–' + escapeHtml(end.time) + '</strong>' +
+      '<span>' + (tamil ? 'திதி ' : 'Tithi ') + escapeHtml(item.tithi) + ' · ' + escapeHtml(starName) + ' · ' +
+        (tamil ? 'லக்னம் ' : 'Lagna ') + escapeHtml(lagnaName) + '</span>' +
+      (pushkara ? '<small>' + (tamil ? 'புஷ்கர நவாம்சம்' : 'Pushkara Navamsa') + '</small>' : '') +
+    '</article>';
+  };
+
+  const categoryEvents = () => MUHURTHAM_EVENTS.filter(event =>
+    event.category === categoryInput.value && COMPUTED_EVENT_IDS.has(event.id));
+  const refreshSubcategories = () => {
+    const events = categoryEvents();
+    if (!events.some(event => event.id === selectedEventId)) selectedEventId = '';
+    subcategoryInput.innerHTML = '<option value="">' +
+      (tamil ? 'துணை நிகழ்ச்சியைத் தேர்ந்தெடுக்கவும்' : 'Select a sub-category') +
+      '</option>' + events.map(event =>
+      '<option value="' + event.id + '">' + escapeHtml(tamil ? event.ta : event.en) + '</option>'
+    ).join('');
+    subcategoryInput.value = selectedEventId;
+    weddingDetails.hidden = selectedEventId !== 'vivaham';
+    if (selectedEventId !== 'vivaham') { weddingDetails.open = false; }
+  };
+  const visibleEvents = () => {
+    const selected = eligibleMuhurthamEvents(currentResults, activeProfile).find(event => event.id === selectedEventId);
+    return selected ? [selected] : [];
+  };
+
+  const render = () => {
+    const visible = visibleEvents();
+    count.textContent = calculationError
+      ? ''
+      : !hasLoaded
+        ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
+        : categoryInput.value === 'caution'
+          ? (selectedEventId ? (tamil ? 'கவன விதி' : 'Caution rule') : (tamil ? categoryEvents().length + ' கவன விதிகள்' : categoryEvents().length + ' caution rules'))
+          : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
+    list.innerHTML = visible.map(event => {
+      const label = tamil ? event.ta : event.en;
+      const selected = event.id === selectedEventId;
+      return '<button type="button" class="cal-muhurtham-event-choice' + (selected ? ' is-selected' : '') +
+        '" data-event-id="' + event.id + '" aria-pressed="' + String(selected) + '">' +
+        '<strong>' + escapeHtml(label) + '</strong>' +
+        '<span>' + escapeHtml(tamil ? CATEGORY_BY_ID.get(event.category)?.ta : CATEGORY_BY_ID.get(event.category)?.en) + '</span>' +
+      '</button>';
+    }).join('');
+    if (calculationError) {
+      list.innerHTML = '<p class="cal-muhurtham-empty is-error">' +
+        (tamil ? 'கணக்கீடு தோல்வியடைந்தது: ' : 'Calculation failed: ') +
+        escapeHtml(calculationError) + '</p>';
+      detail.replaceChildren();
+      return;
+    }
+    if (!visible.length) {
+      list.innerHTML = '<p class="cal-muhurtham-empty">' +
+        (hasLoaded
+          ? (categoryInput.value === 'caution'
+            ? (tamil ? 'தடை / கவன விதிகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்.' : 'Select one of the restriction and caution rules.')
+            : (tamil ? 'இந்தத் தேதிக்கு பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No eligible events for this date.'))
+          : (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculating…')) +
+      '</p>';
+      detail.replaceChildren();
+      selectedEventId = '';
+      return;
+    }
+    if (!visible.some(event => event.id === selectedEventId)) selectedEventId = visible[0].id;
+    const selected = visible.find(event => event.id === selectedEventId);
+    if (selected.id === 'dhanishtaPanchami' && selected.details?.nakshatraNumber) {
+      const item = selected.details;
+      const selectedAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
+      const starEnd = formatLocal(item.nakshatraEndTs, timezone, utcOffsetMinutes, tamil);
+      const periodEnd = item.applies ? formatLocal(item.periodEndTs, timezone, utcOffsetMinutes, tamil) : null;
+      const starName = stars[item.nakshatraNumber - 1]?.[tamil ? 1 : 0] || stars[item.nakshatraNumber - 1]?.[0] || String(item.nakshatraNumber);
+      const selectedLabel = selectedAt && typeof selectedAt !== 'string' ? selectedAt.date + ' · ' + selectedAt.time : '—';
+      const starEndLabel = starEnd && typeof starEnd !== 'string' ? starEnd.date + ' · ' + starEnd.time : '—';
+      const periodEndLabel = periodEnd && typeof periodEnd !== 'string' ? periodEnd.date + ' · ' + periodEnd.time : '—';
+      const body = item.applies
+        ? '<span>' + (tamil ? 'தோஷக் காலம்' : 'Dosha period') + ': ' + escapeHtml(item.durationMonths) + (tamil ? ' மாதங்கள்' : ' months') + '</span>' +
+          '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>'
+        : '<strong>' + (tamil ? 'தனிஷ்டா பஞ்சமி தோஷம் இல்லை' : 'No Dhanishta Panchami Dosha') + '</strong>';
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
+        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
+        '<span>' + (tamil ? 'நட்சத்திரம்' : 'Nakshatra') + ': ' + escapeHtml(starName) + ' · ' +
+          (tamil ? 'நட்சத்திரம் முடியும் நேரம்' : 'Nakshatra ends') + ': ' + escapeHtml(starEndLabel) + '</span>' + body + '</article></div>';
+    } else if (selected.category === 'caution') {
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window"><span>' +
+        escapeHtml(tamil ? (selected.noteTa || 'இந்த விதிக்கான விவரம் மூல நூலில் குறிப்பிடப்பட்டுள்ளது.') : (selected.noteEn || 'See the source rule for this restriction.')) +
+        '</span></article></div>';
+    } else if (selected.id === 'tithiTarpanam' && selected.details) {
+      const item = selected.details;
+      const chosen = item.chosen;
+      const deathAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
+      const tithiStartAt = chosen ? formatLocal(chosen.tithiStartTs, timezone, utcOffsetMinutes, tamil) : null;
+      const tithiEndAt = chosen ? formatLocal(chosen.tithiEndTs, timezone, utcOffsetMinutes, tamil) : null;
+      const tithiSpan = tithiStartAt && tithiEndAt && typeof tithiStartAt !== 'string' && typeof tithiEndAt !== 'string' ? tithiStartAt.time + '–' + tithiEndAt.time : '—';
+      const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
+      const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
+      const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
+      const body = item.status === 'calculated' && chosen
+        ? '<strong>' + (tamil ? 'அடுத்த ஆண்டு திவசம்' : 'Next annual observance') + ': ' + escapeHtml(dateLabel) + '</strong>' +
+          '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நேரம்' : 'Tithi during Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
+          (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
+          '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை அடுத்த ஆண்டில் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in the next year.') + '</small>'
+        : '<span>' + (tamil ? 'இந்தத் தேதிக்கான அடுத்த ஆண்டு திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The next annual date could not be classified reliably; no date has been guessed.') + '</span>';
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
+        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த இறந்த நேரம்' : 'Selected death date and time') + ': ' +
+        escapeHtml(deathAt && typeof deathAt !== 'string' ? deathAt.date + ' · ' + deathAt.time : '—') + '</strong>' +
+        '<span>' + (tamil ? 'இறந்த நேரத் திதி' : 'Death tithi') + ': ' + escapeHtml(item.deathTithiName || item.deathTithiNumber) + ' · ' +
+        escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாத எண்' : 'Amanta month number') + ': ' +
+        escapeHtml(item.lunarMonthNumber) + (item.lunarMonthTa ? ' · ' + escapeHtml(item.lunarMonthTa) : '') + '</span>' +
+        body + '</article></div>';
+    } else {
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
+    }
+    list.querySelectorAll('[data-event-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedEventId = button.dataset.eventId;
+        render();
+      });
+    });
+  };
+
+  const calculate = async profile => {
+    const ticket = ++request;
+    count.textContent = tamil ? 'தேர்ந்தெடுத்த நாளுக்கான நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating times for this date…';
+    hasLoaded = false;
+    render();
+    try {
+      const result = await options.calculate(profile);
+      if (ticket !== request || !isCurrentPanel()) return;
+      currentResults = Array.isArray(result) ? result : [];
+      activeProfile = profile;
+      calculationError = '';
+      hasLoaded = true;
+      render();
+    } catch (error) {
+      if (ticket !== request || !isCurrentPanel()) return;
+      currentResults = [];
+      activeProfile = profile;
+      calculationError = String(error?.message || error);
+      hasLoaded = true;
+      render();
+    }
+  };
+
+  const profileControls = [
+    'calMuhurthamBrideRasi','calMuhurthamBrideLagna','calMuhurthamBrideStar',
+    'calMuhurthamGroomRasi','calMuhurthamGroomLagna','calMuhurthamGroomStar'
+  ];
+  let previousProfileKey = '';
+  const onProfileChange = () => {
+    const next = readWeddingProfile();
+    const key = next ? JSON.stringify(next) : '';
+    if (key === previousProfileKey) return;
+    if (!next && !previousProfileKey) return;
+    previousProfileKey = key;
+    if (next) void calculate(next);
+    else if (activeProfile) void calculate(null);
+  };
+  for (const id of profileControls) root.querySelector('#' + id)?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamBrideEldest')?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamGroomEldest')?.addEventListener('change', onProfileChange);
+  categoryInput.addEventListener('change', () => {
+    selectedEventId = '';
+    refreshSubcategories();
+    if (selectedEventId !== 'vivaham' && activeProfile) void calculate(null);
+    else render();
+  });
+  subcategoryInput.addEventListener('change', () => {
+    selectedEventId = subcategoryInput.value;
+    weddingDetails.hidden = selectedEventId !== 'vivaham';
+    if (selectedEventId === 'vivaham') {
+      weddingDetails.open = true;
+      const profile = readWeddingProfile();
+      if (profile) { previousProfileKey = JSON.stringify(profile); void calculate(profile); }
+      else {
+        currentResults = []; activeProfile = null; hasLoaded = false; calculationError = '';
+        render();
+        count.textContent = tamil ? 'திருமணத்திற்கு மணமகள் / மணமகன் விவரங்களைத் தேர்ந்தெடுக்கவும்.' : 'Enter bride and groom details for marriage.';
+      }
+    } else {
+      weddingDetails.open = false;
+      previousProfileKey = '';
+      if (activeProfile) void calculate(null); else render();
+    }
+  });
+  refreshSubcategories();
+  if (options.initialResults) {
+    currentResults = options.initialResults;
+    hasLoaded = true;
+    activeProfile = options.initialProfile || null;
+    render();
+  } else {
+    render();
+    void calculate(null);
+  }
+  return { recalculate: profile => calculate(profile) };
+}

@@ -580,3 +580,358 @@ html body.calendar-only>header.calendar-topbar{
     text-align:center;
   }
 }
+
+
+/* New Muhurtham event catalogue — first phase only; no time-result styling yet. */
+#smvDailyCalendar .cal-muhurtham-planner{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:14px auto 18px!important;align-self:stretch!important}
+#smvDailyCalendar .cal-muhurtham-panel{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  color:#23352f;
+}
+#smvDailyCalendar .cal-muhurtham-heading{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  align-self:stretch!important;
+  justify-content:center!important;
+  flex-wrap:nowrap;
+  gap:5px;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0 auto 12px!important;
+  padding:0!important;
+  text-align:center!important;
+  transform:none!important;
+  position:static!important;
+}
+#smvDailyCalendar .cal-muhurtham-heading h3{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0 auto!important;
+  padding:0!important;
+  align-self:stretch!important;
+  color:#15564e;
+  font-size:clamp(14px,4vw,18px);
+  line-height:1.25;
+  text-align:center!important;
+  white-space:nowrap;
+  font-weight:850;
+  float:none!important;
+  position:static!important;
+  transform:none!important;
+}
+#smvDailyCalendar .cal-muhurtham-eyebrow{
+  margin:0 0 3px;
+  color:#6a7e74;
+  font-size:11px;
+  font-weight:750;
+}
+#smvDailyCalendar .cal-muhurtham-date{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  flex:0 0 auto;
+  padding:0 4px;
+  color:#40564d;
+  font-size:clamp(10px,2.8vw,12px);
+  line-height:1.4;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#smvDailyCalendar .cal-muhurtham-controls{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:12px 0;
+}
+#smvDailyCalendar .cal-muhurtham-controls label{
+  display:grid;
+  gap:5px;
+  min-width:0;
+  color:#40564d;
+  font-size:12px;
+  font-weight:750;
+}
+#smvDailyCalendar .cal-muhurtham-controls select{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  border:1px solid #cbd8ce;
+  border-radius:9px;
+  background:#fff;
+  color:#203b32;
+  font:inherit;
+  font-size:13px;
+}
+#smvDailyCalendar .cal-muhurtham-count{
+  margin:8px 0;
+  color:#60766b;
+  font-size:12px;
+  font-weight:750;
+}
+#smvDailyCalendar .cal-muhurtham-event-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+#smvDailyCalendar .cal-muhurtham-event-card{
+  min-width:0;
+  padding:10px 11px;
+  border:1px solid #e2e8e2;
+  border-radius:10px;
+  background:#fff;
+}
+#smvDailyCalendar .cal-muhurtham-event-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px;
+}
+#smvDailyCalendar .cal-muhurtham-event-top strong{
+  color:#174f45;
+  font-size:13px;
+  line-height:1.45;
+}
+#smvDailyCalendar .cal-muhurtham-event-top span{
+  flex:0 0 auto;
+  max-width:44%;
+  color:#6c7b73;
+  font-size:10px;
+  line-height:1.35;
+  text-align:right;
+}
+#smvDailyCalendar .cal-muhurtham-event-card p{
+  margin:7px 0 0;
+  color:#586b62;
+  font-size:11px;
+  line-height:1.55;
+}
+#smvDailyCalendar .cal-muhurtham-event-card small{
+  display:block;
+  margin-top:7px;
+  color:#855c27;
+  font-size:10px;
+  line-height:1.5;
+}
+#smvDailyCalendar .cal-muhurtham-phase-note,
+#smvDailyCalendar .cal-muhurtham-next-note,
+#smvDailyCalendar .cal-muhurtham-range-note{
+  margin:12px 0 0;
+  color:#596d63;
+  font-size:11px;
+  line-height:1.6;
+}
+#smvDailyCalendar .cal-muhurtham-next-note{
+  padding-top:10px;
+  border-top:1px solid #e4eae4;
+}
+#smvDailyCalendar .cal-muhurtham-empty{
+  grid-column:1/-1;
+  margin:4px 0;
+  color:#64766c;
+  font-size:12px;
+}
+@media(max-width:560px){
+  #smvDailyCalendar .cal-muhurtham-panel{padding:11px}
+  #smvDailyCalendar .cal-muhurtham-heading{align-items:center;gap:6px}
+  #smvDailyCalendar .cal-muhurtham-heading h3{font-size:14px}
+  #smvDailyCalendar .cal-muhurtham-date{font-size:10px}
+  #smvDailyCalendar .cal-muhurtham-controls{grid-template-columns:1fr}
+  #smvDailyCalendar .cal-muhurtham-event-list{grid-template-columns:1fr}
+  #smvDailyCalendar .cal-muhurtham-event-top strong{font-size:12px}
+}
+
+
+/* Computed Muhurtham results and event-specific birth-profile inputs. */
+#smvDailyCalendar .cal-muhurtham-profile{
+  margin:12px 0;
+  padding:10px 0;
+  border-top:1px solid #e1e8e1;
+  border-bottom:1px solid #e1e8e1;
+}
+#smvDailyCalendar .cal-muhurtham-profile>summary{
+  color:#17534a;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:12px;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid>section{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  min-width:0;
+  padding:10px;
+  border:1px solid #e0e8e1;
+  border-radius:10px;
+  background:#fff;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid h4{
+  margin:0;
+  color:#174f45;
+  font-size:13px;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid label{
+  display:grid;
+  gap:4px;
+  min-width:0;
+  color:#52685d;
+  font-size:11px;
+  font-weight:700;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid select{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:38px;
+  padding:7px 8px;
+  border:1px solid #cbd8ce;
+  border-radius:8px;
+  background:#fff;
+  color:#203b32;
+  font:inherit;
+  font-size:12px;
+}
+#smvDailyCalendar .cal-muhurtham-profile-grid .cal-muhurtham-eldest{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:28px;
+}
+#smvDailyCalendar .cal-muhurtham-eldest input{
+  width:16px;
+  height:16px;
+  margin:0;
+  accent-color:#175b4d;
+}
+#smvDailyCalendar .cal-muhurtham-event-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+#smvDailyCalendar .cal-muhurtham-event-choice{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  padding:10px 11px;
+  border:1px solid #dfe8e0;
+  border-radius:9px;
+  background:#fff;
+  color:#23483c;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+#smvDailyCalendar .cal-muhurtham-event-choice.is-selected{
+  border-color:#2f806a;
+  background:#edf6ef;
+  box-shadow:inset 0 0 0 1px #2f806a;
+}
+#smvDailyCalendar .cal-muhurtham-event-choice strong{
+  min-width:0;
+  color:#174f45;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.45;
+}
+#smvDailyCalendar .cal-muhurtham-event-choice span{
+  flex:0 0 auto;
+  max-width:42%;
+  color:#687a70;
+  font-size:10px;
+  line-height:1.35;
+  text-align:right;
+}
+#smvDailyCalendar .cal-muhurtham-result{
+  margin-top:12px;
+  padding-top:11px;
+  border-top:1px solid #e1e8e1;
+}
+#smvDailyCalendar .cal-muhurtham-result h4{
+  margin:0 0 9px;
+  color:#15564e;
+  font-size:15px;
+  font-weight:850;
+}
+#smvDailyCalendar .cal-muhurtham-window-list{
+  display:grid;
+  gap:7px;
+}
+#smvDailyCalendar .cal-muhurtham-window{
+  display:grid;
+  gap:4px;
+  padding:10px 11px;
+  border:1px solid #dce8df;
+  border-radius:9px;
+  background:#fff;
+}
+#smvDailyCalendar .cal-muhurtham-window strong{
+  color:#174f45;
+  font-size:13px;
+  font-weight:850;
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+}
+#smvDailyCalendar .cal-muhurtham-window span{
+  color:#5d7066;
+  font-size:11px;
+  line-height:1.45;
+}
+#smvDailyCalendar .cal-muhurtham-window small{
+  color:#76511f;
+  font-size:11px;
+  font-weight:800;
+}
+@media(max-width:560px){
+  #smvDailyCalendar .cal-muhurtham-profile-grid,
+  #smvDailyCalendar .cal-muhurtham-event-list{
+    grid-template-columns:minmax(0,1fr);
+  }
+  #smvDailyCalendar .cal-muhurtham-profile-grid>section{
+    padding:9px;
+  }
+  #smvDailyCalendar .cal-muhurtham-event-choice strong{
+    font-size:12px;
+  }
+}
+
+/* Selected-day Panchang activities. */
+#smvDailyCalendar .cal-panchang-activities{margin:14px 0 4px;padding:13px 0 2px;border-top:1px solid var(--cal-line,#d9e5df)}
+#smvDailyCalendar .cal-panchang-activities>h3{margin:0 0 5px;color:#15564e;text-align:center;font-size:18px;font-weight:850}
+#smvDailyCalendar .cal-panchang-activities-date{margin:0 0 11px;color:#64766c;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#smvDailyCalendar .cal-panchang-activities-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#smvDailyCalendar .cal-panchang-activity-item{min-width:0;padding:10px 11px;border:1px solid #e0e8e1;border-radius:9px;background:#fff}
+#smvDailyCalendar .cal-panchang-activity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#smvDailyCalendar .cal-panchang-activity-head strong{color:#174f45;font-size:13px}
+#smvDailyCalendar .cal-panchang-activity-head span{color:#53695e;font-size:12px;text-align:right}
+#smvDailyCalendar .cal-panchang-activity-item p{margin:7px 0 0;color:#455d51;font-size:12px;line-height:1.6}
+#smvDailyCalendar .cal-panchang-activity-item small{display:block;margin-top:7px;color:#75847a;font-size:10px;line-height:1.4}
+@media(max-width:560px){#smvDailyCalendar .cal-panchang-activities-grid{grid-template-columns:1fr}#smvDailyCalendar .cal-panchang-activities>h3{font-size:16px}}
