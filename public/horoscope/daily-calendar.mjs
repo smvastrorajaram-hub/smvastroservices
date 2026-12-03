@@ -6,7 +6,7 @@ import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from '
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs';
-import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-muhurtham-dynamic-v2';
+import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-muhurtham-dynamic-v3';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
@@ -547,14 +547,14 @@ function input(date,updateOffset=true,time='12:00'){
   const target=$('#calMuhurthamPlanner');
   if(!target)return;
   const date=selected;
-  const dayInput=input(date,false,'12:00');
+  const dayInput=input(date,false,selectedTime||'12:00');
   const profileKey=profile=>profile?JSON.stringify(profile):'base';
   const cacheKey=profile=>JSON.stringify([
-   'muhurtham-v1',date,Number(dayInput.lat),Number(dayInput.lon),
+   'muhurtham-v2',date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
    Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
   ]);
   const contextKey=JSON.stringify([
-   date,Number(dayInput.lat),Number(dayInput.lon),
+   date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
    Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
   ]);
   const initialProfile=muhurthamWeddingProfile;
