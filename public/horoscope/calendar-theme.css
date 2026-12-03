@@ -442,6 +442,25 @@ html body.calendar-only>header.calendar-topbar{
  color:#174f47;font-size:clamp(13px,3vw,17px);font-weight:900;line-height:1.45;
 }
 #smvDailyCalendar .cal-muhurta-lagna-item>.cal-rasi-balance-meta{font-size:10.5px}
+#smvDailyCalendar .cal-muhurta-lagna-times-item{align-items:stretch;justify-content:flex-start;text-align:center}
+#smvDailyCalendar .cal-lagna-time-list{display:flex;width:100%;flex-direction:column;gap:2px;margin-top:2px}
+#smvDailyCalendar .cal-lagna-time-row{
+ display:grid;grid-template-columns:minmax(54px,.48fr) minmax(0,1fr);align-items:center;gap:5px;
+ width:100%;padding:4px 5px;border:1px solid transparent;border-radius:7px;background:transparent;text-align:left;
+}
+#smvDailyCalendar .cal-lagna-time-row>strong{color:#174f47;font-size:11px;font-weight:850;line-height:1.35;text-align:left}
+#smvDailyCalendar .cal-lagna-time-row>span{color:#384940;font-size:10.5px;font-weight:650;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#smvDailyCalendar .cal-lagna-time-row.is-current{
+ border-color:#27834b;background:#eaf5ec;outline:2px solid #27834b;outline-offset:-2px;
+ box-shadow:inset 0 0 0 1px rgba(39,131,75,.12);
+}
+#smvDailyCalendar .cal-lagna-time-row.is-current>strong,
+#smvDailyCalendar .cal-lagna-time-row.is-current>span{color:#155c34;font-weight:900}
+#smvDailyCalendar .cal-lagna-time-unavailable{font-size:11px;color:#65766d;line-height:1.4}
+#smvDailyCalendar .cal-muhurtham-local-times .cal-pdf-lagna-time{
+ padding-top:7px;border-top:1px solid #dce8df;
+}
+
 @media(max-width:420px){
  #smvDailyCalendar .cal-muhurta-lagna-section{margin-top:10px;padding:10px 0 0}
  #smvDailyCalendar .cal-muhurta-lagna-grid{grid-template-columns:1fr;gap:0}
