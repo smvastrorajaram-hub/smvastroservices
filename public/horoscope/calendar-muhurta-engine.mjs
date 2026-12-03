@@ -14,7 +14,17 @@ const GRAHA_COUNT=9;                    // Sun Moon Mars Mercury Jupiter Venus S
 const MAHAPATA_YOGAS=[17,27];           // Vyatipata, Vaidhriti - avoided in every subha karyam
 const VISHTI=6;                         // Karana key of Vishti (Bhadra)
 const minute=60000;
+const norm=n=>((n%360)+360)%360;
 
+export function isPushkaraNavamsa(sign,longitude){
+ const degree=norm(longitude)%30;
+ const navamsa=Math.min(8,Math.floor(degree/(30/9)));
+ const allowed=([0,4,8].includes(Number(sign))?[6,8]
+  :[1,5,9].includes(Number(sign))?[2,4]
+  :[2,6,10].includes(Number(sign))?[5,7]
+  :[0,2]);
+ return Number.isInteger(Number(sign))&&Number(sign)>=0&&Number(sign)<12&&allowed.includes(navamsa);
+}
 export const tithiIndex15=t=>{const n=Number(t);return n===30?0:(n>15?n-15:n);};
 const wrap=n=>((n%12)+12)%12;
 const profileNumbers=(profile,many,one)=>{
