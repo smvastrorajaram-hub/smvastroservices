@@ -345,7 +345,12 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
           '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>' +
           '<small>' + (tamil ? 'PDF பக்கம் 122-ல் உள்ள நட்சத்திர அடிப்படையிலான கால அளவு. தேர்ந்தெடுத்த தேதி/நேரத்திலிருந்து கணக்கிடப்பட்டது.' : 'Nakshatra-based duration from PDF page 122, counted from the selected date and time.') + '</small>'
         : '<span>' + (tamil ? 'இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122-ல் தனிஷ்டா பஞ்சமி தோஷக் காலம் குறிப்பிடப்படவில்லை.' : 'PDF page 122 does not assign a Dhanishta Panchami period to this Nakshatra.') + '</span>';
-          } else if (selected.id === 'tithiTarpanam' && selected.details) {
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
+        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
+        '<span>' + (tamil ? 'நட்சத்திரம்' : 'Nakshatra') + ': ' + escapeHtml(starName) + ' · ' +
+          (tamil ? 'நட்சத்திரம் முடியும் நேரம்' : 'Nakshatra ends') + ': ' + escapeHtml(starEndLabel) + '</span>' + body + '</article></div>';
+    } else if (selected.id === 'tithiTarpanam' && selected.details) {
       const item = selected.details;
       const chosen = item.chosen;
       const deathAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
@@ -368,12 +373,6 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாத எண்' : 'Amanta month number') + ': ' +
         escapeHtml(item.lunarMonthNumber) + (item.lunarMonthTa ? ' · ' + escapeHtml(item.lunarMonthTa) : '') + '</span>' +
         body + '</article></div>';
-    } else {
-      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
-        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
-        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
-        '<span>' + (tamil ? 'நட்சத்திரம்' : 'Nakshatra') + ': ' + escapeHtml(starName) + ' · ' +
-          (tamil ? 'நட்சத்திரம் முடியும் நேரம்' : 'Nakshatra ends') + ': ' + escapeHtml(starEndLabel) + '</span>' + body + '</article></div>';
     } else {
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
