@@ -16,7 +16,7 @@ const PUSHKARA_ROWS = Object.freeze({
   '2026-06-07': { goodTime: '08:00–08:30', thaliTime: '08:15–08:25' },
   '2026-06-17': { goodTime: '06:00–07:30', thaliTime: '07:05–07:15' },
   '2026-06-18': { goodTime: '08:00–09:00', thaliTime: '08:28–08:40' },
-  '2026-06-24': { goodTime: '09:00–09:30', thaliTime: null },
+  '2026-06-24': { goodTime: '09:00–09:30', thaliTime: '—' },
   '2026-06-25': { goodTime: '08:00–09:00', thaliTime: '(08:45–08:55)' },
   '2026-07-02': { goodTime: '07:30–09:00', thaliTime: '(08:17–08:19)' },
   '2026-07-05': { goodTime: '05:30–06:30', thaliTime: '06:22–06:30' },
@@ -56,7 +56,7 @@ const PUSHKARA_ROWS = Object.freeze({
 });
 
 export function getPushkaraMuhurtham(date, isPublishedSubhaDate = false) {
-  if (!isPublishedSubhaDate || !/^202[67]-\\d{2}-\\d{2}$/.test(String(date || ''))) return null;
+  if (!isPublishedSubhaDate || !/^202[67]-\d{2}-\d{2}$/.test(String(date || ''))) return null;
   const row = PUSHKARA_ROWS[date];
   return row ? { date, ...row, source: 'MUHURTHAM PUSHKARA.pdf', sourcePages: [28, 29] } : null;
 }
