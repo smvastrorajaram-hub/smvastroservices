@@ -352,7 +352,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const body = item.applies
         ? '<span>' + (tamil ? 'தோஷக் காலம்' : 'Dosha period') + ': ' + escapeHtml(item.durationMonths) + (tamil ? ' மாதங்கள்' : ' months') + '</span>' +
           '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>'
-        : '<span>' + (tamil ? 'இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122-ல் தனிஷ்டா பஞ்சமி தோஷக் காலம் குறிப்பிடப்படவில்லை.' : 'PDF page 122 does not assign a Dhanishta Panchami period to this Nakshatra.') + '</span>';
+        : '';
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
