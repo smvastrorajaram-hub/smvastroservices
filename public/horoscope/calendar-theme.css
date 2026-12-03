@@ -583,11 +583,15 @@ html body.calendar-only>header.calendar-topbar{
 
 
 /* New Muhurtham event catalogue — first phase only; no time-result styling yet. */
-#smvDailyCalendar .cal-muhurtham-planner{margin:14px 0 18px}
+#smvDailyCalendar .cal-muhurtham-planner{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:14px auto 18px!important;align-self:stretch!important}
 #smvDailyCalendar .cal-muhurtham-panel{
-  box-sizing:border-box;
-  width:100%;
-  min-width:0;
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
   padding:0;
   border:0;
   border-radius:0;
