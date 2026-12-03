@@ -68,6 +68,22 @@ test('only event types with an actual calculated window are made selectable', ()
   assert.deepEqual(eligible.map(event => event.id), ['seemantham']);
 });
 
+test('Dhanishta Panchami is selectable only from its actual calculated details result', () => {
+  const notCalculated = eligibleMuhurthamEvents([
+    { id: 'dhanishtaPanchami', windows: [window] },
+    { id: 'theettu', details: { applies: true } },
+    { id: 'tithiTarpanam', details: { applies: true } }
+  ]);
+  assert.deepEqual(notCalculated, []);
+  const calculated = eligibleMuhurthamEvents([{
+    id: 'dhanishtaPanchami',
+    windows: [],
+    details: { nakshatraNumber: 23, applies: true, durationMonths: 6 }
+  }]);
+  assert.deepEqual(calculated.map(event => event.id), ['dhanishtaPanchami']);
+  assert.equal(calculated[0].details.durationMonths, 6);
+});
+
 test('marriage and thali Pushkara results require the bride and groom details', () => {
   const results = [{
     id: 'vivaham',
@@ -105,6 +121,7 @@ test('the UI shows date selectors and couple inputs, not catalogue notes or stag
     stars: [['Ashwini', 'அசுவினி'], ['Bharani', 'பரணி']]
   });
   assert.match(html, /calMuhurthamCategory/);
+  assert.doesNotMatch(html, /cal-muhurtham-eyebrow/);
   assert.match(html, /calMuhurthamSubcategory/);
   assert.match(html, /id="calMuhurthamWeddingProfile" hidden/);
   assert.doesNotMatch(html, /calMuhurthamSearch|Search events|நிகழ்ச்சியைத் தேடுக/);
