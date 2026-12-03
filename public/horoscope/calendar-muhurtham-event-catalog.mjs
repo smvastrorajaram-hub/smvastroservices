@@ -96,8 +96,8 @@ export function renderMuhurthamEventCatalog({ date, tamil = true } = {}) {
       <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite"></p>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
       <p class="cal-muhurtham-phase-note">${tamil
-        ? 'இது முதல் கட்டம்: நிகழ்ச்சிகளின் வகைகள் மற்றும் ZIP-இல் உள்ள நிலையான குறிப்புகள் மட்டும் காட்டப்படுகின்றன. தேர்ந்தெடுத்த தேதிக்கான சுப/அசுப முடிவு அல்லது நேரம் இன்னும் கணக்கிடப்படவில்லை.'
-        : 'Phase 1: this view shows event types and fixed notes from the ZIP only. A date-specific auspicious/inauspicious verdict or time window is not calculated yet.'}</p>
+        ? 'இது முதல் கட்டம்: ZIP-இல் உள்ள நிகழ்ச்சி வகைகள் மற்றும் நிலையான குறிப்புகளுடன், நீங்கள் குறிப்பிட்ட தனிஷ்டா பஞ்சமி, தீட்டு, திதி தர்ப்பணம் போன்ற அசுப/பித்ரு வகைகளும் பட்டியலாக மட்டும் காட்டப்படுகின்றன. தேர்ந்தெடுத்த தேதிக்கான சுப/அசுப முடிவு அல்லது நேரம் இன்னும் கணக்கிடப்படவில்லை.'
+        : 'Phase 1: this view lists event types and fixed notes from the ZIP, plus the Dhanishta Panchami, Theettu and Tithi Tarpanam categories you named. A date-specific verdict or time window is not calculated yet.'}</p>
       <p class="cal-muhurtham-next-note">${tamil
         ? 'அடுத்த கட்டத்தில் நிகழ்ச்சிக்கேற்ப மணமகன்/மணமகள் ராசி, லக்னம், நட்சத்திரம் போன்ற உள்ளீடுகள்; தாலி கட்டும் நேரம் மற்றும் புஷ்கர நவாம்சம் உள்ளிட்ட நேரக் கணக்கீடுகள் தனித்தனியாக இணைக்கப்படும்.'
         : 'The next phase will add event-specific inputs (including bride/groom Rasi, Lagna and Nakshatra) and dedicated timing calculations such as thali-tying and Pushkara Navamsa.'}</p>
