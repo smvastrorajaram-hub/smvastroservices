@@ -85,7 +85,7 @@ export function calculateLagnaIntervals({lagnaAt,sunriseTs,count=12,searchHours=
  const signedDiff=(ts,target)=>((norm(lagnaAt(ts)-target+540))%360)-180;
  const findBoundary=(target,fromTs,toTs)=>{
   let prevTs=fromTs,prevDiff=signedDiff(prevTs,target);
-  for(let ts=Math.min(fromTs+step,toTs);;ts=Math.min(ts,toTs)){
+  for(let ts=Math.min(fromTs+step,toTs);;ts=Math.min(ts+step,toTs)){
    const currentDiff=signedDiff(ts,target);
    if(prevDiff<0&&currentDiff>=0){
     let lo=prevTs,hi=ts;
