@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { SARVA_MUHURTA_RULES } from '../public/horoscope/calendar-karyangal-data.mjs';
 import {
   MUHURTHAM_EVENT_CATEGORIES,
@@ -17,6 +18,23 @@ const window = {
   lagna: 0,
   tags: []
 };
+
+test('Muhurtham heading is centered above the selected date and time on a separate line', async () => {
+  const html = renderMuhurthamEventCatalog({
+    date: '2026-12-29', time: '06:32:07', tamil: true,
+    signs: [['Aries', 'மேஷம்']], stars: [['Ashwini', 'அசுவினி']]
+  });
+  assert.match(html, /<header class="cal-muhurtham-heading">\\s*<h3>முகூர்த்தத் தேர்வு<\\/h3>\\s*<strong class="cal-muhurtham-date">/);
+  const css = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
+  assert.match(css, /\\.cal-muhurtham-heading\\{[\\s\\S]*?flex-direction:\\s*column;[\\s\\S]*?align-items:\\s*center;/);
+  assert.match(css, /\\.cal-muhurtham-date\\{[\\s\\S]*?white-space:\\s*nowrap;/);
+});
+
+test('unlisted Dhanishta Panchami Nakshatras do not display a PDF explanatory note', async () => {
+  const source = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122/);
+  assert.doesNotMatch(source, /PDF page 122 does not assign a Dhanishta Panchami period/);
+});
 
 test('Muhurtham panel supports only valid dates from 1800 through 2399', () => {
   assert.deepEqual(MUHURTHAM_SUPPORTED_YEARS, { min: 1800, max: 2399 });
