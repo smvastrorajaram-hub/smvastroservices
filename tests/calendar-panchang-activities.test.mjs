@@ -23,3 +23,16 @@ test('Amavasai displays ancestor observance only and prohibited violent wording 
  assert.ok(html.includes('முன்னோர் வழிபாடு, தர்ப்பணம்'));
  for(const word of ['வதம்','யுத்தம்','போர்','பகை','ஆயுத','சிறை','விஷ'])assert.equal(html.includes(word),false);
 });
+
+test('weekday follows sunrise and selected AM/PM time',()=>{
+ const before=renderPanchangActivities({date:'2026-12-03',time:'05:30:00 AM',p:{...base,sunrise:'06:00:00'},tamil:true});
+ const after=renderPanchangActivities({date:'2026-12-03',time:'10:30:00 PM',p:{...base,sunrise:'06:00:00'},tamil:true});
+ assert.ok(before.includes('புதன்'));
+ assert.ok(after.includes('வியாழன்'));
+});
+test('Monday general auspicious activities are shown only in Shukla Paksha',()=>{
+ const shukla=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Shukla Paksha'}}});
+ const krishna=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Krishna Paksha'}}});
+ assert.ok(shukla.includes('வளர்பிறையில் சுபகாரியங்கள்'));
+ assert.equal(krishna.includes('வளர்பிறையில் சுபகாரியங்கள்'),false);
+});
