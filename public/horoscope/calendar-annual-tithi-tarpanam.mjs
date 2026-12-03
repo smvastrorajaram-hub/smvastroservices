@@ -33,11 +33,13 @@ function offsetAt(input, date, time) {
   return Number(input.utcOffsetMinutes ?? 330);
 }
 function tithiAt(input, timestamp, providers) {
-  const local = localDateTime(timestamp, offsetAt(input, ...Object.values(localDateTime(timestamp, Number(input.utcOffsetMinutes ?? 330)))));
-  // Re-resolve the wall-clock offset for this instant before asking Swiss Ephemeris.
-  const offset = offsetAt(input, local.date, local.time);
-  const state = providers.calculateSunMoon({ ...input, date: local.date, time: local.time, utcOffsetMinutes: offset });
-  return Promise.resolve(state).then(value => Math.floor(norm(value.moonLongitude - value.sunLongitude) / 12) + 1);
+  const guess = localDateTime(timestamp, Number(input.utcOffsetMinutes ?? 330));
+  const offset = offsetAt(input, guess.date, guess.time);
+  const local = localDateTime(timestamp, offset);
+  const exactOffset = offsetAt(input, local.date, local.time);
+  return Promise.resolve(providers.calculateSunMoon({
+    ...input, date: local.date, time: local.time, utcOffsetMinutes: exactOffset
+  })).then(value => Math.floor(norm(value.moonLongitude - value.sunLongitude) / 12) + 1);
 }
 
 async function tithiOverlap(input, start, end, wanted, providers) {
@@ -81,10 +83,9 @@ async function tithiOverlap(input, start, end, wanted, providers) {
 export async function calculateAnnualTithiTarpanam(input, providers) {
   const date = String(input.date || '');
   const time = String(input.time || '');
-  const baseOffset = Number(input.utcOffsetMinutes ?? 330);
-  const selectedTimestamp = localTimestamp(date, time, baseOffset);
-  const selectedLocal = localDateTime(selectedTimestamp, baseOffset);
-  const selectedOffset = offsetAt(input, selectedLocal.date, selectedLocal.time);
+  const selectedOffset = offsetAt(input, date, time);
+  const selectedTimestamp = localTimestamp(date, time, selectedOffset);
+  const selectedLocal = { date, time };
   const deathState = await providers.calculateSunMoon({
     ...input, date: selectedLocal.date, time: selectedLocal.time, utcOffsetMinutes: selectedOffset
   });
@@ -118,14 +119,16 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     if (!(sunsetTs > sunriseTs)) continue;
     const aparahnaStart = sunriseTs + Math.round((sunsetTs - sunriseTs) * 3 / 5);
     const aparahnaEnd = sunriseTs + Math.round((sunsetTs - sunriseTs) * 4 / 5);
-    const aparahnaLocal = localDateTime(aparahnaStart, candidateOffset);
-    const aparahnaOffset = offsetAt(input, aparahnaLocal.date, aparahnaLocal.time);
+    const sunriseOffset = offsetAt(input, candidateDate, sunrise);
     const lunarMonth = await calculateAmantaLunarMonth({
-      date: candidateDate, sunrise: aparahnaLocal.time, latitude: input.lat, longitude: input.lon,
-      utcOffsetMinutes: aparahnaOffset, timezone: input.timezone,
+      date: candidateDate, sunrise, latitude: input.lat, longitude: input.lon,
+      utcOffsetMinutes: sunriseOffset, timezone: input.timezone,
       calculateSunMoon: providers.calculateSunMoon, offsetMinutesAt: providers.offsetMinutesAt
     });
     if (lunarMonth.status !== 'evaluated' || lunarMonth.monthNumber !== deathMonth.monthNumber) continue;
+    const firstTithi = await tithiAt(input, aparahnaStart, providers);
+    const lastTithi = await tithiAt(input, aparahnaEnd, providers);
+    if (firstTithi !== tithiNumber && lastTithi !== tithiNumber && firstTithi === lastTithi) continue;
     const overlap = await tithiOverlap(input, aparahnaStart, aparahnaEnd, tithiNumber, providers);
     if (overlap.durationMs > 0) candidates.push({
       date: candidateDate, tithiNumber, paksha, lunarMonthNumber: lunarMonth.monthNumber,
