@@ -13,7 +13,11 @@ on:
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-muhurta-engine.test.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'public/horoscope/calendar-chandrashtama.mjs'
       - 'tests/calendar-chandrashtama-regression.mjs'
@@ -46,7 +50,11 @@ on:
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-muhurta-engine.test.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'tests/calendar-muhurta-lagna-regression.mjs'
       - 'public/horoscope/daily-calendar.css'
@@ -128,12 +136,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Syntax-check New Muhurtham source and test
+      - name: Syntax-check New Muhurtham calculation modules and tests
         run: |
           node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
+          node --check public/horoscope/calendar-karyangal-data.mjs
+          node --check public/horoscope/calendar-muhurta-day.mjs
+          node --check public/horoscope/calendar-muhurta-engine.mjs
+          node --check public/horoscope/calendar-worker.mjs
           node --check tests/calendar-muhurtham-event-catalog.test.mjs
-      - name: Run New Muhurtham event catalogue tests
+          node --check tests/calendar-muhurta-engine.test.mjs
+      - name: Run date-based Muhurtham event selector tests
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
+      - name: Run Muhurtham engine, couple-profile and Pushkara tests
+        run: node --test tests/calendar-muhurta-engine.test.mjs
 
   browser-preview:
     runs-on: ubuntu-latest
