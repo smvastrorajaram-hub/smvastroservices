@@ -146,7 +146,7 @@ function optionList(items, tamil, selected = '') {
 }
 
 export function renderMuhurthamEventCatalog({
-  date, tamil = true, signs = [], stars = [], results = null, loading = true,
+  date, time = '', tamil = true, signs = [], stars = [], results = null, loading = true,
   error = '', timezone = '', utcOffsetMinutes = 0, weddingProfile = null, contextKey = ''
 } = {}) {
   const title = tamil ? 'முகூர்த்தத் தேர்வு' : 'Muhurtham selection';
@@ -155,9 +155,12 @@ export function renderMuhurthamEventCatalog({
       (tamil ? '1800–2399 ஆண்டுகளுக்குள் உள்ள தேதிகளைத் தேர்ந்தெடுக்கவும்.' : 'Select a date between 1800 and 2399.') +
       '</p></div>';
   }
-  const dateLabel = new Date(date + 'T12:00:00Z').toLocaleDateString(tamil ? 'ta-IN' : 'en-IN', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
-  });
+  const dateLabel = String(date).split('-').reverse().join('/');
+  const timeMatch = String(time || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  const timeLabel = timeMatch ? (() => {
+    const hour = Number(timeMatch[1]);
+    return String(hour % 12 || 12).padStart(2, '0') + ':' + timeMatch[2] + ':' + (timeMatch[3] || '00') + (hour >= 12 ? ' pm' : ' am');
+  })() : '—';
   const categories = MUHURTHAM_EVENT_CATEGORIES.map(category =>
     '<option value="' + category.id + '">' + escapeHtml(tamil ? category.ta : category.en) + '</option>'
   ).join('');
@@ -176,7 +179,7 @@ export function renderMuhurthamEventCatalog({
     <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}">
       <header class="cal-muhurtham-heading">
         <h3>${title}</h3>
-        <strong class="cal-muhurtham-date">${escapeHtml(dateLabel)}</strong>
+        <strong class="cal-muhurtham-date">${escapeHtml(tamil ? 'தேர்ந்தெடுக்கப்பட்ட தேதி மற்றும் நேரம்' : 'Selected date and time')}: ${escapeHtml(dateLabel)} ; ${escapeHtml(timeLabel)}</strong>
       </header>
       <div class="cal-muhurtham-controls">
         <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
@@ -349,7 +352,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const body = item.applies
         ? '<span>' + (tamil ? 'தோஷக் காலம்' : 'Dosha period') + ': ' + escapeHtml(item.durationMonths) + (tamil ? ' மாதங்கள்' : ' months') + '</span>' +
           '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>' +
-          '<small>' + (tamil ? 'PDF பக்கம் 122-ல் உள்ள நட்சத்திர அடிப்படையிலான கால அளவு. தேர்ந்தெடுத்த தேதி/நேரத்திலிருந்து கணக்கிடப்பட்டது.' : 'Nakshatra-based duration from PDF page 122, counted from the selected date and time.') + '</small>'
+
         : '<span>' + (tamil ? 'இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122-ல் தனிஷ்டா பஞ்சமி தோஷக் காலம் குறிப்பிடப்படவில்லை.' : 'PDF page 122 does not assign a Dhanishta Panchami period to this Nakshatra.') + '</span>';
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
