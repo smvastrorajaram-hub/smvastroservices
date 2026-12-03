@@ -35,9 +35,11 @@ test('printed Pushkara windows preserve parentheses and reject missing or malfor
  assert.equal(formatWindow(525,535,true),'(08:45–08:55)');
 });
 
-test('selected-date Muhurtham panel reserves a separate local timing section',()=>{
+test('selected-date local timings are placed beneath the Subha Muhurtham verdict',async()=>{
  const html=renderMuhurthamEventCatalog({date:'2026-12-03',tamil:true});
- assert.match(html,/id="calMuhurthamLocalTimes"/);
+ assert.doesNotMatch(html,/id="calMuhurthamLocalTimes"/);
+ const source=await readFile(new URL('../public/horoscope/daily-calendar.mjs',import.meta.url),'utf8');
+ assert.match(source,/Subha Muhurtham day[\\s\\S]*?id="calMuhurthamLocalTimes"/);
 });
 
 test('Calendar worker attaches local Nalla Neram and local Pushkara results to the selected date',async()=>{
