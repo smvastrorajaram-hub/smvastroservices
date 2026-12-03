@@ -79,6 +79,7 @@ if (root) {
   const selectedPlaces = new Map();
   const locationSuggestions = new Map();
   const locationSearchControllers = new Map();
+  const pendingLocationSelections = new Map();
   const fieldDefinitions = {
     'child.birthPlace': { type: 'location', label: 'குழந்தை பிறந்த இடம்', en: "Child's birth place" },
     'death.date': { type: 'date', label: 'இறந்த தேதி', en: 'Date of death' },
@@ -534,7 +535,13 @@ if (root) {
     if (!place) return;
     const input = [...root.querySelectorAll('[data-location-search="1"]')].find(item =>
       (item.dataset.path || 'event.location') === path);
-    chooseLocation(path, place, input);
+    const selection = chooseLocation(path, place, input);
+    pendingLocationSelections.set(path, selection);
+    selection.then(() => {
+      if (pendingLocationSelections.get(path) === selection) pendingLocationSelections.delete(path);
+    }, () => {
+      if (pendingLocationSelections.get(path) === selection) pendingLocationSelections.delete(path);
+    });
   });
   renderFields($('#smvMuhurthamCeremony').value);
   $('#smvMuhurthamCeremony').addEventListener('change', () => {
@@ -545,6 +552,9 @@ if (root) {
     event.preventDefault();
     const ceremonyType = $('#smvMuhurthamCeremony').value;
     const date = $('#smvMuhurthamDate').value;
+    const pendingSelections = ['event.location', 'death.place']
+      .map(path => pendingLocationSelections.get(path)).filter(Boolean);
+    if (pendingSelections.length) await Promise.all(pendingSelections);
     if (!date) {
       showStatus(L('Choose a valid date (year 0600–2999).','சரியான தேதியைத் தேர்ந்தெடுக்கவும் (ஆண்டு 0600–2999).'), 'error');
       return;
@@ -555,6 +565,10 @@ if (root) {
       $('#smvMuhurthamOffset').value.trim()
     ];
     const selectedEventPlace = selectedPlaces.get('event.location');
+    if (selectedEventPlace && !selectedEventPlace.timezone) {
+      showStatus(L('The selected event place has no resolved time zone. Choose the place again or enter its coordinates and UTC offset manually.', 'தேர்ந்தெடுத்த நிகழ்ச்சி இடத்திற்கான நேர மண்டலம் கிடைக்கவில்லை. அந்த ஊரை மீண்டும் தேர்ந்தெடுக்கவும் அல்லது கோஆர்டினேட்கள் மற்றும் UTC வேறுபாட்டை கைமுறையாக உள்ளிடவும்.'), 'error');
+      return;
+    }
     const eventOffset = selectedEventPlace
       ? offsetForTimezone(selectedEventPlace.timezone, date, '12:00:00')
       : Number(rawLocation[2]);
@@ -565,6 +579,12 @@ if (root) {
         ![latitude, longitude, utcOffsetMinutes].every(Number.isFinite) ||
         Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || Math.abs(utcOffsetMinutes) > 900) {
       showStatus(L('Check the location coordinates and UTC offset.','இடக் கோஆர்டினேட்கள் மற்றும் UTC வேறுபாட்டைச் சரிபார்க்கவும்.'), 'error');
+      return;
+    }
+    const selectedDeathPlace = selectedPlaces.get('death.place');
+    if (selectedDeathPlace && (!selectedDeathPlace.timezone ||
+        !Number.isFinite(Number(selectedDeathPlace.utcOffsetMinutes)))) {
+      showStatus(L('The selected death place has no resolved time zone. Choose the place again.', 'தேர்ந்தெடுத்த இறந்த இடத்திற்கான நேர மண்டலம் கிடைக்கவில்லை. அந்த ஊரை மீண்டும் தேர்ந்தெடுக்கவும்.'), 'error');
       return;
     }
     const ceremonyInputs = readCeremonyInputs(ceremonyType);
