@@ -625,7 +625,9 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-datetime-pancha-v2') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(dailyCalendarSource.includes('if(parseDisplayDate(el.value))commitDate()'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
+   assert.ok(dailyCalendarSource.includes('commitTime();};') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -1172,7 +1174,7 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-inauspicious') && calendarThemeCssSource.includes('color:#ff0000;-webkit-text-fill-color:#ff0000'));
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-adhama'));
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-madhyama') && calendarThemeCssSource.includes('color:#ff9800;-webkit-text-fill-color:#ff9800'));
-  assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-calendar-datetime-pancha-v2'));
+  assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-calendar-live-input-v3'));
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   for (const source of [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]) {
