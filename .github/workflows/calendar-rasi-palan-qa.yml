@@ -14,7 +14,9 @@ on:
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
-      - 'public/horoscope/calendar-dhanishta-panchami.mjs'\n      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'\n      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
+      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
+      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-dhanishta-panchami.test.mjs'
@@ -54,7 +56,9 @@ on:
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
-      - 'public/horoscope/calendar-dhanishta-panchami.mjs'\n      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'\n      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
+      - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
+      - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-dhanishta-panchami.test.mjs'
@@ -146,7 +150,9 @@ jobs:
         run: |
           node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
           node --check public/horoscope/calendar-karyangal-data.mjs
-          node --check public/horoscope/calendar-dhanishta-panchami.mjs\n          node --check public/horoscope/calendar-annual-tithi-tarpanam.mjs\n          node --check tests/calendar-annual-tithi-tarpanam.test.mjs
+          node --check public/horoscope/calendar-dhanishta-panchami.mjs
+          node --check public/horoscope/calendar-annual-tithi-tarpanam.mjs
+          node --check tests/calendar-annual-tithi-tarpanam.test.mjs
           node --check public/horoscope/calendar-muhurta-day.mjs
           node --check public/horoscope/calendar-muhurta-engine.mjs
           node --check public/horoscope/calendar-worker.mjs
