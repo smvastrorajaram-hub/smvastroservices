@@ -93,7 +93,7 @@ export function calculateLagnaIntervals({lagnaAt,sunriseTs,count=12,searchHours=
     return Math.ceil(hi/1000)*1000;
    }
    if(ts>=toTs)break;
-   prevTs=ts;prevDiff=currentDiff;ts+=step;
+   prevTs=ts;prevDiff=currentDiff;
   }
   return null;
  };
