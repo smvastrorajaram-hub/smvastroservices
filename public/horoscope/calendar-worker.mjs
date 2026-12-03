@@ -40,7 +40,7 @@ function localLagnaCycleForDate(input,sunriseText){
  const cacheKey=JSON.stringify([input.date,Number(input.lat),Number(input.lon),String(input.timezone||''),Number(input.utcOffsetMinutes)]);
  if(lagnaIntervalsCache.has(cacheKey))return lagnaIntervalsCache.get(cacheKey);
  const clock=String(sunriseText||'').trim();
- if(!/^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(clock))return {available:false,intervals:[],reason:'sunrise-unavailable'};
+ if(!/^\d{1,2}:[0-5]\d(?::[0-5]\d)?$/.test(clock))return {available:false,intervals:[],reason:'sunrise-unavailable'};
  let offset=Number(input.utcOffsetMinutes??330);
  if(input.timezone){try{offset=offsetMinutesAt(input.timezone,input.date,clock.slice(0,5));}catch(error){return {available:false,intervals:[],reason:'timezone-unavailable'};}}
  const sunriseTs=Date.parse(input.date+'T'+clock+'Z')-offset*60000;
