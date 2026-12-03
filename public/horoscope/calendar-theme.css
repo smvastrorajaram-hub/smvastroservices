@@ -593,19 +593,24 @@ html body.calendar-only>header.calendar-topbar{
 }
 #smvDailyCalendar .cal-muhurtham-heading{
   display:flex;
+  flex-direction:column;
   align-items:center;
-  justify-content:space-between;
+  justify-content:center;
   flex-wrap:nowrap;
-  gap:8px;
+  gap:5px;
+  width:100%;
   margin:0 0 12px;
+  text-align:center;
 }
 #smvDailyCalendar .cal-muhurtham-heading h3{
-  flex:0 1 auto;
+  display:block;
+  width:100%;
   min-width:0;
   margin:0;
   color:#15564e;
   font-size:clamp(14px,4vw,18px);
-  line-height:1.2;
+  line-height:1.25;
+  text-align:center;
   white-space:nowrap;
   font-weight:850;
 }
@@ -616,12 +621,15 @@ html body.calendar-only>header.calendar-topbar{
   font-weight:750;
 }
 #smvDailyCalendar .cal-muhurtham-date{
-  flex:1 1 100%;
+  display:block;
+  width:100%;
+  min-width:0;
+  flex:0 0 auto;
   color:#40564d;
-  font-size:12px;
-  line-height:1.45;
+  font-size:clamp(9px,2.7vw,12px);
+  line-height:1.35;
   text-align:center;
-  white-space:normal;
+  white-space:nowrap;
 }
 #smvDailyCalendar .cal-muhurtham-controls{
   display:grid;
