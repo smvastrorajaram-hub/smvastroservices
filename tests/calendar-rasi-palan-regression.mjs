@@ -20,6 +20,7 @@ import { calculateRasiManaForLocation, calculateSolarSignRasiMana, calculateRema
 import { TAMIL_DAY_YOGA_TABLE, getTamilDayYoga, getTamilCalendarDayFlags, getThaniyaNaalDates, getNakshatraDirection, getNethiramJeevan } from '../public/horoscope/tamil-day-classifications.mjs';
 const dailyCalendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
 const panchaPakshiPanelSource = await readFile(new URL('../public/horoscope/calendar-pancha-pakshi-panel.mjs', import.meta.url), 'utf8');
+const muhurthamEventCatalogSource = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
 const calendarDataSource = await readFile(new URL('../public/horoscope/calendar-data.mjs', import.meta.url), 'utf8');
 const horoscopeRendererSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const sharedHoroscopeCssSource = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
@@ -624,7 +625,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-tithi-sunrise-v1') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-datetime-pancha-v2') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -1222,7 +1223,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'The bootstrap must load the primary Calendar calculation worker.');
   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-tithi-sunrise-v1'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
-  assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs'"),
+  assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1'"),
     'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
   assert.ok(dailyCalendarSource.includes('id="calPanchaPakshi"') &&
     dailyCalendarSource.includes('panchaPakshiPanel=createPanchaPakshiPanel('),
@@ -1235,6 +1236,15 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
    assert.equal(panchaPakshiPanelSource.includes('cal-pp-power'),false,'The optional friend/enemy five-bird activity table is not rendered.');
    assert.equal(panchaPakshiPanelSource.includes('Five status levels are derived'),false,'The explanatory status-level note is omitted from the result.');
    assert.ok(panchaPakshiPanelSource.includes('Janma bird time status'),'The selected Janma bird current status remains visible.');
+   assert.ok(panchaPakshiPanelSource.includes('Selected date and time') && panchaPakshiPanelSource.includes('selectedDateTimeLabel(entry,timezone)'),
+    'Janma Pancha Pakshi shows the selected Calendar date and time together.');
+   assert.ok(panchaPakshiPanelSource.includes('Relation with current ruling bird') && panchaPakshiPanelSource.includes('BIRD_ICONS[currentRulingBird]') && panchaPakshiPanelSource.includes('relation.friend.includes(currentRulingBird)') && panchaPakshiPanelSource.includes('relation.enemy.includes(currentRulingBird)'),
+    'Janma Pancha Pakshi shows the current ruling bird icon and its friend/enemy relationship.');
+   assert.equal(dailyCalendarSource.includes('அமாந்த சந்திர மாத எல்லைகள்'),false,'The Amanta lunar-month boundary note is no longer rendered in the Calendar date details.');
+   assert.ok(muhurthamEventCatalogSource.includes('தேர்ந்தெடுக்கப்பட்ட தேதி மற்றும் நேரம்') && muhurthamEventCatalogSource.includes('dateLabel') && muhurthamEventCatalogSource.includes('timeLabel'),
+    'Muhurtham heading displays the selected date and selected local time.');
+   assert.equal(muhurthamEventCatalogSource.includes('PDF பக்கம் 122-ல் உள்ள நட்சத்திர அடிப்படையிலான கால அளவு'),false,'The Dhanishta Panchami PDF explanatory note is omitted from the user-facing result.');
+
   assert.ok(panchaPakshiPanelSource.includes('selectedTimestamp<selectedDay.sunriseTs'),
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
