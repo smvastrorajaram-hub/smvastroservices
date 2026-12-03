@@ -21,7 +21,7 @@ let varaDate=date;if(selectedClock&&sunriseClock&&(selectedHour*60+Number(select
 const weekday=new Date(varaDate+'T12:00:00Z').getUTCDay(),day=WEEKDAYS[weekday];
 const tn=Number(p.tithi?.number),tr=tn===30?AMAVASAI_KARYANGAL:TITHI_KARYANGAL[((tn-1)%15+15)%15];
 const tithiText=tn===30?'முன்னோர் வழிபாடு, தர்ப்பணம்':cleanActivity(tr?.text);
-const weekdayText=weekday===1&&String(p.tithi?.half||'').toLowerCase().includes('krishna')?'':(tamil?day.taWork:day.enWork);
+const weekdayText=weekday===1&&tn>15&&tn<30?'':(tamil?day.taWork:day.enWork);
 const nn=Number(p.nakshatra?.number),yn=Number(p.yoga?.number),kn=Number(p.karana?.number);
 const nakText=cleanActivity(NAKSHATRA_KARYANGAL[nn]||'');
 const yogaRule=YOGA_KARYANGAL[yn-1],karanaRule=KARANA_KARYANGAL[karanaKeyFromNumber(kn)];
