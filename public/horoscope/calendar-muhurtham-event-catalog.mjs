@@ -163,7 +163,7 @@ export function renderMuhurthamEventCatalog({
     : loading
       ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
       : '';
-  return \`
+  return `
     <div class="cal-muhurtham-panel" data-muhurtham-date="${date}">
       <header class="cal-muhurtham-heading">
         <div><p class="cal-muhurtham-eyebrow">${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>${title}</h3></div>
@@ -195,7 +195,7 @@ export function renderMuhurthamEventCatalog({
       <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">${status}</p>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
       <div class="cal-muhurtham-result" id="calMuhurthamResult" aria-live="polite"></div>
-    </div>\`;
+    </div>`;
 }
 
 export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
@@ -363,7 +363,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     render();
   } else {
     render();
-    void calculate(null);
+    void calculate(weddingProfile || null);
   }
   return { recalculate: profile => calculate(profile) };
 }
