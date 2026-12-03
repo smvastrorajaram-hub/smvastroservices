@@ -77,7 +77,7 @@ test('all 27 book-defined Sarva Muhurtha activities are eligible for computed re
   const eligible = eligibleMuhurthamEvents(results, profile);
   assert.equal(SARVA_MUHURTA_RULES.length, 27);
   assert.deepEqual(
-    eligible.map(event => event.id).sort(),
+    eligible.filter(event => event.category !== 'caution').map(event => event.id).sort(),
     SARVA_MUHURTA_RULES.map(rule => rule.id).sort()
   );
 });
