@@ -643,9 +643,12 @@ function input(date,updateOffset=true,time='12:00'){
     balanceLine=L('Lagna balance is unavailable for this location/date.','இந்த ஊர் / தேதிக்கான லக்ன இருப்பைக் கணக்கிட முடியவில்லை.');
    }
   }
+  // Keep the local-timings panel content when this card is refreshed by the
+  // asynchronous Rasi Mana calculation; otherwise the catalog keeps a detached node.
+  const localTimesHtml=target.querySelector('#calMuhurthamLocalTimes')?.innerHTML||'';
   target.innerHTML=
    '<div class="cal-muhurta-lagna-grid">'+
-    '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span><section class="cal-muhurtham-local-times" id="calMuhurthamLocalTimes" aria-live="polite"></section></div>'+
+    '<div class="cal-muhurta-lagna-item"><small>'+L('Subha Muhurtham day','சுபமுகூர்த்த நாள்')+'</small><strong class="cal-subha-verdict '+(classification.available?(classification.isSubhaMuhurtham?'is-subha':'is-not-subha'):'is-unknown')+'">'+esc(verdict)+'</strong><span>'+esc(phaseLabel)+'</span><section class="cal-muhurtham-local-times" id="calMuhurthamLocalTimes" aria-live="polite">'+localTimesHtml+'</section></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+esc(lagnaHeading)+'</small><strong>'+esc(lagnaName)+'</strong><span>'+L('Calculated at','கணக்கீட்டு நேரம்')+' '+esc(calculationTime)+'</span></div>'+
     '<div class="cal-muhurta-lagna-item"><small>'+L('Rasi Mana Lagna Balance','ராசி மான லக்ன இருப்பு')+'</small><strong class="cal-rasi-balance-line">'+esc(balanceLine)+'</strong><span class="cal-rasi-balance-meta">'+esc(balanceMeta)+'</span></div>'+
    '</div>';
