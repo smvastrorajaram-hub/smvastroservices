@@ -128,10 +128,13 @@ export async function muhurtaDay(input){
    const chart=positionsAt(input,key);
    const byName=new Map(chart.planets.map(p=>[p.name,p]));
    const signs=GRAHA_NAMES.map((name,i)=>Math.floor(norm((byName.get(name)||chart.planets[i]).longitude)/30));
+   const venus=byName.get('சுக்கிரன்')||chart.planets[5];
+   const venusRetrograde=typeof venus?.strength?.retrograde==='boolean'
+    ?venus.strength.retrograde:Number(venus?.speed)<-1e-7;
    const lagnaLongitude=norm(chart.lagna.longitude);
    const lagna=Math.floor(lagnaLongitude/30);
    const pushkaraNavamsa=isPushkaraNavamsa(lagna,lagnaLongitude);
-   v={lagna,lagnaLongitude,pushkaraNavamsa,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')};
+   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde?'VR':'VD')};
    posCache.set(key,v);
   }
   return v.key;
@@ -149,7 +152,7 @@ export async function muhurtaDay(input){
   if(endTs-startTs<1000)continue;
   const mid=Math.floor((startTs+endTs)/2);
   const st=stateOf(mid);
-  cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,lagnaLongitude:st.lagnaLongitude,pushkaraNavamsa:st.pushkaraNavamsa,signs:st.signs,
+  cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,lagnaLongitude:st.lagnaLongitude,pushkaraNavamsa:st.pushkaraNavamsa,venusRetrograde:st.venusRetrograde,sunSign:Math.floor(norm(sm(mid).sunLongitude)/30),signs:st.signs,
    asta:{mars:isAsta(0,mid),mercury:isAsta(1,mid),jupiter:isAsta(2,mid),venus:isAsta(3,mid),saturn:isAsta(4,mid)}});
  }
 
