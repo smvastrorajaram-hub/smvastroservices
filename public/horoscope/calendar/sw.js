@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261203-local-muhurtham-times-v1-pages-dev' : 'smv-20261203-local-muhurtham-times-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-02a38ed6f8d62c1b' : 'smv-f455bc5bc52c3f5c';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
