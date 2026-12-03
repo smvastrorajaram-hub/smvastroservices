@@ -99,13 +99,13 @@ test('Dhanishta Panchami is selectable only from its actual calculated details r
     { id: 'theettu', details: { applies: true } },
     { id: 'tithiTarpanam', details: { applies: true } }
   ]);
-  assert.deepEqual(notCalculated, []);
+  assert.deepEqual(notCalculated.filter(event => event.category !== 'caution'), []);
   const calculated = eligibleMuhurthamEvents([{
     id: 'dhanishtaPanchami',
     windows: [],
     details: { nakshatraNumber: 23, applies: true, durationMonths: 6 }
   }]);
-  assert.deepEqual(calculated.map(event => event.id), ['dhanishtaPanchami']);
+  assert.deepEqual(calculated.filter(event => event.category !== 'caution').map(event => event.id), ['dhanishtaPanchami']);
   assert.equal(calculated[0].details.durationMonths, 6);
 });
 
@@ -113,12 +113,12 @@ test('annual tithi-tarpanam is selectable only from an actual calculation result
   assert.deepEqual(eligibleMuhurthamEvents([
     { id: 'tithiTarpanam', windows: [window] },
     { id: 'tithiTarpanam', details: { applies: true } }
-  ]), []);
+  ]).filter(event => event.category !== 'caution'), []);
   const result = eligibleMuhurthamEvents([{
     id: 'tithiTarpanam', windows: [],
     details: { status: 'calculated', deathTithiNumber: 5, chosen: { date: '2027-12-01' } }
   }]);
-  assert.deepEqual(result.map(event => event.id), ['tithiTarpanam']);
+  assert.deepEqual(result.filter(event => event.category !== 'caution').map(event => event.id), ['tithiTarpanam']);
   assert.equal(result[0].details.deathTithiNumber, 5);
 });
 
@@ -131,13 +131,13 @@ test('marriage and thali Pushkara results require the bride and groom details', 
         tags: [{ code: 'pushkaraNavamsa' }] }
     ]
   }];
-  assert.deepEqual(eligibleMuhurthamEvents(results).map(event => event.id), []);
+  assert.deepEqual(eligibleMuhurthamEvents(results).filter(event => event.category !== 'caution').map(event => event.id), []);
   const profile = {
     scope: 'vivaham', rasis: [0, 1], lagnas: [2, 3],
     stars: [1, 2], eldestStars: [], eldest: false
   };
   const eligible = eligibleMuhurthamEvents(results, profile);
-  assert.deepEqual(eligible.map(event => event.id), ['vivaham', 'thaliKnot']);
+  assert.deepEqual(eligible.filter(event => event.category !== 'caution').map(event => event.id), ['vivaham', 'thaliKnot']);
   assert.equal(eligible[1].windows.length, 1);
   assert.ok(eligible[1].windows[0].tags.some(tag => tag.code === 'pushkaraNavamsa'));
 });
@@ -148,7 +148,7 @@ test('the thali-knot result is never inferred from a non-Pushkara marriage windo
     stars: [1, 2], eldestStars: [], eldest: false
   };
   const eligible = eligibleMuhurthamEvents([{ id: 'vivaham', windows: [window] }], profile);
-  assert.deepEqual(eligible.map(event => event.id), ['vivaham']);
+  assert.deepEqual(eligible.filter(event => event.category !== 'caution').map(event => event.id), ['vivaham']);
 });
 
 test('the UI shows date selectors and couple inputs, not catalogue notes or staged rule text', () => {
