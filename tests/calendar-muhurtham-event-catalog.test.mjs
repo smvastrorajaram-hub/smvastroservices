@@ -26,8 +26,8 @@ test('Muhurtham heading is centered above the selected date and time on a separa
   });
   assert.match(html, /<header class="cal-muhurtham-heading">\s*<h3>முகூர்த்தத் தேர்வு<\/h3>\s*<strong class="cal-muhurtham-date">/);
   const css = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
-  assert.match(css, /\.cal-muhurtham-heading\\{[\s\S]*?flex-direction:\s*column;[\s\S]*?align-items:\s*center;/);
-  assert.match(css, /\.cal-muhurtham-date\\{[\s\S]*?white-space:\s*nowrap;/);
+  assert.match(css, /\.cal-muhurtham-heading\{[\s\S]*?flex-direction:\s*column;[\s\S]*?align-items:\s*center;/);
+  assert.match(css, /\.cal-muhurtham-date\{[\s\S]*?white-space:\s*nowrap;/);
 });
 
 test('unlisted Dhanishta Panchami Nakshatras do not display a PDF explanatory note', async () => {
