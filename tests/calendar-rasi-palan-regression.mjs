@@ -624,7 +624,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-classic-calendar-v2') && calendarIndexSource.includes('horoscope.js?v=20261201-standard-offset-v3'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-tithi-sunrise-v1') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
@@ -1150,14 +1150,33 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
   assert.match(sharedHoroscopeCssSource, /event-time:not\(\.smv-calendar-neutral-date-time\)/);
   assert.match(sharedHoroscopeCssSource, /hora-time:not\(\.smv-calendar-neutral-time\)/);
   assert.match(sharedHoroscopeCssSource, /transit-table-degree:not\(\.smv-calendar-degree-normal\)/);
-  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=20261201-classic-calendar-v2/);
-  assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261119-horoscope-four-chart-planet-layout-v2/);
+  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=20261203-tithi-sunrise-v1/);
+  assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261203-panchang-quality-labels-v1/);
   const releases = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]
     .map(source => source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/));
   assert.ok(releases.every(Boolean), 'All three service workers must define the synchronized release marker.');
   assert.equal(new Set(releases.map(match => match[1])).size, 1);
   assert.equal(new Set(releases.map(match => match[2])).size, 1);
    assert.ok(releases[0][1] && releases[0][2], 'Generated Pages.dev and production cache release IDs are present.');
+});
+test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic quality colours', () => {
+  assert.ok(horoscopeRendererSource.includes('const tag=(tone,en,taText)=>') && horoscopeRendererSource.includes('smv-calendar-quality-tag'));
+  assert.ok(horoscopeRendererSource.includes("const isAuspicious=n===15||n!==30&&([2,3,5,7,10,11,13].includes(base)||[6,12].includes(base));"));
+  assert.ok(horoscopeRendererSource.includes("tag('is-uttama','Excellent','உத்தமம்')"));
+  assert.ok(horoscopeRendererSource.includes("tag('is-madhyama','Moderate','மத்திமம்')"));
+  assert.ok(horoscopeRendererSource.includes("tag('is-adhama','Poor','அதமம்')"));
+  assert.ok(horoscopeRendererSource.includes("isGood?'சுபம்':'அசுபம்'"));
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-auspicious') && calendarThemeCssSource.includes('color:#00e676;-webkit-text-fill-color:#00e676'));
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-uttama'));
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-inauspicious') && calendarThemeCssSource.includes('color:#ff0000;-webkit-text-fill-color:#ff0000'));
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-adhama'));
+  assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-madhyama') && calendarThemeCssSource.includes('color:#ff9800;-webkit-text-fill-color:#ff9800'));
+  assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-panchang-quality-labels-v1'));
+  assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
+  assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
+  for (const source of [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]) {
+    assert.ok(source.includes('smv-20261203-panchang-quality-labels-v1'), 'Every shared-origin service worker must use the same refreshed cache release.');
+  }
 });
 test('Amirthadi Yoga results each occupy a natural left/right card beside the Tamil date', () => {
   assert.match(dailyCalendarSource, /const yogaCardsHtml=yogaSegments\.length\?yogaSegments\.map/);
@@ -1201,7 +1220,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
   assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261202-amanta-month-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261201-janma-pancha-pakshi-v1'),
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-tithi-sunrise-v1'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
   assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs'"),
     'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
