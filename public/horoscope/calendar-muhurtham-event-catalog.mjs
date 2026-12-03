@@ -55,6 +55,15 @@ export const MUHURTHAM_EVENTS = Object.freeze([
 ]);
 
 const CATEGORY_BY_ID = new Map(MUHURTHAM_EVENT_CATEGORIES.map(category => [category.id, category]));
+const DERIVED_EVENTS = Object.freeze([
+  { id: 'thaliKnot', category: 'subha', ta: 'தாலி முடிச்சிடும் புஷ்கர நேரம்', en: 'Thali-knot Pushkara window' }
+]);
+const COMPUTED_EVENT_IDS = new Set([
+  'mangalyam', 'vivaham', 'seemantham', 'thottil', 'kaadhukuththa',
+  'vidyarambam', 'eruvida', 'kathirarukka', 'dhaniyamKalanjiyam',
+  'dhaniyamSelavida', 'aabaranam', 'kodi', 'marundunnal', 'kulithal',
+  'grihaArambam'
+]);
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -71,72 +80,287 @@ function validMuhurthamDate(value) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
-export function renderMuhurthamEventCatalog({ date, tamil = true } = {}) {
-  const title = tamil ? 'புதிய முகூர்த்தம்' : 'New Muhurtham';
+export function eligibleMuhurthamEvents(results, weddingProfile = null) {
+  const byId = new Map((Array.isArray(results) ? results : []).map(item => [item.id, item]));
+  const eligible = [];
+  for (const event of MUHURTHAM_EVENTS) {
+    if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
+    if (event.id === 'vivaham' && !weddingProfile) continue;
+    const result = byId.get(event.id);
+    const windows = Array.isArray(result?.windows) ? result.windows : [];
+    if (windows.length) eligible.push({ ...event, windows });
+  }
+  const marriage = byId.get('vivaham');
+  const pushkaraWindows = weddingProfile && Array.isArray(marriage?.windows)
+    ? marriage.windows.filter(window => Array.isArray(window.tags) && window.tags.some(tag => tag.code === 'pushkaraNavamsa'))
+    : [];
+  if (pushkaraWindows.length) {
+    eligible.push({ ...DERIVED_EVENTS[0], windows: pushkaraWindows });
+  }
+  return eligible;
+}
+
+function formatLocal(timestamp, timezone, utcOffsetMinutes, tamil) {
+  const date = new Date(Number(timestamp));
+  if (!Number.isFinite(date.getTime())) return '—';
+  let parts;
+  if (timezone) {
+    try {
+      const values = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(date);
+      parts = Object.fromEntries(values.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+    } catch (_) {}
+  }
+  if (!parts) {
+    const local = new Date(date.getTime() + Number(utcOffsetMinutes || 0) * 60000);
+    const pad = value => String(value).padStart(2, '0');
+    parts = {
+      year: String(local.getUTCFullYear()),
+      month: pad(local.getUTCMonth() + 1),
+      day: pad(local.getUTCDate()),
+      hour: pad(local.getUTCHours()),
+      minute: pad(local.getUTCMinutes())
+    };
+  }
+  const dateText = [parts.day, parts.month, parts.year].join('/');
+  const timeText = parts.hour + ':' + parts.minute;
+  return { date: dateText, time: timeText };
+}
+
+function optionList(items, tamil, selected = '') {
+  return items.map((item, index) => {
+    const label = Array.isArray(item) ? item[tamil ? 1 : 0] : item;
+    return '<option value="' + index + '"' + (String(index) === String(selected) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+  }).join('');
+}
+
+export function renderMuhurthamEventCatalog({
+  date, tamil = true, signs = [], stars = [], results = null, loading = true,
+  error = '', timezone = '', utcOffsetMinutes = 0, weddingProfile = null
+} = {}) {
+  const title = tamil ? 'முகூர்த்தத் தேர்வு' : 'Muhurtham selection';
   if (!validMuhurthamDate(date)) {
-    return `<div class="cal-muhurtham-panel"><header class="cal-muhurtham-heading"><h3>${title}</h3></header><p class="cal-muhurtham-range-note">${tamil ? 'முகூர்த்தப் பகுதி 1800–2399 ஆண்டுகளுக்குள் தேர்ந்தெடுக்கப்பட்ட தேதிகளுக்கே கிடைக்கும்.' : 'The Muhurtham section supports selected dates from 1800 through 2399 only.'}</p></div>`;
+    return '<div class="cal-muhurtham-panel"><header class="cal-muhurtham-heading"><h3>' + title + '</h3></header><p class="cal-muhurtham-range-note">' +
+      (tamil ? '1800–2399 ஆண்டுகளுக்குள் உள்ள தேதிகளைத் தேர்ந்தெடுக்கவும்.' : 'Select a date between 1800 and 2399.') +
+      '</p></div>';
   }
   const dateLabel = new Date(date + 'T12:00:00Z').toLocaleDateString(tamil ? 'ta-IN' : 'en-IN', {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
   });
   const categories = MUHURTHAM_EVENT_CATEGORIES.map(category =>
-    `<option value="${category.id}">${escapeHtml(tamil ? category.ta : category.en)}</option>`
+    '<option value="' + category.id + '">' + escapeHtml(tamil ? category.ta : category.en) + '</option>'
   ).join('');
-  return `
-    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}">
+  const signOptions = optionList(signs, tamil);
+  const starOptions = optionList(stars, tamil);
+  const profileField = (id, label, options) =>
+    '<label><span>' + escapeHtml(label) + '</span><select id="' + id + '"><option value="">' +
+    (tamil ? 'தேர்ந்தெடுக்கவும்' : 'Select') + '</option>' + options + '</select></label>';
+  const status = error
+    ? escapeHtml(error)
+    : loading
+      ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
+      : '';
+  return \`
+    <div class="cal-muhurtham-panel" data-muhurtham-date="\${date}">
       <header class="cal-muhurtham-heading">
-        <div><p class="cal-muhurtham-eyebrow">${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>${title}</h3></div>
-        <strong class="cal-muhurtham-date">${escapeHtml(dateLabel)}</strong>
+        <div><p class="cal-muhurtham-eyebrow">\${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>\${title}</h3></div>
+        <strong class="cal-muhurtham-date">\${escapeHtml(dateLabel)}</strong>
       </header>
       <div class="cal-muhurtham-controls">
-        <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
-        <label><span>${tamil ? 'நிகழ்ச்சியைத் தேடுக' : 'Search events'}</span><input id="calMuhurthamSearch" type="search" maxlength="80" placeholder="${tamil ? 'திருமணம், காது குத்த…' : 'Marriage, ear piercing…'}"></label>
+        <label><span>\${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">\${categories}</select></label>
+        <label><span>\${tamil ? 'நிகழ்ச்சியைத் தேடுக' : 'Search events'}</span><input id="calMuhurthamSearch" type="search" maxlength="80" placeholder="\${tamil ? 'திருமணம், காது குத்த…' : 'Marriage, ear piercing…'}"></label>
       </div>
-      <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite"></p>
+      <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile">
+        <summary>\${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
+        <div class="cal-muhurtham-profile-grid">
+          <section>
+            <h4>\${tamil ? 'மணமகள்' : 'Bride'}</h4>
+            \${profileField('calMuhurthamBrideRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signOptions)}
+            \${profileField('calMuhurthamBrideLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signOptions)}
+            \${profileField('calMuhurthamBrideStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', starOptions)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamBrideEldest" type="checkbox"><span>\${tamil ? 'மூத்த புத்திரி' : 'Eldest daughter'}</span></label>
+          </section>
+          <section>
+            <h4>\${tamil ? 'மணமகன்' : 'Groom'}</h4>
+            \${profileField('calMuhurthamGroomRasi', tamil ? 'ஜன்ம ராசி' : 'Birth Rasi', signOptions)}
+            \${profileField('calMuhurthamGroomLagna', tamil ? 'ஜன்ம லக்னம்' : 'Birth Lagna', signOptions)}
+            \${profileField('calMuhurthamGroomStar', tamil ? 'ஜன்ம நட்சத்திரம்' : 'Birth Nakshatra', starOptions)}
+            <label class="cal-muhurtham-eldest"><input id="calMuhurthamGroomEldest" type="checkbox"><span>\${tamil ? 'மூத்த புத்திரன்' : 'Eldest son'}</span></label>
+          </section>
+        </div>
+      </details>
+      <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">\${status}</p>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
-      <p class="cal-muhurtham-phase-note">${tamil
-        ? 'இது முதல் கட்டம்: ZIP-இல் உள்ள நிகழ்ச்சி வகைகள் மற்றும் நிலையான குறிப்புகளுடன், நீங்கள் குறிப்பிட்ட தனிஷ்டா பஞ்சமி, தீட்டு, திதி தர்ப்பணம் போன்ற அசுப/பித்ரு வகைகளும் பட்டியலாக மட்டும் காட்டப்படுகின்றன. தேர்ந்தெடுத்த தேதிக்கான சுப/அசுப முடிவு அல்லது நேரம் இன்னும் கணக்கிடப்படவில்லை.'
-        : 'Phase 1: this view lists event types and fixed notes from the ZIP, plus the Dhanishta Panchami, Theettu and Tithi Tarpanam categories you named. A date-specific verdict or time window is not calculated yet.'}</p>
-      <p class="cal-muhurtham-next-note">${tamil
-        ? 'அடுத்த கட்டத்தில் நிகழ்ச்சிக்கேற்ப மணமகன்/மணமகள் ராசி, லக்னம், நட்சத்திரம் போன்ற உள்ளீடுகள்; தாலி கட்டும் நேரம் மற்றும் புஷ்கர நவாம்சம் உள்ளிட்ட நேரக் கணக்கீடுகள் தனித்தனியாக இணைக்கப்படும்.'
-        : 'The next phase will add event-specific inputs (including bride/groom Rasi, Lagna and Nakshatra) and dedicated timing calculations such as thali-tying and Pushkara Navamsa.'}</p>
-    </div>`;
+      <div class="cal-muhurtham-result" id="calMuhurthamResult" aria-live="polite"></div>
+    </div>\`;
 }
 
-export function bindMuhurthamEventCatalog(root, tamil = true) {
+export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   if (!root) return;
   const categoryInput = root.querySelector('#calMuhurthamCategory');
   const searchInput = root.querySelector('#calMuhurthamSearch');
   const count = root.querySelector('#calMuhurthamCount');
   const list = root.querySelector('#calMuhurthamEventList');
-  if (!categoryInput || !searchInput || !count || !list) return;
+  const detail = root.querySelector('#calMuhurthamResult');
+  if (!categoryInput || !searchInput || !count || !list || !detail) return;
+  const {
+    calculate = async () => [], signs = [], stars = [], timezone = '',
+    utcOffsetMinutes = 0, weddingProfile = null
+  } = options;
+  let currentResults = Array.isArray(options.results) ? options.results : [];
+  let selectedEventId = '';
+  let activeProfile = weddingProfile;
+  let request = 0;
+  let hasLoaded = Array.isArray(options.results);
+  let weddingProfileComplete = false;
+
+  const inputValue = id => root.querySelector('#' + id)?.value ?? '';
+  const readWeddingProfile = () => {
+    const fields = [
+      Number(inputValue('calMuhurthamBrideRasi')),
+      Number(inputValue('calMuhurthamBrideLagna')),
+      Number(inputValue('calMuhurthamBrideStar')),
+      Number(inputValue('calMuhurthamGroomRasi')),
+      Number(inputValue('calMuhurthamGroomLagna')),
+      Number(inputValue('calMuhurthamGroomStar'))
+    ];
+    if (fields.some((value, index) => {
+      const max = [11, 11, 26, 11, 11, 26][index];
+      return inputValue([
+        'calMuhurthamBrideRasi','calMuhurthamBrideLagna','calMuhurthamBrideStar',
+        'calMuhurthamGroomRasi','calMuhurthamGroomLagna','calMuhurthamGroomStar'
+      ][index]) === '' || !Number.isInteger(value) || value < 0 || value > max;
+    })) return null;
+    const brideEldest = Boolean(root.querySelector('#calMuhurthamBrideEldest')?.checked);
+    const groomEldest = Boolean(root.querySelector('#calMuhurthamGroomEldest')?.checked);
+    const starsOneBased = [fields[2] + 1, fields[5] + 1];
+    return {
+      scope: 'vivaham',
+      rasis: [fields[0], fields[3]],
+      lagnas: [fields[1], fields[4]],
+      stars: starsOneBased,
+      eldestStars: [brideEldest ? starsOneBased[0] : null, groomEldest ? starsOneBased[1] : null].filter(Number.isInteger),
+      eldest: brideEldest || groomEldest
+    };
+  };
+
+  const windowHtml = item => {
+    const start = formatLocal(item.startTs, timezone, utcOffsetMinutes, tamil);
+    const end = formatLocal(item.endTs, timezone, utcOffsetMinutes, tamil);
+    if (!start || !end || typeof start === 'string' || typeof end === 'string') return '';
+    const dateLabel = start.date === end.date
+      ? start.date
+      : start.date + ' – ' + end.date;
+    const lagna = Number(item.lagna);
+    const lagnaName = signs[lagna]?.[tamil ? 1 : 0] || signs[lagna]?.[0] || '—';
+    const starNumber = Number(item.nak);
+    const starName = stars[starNumber - 1]?.[tamil ? 1 : 0] || stars[starNumber - 1]?.[0] || String(starNumber);
+    const pushkara = Array.isArray(item.tags) && item.tags.some(tag => tag.code === 'pushkaraNavamsa');
+    return '<article class="cal-muhurtham-window">' +
+      '<strong>' + escapeHtml(dateLabel) + ' · ' + escapeHtml(start.time) + '–' + escapeHtml(end.time) + '</strong>' +
+      '<span>' + (tamil ? 'திதி ' : 'Tithi ') + escapeHtml(item.tithi) + ' · ' + escapeHtml(starName) + ' · ' +
+        (tamil ? 'லக்னம் ' : 'Lagna ') + escapeHtml(lagnaName) + '</span>' +
+      (pushkara ? '<small>' + (tamil ? 'புஷ்கர நவாம்சம்' : 'Pushkara Navamsa') + '</small>' : '') +
+    '</article>';
+  };
+
+  const visibleEvents = () => {
+    const category = categoryInput.value || 'all';
+    const query = String(searchInput.value || '').trim().toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN');
+    return eligibleMuhurthamEvents(currentResults, activeProfile).filter(event => {
+      if (category !== 'all' && event.category !== category) return false;
+      return !query || (event.ta + ' ' + event.en).toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN').includes(query);
+    });
+  };
 
   const render = () => {
-    const selectedCategory = categoryInput.value || 'all';
-    const query = String(searchInput.value || '').trim().toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN');
-    const visible = MUHURTHAM_EVENTS.filter(event => {
-      if (selectedCategory !== 'all' && event.category !== selectedCategory) return false;
-      const searchable = (event.ta + ' ' + event.en + ' ' + (event.noteTa || '')).toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN');
-      return !query || searchable.includes(query);
-    });
-    count.textContent = tamil ? visible.length + ' நிகழ்ச்சி வகைகள்' : visible.length + ' event types';
+    const visible = visibleEvents();
+    count.textContent = !hasLoaded
+      ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
+      : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
     list.innerHTML = visible.map(event => {
-      const category = CATEGORY_BY_ID.get(event.category);
       const label = tamil ? event.ta : event.en;
-      const note = tamil
-        ? (event.noteTa || 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட விதிகள் அடுத்த கட்டத்தில் சரிபார்த்து இணைக்கப்படும்.')
-        : (event.noteEn || '');
-      const caution = event.stageNote
-        ? (tamil ? 'இந்த நிகழ்ச்சி வகை மட்டும் சேர்க்கப்பட்டுள்ளது; காலம், கால அளவு மற்றும் பொருந்தும் நபர் விதிகள் இன்னும் நிர்ணயிக்கப்படவில்லை.' : 'The event type is listed only; its period, duration and person-specific rules are not defined yet.')
-        : '';
-      return `<article class="cal-muhurtham-event-card" data-category="${event.category}" data-event-id="${event.id}">
-        <div class="cal-muhurtham-event-top"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(tamil ? category.ta : category.en)}</span></div>
-        ${note ? `<p>${escapeHtml(note)}</p>` : ''}${caution ? `<small>${escapeHtml(caution)}</small>` : ''}
-      </article>`;
+      const selected = event.id === selectedEventId;
+      return '<button type="button" class="cal-muhurtham-event-choice' + (selected ? ' is-selected' : '') +
+        '" data-event-id="' + event.id + '" aria-pressed="' + String(selected) + '">' +
+        '<strong>' + escapeHtml(label) + '</strong>' +
+        '<span>' + escapeHtml(tamil ? CATEGORY_BY_ID.get(event.category)?.ta : CATEGORY_BY_ID.get(event.category)?.en) + '</span>' +
+      '</button>';
     }).join('');
-    if (!visible.length) list.innerHTML = `<p class="cal-muhurtham-empty">${tamil ? 'பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No matching event types.'}</p>`;
+    if (!visible.length) {
+      list.innerHTML = '<p class="cal-muhurtham-empty">' +
+        (hasLoaded
+          ? (tamil ? 'இந்தத் தேதிக்கு பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No eligible events for this date.')
+          : (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculating…')) +
+      '</p>';
+      detail.replaceChildren();
+      selectedEventId = '';
+      return;
+    }
+    if (!visible.some(event => event.id === selectedEventId)) selectedEventId = visible[0].id;
+    const selected = visible.find(event => event.id === selectedEventId);
+    detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+      '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
+    list.querySelectorAll('[data-event-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedEventId = button.dataset.eventId;
+        render();
+      });
+    });
   };
+
+  const calculate = async profile => {
+    const ticket = ++request;
+    count.textContent = tamil ? 'தேர்ந்தெடுத்த நாளுக்கான நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating times for this date…';
+    hasLoaded = false;
+    render();
+    try {
+      const result = await options.calculate(profile);
+      if (ticket !== request || !root.isConnected) return;
+      currentResults = Array.isArray(result) ? result : [];
+      activeProfile = profile;
+      weddingProfileComplete = Boolean(profile);
+      hasLoaded = true;
+      render();
+    } catch (error) {
+      if (ticket !== request || !root.isConnected) return;
+      currentResults = [];
+      activeProfile = profile;
+      hasLoaded = true;
+      count.textContent = tamil ? 'கணக்கிட முடியவில்லை: ' + String(error?.message || error) : 'Calculation failed: ' + String(error?.message || error);
+      render();
+    }
+  };
+
+  const profileControls = [
+    'calMuhurthamBrideRasi','calMuhurthamBrideLagna','calMuhurthamBrideStar',
+    'calMuhurthamGroomRasi','calMuhurthamGroomLagna','calMuhurthamGroomStar'
+  ];
+  let previousProfileKey = '';
+  const onProfileChange = () => {
+    const next = readWeddingProfile();
+    const key = next ? JSON.stringify(next) : '';
+    if (key === previousProfileKey) return;
+    if (!next && !previousProfileKey) return;
+    previousProfileKey = key;
+    if (next) void calculate(next);
+    else if (activeProfile) void calculate(null);
+  };
+  for (const id of profileControls) root.querySelector('#' + id)?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamBrideEldest')?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamGroomEldest')?.addEventListener('change', onProfileChange);
   categoryInput.addEventListener('change', render);
   searchInput.addEventListener('input', render);
-  render();
+  if (options.initialResults) {
+    currentResults = options.initialResults;
+    hasLoaded = true;
+    activeProfile = options.initialProfile || null;
+    render();
+  } else {
+    render();
+    void calculate(null);
+  }
+  return { recalculate: profile => calculate(profile) };
 }
