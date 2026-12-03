@@ -2529,21 +2529,19 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     const calendarBrightRedTimeClass=rootId==='calDaily'?' smv-calendar-bright-red-time':'';
     const calendarQuality=(kind,number)=>{
       const n=Number(number);if(!Number.isInteger(n))return '';
-      const tag=(en,taText)=>' <small class="smv-calendar-quality-tag">'+(ta?taText:en)+'</small>';
-      if(kind==='yoga')return ([2,3,4,5,7,11,14,15,16,18,20,21,22,23,24,25,26].includes(n)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));
-      if(kind==='karana'){const ordinal=n===1||n>=57?1:((n-2)%7)+2;return ([2,3,4,5,6].includes(ordinal)?tag('Auspicious','சுபம்'):tag('Inauspicious','அசுபம்'));}
+      const tag=(tone,en,taText)=>' <small class="smv-calendar-quality-tag '+tone+'">'+(ta?taText:en)+'</small>';
+      const auspicious=isGood=>tag(isGood?'is-auspicious':'is-inauspicious',isGood?'Auspicious':'Inauspicious',isGood?'சுபம்':'அசுபம்');
+      if(kind==='yoga')return auspicious([2,3,4,5,7,11,14,15,16,18,20,21,22,23,24,25,26].includes(n));
+      if(kind==='karana'){const ordinal=n===1||n>=57?1:((n-2)%7)+2;return auspicious([2,3,4,5,6].includes(ordinal));}
       if(kind==='tithi'){
         const base=n>15?n-15:n;
-        if(n===15)return tag('Generally auspicious; avoid for marriage','பொது சுபம் (திருமணத்திற்கு தவிர்க்கவும்)');
-        if(n===30)return tag('Inauspicious for auspicious ceremonies','அசுபம்');
-        if([2,3,5,7,10,11,13].includes(base))return tag('Highly auspicious','உத்தம சுபம்');
-        if([6,12].includes(base))return tag('Moderately auspicious','மத்திமம்');
-        return tag('Inauspicious','அசுபம்');
+        const isAuspicious=n===15||n!==30&&([2,3,5,7,10,11,13].includes(base)||[6,12].includes(base));
+        return auspicious(isAuspicious);
       }
       if(kind==='nakshatra'){
-        if([4,5,7,8,12,13,15,17,21,22,27].includes(n))return tag('Highly auspicious','உத்தம சுபம்');
-        if([1,14,19,23,24,26].includes(n))return tag('Moderate','மத்திமம்');
-        return tag('Inauspicious','அசுபம்');
+        if([4,5,7,8,12,13,15,17,21,22,27].includes(n))return tag('is-uttama','Excellent','உத்தமம்');
+        if([1,14,19,23,24,26].includes(n))return tag('is-madhyama','Moderate','மத்திமம்');
+        return tag('is-adhama','Poor','அதமம்');
       }
       return '';
     };
