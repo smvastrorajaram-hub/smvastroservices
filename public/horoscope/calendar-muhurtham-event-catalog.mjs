@@ -342,7 +342,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   if (!categoryInput || !subcategoryInput || !weddingDetails || !eventDetails || !eventProfileSummary || !eventProfileFields || !count || !list || !detail) return;
   const {
     signs = [], stars = [], timezone = '',
-    utcOffsetMinutes = 0, weddingProfile = null
+    utcOffsetMinutes = 0, weddingProfile = null, pdfLagna = null
   } = options;
   let currentResults = Array.isArray(options.results) ? options.results : [];
   let selectedEventId = subcategoryInput.value || root.querySelector('.cal-muhurtham-panel')?.dataset.muhurthamSelectedEvent || weddingProfile?.scope || '';
@@ -575,11 +575,14 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         const half = item.half === 'morning' ? (tamil ? 'காலை' : 'Morning') : (tamil ? 'பிற்பகல்' : 'Afternoon');
         return '<span>' + escapeHtml(half + ' · ' + (item.periodLabel?.[tamil ? 1 : 0] || item.period)) + ': ' + escapeHtml(range) + '</span>';
       }).join('') : '<span>' + (tamil ? 'இந்த நாளில் தடைக்காலங்களை நீக்கிய பின் நல்ல நேரம் கிடைக்கவில்லை.' : 'No favourable Gowri interval remains after exclusions.') + '</span>';
+      const pdfLagnaHtml = pdfLagna && pdfLagna.startTime && pdfLagna.endTime
+        ? '<article class="cal-pdf-lagna-time"><strong>' + (tamil ? 'லக்ன நேரம் · ' : 'Lagna time · ') + escapeHtml(pdfLagna.lagnaName || '—') + '</strong><span>' + escapeHtml(pdfLagna.startTime + '–' + pdfLagna.endTime) + '</span></article>'
+        : '';
       const pushkara = dayTimes.pushkara;
       const pushkaraHtml = pushkara ? (pushkara.available
         ? '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.localTime) + '</span></article>'
         : '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.printedTime || '—') + (tamil ? ' · சேலம் அச்சு நேரம்; உள்ளூர் லக்ன மாற்றம் உறுதிப்படுத்தப்படவில்லை.' : ' · Salem printed time; local ascendant adjustment was not verified.') + '</span></article>') : '';
-      localTimes.innerHTML = '<h4>' + (tamil ? 'தேர்ந்தெடுத்த நாளின் உள்ளூர் நேரங்கள்' : 'Selected date local timings') + '</h4><article><strong>' + (tamil ? 'கௌரி நல்ல நேரம்' : 'Gowri Nalla Neram') + '</strong>' + nallaHtml + '</article>' + pushkaraHtml;
+      localTimes.innerHTML = '<h4>' + (tamil ? 'தேர்ந்தெடுத்த நாளின் உள்ளூர் நேரங்கள்' : 'Selected date local timings') + '</h4><article><strong>' + (tamil ? 'கௌரி நல்ல நேரம்' : 'Gowri Nalla Neram') + '</strong>' + nallaHtml + '</article>' + pdfLagnaHtml + pushkaraHtml;
     } else { localTimes.replaceChildren(); }
     const visible = visibleEvents();
     count.textContent = calculationError
