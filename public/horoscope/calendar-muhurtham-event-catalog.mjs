@@ -207,7 +207,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const detail = root.querySelector('#calMuhurthamResult');
   if (!categoryInput || !searchInput || !count || !list || !detail) return;
   const {
-    calculate = async () => [], signs = [], stars = [], timezone = '',
+    signs = [], stars = [], timezone = '',
     utcOffsetMinutes = 0, weddingProfile = null
   } = options;
   let currentResults = Array.isArray(options.results) ? options.results : [];
