@@ -42,7 +42,7 @@ test('selected-date local timings stay beneath the Subha verdict when the lagna 
  assert.doesNotMatch(html,/id="calMuhurthamLocalTimes"/);
  const daily=await readFile(new URL('../public/horoscope/daily-calendar.mjs',import.meta.url),'utf8');
  const catalog=await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs',import.meta.url),'utf8');
- assert.match(daily,/Subha Muhurtham day[\\s\\S]*?id="calMuhurthamLocalTimes"/);
+ assert.match(daily,/Subha Muhurtham day[\s\S]*?id="calMuhurthamLocalTimes"/);
  assert.ok(daily.includes("const localTimesHtml=target.querySelector('#calMuhurthamLocalTimes')?.innerHTML||'';"));
  assert.match(catalog,/const getLocalTimes = \(\) => root\.ownerDocument\.querySelector\('#calMuhurthamLocalTimes'\)/);
  assert.match(catalog,/const localTimes = getLocalTimes\(\)/);
