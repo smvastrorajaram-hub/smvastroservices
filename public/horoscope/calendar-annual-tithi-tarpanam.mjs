@@ -82,6 +82,7 @@ async function tithiOverlap(input, start, end, wanted, providers) {
 }
 
 export async function calculateAnnualTithiTarpanam(input, providers) {
+  input = { ...input, offsetMinutesAt: providers.offsetMinutesAt };
   const date = String(input.date || '');
   const time = String(input.time || '');
   const selectedOffset = offsetAt(input, date, time);
