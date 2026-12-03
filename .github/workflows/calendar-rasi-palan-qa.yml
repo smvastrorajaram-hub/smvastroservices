@@ -12,6 +12,8 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'public/horoscope/calendar-chandrashtama.mjs'
       - 'tests/calendar-chandrashtama-regression.mjs'
@@ -43,6 +45,8 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'tests/calendar-muhurta-lagna-regression.mjs'
       - 'public/horoscope/daily-calendar.css'
@@ -115,6 +119,22 @@ jobs:
         run: node --test tests/calendar-chandrashtama-regression.mjs
       - name: Run sunrise-day tithi-start assignment regression
         run: node --test tests/calendar-tithi-starts.test.mjs
+  muhurtham-catalog-regression:
+    name: New Muhurtham Catalogue Scoped Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check New Muhurtham source and test
+        run: |
+          node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
+          node --check tests/calendar-muhurtham-event-catalog.test.mjs
+      - name: Run New Muhurtham event catalogue tests
+        run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
+
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 60
