@@ -44,7 +44,7 @@ test('weekday follows sunrise and selected AM/PM time',()=>{
 });
 test('Monday general auspicious activities are shown only in Shukla Paksha',()=>{
  const shukla=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Shukla Paksha'}}});
- const krishna=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Krishna Paksha'}}});
+ const krishna=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,number:17,half:'Krishna Paksha'}}});
  assert.ok(shukla.includes('வளர்பிறையில் சுபகாரியங்கள்'));
  assert.equal(krishna.includes('வளர்பிறையில் சுபகாரியங்கள்'),false);
 });
