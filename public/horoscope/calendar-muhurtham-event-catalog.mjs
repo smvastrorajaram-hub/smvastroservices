@@ -289,7 +289,7 @@ export function renderMuhurthamEventCatalog({
       ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
       : '';
   return `
-    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}">
+    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}" data-muhurtham-selected-event="${escapeHtml(profileValues.scope || '')}">
       <header class="cal-muhurtham-heading">
         <h3>${title}</h3>
         <strong class="cal-muhurtham-date">${escapeHtml(tamil ? 'தேர்ந்தெடுக்கப்பட்ட தேதி மற்றும் நேரம்' : 'Selected date and time')}: ${escapeHtml(dateLabel)} ; ${escapeHtml(timeLabel)}</strong>
@@ -316,6 +316,10 @@ export function renderMuhurthamEventCatalog({
             <label class="cal-muhurtham-eldest"><input id="calMuhurthamGroomEldest" type="checkbox" ${profileValues.eldestStars?.includes(profileValues.stars?.[1]) ? 'checked' : ''}><span>${tamil ? 'மூத்த புத்திரன்' : 'Eldest son'}</span></label>
           </section>
         </div>
+      </details>
+      <details class="cal-muhurtham-profile" id="calMuhurthamEventProfile" hidden>
+        <summary id="calMuhurthamEventProfileSummary"></summary>
+        <div class="cal-muhurtham-profile-grid" id="calMuhurthamEventProfileFields"></div>
       </details>
       <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">${status}</p>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
