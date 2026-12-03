@@ -3,7 +3,7 @@ import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-mu
 import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261203-annual-tithi-v1';
 import {evaluateDay as evaluateMuhurtaDay} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
-import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-pushkara-times-v1';
+import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-pushkara-times-v2';
 import {parsePrintedWindow,shiftPrintedPushkaraWindow,formatWindow} from './calendar-muhurtham-local-pushkara.mjs?v=20261203-local-pushkara-v1';
 import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';

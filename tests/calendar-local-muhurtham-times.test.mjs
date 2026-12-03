@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calculateLocalGowriNallaNeram} from '../public/horoscope/calendar-local-gowri-neram.mjs';
-import {parsePrintedWindow,formatWindow} from '../public/horoscope/calendar-muhurtham-local-pushkara.mjs';
+import {parsePrintedWindow,formatWindow,shiftPrintedPushkaraWindow} from '../public/horoscope/calendar-muhurtham-local-pushkara.mjs';
+import {getPushkaraMuhurtham,getPushkaraMuhurthamDates} from '../public/horoscope/calendar-muhurtham-pushkara-2026-2027.mjs';
+import {classifySubhaMuhurtham} from '../public/horoscope/calendar-muhurta-classification.mjs';
 import {readFile} from 'node:fs/promises';
 import {renderMuhurthamEventCatalog} from '../public/horoscope/calendar-muhurtham-event-catalog.mjs';
 
@@ -52,4 +54,57 @@ test('Calendar worker attaches local Nalla Neram and local Pushkara results to t
  assert.match(source,/localNallaNeram:context\.localNallaNeram/);
  assert.match(source,/pushkara:localPushkaraForDate\(input\)/);
  assert.match(source,/shiftPrintedPushkaraWindow/);
+});
+
+
+test('Gowri Nalla Neram title changes without altering its existing periods or intervals',async()=>{
+ const catalog=await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs',import.meta.url),'utf8');
+ assert.ok(catalog.includes("tamil ? 'கௌரி நல்ல நேரம்' : 'Gowri Nalla Neram'"));
+ assert.ok(!catalog.includes("tamil ? 'உள்ளூர் நல்ல நேரம்' : 'Local Nalla Neram'"));
+ assert.ok(catalog.includes("item.periodLabel?.[tamil ? 1 : 0] || item.period"));
+ const source=await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('calculateLocalGowriNallaNeram({sunriseTs,sunsetTs,weekday,bad:[rahu,yama,gulikai].filter(Boolean)})'));
+});
+
+test('2027 Chithirai–Margazhi Pushkara times match the PDF and only attach to published Subha dates',()=>{
+ const expected=[
+  ['2027-04-18','08:38–08:50'],['2027-04-23','08:20–08:30'],['2027-04-26','09:45–09:58'],
+  ['2027-05-09','07:17–07:28'],['2027-05-12','05:33–05:43'],['2027-05-16','09:11–09:22'],
+  ['2027-05-17','06:44–06:54'],['2027-05-19','06:36–06:46'],['2027-05-26','06:09–06:19'],
+  ['2027-05-27','09:55–10:05'],['2027-06-07','(07:00–07:10)'],['2027-06-10','09:00–09:12'],
+  ['2027-06-13','07:21–07:32'],['2027-06-17','(10:40–10:50)'],['2027-06-24','08:05–08:15'],
+  ['2027-06-25','06:34–06:44'],['2027-07-09','10:07–10:18'],['2027-07-14','06:47–07:00'],
+  ['2027-08-23','07:10–07:23'],['2027-08-27','06:54–07:04'],['2027-08-29','06:48–06:58'],
+  ['2027-09-03','06:27–06:37'],['2027-09-05','06:19–06:30'],['2027-09-12','05:52–06:00'],
+  ['2027-09-13','10:08–10:18'],['2027-10-20','07:12–07:24'],['2027-10-22','07:04–07:16'],
+  ['2027-10-27','07:12–07:24'],['2027-11-08','06:25–06:37'],['2027-11-10','06:18–06:30'],
+  ['2027-11-11','07:56–08:08'],['2027-11-12','10:15–10:27'],['2027-11-18','09:52–10:00'],
+  ['2027-11-25','05:18–05:30'],['2027-12-02','08:56–09:08'],['2027-12-08','10:07–10:19'],
+  ['2027-12-09','08:29–08:42'],['2027-12-10','10:00–10:10']
+ ];
+ const addedDates=getPushkaraMuhurthamDates().filter(date=>date>='2027-04-18');
+ assert.deepEqual(addedDates,expected.map(([date])=>date));
+ for(const [date,time] of expected){
+  const row=getPushkaraMuhurtham(date,true);
+  assert.equal(row?.thaliTime,time,date);
+  assert.equal(classifySubhaMuhurtham({date}).isSubhaMuhurtham,true,date+' remains a published Subha day');
+  assert.deepEqual(row?.sourcePages,[29,30],date+' source pages');
+ }
+ assert.equal(getPushkaraMuhurtham('2027-04-18',false),null);
+ assert.deepEqual(getPushkaraMuhurtham('2027-04-11',true)?.sourcePages,[28,29]);
+});
+
+test('selected-place Lagna crossings shift the final printed Pushkara interval without using sunrise',()=>{
+ const minute=60000;
+ const referenceStart=Date.parse('2027-04-18T02:00:00Z');
+ const referenceLagnaAt=ts=>((20+((ts-referenceStart)/minute)*0.25)%360+360)%360;
+ const localLagnaAt=ts=>referenceLagnaAt(ts-6*minute);
+ const result=shiftPrintedPushkaraWindow({
+  referenceLagnaAt,localLagnaAt,
+  printedStartTs:referenceStart+minute,
+  printedEndTs:referenceStart+13*minute
+ });
+ assert.equal(result.available,true);
+ assert.equal(result.startShiftMinutes,6);
+ assert.equal(result.endShiftMinutes,6);
 });

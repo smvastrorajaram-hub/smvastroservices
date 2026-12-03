@@ -579,7 +579,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const pushkaraHtml = pushkara ? (pushkara.available
         ? '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.localTime) + '</span></article>'
         : '<article><strong>' + (tamil ? 'தாலி முடிச்சிடும் புஷ்கர நவாம்ச நேரம்' : 'Thali-tying Pushkara Navamsa') + '</strong><span>' + escapeHtml(pushkara.printedTime || '—') + (tamil ? ' · சேலம் அச்சு நேரம்; உள்ளூர் லக்ன மாற்றம் உறுதிப்படுத்தப்படவில்லை.' : ' · Salem printed time; local ascendant adjustment was not verified.') + '</span></article>') : '';
-      localTimes.innerHTML = '<h4>' + (tamil ? 'தேர்ந்தெடுத்த நாளின் உள்ளூர் நேரங்கள்' : 'Selected date local timings') + '</h4><article><strong>' + (tamil ? 'உள்ளூர் நல்ல நேரம்' : 'Local Nalla Neram') + '</strong>' + nallaHtml + '</article>' + pushkaraHtml;
+      localTimes.innerHTML = '<h4>' + (tamil ? 'தேர்ந்தெடுத்த நாளின் உள்ளூர் நேரங்கள்' : 'Selected date local timings') + '</h4><article><strong>' + (tamil ? 'கௌரி நல்ல நேரம்' : 'Gowri Nalla Neram') + '</strong>' + nallaHtml + '</article>' + pushkaraHtml;
     } else { localTimes.replaceChildren(); }
     const visible = visibleEvents();
     count.textContent = calculationError
