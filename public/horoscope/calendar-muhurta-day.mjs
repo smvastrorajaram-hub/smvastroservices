@@ -5,6 +5,7 @@ import {calculateSunMoon,calculateSunMoonSync,calculateSwissPositionsSync,calcul
 import {solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
+import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-engine-v1';
 
 const MIN=60000,DAY=86400000;
@@ -194,6 +195,41 @@ export async function muhurtaDay(input){
   segments:{tithi:seg.tithi,nak:seg.nak,yoga:seg.yoga,karana:seg.karana},
   cells
  };
+}
+
+// Dhanishta Panchami: evaluate the death-nakshatra at the Calendar's already-selected local date/time.
+export function calculateDhanishtaPanchamiAtSelectedTime(context,input){
+ const match=String(input.time||'12:00:00').match(/^(\\d{1,2}):([0-5]\\d)(?::([0-5]\\d))?$/);
+ if(!match)throw new Error('A valid selected Calendar time is required for Dhanishta Panchami.');
+ const time=String(match[1]).padStart(2,'0')+':'+match[2]+':'+(match[3]||'00');
+ const offset=Number(input.utcOffsetMinutes??330);
+ const selectedTs=Date.parse(input.date+'T'+time+'Z')-offset*MIN;
+ if(!Number.isFinite(selectedTs))throw new Error('The selected Calendar date/time is invalid.');
+ const selectedState=sunMoonAt(input,selectedTs);
+ const nakshatraNumber=Math.floor(norm(selectedState.moonLongitude)/NAK_SPAN)+1;
+ let nakshatraEndTs=context.segments?.nak?.find(segment=>
+  selectedTs>=segment.startTs&&selectedTs<segment.endTs)?.endTs??null;
+ if(!Number.isFinite(nakshatraEndTs)||nakshatraEndTs<=selectedTs){
+  const nakAt=ts=>Math.floor(norm(sunMoonAt(input,ts).moonLongitude)/NAK_SPAN)+1;
+  const next=scanSegments(nakAt,selectedTs,selectedTs+2*DAY,30*MIN,1000)[0];
+  nakshatraEndTs=next?.endTs??null;
+ }
+ if(!Number.isFinite(nakshatraEndTs)||nakshatraEndTs<=selectedTs)
+  throw new Error('The selected-time Nakshatra end could not be determined.');
+ const period=calculateDhanishtaPanchamiPeriod({nakshatraNumber,date:input.date,time});
+ let periodEndTs=null;
+ if(period.applies){
+  let endOffset=offset;
+  if(input.timezone){
+   try{endOffset=offsetMinutesAt(input.timezone,period.endDate,period.endTime.slice(0,5));}
+   catch(error){throw new Error('The Dhanishta Panchami end-date timezone could not be resolved.');}
+  }
+  periodEndTs=Date.parse(period.endDate+'T'+period.endTime+'Z')-endOffset*MIN;
+  if(!Number.isFinite(periodEndTs))throw new Error('The Dhanishta Panchami end date/time is invalid.');
+ }
+ return {id:'dhanishtaPanchami',windows:[],details:{
+  ...period,selectedTs,nakshatraEndTs,periodEndTs
+ }};
 }
 
 // Pakshi-day (sunrise -> next sunrise) data for Pancha Pakshi, for any date.
