@@ -17,6 +17,11 @@ const minute=60000;
 
 export const tithiIndex15=t=>{const n=Number(t);return n===30?0:(n>15?n-15:n);};
 const wrap=n=>((n%12)+12)%12;
+const profileNumbers=(profile,many,one)=>{
+ const raw=profile?.[many]??profile?.[one];
+ const values=Array.isArray(raw)?raw:(raw===undefined||raw===null||raw===''?[]:[raw]);
+ return [...new Set(values.map(Number).filter(value=>Number.isInteger(value)&&value>=0))];
+};
 
 function beneficConnection(cell){
  const lagna=cell.lagna;
@@ -66,8 +71,17 @@ function checkCell(rule,cell,ctx,profile){
  if(vishti){
   if(rule.vishtiOk)tags.push({code:'vishtiGood'});else fails.push('vishti');
  }
- if(profile&&profile.star&&rule.janmaStarBlocks&&cell.nak===profile.star)fails.push('janmaStar');
- if(profile&&profile.star&&rule.janmaStarCaution&&cell.nak===profile.star)tags.push({code:'janmaStarEldest'});
+ const birthStars=profileNumbers(profile,'stars','star');
+ if(rule.janmaStarBlocks&&birthStars.includes(cell.nak))fails.push('janmaStar');
+ if(rule.id==='vivaham'){
+  const eldestStars=profileNumbers(profile,'eldestStars','eldestStar');
+  if(rule.janmaStarCaution&&eldestStars.includes(cell.nak))fails.push('janmaStar');
+  const birthRasis=profileNumbers(profile,'rasis','rasi');
+  if(birthRasis.some(rasi=>wrap(cell.signs[1]-rasi)===7))fails.push('janmaRasiChandrashtama');
+  const birthLagnas=profileNumbers(profile,'lagnas','lagna');
+  if(birthLagnas.some(lagna=>wrap(cell.lagna-lagna)===7))fails.push('janmaLagnaAshtama');
+ }
+ if(cell.pushkaraNavamsa)tags.push({code:'pushkaraNavamsa'});
 
  if(rule.beneficIn7Bonus&&[3,4,5].some(g=>cell.signs[g]===houseSign(cell,7)))tags.push({code:'beneficIn7'});
  if(lagnaGrade==='S'&&rule.id==='kumbabhishekam')tags.push({code:'femaleDeity'});
@@ -84,7 +98,9 @@ function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAvoid&&rule.monthsAvoid.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,avoid:rule.monthsAvoid,source:rule.monthsAvoidSource};
  if(rule.weekdayBad&&rule.weekdayBad.includes(ctx.weekday))return {code:'weekday',weekday:ctx.weekday};
  if(rule.twoTithiTwoNakDayAvoid&&ctx.twoTithiTwoNak)return {code:'twoTithiTwoNak'};
- if(rule.janmaVaraCaution&&profile&&profile.weekday!==null&&profile.weekday!==undefined&&profile.weekday===ctx.weekday)return {code:'janmaVara'};
+ const birthWeekdays=profileNumbers(profile,'weekdays','weekday');
+ if(rule.janmaVaraCaution&&profile?.eldest===true&&birthWeekdays.includes(ctx.weekday))return {code:'janmaVara'};
+ if(rule.eldestAaniCaution&&profile?.eldest===true&&ctx.tamilMonth===2)return {code:'eldestAani'};
  return null;
 }
 
@@ -116,7 +132,7 @@ function subtract(windows,bad){
 export function evaluateDay(ctx,profile=null,rules=SARVA_MUHURTA_RULES){
  const results=[];
  for(const rule of rules){
-  const result={id:rule.id,windows:[],reasons:[],soolam:rule.soolamNote?ctx.soolam:undefined,weekdayGood:Boolean(rule.weekdayGood&&rule.weekdayGood.includes(ctx.weekday)),weekdayCautionGive:Boolean(rule.weekdayCautionGive&&rule.weekdayCautionGive.includes(ctx.weekday)),eldestAani:Boolean(rule.eldestAaniCaution&&ctx.tamilMonth===2)};
+  const result={id:rule.id,windows:[],reasons:[],soolam:rule.soolamNote?ctx.soolam:undefined,weekdayGood:Boolean(rule.weekdayGood&&rule.weekdayGood.includes(ctx.weekday)),weekdayCautionGive:Boolean(rule.weekdayCautionGive&&rule.weekdayCautionGive.includes(ctx.weekday)),eldestAani:Boolean(rule.eldestAaniCaution&&ctx.tamilMonth===2&&profile?.eldest===true)};
   const dayFail=dayLevelFail(rule,ctx,profile);
   if(dayFail){result.reasons=[dayFail];results.push(result);continue;}
   const maskStart=ctx.maskStartTs;
