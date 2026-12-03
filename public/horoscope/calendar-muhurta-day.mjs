@@ -10,6 +10,15 @@ const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
 const NAK_SPAN=360/27;
 const GRAHA_NAMES=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
+function isPushkaraNavamsa(sign,longitude){
+ const degree=norm(longitude)%30;
+ const navamsa=Math.min(8,Math.floor(degree/(30/9)));
+ const allowed=([0,4,8].includes(sign)?[6,8]
+  :[1,5,9].includes(sign)?[2,4]
+  :[2,6,10].includes(sign)?[5,7]
+  :[0,2]);
+ return allowed.includes(navamsa);
+}
 
 function tzOffsetAt(input,ts){
  if(input.timezone){
@@ -107,8 +116,10 @@ export async function muhurtaDay(input){
    const chart=positionsAt(input,key);
    const byName=new Map(chart.planets.map(p=>[p.name,p]));
    const signs=GRAHA_NAMES.map((name,i)=>Math.floor(norm((byName.get(name)||chart.planets[i]).longitude)/30));
-   const lagna=Math.floor(norm(chart.lagna.longitude)/30);
-   v={lagna,signs,key:lagna+':'+signs.join(',')};
+   const lagnaLongitude=norm(chart.lagna.longitude);
+   const lagna=Math.floor(lagnaLongitude/30);
+   const pushkaraNavamsa=isPushkaraNavamsa(lagna,lagnaLongitude);
+   v={lagna,lagnaLongitude,pushkaraNavamsa,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')};
    posCache.set(key,v);
   }
   return v.key;
@@ -126,7 +137,7 @@ export async function muhurtaDay(input){
   if(endTs-startTs<1000)continue;
   const mid=Math.floor((startTs+endTs)/2);
   const st=stateOf(mid);
-  cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,signs:st.signs,
+  cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,lagnaLongitude:st.lagnaLongitude,pushkaraNavamsa:st.pushkaraNavamsa,signs:st.signs,
    asta:{mars:isAsta(0,mid),mercury:isAsta(1,mid),jupiter:isAsta(2,mid),venus:isAsta(3,mid),saturn:isAsta(4,mid)}});
  }
 
