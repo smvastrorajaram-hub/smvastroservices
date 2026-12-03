@@ -297,7 +297,7 @@ const RULE_DEFS=[
   nak:{'-':'ரோ, மிரு, புன, பூச, உத், அஸ், அனு, உரா, திஓ, சதய, உட், ரேவ'},
   tithi:{'-':'துவி, திரு, பஞ், சப், தச, ஏகா, திர'},
   lagna:{'-':'ரிஷ, மிது, சிம், கன், துலா, தனு, கும், மீன'},
-  gsAsta:true,venusVakra:true,avoidAdhikaLunar:true,sunSignAvoid:[8,11],chaturmasAvoid:true,preferredLunarMonths:[2,3,11,12],houseClean:[4,8,12],weekdayBad:[0,2],houseOwnerMritNakshatra:true,requiredProfile:'grihaPravesam',
+  gsAsta:true,venusVakra:true,houseClean:[8,12],
   note:'குரு சுக்கிர அஸ்தமனமும், வெள்ளி எதிரும் கூடாது. 8–12ம் இடம் சுத்தம்.'},
  {id:'marundunnal',ta:'வியாதியஸ்தர் மருந்துண்ணல்',en:'Patient starting medicine',
   nak:{'-':'அசு, ரோ, மிரு, புன, பூச, உத், அஸ், சித், சுவா, அனு, உரா, திஓ, அவி, சதய, உட், ரேவ'},
