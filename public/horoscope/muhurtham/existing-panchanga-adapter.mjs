@@ -1892,6 +1892,7 @@ export async function calculateMuhurthamForDate({
     }),
     eventContext: {
       date,
+      eventDescription: ceremonyInputs?.event?.description ?? null,
       location: {
         latitude: Number(latitude),
         longitude: Number(longitude),
