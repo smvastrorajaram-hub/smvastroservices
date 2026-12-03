@@ -17,8 +17,8 @@ export const MUHURTHAM_EVENTS = Object.freeze([
   { id: 'vivaham', category: 'subha', ta: 'திருமணம்', en: 'Marriage', noteTa: 'மூல அட்டவணை: திதி, நட்சத்திரம், லக்னம், கிரக அஸ்தமனம் மற்றும் 7/8ம் இடச் சுத்தி பார்க்கப்பட வேண்டும். இந்த ZIP விதிப்பட்டியலில் ஆடி, புரட்டாசி, மார்கழி, மாசி மாதங்கள் தவிர்க்கப்பட்டுள்ளன.' },
   { id: 'mangalyam', category: 'subha', ta: 'மாங்கல்யம் செய்தல்', en: 'Preparing the Mangalya (thali)', noteTa: 'இது மாங்கல்யம் தயாரிப்பதற்கான விதி; திருமண நாளில் தாலி கட்டும் துல்லிய நேரம் இதனால் கணக்கிடப்படாது.' },
   { id: 'kumbabhishekam', category: 'subha', ta: 'கோயில் கும்பாபிஷேகம்', en: 'Temple Kumbhabhishekam', noteTa: 'மூல அட்டவணையில் சித்திரை, வைகாசி, ஆனி, தை, பங்குனி மாதங்கள்; குரு/சுக்கிர அஸ்தமனம், லக்னம் மற்றும் 8/12ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளன.' },
-  { id: 'grihaArambam', category: 'subha', ta: 'புதுமனை கட்டத் தொடங்குதல்', en: 'Starting house construction', noteTa: 'மூல அட்டவணையில் ஆனி, ஆடி, புரட்டாசி, மார்கழி மாதங்கள் தவிர்க்கப்பட்டு 8/12ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
-  { id: 'grihaPravesam', category: 'subha', ta: 'புதுமனை புகுதல் / கிரகப்பிரவேசம்', en: 'Housewarming (Grihapravesam)', noteTa: 'மூல அட்டவணையில் ஆனி, ஆடி, புரட்டாசி, மார்கழி மாதங்கள் தவிர்க்கப்பட்டு குரு/சுக்கிர அஸ்தமனம் மற்றும் 8/12ம் இடச் சுத்தி பார்க்கப்படுகிறது.' },
+  { id: 'grihaArambam', category: 'subha', ta: 'புதுமனை கட்டத் தொடங்குதல்', en: 'Starting house construction', noteTa: 'மூல அட்டவணையில் நட்சத்திரம், திதி, லக்னம் மற்றும் 8/12ம் இடச் சுத்தி பார்க்கப்படுகின்றன. தனிப்பட்ட நான்கு மாத விலக்கு குறிப்பிடப்படவில்லை.' },
+  { id: 'grihaPravesam', category: 'subha', ta: 'புதுமனை புகுதல் / கிரகப்பிரவேசம்', en: 'Housewarming (Grihapravesam)', noteTa: 'குரு/சுக்கிர அஸ்தமனம், வீட்டின் உரிமையாளரின் ஜன்ம நட்சத்திரம், லக்னம் மற்றும் மாத விதிகள் தனியாகச் சரிபார்க்கப்படுகின்றன.' },
   { id: 'upanayanam', category: 'subha', ta: 'உபநயனம்', en: 'Upanayanam', noteTa: 'மூல அட்டவணையில் தை முதல் ஆனி வரையிலான குறிப்பிட்ட தமிழ் மாதங்கள் மற்றும் 8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளன; வேதப் பிரிவின்படி கிரக அஸ்தமனக் குறிப்புகளும் உள்ளன.' },
   { id: 'seemantham', category: 'subha', ta: 'சீமந்தம்', en: 'Seemantham', noteTa: 'மூல அட்டவணையில் 8/9ம் இடச் சுத்தி மற்றும் பகல் 12 மணிக்குள் நிறைவு செய்ய வேண்டும் என்று குறிப்பிடப்பட்டுள்ளது.' },
   { id: 'nishekam', category: 'subha', ta: 'நிஷேகம்', en: 'Nishekam (Garbhadhana)', noteTa: 'மூல அட்டவணையில் ஜன்ம நட்சத்திர விலக்கு, சுபர் தொடர்புள்ள லக்னம் மற்றும் 1/7/8ம் இடச் சுத்தி குறிப்பிடப்பட்டுள்ளது.' },
@@ -37,7 +37,7 @@ export const MUHURTHAM_EVENTS = Object.freeze([
   { id: 'kathirarukka', category: 'daily', ta: 'கதிரறுத்தல்', en: 'Harvesting', noteTa: 'மூல அட்டவணை: சனிக்கிழமை நன்று என்று குறிப்பிடப்பட்டுள்ளது.' },
   { id: 'dhaniyamKalanjiyam', category: 'daily', ta: 'தானியத்தை களஞ்சியத்தில் சேமித்தல்', en: 'Storing grain in a granary' },
   { id: 'dhaniyamSelavida', category: 'daily', ta: 'களஞ்சியத்திலிருந்து தானியம் எடுத்தல்', en: 'Taking grain out for use', noteTa: 'மூல அட்டவணை: சனிக்கிழமை நன்று; வெள்ளிக்கிழமை கூடாது.' },
-  { id: 'maadu', category: 'daily', ta: 'மாடு முதலான கால்நடைகள் வாங்குதல் / விற்றல்', en: 'Buying or selling cattle', noteTa: 'மூல அட்டவணையில் 8ம் இடச் சுத்தி; மாடு கொடுத்தலுக்கு புதன்/வெள்ளி தவிர்ப்பு குறிப்பிடப்பட்டுள்ளது.' },
+  { id: 'maadu', category: 'daily', ta: 'மாடு முதலான கால்நடைகள் வாங்குதல் / கொடுத்தல்', en: 'Buying or giving cattle', noteTa: 'மூல அட்டவணையில் 8ம் இடச் சுத்தி; மாடு கொடுத்தலுக்கு புதன்/வெள்ளி தவிர்ப்பு குறிப்பிடப்பட்டுள்ளது.' },
   { id: 'marundunnal', category: 'daily', ta: 'நோயாளி மருந்து தொடங்குதல்', en: 'Patient starting medicine', noteTa: 'மூல அட்டவணை: ஞாயிறு நன்று; 8ம் இடச் சுத்தி.' },
   { id: 'kulithal', category: 'daily', ta: 'நோயாளி நீராடுதல்', en: 'Patient taking a bath', noteTa: 'மூல அட்டவணை: பகல் நேரம்; செவ்வாய், புதன், வியாழன் நன்று.' },
   { id: 'prayanam', category: 'daily', ta: 'பயணம் தொடங்குதல்', en: 'Starting a journey', noteTa: 'மூல அட்டவணை: சூலம்/யோகினி தவிர்ப்பு; புதன், வியாழன், வெள்ளி நன்று.' },
@@ -68,6 +68,97 @@ const COMPUTED_EVENT_IDS = new Set([
   'mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras',
   'adhomukhaNakshatras', 'samamukhaNakshatras'
 ]);
+const EVENT_PROFILE_SPECS = Object.freeze({
+  kumbabhishekam: {
+    titleTa: 'யஜமானர் மற்றும் தெய்வ விவரங்கள்', titleEn: 'Yajamana and deity details',
+    noteTa: 'யஜமானரின் ஜன்ம நட்சத்திரத்திலிருந்து தாராபலம் பார்க்கப்படும். உபய லக்னம் பெண் தெய்வங்களுக்கு மட்டுமே அனுமதி.',
+    noteEn: 'Tara Bala is checked from the Yajamana’s birth star. Dual-sign ascendants are allowed only for a female deity.',
+    fields: [
+      { id: 'yajamanaStar', type: 'star', ta: 'யஜமானரின் ஜன்ம நட்சத்திரம்', en: 'Yajamana birth Nakshatra' },
+      { id: 'deityGender', type: 'choice', ta: 'தெய்வ வகை', en: 'Deity type', options: [
+        { value: 'male', ta: 'ஆண் தெய்வம்', en: 'Male deity' },
+        { value: 'female', ta: 'பெண் தெய்வம்', en: 'Female deity' }
+      ]}
+    ]
+  },
+  nishekam: {
+    titleTa: 'சம்பந்தப்பட்டவரின் ஜன்ம விவரம்', titleEn: 'Participant birth detail',
+    noteTa: 'ஜன்ம நட்சத்திரம் நிகழ்ச்சி நேர நட்சத்திரமாக வரக்கூடாது.',
+    noteEn: 'The participant’s Janma Nakshatra must not be the event-time Nakshatra.',
+    fields: [{ id: 'personStar', type: 'star', ta: 'ஜன்ம நட்சத்திரம்', en: 'Birth Nakshatra' }]
+  },
+  pumsavanam: {
+    titleTa: 'கர்ப்ப மாத விவரம்', titleEn: 'Pregnancy month',
+    noteTa: 'மூன்றாம் கர்ப்ப மாதத்தில் மட்டுமே இந்த நிகழ்ச்சி விதி பொருந்தும்.',
+    noteEn: 'This event rule applies only in the third month of pregnancy.',
+    fields: [{ id: 'pregnancyMonth', type: 'month', ta: 'கர்ப்பத்தின் எத்தனையாவது மாதம்?', en: 'Which month of pregnancy?' }]
+  },
+  upanayanam: {
+    titleTa: 'வேதப் பிரிவு', titleEn: 'Vedic branch',
+    noteTa: 'சாம, ரிக் அல்லது யஜுர் வேதப் பிரிவுக்குரிய கிரகம் அஸ்தமனம் / நீசம் உள்ளதா எனச் சரிபார்க்கப்படும்.',
+    noteEn: 'The planet assigned to the selected Veda is checked for combustion or debilitation.',
+    fields: [{ id: 'veda', type: 'choice', ta: 'வேதப் பிரிவு', en: 'Veda', options: [
+      { value: 'sama', ta: 'சாம வேதம்', en: 'Sama Veda' },
+      { value: 'rig', ta: 'ரிக் வேதம்', en: 'Rig Veda' },
+      { value: 'yajur', ta: 'யஜுர் வேதம்', en: 'Yajur Veda' }
+    ]}]
+  },
+  vidhai: {
+    titleTa: 'விதை விதைப்பவர் விவரம்', titleEn: 'Sower birth detail',
+    noteTa: 'விதை விதைப்பவரின் ஜன்ம நட்சத்திரம் தவிர்க்கப்படும்.',
+    noteEn: 'The sower’s Janma Nakshatra is excluded.',
+    fields: [{ id: 'farmerStar', type: 'star', ta: 'விதை விதைப்பவரின் ஜன்ம நட்சத்திரம்', en: 'Sower birth Nakshatra' }]
+  },
+  maadu: {
+    titleTa: 'கால்நடை பரிவர்த்தனை', titleEn: 'Cattle transaction',
+    noteTa: 'மாடு கொடுத்தலுக்கு புதன் / வெள்ளிக்கிழமை தடை. வாங்குதல் மற்றும் கொடுத்தல் தனித்தனியாகச் சரிபார்க்கப்படும்.',
+    noteEn: 'Giving cattle is prohibited on Wednesday and Friday; buying and giving are checked separately.',
+    fields: [{ id: 'transactionType', type: 'choice', ta: 'செயல்', en: 'Transaction', options: [
+      { value: 'buy', ta: 'மாடு வாங்குதல்', en: 'Buying cattle' },
+      { value: 'give', ta: 'மாடு கொடுத்தல்', en: 'Giving cattle' }
+    ]}]
+  },
+  aabaranam: {
+    titleTa: 'ஆபரணம் அணிபவர்', titleEn: 'Jewellery wearer',
+    noteTa: 'மூல விதி பெண்களுக்கு விசேஷமானது.',
+    noteEn: 'The source rule is specifically for women.',
+    fields: [{ id: 'wearerGender', type: 'choice', ta: 'அணிபவர்', en: 'Wearer', options: [
+      { value: 'female', ta: 'பெண்', en: 'Woman' },
+      { value: 'male', ta: 'ஆண்', en: 'Man' }
+    ]}]
+  },
+  kathirarukka: {
+    titleTa: 'அறுவடைச் சடங்கு ஏற்பாடு', titleEn: 'Harvest ritual arrangement',
+    noteTa: 'சுமங்கலி அல்லது கன்னி முன்னிலையில் இருப்பது அவசியம்.',
+    noteEn: 'A Sumangali or a maiden must be present.',
+    fields: [{ id: 'ritualWitnessPresent', type: 'checkbox', ta: 'சுமங்கலி அல்லது கன்னி முன்னிலையில் இருப்பார்', en: 'A Sumangali or maiden will be present' }]
+  },
+  prayanam: {
+    titleTa: 'பயணத் திசை', titleEn: 'Travel direction',
+    noteTa: 'பயணத் திசைக்கு ஏற்ப வார சூலம் மற்றும் திதி யோகினி கணக்கிடப்படும். மூலைத் திசைகளுக்கான விதி உறுதியாக வகைப்படுத்தப்படாததால் நான்கு முதன்மைத் திசைகள் மட்டும் தேர்ந்தெடுக்கப்படுகின்றன.',
+    noteEn: 'Weekday Shoola and Tithi Yogini are checked against the travel direction. Only the four cardinal directions are classified reliably.',
+    fields: [{ id: 'travelDirection', type: 'choice', ta: 'பயணம் செல்லும் திசை', en: 'Direction of travel', options: [
+      { value: 'north', ta: 'வடக்கு', en: 'North' },
+      { value: 'east', ta: 'கிழக்கு', en: 'East' },
+      { value: 'south', ta: 'தெற்கு', en: 'South' },
+      { value: 'west', ta: 'மேற்கு', en: 'West' }
+    ]}]
+  },
+  thozhil: {
+    titleTa: 'தொழில் தொடங்குபவரின் ஜன்ம வாரம்', titleEn: 'Business owner birth weekday',
+    noteTa: 'ஜன்ம வாரத்தில் தொழில் தொடங்கும் நேரம் தவிர்க்கப்படும்.',
+    noteEn: 'A start time on the business owner’s birth weekday is excluded.',
+    fields: [{ id: 'birthWeekday', type: 'weekday', ta: 'ஜன்ம வாரம்', en: 'Birth weekday' }]
+  },
+  grihaPravesam: {
+    titleTa: 'வீட்டு உரிமையாளர் விவரம்', titleEn: 'House owner birth detail',
+    noteTa: 'வீட்டு உரிமையாளரின் ஜன்ம நட்சத்திரத்திலிருந்து 22வது ம்ருத நட்சத்திரம் தவிர்க்கப்படும்.',
+    noteEn: 'The 22nd Mrityu Nakshatra counted from the house owner’s birth star is excluded.',
+    fields: [{ id: 'homeOwnerStar', type: 'star', ta: 'வீட்டு உரிமையாளரின் ஜன்ம நட்சத்திரம்', en: 'House owner birth Nakshatra' }]
+  }
+});
+const EVENT_PROFILE_IDS = new Set(Object.keys(EVENT_PROFILE_SPECS));
+
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -89,7 +180,7 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
   const eligible = [];
   for (const event of MUHURTHAM_EVENTS) {
     if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
-    if (event.id === 'vivaham' && !weddingProfile) continue;
+    if (event.id === 'vivaham' && weddingProfile?.scope !== 'vivaham') continue;
     const result = byId.get(event.id);
     if (event.id === 'dhanishtaPanchami') {
       if (result?.details && typeof result.details === 'object') eligible.push({ ...event, details: result.details });
@@ -105,11 +196,24 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
       eligible.push({ ...event, details: { kind: 'source-rule' } });
       continue;
     }
+    if (EVENT_PROFILE_IDS.has(event.id)) {
+      if (weddingProfile?.scope !== event.id) {
+        eligible.push({ ...event, needsProfile: true, windows: [] });
+        continue;
+      }
+      if (result?.status === 'not-classified') {
+        eligible.push({ ...event, notClassified: true, reasons: result.reasons || [], windows: [] });
+        continue;
+      }
+      const windows = Array.isArray(result?.windows) ? result.windows : [];
+      eligible.push({ ...event, noWindows: !windows.length, reasons: result?.reasons || [], windows });
+      continue;
+    }
     const windows = Array.isArray(result?.windows) ? result.windows : [];
     if (windows.length) eligible.push({ ...event, windows });
   }
   const marriage = byId.get('vivaham');
-  const pushkaraWindows = weddingProfile && Array.isArray(marriage?.windows)
+  const pushkaraWindows = weddingProfile?.scope === 'vivaham' && Array.isArray(marriage?.windows)
     ? marriage.windows.filter(window => Array.isArray(window.tags) && window.tags.some(tag => tag.code === 'pushkaraNavamsa'))
     : [];
   if (pushkaraWindows.length) {
