@@ -98,9 +98,8 @@ function checkCell(rule,cell,ctx,profile){
   const birth=Number(profile?.yajamanaStar);
   if(!Number.isInteger(birth)||birth<1||birth>27)fails.push('profile');
   else{
-   const count=((cell.nak-birth+27)%27)+1;
-   const tara=((count-1)%9)+1;
-   if([1,3,5,7].includes(tara))fails.push('yajamanaTara');
+   const tara=taraBalaFromNakshatras(birth,cell.nak);
+   if(!tara?.favourable)fails.push('yajamanaTara');
   }
  }
  if(rule.femaleDeityDualLagna&&lagnaGrade==='S'&&profile?.deityGender!=='female')fails.push('femaleDeityLagna');
@@ -118,11 +117,11 @@ function checkCell(rule,cell,ctx,profile){
   const direction=String(profile?.travelDirection||'');
   if(!CARDINAL_DIRECTIONS.has(direction))fails.push('profile');
   else{
-   if(rule.soolamNote&&WEEKDAY_SOOLAM[weekday]===direction)fails.push('soolam');
+   if(rule.soolamNote&&shoolaTravelBlocked(weekday,direction))fails.push('soolam');
    if(rule.yoginiAvoid){
-    const yogini=yoginiDirectionForTithi(cell.tithi);
-    if(!yogini||!CARDINAL_DIRECTIONS.has(yogini))fails.push('yoginiUnresolved');
-    else if(yogini===direction||yogini===YOGINI_LEFT_OF[direction])fails.push('yogini');
+    const blocked=yoginiTravelBlocked(cell.tithi,direction);
+    if(blocked===null)fails.push('yoginiUnresolved');
+    else if(blocked)fails.push('yogini');
    }
   }
  }
@@ -161,19 +160,43 @@ function pakshaTithi(number){
  if(n===30)return 15;
  return n>15?n-15:n;
 }
-function agniVasaRemainder(tithi,weekday){
+export function agniVasaRemainder(tithi,weekday){
  const t=pakshaTithi(tithi);
  if(!t)return null;
  // Muhurta Chintamani 2.36: increase the paksha tithi by one, add
  // the weekday number (Sunday=1 ... Saturday=7), and divide by four.
  return (t+1+(Number(weekday)+1))%4;
 }
-function yoginiDirectionForTithi(number){
+export function yoginiDirectionForTithi(number){
  let n=Number(number);
  if(!Number.isInteger(n)||n<1||n>30)return null;
  if(n>=16&&n<=29)n-=15;
  const map={1:'east',9:'east',2:'north',10:'north',3:'south-east',11:'south-east',4:'south-west',12:'south-west',5:'south',13:'south',6:'west',14:'west',7:'north-west',15:'north-west',8:'north-east',30:'north-east'};
  return map[n]||null;
+}
+export function agniVasaState(tithi,weekday){
+ const remainder=agniVasaRemainder(tithi,weekday);
+ return remainder===0||remainder===3?'earth':remainder===1?'akasha':remainder===2?'patala':null;
+}
+export function taraBalaFromNakshatras(birthStar,eventStar){
+ const birth=Number(birthStar),event=Number(eventStar);
+ if(!Number.isInteger(birth)||birth<1||birth>27||!Number.isInteger(event)||event<1||event>27)return null;
+ const count=((event-birth+27)%27)+1;
+ const tara=((count-1)%9)+1;
+ return {count,tara,round:Math.floor((count-1)/9)+1,favourable:![1,3,5,7].includes(tara)};
+}
+export function yoginiTravelBlocked(tithi,direction){
+ const travel=String(direction||'');
+ if(!CARDINAL_DIRECTIONS.has(travel))return null;
+ const yogini=yoginiDirectionForTithi(tithi);
+ if(!yogini||!CARDINAL_DIRECTIONS.has(yogini))return null;
+ return yogini===travel||yogini===YOGINI_LEFT_OF[travel];
+}
+export function shoolaDirectionForWeekday(weekday){
+ return WEEKDAY_SOOLAM[Number(weekday)]||null;
+}
+export function shoolaTravelBlocked(weekday,direction){
+ return shoolaDirectionForWeekday(weekday)===String(direction||'');
 }
 function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAllow&&!rule.monthsAllow.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,allow:rule.monthsAllow};
