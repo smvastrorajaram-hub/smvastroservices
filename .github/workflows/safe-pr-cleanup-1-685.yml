@@ -1,0 +1,83 @@
+name: Safe PR Cleanup (1-685)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type CLOSE-OPEN-PRS-1-685 to close only open PRs numbered 1 through 685'
+        required: true
+        type: string
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: safe-pr-cleanup-1-685
+  cancel-in-progress: false
+
+jobs:
+  close-open-prs:
+    if: ${{ inputs.confirmation == 'CLOSE-OPEN-PRS-1-685' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Close only open PRs in the requested number range
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          echo "Repository: $GH_REPO"
+          echo "Scope: open pull requests #1 through #685 only"
+          echo "No branches, commits, files, issues, deployments, or databases will be modified."
+
+          mapfile -t candidates < <(
+            gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" \
+              --jq '.[].number' |
+              awk '$1 >= 1 && $1 <= 685' |
+              sort -n -u
+          )
+
+          echo "Open PRs in scope: ${#candidates[@]}"
+          if [ "${#candidates[@]}" -eq 0 ]; then
+            echo "No open PRs in the requested range. Nothing to do."
+            exit 0
+          fi
+
+          closed=0
+          failed=0
+          {
+            echo "## Safe PR cleanup result"
+            echo
+            echo "- Repository: `$GH_REPO`"
+            echo "- Scope: PR #1–685"
+            echo "- Branches and source code: untouched"
+            echo
+            echo "### Results"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for number in "${candidates[@]}"; do
+            if gh api --method PATCH "repos/$GH_REPO/pulls/$number" \
+              -H "Accept: application/vnd.github+json" \
+              -f state=closed >/dev/null; then
+              echo "Closed PR #$number"
+              echo "- Closed PR #$number" >> "$GITHUB_STEP_SUMMARY"
+              closed=$((closed + 1))
+            else
+              echo "::error::Failed to close PR #$number"
+              echo "- FAILED: PR #$number" >> "$GITHUB_STEP_SUMMARY"
+              failed=$((failed + 1))
+            fi
+          done
+
+          {
+            echo
+            echo "- Successfully closed: $closed"
+            echo "- Failed: $failed"
+            echo "- Merged PRs and already-closed PRs were not changed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Completed. Closed=$closed Failed=$failed"
+          [ "$failed" -eq 0 ]
