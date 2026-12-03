@@ -26,7 +26,8 @@ test('Muhurtham heading is centered above the selected date and time on a separa
   });
   assert.match(html, /<header class="cal-muhurtham-heading">\s*<h3>முகூர்த்தத் தேர்வு<\/h3>\s*<strong class="cal-muhurtham-date">/);
   const css = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
-  assert.match(css, /\.cal-muhurtham-heading\{[\s\S]*?flex-direction:\s*column;[\s\S]*?align-items:\s*center;/);
+  assert.match(css, /\.cal-muhurtham-heading\{[\s\S]*?flex-direction:\s*column!important;[\s\S]*?align-items:\s*center!important;/);
+  assert.match(css, /\.cal-muhurtham-heading h3\{[\s\S]*?text-align:\s*center!important;/);
   assert.match(css, /\.cal-muhurtham-date\{[\s\S]*?white-space:\s*nowrap;/);
 });
 
@@ -89,7 +90,7 @@ test('only event types with an actual calculated window are made selectable', ()
     { id: 'theettu', windows: [window] },
     { id: 'tithiTarpanam', windows: [window] }
   ]);
-  assert.deepEqual(eligible.map(event => event.id), ['seemantham']);
+  assert.deepEqual(eligible.map(event => event.id), ['seemantham', 'mrutaNakshatra', 'noLendingNakshatra']);
 });
 
 test('Dhanishta Panchami is selectable only from its actual calculated details result', () => {
@@ -169,4 +170,14 @@ test('the UI shows date selectors and couple inputs, not catalogue notes or stag
   assert.match(html, /calMuhurthamGroomLagna/);
   assert.match(html, /calMuhurthamGroomStar/);
   assert.doesNotMatch(html, /மூல அட்டவணை|ZIP|PDF|கணக்கிடப்படவில்லை|Phase 1|stageNote/);
+});
+
+
+test('restriction and caution subcategories remain selectable and show the source-book rules', () => {
+  const html = renderMuhurthamEventCatalog({ date: '2026-12-03', tamil: true });
+  assert.match(html, /value="caution">தடை \/ கவன விதிகள்/);
+  assert.match(html, /value="mrutaNakshatra">ம்ருத நட்சத்திரம்/);
+  assert.match(html, /value="noLendingNakshatra">கடன் கொடுக்க \/ வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்/);
+  const eligible = eligibleMuhurthamEvents([]);
+  assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra']);
 });
