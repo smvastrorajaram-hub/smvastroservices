@@ -7,7 +7,6 @@
 export const MUHURTHAM_SUPPORTED_YEARS = Object.freeze({ min: 1800, max: 2399 });
 
 export const MUHURTHAM_EVENT_CATEGORIES = Object.freeze([
-  { id: 'all', ta: 'அனைத்தும்', en: 'All events' },
   { id: 'subha', ta: 'சுப நிகழ்ச்சிகள்', en: 'Auspicious events' },
   { id: 'daily', ta: 'பொது / வாழ்வியல் காரியங்கள்', en: 'General and everyday activities' },
   { id: 'asubha', ta: 'அசுபம் / பித்ரு காரியங்கள்', en: 'Inauspicious and ancestral observances' },
@@ -171,7 +170,6 @@ export function renderMuhurthamEventCatalog({
       </header>
       <div class="cal-muhurtham-controls">
         <label><span>${tamil ? 'நிகழ்ச்சி வகை' : 'Event category'}</span><select id="calMuhurthamCategory">${categories}</select></label>
-        <label><span>${tamil ? 'நிகழ்ச்சியைத் தேடுக' : 'Search events'}</span><input id="calMuhurthamSearch" type="search" maxlength="80" placeholder="${tamil ? 'திருமணம், காது குத்த…' : 'Marriage, ear piercing…'}"></label>
       </div>
       <details class="cal-muhurtham-profile" id="calMuhurthamWeddingProfile">
         <summary>${tamil ? 'மணமகன் / மணமகள் ஜாதக விவரங்கள்' : 'Bride / groom birth details'}</summary>
@@ -201,11 +199,10 @@ export function renderMuhurthamEventCatalog({
 export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   if (!root) return;
   const categoryInput = root.querySelector('#calMuhurthamCategory');
-  const searchInput = root.querySelector('#calMuhurthamSearch');
   const count = root.querySelector('#calMuhurthamCount');
   const list = root.querySelector('#calMuhurthamEventList');
   const detail = root.querySelector('#calMuhurthamResult');
-  if (!categoryInput || !searchInput || !count || !list || !detail) return;
+  if (!categoryInput || !count || !list || !detail) return;
   const {
     signs = [], stars = [], timezone = '',
     utcOffsetMinutes = 0, weddingProfile = null
@@ -274,12 +271,9 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   };
 
   const visibleEvents = () => {
-    const category = categoryInput.value || 'all';
-    const query = String(searchInput.value || '').trim().toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN');
-    return eligibleMuhurthamEvents(currentResults, activeProfile).filter(event => {
-      if (category !== 'all' && event.category !== category) return false;
-      return !query || (event.ta + ' ' + event.en).toLocaleLowerCase(tamil ? 'ta-IN' : 'en-IN').includes(query);
-    });
+    const category = categoryInput.value || MUHURTHAM_EVENT_CATEGORIES[0].id;
+    return eligibleMuhurthamEvents(currentResults, activeProfile)
+      .filter(event => event.category === category);
   };
 
   const render = () => {
@@ -361,7 +355,6 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   root.querySelector('#calMuhurthamBrideEldest')?.addEventListener('change', onProfileChange);
   root.querySelector('#calMuhurthamGroomEldest')?.addEventListener('change', onProfileChange);
   categoryInput.addEventListener('change', render);
-  searchInput.addEventListener('input', render);
   if (options.initialResults) {
     currentResults = options.initialResults;
     hasLoaded = true;
