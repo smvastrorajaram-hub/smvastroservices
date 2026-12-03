@@ -383,6 +383,9 @@ if (root) {
         ? L('Inauspicious','அசுபம்')
         : L('Event-related information · not finally classified','நிகழ்ச்சி தொடர்பான தகவல் · இறுதி சுப/அசுப வகைப்படுத்தல் இல்லை');
     lines.push('<h3>' + escapeHtml(ceremonyTitle) + '</h3>');
+    if (result.eventContext?.eventDescription) {
+      lines.push('<p><strong>' + escapeHtml(L('Event details','நிகழ்ச்சி விவரம்')) + ':</strong> ' + escapeHtml(result.eventContext.eventDescription) + '</p>');
+    }
     lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(eventStatus) + '</strong></p>');
     if (!isAuspicious && !isInauspicious) {
       lines.push('<p>' + escapeHtml(L(
@@ -455,7 +458,10 @@ if (root) {
       addDeath(L('Death-time karana','இறந்த நேர கரணம்'), death.karana?.number == null ? '' : String(death.karana.number));
       addDeath(L('Death-time Lagna','இறந்த நேர லக்னம்'), death.lagna?.rasi || '');
       if (deathRows.length) {
-        lines.push('<h4>' + escapeHtml(L('Dhanishtha Panchaka · death-time details','தனிஷ்டா பஞ்சமி · இறந்த நேர விவரங்கள்')) + '</h4><ul class="smv-muhurtham-window-list">' +
+        const deathHeading = result.ceremonyType === 'dhanishta-panchaka-review'
+          ? L('Dhanishtha Panchaka · death-time details','தனிஷ்டா பஞ்சமி · இறந்த நேர விவரங்கள்')
+          : L('Death-time Panchanga details','இறந்த நேரப் பஞ்சாங்க விவரங்கள்');
+        lines.push('<h4>' + escapeHtml(deathHeading) + '</h4><ul class="smv-muhurtham-window-list">' +
           deathRows.join('') + '</ul>');
       }
     }
