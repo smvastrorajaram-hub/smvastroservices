@@ -61,7 +61,7 @@ const COMPUTED_EVENT_IDS = new Set([
   'pudhuvahanam', 'uzhavu', 'eruvida', 'vidhai', 'kathirarukka',
   'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
   'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
-  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami'
+  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami', 'tithiTarpanam'
 ]);
 
 function escapeHtml(value) {
@@ -86,7 +86,7 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
     if (!COMPUTED_EVENT_IDS.has(event.id)) continue;
     if (event.id === 'vivaham' && !weddingProfile) continue;
     const result = byId.get(event.id);
-    if (event.id === 'dhanishtaPanchami') {
+    if (event.id === 'dhanishtaPanchami' || event.id === 'tithiTarpanam') {
       if (result?.details && typeof result.details === 'object') eligible.push({ ...event, details: result.details });
       continue;
     }
@@ -331,7 +331,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     }
     if (!visible.some(event => event.id === selectedEventId)) selectedEventId = visible[0].id;
     const selected = visible.find(event => event.id === selectedEventId);
-    if (selected.details?.nakshatraNumber) {
+    if (selected.id === 'dhanishtaPanchami' && selected.details?.nakshatraNumber) {
       const item = selected.details;
       const selectedAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
       const starEnd = formatLocal(item.nakshatraEndTs, timezone, utcOffsetMinutes, tamil);
@@ -345,6 +345,30 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
           '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>' +
           '<small>' + (tamil ? 'PDF பக்கம் 122-ல் உள்ள நட்சத்திர அடிப்படையிலான கால அளவு. தேர்ந்தெடுத்த தேதி/நேரத்திலிருந்து கணக்கிடப்பட்டது.' : 'Nakshatra-based duration from PDF page 122, counted from the selected date and time.') + '</small>'
         : '<span>' + (tamil ? 'இந்த நட்சத்திரத்திற்கு PDF பக்கம் 122-ல் தனிஷ்டா பஞ்சமி தோஷக் காலம் குறிப்பிடப்படவில்லை.' : 'PDF page 122 does not assign a Dhanishta Panchami period to this Nakshatra.') + '</span>';
+          } else if (selected.id === 'tithiTarpanam' && selected.details) {
+      const item = selected.details;
+      const chosen = item.chosen;
+      const deathAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
+      const aparahnaAt = chosen ? formatLocal(chosen.aparahnaStartTs, timezone, utcOffsetMinutes, tamil) : null;
+      const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
+      const aparahnaLabel = aparahnaAt && typeof aparahnaAt !== 'string' ? aparahnaAt.time : '—';
+      const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
+      const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
+      const body = item.status === 'calculated' && chosen
+        ? '<strong>' + (tamil ? 'அடுத்த ஆண்டு திவசம்' : 'Next annual observance') + ': ' + escapeHtml(dateLabel) + '</strong>' +
+          '<span>' + (tamil ? 'அபராஹ்ண நேரம்' : 'Aparahna') + ': ' + escapeHtml(aparahnaLabel) + ' · ' +
+          (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
+          '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை அடுத்த ஆண்டில் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in the next year.') + '</small>'
+        : '<span>' + (tamil ? 'இந்தத் தேதிக்கான அடுத்த ஆண்டு திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The next annual date could not be classified reliably; no date has been guessed.') + '</span>';
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
+        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த இறந்த நேரம்' : 'Selected death date and time') + ': ' +
+        escapeHtml(deathAt && typeof deathAt !== 'string' ? deathAt.date + ' · ' + deathAt.time : '—') + '</strong>' +
+        '<span>' + (tamil ? 'திதி எண்' : 'Tithi number') + ': ' + escapeHtml(item.deathTithiNumber) + ' · ' +
+        escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாத எண்' : 'Amanta month number') + ': ' +
+        escapeHtml(item.lunarMonthNumber) + (item.lunarMonthTa ? ' · ' + escapeHtml(item.lunarMonthTa) : '') + '</span>' +
+        body + '</article></div>';
+    } else {
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
@@ -354,6 +378,90 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';
     }
+    list.querySelectorAll('[data-event-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedEventId = button.dataset.eventId;
+        render();
+      });
+    });
+  };
+
+  const calculate = async profile => {
+    const ticket = ++request;
+    count.textContent = tamil ? 'தேர்ந்தெடுத்த நாளுக்கான நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating times for this date…';
+    hasLoaded = false;
+    render();
+    try {
+      const result = await options.calculate(profile);
+      if (ticket !== request || !isCurrentPanel()) return;
+      currentResults = Array.isArray(result) ? result : [];
+      activeProfile = profile;
+      calculationError = '';
+      hasLoaded = true;
+      render();
+    } catch (error) {
+      if (ticket !== request || !isCurrentPanel()) return;
+      currentResults = [];
+      activeProfile = profile;
+      calculationError = String(error?.message || error);
+      hasLoaded = true;
+      render();
+    }
+  };
+
+  const profileControls = [
+    'calMuhurthamBrideRasi','calMuhurthamBrideLagna','calMuhurthamBrideStar',
+    'calMuhurthamGroomRasi','calMuhurthamGroomLagna','calMuhurthamGroomStar'
+  ];
+  let previousProfileKey = '';
+  const onProfileChange = () => {
+    const next = readWeddingProfile();
+    const key = next ? JSON.stringify(next) : '';
+    if (key === previousProfileKey) return;
+    if (!next && !previousProfileKey) return;
+    previousProfileKey = key;
+    if (next) void calculate(next);
+    else if (activeProfile) void calculate(null);
+  };
+  for (const id of profileControls) root.querySelector('#' + id)?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamBrideEldest')?.addEventListener('change', onProfileChange);
+  root.querySelector('#calMuhurthamGroomEldest')?.addEventListener('change', onProfileChange);
+  categoryInput.addEventListener('change', () => {
+    selectedEventId = '';
+    refreshSubcategories();
+    if (selectedEventId !== 'vivaham' && activeProfile) void calculate(null);
+    else render();
+  });
+  subcategoryInput.addEventListener('change', () => {
+    selectedEventId = subcategoryInput.value;
+    weddingDetails.hidden = selectedEventId !== 'vivaham';
+    if (selectedEventId === 'vivaham') {
+      weddingDetails.open = true;
+      const profile = readWeddingProfile();
+      if (profile) { previousProfileKey = JSON.stringify(profile); void calculate(profile); }
+      else {
+        currentResults = []; activeProfile = null; hasLoaded = false; calculationError = '';
+        render();
+        count.textContent = tamil ? 'திருமணத்திற்கு மணமகள் / மணமகன் விவரங்களைத் தேர்ந்தெடுக்கவும்.' : 'Enter bride and groom details for marriage.';
+      }
+    } else {
+      weddingDetails.open = false;
+      previousProfileKey = '';
+      if (activeProfile) void calculate(null); else render();
+    }
+  });
+  refreshSubcategories();
+  if (options.initialResults) {
+    currentResults = options.initialResults;
+    hasLoaded = true;
+    activeProfile = options.initialProfile || null;
+    render();
+  } else {
+    render();
+    void calculate(null);
+  }
+  return { recalculate: profile => calculate(profile) };
+}
     list.querySelectorAll('[data-event-id]').forEach(button => {
       button.addEventListener('click', () => {
         selectedEventId = button.dataset.eventId;
