@@ -82,8 +82,6 @@ function checkCell(rule,cell,ctx,profile){
   if(typeof cell.venusRetrograde!=='boolean')fails.push('planetStateUnavailable');
   else if(cell.venusRetrograde)fails.push('venusRetrograde');
  }
- if(rule.sunSignAvoid&&rule.sunSignAvoid.includes(cell.sunSign))fails.push('sunSign');
- if(rule.chaturmasAvoid&&isChaturmasLunarTithi(ctx.lunarMonth,cell.tithi))fails.push('chaturmas');
  if(rule.weekdayBad&&rule.weekdayBad.includes(weekday))fails.push('weekday');
  const birthWeekdays=profileNumbers(profile,'weekdays','weekday');
  if(rule.janmaVaraCaution&&birthWeekdays.includes(weekday))fails.push('janmaVara');
@@ -109,11 +107,6 @@ function checkCell(rule,cell,ctx,profile){
   }
  }
  if(rule.femaleDeityDualLagna&&lagnaGrade==='S'&&profile?.deityGender!=='female')fails.push('femaleDeityLagna');
- if(rule.houseOwnerMritNakshatra){
-  const birth=Number(profile?.homeOwnerStar);
-  if(!Number.isInteger(birth)||birth<1||birth>27)fails.push('profile');
-  else if(cell.nak===((birth-1+21)%27)+1)fails.push('houseOwnerMruta');
- }
  if(rule.agniVasaEarthOnly){
   const remainder=agniVasaRemainder(cell.tithi,weekday);
   if(remainder!==0&&remainder!==3)fails.push('akashaPatalaYogini');
@@ -143,7 +136,6 @@ function checkCell(rule,cell,ctx,profile){
   if(birthLagnas.some(lagna=>wrap(cell.lagna-lagna)===7))fails.push('janmaLagnaAshtama');
  }
  if(cell.pushkaraNavamsa)tags.push({code:'pushkaraNavamsa'});
- if(rule.preferredLunarMonths&&rule.preferredLunarMonths.includes(ctx.lunarMonth))tags.push({code:'preferredLunarMonth'});
 
  if(rule.beneficIn7Bonus&&[3,4,5].some(g=>cell.signs[g]===houseSign(cell,7)))tags.push({code:'beneficIn7'});
  if(lagnaGrade==='S'&&rule.id==='kumbabhishekam')tags.push({code:'femaleDeity'});
@@ -213,7 +205,6 @@ function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAvoid&&rule.monthsAvoid.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,avoid:rule.monthsAvoid,source:rule.monthsAvoidSource};
  if(rule.lunarMonthsAllow&&(ctx.lunarMonthStatus==='adhika-month'||!Number.isInteger(ctx.lunarMonth)||!rule.lunarMonthsAllow.includes(ctx.lunarMonth)))return {code:ctx.lunarMonthStatus==='adhika-month'?'adhikaLunarMonth':'lunarMonth',month:ctx.lunarMonth,allow:rule.lunarMonthsAllow,status:ctx.lunarMonthStatus};
  if(rule.lunarMonthsAvoid&&Number.isInteger(ctx.lunarMonth)&&rule.lunarMonthsAvoid.includes(ctx.lunarMonth))return {code:'lunarMonth',month:ctx.lunarMonth,avoid:rule.lunarMonthsAvoid};
- if(rule.avoidAdhikaLunar&&ctx.lunarMonthStatus==='adhika-month')return {code:'adhikaLunarMonth',status:ctx.lunarMonthStatus};
  if(rule.unresolvedConditions?.length)return {code:'unverifiedRule',conditions:rule.unresolvedConditions};
  if(rule.twoTithiTwoNakDayAvoid&&ctx.twoTithiTwoNak)return {code:'twoTithiTwoNak'};
  if(rule.eldestAaniCaution&&profile?.eldest===true&&ctx.tamilMonth===2)return {code:'eldestAani'};
