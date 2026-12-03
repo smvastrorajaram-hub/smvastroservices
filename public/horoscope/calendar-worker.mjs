@@ -3,7 +3,7 @@ import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-mu
 import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261203-annual-tithi-v1';
 import {evaluateDay as evaluateMuhurtaDay} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
-import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs';
+import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-pushkara-times-v1';
 import {parsePrintedWindow,shiftPrintedPushkaraWindow,formatWindow} from './calendar-muhurtham-local-pushkara.mjs?v=20261203-local-pushkara-v1';
 import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
@@ -20,19 +20,19 @@ const cache=new Map();
 const sampleCache=new Map();
 const muhurtaContextCache=new Map();
 function localWallAt(input,ts){
- const timezone=String(input.timezone||'Asia/Kolkata');
- const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
-  timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- }).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
- const date=parts.year+'-'+parts.month+'-'+parts.day;
- const time=parts.hour+':'+parts.minute;
- const offset=offsetMinutesAt(timezone,date,time);
- return {date,time,offset};
+ const timezone=String(input.timezone||'');
+ if(!timezone){
+  const offset=Number(input.utcOffsetMinutes??330),wall=new Date(ts+offset*60000);
+  const pad=n=>String(n).padStart(2,'0');
+  return {date:wall.getUTCFullYear()+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes()),offset};
+ }
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+ const date=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute;
+ return {date,time,offset:offsetMinutesAt(timezone,date,time)};
 }
 function lagnaAtPlace(place,ts){
  const wall=localWallAt(place,ts);
- const chart=calculateSwissPositionsSync({lat:Number(place.lat),lon:Number(place.lon),timezone:String(place.timezone||'Asia/Kolkata'),utcOffsetMinutes:wall.offset,language:'en',date:wall.date,time:wall.time});
+ const chart=calculateSwissPositionsSync({lat:Number(place.lat),lon:Number(place.lon),timezone:String(place.timezone||''),utcOffsetMinutes:wall.offset,language:'en',date:wall.date,time:wall.time});
  return norm(chart.lagna.longitude);
 }
 function localPushkaraForDate(input){
