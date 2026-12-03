@@ -35,6 +35,23 @@ function localStamp(date,time,offsetMinutes){
  const wall=Date.UTC(year,month-1,day,Number(match[1]),Number(match[2]),Number(match[3]||0));
  return wall-Number(offsetMinutes)*MINUTE;
 }
+function selectedDateTimeLabel(entry,timezone){
+ const timestamp=Number(entry.selectedTimestamp);
+ const date=new Date(timestamp);
+ let dateLabel=String(entry.selectedDate).split('-').reverse().join('/');
+ let timeLabel='';
+ if(timezone){
+  try{
+   dateLabel=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,day:'2-digit',month:'2-digit',year:'numeric'}).format(date);
+   timeLabel=new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(date).toLowerCase();
+  }catch(_error){}
+ }
+ if(!timeLabel){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(timestamp+Number(entry.selectedOffset)*MINUTE)).toLowerCase();
+  timeLabel=parts;
+ }
+ return dateLabel+' ; '+timeLabel;
+}
 function weekdayOf(date){
  const [year,month,day]=String(date).split('-').map(Number);
  return new Date(Date.UTC(year,month-1,day)).getUTCDay();
@@ -175,7 +192,15 @@ export function createPanchaPakshiPanel(api){
    const sub=ACTIVITIES[janmaAt.sub.activity];
       const pakshaLabel=entry.paksha==='valar'?L('Valarpirai','வளர்பிறை'):L('Theipirai','தேய்பிறை');
    const statusText=ratingFor(ACTIVITY_STRENGTH[janmaAt.period.activity]*ACTIVITY_STRENGTH[janmaAt.sub.activity],'self');
-   const selectedTimeLabel=timeText(entry.selectedTimestamp,timezone,entry.selectedOffset);
+   const selectedDateTime=selectedDateTimeLabel(entry,timezone);
+   const currentRulingBird=entry.model.birds.find(row=>{
+    const current=pakshiAt(entry.model,row.bird,entry.selectedTimestamp);
+    return current?.period.activity===2;
+   })?.bird;
+   const currentBirdRelation=currentRulingBird===janmaBird
+    ? L('Same as Janma bird','ஜென்மப் பட்சியே')
+    : relation.friend.includes(currentRulingBird)?L('Friend','மித்துரு')
+    : relation.enemy.includes(currentRulingBird)?L('Enemy','சத்துரு'):'—';
    target.innerHTML=
     '<div class="cal-pp-heading"><span>'+esc(L('Janma Pancha Pakshi','ஜென்ம பஞ்சபட்சி'))+'</span></div>'+
     '<div class="cal-pp-summary">'+
@@ -187,11 +212,12 @@ export function createPanchaPakshiPanel(api){
      '<p><b>'+esc(L('Enemies','சத்துரு'))+':</b> '+esc(enemies)+'</p>'+
     '</div>'+
     '<div class="cal-pp-current">'+
-     '<strong>'+esc(L('Selected time','தேர்ந்தெடுத்த நேரம்'))+': '+esc(selectedTimeLabel)+'</strong>'+
+     '<strong>'+esc(L('Selected date and time','தேர்ந்தெடுக்கப்பட்ட தேதி மற்றும் நேரம்'))+': '+esc(selectedDateTime)+'</strong>'+
      '<span><b>'+esc(L('Janma bird main activity','ஜென்மப் பட்சியின் முக்கியத் தொழில்'))+':</b> '+esc(activityName(janmaAt.period.activity))+
       ' · '+esc(timeText(janmaAt.period.startTs,timezone,entry.selectedOffset)+' – '+timeText(janmaAt.period.endTs,timezone,entry.selectedOffset))+'</span>'+
      '<span><b>'+esc(L('Janma bird sookshma activity','ஜென்மப் பட்சியின் சூட்சுமத் தொழில்'))+':</b> '+esc(activityName(janmaAt.sub.activity))+
       ' · '+esc(timeText(janmaAt.sub.startTs,timezone,entry.selectedOffset)+' – '+timeText(janmaAt.sub.endTs,timezone,entry.selectedOffset))+'</span>'+
+     '<span><b>'+esc(L('Relation with current ruling bird','நடப்பு பட்சியுடனான உறவு'))+':</b> '+esc(currentRulingBird==null?'—':BIRD_ICONS[currentRulingBird]+' '+birdName(currentRulingBird))+' · '+esc(currentBirdRelation)+'</span>'+
      '<span>'+esc(ta()?main?.meaningTa||'':main?.meaningEn||'')+'</span>'+
      '<span>'+esc(ta()?sub?.meaningTa||'':sub?.meaningEn||'')+'</span>'+
      '<b class="cal-pp-verdict '+(statusText==='Very Good'||statusText==='Good'?'is-positive':statusText==='Average'?'is-average':'is-negative')+'">'+
