@@ -33,7 +33,7 @@ test('Muhurtham panel supports only valid dates from 1800 through 2399', () => {
 
 test('category catalogue and event identifiers stay stable and unique', () => {
   assert.deepEqual(MUHURTHAM_EVENT_CATEGORIES.map(category => category.id),
-    ['all', 'subha', 'daily', 'asubha', 'caution']);
+    ['subha', 'daily', 'asubha', 'caution']);
   const ids = MUHURTHAM_EVENTS.map(event => event.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of [
@@ -90,7 +90,7 @@ test('the UI shows date selectors and couple inputs, not catalogue notes or stag
     stars: [['Ashwini', 'அசுவினி'], ['Bharani', 'பரணி']]
   });
   assert.match(html, /calMuhurthamCategory/);
-  assert.match(html, /calMuhurthamSearch/);
+  assert.doesNotMatch(html, /calMuhurthamSearch|Search events|நிகழ்ச்சியைத் தேடுக/);
   assert.match(html, /calMuhurthamBrideRasi/);
   assert.match(html, /calMuhurthamBrideLagna/);
   assert.match(html, /calMuhurthamBrideStar/);
