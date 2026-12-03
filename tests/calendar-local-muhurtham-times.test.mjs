@@ -146,6 +146,6 @@ test('Calendar displays the 12 local Lagna intervals with a live outline and the
  assert.ok(daily.includes('currentLocalKey>=intervalStart&&currentLocalKey<intervalEnd'));
  assert.ok(worker.includes('localLagnaCycleForDate(input,p.sunrise)'));
  assert.ok(worker.includes('previousSunset,lagnaIntervals'));
- assert.ok(catalog.includes('pdfLagna.startTime + '–' + pdfLagna.endTime'));
+ assert.ok(catalog.includes("pdfLagna.startTime + '–' + pdfLagna.endTime"));
  assert.ok(css.includes('.cal-lagna-time-row.is-current'));
 });
