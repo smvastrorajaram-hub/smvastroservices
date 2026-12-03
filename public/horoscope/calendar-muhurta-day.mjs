@@ -5,6 +5,7 @@ import {calculateSunMoon,calculateSunMoonSync,calculateSwissPositionsSync,calcul
 import {solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
+import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-muhurta-lunar-month-rules-v1';
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-engine-v1';
 
@@ -139,7 +140,7 @@ export async function muhurtaDay(input){
  const stateSegments=scanSegments(state,t0,t1,5*MIN,MIN);
 
  // --- cells: stretches in which every one of the above is constant
- const boundaries=new Set([t0,t1]);
+ const boundaries=new Set([t0,t1,sunriseTs,sunsetTs]);
  for(const list of [seg.tithi,seg.nak,seg.yoga,seg.karana,stateSegments])for(const s of list){boundaries.add(s.startTs);boundaries.add(s.endTs);}
  const times=[...boundaries].filter(t=>t>=t0&&t<=t1).sort((a,b)=>a-b);
  const cells=[];
@@ -156,6 +157,11 @@ export async function muhurtaDay(input){
  const chartNoon=await calculateSwiss({...input,time:'12:00'});
  const p=panchang({...input,time:'12:00'},chartNoon);
  const tamil=p.tamilSolar||tamilSolarDate({...input,time:'12:00'});
+ const amantaMonth=await calculateAmantaLunarMonth({
+  date,sunrise:sunriseText,latitude:input.lat,longitude:input.lon,
+  utcOffsetMinutes:offset,timezone:input.timezone||'',
+  calculateSunMoon,offsetMinutesAt
+ });
  const parseRange=text=>{const m=String(text||'').trim().match(/^(\d{1,2}:[0-5]\d(?::[0-5]\d)?)\s*-\s*(\d{1,2}:[0-5]\d(?::[0-5]\d)?)$/);return m?[tsFromLocal(date,m[1],offset),tsFromLocal(date,m[2],offset)]:null;};
  const bad=[];
  const rahu=parseRange(p.rahuKalam),yama=parseRange(p.yamagandam),gulikai=parseRange(p.gulikai);
@@ -186,6 +192,8 @@ export async function muhurtaDay(input){
  const noonTs=tsFromLocal(date,'12:00',offset);
  return {
   date,weekday,tamilMonth:Number(tamil.index),tamilMonthTa:tamil.monthTa,
+  lunarMonth:Number.isInteger(amantaMonth?.monthNumber)?amantaMonth.monthNumber:null,
+  lunarMonthStatus:String(amantaMonth?.status||'unavailable'),lunarMonthEn:amantaMonth?.monthEn||null,lunarMonthTa:amantaMonth?.monthTa||null,
   sunriseTs,sunsetTs,nextSunriseTs,noonTs,
   maskStartTs:t0,maskEndDayTs:sunsetTs,maskEndNightTs:t1,spanStartTs:t0,spanEndTs:t1,
   sunNak,mruta:[sunNak===1?27:sunNak-1,sunNak,sunNak===27?1:sunNak+1],ardraDays,
