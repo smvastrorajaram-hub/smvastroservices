@@ -44,8 +44,10 @@ function localPushkaraForDate(input){
  const printedStartTs=Date.UTC(y,m,d,Math.floor(parsed.startMinutes/60),parsed.startMinutes%60)-330*60000;
  const printedEndTs=Date.UTC(y,m,d,Math.floor(parsed.endMinutes/60),parsed.endMinutes%60)-330*60000;
  const reference={lat:11.6643,lon:78.1460,timezone:'Asia/Kolkata',utcOffsetMinutes:330};
+ const referenceCache=new Map(),localCache=new Map();
+ const cachedLagna=(place,cache)=>ts=>{const key=Math.floor(ts/60000);if(!cache.has(key))cache.set(key,lagnaAtPlace(place,key*60000));return cache.get(key);};
  try{
-  const shifted=shiftPrintedPushkaraWindow({referenceLagnaAt:ts=>lagnaAtPlace(reference,ts),localLagnaAt:ts=>lagnaAtPlace(input,ts),printedStartTs,printedEndTs});
+  const shifted=shiftPrintedPushkaraWindow({referenceLagnaAt:cachedLagna(reference,referenceCache),localLagnaAt:cachedLagna(input,localCache),printedStartTs,printedEndTs});
   if(!shifted.available)return {available:false,printedTime:row.thaliTime,reason:shifted.reason};
   const start=printedStartTs+shifted.startShiftMinutes*60000,end=printedEndTs+shifted.endShiftMinutes*60000;
   const startWall=localWallAt(input,start),endWall=localWallAt(input,end);
