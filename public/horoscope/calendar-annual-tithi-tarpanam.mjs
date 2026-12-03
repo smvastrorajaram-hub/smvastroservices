@@ -28,7 +28,7 @@ function localTimestamp(date, time, offset) {
 }
 function offsetAt(input, date, time) {
   if (input.timezone && typeof input.offsetMinutesAt === 'function') {
-    try { return Number(input.offsetMinutesAt(input.timezone, date, time)); } catch (_) {}
+    try { return Number(input.offsetMinutesAt(input.timezone, date, String(time).slice(0, 5))); } catch (_) {}
   }
   return Number(input.utcOffsetMinutes ?? 330);
 }
