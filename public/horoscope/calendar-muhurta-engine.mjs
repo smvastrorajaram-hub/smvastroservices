@@ -11,7 +11,10 @@ import {SARVA_MUHURTA_RULES,TAMIL_MONTHS,karanaKeyFromNumber} from './calendar-k
 
 const MALEFICS=[0,2,6,7,8];            // Sun, Mars, Saturn, Rahu, Ketu
 const GRAHA_COUNT=9;                    // Sun Moon Mars Mercury Jupiter Venus Saturn Rahu Ketu
-const MAHAPATA_YOGAS=[17,27];           // Vyatipata, Vaidhriti - avoided in every subha karyam
+const MAHAPATA_YOGAS=[17,27];
+const WEEKDAY_SOOLAM=['west','east','north','north','south','west','east'];
+const CARDINAL_DIRECTIONS=new Set(['north','south','east','west']);
+const YOGINI_LEFT_OF={north:'west',east:'north',south:'east',west:'south'};           // Vyatipata, Vaidhriti - avoided in every subha karyam
 const VISHTI=6;                         // Karana key of Vishti (Bhadra)
 const minute=60000;
 const norm=n=>((n%360)+360)%360;
@@ -49,9 +52,11 @@ const occupiedBy=(cell,sign)=>{const out=[];for(let g=0;g<GRAHA_COUNT;g++)if(cel
 
 // Checks one rule against one cell (a stretch of time during which every astronomical state is constant).
 function checkCell(rule,cell,ctx,profile){
+ const weekday=effectiveWeekday(cell,ctx);
  const fails=[];
  const tags=[];
  const nakGrade=rule.nakMap.get(cell.nak);
+ if(rule.requiredProfile&&profile?.scope!==rule.requiredProfile)fails.push('profile');
  if(nakGrade===undefined)fails.push('nak');
  const tithiGrade=rule.tithiMap.get(tithiIndex15(cell.tithi));
  if(tithiGrade===undefined)fails.push('tithi');
@@ -73,6 +78,10 @@ function checkCell(rule,cell,ctx,profile){
   for(const bad of rule.badIn)for(const h of bad.houses)for(const g of occupiedBy(cell,houseSign(cell,h)))if(bad.planets.includes(g)){fails.push('badPlanet');break;}
  }
  if(rule.gsAsta&&(cell.asta.jupiter||cell.asta.venus))fails.push('asta');
+ if(rule.weekdayBad&&rule.weekdayBad.includes(weekday))fails.push('weekday');
+ const birthWeekdays=profileNumbers(profile,'weekdays','weekday');
+ if(rule.janmaVaraCaution&&birthWeekdays.includes(weekday))fails.push('janmaVara');
+ if(rule.weekdayCautionGive&&profile?.transactionType==='give'&&rule.weekdayCautionGive.includes(weekday))fails.push('weekdayGive');
  const strict=!rule.mrutaExempt;
  if(strict){
   if(ctx.mruta.includes(cell.nak))fails.push('mruta');
@@ -85,6 +94,41 @@ function checkCell(rule,cell,ctx,profile){
  }
  const birthStars=profileNumbers(profile,'stars','star');
  if(rule.janmaStarBlocks&&profile?.scope!=='vivaham'&&birthStars.includes(cell.nak))fails.push('janmaStar');
+ if(rule.yajamanaTaraBala){
+  const birth=Number(profile?.yajamanaStar);
+  if(!Number.isInteger(birth)||birth<1||birth>27)fails.push('profile');
+  else{
+   const count=((cell.nak-birth+27)%27)+1;
+   const tara=((count-1)%9)+1;
+   if([1,3,5,7].includes(tara))fails.push('yajamanaTara');
+  }
+ }
+ if(rule.femaleDeityDualLagna&&lagnaGrade==='S'&&profile?.deityGender!=='female')fails.push('femaleDeityLagna');
+ if(rule.houseOwnerMritNakshatra){
+  const birth=Number(profile?.homeOwnerStar);
+  if(!Number.isInteger(birth)||birth<1||birth>27)fails.push('profile');
+  else if(cell.nak===((birth-1+21)%27)+1)fails.push('houseOwnerMruta');
+ }
+ if(rule.agniVasaEarthOnly){
+  const remainder=agniVasaRemainder(cell.tithi,weekday);
+  if(remainder!==0&&remainder!==3)fails.push('akashaPatalaYogini');
+  else tags.push({code:'agniVasaEarth'});
+ }
+ if(rule.yoginiAvoid||rule.soolamNote){
+  const direction=String(profile?.travelDirection||'');
+  if(!CARDINAL_DIRECTIONS.has(direction))fails.push('profile');
+  else{
+   if(rule.soolamNote&&WEEKDAY_SOOLAM[weekday]===direction)fails.push('soolam');
+   if(rule.yoginiAvoid){
+    const yogini=yoginiDirectionForTithi(cell.tithi);
+    if(!yogini||!CARDINAL_DIRECTIONS.has(yogini))fails.push('yoginiUnresolved');
+    else if(yogini===direction||yogini===YOGINI_LEFT_OF[direction])fails.push('yogini');
+   }
+  }
+ }
+ if(rule.requiredProfile==='pumsavanam'&&Number(profile?.pregnancyMonth)!==3)fails.push('pregnancyMonth');
+ if(rule.requiredProfile==='aabaranam'&&profile?.wearerGender!=='female')fails.push('wearerGender');
+ if(rule.requiredProfile==='kathirarukka'&&profile?.ritualWitnessPresent!==true)fails.push('ritualWitness');
  if(rule.id==='vivaham'&&profile?.scope==='vivaham'){
   const eldestStars=profileNumbers(profile,'eldestStars','eldestStar');
   if(rule.janmaStarCaution&&eldestStars.includes(cell.nak))fails.push('janmaStar');
@@ -99,19 +143,43 @@ function checkCell(rule,cell,ctx,profile){
  if(lagnaGrade==='S'&&rule.id==='kumbabhishekam')tags.push({code:'femaleDeity'});
  if(lagnaGrade==='S'&&rule.id==='kadan')tags.push({code:'charaLagna'});
  if(rule.vedaNote){
-  const bad=[['sama',2,3],['rig',4,9],['yajur',5,5]].filter(([,g,debSign])=>cell.signs[g]===debSign||cell.asta[['','','mars','','jupiter','venus'][g]]);
-  if(bad.length)tags.push({code:'vedaBlocked',veda:bad.map(x=>x[0])});else tags.push({code:'vedaClear'});
+  const veda=String(profile?.veda||'');
+  const config={sama:{graha:2,debSign:3,asta:'mars'},rig:{graha:4,debSign:9,asta:'jupiter'},yajur:{graha:5,debSign:5,asta:'venus'}}[veda];
+  if(!config)fails.push('profile');
+  else if(cell.signs[config.graha]===config.debSign||cell.asta[config.asta])fails.push('vedaGraha');
+  else tags.push({code:'vedaClear',veda});
  }
  return {fails,tags,nakGrade:nakGrade||'',tithiGrade:tithiGrade||'',lagnaGrade};
 }
 
+function effectiveWeekday(cell,ctx){
+ return cell.startTs<ctx.sunriseTs?(Number(ctx.weekday)+6)%7:Number(ctx.weekday);
+}
+function pakshaTithi(number){
+ const n=Number(number);
+ if(!Number.isInteger(n)||n<1||n>30)return null;
+ if(n===30)return 15;
+ return n>15?n-15:n;
+}
+function agniVasaRemainder(tithi,weekday){
+ const t=pakshaTithi(tithi);
+ if(!t)return null;
+ // Muhurta Chintamani 2.36: increase the paksha tithi by one, add
+ // the weekday number (Sunday=1 ... Saturday=7), and divide by four.
+ return (t+1+(Number(weekday)+1))%4;
+}
+function yoginiDirectionForTithi(number){
+ const t=pakshaTithi(number);
+ const map={1:'east',2:'north',3:'south-east',4:'south-west',5:'south',6:'west',7:'north-west',8:'north-east',9:'east',10:'north',11:'south-east',12:'south-west',13:'south',14:'west',15:'north-west'};
+ return t?map[t]:null;
+}
 function dayLevelFail(rule,ctx,profile){
  if(rule.monthsAllow&&!rule.monthsAllow.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,allow:rule.monthsAllow};
  if(rule.monthsAvoid&&rule.monthsAvoid.includes(ctx.tamilMonth))return {code:'month',month:ctx.tamilMonth,avoid:rule.monthsAvoid,source:rule.monthsAvoidSource};
- if(rule.weekdayBad&&rule.weekdayBad.includes(ctx.weekday))return {code:'weekday',weekday:ctx.weekday};
+ if(rule.lunarMonthsAllow&&(!Number.isInteger(ctx.lunarMonth)||!rule.lunarMonthsAllow.includes(ctx.lunarMonth)))return {code:ctx.lunarMonthStatus==='adhika-month'?'adhikaLunarMonth':'lunarMonth',month:ctx.lunarMonth,allow:rule.lunarMonthsAllow,status:ctx.lunarMonthStatus};
+ if(rule.lunarMonthsAvoid&&Number.isInteger(ctx.lunarMonth)&&rule.lunarMonthsAvoid.includes(ctx.lunarMonth))return {code:'lunarMonth',month:ctx.lunarMonth,avoid:rule.lunarMonthsAvoid};
+ if(rule.unresolvedConditions?.length)return {code:'unverifiedRule',conditions:rule.unresolvedConditions};
  if(rule.twoTithiTwoNakDayAvoid&&ctx.twoTithiTwoNak)return {code:'twoTithiTwoNak'};
- const birthWeekdays=profileNumbers(profile,'weekdays','weekday');
- if(rule.janmaVaraCaution&&profile?.eldest===true&&birthWeekdays.includes(ctx.weekday))return {code:'janmaVara'};
  if(rule.eldestAaniCaution&&profile?.eldest===true&&ctx.tamilMonth===2)return {code:'eldestAani'};
  return null;
 }
@@ -146,7 +214,7 @@ export function evaluateDay(ctx,profile=null,rules=SARVA_MUHURTA_RULES){
  for(const rule of rules){
   const result={id:rule.id,windows:[],reasons:[],soolam:rule.soolamNote?ctx.soolam:undefined,weekdayGood:Boolean(rule.weekdayGood&&rule.weekdayGood.includes(ctx.weekday)),weekdayCautionGive:Boolean(rule.weekdayCautionGive&&rule.weekdayCautionGive.includes(ctx.weekday)),eldestAani:Boolean(rule.eldestAaniCaution&&ctx.tamilMonth===2&&profile?.eldest===true)};
   const dayFail=dayLevelFail(rule,ctx,profile);
-  if(dayFail){result.reasons=[dayFail];results.push(result);continue;}
+  if(dayFail){result.reasons=[dayFail];if(dayFail.code==='unverifiedRule')result.status='not-classified';results.push(result);continue;}
   const maskStart=ctx.maskStartTs;
   const maskEnd=(rule.allowNight?ctx.maskEndNightTs:ctx.maskEndDayTs);
   const cellFails=[];
@@ -158,7 +226,7 @@ export function evaluateDay(ctx,profile=null,rules=SARVA_MUHURTA_RULES){
    cellFails.push(check.fails);
    if(check.fails.length)continue;
    const tags=check.tags.slice();
-   if(rule.weekdayGood&&rule.weekdayGood.includes(ctx.weekday))tags.push({code:'weekdayGood'});
+   if(rule.weekdayGood&&rule.weekdayGood.includes(effectiveWeekday(ctx.cells.find(cell=>cell.startTs<=startTs&&cell.endTs>=endTs)||ctx.cells[0],ctx)))tags.push({code:'weekdayGood'});
    if(rule.daytimeGood&&startTs>=ctx.sunriseTs&&endTs<=ctx.sunsetTs)tags.push({code:'daytime'});
    if(rule.sunriseBonus&&startTs<ctx.sunriseTs+60*minute&&endTs>ctx.sunriseTs)tags.push({code:'sunriseRide'});
    raw.push({startTs,endTs,lagna:cell.lagna,nak:cell.nak,tithi:cell.tithi,yoga:cell.yoga,karana:cell.karana,lagnaGrade:check.lagnaGrade,nakGrade:check.nakGrade,tithiGrade:check.tithiGrade,tags,tagKey:JSON.stringify(tags)});
