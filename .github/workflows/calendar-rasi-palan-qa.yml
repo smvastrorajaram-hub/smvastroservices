@@ -12,6 +12,8 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-panchang-activities.mjs'
+      - 'tests/calendar-panchang-activities.test.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
       - 'public/horoscope/calendar-dhanishta-panchami.mjs'
@@ -54,6 +56,8 @@ on:
       - 'public/horoscope/calendar-rasi-palan-admin.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-panchang-activities.mjs'
+      - 'tests/calendar-panchang-activities.test.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
       - 'public/horoscope/calendar-dhanishta-panchami.mjs'
@@ -109,6 +113,8 @@ jobs:
           node --check public/horoscope/calendar-tithi-starts.mjs
           node --check tests/calendar-tithi-starts.test.mjs
           node --check public/horoscope/daily-calendar.mjs
+          node --check public/horoscope/calendar-panchang-activities.mjs
+          node --check tests/calendar-panchang-activities.test.mjs
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check tests/calendar-graha-periods-regression.mjs
           node --check public/horoscope/calendar-muhurta-classification.mjs
@@ -137,6 +143,8 @@ jobs:
         run: node --test tests/calendar-chandrashtama-regression.mjs
       - name: Run sunrise-day tithi-start assignment regression
         run: node --test tests/calendar-tithi-starts.test.mjs
+      - name: Run selected-day Panchang activities regression
+        run: node --test tests/calendar-panchang-activities.test.mjs
   muhurtham-catalog-regression:
     name: New Muhurtham Catalogue Scoped Tests
     runs-on: ubuntu-latest
