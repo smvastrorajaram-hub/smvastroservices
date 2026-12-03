@@ -82,6 +82,14 @@ test('Muhurtham local timestamp accepts Swiss Ephemeris HH:MM:SS and Panchang HH
     muhurtaTimestampFromLocal('2026-12-03', '06:08', 330),
     Date.parse('2026-12-03T00:38:00Z')
   );
+  assert.equal(
+    muhurtaTimestampFromLocal('2026-12-03', '06:08:09.500', 330),
+    Date.parse('2026-12-03T00:38:09.500Z')
+  );
+  assert.equal(
+    muhurtaTimestampFromLocal('2026-12-03', '06:08:09', -330),
+    Date.parse('2026-12-03T11:38:09Z')
+  );
   assert.throws(() => muhurtaTimestampFromLocal('2026-02-30', '06:08:09', 330));
   assert.throws(() => muhurtaTimestampFromLocal('2026-12-03', '24:08:09', 330));
 });
