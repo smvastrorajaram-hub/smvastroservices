@@ -65,7 +65,7 @@ function escapeHtml(value) {
 
 function validMuhurthamDate(value) {
   const date = String(value ?? '');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const year = Number(date.slice(0, 4));
   if (year < MUHURTHAM_SUPPORTED_YEARS.min || year > MUHURTHAM_SUPPORTED_YEARS.max) return false;
   const parsed = new Date(date + 'T12:00:00Z');
