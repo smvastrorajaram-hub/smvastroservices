@@ -616,11 +616,12 @@ html body.calendar-only>header.calendar-topbar{
   font-weight:750;
 }
 #smvDailyCalendar .cal-muhurtham-date{
-  flex:0 0 auto;
+  flex:1 1 100%;
   color:#40564d;
   font-size:12px;
-  text-align:right;
-  white-space:nowrap;
+  line-height:1.45;
+  text-align:center;
+  white-space:normal;
 }
 #smvDailyCalendar .cal-muhurtham-controls{
   display:grid;
