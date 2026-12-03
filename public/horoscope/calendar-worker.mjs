@@ -4,7 +4,7 @@ import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs
 import {evaluateDay as evaluateMuhurtaDay} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
 import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-pushkara-times-v2';
-import {parsePrintedWindow,shiftPrintedPushkaraWindow,formatWindow} from './calendar-muhurtham-local-pushkara.mjs?v=20261203-local-pushkara-v1';
+import {parsePrintedWindow,shiftPrintedPushkaraWindow,formatWindow,calculateLagnaIntervals} from './calendar-muhurtham-local-pushkara.mjs?v=20261203-lagna-times-v1';
 import {getSwe} from './offline/wasm-provider.mjs';
 import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
@@ -19,21 +19,49 @@ const norm=n=>(n%360+360)%360;
 const cache=new Map();
 const sampleCache=new Map();
 const muhurtaContextCache=new Map();
+const lagnaIntervalsCache=new Map();
 function localWallAt(input,ts){
  const timezone=String(input.timezone||'');
  if(!timezone){
   const offset=Number(input.utcOffsetMinutes??330),wall=new Date(ts+offset*60000);
   const pad=n=>String(n).padStart(2,'0');
-  return {date:wall.getUTCFullYear()+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes()),offset};
+  return {date:wall.getUTCFullYear()+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes())+':'+pad(wall.getUTCSeconds()),offset};
  }
- const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
- const date=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute;
- return {date,time,offset:offsetMinutesAt(timezone,date,time)};
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+ const date=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute+':'+parts.second;
+ return {date,time,offset:offsetMinutesAt(timezone,date,time.slice(0,5))};
 }
 function lagnaAtPlace(place,ts){
  const wall=localWallAt(place,ts);
  const chart=calculateSwissPositionsSync({lat:Number(place.lat),lon:Number(place.lon),timezone:String(place.timezone||''),utcOffsetMinutes:wall.offset,language:'en',date:wall.date,time:wall.time});
  return norm(chart.lagna.longitude);
+}
+function localLagnaCycleForDate(input,sunriseText){
+ const cacheKey=JSON.stringify([input.date,Number(input.lat),Number(input.lon),String(input.timezone||''),Number(input.utcOffsetMinutes)]);
+ if(lagnaIntervalsCache.has(cacheKey))return lagnaIntervalsCache.get(cacheKey);
+ const clock=String(sunriseText||'').trim();
+ if(!/^\\d{1,2}:[0-5]\\d(?::[0-5]\\d)?$/.test(clock))return {available:false,intervals:[],reason:'sunrise-unavailable'};
+ let offset=Number(input.utcOffsetMinutes??330);
+ if(input.timezone){try{offset=offsetMinutesAt(input.timezone,input.date,clock.slice(0,5));}catch(error){return {available:false,intervals:[],reason:'timezone-unavailable'};}}
+ const sunriseTs=Date.parse(input.date+'T'+clock+'Z')-offset*60000;
+ if(!Number.isFinite(sunriseTs))return {available:false,intervals:[],reason:'invalid-sunrise'};
+ const positions=new Map();
+ const lagnaAt=ts=>{
+  const key=Math.round(Number(ts)/1000)*1000;
+  if(!positions.has(key))positions.set(key,lagnaAtPlace(input,key));
+  return positions.get(key);
+ };
+ const calculated=calculateLagnaIntervals({lagnaAt,sunriseTs});
+ const result=calculated.available?{
+  ...calculated,
+  intervals:calculated.intervals.map(interval=>{
+   const start=localWallAt(input,interval.startTs),end=localWallAt(input,interval.endTs);
+   return {...interval,startDate:start.date,startTime:start.time,endDate:end.date,endTime:end.time};
+  })
+ }:{...calculated,intervals:[]};
+ lagnaIntervalsCache.set(cacheKey,result);
+ while(lagnaIntervalsCache.size>12)lagnaIntervalsCache.delete(lagnaIntervalsCache.keys().next().value);
+ return result;
 }
 function localPushkaraForDate(input){
  const row=getPushkaraMuhurtham(input.date,true);
@@ -541,6 +569,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
   catch(error){nextOffset=Number(input.utcOffsetMinutes??330);}
  }
  const nextSunrise=solarNoaa(nextDate,input.lat,input.lon,nextOffset,true);
+ const lagnaIntervals=p.sunrise&&nextSunrise?localLagnaCycleForDate(input,p.sunrise):{available:false,intervals:[],reason:'sunrise-unavailable'};
  let ahasNazhigai={available:false},ratriNazhigai={available:false},dinantham={available:false};
  if(p.sunrise&&p.sunset&&nextSunrise){
   const sunriseTimestamp=Date.parse(input.date+'T'+p.sunrise+'Z')-Number(input.utcOffsetMinutes??330)*60000;
@@ -567,7 +596,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
    }
   }
  }
- result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtMoonrise:ev.tithiNumberAtMoonrise,tithiAtSunrise:ev.tithiAtSunrise,calendarTithis:ev.calendarTithis,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset};}
+ result={en:{p:{...p,...lunarEvents,lunarMonth:ev.lunarMonth},t,previousNight},ta:{p:{...calendarTamil(p),...lunarEvents,lunarMonth:ev.lunarMonth},t:calendarTamil(t)},events:ev.events,dayStar:ev.star,sunStar:ev.sunStar,tithiNumberAtMoonrise:ev.tithiNumberAtMoonrise,tithiAtSunrise:ev.tithiAtSunrise,calendarTithis:ev.calendarTithis,lunarMonth:ev.lunarMonth,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset,lagnaIntervals};}
  cache.set(key,result);if(cache.size>36)cache.delete(cache.keys().next().value);self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e.message})}};
 
