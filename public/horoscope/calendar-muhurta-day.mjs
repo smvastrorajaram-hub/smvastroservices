@@ -8,6 +8,7 @@ import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
 import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-muhurta-lunar-month-rules-v1';
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
+import {calculateLocalGowriNallaNeram} from './calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1';
 
 const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
@@ -199,6 +200,7 @@ export async function muhurtaDay(input){
   lunarMonth:Number.isInteger(amantaMonth?.monthNumber)?amantaMonth.monthNumber:null,
   lunarMonthStatus:String(amantaMonth?.status||'unavailable'),lunarMonthEn:amantaMonth?.monthEn||null,lunarMonthTa:amantaMonth?.monthTa||null,
   sunriseTs,sunsetTs,nextSunriseTs,noonTs,
+  localNallaNeram:calculateLocalGowriNallaNeram({sunriseTs,sunsetTs,weekday,bad:[rahu,yama,gulikai].filter(Boolean)}),
   maskStartTs:t0,maskEndDayTs:sunsetTs,maskEndNightTs:t1,spanStartTs:t0,spanEndTs:t1,
   sunNak,mruta:[sunNak===1?27:sunNak-1,sunNak,sunNak===27?1:sunNak+1],ardraDays,
   twoTithiTwoNak:dayTithis>=2&&dayNaks>=2,
