@@ -200,7 +200,7 @@ export async function calculateAnnaprashanaSolarMonthNumber({
  * ordinary month number.
  */
 export async function calculateCalendarLunarMonthContext({
-  date, sunrise, utcOffsetMinutes = 330, calculateSunMoon
+  date, sunrise, latitude, longitude, utcOffsetMinutes = 330, calculateSunMoon
 } = {}) {
   const day = validDate(date);
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(sunrise ?? ''));
@@ -211,6 +211,11 @@ export async function calculateCalendarLunarMonthContext({
   const offset = Number(utcOffsetMinutes);
   if (!Number.isFinite(offset) || Math.abs(offset) > 900) {
     return { status: 'invalid-local-utc-offset', convention: 'amanta' };
+  }
+  const lat = Number(latitude), lon = Number(longitude);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+      !Number.isFinite(lon) || lon < -180 || lon > 180) {
+    return { status: 'invalid-local-location', convention: 'amanta' };
   }
   const localStart = Date.UTC(day.year, day.month - 1, day.day,
     Number(match[1]), Number(match[2]), Number(match[3] || 0));
@@ -226,7 +231,7 @@ export async function calculateCalendarLunarMonthContext({
   const positionAt = async timestamp => {
     const parts = localParts(timestamp);
     const positions = await calculateSunMoon({
-      date: parts.date, time: parts.time, utcOffsetMinutes: offset
+      date: parts.date, time: parts.time, lat, lon, utcOffsetMinutes: offset
     });
     const sun = Number(positions?.sunLongitude);
     const moon = Number(positions?.moonLongitude);
@@ -779,14 +784,14 @@ export function createMuhurthamCandidateProvider({
     }));
     const panchangaData = toCandidatePanchanga(day, noonPanchanga, noonChart);
     const lunarMonth = await calculateCalendarLunarMonthContext({
-      date, sunrise, utcOffsetMinutes: offset, calculateSunMoon
+      date, sunrise, latitude: lat, longitude: lon, utcOffsetMinutes: offset, calculateSunMoon
     });
     const lunarMonthContexts = [{ from: sunrise, value: lunarMonth }];
     const nextMonthBoundary = lunarMonth?.nextNewMoonLocal;
     const boundaryTime = String(nextMonthBoundary?.time ?? '');
     if (nextMonthBoundary?.date === date && boundaryTime > sunrise && boundaryTime < sunset) {
       const afterBoundaryMonth = await calculateCalendarLunarMonthContext({
-        date, sunrise: boundaryTime, utcOffsetMinutes: offset, calculateSunMoon
+        date, sunrise: boundaryTime, latitude: lat, longitude: lon, utcOffsetMinutes: offset, calculateSunMoon
       });
       lunarMonthContexts.push({ from: boundaryTime, value: afterBoundaryMonth });
     }
@@ -1885,6 +1890,15 @@ export async function calculateMuhurthamForDate({
       timeWindows: derived.timeWindows ?? candidate.timeWindows,
       ...(ruleCatalog ? { ruleCatalog } : {})
     }),
+    eventContext: {
+      date,
+      location: {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        utcOffsetMinutes: Number(utcOffsetMinutes)
+      },
+      panchanga: evaluatedPanchanga
+    },
     ...((derived.ceremonyCalculations || deathReference) ? {
       ceremonyCalculations: {
         ...(derived.ceremonyCalculations ?? {}),
