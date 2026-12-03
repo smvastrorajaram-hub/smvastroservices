@@ -564,6 +564,9 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
 
   const render = () => {
     const dayTimes = currentResults.find(item => item?.id === 'localSelectedDayTimes');
+    // Keep the local timing summary directly beneath the selected date's Subha Muhurtham verdict.
+    const subhaDayItem = root.ownerDocument.querySelector('#calMuhurtaLagna .cal-muhurta-lagna-item');
+    if (subhaDayItem && localTimes.parentElement !== subhaDayItem) subhaDayItem.append(localTimes);
     if (dayTimes) {
       const nalla = dayTimes.localNallaNeram?.windows || [];
       const nallaHtml = nalla.length ? nalla.map(item => {
