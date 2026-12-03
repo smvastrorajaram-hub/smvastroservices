@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calculateLocalGowriNallaNeram} from '../public/horoscope/calendar-local-gowri-neram.mjs';
 import {parsePrintedWindow,formatWindow} from '../public/horoscope/calendar-muhurtham-local-pushkara.mjs';
+import {readFile} from 'node:fs/promises';
+import {renderMuhurthamEventCatalog} from '../public/horoscope/calendar-muhurtham-event-catalog.mjs';
 
 test('Gowri Nalla Neram uses the selected place sunrise-to-sunset span',()=>{
  const sunrise=Date.parse('2026-12-03T00:30:00Z');
@@ -31,4 +33,16 @@ test('printed Pushkara windows preserve parentheses and reject missing or malfor
  assert.equal(parsePrintedWindow('—'),null);
  assert.equal(parsePrintedWindow('08:55–08:45'),null);
  assert.equal(formatWindow(525,535,true),'(08:45–08:55)');
+});
+
+test('selected-date Muhurtham panel reserves a separate local timing section',()=>{
+ const html=renderMuhurthamEventCatalog({date:'2026-12-03',tamil:true});
+ assert.match(html,/id="calMuhurthamLocalTimes"/);
+});
+
+test('Calendar worker attaches local Nalla Neram and local Pushkara results to the selected date',async()=>{
+ const source=await readFile(new URL('../public/horoscope/calendar-worker.mjs',import.meta.url),'utf8');
+ assert.match(source,/localNallaNeram:context\.localNallaNeram/);
+ assert.match(source,/pushkara:localPushkaraForDate\(input\)/);
+ assert.match(source,/shiftPrintedPushkaraWindow/);
 });
