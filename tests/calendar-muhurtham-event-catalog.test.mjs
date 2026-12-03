@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SARVA_MUHURTA_RULES } from '../public/horoscope/calendar-karyangal-data.mjs';
 import {
   MUHURTHAM_EVENT_CATEGORIES,
   MUHURTHAM_EVENTS,
@@ -40,6 +41,20 @@ test('category catalogue and event identifiers stay stable and unique', () => {
     'vivaham', 'mangalyam', 'kaadhukuththa', 'grihaPravesam',
     'dhanishtaPanchami', 'theettu', 'tithiTarpanam', 'mrutaNakshatra'
   ]) assert.ok(ids.includes(id), 'Missing event: ' + id);
+});
+
+test('all 27 book-defined Sarva Muhurtha activities are eligible for computed results', () => {
+  const profile = {
+    scope: 'vivaham', rasis: [0, 1], lagnas: [2, 3],
+    stars: [1, 2], eldestStars: [], eldest: false
+  };
+  const results = SARVA_MUHURTA_RULES.map(rule => ({ id: rule.id, windows: [window] }));
+  const eligible = eligibleMuhurthamEvents(results, profile);
+  assert.equal(SARVA_MUHURTA_RULES.length, 27);
+  assert.deepEqual(
+    eligible.map(event => event.id).sort(),
+    SARVA_MUHURTA_RULES.map(rule => rule.id).sort()
+  );
 });
 
 test('only event types with an actual calculated window are made selectable', () => {
