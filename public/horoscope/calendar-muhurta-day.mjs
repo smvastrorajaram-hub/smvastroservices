@@ -10,7 +10,7 @@ const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
 const NAK_SPAN=360/27;
 const GRAHA_NAMES=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
-function isPushkaraNavamsa(sign,longitude){
+export function isPushkaraNavamsa(sign,longitude){
  const degree=norm(longitude)%30;
  const navamsa=Math.min(8,Math.floor(degree/(30/9)));
  const allowed=([0,4,8].includes(sign)?[6,8]
