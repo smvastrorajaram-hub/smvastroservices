@@ -154,6 +154,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Run 27-event Muhurtham rules and profile regression
+        run: node --test tests/calendar-muhurtham-event-profiles.test.mjs
       - name: Syntax-check New Muhurtham calculation modules and tests
         run: |
           node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
