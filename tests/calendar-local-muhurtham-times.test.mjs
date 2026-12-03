@@ -88,7 +88,7 @@ test('2027 Chithirai–Margazhi Pushkara times match the PDF and only attach to 
   const row=getPushkaraMuhurtham(date,true);
   assert.equal(row?.thaliTime,time,date);
   assert.equal(classifySubhaMuhurtham({date}).isSubhaMuhurtham,true,date+' remains a published Subha day');
-  assert.deepEqual(row?.sourcePages,[29,30],date+' source pages');
+  assert.deepEqual(row?.sourcePages,date>='2027-06-17'?[30]:[29],date+' source pages');
  }
  assert.equal(getPushkaraMuhurtham('2027-04-18',false),null);
  assert.deepEqual(getPushkaraMuhurtham('2027-04-11',true)?.sourcePages,[28,29]);

@@ -90,7 +90,7 @@ const PUSHKARA_ROWS = Object.freeze({
 export function getPushkaraMuhurtham(date, isPublishedSubhaDate = false) {
   if (!isPublishedSubhaDate || !/^202[67]-\d{2}-\d{2}$/.test(String(date || ''))) return null;
   const row = PUSHKARA_ROWS[date];
-  return row ? { date, ...row, source: 'MUHURTHAM PUSHKARA.pdf', sourcePages: date >= '2027-04-18' ? [29, 30] : [28, 29] } : null;
+  return row ? { date, ...row, source: 'MUHURTHAM PUSHKARA.pdf', sourcePages: date >= '2027-06-17' ? [30] : date >= '2027-04-18' ? [29] : [28, 29] } : null;
 }
 
 export function getPushkaraMuhurthamDates() {

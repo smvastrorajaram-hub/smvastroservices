@@ -191,6 +191,7 @@ jobs:
       - name: Run date-based Muhurtham event selector tests
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Run local Nalla Neram and Pushkara timing tests
+        if: always()
         run: node --test tests/calendar-local-muhurtham-times.test.mjs
       - name: Run Muhurtham engine, couple-profile and Pushkara tests
         run: node --test tests/calendar-muhurta-engine.test.mjs
