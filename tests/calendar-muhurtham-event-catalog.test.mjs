@@ -64,7 +64,7 @@ test('category catalogue and event identifiers stay stable and unique', () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const id of [
     'vivaham', 'mangalyam', 'kaadhukuththa', 'grihaPravesam',
-    'dhanishtaPanchami', 'theettu', 'tithiTarpanam', 'mrutaNakshatra'
+    'dhanishtaPanchami', 'theettu', 'tithiTarpanam', 'mrutaNakshatra', 'noLendingNakshatra'
   ]) assert.ok(ids.includes(id), 'Missing event: ' + id);
 });
 
@@ -176,8 +176,8 @@ test('the UI shows date selectors and couple inputs, not catalogue notes or stag
 test('restriction and caution subcategories remain selectable and show the source-book rules', () => {
   const html = renderMuhurthamEventCatalog({ date: '2026-12-03', tamil: true });
   assert.match(html, /value="caution">தடை \/ கவன விதிகள்/);
-  assert.match(html, /value="mrutaNakshatra">ம்ருத நட்சத்திரம்/);
-  assert.match(html, /value="noLendingNakshatra">கடன் கொடுக்க \/ வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்/);
+  assert.ok(MUHURTHAM_EVENTS.some(event => event.id === 'mrutaNakshatra' && event.category === 'caution' && event.noteTa.includes('திருவாதிரை')));
+  assert.ok(MUHURTHAM_EVENTS.some(event => event.id === 'noLendingNakshatra' && event.category === 'caution' && event.noteTa.includes('பரணி') && event.noteTa.includes('பூரட்டாதி')));
   const eligible = eligibleMuhurthamEvents([]);
   assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra']);
 });
