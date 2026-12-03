@@ -274,8 +274,10 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const categoryEvents = () => MUHURTHAM_EVENTS.filter(event => event.category === categoryInput.value);
   const refreshSubcategories = () => {
     const events = categoryEvents();
-    if (!events.some(event => event.id === selectedEventId)) selectedEventId = events[0]?.id || '';
-    subcategoryInput.innerHTML = events.map(event =>
+    if (!events.some(event => event.id === selectedEventId)) selectedEventId = '';
+    subcategoryInput.innerHTML = '<option value="">' +
+      (tamil ? 'துணை நிகழ்ச்சியைத் தேர்ந்தெடுக்கவும்' : 'Select a sub-category') +
+      '</option>' + events.map(event =>
       '<option value="' + event.id + '">' + escapeHtml(tamil ? event.ta : event.en) + '</option>'
     ).join('');
     subcategoryInput.value = selectedEventId;
