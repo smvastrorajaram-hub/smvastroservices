@@ -184,5 +184,5 @@ test('restriction and caution subcategories remain selectable and show the sourc
     assert.ok(MUHURTHAM_EVENTS.some(event => event.id === id && event.category === 'caution' && event.noteTa.length > 40));
   }
   const eligible = eligibleMuhurthamEvents([]);
-  assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra']);
+  assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']);
 });
