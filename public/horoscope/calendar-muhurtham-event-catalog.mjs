@@ -336,10 +336,10 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const eventProfileSummary = root.querySelector('#calMuhurthamEventProfileSummary');
   const eventProfileFields = root.querySelector('#calMuhurthamEventProfileFields');
   const count = root.querySelector('#calMuhurthamCount');
-  const localTimes = root.ownerDocument.querySelector('#calMuhurthamLocalTimes');
+  const getLocalTimes = () => root.ownerDocument.querySelector('#calMuhurthamLocalTimes');
   const list = root.querySelector('#calMuhurthamEventList');
   const detail = root.querySelector('#calMuhurthamResult');
-  if (!categoryInput || !subcategoryInput || !weddingDetails || !eventDetails || !eventProfileSummary || !eventProfileFields || !count || !localTimes || !list || !detail) return;
+  if (!categoryInput || !subcategoryInput || !weddingDetails || !eventDetails || !eventProfileSummary || !eventProfileFields || !count || !list || !detail) return;
   const {
     signs = [], stars = [], timezone = '',
     utcOffsetMinutes = 0, weddingProfile = null
@@ -562,8 +562,11 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   })[code] || (tamil ? 'குறிப்பிட்ட விதி காரணமாக நேரம் தகுதியற்றது.' : 'This time does not satisfy the event rule.');
 
   const render = () => {
+    // renderMuhurtaLagna() may replace its card after async Rasi Mana results;
+    // always resolve the live panel instead of retaining a detached DOM node.
+    const localTimes = getLocalTimes();
     const dayTimes = currentResults.find(item => item?.id === 'localSelectedDayTimes');
-    if (dayTimes) {
+    if (dayTimes && localTimes) {
       const nalla = dayTimes.localNallaNeram?.windows || [];
       const nallaHtml = nalla.length ? nalla.map(item => {
         const start = formatLocal(item.startTs, timezone, utcOffsetMinutes, tamil);
