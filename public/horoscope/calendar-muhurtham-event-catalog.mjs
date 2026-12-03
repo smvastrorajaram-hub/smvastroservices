@@ -322,7 +322,6 @@ export function renderMuhurthamEventCatalog({
         <div class="cal-muhurtham-profile-grid" id="calMuhurthamEventProfileFields"></div>
       </details>
       <p class="cal-muhurtham-count" id="calMuhurthamCount" aria-live="polite">${status}</p>
-      <section class="cal-muhurtham-local-times" id="calMuhurthamLocalTimes" aria-live="polite"></section>
       <div class="cal-muhurtham-event-list" id="calMuhurthamEventList"></div>
       <div class="cal-muhurtham-result" id="calMuhurthamResult" aria-live="polite"></div>
     </div>`;
@@ -337,7 +336,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const eventProfileSummary = root.querySelector('#calMuhurthamEventProfileSummary');
   const eventProfileFields = root.querySelector('#calMuhurthamEventProfileFields');
   const count = root.querySelector('#calMuhurthamCount');
-  const localTimes = root.querySelector('#calMuhurthamLocalTimes');
+  const localTimes = root.ownerDocument.querySelector('#calMuhurthamLocalTimes');
   const list = root.querySelector('#calMuhurthamEventList');
   const detail = root.querySelector('#calMuhurthamResult');
   if (!categoryInput || !subcategoryInput || !weddingDetails || !eventDetails || !eventProfileSummary || !eventProfileFields || !count || !localTimes || !list || !detail) return;
@@ -564,9 +563,6 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
 
   const render = () => {
     const dayTimes = currentResults.find(item => item?.id === 'localSelectedDayTimes');
-    // Keep the local timing summary directly beneath the selected date's Subha Muhurtham verdict.
-    const subhaDayItem = root.ownerDocument.querySelector('#calMuhurtaLagna .cal-muhurta-lagna-item');
-    if (subhaDayItem && localTimes.parentElement !== subhaDayItem) subhaDayItem.append(localTimes);
     if (dayTimes) {
       const nalla = dayTimes.localNallaNeram?.windows || [];
       const nallaHtml = nalla.length ? nalla.map(item => {
