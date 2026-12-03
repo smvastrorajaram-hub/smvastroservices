@@ -14,8 +14,10 @@ on:
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
+      - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
       - 'tests/calendar-muhurta-20-year-sweep.mjs'
@@ -52,8 +54,10 @@ on:
       - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
       - 'public/horoscope/calendar-karyangal-data.mjs'
+      - 'public/horoscope/calendar-dhanishta-panchami.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
+      - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
       - 'tests/calendar-muhurta-20-year-sweep.mjs'
@@ -142,12 +146,16 @@ jobs:
         run: |
           node --check public/horoscope/calendar-muhurtham-event-catalog.mjs
           node --check public/horoscope/calendar-karyangal-data.mjs
+          node --check public/horoscope/calendar-dhanishta-panchami.mjs
           node --check public/horoscope/calendar-muhurta-day.mjs
           node --check public/horoscope/calendar-muhurta-engine.mjs
           node --check public/horoscope/calendar-worker.mjs
+          node --check tests/calendar-dhanishta-panchami.test.mjs
           node --check tests/calendar-muhurtham-event-catalog.test.mjs
           node --check tests/calendar-muhurta-engine.test.mjs
           node --check tests/calendar-muhurta-20-year-sweep.mjs
+      - name: Run Dhanishta Panchami source-period tests
+        run: node --test tests/calendar-dhanishta-panchami.test.mjs
       - name: Run date-based Muhurtham event selector tests
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Run Muhurtham engine, couple-profile and Pushkara tests
