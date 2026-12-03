@@ -553,6 +553,8 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     wearerGender: tamil ? 'இந்த ஆபரண விதி பெண்களுக்கானது.' : 'This jewellery rule is specific to women.',
     ritualWitness: tamil ? 'சுமங்கலி அல்லது கன்னி முன்னிலையில் ஏற்பாடு செய்யப்படவில்லை.' : 'A Sumangali or maiden is not confirmed as present.',
     houseOwnerMruta: tamil ? 'வீட்டு உரிமையாளரின் 22வது ம்ருத நட்சத்திரம் இந்நேரத்தில் உள்ளது.' : 'The house owner’s 22nd Mrityu Nakshatra is active.',
+    venusRetrograde: tamil ? 'சுக்கிரன் வக்ர நிலையில் இருப்பதால் கிரகப்பிரவேச நேரம் விலக்கப்படுகிறது.' : 'Griha Pravesam is excluded while Venus is retrograde.',
+    planetStateUnavailable: tamil ? 'சுக்கிரனின் நேரநிலை உறுதியாகக் கணக்கிடப்படவில்லை; இந்த நேரம் வகைப்படுத்தப்படவில்லை.' : 'Venus motion could not be verified; this time is not classified.',
     lunarMonth: tamil ? 'இந்த நிகழ்ச்சிக்கு ஏற்ற அமாந்த சந்திர மாதம் இல்லை.' : 'The Amanta lunar month is not permitted for this event.',
     adhikaLunarMonth: tamil ? 'அதிக சந்திர மாதம் என்பதால் நேரம் வகைப்படுத்தப்படவில்லை.' : 'An Adhika lunar month is not classified for this event.',
     month: tamil ? 'இந்த நிகழ்ச்சிக்கான சூரிய மாத விதி பொருந்தவில்லை.' : 'The solar-month rule for this event is not satisfied.'
