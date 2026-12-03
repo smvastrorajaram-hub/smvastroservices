@@ -549,18 +549,22 @@ function input(date,updateOffset=true,time='12:00'){
    'muhurtham-v1',date,Number(dayInput.lat),Number(dayInput.lon),
    Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
   ]);
+  const contextKey=JSON.stringify([
+   date,Number(dayInput.lat),Number(dayInput.lon),
+   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
+  ]);
   const initialProfile=muhurthamWeddingProfile;
   const initialKey=cacheKey(initialProfile);
   const hasInitial=muhurthamResultCache.has(initialKey);
   const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
   target.innerHTML=renderMuhurthamEventCatalogHtml({
    date,tamil:ta(),signs,stars,timezone:dayInput.timezone,
-   utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,
+   utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
    results:initialResults,loading:!hasInitial
   });
   bindMuhurthamEventCatalog(target,ta(),{
    signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
-   weddingProfile:initialProfile,
+   weddingProfile:initialProfile,contextKey,
    ...(hasInitial?{initialResults,initialProfile}:{}),
    calculate:async profile=>{
     muhurthamWeddingProfile=profile||null;
