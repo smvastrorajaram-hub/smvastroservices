@@ -76,6 +76,48 @@ function findCrossing(lagnaAt,target,centerTs,halfSpanMs,stepMs=5*MIN){
  * @param {number} args.printedEndTs    printed Salem window end (UTC ms)
  * @param {number} [args.maxShiftMinutes] a larger local shift means the place is not near Salem's clock (default 120)
  */
+// Returns one complete 12-sign ascendant cycle anchored to the Lagna active at local sunrise.
+// The first interval begins at that sign's actual ingress before/at sunrise; each boundary
+// is refined to one second so the list remains stable and follows the selected place's Swiss chart.
+export function calculateLagnaIntervals({lagnaAt,sunriseTs,count=12,searchHours=5,stepMinutes=5}={}){
+ if(typeof lagnaAt!=='function'||!Number.isFinite(Number(sunriseTs)))return {available:false,intervals:[],reason:'invalid-input'};
+ const sunrise=Number(sunriseTs),step=Math.max(1,Number(stepMinutes)||5)*MIN,search=Math.max(2,Number(searchHours)||5)*60*MIN;
+ const signedDiff=(ts,target)=>((norm(lagnaAt(ts)-target+540))%360)-180;
+ const findBoundary=(target,fromTs,toTs)=>{
+  let prevTs=fromTs,prevDiff=signedDiff(prevTs,target);
+  for(let ts=Math.min(fromTs+step,toTs);;ts=Math.min(ts+step,toTs)){
+   const currentDiff=signedDiff(ts,target);
+   if(prevDiff<0&&currentDiff>=0){
+    let lo=prevTs,hi=ts;
+    while(hi-lo>1000){const mid=Math.floor((lo+hi)/2);if(signedDiff(mid,target)<0)lo=mid;else hi=mid;}
+    return Math.ceil(hi/1000)*1000;
+   }
+   if(ts>=toTs)break;
+   prevTs=ts;prevDiff=currentDiff;
+  }
+  return null;
+ };
+ const firstLongitude=norm(Number(lagnaAt(sunrise)));
+ if(!Number.isFinite(firstLongitude))return {available:false,intervals:[],reason:'lagna-unavailable'};
+ const firstSign=Math.floor(firstLongitude/30);
+ let cursor=findBoundary(firstSign*30,sunrise-search,sunrise);
+ if(cursor===null){
+  // A sunrise exactly on a sign ingress may be represented a few milliseconds after the crossing.
+  const near=signedDiff(sunrise,firstSign*30);
+  if(Math.abs(near)<0.001)cursor=sunrise;
+ }
+ if(cursor===null)return {available:false,intervals:[],reason:'sunrise-lagna-start-not-found'};
+ const intervals=[];
+ for(let i=0;i<Math.min(12,Math.max(1,Number(count)||12));i++){
+  const sign=(firstSign+i)%12,target=((sign+1)%12)*30;
+  const end=findBoundary(target,cursor+1000,cursor+search);
+  if(end===null||end<=cursor)return {available:false,intervals:[],reason:'lagna-boundary-not-found'};
+  intervals.push({signIndex:sign,startTs:cursor,endTs:end});
+  cursor=end;
+ }
+ return {available:intervals.length===12,firstSign,intervals};
+}
+
 export function shiftPrintedPushkaraWindow({referenceLagnaAt,localLagnaAt,printedStartTs,printedEndTs,maxShiftMinutes=120}){
  const midTs=Math.round((printedStartTs+printedEndTs)/2);
  const band=navamsaBand(referenceLagnaAt(midTs));
