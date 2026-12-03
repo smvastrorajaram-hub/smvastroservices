@@ -90,6 +90,8 @@ test('the UI shows date selectors and couple inputs, not catalogue notes or stag
     stars: [['Ashwini', 'அசுவினி'], ['Bharani', 'பரணி']]
   });
   assert.match(html, /calMuhurthamCategory/);
+  assert.match(html, /calMuhurthamSubcategory/);
+  assert.match(html, /id="calMuhurthamWeddingProfile" hidden/);
   assert.doesNotMatch(html, /calMuhurthamSearch|Search events|நிகழ்ச்சியைத் தேடுக/);
   assert.match(html, /calMuhurthamBrideRasi/);
   assert.match(html, /calMuhurthamBrideLagna/);
