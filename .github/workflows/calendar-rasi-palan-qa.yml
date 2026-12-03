@@ -56,6 +56,7 @@ on:
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'tests/calendar-muhurta-lagna-regression.mjs'
       - 'public/horoscope/daily-calendar.css'
