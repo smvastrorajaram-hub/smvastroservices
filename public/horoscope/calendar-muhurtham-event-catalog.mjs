@@ -138,7 +138,7 @@ function optionList(items, tamil, selected = '') {
 
 export function renderMuhurthamEventCatalog({
   date, tamil = true, signs = [], stars = [], results = null, loading = true,
-  error = '', timezone = '', utcOffsetMinutes = 0, weddingProfile = null
+  error = '', timezone = '', utcOffsetMinutes = 0, weddingProfile = null, contextKey = ''
 } = {}) {
   const title = tamil ? 'முகூர்த்தத் தேர்வு' : 'Muhurtham selection';
   if (!validMuhurthamDate(date)) {
@@ -164,7 +164,7 @@ export function renderMuhurthamEventCatalog({
       ? (tamil ? 'தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…' : 'Calculating Muhurtham times for the selected date…')
       : '';
   return `
-    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}">
+    <div class="cal-muhurtham-panel" data-muhurtham-date="${date}" data-muhurtham-context="${escapeHtml(contextKey)}">
       <header class="cal-muhurtham-heading">
         <div><p class="cal-muhurtham-eyebrow">${tamil ? 'தேர்ந்தெடுத்த நாள்' : 'Selected date'}</p><h3>${title}</h3></div>
         <strong class="cal-muhurtham-date">${escapeHtml(dateLabel)}</strong>
@@ -216,6 +216,12 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   let request = 0;
   let hasLoaded = Array.isArray(options.results);
   let calculationError = '';
+  const panel = root.querySelector('.cal-muhurtham-panel');
+  const panelDate = panel?.dataset.muhurthamDate || '';
+  const panelContext = panel?.dataset.muhurthamContext || '';
+  const isCurrentPanel = () => root.isConnected &&
+    root.querySelector('.cal-muhurtham-panel')?.dataset.muhurthamDate === panelDate &&
+    root.querySelector('.cal-muhurtham-panel')?.dataset.muhurthamContext === panelContext;
 
   const inputValue = id => root.querySelector('#' + id)?.value ?? '';
   const readWeddingProfile = () => {
@@ -321,14 +327,14 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     render();
     try {
       const result = await options.calculate(profile);
-      if (ticket !== request || !root.isConnected) return;
+      if (ticket !== request || !isCurrentPanel()) return;
       currentResults = Array.isArray(result) ? result : [];
       activeProfile = profile;
       calculationError = '';
       hasLoaded = true;
       render();
     } catch (error) {
-      if (ticket !== request || !root.isConnected) return;
+      if (ticket !== request || !isCurrentPanel()) return;
       currentResults = [];
       activeProfile = profile;
       calculationError = String(error?.message || error);
