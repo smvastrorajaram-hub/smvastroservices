@@ -58,6 +58,7 @@ import { createFirebaseConnectivityProbe } from './firebase-connectivity-probe.m
 import { createBackendSchemaInspector, registerBackendReadinessRoute } from './backend-readiness.mjs';
 import { resolveConfiguredAdminUids, resolveConfiguredAdminWalletUid } from './admin-identity-configuration.mjs';
 import { isProductionFinancialTrafficRoutingEnabled } from './production-financial-traffic-readiness.mjs';
+import { registerTurnstileVerificationRoute } from './turnstile-verification.mjs';
 import { registerDe441HorizonsRoute } from './de441-horizons-route.mjs';
 
 const app = express();
@@ -105,6 +106,7 @@ app.use((req, res, next) => {
   return jsonBodyParser(req, res, next);
 });
 
+registerTurnstileVerificationRoute({ app, env });
 registerDe441HorizonsRoute({ app, env });
 
 registerPublicRuntimeReadRoutes({ app, env });
