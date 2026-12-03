@@ -74,14 +74,14 @@ function marriageProfile(overrides = {}) {
 
 test('Pushkara Navamsa uses the correct element-specific navamsa positions', () => {
   assert.equal(isPushkaraNavamsa(0, 20), true);       // Aries: 7th
-  assert.equal(isPushkaraNavamsa(0, 23.333333), false);
+  assert.equal(isPushkaraNavamsa(0, 23.34), false);
   assert.equal(isPushkaraNavamsa(0, 26.666667), true); // Aries: 9th
   assert.equal(isPushkaraNavamsa(1, 6.666667), true);  // Taurus: 3rd
   assert.equal(isPushkaraNavamsa(1, 10), false);
   assert.equal(isPushkaraNavamsa(2, 16.666667), true); // Gemini: 6th
   assert.equal(isPushkaraNavamsa(2, 20), false);
   assert.equal(isPushkaraNavamsa(3, 0), true);         // Cancer: 1st
-  assert.equal(isPushkaraNavamsa(3, 3.333333), false);
+  assert.equal(isPushkaraNavamsa(3, 3.34), false);
   assert.equal(isPushkaraNavamsa(3, 6.666667), true);  // Cancer: 3rd
   assert.equal(isPushkaraNavamsa(12, 0), false);
 });
