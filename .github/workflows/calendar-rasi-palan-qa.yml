@@ -18,6 +18,7 @@ on:
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
       - 'tests/calendar-muhurta-engine.test.mjs'
+      - 'tests/calendar-muhurta-20-year-sweep.mjs'
       - 'public/horoscope/calendar-muhurta-classification.mjs'
       - 'public/horoscope/calendar-chandrashtama.mjs'
       - 'tests/calendar-chandrashtama-regression.mjs'
@@ -149,6 +150,45 @@ jobs:
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Run Muhurtham engine, couple-profile and Pushkara tests
         run: node --test tests/calendar-muhurta-engine.test.mjs
+
+  muhurtham-20-year-real-ephemeris-sweep:
+    name: 20-Year Real Swiss Ephemeris Muhurtham Sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and existing project dependencies
+        run: npm install --no-save --package-lock=false --no-audit --no-fund
+      - name: Start exact-branch public source server
+        run: |
+          node tests/serve-public.mjs > /tmp/smv-calendar-static-server.log 2>&1 &
+          echo $! > /tmp/smv-calendar-static-server.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/horoscope/calendar/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/smv-calendar-static-server.log
+          exit 1
+      - name: Sweep every date and all 27 source-book rules (2016-2025, 2027-2036)
+        env:
+          MUHURTA_TEST_LAT: '11.23'
+          MUHURTA_TEST_LON: '78.88'
+          MUHURTA_TEST_TIMEZONE: Asia/Kolkata
+          MUHURTA_TEST_UTC_OFFSET_MINUTES: '330'
+        run: node tests/calendar-muhurta-20-year-sweep.mjs
+      - name: Upload full daily results and event-year summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: muhurtham-20-year-real-ephemeris-sweep
+          path: muhurta-20-year-sweep-output/
+          if-no-files-found: warn
+          retention-days: 30
 
   browser-preview:
     runs-on: ubuntu-latest
