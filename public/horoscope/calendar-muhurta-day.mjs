@@ -30,7 +30,7 @@ function localParts(input,ts,withSeconds=false){
 export function muhurtaTimestampFromLocal(date, clock, offsetMinutes) {
  const dateText=String(date??''),timeText=String(clock??'');
  const dateMatch=dateText.match(/^(\d{4})-(\d{2})-(\d{2})$/);
- const timeMatch=timeText.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\\.(\d+))?)?$/);
+ const timeMatch=timeText.match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.(\d+))?)?$/);
  const offset=Number(offsetMinutes);
  if(!dateMatch||!timeMatch)throw new Error('முகூர்த்தக் கணக்கீட்டிற்கான தேதி / சூரிய நேரம் சரியாக இல்லை.');
  const year=Number(dateMatch[1]),month=Number(dateMatch[2]),day=Number(dateMatch[3]);
