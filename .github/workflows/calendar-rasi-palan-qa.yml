@@ -20,6 +20,10 @@ on:
       - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
       - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-local-gowri-neram.mjs'
+      - 'public/horoscope/calendar-muhurtham-local-pushkara.mjs'
+      - 'public/horoscope/calendar-muhurtham-pushkara-2026-2027.mjs'
+      - 'tests/calendar-local-muhurtham-times.test.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
@@ -65,6 +69,10 @@ on:
       - 'public/horoscope/calendar-annual-tithi-tarpanam.mjs'
       - 'tests/calendar-annual-tithi-tarpanam.test.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-local-gowri-neram.mjs'
+      - 'public/horoscope/calendar-muhurtham-local-pushkara.mjs'
+      - 'public/horoscope/calendar-muhurtham-pushkara-2026-2027.mjs'
+      - 'tests/calendar-local-muhurtham-times.test.mjs'
       - 'public/horoscope/calendar-muhurta-engine.mjs'
       - 'tests/calendar-dhanishta-panchami.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
@@ -167,6 +175,8 @@ jobs:
           node --check public/horoscope/calendar-annual-tithi-tarpanam.mjs
           node --check tests/calendar-annual-tithi-tarpanam.test.mjs
           node --check public/horoscope/calendar-muhurta-day.mjs
+          node --check public/horoscope/calendar-local-gowri-neram.mjs
+          node --check public/horoscope/calendar-muhurtham-local-pushkara.mjs
           node --check public/horoscope/calendar-muhurta-engine.mjs
           node --check public/horoscope/calendar-worker.mjs
           node --check tests/calendar-dhanishta-panchami.test.mjs
@@ -180,6 +190,8 @@ jobs:
         run: node --test tests/calendar-annual-tithi-tarpanam.test.mjs
       - name: Run date-based Muhurtham event selector tests
         run: node --test tests/calendar-muhurtham-event-catalog.test.mjs
+      - name: Run local Nalla Neram and Pushkara timing tests
+        run: node --test tests/calendar-local-muhurtham-times.test.mjs
       - name: Run Muhurtham engine, couple-profile and Pushkara tests
         run: node --test tests/calendar-muhurta-engine.test.mjs
 
