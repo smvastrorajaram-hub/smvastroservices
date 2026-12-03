@@ -352,7 +352,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const body = item.applies
         ? '<span>' + (tamil ? 'தோஷக் காலம்' : 'Dosha period') + ': ' + escapeHtml(item.durationMonths) + (tamil ? ' மாதங்கள்' : ' months') + '</span>' +
           '<strong>' + (tamil ? 'தோஷக் காலம் முடியும் நாள்' : 'Period ends') + ': ' + escapeHtml(periodEndLabel) + '</strong>'
-        : '';
+        : '<strong>' + (tamil ? 'தனிஷ்டா பஞ்சமி தோஷம் இல்லை' : 'No Dhanishta Panchami Dosha') + '</strong>';
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
