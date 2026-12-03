@@ -61,7 +61,8 @@ const COMPUTED_EVENT_IDS = new Set([
   'pudhuvahanam', 'uzhavu', 'eruvida', 'vidhai', 'kathirarukka',
   'dhaniyamKalanjiyam', 'dhaniyamSelavida', 'maadu', 'aabaranam', 'kodi',
   'grihaArambam', 'grihaPravesam', 'marundunnal', 'kulithal',
-  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami', 'tithiTarpanam'
+  'prayanam', 'kadan', 'thozhil', 'dhanishtaPanchami', 'tithiTarpanam',
+  'mrutaNakshatra', 'noLendingNakshatra'
 ]);
 
 function escapeHtml(value) {
@@ -94,6 +95,10 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
       if (['calculated', 'not-classified'].includes(result?.details?.status)) {
         eligible.push({ ...event, details: result.details });
       }
+      continue;
+    }
+    if (event.category === 'caution') {
+      eligible.push({ ...event, details: { kind: 'source-rule' } });
       continue;
     }
     const windows = Array.isArray(result?.windows) ? result.windows : [];
@@ -358,6 +363,11 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த மரண நேரம்' : 'Selected death date and time') + ': ' + escapeHtml(selectedLabel) + '</strong>' +
         '<span>' + (tamil ? 'நட்சத்திரம்' : 'Nakshatra') + ': ' + escapeHtml(starName) + ' · ' +
           (tamil ? 'நட்சத்திரம் முடியும் நேரம்' : 'Nakshatra ends') + ': ' + escapeHtml(starEndLabel) + '</span>' + body + '</article></div>';
+    } else if (selected.category === 'caution') {
+      detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
+        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window"><span>' +
+        escapeHtml(tamil ? (selected.noteTa || 'இந்த விதிக்கான விவரம் மூல நூலில் குறிப்பிடப்பட்டுள்ளது.') : (selected.noteEn || 'See the source rule for this restriction.')) +
+        '</span></article></div>';
     } else if (selected.id === 'tithiTarpanam' && selected.details) {
       const item = selected.details;
       const chosen = item.chosen;
