@@ -1172,7 +1172,7 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-inauspicious') && calendarThemeCssSource.includes('color:#ff0000;-webkit-text-fill-color:#ff0000'));
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-adhama'));
   assert.ok(calendarThemeCssSource.includes('.smv-calendar-quality-tag.is-madhyama') && calendarThemeCssSource.includes('color:#ff9800;-webkit-text-fill-color:#ff9800'));
-  assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-panchang-quality-labels-v1'));
+  assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-calendar-datetime-pancha-v2'));
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   for (const source of [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]) {
