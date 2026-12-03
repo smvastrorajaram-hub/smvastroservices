@@ -5,20 +5,12 @@ import {calculateSunMoon,calculateSunMoonSync,calculateSwissPositionsSync,calcul
 import {solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
+import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-engine-v1';
 
 const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
 const NAK_SPAN=360/27;
 const GRAHA_NAMES=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
-export function isPushkaraNavamsa(sign,longitude){
- const degree=norm(longitude)%30;
- const navamsa=Math.min(8,Math.floor(degree/(30/9)));
- const allowed=([0,4,8].includes(sign)?[6,8]
-  :[1,5,9].includes(sign)?[2,4]
-  :[2,6,10].includes(sign)?[5,7]
-  :[0,2]);
- return allowed.includes(navamsa);
-}
 
 function tzOffsetAt(input,ts){
  if(input.timezone){
