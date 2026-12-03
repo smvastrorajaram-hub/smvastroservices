@@ -618,7 +618,7 @@ html body.calendar-only>header.calendar-topbar{
 }
 #smvDailyCalendar .cal-muhurtham-controls{
   display:grid;
-  grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+  grid-template-columns:minmax(0,1fr);
   gap:10px;
   margin:12px 0;
 }
@@ -630,8 +630,7 @@ html body.calendar-only>header.calendar-topbar{
   font-size:12px;
   font-weight:750;
 }
-#smvDailyCalendar .cal-muhurtham-controls select,
-#smvDailyCalendar .cal-muhurtham-controls input{
+#smvDailyCalendar .cal-muhurtham-controls select{
   box-sizing:border-box;
   width:100%;
   min-width:0;
