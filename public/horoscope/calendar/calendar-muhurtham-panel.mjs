@@ -370,12 +370,95 @@ if (root) {
     const output = $('#smvMuhurthamResults');
     const summary = summarizeMuhurthamWindows(result);
     const lines = [];
-    const topStatus = summary.auspicious.length
-      ? L('Auspicious time windows found.','சுப நேரங்கள் கிடைத்துள்ளன.')
-      : summary.inauspicious.length
-        ? L('Inauspicious restrictions found.','அசுபத் தடைகள் கண்டறியப்பட்டுள்ளன.')
-        : L('A final result is not available yet.','இறுதி முடிவு இன்னும் கிடைக்கவில்லை.');
-    lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(topStatus) + '</strong></p>');
+    const ceremony = CEREMONY_TYPES.find(item => item.id === result.ceremonyType);
+    const ceremonyTitle = ceremony
+      ? L(ceremony.en, ceremony.ta)
+      : String(result.ceremonyType || L('Selected event','தேர்ந்தெடுத்த நிகழ்ச்சி'));
+    const isAuspicious = result.eligible === true && result.status === 'eligible';
+    const isInauspicious = result.eligible === false && result.status === 'rules-not-satisfied';
+    const eventStatus = isAuspicious
+      ? L('Auspicious','சுபம்')
+      : isInauspicious
+        ? L('Inauspicious','அசுபம்')
+        : L('Event-related information · not finally classified','நிகழ்ச்சி தொடர்பான தகவல் · இறுதி சுப/அசுப வகைப்படுத்தல் இல்லை');
+    lines.push('<h3>' + escapeHtml(ceremonyTitle) + '</h3>');
+    lines.push('<p class="smv-muhurtham-pending"><strong>' + escapeHtml(eventStatus) + '</strong></p>');
+    if (!isAuspicious && !isInauspicious) {
+      lines.push('<p>' + escapeHtml(L(
+        'A final auspicious/inauspicious decision is shown only when the selected event has a verified rule result. The details below are event-related Panchanga information, not an assumed verdict.',
+        'தேர்ந்தெடுத்த நிகழ்ச்சிக்கான விதி முடிவு உறுதிப்படுத்தப்பட்டிருந்தால் மட்டுமே சுபம்/அசுபம் எனக் காட்டப்படும். கீழே உள்ளவை நிகழ்ச்சி தொடர்பான பஞ்சாங்கத் தகவல்கள்; ஊகத்தின் அடிப்படையிலான தீர்ப்பு அல்ல.'
+      )) + '</p>');
+    }
+
+    const detailRows = [];
+    const addDetail = (label, value) => {
+      if (value === undefined || value === null || value === '') return;
+      detailRows.push('<li><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</li>');
+    };
+    const panchanga = result.eventContext?.panchanga;
+    const location = result.eventContext?.location;
+    if (panchanga && typeof panchanga === 'object') {
+      const namedValue = item => {
+        if (!item || typeof item !== 'object') return item == null ? '' : String(item);
+        const name = item.name || '';
+        const number = item.number == null ? '' : String(item.number);
+        return [name, number ? '(' + number + ')' : ''].filter(Boolean).join(' ');
+      };
+      const tithi = namedValue(panchanga.tithi);
+      const nakshatra = namedValue(panchanga.nakshatra);
+      const yoga = namedValue(panchanga.yoga);
+      const karana = namedValue(panchanga.karana);
+      addDetail(L('Date','தேதி'), result.eventContext.date);
+      addDetail(L('Event-location coordinates','நிகழ்ச்சி இடக் கோஆர்டினேட்கள்'),
+        location ? Number(location.latitude).toFixed(5) + ', ' + Number(location.longitude).toFixed(5) : '');
+      addDetail(L('Tithi','திதி'), tithi
+        ? tithi + (panchanga.tithi?.half ? ' · ' + panchanga.tithi.half : '') : '');
+      addDetail(L('Nakshatra','நட்சத்திரம்'), nakshatra
+        ? nakshatra + (panchanga.nakshatra?.pada ? ' · ' + L('Pada ','பாதம் ') + panchanga.nakshatra.pada : '') : '');
+      addDetail(L('Yoga','யோகம்'), yoga);
+      addDetail(L('Karana','கரணம்'), karana);
+      addDetail(L('Sunrise – Sunset','சூரிய உதயம் – அஸ்தமனம்'),
+        [panchanga.sunrise, panchanga.sunset].filter(Boolean).join(' – '));
+      const lunarMonth = panchanga.lunarMonth;
+      if (lunarMonth?.status === 'evaluated' && lunarMonth.monthNumber != null) {
+        addDetail(L('Amanta lunar month number','அமாந்த சந்திர மாத எண்'), String(lunarMonth.monthNumber));
+      } else if (lunarMonth?.status === 'adhika-month') {
+        addDetail(L('Amanta lunar month','அமாந்த சந்திர மாதம்'), L('Adhika month','அதிக மாதம்'));
+      } else if (lunarMonth?.status === 'kshaya-or-irregular-month') {
+        addDetail(L('Amanta lunar month','அமாந்த சந்திர மாதம்'), L('Kshaya / irregular month · unresolved','க்ஷய / ஒழுங்கற்ற மாதம் · தீர்மானிக்கப்படவில்லை'));
+      }
+      if (detailRows.length) {
+        lines.push('<h4>' + escapeHtml(L('Event-related Panchanga','நிகழ்ச்சி தொடர்பான பஞ்சாங்கம்')) + '</h4><ul class="smv-muhurtham-window-list">' +
+          detailRows.join('') + '</ul>');
+      }
+    }
+
+    const death = result.ceremonyCalculations?.deathReference;
+    if (death) {
+      const deathRows = [];
+      const addDeath = (label, value) => {
+        if (value === undefined || value === null || value === '') return;
+        deathRows.push('<li><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</li>');
+      };
+      addDeath(L('Death date and time','இறந்த தேதி மற்றும் நேரம்'), [death.date, death.time].filter(Boolean).join(' · '));
+      addDeath(L('Place coordinates','இறந்த இடக் கோஆர்டினேட்கள்'),
+        Number.isFinite(Number(death.latitude)) && Number.isFinite(Number(death.longitude))
+          ? Number(death.latitude).toFixed(5) + ', ' + Number(death.longitude).toFixed(5) : '');
+      addDeath(L('Death-time tithi','இறந்த நேரத் திதி'),
+        death.tithi?.number == null ? '' : String(death.tithi.number) + (death.tithi.half ? ' · ' + death.tithi.half : ''));
+      addDeath(L('Death-time nakshatra','இறந்த நேர நட்சத்திரம்'),
+        death.nakshatra?.name
+          ? death.nakshatra.name + (death.nakshatra.pada ? ' · ' + L('Pada ','பாதம் ') + death.nakshatra.pada : '')
+          : '');
+      addDeath(L('Death-time yoga','இறந்த நேர யோகம்'), death.yoga?.number == null ? '' : String(death.yoga.number));
+      addDeath(L('Death-time karana','இறந்த நேர கரணம்'), death.karana?.number == null ? '' : String(death.karana.number));
+      addDeath(L('Death-time Lagna','இறந்த நேர லக்னம்'), death.lagna?.rasi || '');
+      if (deathRows.length) {
+        lines.push('<h4>' + escapeHtml(L('Dhanishtha Panchaka · death-time details','தனிஷ்டா பஞ்சமி · இறந்த நேர விவரங்கள்')) + '</h4><ul class="smv-muhurtham-window-list">' +
+          deathRows.join('') + '</ul>');
+      }
+    }
+
     const renderGroup = (title, items) => {
       if (!items.length) return;
       lines.push('<h4>' + escapeHtml(title) + '</h4><ol class="smv-muhurtham-window-list">' +
