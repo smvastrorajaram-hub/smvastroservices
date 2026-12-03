@@ -215,7 +215,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   let activeProfile = weddingProfile;
   let request = 0;
   let hasLoaded = Array.isArray(options.results);
-  let weddingProfileComplete = false;
+  let calculationError = '';
 
   const inputValue = id => root.querySelector('#' + id)?.value ?? '';
   const readWeddingProfile = () => {
@@ -278,9 +278,11 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
 
   const render = () => {
     const visible = visibleEvents();
-    count.textContent = !hasLoaded
-      ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
-      : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
+    count.textContent = calculationError
+      ? (tamil ? 'கணக்கிட முடியவில்லை: ' + calculationError : 'Calculation failed: ' + calculationError)
+      : !hasLoaded
+        ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
+        : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
     list.innerHTML = visible.map(event => {
       const label = tamil ? event.ta : event.en;
       const selected = event.id === selectedEventId;
@@ -322,15 +324,15 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       if (ticket !== request || !root.isConnected) return;
       currentResults = Array.isArray(result) ? result : [];
       activeProfile = profile;
-      weddingProfileComplete = Boolean(profile);
+      calculationError = '';
       hasLoaded = true;
       render();
     } catch (error) {
       if (ticket !== request || !root.isConnected) return;
       currentResults = [];
       activeProfile = profile;
+      calculationError = String(error?.message || error);
       hasLoaded = true;
-      count.textContent = tamil ? 'கணக்கிட முடியவில்லை: ' + String(error?.message || error) : 'Calculation failed: ' + String(error?.message || error);
       render();
     }
   };
