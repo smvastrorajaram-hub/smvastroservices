@@ -25,6 +25,7 @@ for (const year of YEARS) {
 
 await mkdir(OUTPUT, { recursive: true });
 const browser = await puppeteer.launch({
+  protocolTimeout: 21600000,
   args: chromium.args,
   executablePath: await chromium.executablePath(),
   headless: true
