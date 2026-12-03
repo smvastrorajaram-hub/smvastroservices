@@ -292,7 +292,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
   const render = () => {
     const visible = visibleEvents();
     count.textContent = calculationError
-      ? (tamil ? 'கணக்கிட முடியவில்லை: ' + calculationError : 'Calculation failed: ' + calculationError)
+      ? ''
       : !hasLoaded
         ? (tamil ? 'கணக்கீடு நடைபெறுகிறது…' : 'Calculation in progress…')
         : (tamil ? visible.length + ' தகுதியான நிகழ்ச்சிகள்' : visible.length + ' eligible events');
@@ -305,6 +305,13 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         '<span>' + escapeHtml(tamil ? CATEGORY_BY_ID.get(event.category)?.ta : CATEGORY_BY_ID.get(event.category)?.en) + '</span>' +
       '</button>';
     }).join('');
+    if (calculationError) {
+      list.innerHTML = '<p class="cal-muhurtham-empty is-error">' +
+        (tamil ? 'கணக்கீடு தோல்வியடைந்தது: ' : 'Calculation failed: ') +
+        escapeHtml(calculationError) + '</p>';
+      detail.replaceChildren();
+      return;
+    }
     if (!visible.length) {
       list.innerHTML = '<p class="cal-muhurtham-empty">' +
         (hasLoaded
