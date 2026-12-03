@@ -8,6 +8,18 @@ test('renders one heading and the five selected-day Panchang factors',()=>{
  for(const label of ['வாரம்','திதி','நட்சத்திரம்','யோகம்','கரணம்'])assert.ok(html.includes(label));
  assert.ok(html.includes('03/12/2026 · 10:05:25'));
 });
+
+test('English selection renders every Panchang activity and factor name in English',()=>{
+ const html=renderPanchangActivities({date:'2026-12-03',time:'10:05:25',p:base,tamil:false});
+ assert.ok(html.includes('Today’s Panchang Activities'));
+ for(const value of ['Weekday','Tithi','Dvitiya','Nakshatra','Ashwini','Yoga','Priti','Karana','Balava','Auspicious activities'])assert.ok(html.includes(value),value);
+ assert.equal(/[\\u0B80-\\u0BFF]/.test(html),false,'English output must not contain Tamil characters');
+ const amavasai=renderPanchangActivities({date:'2026-12-03',p:{...base,tithi:{number:30,name:'அமாவாசை'}},tamil:false});
+ assert.ok(amavasai.includes('Amavasya'));
+ assert.ok(amavasai.includes('Ancestor worship and Tarpanam'));
+ assert.equal(/[\\u0B80-\\u0BFF]/.test(amavasai),false);
+});
+
 test('weekday is derived from selected date, not a seven-day forecast',()=>{
  const html=renderPanchangActivities({date:'2026-12-06',time:'09:00:00',p:base,tamil:true});
  assert.ok(html.includes('ஞாயிறு'));
@@ -32,7 +44,7 @@ test('weekday follows sunrise and selected AM/PM time',()=>{
 });
 test('Monday general auspicious activities are shown only in Shukla Paksha',()=>{
  const shukla=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Shukla Paksha'}}});
- const krishna=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,half:'Krishna Paksha'}}});
+ const krishna=renderPanchangActivities({date:'2026-12-07',time:'10:00:00 AM',p:{...base,tithi:{...base.tithi,number:17,half:'Krishna Paksha'}}});
  assert.ok(shukla.includes('வளர்பிறையில் சுபகாரியங்கள்'));
  assert.equal(krishna.includes('வளர்பிறையில் சுபகாரியங்கள்'),false);
 });
