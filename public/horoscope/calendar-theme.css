@@ -988,3 +988,9 @@ html body.calendar-only>header.calendar-topbar{
 @media(max-width:560px){
   #smvDailyCalendar .cal-muhurtham-profile-note{font-size:11.5px}
 }
+
+/* Pushkara times are shown in the existing monthly Panchang date cells only. */
+#smvDailyCalendar .cal-month-grid button.cal-pushkara-date{min-height:112px;align-items:center;gap:2px;padding:4px 2px}
+#smvDailyCalendar .cal-month-grid .cal-pushkara-date-times{display:grid;gap:2px;width:100%;min-width:0;margin-top:2px;color:#14584f;font-size:8px;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#smvDailyCalendar .cal-month-grid .cal-pushkara-date-times small{display:block;white-space:normal;font-size:inherit;line-height:inherit}
+#smvDailyCalendar .cal-month-grid .cal-pushkara-date-times b{font-weight:800}
