@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - research/pancha-muhurat-zip-inspection-20261203
-    paths:
-      - .github/workflows/inspect-pancha-muhurat-zip.yml
 
 permissions:
   contents: read
