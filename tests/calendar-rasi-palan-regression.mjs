@@ -198,17 +198,14 @@ test('Calendar Rasi Mana selects the complete OA duration for the local solar-in
   assert.match(dailyCalendarSource, /அடுத்த சூ\.உதயம் வரை மாறாது/);
   assert.doesNotMatch(dailyCalendarSource, /calculateRemainingRasiMana|balance counts down from sunrise/,
     'Daily UI must display the worker-computed sunrise remainder, without a live clock countdown.');
-  assert.ok(dailyCalendarSource.includes('if(selected===date&&daily?.solarSignRasiManaLoaded)renderLagnaSummary();') && dailyCalendarSource.includes('},60000);'),
+  assert.ok(dailyCalendarSource.includes('if(selected===date&&daily?.solarSignRasiManaLoaded)renderMuhurtaLagna();') && dailyCalendarSource.includes('},60000);'),
     'The current-day balance must refresh using the existing minute timer.');
 });;
-test('Date Details keeps the selected-time Lagna and solar-sign Rasi Mana summary only', () => {
-  assert.match(dailyCalendarSource, /id="calLagnaSummary"/);
-  assert.match(dailyCalendarSource, /renderLagnaSummary/);
-  assert.match(dailyCalendarSource, /Current Lagna/);
+test('Date Details displays three separate results and uses only the concise negative Muhurtham value', () => {
+  assert.match(dailyCalendarSource, /L\('No','இல்லை'\)/);
   assert.match(dailyCalendarSource, /ராசி மான லக்ன இருப்பு/);
   assert.match(dailyCalendarSource, /daily\.solarSignRasiMana/);
-  assert.doesNotMatch(dailyCalendarSource, /Muhurtham|முகூர்த்தம்|Brahma Muhurtham|Abhijit Muhurtham/);
-  assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(calendarThemeCssSource, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(calendarThemeCssSource, /grid-template-columns:1fr/);
   assert.match(calendarThemeCssSource, /#smvDailyCalendar #calDaily \.transit-chart \.planet-short\{color:#ff1493!important/);
   assert.match(calendarThemeCssSource, /\.planet-short\[data-transit-lagna="true"\]\{color:#ff0000!important/);
@@ -754,7 +751,8 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.match(dailyCalendarSource, /touchstart/);
   assert.match(dailyCalendarSource, /touchend/);
   assert.match(dailyCalendarSource, /function renderDateDetails\(\)/);
-  assert.doesNotMatch(dailyCalendarSource, /Brahma Muhurtham|Abhijit Muhurtham|முகூர்த்தம்/);
+  assert.match(dailyCalendarSource, /Brahma Muhurtham/);
+  assert.match(dailyCalendarSource, /Abhijit Muhurtham/);
   assert.match(dailyCalendarSource, /Travel Shoolam/);
   assert.match(dailyCalendarSource, /daily\.amirthadiYogaSegments/);
   assert.match(dailyCalendarSource, /getTamilCalendarDayFlags\(solar\)/);
@@ -1050,7 +1048,7 @@ test('Calendar Date Details uses one green hierarchy with paired Panchang values
   assert.match(calendarThemeCssSource, /\.cal-shoolam-card\{grid-column:1\/-1;display:flex;align-items:center;justify-content:center/);
   assert.match(calendarThemeCssSource, /\.cal-month-grid button\{align-items:center;justify-content:flex-start/);
   assert.match(calendarThemeCssSource, /\.cal-thyajyam-card \.cal-yoga-segment-time\{align-self:center/);
-  assert.match(dailyCalendarSource, /class="cal-day-flags-card"[\s\S]*?class="cal-shoolam-card"/);
+  assert.match(dailyCalendarSource, /class="cal-day-flags-card"[\s\S]*?Abhijit Muhurtham/);
   const shoolamMarkup = dailyCalendarSource.match(/cal-shoolam-card"><div class="cal-shoolam-main"[\s\S]*?<\/article>/)?.[0] || '';
   assert.ok(shoolamMarkup, 'Travel Shoolam must render in its own full-width row.');
   assert.doesNotMatch(shoolamMarkup, /cal-day-flag/, 'Kari and Thaniya flags must remain separate from Travel Shoolam.');
@@ -1222,13 +1220,14 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
     'createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs',
-      ]) {
+    'calendar-muhurta-day.mjs','muhurta-day'
+  ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar worker must not import or dispatch an optional feature: '+token);
   }
-  for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs']) {
+  for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs','calendar-muhurta-day.mjs','muhurta-day']) {
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar calculation worker must remain independent of presentation modules: '+token);
   }
