@@ -54,7 +54,6 @@ export const MUHURTHAM_EVENTS = Object.freeze([
   { id: 'noLendingNakshatra', category: 'caution', ta: 'கடன் கொடுக்க / வாங்கத் தவிர்க்க வேண்டிய நட்சத்திரங்கள்', en: 'Nakshatras to avoid for lending or borrowing', noteTa: 'ZIP-இல் கடன் கொடுக்க/வாங்க, பயணம், அறுவைச் சிகிச்சை போன்றவற்றுக்கு விலக்கு எனக் குறிக்கப்பட்ட 12 நட்சத்திர எண்கள் உள்ளன.' }
 ]);
 
-const EVENT_BY_ID = new Map(MUHURTHAM_EVENTS.map(event => [event.id, event]));
 const CATEGORY_BY_ID = new Map(MUHURTHAM_EVENT_CATEGORIES.map(category => [category.id, category]));
 
 function escapeHtml(value) {
@@ -124,15 +123,15 @@ export function bindMuhurthamEventCatalog(root, tamil = true) {
     list.innerHTML = visible.map(event => {
       const category = CATEGORY_BY_ID.get(event.category);
       const label = tamil ? event.ta : event.en;
-      const note = event.noteTa
-        ? (tamil ? event.noteTa : 'Traditional rule note is available in Tamil in the source material.')
-        : (tamil ? 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட விதிகள் அடுத்த கட்டத்தில் சரிபார்த்து இணைக்கப்படும்.' : 'Event-specific rules will be reviewed and added in the next phase.');
+      const note = tamil
+        ? (event.noteTa || 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட விதிகள் அடுத்த கட்டத்தில் சரிபார்த்து இணைக்கப்படும்.')
+        : (event.noteEn || '');
       const caution = event.stageNote
         ? (tamil ? 'இந்த நிகழ்ச்சி வகை மட்டும் சேர்க்கப்பட்டுள்ளது; காலம், கால அளவு மற்றும் பொருந்தும் நபர் விதிகள் இன்னும் நிர்ணயிக்கப்படவில்லை.' : 'The event type is listed only; its period, duration and person-specific rules are not defined yet.')
         : '';
       return `<article class="cal-muhurtham-event-card" data-category="${event.category}" data-event-id="${event.id}">
         <div class="cal-muhurtham-event-top"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(tamil ? category.ta : category.en)}</span></div>
-        <p>${escapeHtml(note)}</p>${caution ? `<small>${escapeHtml(caution)}</small>` : ''}
+        ${note ? `<p>${escapeHtml(note)}</p>` : ''}${caution ? `<small>${escapeHtml(caution)}</small>` : ''}
       </article>`;
     }).join('');
     if (!visible.length) list.innerHTML = `<p class="cal-muhurtham-empty">${tamil ? 'பொருந்தும் நிகழ்ச்சிகள் இல்லை.' : 'No matching event types.'}</p>`;
