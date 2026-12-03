@@ -224,12 +224,13 @@ function input(date,updateOffset=true,time='12:00'){
   if(calendarAppPage&&!pagesDevHost){const appLink=$('.cal-download-app-link');if(appLink)appLink.hidden=false;}
  syncBirthSelectors();
  bindPlaceSearch();
+ let dateInputTimer=0,timeInputTimer=0;
  const commitDate=()=>{const parsed=parseDisplayDate($('#calDate').value);if(!parsed){$('#calStatus').textContent=L('Enter a valid date as DD/MM/YYYY (years 600–2999).','சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும் (ஆண்டுகள் 600–2999).');return false;}if(parsed===selected){$('#calDate').value=formatDisplayDate(selected);return true;}liveMode=false;selected=parsed;$('#calDate').value=formatDisplayDate(selected);$('#calTime').disabled=false;loadFrom('#calDate');return true;};
- $('#calDate').oninput=()=>{const el=$('#calDate'),start=el.selectionStart,prior=el.value;el.value=maskCalendarDate(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}if(parseDisplayDate(el.value))commitDate();};
- $('#calDate').onchange=()=>{if(!commitDate())$('#calDate').value=formatDisplayDate(selected);};
+ $('#calDate').oninput=()=>{const el=$('#calDate'),start=el.selectionStart,prior=el.value;el.value=maskCalendarDate(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}clearTimeout(dateInputTimer);if(parseDisplayDate(el.value))dateInputTimer=setTimeout(commitDate,180);};
+ $('#calDate').onchange=()=>{clearTimeout(dateInputTimer);if(!commitDate())$('#calDate').value=formatDisplayDate(selected);};
  const commitTime=()=>{const parsed=parseDisplayTime($('#calTime').value+' '+$('#calTimePeriod').value);if(!parsed){$('#calStatus').textContent=L('Enter time as hh:mm:ss and select AM/PM.','நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM/PM தேர்வு செய்யவும்.');return false;}if(parsed===selectedTime){const shown=formatDisplayTime(selectedTime).split(' ');$('#calTime').value=shown[0];$('#calTimePeriod').value=shown[1];return true;}liveMode=false;selectedTime=parsed;const shown=formatDisplayTime(selectedTime).split(' ');$('#calTime').value=shown[0];$('#calTimePeriod').value=shown[1];loadFrom('#calTime');return true;};
- $('#calTime').oninput=()=>{const el=$('#calTime'),start=el.selectionStart,prior=el.value;el.value=maskCalendarTime(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}if(/^\d{2}:\d{2}:\d{2}$/.test(el.value))commitTime();};
- $('#calTime').onchange=()=>{if(!commitTime())return;};
+ $('#calTime').oninput=()=>{const el=$('#calTime'),start=el.selectionStart,prior=el.value;el.value=maskCalendarTime(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}clearTimeout(timeInputTimer);if(/^\d{2}:\d{2}:\d{2}$/.test(el.value))timeInputTimer=setTimeout(commitTime,180);};
+ $('#calTime').onchange=()=>{clearTimeout(timeInputTimer);if(!commitTime())return;};
  $('#calTimePeriod').oninput=commitTime;
  $('#calTimePeriod').onchange=commitTime;
  $('#calToday').onclick=()=>{const now=localNow();liveMode=true;selected=now.slice(0,10);selectedTime=now.slice(11,19);$('#calDate').value=formatDisplayDate(selected);$('#calTime').value=formatDisplayTime(selectedTime).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(selectedTime).split(' ')[1];$('#calTime').disabled=false;loadFrom('.cal-controls')};
