@@ -102,7 +102,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   if (deathMonth.status !== 'evaluated' || !Number.isInteger(deathMonth.monthNumber)) {
     return { id: 'tithiTarpanam', windows: [], details: {
       status: 'not-classified', reason: 'death-lunar-month-unresolved',
-      selectedTs: selectedTimestamp, tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
+      selectedTs: selectedTimestamp, tithiNumber, deathTithiNumber: tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
     }};
   }
 
