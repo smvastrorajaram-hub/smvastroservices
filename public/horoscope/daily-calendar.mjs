@@ -14,7 +14,8 @@ if(host){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
  let cfg={lat:11.2342,lon:78.8808,offset:330,place:'Perambalur',rasi:0,star:0,starPada:0,...storage.get()},daily=null,month=null,seq=0,pending=new Map(),worker=null,workerReady=false,workerQueue=[],dayRequest=0,monthRequest=0,liveSelectorRequest=0,locationSearchTimer=0,locationSearchAbort=null,chandrashtamaRequest=0,chandrashtamaCache=new Map(),chandrashtamaPending=new Map();
- let liveMode=true,panchaPakshiPanel=null;
+ let liveMode=true,panchaPakshiPanel=null,muhurthamWeddingProfile=null;
+ const muhurthamResultCache=new Map();
  // Migrate the old implicit Pada=1 default to the new All-Padas default without clearing other saved Calendar settings.
  if(cfg.birthPadaSelectorVersion!==1){cfg.starPada=0;cfg.birthPadaSelectorVersion=1;storage.set(cfg);}
  const monthCache=new Map();
@@ -541,8 +542,36 @@ function input(date,updateOffset=true,time='12:00'){
  function renderMuhurthamEventCatalog(){
   const target=$('#calMuhurthamPlanner');
   if(!target)return;
-  target.innerHTML=renderMuhurthamEventCatalogHtml({date:selected,tamil:ta()});
-  bindMuhurthamEventCatalog(target,ta());
+  const date=selected;
+  const dayInput=input(date,false,'12:00');
+  const profileKey=profile=>profile?JSON.stringify(profile):'base';
+  const cacheKey=profile=>JSON.stringify([
+   'muhurtham-v1',date,Number(dayInput.lat),Number(dayInput.lon),
+   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
+  ]);
+  const initialProfile=muhurthamWeddingProfile;
+  const initialKey=cacheKey(initialProfile);
+  const hasInitial=muhurthamResultCache.has(initialKey);
+  const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
+  target.innerHTML=renderMuhurthamEventCatalogHtml({
+   date,tamil:ta(),signs,stars,timezone:dayInput.timezone,
+   utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,
+   results:initialResults,loading:!hasInitial
+  });
+  bindMuhurthamEventCatalog(target,ta(),{
+   signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
+   weddingProfile:initialProfile,
+   ...(hasInitial?{initialResults,initialProfile}:{}),
+   calculate:async profile=>{
+    muhurthamWeddingProfile=profile||null;
+    const key=cacheKey(profile);
+    if(muhurthamResultCache.has(key))return muhurthamResultCache.get(key);
+    const result=await workerCall('muhurta-day',{...dayInput,profile:profile||null});
+    muhurthamResultCache.set(key,result);
+    while(muhurthamResultCache.size>24)muhurthamResultCache.delete(muhurthamResultCache.keys().next().value);
+    return result;
+   }
+  });
  }
 
  function renderMuhurtaLagna(){
