@@ -19,7 +19,9 @@ test('Pushkara results are hidden for non-published dates and unsupported years'
   assert.equal(getPushkaraMuhurtham('2026-05-19', true), null);
   assert.equal(getPushkaraMuhurtham('2027-04-12', true), null);
   assert.equal(getPushkaraMuhurtham('2026-04-20', false), null);
-  assert.equal(getPushkaraMuhurtham('2028-04-20', true), null);\n  assert.equal(getPushkaraMuhurtham('2026-04-20', true).date, '2026-04-20');\n  assert.equal(getPushkaraMuhurtham('2026-04-20x', true), null);
+  assert.equal(getPushkaraMuhurtham('2028-04-20', true), null);
+  assert.equal(getPushkaraMuhurtham('2026-04-20', true).date, '2026-04-20');
+  assert.equal(getPushkaraMuhurtham('2026-04-20x', true), null);
 });
 
 test('source gaps and parenthesized Pushkara windows are preserved', () => {
