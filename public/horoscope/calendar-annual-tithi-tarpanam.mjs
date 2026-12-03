@@ -4,7 +4,8 @@
 import { calculateAmantaLunarMonth } from './calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3';
 
 const MINUTE = 60000;
-const DAY = 86400000;\nconst TITHI_TA = ['பிரதமை','துவிதியை','திருதியை','சதுர்த்தி','பஞ்சமி','சஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி'];
+const DAY = 86400000;
+const TITHI_TA = ['பிரதமை','துவிதியை','திருதியை','சதுர்த்தி','பஞ்சமி','சஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி'];
 const norm = value => ((Number(value) % 360) + 360) % 360;
 const pad = value => String(value).padStart(2, '0');
 
@@ -90,7 +91,8 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     ...input, date: selectedLocal.date, time: selectedLocal.time, utcOffsetMinutes: selectedOffset
   });
   const tithiNumber = Math.floor(norm(deathState.moonLongitude - deathState.sunLongitude) / 12) + 1;
-  const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';\n  const deathTithiName = tithiNumber === 15 ? 'பௌர்ணமி' : tithiNumber === 30 ? 'அமாவாசை' : TITHI_TA[(tithiNumber - 1) % 15];
+  const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';
+  const deathTithiName = tithiNumber === 15 ? 'பௌர்ணமி' : tithiNumber === 30 ? 'அமாவாசை' : TITHI_TA[(tithiNumber - 1) % 15];
 
   const deathMonth = await calculateAmantaLunarMonth({
     date: selectedLocal.date, sunrise: selectedLocal.time, latitude: input.lat, longitude: input.lon,
