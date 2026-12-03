@@ -35,11 +35,16 @@ test('printed Pushkara windows preserve parentheses and reject missing or malfor
  assert.equal(formatWindow(525,535,true),'(08:45–08:55)');
 });
 
-test('selected-date local timings are placed beneath the Subha Muhurtham verdict',async()=>{
+test('selected-date local timings stay beneath the Subha verdict when the lagna card rerenders',async()=>{
  const html=renderMuhurthamEventCatalog({date:'2026-12-03',tamil:true});
  assert.doesNotMatch(html,/id="calMuhurthamLocalTimes"/);
- const source=await readFile(new URL('../public/horoscope/daily-calendar.mjs',import.meta.url),'utf8');
- assert.match(source,/Subha Muhurtham day[\\s\\S]*?id="calMuhurthamLocalTimes"/);
+ const daily=await readFile(new URL('../public/horoscope/daily-calendar.mjs',import.meta.url),'utf8');
+ const catalog=await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs',import.meta.url),'utf8');
+ assert.match(daily,/Subha Muhurtham day[\\s\\S]*?id="calMuhurthamLocalTimes"/);
+ assert.match(daily,/const localTimesHtml=target\.querySelector\('#calMuhurthamLocalTimes'\)\?\.innerHTML\|\|' '/);
+ assert.match(catalog,/const getLocalTimes = \(\) => root\.ownerDocument\.querySelector\('#calMuhurthamLocalTimes'\)/);
+ assert.match(catalog,/const localTimes = getLocalTimes\(\)/);
+ assert.doesNotMatch(catalog,/const localTimes = root\.ownerDocument\.querySelector/);
 });
 
 test('Calendar worker attaches local Nalla Neram and local Pushkara results to the selected date',async()=>{
