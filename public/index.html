@@ -122,7 +122,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 .smv-birth-home-grid legend{font-size:.88rem;font-weight:700}
 .smv-birth-gender{display:flex;align-items:center;gap:5px;font-size:.9rem}
 .smv-birth-gender input{width:auto;min-height:0}
-.smv-birth-time-row{display:flex;gap:7px}
+.smv-birth-time-row{display:flex;gap:7px;width:100%;min-width:0;box-sizing:border-box}.smv-birth-time-row input{flex:1 1 0;width:0;min-width:0;max-width:none}.smv-birth-time-row select{flex:0 0 78px;width:78px;min-width:78px}
 .smv-birth-time-row input{flex:1}
 .smv-birth-time-row select{width:78px}
 .smv-birth-place-field{position:relative}
@@ -207,6 +207,9 @@ if(location.hostname==='smvastroservices.pages.dev'){
         <label class="smv-birth-place-field">Place of Birth / பிறந்த இடம் <input id="smvBirthHomePlace" maxlength="120" placeholder="City, State / நகரம், மாநிலம்" autocomplete="off" required><span id="smvBirthHomeSuggestions" class="smv-birth-place-suggestions" hidden></span></label>
         <label>Latitude / அட்சரேகை <input id="smvBirthHomeLat" type="number" readonly required></label>
         <label>Longitude / தீர்க்கரேகை <input id="smvBirthHomeLon" type="number" readonly required></label>
+        <label>UTC Location / நேர மண்டலம் <input id="smvBirthHomeUtcLocation" type="text" readonly placeholder="Select birth place"></label>
+        <label>UTC Offset at Birth / பிறந்த நேர UTC வேறுபாடு <input id="smvBirthHomeUtcOffset" type="text" readonly placeholder="—"></label>
+        <label>DST Adjustment / DST நேரத் திருத்தம் <input id="smvBirthHomeDst" type="text" readonly placeholder="—"></label>
         <input id="smvBirthHomeTimezone" type="hidden">
       </div>
       <div class="smv-birth-home-actions"><button type="submit">Calculate / கணக்கிடுக</button><span id="smvBirthHomeStatus" role="status" aria-live="polite"></span></div>
