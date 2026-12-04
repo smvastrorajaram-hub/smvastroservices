@@ -5,6 +5,50 @@
   if(!form)return;
   const place=$('smvBirthHomePlace'),suggestions=$('smvBirthHomeSuggestions'),status=$('smvBirthHomeStatus');
   const setStatus=(message,bad=false)=>{status.textContent=message;status.dataset.error=bad?'1':'0';};
+  const clearClockInfo=()=>{
+    $('smvBirthHomeUtcLocation').value='';
+    $('smvBirthHomeUtcOffset').value='';
+    $('smvBirthHomeDst').value='';
+  };
+  const offsetLabel=minutes=>{
+    const totalSeconds=Math.round(Math.abs(minutes)*60),sign=minutes<0?'-':'+';
+    const hh=String(Math.floor(totalSeconds/3600)).padStart(2,'0');
+    const mm=String(Math.floor(totalSeconds%3600/60)).padStart(2,'0');
+    const ss=totalSeconds%60;
+    return 'UTC '+sign+hh+':'+mm+(ss?':'+String(ss).padStart(2,'0'):'');
+  };
+  let clockInfoTask=Promise.resolve();
+  const refreshClockInfo=()=>{
+    const zone=String($('smvBirthHomeTimezone').value||'').trim();
+    const date=$('smvBirthHomeDate').value.trim(),clock=$('smvBirthHomeTime').value.trim();
+    const ap=$('smvBirthHomeMeridiem').value;
+    const dm=date.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{3,4})$/);
+    const tm=clock.match(/^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$/);
+    if(!zone){clearClockInfo();return clockInfoTask=Promise.resolve();}
+    $('smvBirthHomeUtcLocation').value=zone;
+    if(!dm||!tm||Number(tm[1])<1||Number(tm[1])>12){$('smvBirthHomeUtcOffset').value='';$('smvBirthHomeDst').value='';return clockInfoTask=Promise.resolve();}
+    const year=Number(dm[3]),month=Number(dm[2]),day=Number(dm[1]);
+    let hour=Number(tm[1]);hour=ap==='AM'?(hour===12?0:hour):(hour===12?12:hour+12);
+    const isoDate=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    const isoTime=String(hour).padStart(2,'0')+':'+tm[2]+':'+tm[3];
+    return clockInfoTask=(async()=>{
+      try{
+        const mod=await import('./horoscope/offline/places/timezone.mjs');
+        const [actual,standard]=await Promise.all([
+          Promise.resolve(mod.offsetMinutesAt(zone,isoDate,isoTime)),
+          Promise.resolve(mod.standardOffsetMinutesAt(zone,year))
+        ]);
+        $('smvBirthHomeUtcOffset').value=offsetLabel(actual);
+        const dst=actual-standard;
+        $('smvBirthHomeDst').value=dst===0?'00:00':(dst<0?'-':'+')+
+          String(Math.floor(Math.abs(dst)/60)).padStart(2,'0')+':'+
+          String(Math.round(Math.abs(dst)%60)).padStart(2,'0');
+      }catch(error){
+        $('smvBirthHomeUtcOffset').value='Unable to resolve';
+        $('smvBirthHomeDst').value='Verify birth time';
+      }
+    })();
+  };
   const format=(field,groups,separator)=>{
     field.addEventListener('input',()=>{
       const before=field.value,caret=field.selectionStart??before.length;
@@ -19,6 +63,8 @@
   };
   format($('smvBirthHomeDate'),[2,2,4],'/');
   format($('smvBirthHomeTime'),[2,2,2],':');
+  ['smvBirthHomeDate','smvBirthHomeTime','smvBirthHomeMeridiem'].forEach(id=>$(id).addEventListener('input',refreshClockInfo));
+  $('smvBirthHomeMeridiem').addEventListener('change',refreshClockInfo);
   let timer=0,controller=null,last='',selectionId=0,locationTask=Promise.resolve();
   const clear=()=>{suggestions.replaceChildren();suggestions.hidden=true;};
   const choose=async item=>{
@@ -40,13 +86,14 @@
       if(currentSelection!==selectionId)return;
       place.dataset.timezone=zone;
       $('smvBirthHomeTimezone').value=zone;
+      await refreshClockInfo();
       setStatus('இடம் தேர்வு செய்யப்பட்டது · '+zone);
     }catch(error){
       try{
         const mod=await import('./horoscope/offline/places/timezone.mjs');
         const zone=await mod.approximateTimezoneAt(Number(place.dataset.lat),Number(place.dataset.lon));
         if(currentSelection!==selectionId)return;
-        place.dataset.timezone=zone;$('smvBirthHomeTimezone').value=zone;setStatus('இடம் தேர்வு செய்யப்பட்டது · '+zone);
+        place.dataset.timezone=zone;$('smvBirthHomeTimezone').value=zone;await refreshClockInfo();setStatus('இடம் தேர்வு செய்யப்பட்டது · '+zone);
       }catch(_){setStatus('நேர மண்டலத்தைத் தீர்மானிக்க முடியவில்லை. இடத்தை மீண்டும் தேர்வு செய்யவும்.',true);}
     }
   };
@@ -62,7 +109,7 @@
   };
   place.addEventListener('input',()=>{
     selectionId++;place.dataset.selected='0';place.dataset.timezone='';place.dataset.timezoneSource='';
-    $('smvBirthHomeLat').value='';$('smvBirthHomeLon').value='';$('smvBirthHomeTimezone').value='';
+    $('smvBirthHomeLat').value='';$('smvBirthHomeLon').value='';$('smvBirthHomeTimezone').value='';clearClockInfo();
     const q=place.value.trim();last=q;clear();clearTimeout(timer);controller?.abort();
     if(q.length<2)return;
     timer=setTimeout(async()=>{
@@ -78,6 +125,7 @@
   form.addEventListener('submit',async event=>{
     event.preventDefault();setStatus('கணக்கீட்டிற்குத் தயாராகிறது…');
     await locationTask;
+    await refreshClockInfo();
     const date=$('smvBirthHomeDate').value.trim(),time=$('smvBirthHomeTime').value.trim();
     const meridiem=$('smvBirthHomeMeridiem').value,gender=form.querySelector('input[name="smvBirthHomeGender"]:checked')?.value||'';
     const m=date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{3,4})$/);
