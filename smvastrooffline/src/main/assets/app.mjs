@@ -3,6 +3,7 @@ import { advanced } from "./horoscope/offline/astro_advanced.browser.mjs";
 import { panchang, transit } from "./horoscope/offline/transit_panchang.browser.mjs";
 import { phase4Dasa } from "./horoscope/offline/dasa_engine.browser.mjs";
 import { offsetMinutesAt } from "./horoscope/offline/places/timezone.mjs";
+import { searchPlaces } from "./horoscope/offline/places/place-search.mjs";
 
 const $ = (id) => document.getElementById(id);
 const translations = {
@@ -23,6 +24,30 @@ const translations = {
 };
 let language = "ta";
 const resultCache = new Map();
+const placeRows = new Map();
+let placeSearchTimer = null;
+$("birth-place").addEventListener("input", () => {
+  clearTimeout(placeSearchTimer);
+  const query = $("birth-place").value.trim();
+  if (query.length < 2) return;
+  placeSearchTimer = setTimeout(async () => {
+    try {
+      const rows = await searchPlaces(query, 10);
+      const list = $("place-options"); list.replaceChildren(); placeRows.clear();
+      rows.forEach(row => {
+        const option = document.createElement("option"); option.value = row.place;
+        list.append(option); placeRows.set(row.place, row);
+      });
+    } catch (_) { /* The app remains usable with manually entered coordinates. */ }
+  }, 220);
+});
+$("birth-place").addEventListener("change", () => {
+  const row = placeRows.get($("birth-place").value);
+  if (!row) return;
+  $("latitude").value = String(row.latitude);
+  $("longitude").value = String(row.longitude);
+  $("timezone").value = row.timezone || "Asia/Kolkata";
+});
 
 function setLanguage(next) {
   language = next;
@@ -114,7 +139,7 @@ async function runCalculation(event) {
       const chart = await calculateVedicChart(input);
       const adv = advanced(chart,language);
       const birthPanchang = panchang(input);
-      const dailyPanchang = panchang(input);
+      const dailyPanchang = birthPanchang;
       const tr = transit(input);
       const phase4 = phase4Dasa(chart,adv,birthPanchang);
       result = {ok:true,chart,advanced:adv,birthPanchang,dailyPanchang,transit:tr,phase4};
