@@ -82,9 +82,24 @@ This local preview is useful for same-checkout source and regression checks, but
 
 The Horoscope page already loads Marriage Matching on demand, but its IntersectionObserver used a 700px root margin. That can fetch the roughly 489 KB Marriage Matching script well before the user reaches that section. The observer now uses a 0px root margin; direct navigation to `#smvMarriageMatching` still loads it immediately. The regression test explicitly protects both behaviors.
 
+### Verified Swiss Ephemeris year coverage
+
+The official Swiss Ephemeris documentation lists these exact 600-year ranges for the currently bundled file pairs:
+
+| Civil years | Planet file | Moon file |
+|---|---|---|
+| 600–1199 | `sepl_06.se1` | `semo_06.se1` |
+| 1200–1799 | `sepl_12.se1` | `semo_12.se1` |
+| 1800–2399 | `sepl_18.se1` | `semo_18.se1` |
+| 2400–2999 | `sepl_24.se1` | `semo_24.se1` |
+
+Reference: Swiss Ephemeris official documentation, planetary and lunar file coverage table (astro.com documentation PDF, page 9): https://www.astro.com/swisseph-download/doc/swisseph.pdf#page=9.
+
+This establishes the file-pair mapping, but does not itself prove that the current SMV synchronous callers can safely switch year ranges while a calculation is in flight.
+
 ### Next evidence-led tasks
 
-1. Calendar: design and test year-range-scoped lazy loading for Swiss .se1 assets. The provider currently downloads and validates all eight files during initialization. Keep all eight files and the WASM package available offline; load the required pair for the requested civil-year segment, and load another segment only when the user requests a date in that range. Before changing this, establish the exact official year coverage of each file and adapt all synchronous/async callers without allowing a calculation before its required file pair is ready. Test boundary years 600, 1199, 1200, 1799, 1800, 2399, 2400 and 2999, plus numerical parity against the current all-files path.
+1. Calendar: design and test year-range-scoped lazy loading for Swiss .se1 assets. The provider currently downloads and validates all eight files during initialization. Keep all eight files and the WASM package available offline; load the required pair for the requested civil-year segment, and load another segment only when the user requests a date in that range. Adapt all synchronous/async callers without allowing a calculation before its required file pair is ready. Test boundary years 600, 1199, 1200, 1799, 1800, 2399, 2400 and 2999, plus numerical parity against the current all-files path.
 2. Calendar: review the 710 KB graha-period data module and shared Horoscope controller imports. Split only modules that are not required to render the current day; do not alter daily selectors, live mode, Pancha Pakshi, Muhurtham or published date behavior.
 3. Horoscope: compare the next production run after the Marriage Matching 0px observer change; only then consider further script splitting. The current production baseline is already 95.
 4. ASTRO: investigate the gap between main-domain and Pages fallback transfer/performance; do not remove Firebase, dashboard, Wallet or consultation code based only on Lighthouse unused-code heuristics.
