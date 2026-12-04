@@ -30,9 +30,10 @@
   const status=$('smvBirthDashboardStatus');
   if(status)status.textContent=payload.language==='ta'?'பிறப்பு ஜாதகக் கணக்கீடு நடைபெறுகிறது…':'Calculating birth chart offline…';
   const label=(en,ta)=>payload.language==='ta'?ta:en;
+  const outputRoot=document.createElement('div');outputRoot.id='smvBirthDashboardSections';
   const section=(en,ta)=>{
     const card=document.createElement('section');card.className='smv-birth-result-section';
-    const heading=document.createElement('h2');heading.textContent=label(en,ta);card.append(heading);host.append(card);return card;
+    const heading=document.createElement('h2');heading.textContent=label(en,ta);card.append(heading);outputRoot.append(card);return card;
   };
   const takeGroup=(root,id,count)=>{
     const start=root.querySelector('#'+id);if(!start)return [];
@@ -72,7 +73,7 @@
       if(nodes.length)append(card,nodes);
       else{missing.push(label(en,ta));const note=document.createElement('p');note.className='small';note.textContent=label('This result was not returned by the offline renderer.','இந்த முடிவை Offline கணக்கீட்டு இயந்திரம் வழங்கவில்லை.');card.append(note);}
     }
-    result.replaceChildren(host);result.classList.remove('hidden');result.setAttribute('aria-busy','false');
+    result.replaceChildren(outputRoot);result.classList.remove('hidden');result.setAttribute('aria-busy','false');
     result.dataset.smvBirthDashboardPublished='1';
     if(status){status.textContent=missing.length?label('Calculation finished; missing sections: ','கணக்கீடு முடிந்தது; கிடைக்காத பகுதிகள்: ')+missing.join(', '):label('All 11 requested calculation results are ready.','கேட்ட 11 கணக்கீட்டு முடிவுகளும் தயாராக உள்ளன.');status.dataset.error=missing.length?'1':'0';}
     result.scrollIntoView({behavior:'auto',block:'start'});
