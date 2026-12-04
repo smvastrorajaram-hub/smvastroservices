@@ -422,6 +422,17 @@ if(lat===''||lon===''){
         };
         // Keep the result hidden through access checking and full-report assembly.
         // Reveal only the final full report or an intentional Basic-only outcome.
+        if(window.__smvBirthDashboardMode){
+          // Dedicated SMV ASTRO home entry publishes only the 11 requested
+          // offline birth-calculation sections; it never starts paid narratives.
+          englishAdvancedRoot.classList.add('hidden');
+          target.dataset.resultLanguage=generationLanguage;target.dataset.generationLanguage=generationLanguage;
+          target.classList.remove('hidden');target.setAttribute('aria-busy','false');
+          if(generationLanguage==='en')window.__smvApplyEnglishToHoroscope?.(target);
+          window.__smvLocalizeTamilResult?.(target,generationLanguage);
+          window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'birth_dashboard',root:target,generationLanguage,birthIdentity:window.__smvGetReportContext('advanced_analysis'),name:($('englishAstroName')?.value||'Horoscope').trim(),calculation:generated,basicOnly:true}}));
+          return;
+        }
         if(typeof window.__smvRequireHoroscopeFeatureAccess==='function'){
           const runEnglishAdvanced=async()=>{
             target.classList.add('hidden'); target.setAttribute('aria-busy','true');
