@@ -25,6 +25,7 @@
     '#smvBirthDashboardOutput .hora-section,#smvBirthDashboardOutput .birth-pancha-pakshi-summary{display:none!important}';
   document.head.append(style);document.body.classList.add('smv-birth-results-mode');
   document.documentElement.lang=payload.language==='ta'?'ta':'en';
+  window.__smvBirthDashboardMode=true;
   const dashboard=$('smvBirthDashboardResults'),host=$('smvBirthDashboardOutput'),result=$('englishHoroscopeResult');
   if(dashboard)dashboard.hidden=false;if(result&&host)host.append(result);
   const status=$('smvBirthDashboardStatus');
