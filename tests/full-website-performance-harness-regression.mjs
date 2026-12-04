@@ -35,3 +35,10 @@ test('PR workflow measures this checkout through a local static preview and stor
   assert.match(workflow, /PERF_REPEAT_COUNT:\s*'2'/);
   assert.match(workflow, /upload-artifact@v4/);
 });
+
+
+test('Calendar install button uses the lightweight vector icon, not the embedded raster PWA artwork', async () => {
+  const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+  assert.match(calendarHtml, /\.\.\/assets\/calendar-icon\.svg/);
+  assert.doesNotMatch(calendarHtml, /\.\.\/assets\/pwa-calendar-192\.svg/);
+});
