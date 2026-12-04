@@ -664,14 +664,18 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const tithiStartAt = chosen ? formatLocal(chosen.tithiStartTs, timezone, utcOffsetMinutes, tamil) : null;
       const tithiEndAt = chosen ? formatLocal(chosen.tithiEndTs, timezone, utcOffsetMinutes, tamil) : null;
       const tithiSpan = tithiStartAt && tithiEndAt && typeof tithiStartAt !== 'string' && typeof tithiEndAt !== 'string' ? tithiStartAt.time + '–' + tithiEndAt.time : '—';
+      const aparahnaStartAt = chosen ? formatLocal(chosen.aparahnaStartTs, timezone, utcOffsetMinutes, tamil) : null;
+      const aparahnaEndAt = chosen ? formatLocal(chosen.aparahnaEndTs, timezone, utcOffsetMinutes, tamil) : null;
+      const aparahnaSpan = aparahnaStartAt && aparahnaEndAt && typeof aparahnaStartAt !== 'string' && typeof aparahnaEndAt !== 'string' ? aparahnaStartAt.time + '–' + aparahnaEndAt.time : '—';
       const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
       const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
       const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
       const targetYearLabel = Number(item.targetYear || (chosen ? chosen.date.slice(0, 4) : 0));
       const body = item.status === 'calculated' && chosen
         ? '<strong>' + (tamil ? targetYearLabel + ' ஆம் ஆண்டிற்கான திதி தர்ப்பண நாள்' : 'Annual observance (' + targetYearLabel + ')') + ': ' + escapeHtml(dateLabel) + '</strong>' +
-          '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நேரம்' : 'Tithi during Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
-          (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
+          '<span>' + (tamil ? 'அபராஹ்ண நேரம்' : 'Aparahna') + ': ' + escapeHtml(aparahnaSpan) + '</span>' +
+          '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நிலவும் நேரம்' : 'Tithi within Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
+          (tamil ? 'திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
           '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை ' + targetYearLabel + ' ஆம் ஆண்டின் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in ' + targetYearLabel + '.') + '</small>'
         : '<span>' + (tamil ? targetYearLabel + ' ஆம் ஆண்டிற்கான திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The annual date for ' + targetYearLabel + ' could not be classified reliably; no date has been guessed.') + '</span>';
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
