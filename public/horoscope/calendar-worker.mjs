@@ -1,6 +1,6 @@
 import {formatIsoCalendarDateParts} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-local-gowri-v1';
-import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261204-kutapa-aparahna-v2';
+import {calculateAnnualTithiTarpanam} from './calendar-annual-tithi-tarpanam.mjs?v=20261204-two-year-kutapa-v3';
 import {evaluateDay as evaluateMuhurtaDay} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
 import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
