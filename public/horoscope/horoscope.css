@@ -3076,3 +3076,16 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-bhava-bala-section table.adv-wide{width:100%;min-width:680px;table-layout:auto}
 .smv-bhava-bala-section table.adv-wide th,.smv-bhava-bala-section table.adv-wide td{text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .smv-bhava-bala-section h4{margin:12px 0 7px}
+
+/* SMV ASTRO birth-chart home: compact bilingual offline section launcher. */
+.smv-birth-home-nav{margin:18px 0 22px;padding:14px;border:1px solid var(--line,#d8c9b2);border-radius:14px;background:#fffdf8}
+.smv-birth-home-nav>h3{margin:0 0 11px;font-size:15px;text-align:center;letter-spacing:.04em}
+.smv-birth-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.smv-birth-home-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:76px;padding:10px;border:1px solid #e5d8c4;border-radius:10px;background:#fff;color:#30251d;text-align:left;cursor:pointer}
+.smv-birth-home-grid button>span{font-size:10px;font-weight:800;color:#9b6c2e}
+.smv-birth-home-grid button>b{font-size:12px;line-height:1.3;color:#6e1717}
+.smv-birth-home-grid button>small{font-size:11px;line-height:1.3;color:#665b50}
+.smv-birth-home-grid button:active{transform:translateY(1px)}
+.smv-home-target-active{outline:2px solid #b8862d!important;outline-offset:4px;border-radius:8px;scroll-margin-top:18px}
+#smvBirthRasiSection,#smvBirthNavamsaSection,#smvBirthPlanetPositionsSection,#smvBirthStrengthSection,#smvBirthBhavaChartSection,#smvBirthBhavaTableSection,#smvBirthVimshottariSection,#smvBirthShadbalaSection,#smvBirthPanchangSection,#smvBirthTransitChartSection,#smvBirthTransitPositionsSection{scroll-margin-top:18px}
+@media(min-width:700px){.smv-birth-home-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
