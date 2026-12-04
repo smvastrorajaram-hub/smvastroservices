@@ -36,7 +36,6 @@ test('PR workflow measures this checkout through a local static preview and stor
   assert.match(workflow, /upload-artifact@v4/);
 });
 
-
 test('Calendar install button uses the lightweight vector icon, not the embedded raster PWA artwork', async () => {
   const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
   assert.match(calendarHtml, /\.\.\/assets\/calendar-icon\.svg/);
@@ -75,4 +74,18 @@ test('Calendar preloads and offline-caches the Tamil font to avoid late font lay
   const calendarWorker = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
   assert.match(calendarHtml, /rel="preload" href="\.\.\/fonts\/noto-sans-tamil\.woff2" as="font" type="font\/woff2" crossorigin/);
   assert.match(calendarWorker, /'\.\.\/fonts\/noto-sans-tamil\.woff2'/);
+});
+
+test('Calendar layout-shift attribution captures runtime source nodes on mobile and desktop', async () => {
+  const diagnostic = await readFile(new URL('../scripts/calendar-layout-shift-attribution.cjs', import.meta.url), 'utf8');
+  assert.match(diagnostic, /PerformanceObserver/);
+  assert.match(diagnostic, /layout-shift/);
+  assert.match(diagnostic, /previousRect/);
+  assert.match(diagnostic, /currentRect/);
+  assert.match(diagnostic, /hadRecentInput/);
+  assert.match(diagnostic, /390/);
+  assert.match(diagnostic, /1365/);
+  assert.match(workflow, /Install pinned Calendar layout diagnostic browser/);
+  assert.match(workflow, /Capture Calendar mobile and desktop layout-shift source nodes/);
+  assert.match(workflow, /calendar-layout-shift-attribution\.cjs/);
 });
