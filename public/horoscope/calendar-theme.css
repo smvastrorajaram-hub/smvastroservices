@@ -1039,7 +1039,7 @@ html body.calendar-only>header.calendar-topbar{
 }
 
 
-/* V229 — reserve stable space for Calendar sections populated after Swiss results arrive.
+/* V230 — reserve stable space for Calendar sections populated after Swiss results arrive.
    Intrinsic sizing is limited to the long, below-the-fold Panchang section; calculations
    and DOM updates continue normally while the browser can skip its offscreen paint. */
 body.calendar-only .calendar-page-shell{
@@ -1059,6 +1059,7 @@ body.calendar-only .calendar-page-shell{
 }
 #smvDailyCalendar #calDateDetails{
   content-visibility:auto;
+  min-height:6311px;
   contain-intrinsic-size:auto 6311px;
 }
 @media(max-width:680px){
@@ -1075,6 +1076,7 @@ body.calendar-only .calendar-page-shell{
     min-height:500px;
   }
   #smvDailyCalendar #calDateDetails{
+    min-height:8500px;
     contain-intrinsic-size:auto 8500px;
   }
 }
