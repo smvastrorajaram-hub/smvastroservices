@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#082f33"><title>Birth Panchang | SMV ASTRO</title>
+<link rel="stylesheet" href="./birth-panchang.css?v=20261204-v1">
+</head><body><main class="bp-app">
+<header class="bp-head"><a href="../" class="bp-back">← SMV HOROSCOPE</a><h1 id="bpTitle">Birth Panchang</h1><div class="bp-langs"><button id="bpTa" type="button">தமிழ்</button><button id="bpEn" type="button" aria-pressed="true">English</button></div></header>
+<form id="bpForm" class="bp-form">
+<label><span data-ta="பிறந்த தேதி" data-en="Birth date">Birth date</span><input id="bpDate" inputmode="numeric" placeholder="DD/MM/YYYY" required value=""></label>
+<label><span data-ta="பிறந்த நேரம்" data-en="Birth time">Birth time</span><input id="bpTime" inputmode="numeric" placeholder="HH:MM:SS" required value="12:00:00"></label>
+<label class="bp-place"><span data-ta="பிறந்த இடம்" data-en="Birth place">Birth place</span><input id="bpPlace" autocomplete="off" placeholder="Search offline place" required><div id="bpSuggestions" role="listbox"></div></label>
+<div class="bp-selected" id="bpSelected">Select a place from offline search results.</div>
+<label><span data-ta="கோச்சார தேதி" data-en="Transit date">Transit date</span><input id="bpTransitDate" inputmode="numeric" placeholder="DD/MM/YYYY"></label>
+<label><span data-ta="கோச்சார நேரம்" data-en="Transit time">Transit time</span><input id="bpTransitTime" inputmode="numeric" value="12:00:00" placeholder="HH:MM:SS"></label>
+<button class="bp-submit" id="bpCalculate" type="submit">Calculate Offline</button>
+<p id="bpStatus" role="status" aria-live="polite"></p>
+</form>
+<nav id="bpNav" class="bp-nav" aria-label="Birth Panchang sections"></nav>
+<div id="bpResults" class="bp-results" aria-live="polite"></div>
+<footer>All astronomical calculations run locally using the existing SMV Swiss Ephemeris and offline modules.</footer>
+</main><script type="module" src="./birth-panchang.mjs?v=20261204-v1"></script></body></html>
