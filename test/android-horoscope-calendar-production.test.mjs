@@ -258,7 +258,7 @@ test('Horoscope and Calendar expose independent Pages.dev PWA install controls w
   assert.ok(horoscope.includes('src="./assets/pwa-horoscope-512.png"'));
   assert.ok(calendar.includes('id="smvCalendarInstallArea"'));
   assert.ok(calendar.includes('id="calInstall"'));
-  assert.ok(calendar.includes('src="../assets/pwa-calendar-192.svg"'));
+  assert.ok(calendar.includes('src="../assets/calendar-icon.svg"'), 'the install button uses the lightweight decorative icon; the PWA manifest keeps its own install artwork');
   assert.match(horoscopePwa, /installUiEnabled=location\.hostname!=='horoscope\.smvastroservices\.in'/);
   assert.match(calendarPwa, /installUiEnabled=location\.hostname!=='calendar\.smvastroservices\.in'/);
   assert.match(astroApkController, /if \(pagesDevHost\)/);
