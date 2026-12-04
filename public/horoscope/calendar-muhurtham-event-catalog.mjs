@@ -667,12 +667,13 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
       const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
       const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
+      const targetYearLabel = Number(item.targetYear || (chosen ? chosen.date.slice(0, 4) : 0));
       const body = item.status === 'calculated' && chosen
-        ? '<strong>' + (tamil ? 'அடுத்த ஆண்டு திவசம்' : 'Next annual observance') + ': ' + escapeHtml(dateLabel) + '</strong>' +
+        ? '<strong>' + (tamil ? targetYearLabel + ' ஆம் ஆண்டிற்கான திதி தர்ப்பண நாள்' : 'Annual observance (' + targetYearLabel + ')') + ': ' + escapeHtml(dateLabel) + '</strong>' +
           '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நேரம்' : 'Tithi during Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
           (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
-          '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை அடுத்த ஆண்டில் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in the next year.') + '</small>'
-        : '<span>' + (tamil ? 'இந்தத் தேதிக்கான அடுத்த ஆண்டு திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The next annual date could not be classified reliably; no date has been guessed.') + '</span>';
+          '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை ' + targetYearLabel + ' ஆம் ஆண்டின் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in ' + targetYearLabel + '.') + '</small>'
+        : '<span>' + (tamil ? targetYearLabel + ' ஆம் ஆண்டிற்கான திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The annual date for ' + targetYearLabel + ' could not be classified reliably; no date has been guessed.') + '</span>';
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
         '<strong>' + (tamil ? 'தேர்ந்தெடுத்த இறந்த நேரம்' : 'Selected death date and time') + ': ' +
