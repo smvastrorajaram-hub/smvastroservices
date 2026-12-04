@@ -23,7 +23,7 @@ android {
     }
 
     sourceSets {
-        main.assets.srcDir(layout.buildDirectory.dir("generated/smvOfflineAssets"))
+        main.assets.srcDir("$buildDir/generated/smvOfflineAssets")
     }
 }
 
