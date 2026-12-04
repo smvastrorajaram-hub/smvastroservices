@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SMV ASTRO Offline</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">SMV ASTRO</div>
+    <div class="sub" data-i18n="subtitle">முழுமையான Offline ஜாதகக் கணக்கீடு</div>
+    <button id="language" class="lang" type="button">English</button>
+  </header>
+  <main>
+    <section class="panel">
+      <h1 data-i18n="birthDetails">பிறப்பு விவரங்கள்</h1>
+      <form id="birth-form">
+        <label><span data-i18n="date">பிறந்த தேதி (DD/MM/YYYY)</span><input id="birth-date" inputmode="numeric" placeholder="31/07/1992" value="31/07/1992" required></label>
+        <label><span data-i18n="time">பிறந்த நேரம் (HH:MM:SS)</span><input id="birth-time" inputmode="numeric" placeholder="22:05:00" value="22:05:00" required></label>
+        <label><span data-i18n="place">பிறந்த இடம்</span><input id="birth-place" placeholder="Perambalur" value="Perambalur" required></label>
+        <div class="two">
+          <label><span>Latitude</span><input id="latitude" inputmode="decimal" value="11.23" required></label>
+          <label><span>Longitude</span><input id="longitude" inputmode="decimal" value="78.88" required></label>
+        </div>
+        <label><span data-i18n="timezone">IANA Time Zone</span><input id="timezone" value="Asia/Kolkata" required></label>
+        <button id="calculate" class="primary" type="submit" data-i18n="calculate">கணக்கிடு</button>
+      </form>
+      <p class="hint" data-i18n="offlineHint">இந்த App-ல் Internet, Login அல்லது Server தேவையில்லை.</p>
+    </section>
+    <section id="status" class="status" aria-live="polite"></section>
+    <section id="results" class="results" hidden></section>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
