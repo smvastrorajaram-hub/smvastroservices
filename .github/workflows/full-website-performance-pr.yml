@@ -1,0 +1,93 @@
+name: Full Website Mobile and Desktop Performance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/index.html'
+      - 'public/smvastro.mjs'
+      - 'public/smvastro.css'
+      - 'public/smv-ui.css'
+      - 'public/horoscope/index.html'
+      - 'public/horoscope/boot.mjs'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar/index.html'
+      - 'public/horoscope/calendar-theme.css'
+      - 'public/horoscope/sw.js'
+      - 'sw.js'
+      - 'scripts/browser-performance-baseline.cjs'
+      - 'tests/horoscope-lazy-engine-load-regression.mjs'
+      - 'tests/full-website-performance-harness-regression.mjs'
+      - '.github/workflows/full-website-performance-pr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-website-performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-desktop-lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate performance harness and Horoscope boot regressions
+        run: |
+          set -euo pipefail
+          node --check scripts/browser-performance-baseline.cjs
+          node --check tests/horoscope-lazy-engine-load-regression.mjs
+          node --check tests/full-website-performance-harness-regression.mjs
+          node --test tests/horoscope-lazy-engine-load-regression.mjs tests/full-website-performance-harness-regression.mjs
+
+      - name: Install pinned Lighthouse CLI
+        run: npm install --prefix "${RUNNER_TEMP}/lighthouse-deps" --no-save --no-package-lock lighthouse@13.6.0
+
+      - name: Locate Chrome
+        shell: bash
+        run: |
+          CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          test -n "$CHROME_PATH" || { echo 'Chrome/Chromium not found on runner.' >&2; exit 1; }
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+
+      - name: Serve the exact PR checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory public > "${RUNNER_TEMP}/smv-preview-server.log" 2>&1 &
+          echo "$!" > "${RUNNER_TEMP}/smv-preview-server.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/horoscope/calendar/ -o /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "${RUNNER_TEMP}/smv-preview-server.log"
+          exit 1
+
+      - name: Measure ASTRO, HOROSCOPE and CALENDAR on mobile and desktop
+        env:
+          LIGHTHOUSE_BIN: ${{ runner.temp }}/lighthouse-deps/node_modules/.bin/lighthouse
+          PERF_BASE_URL: http://127.0.0.1:4173/
+          PERF_PROFILES: mobile,desktop
+          PERF_REPEAT_COUNT: '2'
+          PERF_REPORT_DIR: ${{ runner.temp }}/smv-full-website-lighthouse
+        run: node scripts/browser-performance-baseline.cjs
+
+      - name: Upload Lighthouse JSON and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smv-full-website-mobile-desktop-performance
+          path: ${{ runner.temp }}/smv-full-website-lighthouse/
+          if-no-files-found: warn
+          retention-days: 30
