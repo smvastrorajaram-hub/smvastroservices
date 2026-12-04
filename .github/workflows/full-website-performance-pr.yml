@@ -18,6 +18,7 @@ on:
       - 'public/horoscope/sw.js'
       - 'sw.js'
       - 'scripts/browser-performance-baseline.cjs'
+      - 'scripts/calendar-layout-shift-attribution.cjs'
       - 'tests/horoscope-lazy-engine-load-regression.mjs'
       - 'tests/full-website-performance-harness-regression.mjs'
       - '.github/workflows/full-website-performance-pr.yml'
@@ -45,12 +46,16 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/browser-performance-baseline.cjs
+          node --check scripts/calendar-layout-shift-attribution.cjs
           node --check tests/horoscope-lazy-engine-load-regression.mjs
           node --check tests/full-website-performance-harness-regression.mjs
           node --test tests/horoscope-lazy-engine-load-regression.mjs tests/full-website-performance-harness-regression.mjs
 
       - name: Install pinned Lighthouse CLI
         run: npm install --prefix "${RUNNER_TEMP}/lighthouse-deps" --no-save --no-package-lock lighthouse@13.6.0
+
+      - name: Install pinned Calendar layout diagnostic browser
+        run: npm install --prefix "${RUNNER_TEMP}/browser-diagnostics" --no-save --no-package-lock puppeteer-core@25.11.0 @sparticuz/chromium@153.0.0
 
       - name: Locate Chrome
         shell: bash
@@ -83,7 +88,15 @@ jobs:
           PERF_REPORT_DIR: ${{ runner.temp }}/smv-full-website-lighthouse
         run: node scripts/browser-performance-baseline.cjs
 
-      - name: Upload Lighthouse JSON and summary
+      - name: Capture Calendar mobile and desktop layout-shift source nodes
+        env:
+          BROWSER_DIAGNOSTICS_MODULE_ROOT: ${{ runner.temp }}/browser-diagnostics/node_modules
+          PERF_BASE_URL: http://127.0.0.1:4173/
+          PERF_REPORT_DIR: ${{ runner.temp }}/smv-full-website-lighthouse
+          CLS_DIAGNOSTIC_SETTLE_MS: '12000'
+        run: node scripts/calendar-layout-shift-attribution.cjs
+
+      - name: Upload Lighthouse and layout attribution reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
