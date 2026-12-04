@@ -70,3 +70,18 @@ Tamil and English labels are required. Input must include birth date, birth time
 ## Non-regression boundary
 
 This audit does not modify any existing website or Android production behavior. The new offline app must remain independently buildable and must not change existing PWA caches, origin storage, Firebase configuration, Cloudflare Workers, or production release workflows.
+
+
+## Implementation stage 1 (PR #700)
+
+The isolated `:smvastrooffline` module has now been added on the feature branch.
+
+- Package ID: `in.smvastroservices.smvastrooffline`.
+- No Android INTERNET permission; native WebView network loads are blocked and only the local appassets origin is allowed.
+- Gradle copies the existing offline engine, Swiss WASM/ephemeris files, timezone/place modules, the matching `horoscope/de441-bphs` imports, and calendar date-format dependency into generated APK assets.
+- The app provides Tamil/English birth input, offline India place suggestions (557,995 records), timezone/coordinate selection, and the 11 requested result cards.
+- It calls `calculateVedicChart`, `advanced`, `panchang`, `transit`, and `phase4Dasa` directly. It deliberately does not run the full engine's annual Tajaka-return scan.
+- It forces the existing production BPHS selector to its local Swiss path by setting the app WebView's `navigator.onLine` value to false.
+- An Android test-APK workflow now includes the new module and a Node static isolation test.
+
+The first result renderer is intentionally diagnostic JSON, not the final visual Rasi/Navamsa chart/table presentation. The APK has not yet been built or device-tested: the triggered GitHub Actions jobs completed with runner ID 0 and zero executed steps. Swiss Ephemeris redistribution licensing remains a release gate.
