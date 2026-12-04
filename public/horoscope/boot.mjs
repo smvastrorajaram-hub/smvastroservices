@@ -22,10 +22,13 @@ async function importEngineModule(entry){
 }
 window.__SMV_ENGINE_BOOT_FAILURE__=null;
 window.SMVEngineReady=(async()=>{
-  const engine=await importEngineModule(SMV_ENGINE_IMPORTS[0]);
-  const places=await importEngineModule(SMV_ENGINE_IMPORTS[1]);
-  const swiss=await importEngineModule(SMV_ENGINE_IMPORTS[2]);
-  const tp=await importEngineModule(SMV_ENGINE_IMPORTS[3]);
+  // These entry modules have independent top-level exports. Import them in
+  // parallel; shared transitive modules (including Swiss) are deduplicated by
+  // the browser's ES-module graph, so initialization and calculation semantics
+  // remain unchanged while network/module parsing can overlap.
+  const [engine,places,swiss,tp]=await Promise.all(
+    SMV_ENGINE_IMPORTS.map(importEngineModule)
+  );
   window.SMVOffline={full:engine.full,searchPlaces:places.searchPlaces,calculateSwiss:swiss.calculateSwiss,panchang:tp.panchang,transit:tp.transit};
   window.__SMV_ENGINE_MODE__='offline';
   window.dispatchEvent(new CustomEvent('smv:engine-mode',{detail:{mode:'offline'}}));
