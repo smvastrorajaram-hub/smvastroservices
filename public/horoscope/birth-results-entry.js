@@ -79,6 +79,8 @@
     if(status){status.textContent=missing.length?label('Calculation finished; missing sections: ','கணக்கீடு முடிந்தது; கிடைக்காத பகுதிகள்: ')+missing.join(', '):label('All 11 requested calculation results are ready.','கேட்ட 11 கணக்கீட்டு முடிவுகளும் தயாராக உள்ளன.');status.dataset.error=missing.length?'1':'0';}
     result.scrollIntoView({behavior:'auto',block:'start'});
   };
+  const errorObserver=new MutationObserver(()=>{const warning=host?.querySelector('#smvHoroscopeGenerationError');if(warning)showError(warning.textContent.trim());});
+  if(host)errorObserver.observe(host,{childList:true,subtree:true});
   window.addEventListener('smv:report-ready',event=>{if(event.detail?.root===result)publish();});
   const start=async()=>{
     if(!result||!dashboard||!host){showError('Results screen is not ready.');return;}
