@@ -134,6 +134,12 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';
   const deathTithiName = tithiNumber === 15 ? 'பௌர்ணமி' : tithiNumber === 30 ? 'அமாவாசை' : TITHI_TA[(tithiNumber - 1) % 15];
 
+  const deathYear = Number(date.slice(0, 4));
+  // Resolve only the current local civil year (or the first full year after death).
+  // This avoids showing the first anniversary alone for deaths many years ago.
+  const currentYear = currentLocalYear(input);
+  const targetYear = Math.max(deathYear + 1, currentYear);
+
   const deathMonth = await calculateAmantaLunarMonth({
     date: selectedLocal.date, sunrise: selectedLocal.time, latitude: input.lat, longitude: input.lon,
     utcOffsetMinutes: selectedOffset, timezone: input.timezone,
@@ -146,12 +152,6 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
       deathTithiNumber: tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
     }};
   }
-
-  const deathYear = Number(date.slice(0, 4));
-  // Resolve only the current local civil year (or the first full year after death).
-  // This avoids showing the first anniversary alone for deaths many years ago.
-  const currentYear = currentLocalYear(input);
-  const targetYear = Math.max(deathYear + 1, currentYear);
   const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
   const candidates = [];
   for (let delta = -35; delta <= 35; delta++) {
