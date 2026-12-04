@@ -74,7 +74,14 @@ if(location.hostname==='smvastroservices.pages.dev'){
     <button class="smv-install-app-btn" id="installApp" type="button">INSTALL APP</button>
   </div>
 </section>
-<section id="smvAdminRulesPanel" hidden tabindex="-1" aria-label="SMV Horoscope Admin Prediction Rules"></section><section id="smvAdminToolsEntry" hidden aria-labelledby="smvAdminToolsTitle"><div class="card"><h2 id="smvAdminToolsTitle">SMV HOROSCOPE Rules &amp; Calendar Admin / நிர்வாகக் கருவிகள்</h2><div class="action-row"><button class="btn" type="button" id="smvAdminOpenTools" aria-controls="smvAdminRulesPanel" aria-expanded="false">Open Admin Tools / நிர்வாகப் பகுதிகளைத் திறக்க</button></div><p id="smvAdminToolsStatus" role="status" aria-live="polite"></p></div></section><section class="feature-section english-only-section" id="english-horoscope">
+<section id="smvAdminRulesPanel" hidden tabindex="-1" aria-label="SMV Horoscope Admin Prediction Rules"></section><section id="smvAdminToolsEntry" hidden aria-labelledby="smvAdminToolsTitle"><div class="card"><h2 id="smvAdminToolsTitle">SMV HOROSCOPE Rules &amp; Calendar Admin / நிர்வாகக் கருவிகள்</h2><div class="action-row"><button class="btn" type="button" id="smvAdminOpenTools" aria-controls="smvAdminRulesPanel" aria-expanded="false">Open Admin Tools / நிர்வாகப் பகுதிகளைத் திறக்க</button></div><p id="smvAdminToolsStatus" role="status" aria-live="polite"></p></div></section><section id="smvBirthDashboardResults" class="feature-section" hidden aria-labelledby="smvBirthDashboardTitle">
+  <div class="card">
+    <h2 id="smvBirthDashboardTitle">Birth Calculation Results / பிறப்பு கணக்கீட்டு முடிவுகள்</h2>
+    <p id="smvBirthDashboardStatus" class="small" role="status" aria-live="polite">Preparing offline calculation…</p>
+    <div id="smvBirthDashboardOutput"></div>
+  </div>
+</section>
+<section class="feature-section english-only-section" id="english-horoscope">
 <div class="home-rule"><span><img alt="" aria-hidden="true" class="smv-brand-symbol" height="20" src="./assets/smv-brand-logo.png" width="20"></span><span>ENGLISH HOROSCOPE</span><span><img alt="" aria-hidden="true" class="smv-brand-symbol" height="20" src="./assets/smv-brand-logo.png" width="20"></span></div>
 <div class="card">
 <h2>Create Horoscope</h2>
@@ -247,4 +254,4 @@ if(location.hostname==='smvastroservices.pages.dev'){
     navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
   }
 })();
-</script></body></html>
+</script><script defer src="./birth-results-entry.js?v=20261204-birth-results-v1"></script></body></html>
