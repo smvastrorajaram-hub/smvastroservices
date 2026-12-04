@@ -57,7 +57,7 @@ fs.mkdirSync(reportDir, { recursive: true });
               position: style.position, top: style.top, transform: style.transform
             };
           }
-          window.__smvLayoutSnapshots.push({ phase, time: performance.now(), scrollX, scrollY, documentHeight: document.documentElement.scrollHeight, visualViewportOffsetTop: window.visualViewport?.offsetTop ?? null, boxes });
+          window.__smvLayoutSnapshots.push({ phase, time: performance.now(), scrollX, scrollY, documentHeight: document.documentElement?.scrollHeight ?? document.body?.scrollHeight ?? 0, visualViewportOffsetTop: window.visualViewport?.offsetTop ?? null, boxes });
         };
         captureLayoutSnapshot('document-start');
         let layoutFrameCount = 0;
