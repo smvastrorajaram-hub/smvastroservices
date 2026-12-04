@@ -88,6 +88,8 @@ function annualObservationRole(year, deathYear, currentYear) {
  * - Skanda Purana, chapter 205: Kutapa is the eighth of fifteen daylight muhurtas.
  */
 export function calculateAparahnaWindow(sunriseTs, sunsetTs) {
+  // Number(null) is zero; reject absent boundaries before numeric coercion.
+  if (sunriseTs == null || sunsetTs == null || sunriseTs === '' || sunsetTs === '') return null;
   const sunrise = Number(sunriseTs);
   const sunset = Number(sunsetTs);
   if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
