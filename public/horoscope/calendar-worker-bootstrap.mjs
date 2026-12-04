@@ -1,6 +1,6 @@
 // Catch module-graph failures that happen before calendar-worker.mjs can install its message handler.
 try {
-  await import('./calendar-worker.mjs?v=20261203-lagna-times-v1');
+  await import('./calendar-worker.mjs?v=20261204-current-year-aparahna-v1');
 } catch (error) {
   const parts = [];
   for (let current = error, depth = 0; current && depth < 4; current = current.cause, depth++) {
