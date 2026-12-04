@@ -7,6 +7,7 @@ on:
       - "smvastro/**"
       - "smvhoroscope/**"
       - "smvcalendar/**"
+      - "smvastrooffline/**"
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
@@ -45,8 +46,8 @@ jobs:
       - name: Use current official SMV icons
         run: bash prepare-icons.sh
 
-      - name: Build 3 APKs
-        run: gradle --no-daemon :smvastro:assembleDebug :smvhoroscope:assembleDebug :smvcalendar:assembleDebug
+      - name: Build existing test APKs and isolated offline ASTRO APK
+        run: gradle --no-daemon :smvastro:assembleDebug :smvhoroscope:assembleDebug :smvcalendar:assembleDebug :smvastrooffline:assembleDebug
 
       - name: Collect
         run: |
@@ -54,6 +55,7 @@ jobs:
           cp smvastro/build/outputs/apk/debug/smvastro-debug.apk "dist/SMV-ASTRO-TEST.apk"
           cp smvhoroscope/build/outputs/apk/debug/smvhoroscope-debug.apk "dist/SMV-HOROSCOPE-TEST.apk"
           cp smvcalendar/build/outputs/apk/debug/smvcalendar-debug.apk "dist/SMV-CALENDAR-TEST.apk"
+          cp smvastrooffline/build/outputs/apk/debug/smvastrooffline-debug.apk "dist/SMV-ASTRO-OFFLINE-TEST.apk"
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
 
       - name: Upload APKs
