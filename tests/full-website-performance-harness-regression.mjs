@@ -22,8 +22,8 @@ test('performance harness supports separate mobile and desktop Lighthouse profil
 
 test('PR workflow measures this checkout through a local static preview and stores reports', () => {
   assert.match(workflow, /python3 -m http\.server/);
-  assert.match(workflow, /PERF_BASE_URL=http:\/\/127\.0\.0\.1:4173/);
-  assert.match(workflow, /PERF_PROFILES=mobile,desktop/);
-  assert.match(workflow, /PERF_REPEAT_COUNT=2/);
+  assert.match(workflow, /PERF_BASE_URL:\\s*http:\\/\\/127\\.0\\.0\\.1:4173\\//);
+  assert.match(workflow, /PERF_PROFILES:\\s*mobile,desktop/);
+  assert.match(workflow, /PERF_REPEAT_COUNT:\\s*'2'/);
   assert.match(workflow, /upload-artifact@v4/);
 });
