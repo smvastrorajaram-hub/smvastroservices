@@ -50,6 +50,6 @@ test('Calendar renders its primary LCP heading in the initial HTML before Swiss-
   const dailyModule = calendarHtml.indexOf('src="../daily-calendar.mjs', mount);
   assert.ok(mount >= 0 && initialShell > mount && dailyModule > initialShell,
     'the first-paint Calendar shell must precede the daily calculation module');
-  assert.match(calendarHtml.slice(initialShell, dailyModule), /<h2>Your day, guided by the sky<\\/h2>/);
+  assert.ok(calendarHtml.slice(initialShell, dailyModule).includes('<h2>Your day, guided by the sky</h2>'));
   assert.match(calendarHtml.slice(initialShell, dailyModule), /role="status">Preparing daily calendar/);
 });
