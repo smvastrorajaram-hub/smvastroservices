@@ -26,11 +26,14 @@ fs.mkdirSync(reportDir, { recursive: true });
     { name: 'desktop', viewport: { width: 1365, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false } }
   ];
   const results = [];
+  const pageErrors = [];
   try {
     for (const profile of profiles) {
       const page = await browser.newPage();
+      page.on('pageerror', error => pageErrors.push({ profile: profile.name, message: String(error?.stack || error) }));
       await page.setViewport(profile.viewport);
       await page.evaluateOnNewDocument(() => {
+        window.__smvDiagnosticInstalled = false;
         window.__smvLayoutShiftEntries = [];
         window.__smvLayoutSnapshots = [];
         window.__smvScrollEvents = [];
@@ -85,6 +88,7 @@ fs.mkdirSync(reportDir, { recursive: true });
           });
           observer.observe({ type: 'layout-shift', buffered: true });
         } catch (error) { window.__smvLayoutShiftObserverError = String(error); }
+        window.__smvDiagnosticInstalled = true;
       });
       let navigationError = null;
       try {
@@ -96,6 +100,7 @@ fs.mkdirSync(reportDir, { recursive: true });
         const entries = window.__smvLayoutShiftEntries || [];
         return {
           url: location.href, title: document.title, readyState: document.readyState,
+          diagnosticInstalled: window.__smvDiagnosticInstalled === true,
           viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
           observerError: window.__smvLayoutShiftObserverError || null,
           layoutSnapshots: window.__smvLayoutSnapshots || [],
@@ -123,13 +128,16 @@ fs.mkdirSync(reportDir, { recursive: true });
           })()
         };
       }).catch(error => ({ evaluateError: String(error) }));
+      if (!data.diagnosticInstalled || (data.layoutSnapshots || []).length < 2) {
+        throw new Error('Calendar layout diagnostic did not initialize correctly for ' + profile.name + ': installed=' + data.diagnosticInstalled + ', snapshots=' + ((data.layoutSnapshots || []).length) + ', observerError=' + (data.observerError || 'none'));
+      }
       results.push({ profile: profile.name, navigationError, ...data });
       await page.close();
     }
   } finally { await browser.close(); }
 
   const output = {
-    generatedAt: new Date().toISOString(), targetUrl, settleMs,
+    generatedAt: new Date().toISOString(), targetUrl, settleMs, pageErrors,
     method: 'PerformanceObserver(layout-shift) with source node and previous/current rectangles; hadRecentInput entries excluded from CLS.',
     profiles: results
   };
@@ -144,6 +152,8 @@ fs.mkdirSync(reportDir, { recursive: true });
   for (const result of results) {
     lines.push('## ' + result.profile, '',
       '- CLS (maximum 1s-gap / 5s session window): ' + (Number.isFinite(result.cls) ? result.cls.toFixed(6) : 'n/a'),
+      '- Diagnostic initialized: ' + result.diagnosticInstalled,
+      '- Layout snapshots captured: ' + ((result.layoutSnapshots || []).length),
       '- Layout-shift entries: ' + ((result.entries || []).length));
     if (result.navigationError) lines.push('- Navigation/settle warning: ' + result.navigationError);
     if (result.observerError) lines.push('- Observer warning: ' + result.observerError);
