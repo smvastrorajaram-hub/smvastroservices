@@ -27,7 +27,7 @@
   document.documentElement.lang=payload.language==='ta'?'ta':'en';
   window.__smvBirthDashboardMode=true;
   const dashboard=$('smvBirthDashboardResults'),host=$('smvBirthDashboardOutput'),result=$('englishHoroscopeResult');
-  const back=$('smvBirthDashboardBack');if(back&&location.hostname==='smvastroservices.pages.dev')back.href='/';
+  const back=$('smvBirthDashboardBack');if(back&&(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev')))back.href='/';
   if(dashboard)dashboard.hidden=false;if(result&&host)host.append(result);
   const status=$('smvBirthDashboardStatus');
   if(status)status.textContent=payload.language==='ta'?'பிறப்பு ஜாதகக் கணக்கீடு நடைபெறுகிறது…':'Calculating birth chart offline…';
