@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../public/horoscope/index.html', import.meta.url), 'utf8');
+const boot = await readFile(new URL('../public/horoscope/boot.mjs', import.meta.url), 'utf8');
 
 test('large prediction engines are not eagerly loaded by Horoscope HTML', () => {
   for (const file of [
@@ -40,4 +41,16 @@ test('generation, Admin and Matching entry points wait for deferred engines', ()
   assert.match(html, /window\.addEventListener\('hashchange'/);
   assert.match(html, /io\.observe\(target\)/);
   assert.match(html, /sc\.src='marriage-matching\.js\?v=[^']+'/);
+});
+
+
+test('independent offline engine entry modules initialize concurrently', () => {
+  assert.match(
+    boot,
+    /const\s+\[engine,\s*places,\s*swiss,\s*tp\]\s*=\s*await\s+Promise\.all\(\s*SMV_ENGINE_IMPORTS\.map\(importEngineModule\)\s*\)/,
+    'engine entry modules should be imported through one Promise.all'
+  );
+  for (const name of ['engine.full', 'places.searchPlaces', 'swiss.calculateSwiss', 'tp.panchang', 'tp.transit']) {
+    assert.ok(boot.includes(name), 'missing public offline engine export: ' + name);
+  }
 });
