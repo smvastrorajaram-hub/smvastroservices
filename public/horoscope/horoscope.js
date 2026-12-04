@@ -686,29 +686,45 @@
         <div class="stat"><span class="small">🔱 லக்னம்</span><p><b>${esc(d.lagna.rasi)}</b> · ${esc(d.lagna.degree)}</p><p class="small">${esc(d.lagna.nakshatra)} · பாதம் ${d.lagna.pada}<br>நெடுவரை: ${Number(d.lagna.longitude).toFixed(4)}°</p></div>
         <div class="stat"><span class="small">🌙 சந்திர ராசி</span><p><b>${esc(d.moonRasi)}</b> · ${esc(d.moonNakshatra)}<br>பாதம் ${d.moonPada}</p></div>
         </div>
+      <nav class="smv-birth-home-nav" aria-label="${ta?'பிறப்பு ஜாதகப் பகுதிகள்':'Birth horoscope sections'}">
+        <h3>${ta?'ஜாதகப் பகுதிகள்':'HOROSCOPE SECTIONS'}</h3>
+        <div class="smv-birth-home-grid">
+          <button type="button" data-smv-home-target="smvBirthPanchangSection"><span>01</span><b>Birth Panchang</b><small>பிறப்பு பஞ்சாங்கம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthRasiSection"><span>02</span><b>Rasi Chart (D-1)</b><small>ராசிக் கட்டம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthNavamsaSection"><span>03</span><b>Navamsa Chart (D-9)</b><small>நவாம்சக் கட்டம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthPlanetPositionsSection"><span>04</span><b>Planetary Positions</b><small>கிரக நிலைகள்</small></button>
+          <button type="button" data-smv-home-target="smvBirthStrengthSection"><span>05</span><b>Planetary Strength &amp; Status</b><small>கிரக வலிமை மற்றும் நிலை</small></button>
+          <button type="button" data-smv-home-target="smvBirthBhavaChartSection"><span>06</span><b>Bhava Chart</b><small>பாவகக் கட்டம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthBhavaTableSection"><span>07</span><b>Bhava Table</b><small>பாவ அட்டவணை</small></button>
+          <button type="button" data-smv-home-target="smvBirthVimshottariSection"><span>08</span><b>Vimshottari Dasha</b><small>விம்சோத்தரி தசை</small></button>
+          <button type="button" data-smv-home-target="smvBirthShadbalaSection"><span>09</span><b>Shadbala</b><small>ஷட்பலம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthTransitChartSection"><span>10</span><b>Transit Chart</b><small>கோச்சாரக் கட்டம்</small></button>
+          <button type="button" data-smv-home-target="smvBirthTransitPositionsSection"><span>11</span><b>Transit Planetary Positions</b><small>கோச்சார கிரக நிலைகள்</small></button>
+        </div>
+      </nav>
       <div id="birthTimePanchangSlot" class="birth-panchang-before-rasi"></div>
       <div id="tamilDailyTransitPanchangSlot" class="daily-transit-panchang-slot"></div>
       <div class="smv-navagraha-prayer">
         <div class="smv-prayer-title">🕉️ NAVAGRAHA STOTRAM</div>
         <div class="smv-prayer-mantra">Om Namah Suryaya Chandraya<br/>Mangalaya Budhaya Cha |<br/>Guru Shukra Shanibhyashcha<br/>Rahave Ketave Namah ||</div>
       </div>
-      <h3 style="margin-top:22px">${ta?'ராசிக் கட்டம் (D-1)':'Rasi Chart (D-1)'}</h3>
+      <h3 id="smvBirthRasiSection" style="margin-top:22px">${ta?'ராசிக் கட்டம் (D-1)':'Rasi Chart (D-1)'}</h3>
       <div id="rasiChart" class="south-indian-chart" aria-label="${ta?'ராசிக் கட்டம்':'Rasi Chart'}"></div>
-      <h3 style="margin-top:22px">${ta?'நவாம்சக் கட்டம் (D-9)':'Navamsa Chart (D-9)'}</h3>
+      <h3 id="smvBirthNavamsaSection" style="margin-top:22px">${ta?'நவாம்சக் கட்டம் (D-9)':'Navamsa Chart (D-9)'}</h3>
       <p class="small">${ta?'ஒவ்வொரு கிரகத்தின் D9 நவாம்ச ராசி, லக்ன நவாம்சம் உட்பட.':'D9 Navamsa sign for each planet, including the Navamsa Ascendant.'}</p>
       <div id="navamsaChart" class="south-indian-chart" aria-label="${ta?'நவாம்சக் கட்டம்':'Navamsa Chart'}"></div>
       <div id="specialLagnasNextToNavamsa"></div>
-      <h3 style="margin-top:22px">🪐 ${ta?'கிரக நிலைகள்':'Planetary Positions'}</h3><p class="small">${ta?'ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.':'Each planet is listed separately: Rasi · Degree · Nakshatra · Pada.'}</p>
+      <h3 id="smvBirthPlanetPositionsSection" style="margin-top:22px">🪐 ${ta?'கிரக நிலைகள்':'Planetary Positions'}</h3><p class="small">${ta?'ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.':'Each planet is listed separately: Rasi · Degree · Nakshatra · Pada.'}</p>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${ta?'கிரகம்':'Planet'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th></tr></thead><tbody>${rows(d.planets,d.lagna,d.upagrahas?.maandi)}</tbody></table></div>
-      <h3 style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
+      <h3 id="smvBirthBhavaChartSection" style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
       <div id="bhavaChart" class="south-indian-chart bhava-chart" aria-label="${ta?'பாவகக் கட்டம்':'Bhava Chart'}"></div>
-      <h3 style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
+      <h3 id="smvBirthBhavaTableSection" style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
       <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=longitude=>{const value=Number(longitude);if(!Number.isFinite(value))return '—';const normalized=((value%360)+360)%360;const signNumber=Math.floor(normalized/30);const arcSeconds=Math.round((normalized-signNumber*30)*3600);const degrees=Math.floor(arcSeconds/3600);const minutes=Math.floor((arcSeconds%3600)/60);const seconds=arcSeconds%60;const two=n=>String(n).padStart(2,'0');return signNumber+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude))}</b></td><td>${esc(cuspLabel(b.antyaLongitude))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
-      <h3 class="base-planet-strength" style="margin-top:22px">💪 கிரக வலிமை & நிலை</h3>
+      <h3 id="smvBirthStrengthSection" class="base-planet-strength" style="margin-top:22px">💪 கிரக வலிமை & நிலை</h3>
       <p class="small">வக்கிரம், அஸ்தமனம் (Combustion), உச்சம்/நீசம், சுய ராசி மற்றும் மூலத்திரிகோணம் ஆகிய அடிப்படை நிலைகள்.</p>
       <div class="data-table-wrap"><table class="data-table strength-table"><thead><tr><th>கிரகம்</th><th>வக்கிரம்</th><th>அஸ்தமனம்</th><th>சூரிய தூரம்</th><th>ராசி நிலை</th></tr></thead><tbody>${(d.planets||[]).map(p=>{const s=p.strength||{};return `<tr><td><b>${esc(p.name)}</b></td><td>${s.retrograde?'ஆம்':'இல்லை'}</td><td>${s.combustion?'ஆம்':'இல்லை'}</td><td>${Number(s.sunDistance||0).toFixed(2)}°</td><td>${esc(smvV339Dignity(p))}</td></tr>`}).join('')}</tbody></table></div>
       <section class="smv-shadbala-section">
-      <h3 class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
+      <h3 id="smvBirthShadbalaSection" class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
@@ -716,13 +732,22 @@
       </section>
       ${bhavaBalaSection}
       <div class="transit-before-vimsottari"></div>
-      <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
+      <h3 id="smvBirthVimshottariSection" style="margin-top:22px">📅 ${ta?'விம்சோத்தரி தசா':'Vimshottari Dasha'}</h3>
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
       <p class="small">பிறந்த நேர சந்திரனின் நட்சத்திரத்தை அடிப்படையாகக் கொண்ட ஆரம்ப மகாதசா balance: <b>${d.dashas.balanceYears} ஆண்டுகள்</b>.</p>
       <div id="dashaTree" class="dasha-tree"></div>
       <p class="small" style="margin-top:15px"><b>குறிப்பு:</b> இது astronomical ephemeris அடிப்படையிலான கணக்கீட்டு layer. பாரம்பரிய ஜோதிட பலன்கள் விளக்க/நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை ஒரே ஆதாரமாக பயன்படுத்த வேண்டாம்.</p>
       <div class="action-row horoscope-export-actions"><button class="btn gray" type="button" id="copyTamilHoroscope">📋 Copy Text</button></div>
     </div>`;
+    result.querySelectorAll('[data-smv-home-target]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const target=document.getElementById(button.dataset.smvHomeTarget);
+        if(!target)return;
+        target.scrollIntoView({behavior:'smooth',block:'start'});
+        target.classList.add('smv-home-target-active');
+        window.setTimeout(()=>target.classList.remove('smv-home-target-active'),1100);
+      });
+    });
     const advHost=document.createElement('div');
     advHost.id='tamilAdvancedAstrology';
     advHost.className='hidden';
