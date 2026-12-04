@@ -64,10 +64,10 @@ test('Calendar renders its primary LCP heading in the initial HTML before Swiss-
 test('Calendar reserves the dynamic month and offscreen Panchang layout before results render', async () => {
   const calendarCss = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
   const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
-  assert.match(calendarHtml, /calendar-theme\.css\?v=20261204-cls-layout-reservation-v1/);
+  assert.match(calendarHtml, /calendar-theme\.css\?v=20261204-cls-layout-reservation-v2/);
   assert.match(calendarCss, /#smvDailyCalendar #calMonth\{\s*min-height:552px;/);
-  assert.match(calendarCss, /#smvDailyCalendar #calDateDetails\{\s*content-visibility:auto;\s*contain-intrinsic-size:auto 6311px;/);
-  assert.match(calendarCss, /@media\(max-width:680px\)[\s\S]*#smvDailyCalendar #calDateDetails\{\s*contain-intrinsic-size:auto 8500px;/);
+  assert.match(calendarCss, /#smvDailyCalendar #calDateDetails\{\s*content-visibility:auto;\s*min-height:6311px;\s*contain-intrinsic-size:auto 6311px;/);
+  assert.match(calendarCss, /@media\(max-width:680px\)[\s\S]*#smvDailyCalendar #calDateDetails\{\s*min-height:8500px;\s*contain-intrinsic-size:auto 8500px;/);
 });
 
 test('Calendar preloads and offline-caches the Tamil font to avoid late font layout shifts', async () => {
