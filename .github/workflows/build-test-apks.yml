@@ -46,6 +46,9 @@ jobs:
       - name: Use current official SMV icons
         run: bash prepare-icons.sh
 
+      - name: Verify offline ASTRO isolation and module wiring
+        run: node --test test/smvastrooffline-android.test.mjs
+
       - name: Build existing test APKs and isolated offline ASTRO APK
         run: gradle --no-daemon :smvastro:assembleDebug :smvhoroscope:assembleDebug :smvcalendar:assembleDebug :smvastrooffline:assembleDebug
 
