@@ -659,28 +659,51 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
         '</span></article></div>';
     } else if (selected.id === 'tithiTarpanam' && selected.details) {
       const item = selected.details;
-      const chosen = item.chosen;
       const deathAt = formatLocal(item.selectedTs, timezone, utcOffsetMinutes, tamil);
-      const tithiStartAt = chosen ? formatLocal(chosen.tithiStartTs, timezone, utcOffsetMinutes, tamil) : null;
-      const tithiEndAt = chosen ? formatLocal(chosen.tithiEndTs, timezone, utcOffsetMinutes, tamil) : null;
-      const tithiSpan = tithiStartAt && tithiEndAt && typeof tithiStartAt !== 'string' && typeof tithiEndAt !== 'string' ? tithiStartAt.time + '–' + tithiEndAt.time : '—';
-      const dateLabel = chosen ? chosen.date.split('-').reverse().join('/') : '—';
-      const durationHours = chosen ? (chosen.tithiOverlapMs / 3600000).toFixed(2) : '—';
       const pakshaLabel = item.paksha === 'shukla' ? (tamil ? 'சுக்ல பட்சம்' : 'Shukla Paksha') : (tamil ? 'கிருஷ்ண பட்சம்' : 'Krishna Paksha');
-      const body = item.status === 'calculated' && chosen
-        ? '<strong>' + (tamil ? 'அடுத்த ஆண்டு திவசம்' : 'Next annual observance') + ': ' + escapeHtml(dateLabel) + '</strong>' +
+      const deathYearLabel = Number(item.deathYear || 0);
+      const observances = Array.isArray(item.observances) ? item.observances.slice(0, 2) : [];
+      const observanceHtml = observances.map(observance => {
+        const chosen = observance.chosen;
+        const yearLabel = Number(observance.year || 0);
+        const roleLabel = observance.role === 'last-completed'
+          ? (tamil ? 'கடைசியாக முடிந்த வருடாந்திரத் திதி' : 'Last completed annual tithi')
+          : observance.role === 'first-annual'
+            ? (tamil ? 'முதல் வருடாந்திரத் திதி' : 'First annual tithi')
+            : (tamil ? 'அடுத்த வருடாந்திரத் திதி' : 'Next annual tithi');
+        if (!chosen || observance.status !== 'calculated') {
+          return '<article class="cal-muhurtham-window"><strong>' + escapeHtml(roleLabel + ' · ' + yearLabel) + '</strong>' +
+            '<span>' + escapeHtml(tamil ? 'இந்த ஆண்டிற்கான திதி தர்ப்பண நாளை ஆதாரங்களுடன் வகைப்படுத்த முடியவில்லை.' : 'The annual tithi date could not be classified from the available rules.') + '</span></article>';
+        }
+        const tithiStartAt = formatLocal(chosen.tithiStartTs, timezone, utcOffsetMinutes, tamil);
+        const tithiEndAt = formatLocal(chosen.tithiEndTs, timezone, utcOffsetMinutes, tamil);
+        const tithiSpan = tithiStartAt && tithiEndAt && typeof tithiStartAt !== 'string' && typeof tithiEndAt !== 'string' ? tithiStartAt.time + '–' + tithiEndAt.time : '—';
+        const aparahnaStartAt = formatLocal(chosen.aparahnaStartTs, timezone, utcOffsetMinutes, tamil);
+        const aparahnaEndAt = formatLocal(chosen.aparahnaEndTs, timezone, utcOffsetMinutes, tamil);
+        const aparahnaSpan = aparahnaStartAt && aparahnaEndAt && typeof aparahnaStartAt !== 'string' && typeof aparahnaEndAt !== 'string' ? aparahnaStartAt.time + '–' + aparahnaEndAt.time : '—';
+        const kutapaStartAt = formatLocal(chosen.kutapaStartTs, timezone, utcOffsetMinutes, tamil);
+        const kutapaEndAt = formatLocal(chosen.kutapaEndTs, timezone, utcOffsetMinutes, tamil);
+        const kutapaSpan = kutapaStartAt && kutapaEndAt && typeof kutapaStartAt !== 'string' && typeof kutapaEndAt !== 'string' ? kutapaStartAt.time + '–' + kutapaEndAt.time : '—';
+        const dateLabel = chosen.date.split('-').reverse().join('/');
+        const durationHours = (chosen.tithiOverlapMs / 3600000).toFixed(2);
+        const selectionText = observance.selectionRule === 'kutapa-to-aparahna-end'
+          ? (tamil ? 'குடப காலம் முதல் அபராஹ்ணம் முடிவு வரை திதி நிலைத்திருந்ததால் தேர்வு.' : 'Tithi spans Kutapa through Aparahna end.')
+          : (tamil ? 'அபராஹ்ணத்தில் திதி நிலை அடிப்படையில் தேர்வு.' : 'Selected by tithi pervasion during Aparahna.');
+        return '<article class="cal-muhurtham-window">' +
+          '<strong>' + escapeHtml(roleLabel + ' · ' + yearLabel + ': ' + dateLabel) + '</strong>' +
+          '<span>' + (tamil ? 'குடபம்' : 'Kutapa') + ': ' + escapeHtml(kutapaSpan) + ' · ' + (tamil ? 'அபராஹ்ணம்' : 'Aparahna') + ': ' + escapeHtml(aparahnaSpan) + '</span>' +
           '<span>' + (tamil ? 'அபராஹ்ணத்தில் திதி நேரம்' : 'Tithi during Aparahna') + ': ' + escapeHtml(tithiSpan) + ' · ' +
-          (tamil ? 'அபராஹ்ணத்தில் திதி நீடிப்பு' : 'Tithi overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' hours') + '</span>' +
-          '<small>' + (tamil ? 'அதே அமாந்த சந்திர மாதம், பட்சம் மற்றும் திதியை அடுத்த ஆண்டில் அபராஹ்ணத்தில் ஒப்பிட்டு தேர்ந்தெடுக்கப்பட்டது.' : 'Matched the same Amanta lunar month, paksha and tithi during Aparahna in the next year.') + '</small>'
-        : '<span>' + (tamil ? 'இந்தத் தேதிக்கான அடுத்த ஆண்டு திதி தர்ப்பண நாளை நம்பகமாகத் தீர்மானிக்க முடியவில்லை. முடிவு ஊகித்து காட்டப்படவில்லை.' : 'The next annual date could not be classified reliably; no date has been guessed.') + '</span>';
+            (tamil ? 'நீடிப்பு' : 'Overlap') + ': ' + escapeHtml(durationHours) + (tamil ? ' மணி' : ' h') + '</span>' +
+          '<small>' + escapeHtml(selectionText) + '</small></article>';
+      }).join('');
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
-        '<div class="cal-muhurtham-window-list"><article class="cal-muhurtham-window">' +
-        '<strong>' + (tamil ? 'தேர்ந்தெடுத்த இறந்த நேரம்' : 'Selected death date and time') + ': ' +
+        '<div class="cal-muhurtham-window-list">' +
+        '<article class="cal-muhurtham-window"><strong>' + (tamil ? 'இறந்த தேதி மற்றும் நேரம்' : 'Date and time of death') + ': ' +
         escapeHtml(deathAt && typeof deathAt !== 'string' ? deathAt.date + ' · ' + deathAt.time : '—') + '</strong>' +
-        '<span>' + (tamil ? 'இறந்த நேரத் திதி' : 'Death tithi') + ': ' + escapeHtml(item.deathTithiName || item.deathTithiNumber) + ' · ' +
-        escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாத எண்' : 'Amanta month number') + ': ' +
-        escapeHtml(item.lunarMonthNumber) + (item.lunarMonthTa ? ' · ' + escapeHtml(item.lunarMonthTa) : '') + '</span>' +
-        body + '</article></div>';
+        '<span>' + (tamil ? 'இறந்த நேரத் திதி' : 'Tithi at death') + ': ' + escapeHtml(item.deathTithiName || item.deathTithiNumber) + ' · ' +
+        escapeHtml(pakshaLabel) + ' · ' + (tamil ? 'அமாந்த மாதம்' : 'Amanta month') + ': ' +
+        escapeHtml(item.lunarMonthTa || item.lunarMonthNumber || '—') + '</span></article>' +
+        observanceHtml + '</div>';
     } else {
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4>' +
         '<div class="cal-muhurtham-window-list">' + selected.windows.map(windowHtml).join('') + '</div>';

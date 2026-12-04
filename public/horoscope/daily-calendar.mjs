@@ -7,7 +7,7 @@ import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
-import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261203-lagna-times-v1';
+import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261204-two-year-kutapa-v3';
 import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
 
 const host=document.getElementById('smvDailyCalendar');
@@ -98,7 +98,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-lagna-times-v1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261204-two-year-kutapa-v3',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){

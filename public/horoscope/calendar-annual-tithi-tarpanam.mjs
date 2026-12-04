@@ -33,6 +33,112 @@ function offsetAt(input, date, time) {
   }
   return Number(input.utcOffsetMinutes ?? 330);
 }
+function currentLocalYear(input) {
+  const injected = Number(input.currentYear);
+  if (Number.isInteger(injected) && injected >= 600 && injected <= 2999) return injected;
+  const now = new Date();
+  if (input.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: input.timezone, year: 'numeric'
+      }).formatToParts(now);
+      const year = Number(parts.find(part => part.type === 'year')?.value);
+      if (Number.isInteger(year)) return year;
+    } catch (_) {}
+  }
+  const offset = Number(input.utcOffsetMinutes ?? 330);
+  return new Date(now.getTime() + offset * MINUTE).getUTCFullYear();
+}
+
+/**
+ * Return at most two annual observances:
+ * - the latest completed year after the death year; and
+ * - the current-year observance (or first annual observance if death was
+ *   during the current year).
+ * This intentionally never generates a full year-by-year history.
+ */
+export function getAnnualTithiObservationYears(deathYearValue, currentYearValue) {
+  const deathYear = Number(deathYearValue);
+  const currentYear = Number(currentYearValue);
+  if (!Number.isInteger(deathYear) || !Number.isInteger(currentYear) ||
+      deathYear < 600 || deathYear > 2999 || currentYear < 600 || currentYear > 2999) return [];
+  const firstAnnualYear = deathYear + 1;
+  const lastCompletedYear = Math.max(firstAnnualYear, currentYear - 1);
+  const nextYear = Math.max(firstAnnualYear, currentYear);
+  return [...new Set([lastCompletedYear, nextYear])].filter(year => year <= 2999);
+}
+
+function annualObservationRole(year, deathYear, currentYear) {
+  if (year < currentYear) return 'last-completed';
+  if (year === deathYear + 1) return 'first-annual';
+  return 'next';
+}
+
+/**
+ * The daylight interval is divided into five equal parts. Aparahna is the
+ * fourth part: from 3/5 to 4/5 of local sunrise-to-sunset.
+ *
+ * Source basis:
+ * - Dharmasindhu, Shraddha Prakarana, ch. 26: annual Pratyabda is a Parvana
+ *   Shraddha; Parvana requires Aparahna prapti.
+ * - Nirnaya Sindhu, Tithinirnaya: Aparahna is the fourth of five equal parts.
+ * - Smriti Mukta Phalam, pp. 712 and 714: prefer pervasion from Kutapa to
+ *   Aparahna's end; otherwise use Aparahna pervasion. Two-day cases can depend
+ *   on the next tithi's vriddhi/kshaya/equality, so unsupported ties stay open.
+ * - Skanda Purana, chapter 205: Kutapa is the eighth of fifteen daylight muhurtas.
+ */
+export function calculateAparahnaWindow(sunriseTs, sunsetTs) {
+  const sunrise = Number(sunriseTs);
+  const sunset = Number(sunsetTs);
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
+  const daylight = sunset - sunrise;
+  return {
+    startTs: sunrise + Math.round(daylight * 3 / 5),
+    endTs: sunrise + Math.round(daylight * 4 / 5)
+  };
+}
+/** Kutapa is the eighth of the fifteen daylight muhurtas: 7/15 to 8/15. */
+export function calculateKutapaWindow(sunriseTs, sunsetTs) {
+  const sunrise = Number(sunriseTs);
+  const sunset = Number(sunsetTs);
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
+  const daylight = sunset - sunrise;
+  return {
+    startTs: sunrise + Math.round(daylight * 7 / 15),
+    endTs: sunrise + Math.round(daylight * 8 / 15)
+  };
+}
+
+/**
+ * Annual tithi selection based on the documented sequence:
+ * 1) Prefer tithi pervasion from the beginning of Kutapa through the end
+ *    of Aparahna.
+ * 2) If that full span is unavailable, accept Aparahna pervasion.
+ * 3) If more than one Aparahna day remains, use a unique greater overlap;
+ *    equal / multiple full-span cases remain unclassified because Smriti
+ *    Mukta Phalam gives further vriddhi/kshaya/equality distinctions.
+ */
+export function selectAnnualTithiCandidate(candidates) {
+  const rows = Array.isArray(candidates) ? candidates : [];
+  if (!rows.length) {
+    return { chosen: null, selectionRule: null, reason: 'matching-tithi-not-found-in-aparahna' };
+  }
+  const fullKutapaAparahna = rows.filter(row => row.coversKutapaToAparahnaEnd === true);
+  if (fullKutapaAparahna.length === 1) {
+    return { chosen: fullKutapaAparahna[0], selectionRule: 'kutapa-to-aparahna-end', reason: null };
+  }
+  if (fullKutapaAparahna.length > 1) {
+    return { chosen: null, selectionRule: null, reason: 'multiple-full-kutapa-aparahna-days-require-tradition-specific-rule' };
+  }
+  if (rows.length === 1) {
+    return { chosen: rows[0], selectionRule: 'aparahna-only', reason: null };
+  }
+  const sorted = [...rows].sort((a, b) => Number(b.tithiOverlapMs) - Number(a.tithiOverlapMs));
+  if (Number(sorted[0].tithiOverlapMs) > Number(sorted[1].tithiOverlapMs)) {
+    return { chosen: sorted[0], selectionRule: 'greater-aparahna-overlap', reason: null };
+  }
+  return { chosen: null, selectionRule: null, reason: 'equal-aparahna-overlap-requires-next-tithi-rule' };
+}
 function tithiAt(input, timestamp, providers) {
   const guess = localDateTime(timestamp, Number(input.utcOffsetMinutes ?? 330));
   const offset = offsetAt(input, guess.date, guess.time);
@@ -95,6 +201,10 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   const paksha = tithiNumber <= 15 ? 'shukla' : 'krishna';
   const deathTithiName = tithiNumber === 15 ? 'பௌர்ணமி' : tithiNumber === 30 ? 'அமாவாசை' : TITHI_TA[(tithiNumber - 1) % 15];
 
+  const deathYear = Number(date.slice(0, 4));
+  const currentYear = currentLocalYear(input);
+  const targetYears = getAnnualTithiObservationYears(deathYear, currentYear);
+
   const deathMonth = await calculateAmantaLunarMonth({
     date: selectedLocal.date, sunrise: selectedLocal.time, latitude: input.lat, longitude: input.lon,
     utcOffsetMinutes: selectedOffset, timezone: input.timezone,
@@ -103,53 +213,76 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   if (deathMonth.status !== 'evaluated' || !Number.isInteger(deathMonth.monthNumber)) {
     return { id: 'tithiTarpanam', windows: [], details: {
       status: 'not-classified', reason: 'death-lunar-month-unresolved',
-      selectedTs: selectedTimestamp, tithiNumber, deathTithiNumber: tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
+      selectedTs: selectedTimestamp, deathYear, currentYear, targetYears,
+      deathTithiNumber: tithiNumber, deathTithiName, paksha,
+      lunarMonth: deathMonth,
+      observances: targetYears.map(year => ({
+        year, role: annualObservationRole(year, deathYear, currentYear),
+        status: 'not-classified', reason: 'death-lunar-month-unresolved',
+        selectionRule: null, chosen: null
+      }))
     }};
   }
 
-  const deathYear = Number(date.slice(0, 4));
-  const targetYear = deathYear + 1;
-  const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
-  const candidates = [];
-  for (let delta = -35; delta <= 35; delta++) {
-    const candidateDate = dateAdd(anniversary, delta);
-    const candidateOffset = offsetAt(input, candidateDate, '12:00');
-    const sunrise = providers.solarNoaa(candidateDate, input.lat, input.lon, candidateOffset, true);
-    const sunset = providers.solarNoaa(candidateDate, input.lat, input.lon, candidateOffset, false);
-    if (!sunrise || !sunset) continue;
-    const sunriseTs = localTimestamp(candidateDate, sunrise, candidateOffset);
-    const sunsetTs = localTimestamp(candidateDate, sunset, candidateOffset);
-    if (!(sunsetTs > sunriseTs)) continue;
-    const aparahnaStart = sunriseTs + Math.round((sunsetTs - sunriseTs) * 3 / 5);
-    const aparahnaEnd = sunriseTs + Math.round((sunsetTs - sunriseTs) * 4 / 5);
-    const sunriseOffset = offsetAt(input, candidateDate, sunrise);
-    const lunarMonth = await calculateAmantaLunarMonth({
-      date: candidateDate, sunrise, latitude: input.lat, longitude: input.lon,
-      utcOffsetMinutes: sunriseOffset, timezone: input.timezone,
-      calculateSunMoon: providers.calculateSunMoon, offsetMinutesAt: providers.offsetMinutesAt
-    });
-    if (lunarMonth.status !== 'evaluated' || lunarMonth.monthNumber !== deathMonth.monthNumber) continue;
-    const firstTithi = await tithiAt(input, aparahnaStart, providers);
-    const lastTithi = await tithiAt(input, aparahnaEnd, providers);
-    if (firstTithi !== tithiNumber && lastTithi !== tithiNumber && firstTithi === lastTithi) continue;
-    const overlap = await tithiOverlap(input, aparahnaStart, aparahnaEnd, tithiNumber, providers);
-    if (overlap.durationMs > 0) candidates.push({
-      date: candidateDate, tithiNumber, paksha, lunarMonthNumber: lunarMonth.monthNumber,
-      aparahnaStartTs: aparahnaStart, aparahnaEndTs: aparahnaEnd,
-      tithiOverlapMs: overlap.durationMs, tithiStartTs: overlap.startTs, tithiEndTs: overlap.endTs
+  const observances = [];
+  for (const targetYear of targetYears) {
+    const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
+    const candidates = [];
+    for (let delta = -35; delta <= 35; delta++) {
+      const candidateDate = dateAdd(anniversary, delta);
+      const candidateOffset = offsetAt(input, candidateDate, '12:00');
+      const sunrise = providers.solarNoaa(candidateDate, input.lat, input.lon, candidateOffset, true);
+      const sunset = providers.solarNoaa(candidateDate, input.lat, input.lon, candidateOffset, false);
+      if (!sunrise || !sunset) continue;
+      const sunriseTs = localTimestamp(candidateDate, sunrise, candidateOffset);
+      const sunsetTs = localTimestamp(candidateDate, sunset, candidateOffset);
+      if (!(sunsetTs > sunriseTs)) continue;
+      const aparahna = calculateAparahnaWindow(sunriseTs, sunsetTs);
+      const kutapa = calculateKutapaWindow(sunriseTs, sunsetTs);
+      if (!aparahna || !kutapa) continue;
+      const aparahnaStart = aparahna.startTs;
+      const aparahnaEnd = aparahna.endTs;
+      const kutapaStart = kutapa.startTs;
+      const kutapaEnd = kutapa.endTs;
+      const sunriseOffset = offsetAt(input, candidateDate, sunrise);
+      const lunarMonth = await calculateAmantaLunarMonth({
+        date: candidateDate, sunrise, latitude: input.lat, longitude: input.lon,
+        utcOffsetMinutes: sunriseOffset, timezone: input.timezone,
+        calculateSunMoon: providers.calculateSunMoon, offsetMinutesAt: providers.offsetMinutesAt
+      });
+      if (lunarMonth.status !== 'evaluated' || lunarMonth.monthNumber !== deathMonth.monthNumber) continue;
+      const overlap = await tithiOverlap(input, aparahnaStart, aparahnaEnd, tithiNumber, providers);
+      if (overlap.durationMs > 0) {
+        const tithiAtKutapaStart = await tithiAt(input, kutapaStart, providers);
+        const tithiAtAparahnaEnd = await tithiAt(input, aparahnaEnd - 1000, providers);
+        candidates.push({
+          date: candidateDate, tithiNumber, paksha, lunarMonthNumber: lunarMonth.monthNumber,
+          kutapaStartTs: kutapaStart, kutapaEndTs: kutapaEnd,
+          aparahnaStartTs: aparahnaStart, aparahnaEndTs: aparahnaEnd,
+          coversKutapaToAparahnaEnd: tithiAtKutapaStart === tithiNumber && tithiAtAparahnaEnd === tithiNumber,
+          tithiOverlapMs: overlap.durationMs, tithiStartTs: overlap.startTs, tithiEndTs: overlap.endTs
+        });
+      }
+    }
+    const selection = selectAnnualTithiCandidate(candidates);
+    const chosen = selection.chosen;
+    observances.push({
+      year: targetYear,
+      role: annualObservationRole(targetYear, deathYear, currentYear),
+      status: chosen ? 'calculated' : 'not-classified',
+      reason: selection.reason,
+      selectionRule: selection.selectionRule,
+      chosen
     });
   }
-  candidates.sort((a, b) => b.tithiOverlapMs - a.tithiOverlapMs || a.date.localeCompare(b.date));
-  const chosen = candidates[0] || null;
   return {
     id: 'tithiTarpanam', windows: [],
     details: {
-      status: chosen ? 'calculated' : 'not-classified',
-      reason: chosen ? null : 'matching-tithi-not-found-in-aparahna',
-      selectedTs: selectedTimestamp, deathTithiNumber: tithiNumber, deathTithiName, paksha,
+      status: observances.some(item => item.status === 'calculated') ? 'calculated' : 'not-classified',
+      selectedTs: selectedTimestamp, deathYear, currentYear, targetYears,
+      deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonthNumber: deathMonth.monthNumber, lunarMonthTa: deathMonth.monthTa,
-      nextYear: targetYear, chosen,
-      alternatives: candidates.slice(1, 3)
+      observances
     }
   };
 }
