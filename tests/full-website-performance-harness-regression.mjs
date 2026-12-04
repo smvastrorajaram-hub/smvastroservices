@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const script = await readFile(new URL('../scripts/browser-performance-baseline.cjs', import.meta.url), 'utf8');
+const workflow = await readFile(new URL('../.github/workflows/full-website-performance-pr.yml', import.meta.url), 'utf8');
+
+test('performance harness covers the three current product entry points in local PR mode', () => {
+  assert.match(script, /PERF_BASE_URL/);
+  for (const route of ["'/'", "'/horoscope/'", "'/horoscope/calendar/'"]) {
+    assert.ok(script.includes(route), 'missing measured route ' + route);
+  }
+});
+
+test('performance harness supports separate mobile and desktop Lighthouse profiles', () => {
+  assert.match(script, /PERF_PROFILES/);
+  assert.match(script, /profile === 'desktop'/);
+  assert.match(script, /--preset=desktop/);
+  assert.match(script, /lcpMs/);
+  assert.match(script, /transferBytes/);
+});
+
+test('PR workflow measures this checkout through a local static preview and stores reports', () => {
+  assert.match(workflow, /python3 -m http\.server/);
+  assert.match(workflow, /PERF_BASE_URL=http:\/\/127\.0\.0\.1:4173/);
+  assert.match(workflow, /PERF_PROFILES=mobile,desktop/);
+  assert.match(workflow, /PERF_REPEAT_COUNT=2/);
+  assert.match(workflow, /upload-artifact@v4/);
+});
