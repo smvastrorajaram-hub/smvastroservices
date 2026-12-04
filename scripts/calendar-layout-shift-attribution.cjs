@@ -5,7 +5,6 @@ const path = require('node:path');
 const moduleRoot = process.env.BROWSER_DIAGNOSTICS_MODULE_ROOT;
 if (!moduleRoot) throw new Error('BROWSER_DIAGNOSTICS_MODULE_ROOT must point to installed browser diagnostic modules.');
 const puppeteer = require(path.join(moduleRoot, 'puppeteer-core'));
-const chromium = require(path.join(moduleRoot, '@sparticuz/chromium'));
 const baseUrl = String(process.env.PERF_BASE_URL || 'https://calendar.smvastroservices.in/').trim();
 const targetUrl = new URL('/horoscope/calendar/', baseUrl).href;
 const reportDir = path.resolve(process.env.PERF_REPORT_DIR || '.browser-performance-reports');
@@ -14,8 +13,14 @@ if (!Number.isInteger(settleMs) || settleMs < 3000 || settleMs > 30000) throw ne
 fs.mkdirSync(reportDir, { recursive: true });
 
 (async () => {
-  const executablePath = await chromium.executablePath();
-  const browser = await puppeteer.launch({ args: chromium.args, defaultViewport: null, executablePath, headless: true });
+  const executablePath = process.env.CHROME_PATH;
+  if (!executablePath) throw new Error('CHROME_PATH must point to the Chrome/Chromium executable located by the workflow.');
+  const browser = await puppeteer.launch({
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    defaultViewport: null,
+    executablePath,
+    headless: true
+  });
   const profiles = [
     { name: 'mobile', viewport: { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true } },
     { name: 'desktop', viewport: { width: 1365, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false } }
