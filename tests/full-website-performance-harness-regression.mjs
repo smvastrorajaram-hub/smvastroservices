@@ -42,3 +42,9 @@ test('Calendar install button uses the lightweight vector icon, not the embedded
   assert.match(calendarHtml, /\.\.\/assets\/calendar-icon\.svg/);
   assert.doesNotMatch(calendarHtml, /\.\.\/assets\/pwa-calendar-192\.svg/);
 });
+
+
+test('ASTRO and HOROSCOPE preload their shared CSS hero background image', () => {
+  assert.match(mainHtml, /<link rel="preload" as="image" href="\.\/assets\/smv-desktop-hero-rooted-final\.jpg" fetchpriority="high">/);
+  assert.match(horoscopeHtml, /<link rel="preload" as="image" href="\.\.\/assets\/smv-desktop-hero-rooted-final\.jpg" fetchpriority="high">/);
+});
