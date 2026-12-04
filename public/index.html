@@ -110,6 +110,33 @@ if(location.hostname==='smvastroservices.pages.dev'){
   document.write('<script defer src="/pages-dev-apk-pwa-icons.js?v=20261111-pages-dev-apk-pwa-icons-v1"><\/script>');
 }
 </script>
+<style id="smv-birth-home-entry-style">
+.smv-birth-home-entry{max-width:1100px;margin:20px auto;padding:0 14px}
+.smv-birth-home-card{padding:18px;border:1px solid #d8c9b2;border-radius:14px;background:#fffdf8;color:#30251d}
+.smv-birth-home-card h2{text-align:center;margin:0 0 8px;font-size:1.2rem;color:#6e1717}
+.smv-birth-home-card>p{text-align:center;line-height:1.6;font-size:.92rem}
+.smv-birth-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.smv-birth-home-grid>label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:700;min-width:0}
+.smv-birth-home-grid input,.smv-birth-home-grid select{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:9px;border:1px solid #cdbfae;border-radius:8px;background:#fff;color:#30251d;font:inherit}
+.smv-birth-home-grid fieldset{border:1px solid #cdbfae;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-width:0}
+.smv-birth-home-grid legend{font-size:.88rem;font-weight:700}
+.smv-birth-gender{display:flex;align-items:center;gap:5px;font-size:.9rem}
+.smv-birth-gender input{width:auto;min-height:0}
+.smv-birth-time-row{display:flex;gap:7px}
+.smv-birth-time-row input{flex:1}
+.smv-birth-time-row select{width:78px}
+.smv-birth-place-field{position:relative}
+.smv-birth-place-suggestions{position:absolute;z-index:50;top:100%;left:0;right:0;max-height:220px;overflow:auto;background:#fff;border:1px solid #cdbfae;border-radius:8px;box-shadow:0 8px 20px #0002}
+.smv-birth-place-suggestions[hidden]{display:none}
+.smv-birth-place-option{display:block;width:100%;padding:10px;border:0;border-bottom:1px solid #eee;background:#fff;text-align:left;color:#30251d}
+.smv-birth-place-option:active{background:#f4ead9}
+.smv-birth-home-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.smv-birth-home-actions button{padding:11px 22px;border:0;border-radius:9px;background:#741d25;color:#fff;font-weight:700}
+#smvBirthHomeStatus{font-size:.86rem;line-height:1.5}
+#smvBirthHomeStatus[data-error="1"]{color:#b42318}
+.smv-birth-home-note{font-size:.78rem;color:#675b50;margin:12px 0 0}
+@media(max-width:560px){.smv-birth-home-grid{grid-template-columns:1fr}.smv-birth-home-card{padding:14px}}
+</style>
 </head>
 <body class="smv-v12-theme">
 <div class="smv-master-top"><div class="smv-master-topin"><span>Guided by Ancient Wisdom   |   Empowering Your Future</span></div></div>
@@ -162,6 +189,29 @@ if(location.hostname==='smvastroservices.pages.dev'){
     <h3>How and where is the offer applied?</h3>
     <p>After Razorpay verifies a qualifying recharge, the Bonus Credit Amount configured in the active Offer is added directly to <strong>My Wallet → Bonus Credit</strong>. Bonus Credit is used first for eligible Live Call / Live Chat; when it runs out, Original Wallet cash continues automatically.</p>
     <p class="smv-wallet-offers-terms">One matching offer applies per recharge. Offer dates, minimum recharge and usage limits apply. Bonus Credit is promotional, non-transferable and non-withdrawable. Astrologer and Admin commission are calculated on the full service value, not only the cash portion paid by the Customer.</p>
+  </div>
+</section>
+<section id="smvBirthHomeEntry" class="smv-birth-home-entry" aria-labelledby="smvBirthHomeTitle">
+  <div class="smv-birth-home-card">
+    <h2 id="smvBirthHomeTitle">Birth Details / பிறந்த விவரங்கள்</h2>
+    <p>Enter birth details to open the 11 offline calculation results directly. / பிறந்த விவரங்களை உள்ளிட்டு 11 Offline கணக்கீட்டு முடிவுகளை நேரடியாகத் திறக்கவும்.</p>
+    <form id="smvBirthHomeForm" novalidate>
+      <div class="smv-birth-home-grid">
+        <label>Name / பெயர் <input id="smvBirthHomeName" maxlength="80" autocomplete="name" placeholder="Optional / விருப்பம்"></label>
+        <fieldset><legend>Gender / பாலினம்</legend>
+          <label class="smv-birth-gender"><input type="radio" name="smvBirthHomeGender" value="male"> Male / ஆண்</label>
+          <label class="smv-birth-gender"><input type="radio" name="smvBirthHomeGender" value="female"> Female / பெண்</label>
+        </fieldset>
+        <label>Date of Birth / பிறந்த தேதி <input id="smvBirthHomeDate" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" required></label>
+        <label>Time of Birth / பிறந்த நேரம் <span class="smv-birth-time-row"><input id="smvBirthHomeTime" inputmode="numeric" maxlength="8" placeholder="hh:mm:ss" autocomplete="off" required><select id="smvBirthHomeMeridiem" aria-label="AM or PM"><option>AM</option><option>PM</option></select></span></label>
+        <label class="smv-birth-place-field">Place of Birth / பிறந்த இடம் <input id="smvBirthHomePlace" maxlength="120" placeholder="City, State / நகரம், மாநிலம்" autocomplete="off" required><span id="smvBirthHomeSuggestions" class="smv-birth-place-suggestions" hidden></span></label>
+        <label>Latitude / அட்சரேகை <input id="smvBirthHomeLat" type="number" readonly required></label>
+        <label>Longitude / தீர்க்கரேகை <input id="smvBirthHomeLon" type="number" readonly required></label>
+        <input id="smvBirthHomeTimezone" type="hidden">
+      </div>
+      <div class="smv-birth-home-actions"><button type="submit">Calculate / கணக்கிடுக</button><span id="smvBirthHomeStatus" role="status" aria-live="polite"></span></div>
+      <p class="smv-birth-home-note">Swiss Ephemeris + existing offline modules · Supported birth years: 600–2999</p>
+    </form>
   </div>
 </section>
 <div aria-label="SMV ASTRO services" class="smv-master-services">
@@ -1187,5 +1237,6 @@ else initFAQ();
  else adjust();
 })();
 </script>
+<script src="./horoscope/location-search-online-offline.js"></script><script defer src="./birth-home-entry.js?v=20261204-birth-home-results-v1"></script>
 </body>
 </html>
