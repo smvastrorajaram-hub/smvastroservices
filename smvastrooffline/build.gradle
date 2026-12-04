@@ -1,0 +1,60 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "in.smvastroservices.smvastrooffline"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "in.smvastroservices.smvastrooffline"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0-offline"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    sourceSets {
+        main.assets.srcDir(layout.buildDirectory.dir("generated/smvOfflineAssets"))
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.18.0"
+}
+
+def prepareSmvOfflineAssets = tasks.register("prepareSmvOfflineAssets", Copy) {
+    from("$rootDir/public/horoscope/offline") {
+        into("horoscope/offline")
+    }
+    from("$rootDir/public/de441-bphs") {
+        into("de441-bphs")
+    }
+    from("$rootDir/public/horoscope/calendar-input-format.mjs") {
+        into("horoscope")
+    }
+    into(layout.buildDirectory.dir("generated/smvOfflineAssets"))
+}
+tasks.named("preBuild").configure {
+    dependsOn(prepareSmvOfflineAssets)
+}
+
+tasks.configureEach { task ->
+    if (task.name == "assembleRelease" || task.name == "bundleRelease") {
+        task.doFirst {
+            if (providers.gradleProperty("smvSwissEphemerisDistributionApproved").orNull != "true") {
+                throw new GradleException(
+                    "Confirm Swiss Ephemeris APK distribution licensing, then pass -PsmvSwissEphemerisDistributionApproved=true."
+                )
+            }
+        }
+    }
+}
