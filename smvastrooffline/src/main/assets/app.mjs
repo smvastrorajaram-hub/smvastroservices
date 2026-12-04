@@ -76,15 +76,15 @@ function keyValueTable(parent,value) {
   table(parent,[{label:language==="ta"?"விவரம்":"Item",value:r=>r.key},{label:language==="ta"?"மதிப்பு":"Value",value:r=>r.value}],rows);
 }
 const ringSlots=[0,1,2,3,7,11,15,14,13,12,8,4];
-function renderSouthChart(parent,planets,lagnaSign,title) {
+function renderSouthChart(parent,planets,lagnaSign,title,useNavamsa=false) {
   const grid=el("div","south-chart");
   const bySign=new Map();
-  (planets||[]).forEach(p=>{const sign=p?.rasi??p?.navamsa?.rasi;if(!sign)return;const a=bySign.get(sign)||[];a.push(p);bySign.set(sign,a);});
+  (planets||[]).forEach(p=>{const sign=useNavamsa?(p?.navamsa?.rasi??p?.rasi):(p?.rasi??p?.navamsa?.rasi);if(!sign)return;const a=bySign.get(sign)||[];a.push(p);bySign.set(sign,a);});
   SIGNS.forEach((sign,index)=>{
     const cell=el("div","chart-cell");cell.style.gridArea=({0:"1 / 1",1:"1 / 2",2:"1 / 3",3:"1 / 4",4:"2 / 4",5:"3 / 4",6:"4 / 4",7:"4 / 3",8:"4 / 2",9:"4 / 1",10:"3 / 1",11:"2 / 1"})[index];
     cell.append(el("div","chart-sign",sign));
     if(sign===lagnaSign)cell.append(el("span","lagna-mark",language==="ta"?"ல":"Asc"));
-    (bySign.get(sign)||[]).forEach(p=>cell.append(el("div","chart-planet",(PLANET_SHORT[p.name]||p.name)+" "+(p.degree||""))));
+    (bySign.get(sign)||[]).forEach(p=>cell.append(el("div","chart-planet",(PLANET_SHORT[p.name]||p.name)+" "+(useNavamsa?(p.navamsa?.rasi||p.degree||""):(p.degree||"")))));
     grid.append(cell);
   });
   const center=el("div","chart-center");center.style.gridArea="2 / 2 / 4 / 4";center.append(el("strong","",title),el("span","",language==="ta"?"தென்னிந்திய ராசி அமைப்பு":"South Indian chart"));
@@ -144,14 +144,14 @@ function renderResults(result,input) {
   const sections=$("results");sections.replaceChildren();
   let c=card(translations[language].sections[0]);renderPanchang(c,result.birthPanchang);sections.append(c);
   c=card(translations[language].sections[1]);renderSouthChart(c,planets,chart.lagna?.rasi,translations[language].sections[1]);sections.append(c);
-  c=card(translations[language].sections[2]);renderSouthChart(c,navPlanets,chart.navamsa?.lagna?.rasi||chart.navamsa?.lagna,translations[language].sections[2]);sections.append(c);
+  c=card(translations[language].sections[2]);renderSouthChart(c,navPlanets,chart.navamsa?.lagna?.rasi||chart.navamsa?.lagna,translations[language].sections[2],true);sections.append(c);
   c=card(translations[language].sections[3]);renderPlanetTable(c,planets);sections.append(c);
   c=card(translations[language].sections[4]);renderBala(c,planets);sections.append(c);
   c=card(translations[language].sections[5]);renderSouthChart(c,planets,chart.lagna?.rasi,translations[language].sections[5]);sections.append(c);
   c=card(translations[language].sections[6]);renderBhava(c,chart.bhavas);sections.append(c);
   c=card(translations[language].sections[7]);renderDasha(c,result.phase4);sections.append(c);
   c=card(translations[language].sections[8]);renderBala(c,planets);sections.append(c);
-  c=card(translations[language].sections[9]);renderTransit(c,transitResult);sections.append(c);
+  c=card(translations[language].sections[9]);renderSouthChart(c,transitResult?.planets||[],transitResult?.lagna?.rasi,translations[language].sections[9]);sections.append(c);
   c=card(translations[language].sections[10]);renderTransit(c,transitResult);sections.append(c);
   $("status").textContent=translations[language].ready+" · "+input.date+" "+input.time+" · "+input.place;
   sections.hidden=false;
