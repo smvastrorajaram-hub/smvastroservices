@@ -65,7 +65,13 @@ export function getAnnualTithiObservationYears(deathYearValue, currentYearValue)
   const firstAnnualYear = deathYear + 1;
   const lastCompletedYear = Math.max(firstAnnualYear, currentYear - 1);
   const nextYear = Math.max(firstAnnualYear, currentYear);
-  return [...new Set([lastCompletedYear, nextYear])];
+  return [...new Set([lastCompletedYear, nextYear])].filter(year => year <= 2999);
+}
+
+function annualObservationRole(year, deathYear, currentYear) {
+  if (year < currentYear) return 'last-completed';
+  if (year === deathYear + 1) return 'first-annual';
+  return 'next';
 }
 
 /**
@@ -211,7 +217,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
       deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonth: deathMonth,
       observances: targetYears.map(year => ({
-        year, role: year < currentYear ? 'last-completed' : (deathYear === currentYear || year > currentYear ? 'first-annual' : 'next'),
+        year, role: annualObservationRole(year, deathYear, currentYear),
         status: 'not-classified', reason: 'death-lunar-month-unresolved',
         selectionRule: null, chosen: null
       }))
@@ -262,7 +268,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     const chosen = selection.chosen;
     observances.push({
       year: targetYear,
-      role: targetYear < currentYear ? 'last-completed' : (deathYear === currentYear || targetYear > currentYear ? 'first-annual' : 'next'),
+      role: annualObservationRole(targetYear, deathYear, currentYear),
       status: chosen ? 'calculated' : 'not-classified',
       reason: selection.reason,
       selectionRule: selection.selectionRule,
