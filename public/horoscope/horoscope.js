@@ -692,23 +692,23 @@
         <div class="smv-prayer-title">🕉️ NAVAGRAHA STOTRAM</div>
         <div class="smv-prayer-mantra">Om Namah Suryaya Chandraya<br/>Mangalaya Budhaya Cha |<br/>Guru Shukra Shanibhyashcha<br/>Rahave Ketave Namah ||</div>
       </div>
-      <h3 style="margin-top:22px">${ta?'ராசிக் கட்டம் (D-1)':'Rasi Chart (D-1)'}</h3>
+      <h3 id="smvBirthRasiSection" style="margin-top:22px">${ta?'ராசிக் கட்டம் (D-1)':'Rasi Chart (D-1)'}</h3>
       <div id="rasiChart" class="south-indian-chart" aria-label="${ta?'ராசிக் கட்டம்':'Rasi Chart'}"></div>
-      <h3 style="margin-top:22px">${ta?'நவாம்சக் கட்டம் (D-9)':'Navamsa Chart (D-9)'}</h3>
+      <h3 id="smvBirthNavamsaSection" style="margin-top:22px">${ta?'நவாம்சக் கட்டம் (D-9)':'Navamsa Chart (D-9)'}</h3>
       <p class="small">${ta?'ஒவ்வொரு கிரகத்தின் D9 நவாம்ச ராசி, லக்ன நவாம்சம் உட்பட.':'D9 Navamsa sign for each planet, including the Navamsa Ascendant.'}</p>
       <div id="navamsaChart" class="south-indian-chart" aria-label="${ta?'நவாம்சக் கட்டம்':'Navamsa Chart'}"></div>
       <div id="specialLagnasNextToNavamsa"></div>
-      <h3 style="margin-top:22px">🪐 ${ta?'கிரக நிலைகள்':'Planetary Positions'}</h3><p class="small">${ta?'ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.':'Each planet is listed separately: Rasi · Degree · Nakshatra · Pada.'}</p>
+      <h3 id="smvBirthPlanetPositionsSection" style="margin-top:22px">🪐 ${ta?'கிரக நிலைகள்':'Planetary Positions'}</h3><p class="small">${ta?'ஒவ்வொரு கிரகமும் தனி வரியில்: ராசி · பாகை · நட்சத்திரம் · பாதம்.':'Each planet is listed separately: Rasi · Degree · Nakshatra · Pada.'}</p>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${ta?'கிரகம்':'Planet'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th></tr></thead><tbody>${rows(d.planets,d.lagna,d.upagrahas?.maandi)}</tbody></table></div>
-      <h3 style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
+      <h3 id="smvBirthBhavaChartSection" style="margin-top:22px" class="bhava-chart-title">${ta?'பாவகக் கட்டம்':'Bhava Chart'}</h3>
       <div id="bhavaChart" class="south-indian-chart bhava-chart" aria-label="${ta?'பாவகக் கட்டம்':'Bhava Chart'}"></div>
-      <h3 style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
+      <h3 id="smvBirthBhavaTableSection" style="margin-top:22px" class="bhava-table-title">${ta?'📋 பாவ அட்டவணை':'📋 Bhava Table'}</h3>
       <div class="data-table-wrap bhava-table-wrap"><table class="data-table bhava-table"><thead><tr><th>${ta?'பாவம்':'House'}</th><th>${ta?'ஆரம்பம்':'Start'}</th><th>${ta?'மத்தியம்':'Middle'}</th><th>${ta?'முடிவு':'End'}</th><th>${ta?'கிரகங்கள்':'Planets'}</th></tr></thead><tbody>${(d.bhavas||[]).map(b=>{const ps=(d.planets||[]).filter(p=>p.bhava===b.house).map(p=>p.name).join(', ');const cuspLabel=longitude=>{const value=Number(longitude);if(!Number.isFinite(value))return '—';const normalized=((value%360)+360)%360;const signNumber=Math.floor(normalized/30);const arcSeconds=Math.round((normalized-signNumber*30)*3600);const degrees=Math.floor(arcSeconds/3600);const minutes=Math.floor((arcSeconds%3600)/60);const seconds=arcSeconds%60;const two=n=>String(n).padStart(2,'0');return signNumber+'s '+two(degrees)+'°'+two(minutes)+'′'+two(seconds)+'″';};return `<tr><td><b>${b.house}</b></td><td>${esc(cuspLabel(b.arambhaLongitude))}</td><td><b>${esc(cuspLabel(b.madhyaLongitude))}</b></td><td>${esc(cuspLabel(b.antyaLongitude))}</td><td>${esc(ps||'—')}</td></tr>`}).join('')}</tbody></table></div>
-      <h3 class="base-planet-strength" style="margin-top:22px">💪 கிரக வலிமை & நிலை</h3>
+      <h3 id="smvBirthStrengthSection" class="base-planet-strength" style="margin-top:22px">💪 கிரக வலிமை & நிலை</h3>
       <p class="small">வக்கிரம், அஸ்தமனம் (Combustion), உச்சம்/நீசம், சுய ராசி மற்றும் மூலத்திரிகோணம் ஆகிய அடிப்படை நிலைகள்.</p>
       <div class="data-table-wrap"><table class="data-table strength-table"><thead><tr><th>கிரகம்</th><th>வக்கிரம்</th><th>அஸ்தமனம்</th><th>சூரிய தூரம்</th><th>ராசி நிலை</th></tr></thead><tbody>${(d.planets||[]).map(p=>{const s=p.strength||{};return `<tr><td><b>${esc(p.name)}</b></td><td>${s.retrograde?'ஆம்':'இல்லை'}</td><td>${s.combustion?'ஆம்':'இல்லை'}</td><td>${Number(s.sunDistance||0).toFixed(2)}°</td><td>${esc(smvV339Dignity(p))}</td></tr>`}).join('')}</tbody></table></div>
       <section class="smv-shadbala-section">
-      <h3 class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
+      <h3 id="smvBirthShadbalaSection" class="base-shadbala" style="margin-top:22px">${shadbalaTa?'💪 ஷட்பலம்':'💪 Shadbala'}</h3>
       <p class="small">${shadbalaTa?'ஆறு பலங்களின் மதிப்புகள் தனித்தனியாகக் காட்டப்படுகின்றன. பொருந்தும் கிரக யுத்தத்தில், BPHS விதிப்படி வெற்றியாளர்/தோல்வியாளர் மொத்தத்தில் மட்டும் திருத்தம் சேர்க்கப்படும்; அது கால பலத்தின் பகுதி அல்ல.':'The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only; it is not included in Kala Bala.'}</p>
       <div class="data-table-wrap smv-shadbala-scroll"><table class="data-table phase3-shadbala-table smv-shadbala-table"><thead><tr>${shadbalaHeadings.map(label=>'<th>'+esc(label)+'</th>').join('')}</tr></thead><tbody>${shadbalaRows}</tbody></table></div>
       <h4 class="smv-shadbala-subheading">${shadbalaTa?'ஷட்பல ஆறு கூறுகளின் உள் விவரங்கள்':'Shadbala Six-Component Sub Results'}</h4>
@@ -716,7 +716,7 @@
       </section>
       ${bhavaBalaSection}
       <div class="transit-before-vimsottari"></div>
-      <h3 style="margin-top:22px">📅 விம்சோத்தரி தசா</h3>
+      <h3 id="smvBirthVimshottariSection" style="margin-top:22px">📅 ${ta?'விம்சோத்தரி தசா':'Vimshottari Dasha'}</h3>
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
       <p class="small">பிறந்த நேர சந்திரனின் நட்சத்திரத்தை அடிப்படையாகக் கொண்ட ஆரம்ப மகாதசா balance: <b>${d.dashas.balanceYears} ஆண்டுகள்</b>.</p>
       <div id="dashaTree" class="dasha-tree"></div>
@@ -2472,7 +2472,7 @@ async function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',su
       }
     }
     const birthTable=`<div class="adv-table-wrap"><table class="data-table panchang-data-table"><thead><tr><th>${ta?'விவரம்':'Details'}</th><th>${ta?'முடிவு':'Result'}</th></tr></thead><tbody>${birthRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
-    return `${prelude}<div class="card birth-time-panchang" style="margin:0 0 18px"><h3>📅 ${ta?'பிறந்த பஞ்சாங்கம்':'Birth Panchang'}</h3><div class="small">${ta?'திருக்கணித பஞ்சாங்க கணிப்பு':'Thirukanitha Panchang calculation'}</div>${birthTable}<div class="hora-section birth-current-hora"><b>${ta?'ஹோரா :':'Hora :'}</b>${horaHtml}</div><div class="birth-pancha-pakshi-summary">${janmaBird?`<div><b>${ta?'ஜென்ம நட்சத்திர பஞ்ச பட்சி :':'Janma Nakshatra Pancha Pakshi:'}</b> ${e(ta?janmaBird.ta:janmaBird.en)}</div>`:''}${personNameBird?`<div><b>${ta?'பெயர்ப்பட்சி :':'Name Bird:'}</b> ${e(ta?personNameBird.ta:personNameBird.en)}</div>`:''}</div></div>`;
+    return `${prelude}<div id="smvBirthPanchangSection" class="card birth-time-panchang" style="margin:0 0 18px"><h3>📅 ${ta?'பிறந்த பஞ்சாங்கம்':'Birth Panchang'}</h3><div class="small">${ta?'திருக்கணித பஞ்சாங்க கணிப்பு':'Thirukanitha Panchang calculation'}</div>${birthTable}<div class="hora-section birth-current-hora"><b>${ta?'ஹோரா :':'Hora :'}</b>${horaHtml}</div><div class="birth-pancha-pakshi-summary">${janmaBird?`<div><b>${ta?'ஜென்ம நட்சத்திர பஞ்ச பட்சி :':'Janma Nakshatra Pancha Pakshi:'}</b> ${e(ta?janmaBird.ta:janmaBird.en)}</div>`:''}${personNameBird?`<div><b>${ta?'பெயர்ப்பட்சி :':'Name Bird:'}</b> ${e(ta?personNameBird.ta:personNameBird.en)}</div>`:''}</div></div>`;
   }
 
 window.SMVRenderDaily=renderTransitPanchang;
@@ -2581,8 +2581,8 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
     transitRows.sort((a,b)=>a.rank-b.rank);
     const transitHeaderCells=calendarPresentation?`<th>${ta?'கிரகங்கள்':'Planets'}</th><th>${ta?'ராசி':'Rasi'}</th><th>${ta?'பாகை':'Degree'}</th><th>${ta?'நட்சத்திரம்':'Nakshatra'}</th><th>${ta?'பாதம்':'Pada'}</th>`:'<th>Planet</th><th>Rasi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th><th>Status</th>';
     const transitBodyRows=transitRows.map(r=>`<tr><td><b>${esc2(r.name)}</b></td><td>${esc2(r.rasi)}</td><td class="transit-table-degree${rootId==='calDaily'?' smv-calendar-degree-normal':''}">${r.degree}</td><td>${esc2(r.nak)}</td><td>${esc2(r.pada)}</td>${calendarPresentation?'':`<td>${esc2(r.status||'—')}</td>`}</tr>`).join('');
-    const transitTable=`<section class="transit-table-card"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சார கிரக நிலைகள்':'Transit Planetary Positions'}</h3><div class="adv-scroll"><table class="data-table transit-position-table"><thead><tr>${transitHeaderCells}</tr></thead><tbody>${transitBodyRows}</tbody></table></div></section>`;
-    h+=`<div class="${calendarPresentation?'transit-card':'card transit-card'}"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சாரக் கட்டம்':'Transit Chart'}</h3><div class="south-indian-chart transit-chart${transitChartDensity}">${transitChart}</div><p class="small">${calendarPresentation&&ta?'கோச்சார தேதி/நேரம்:':ta?'Transit தேதி/நேரம்:':'Transit date/time:'} ${esc2(t?.requested?.date||'')} ${esc2(t?.requested?.time||'')}</p>${transitTable}</div></div>`;
+    const transitTable=`<section id="smvBirthTransitPositionsSection" class="transit-table-card"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சார கிரக நிலைகள்':'Transit Planetary Positions'}</h3><div class="adv-scroll"><table class="data-table transit-position-table"><thead><tr>${transitHeaderCells}</tr></thead><tbody>${transitBodyRows}</tbody></table></div></section>`;
+    h+=`<div id="smvBirthTransitChartSection" class="${calendarPresentation?'transit-card':'card transit-card'}"><h3 class="cal-centered-heading">🪐 ${ta?'கோச்சாரக் கட்டம்':'Transit Chart'}</h3><div class="south-indian-chart transit-chart${transitChartDensity}">${transitChart}</div><p class="small">${calendarPresentation&&ta?'கோச்சார தேதி/நேரம்:':ta?'Transit தேதி/நேரம்:':'Transit date/time:'} ${esc2(t?.requested?.date||'')} ${esc2(t?.requested?.time||'')}</p>${transitTable}</div></div>`;
     // IMPORTANT: replace the slot instead of appending. The Daily Panchang
     // response can arrive before Transit; appending both versions created
     // duplicate Daily Panchang / Planetary Transit cards on mobile.
