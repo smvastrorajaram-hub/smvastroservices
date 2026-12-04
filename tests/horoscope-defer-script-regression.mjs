@@ -43,6 +43,9 @@ test('calculation-engine lazy loading and marriage-matching on-demand loading re
   assert.match(html, /__smvEnsureCalculationNarrativeEngines/);
   assert.match(html, /smvMarriageMatching/);
   assert.match(html, /IntersectionObserver/);
+  assert.match(html, /if\(location\.hash==='#smvMarriageMatching'\)load\(\)/);
+  assert.match(html, /\},\{rootMargin:'0px'\}\)/,
+    'Marriage Matching should load when its section enters the viewport, not 700px before it');
 });
 
 test('published Horoscope and Calendar APK cards both use the public release Worker', () => {
