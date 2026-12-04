@@ -741,7 +741,7 @@
     </div>`;
     result.querySelectorAll('[data-smv-home-target]').forEach(button=>{
       button.addEventListener('click',()=>{
-        const target=document.getElementById(button.dataset.smvHomeTarget);
+        const target=result.querySelector('#'+button.dataset.smvHomeTarget);
         if(!target)return;
         target.scrollIntoView({behavior:'smooth',block:'start'});
         target.classList.add('smv-home-target-active');
