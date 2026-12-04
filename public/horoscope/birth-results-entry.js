@@ -3,7 +3,7 @@
   if(new URLSearchParams(location.search).get('view')!=='birth-results')return;
   const decode=()=>{
     const raw=location.hash.slice(1).split('&').find(part=>part.startsWith('birth='));
-    if(!raw){const saved=sessionStorage.getItem('smvBirthDashboardPayload');if(saved)return JSON.parse(saved);throw new Error('Birth details were not passed to the results screen.');}
+    if(!raw){let saved='';try{saved=sessionStorage.getItem('smvBirthDashboardPayload')||'';}catch(_){}if(saved)return JSON.parse(saved);throw new Error('Birth details were not passed to the results screen.');}
     const encoded=raw.slice(6).replace(/-/g,'+').replace(/_/g,'/');
     const binary=atob(encoded.padEnd(Math.ceil(encoded.length/4)*4,'='));
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary,ch=>ch.charCodeAt(0))));
@@ -11,7 +11,7 @@
   const $=id=>document.getElementById(id);
   const showError=message=>{const status=$('smvBirthDashboardStatus');if(status){status.textContent=message;status.dataset.error='1';}};
   let payload;
-  try{payload=decode();sessionStorage.setItem('smvBirthDashboardPayload',JSON.stringify(payload));history.replaceState(null,'',location.pathname+location.search);}catch(error){document.addEventListener('DOMContentLoaded',()=>showError(error.message),{once:true});return;}
+  try{payload=decode();try{sessionStorage.setItem('smvBirthDashboardPayload',JSON.stringify(payload));}catch(_){}try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}catch(error){document.addEventListener('DOMContentLoaded',()=>showError(error.message),{once:true});return;}
   const style=document.createElement('style');
   style.textContent='body.smv-birth-results-mode main>section:not(#smvHoroscopeControls):not(#smvBirthDashboardResults){display:none!important}'+
     'body.smv-birth-results-mode #smvHoroscopeAuth,body.smv-birth-results-mode #smvHoroscopeInstallArea{display:none!important}'+
