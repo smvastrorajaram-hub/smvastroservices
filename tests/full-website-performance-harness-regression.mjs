@@ -62,3 +62,10 @@ test('Calendar reserves the dynamic month and offscreen Panchang layout before r
   assert.match(calendarCss, /#smvDailyCalendar #calDateDetails\{\s*content-visibility:auto;\s*contain-intrinsic-size:auto 6311px;/);
   assert.match(calendarCss, /@media\(max-width:680px\)[\s\S]*#smvDailyCalendar #calDateDetails\{\s*contain-intrinsic-size:auto 8500px;/);
 });
+
+test('Calendar preloads and offline-caches the Tamil font to avoid late font layout shifts', async () => {
+  const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+  const calendarWorker = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+  assert.match(calendarHtml, /rel="preload" href="\.\.\/fonts\/noto-sans-tamil\.woff2" as="font" type="font\/woff2" crossorigin/);
+  assert.match(calendarWorker, /'\.\.\/fonts\/noto-sans-tamil\.woff2'/);
+});
