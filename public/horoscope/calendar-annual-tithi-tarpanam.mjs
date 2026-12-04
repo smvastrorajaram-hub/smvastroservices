@@ -49,6 +49,29 @@ function currentLocalYear(input) {
   const offset = Number(input.utcOffsetMinutes ?? 330);
   return new Date(now.getTime() + offset * MINUTE).getUTCFullYear();
 }
+
+/**
+ * The daylight interval is divided into five equal parts. Aparahna is the
+ * fourth part: from 3/5 to 4/5 of local sunrise-to-sunset.
+ *
+ * Source basis:
+ * - Dharmasindhu, Shraddha Prakarana, ch. 26: annual Pratyabda is a Parvana
+ *   Shraddha; Parvana requires Aparahna prapti.
+ * - Nirnaya Sindhu, Tithinirnaya: Aparahna is the fourth of five equal parts.
+ * - Dharmasindhu ch. 26 and Smriti Mukta Phalam, pp. 712–714: annual tithi
+ *   selection uses Aparahna pervasion; greater overlap resolves two-day
+ *   Aparahna pervasion, with source-specific exceptions left unclassified.
+ */
+export function calculateAparahnaWindow(sunriseTs, sunsetTs) {
+  const sunrise = Number(sunriseTs);
+  const sunset = Number(sunsetTs);
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
+  const daylight = sunset - sunrise;
+  return {
+    startTs: sunrise + Math.round(daylight * 3 / 5),
+    endTs: sunrise + Math.round(daylight * 4 / 5)
+  };
+}
 function tithiAt(input, timestamp, providers) {
   const guess = localDateTime(timestamp, Number(input.utcOffsetMinutes ?? 330));
   const offset = offsetAt(input, guess.date, guess.time);
@@ -140,8 +163,10 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     const sunriseTs = localTimestamp(candidateDate, sunrise, candidateOffset);
     const sunsetTs = localTimestamp(candidateDate, sunset, candidateOffset);
     if (!(sunsetTs > sunriseTs)) continue;
-    const aparahnaStart = sunriseTs + Math.round((sunsetTs - sunriseTs) * 3 / 5);
-    const aparahnaEnd = sunriseTs + Math.round((sunsetTs - sunriseTs) * 4 / 5);
+    const aparahna = calculateAparahnaWindow(sunriseTs, sunsetTs);
+    if (!aparahna) continue;
+    const aparahnaStart = aparahna.startTs;
+    const aparahnaEnd = aparahna.endTs;
     const sunriseOffset = offsetAt(input, candidateDate, sunrise);
     const lunarMonth = await calculateAmantaLunarMonth({
       date: candidateDate, sunrise, latitude: input.lat, longitude: input.lon,
