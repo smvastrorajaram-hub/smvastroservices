@@ -33,6 +33,10 @@ fs.mkdirSync(reportDir, { recursive: true });
       await page.evaluateOnNewDocument(() => {
         window.__smvLayoutShiftEntries = [];
         window.__smvLayoutSnapshots = [];
+        window.__smvScrollEvents = [];
+        addEventListener('scroll', event => {
+          window.__smvScrollEvents.push({ time: performance.now(), scrollX, scrollY, isTrusted: event.isTrusted, target: event.target?.nodeName || '' });
+        }, { passive: true, capture: true });
         const captureLayoutSnapshot = phase => {
           const selectors = ['body.calendar-only > header.calendar-topbar', 'main.calendar-page-shell', '#smvDailyCalendar', '#smvCalendarInitialShell', '#smvDailyCalendar > .cal-header'];
           const boxes = {};
@@ -46,10 +50,11 @@ fs.mkdirSync(reportDir, { recursive: true });
               display: style.display, position: style.position,
               marginTop: style.marginTop, marginBottom: style.marginBottom,
               minHeight: style.minHeight, paddingTop: style.paddingTop,
-              gridTemplateColumns: style.gridTemplateColumns
+              gridTemplateColumns: style.gridTemplateColumns,
+              position: style.position, top: style.top, transform: style.transform
             };
           }
-          window.__smvLayoutSnapshots.push({ phase, time: performance.now(), boxes });
+          window.__smvLayoutSnapshots.push({ phase, time: performance.now(), scrollX, scrollY, documentHeight: document.documentElement.scrollHeight, visualViewportOffsetTop: window.visualViewport?.offsetTop ?? null, boxes });
         };
         captureLayoutSnapshot('document-start');
         let layoutFrameCount = 0;
@@ -94,6 +99,8 @@ fs.mkdirSync(reportDir, { recursive: true });
           viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
           observerError: window.__smvLayoutShiftObserverError || null,
           layoutSnapshots: window.__smvLayoutSnapshots || [],
+          scrollEvents: window.__smvScrollEvents || [],
+          finalScroll: { x: scrollX, y: scrollY, documentHeight: document.documentElement.scrollHeight, visualViewportOffsetTop: window.visualViewport?.offsetTop ?? null },
           entries,
           layoutShiftScoreSum: entries.filter(entry => !entry.hadRecentInput).reduce((sum, entry) => sum + entry.value, 0),
           cls: (() => {
@@ -132,7 +139,7 @@ fs.mkdirSync(reportDir, { recursive: true });
     '- URL: ' + targetUrl,
     '- Observation window after DOMContentLoaded and document.fonts.ready: ' + settleMs + ' ms',
     '- Method: browser PerformanceObserver layout-shift entries; entries caused by recent input are excluded from CLS.',
-    '- Early layout snapshots record the topbar, page shell, calendar root and hero geometry/styles across the first 24 animation frames.', ''
+    '- Early layout snapshots record the topbar, page shell, calendar root, hero geometry/styles, scroll position and document height across the first 24 animation frames.', ''
   ];
   for (const result of results) {
     lines.push('## ' + result.profile, '',
@@ -146,8 +153,10 @@ fs.mkdirSync(reportDir, { recursive: true });
       const shell = snapshot.boxes?.['main.calendar-page-shell'];
       const topbar = snapshot.boxes?.['body.calendar-only > header.calendar-topbar'];
       const hero = snapshot.boxes?.['#smvCalendarInitialShell'] || snapshot.boxes?.['#smvDailyCalendar > .cal-header'];
-      lines.push('- Snapshot ' + snapshot.phase + ' at ' + Math.round(snapshot.time) + ' ms: topbar y/height ' + (topbar ? Math.round(topbar.y) + '/' + Math.round(topbar.height) : 'n/a') + '; main y/height ' + (shell ? Math.round(shell.y) + '/' + Math.round(shell.height) : 'n/a') + '; hero y/height ' + (hero ? Math.round(hero.y) + '/' + Math.round(hero.height) : 'n/a'));
+      lines.push('- Snapshot ' + snapshot.phase + ' at ' + Math.round(snapshot.time) + ' ms: scrollY ' + Math.round(snapshot.scrollY || 0) + '; documentHeight ' + Math.round(snapshot.documentHeight || 0) + '; topbar y/height ' + (topbar ? Math.round(topbar.y) + '/' + Math.round(topbar.height) : 'n/a') + '; main y/height ' + (shell ? Math.round(shell.y) + '/' + Math.round(shell.height) : 'n/a') + '; hero y/height ' + (hero ? Math.round(hero.y) + '/' + Math.round(hero.height) : 'n/a'));
     }
+    for (const event of (result.scrollEvents || [])) lines.push('- Scroll event at ' + Math.round(event.time) + ' ms: scrollY ' + Math.round(event.scrollY) + ' (trusted=' + event.isTrusted + ', target=' + event.target + ')');
+    if (result.finalScroll) lines.push('- Final scrollY/documentHeight: ' + Math.round(result.finalScroll.y) + '/' + Math.round(result.finalScroll.documentHeight));
     for (const [index, entry] of (result.entries || []).entries()) {
       lines.push('', '### Shift ' + (index + 1) + ': ' + entry.value.toFixed(6) + ' at ' + Math.round(entry.startTime) + ' ms' + (entry.hadRecentInput ? ' (recent input; excluded from CLS)' : ''));
       if (!entry.sources.length) lines.push('- No source nodes exposed by the browser.');
