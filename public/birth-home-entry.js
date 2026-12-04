@@ -95,7 +95,7 @@
       const bytes=new TextEncoder().encode(JSON.stringify(payload));
       let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
       const encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-      const destination=location.hostname==='smvastroservices.pages.dev'
+      const destination=(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev'))
         ?new URL('/horoscope/?view=birth-results#birth='+encoded,location.origin).href
         :'https://horoscope.smvastroservices.in/?view=birth-results#birth='+encoded;
       setStatus('SMV HOROSCOPE Results திறக்கப்படுகிறது…');
