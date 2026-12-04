@@ -43,3 +43,13 @@ test('Calendar install button uses the lightweight vector icon, not the embedded
   assert.doesNotMatch(calendarHtml, /\.\.\/assets\/pwa-calendar-192\.svg/);
 });
 
+test('Calendar renders its primary LCP heading in the initial HTML before Swiss-backed module startup', async () => {
+  const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+  const mount = calendarHtml.indexOf('<section id="smvDailyCalendar"');
+  const initialShell = calendarHtml.indexOf('id="smvCalendarInitialShell"', mount);
+  const dailyModule = calendarHtml.indexOf('src="../daily-calendar.mjs', mount);
+  assert.ok(mount >= 0 && initialShell > mount && dailyModule > initialShell,
+    'the first-paint Calendar shell must precede the daily calculation module');
+  assert.match(calendarHtml.slice(initialShell, dailyModule), /<h2>Your day, guided by the sky<\\/h2>/);
+  assert.match(calendarHtml.slice(initialShell, dailyModule), /role="status">Preparing daily calendar/);
+});
