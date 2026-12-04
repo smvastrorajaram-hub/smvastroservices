@@ -19,9 +19,10 @@
   };
   format($('smvBirthHomeDate'),[2,2,4],'/');
   format($('smvBirthHomeTime'),[2,2,2],':');
-  let timer=0,controller=null,last='';
+  let timer=0,controller=null,last='',selectionId=0,locationTask=Promise.resolve();
   const clear=()=>{suggestions.replaceChildren();suggestions.hidden=true;};
   const choose=async item=>{
+    const currentSelection=++selectionId;
     place.value=item.place||item.name||'';
     place.dataset.selected='1';place.dataset.lat=String(item.latitude??item.lat);place.dataset.lon=String(item.longitude??item.lon);
     place.dataset.timezone=String(item.timezone||'');place.dataset.timezoneSource=String(item.timezoneSource||'');
@@ -30,11 +31,13 @@
     clear();setStatus('பிறந்த இடத்தின் நேர மண்டலம் சரிபார்க்கப்படுகிறது…');
     try{
       let resolved=await window.__smvResolvePlaceTimezone?.({latitude:Number(place.dataset.lat),longitude:Number(place.dataset.lon),timezone:place.dataset.timezone,timezoneSource:place.dataset.timezoneSource});
+      if(currentSelection!==selectionId)return;
       let zone=String(resolved?.timezone||'');
       if(!zone){
         const mod=await import('./horoscope/offline/places/timezone.mjs');
         zone=await mod.approximateTimezoneAt(Number(place.dataset.lat),Number(place.dataset.lon));
       }
+      if(currentSelection!==selectionId)return;
       place.dataset.timezone=zone;
       $('smvBirthHomeTimezone').value=zone;
       setStatus('இடம் தேர்வு செய்யப்பட்டது · '+zone);
@@ -42,6 +45,7 @@
       try{
         const mod=await import('./horoscope/offline/places/timezone.mjs');
         const zone=await mod.approximateTimezoneAt(Number(place.dataset.lat),Number(place.dataset.lon));
+        if(currentSelection!==selectionId)return;
         place.dataset.timezone=zone;$('smvBirthHomeTimezone').value=zone;setStatus('இடம் தேர்வு செய்யப்பட்டது · '+zone);
       }catch(_){setStatus('நேர மண்டலத்தைத் தீர்மானிக்க முடியவில்லை. இடத்தை மீண்டும் தேர்வு செய்யவும்.',true);}
     }
@@ -52,12 +56,12 @@
     for(const item of items){
       const button=document.createElement('button');button.type='button';button.className='smv-birth-place-option';
       button.textContent=item.place||item.name||'';
-      button.addEventListener('click',()=>choose(item));suggestions.append(button);
+      button.addEventListener('click',()=>{locationTask=choose(item);});suggestions.append(button);
     }
     suggestions.hidden=false;setStatus('பட்டியலிலிருந்து சரியான பிறந்த இடத்தைத் தேர்வு செய்யவும்.');
   };
   place.addEventListener('input',()=>{
-    place.dataset.selected='0';place.dataset.timezone='';place.dataset.timezoneSource='';
+    selectionId++;place.dataset.selected='0';place.dataset.timezone='';place.dataset.timezoneSource='';
     $('smvBirthHomeLat').value='';$('smvBirthHomeLon').value='';$('smvBirthHomeTimezone').value='';
     const q=place.value.trim();last=q;clear();clearTimeout(timer);controller?.abort();
     if(q.length<2)return;
@@ -73,6 +77,7 @@
   document.addEventListener('click',event=>{if(!form.contains(event.target))clear();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();setStatus('கணக்கீட்டிற்குத் தயாராகிறது…');
+    await locationTask;
     const date=$('smvBirthHomeDate').value.trim(),time=$('smvBirthHomeTime').value.trim();
     const meridiem=$('smvBirthHomeMeridiem').value,gender=form.querySelector('input[name="smvBirthHomeGender"]:checked')?.value||'';
     const m=date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{3,4})$/);
