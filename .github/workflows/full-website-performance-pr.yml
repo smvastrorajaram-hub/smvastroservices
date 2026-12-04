@@ -55,7 +55,7 @@ jobs:
         run: npm install --prefix "${RUNNER_TEMP}/lighthouse-deps" --no-save --no-package-lock lighthouse@13.6.0
 
       - name: Install pinned Calendar layout diagnostic browser
-        run: npm install --prefix "${RUNNER_TEMP}/browser-diagnostics" --no-save --no-package-lock puppeteer-core@25.11.0 @sparticuz/chromium@153.0.0
+        run: npm install --prefix "${RUNNER_TEMP}/browser-diagnostics" --no-save --no-package-lock puppeteer-core@25.11.0
 
       - name: Locate Chrome
         shell: bash
@@ -94,6 +94,7 @@ jobs:
           PERF_BASE_URL: http://127.0.0.1:4173/
           PERF_REPORT_DIR: ${{ runner.temp }}/smv-full-website-lighthouse
           CLS_DIAGNOSTIC_SETTLE_MS: '12000'
+          CHROME_PATH: ${{ env.CHROME_PATH }}
         run: node scripts/calendar-layout-shift-attribution.cjs
 
       - name: Upload Lighthouse and layout attribution reports
