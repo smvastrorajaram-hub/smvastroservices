@@ -29,6 +29,6 @@ Passing the property is a compliance attestation, not a legal determination. Con
 
 ## Current boundary
 
-- The app accepts an explicit IANA time zone and latitude/longitude with the place label; it does not yet geocode place names automatically.
+- The app includes the existing offline India place-search database (557,995 GeoNames records) and can fill latitude, longitude, and timezone from a selected local result. A user may still correct those fields manually.
 - The 11 requested sections currently display payloads from the existing calculation modules in a diagnostic-friendly JSON view. Native chart/table visualization and device performance/accuracy validation remain follow-up work.
 - Build and target-device validation are required before release.
