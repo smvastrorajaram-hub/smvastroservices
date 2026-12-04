@@ -33,6 +33,22 @@ function offsetAt(input, date, time) {
   }
   return Number(input.utcOffsetMinutes ?? 330);
 }
+function currentLocalYear(input) {
+  const injected = Number(input.currentYear);
+  if (Number.isInteger(injected) && injected >= 600 && injected <= 2999) return injected;
+  const now = new Date();
+  if (input.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: input.timezone, year: 'numeric'
+      }).formatToParts(now);
+      const year = Number(parts.find(part => part.type === 'year')?.value);
+      if (Number.isInteger(year)) return year;
+    } catch (_) {}
+  }
+  const offset = Number(input.utcOffsetMinutes ?? 330);
+  return new Date(now.getTime() + offset * MINUTE).getUTCFullYear();
+}
 function tithiAt(input, timestamp, providers) {
   const guess = localDateTime(timestamp, Number(input.utcOffsetMinutes ?? 330));
   const offset = offsetAt(input, guess.date, guess.time);
@@ -103,12 +119,16 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   if (deathMonth.status !== 'evaluated' || !Number.isInteger(deathMonth.monthNumber)) {
     return { id: 'tithiTarpanam', windows: [], details: {
       status: 'not-classified', reason: 'death-lunar-month-unresolved',
-      selectedTs: selectedTimestamp, tithiNumber, deathTithiNumber: tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
+      selectedTs: selectedTimestamp, currentYear, targetYear,
+      deathTithiNumber: tithiNumber, deathTithiName, paksha, lunarMonth: deathMonth
     }};
   }
 
   const deathYear = Number(date.slice(0, 4));
-  const targetYear = deathYear + 1;
+  // Resolve only the current local civil year (or the first full year after death).
+  // This avoids showing the first anniversary alone for deaths many years ago.
+  const currentYear = currentLocalYear(input);
+  const targetYear = Math.max(deathYear + 1, currentYear);
   const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
   const candidates = [];
   for (let delta = -35; delta <= 35; delta++) {
@@ -146,10 +166,10 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     details: {
       status: chosen ? 'calculated' : 'not-classified',
       reason: chosen ? null : 'matching-tithi-not-found-in-aparahna',
-      selectedTs: selectedTimestamp, deathTithiNumber: tithiNumber, deathTithiName, paksha,
+      selectedTs: selectedTimestamp, currentYear, targetYear,
+      deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonthNumber: deathMonth.monthNumber, lunarMonthTa: deathMonth.monthTa,
-      nextYear: targetYear, chosen,
-      alternatives: candidates.slice(1, 3)
+      chosen
     }
   };
 }
