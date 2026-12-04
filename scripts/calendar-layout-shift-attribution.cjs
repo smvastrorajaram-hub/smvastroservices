@@ -62,7 +62,25 @@ fs.mkdirSync(reportDir, { recursive: true });
           viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
           observerError: window.__smvLayoutShiftObserverError || null,
           entries,
-          cls: entries.filter(entry => !entry.hadRecentInput).reduce((sum, entry) => sum + entry.value, 0)
+          layoutShiftScoreSum: entries.filter(entry => !entry.hadRecentInput).reduce((sum, entry) => sum + entry.value, 0),
+          cls: (() => {
+            const shifts = entries.filter(entry => !entry.hadRecentInput).sort((a, b) => a.startTime - b.startTime);
+            let windowStart = 0;
+            let previousTime = 0;
+            let windowScore = 0;
+            let maxWindowScore = 0;
+            for (const shift of shifts) {
+              if (!windowScore || shift.startTime - previousTime > 1000 || shift.startTime - windowStart > 5000) {
+                windowStart = shift.startTime;
+                windowScore = shift.value;
+              } else {
+                windowScore += shift.value;
+              }
+              previousTime = shift.startTime;
+              maxWindowScore = Math.max(maxWindowScore, windowScore);
+            }
+            return maxWindowScore;
+          })()
         };
       }).catch(error => ({ evaluateError: String(error) }));
       results.push({ profile: profile.name, navigationError, ...data });
@@ -84,7 +102,7 @@ fs.mkdirSync(reportDir, { recursive: true });
   ];
   for (const result of results) {
     lines.push('## ' + result.profile, '',
-      '- Runtime CLS: ' + (Number.isFinite(result.cls) ? result.cls.toFixed(6) : 'n/a'),
+      '- CLS (maximum 1s-gap / 5s session window): ' + (Number.isFinite(result.cls) ? result.cls.toFixed(6) : 'n/a'),
       '- Layout-shift entries: ' + ((result.entries || []).length));
     if (result.navigationError) lines.push('- Navigation/settle warning: ' + result.navigationError);
     if (result.observerError) lines.push('- Observer warning: ' + result.observerError);
