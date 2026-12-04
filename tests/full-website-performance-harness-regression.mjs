@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const script = await readFile(new URL('../scripts/browser-performance-baseline.cjs', import.meta.url), 'utf8');
 const workflow = await readFile(new URL('../.github/workflows/full-website-performance-pr.yml', import.meta.url), 'utf8');
+const mainHtml = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+const horoscopeHtml = await readFile(new URL('../public/horoscope/index.html', import.meta.url), 'utf8');
 
 test('performance harness covers the three current product entry points in local PR mode', () => {
   assert.match(script, /PERF_BASE_URL/);
@@ -18,6 +20,12 @@ test('performance harness supports separate mobile and desktop Lighthouse profil
   assert.match(script, /--preset=desktop/);
   assert.match(script, /lcpMs/);
   assert.match(script, /transferBytes/);
+});
+
+test('Firebase module CDN preconnect hints exist on both app shells', () => {
+  const hint = /<link rel="preconnect" href="https:\/\/www\.gstatic\.com" crossorigin>/;
+  assert.match(mainHtml, hint);
+  assert.match(horoscopeHtml, hint);
 });
 
 test('PR workflow measures this checkout through a local static preview and stores reports', () => {
