@@ -32,6 +32,33 @@ fs.mkdirSync(reportDir, { recursive: true });
       await page.setViewport(profile.viewport);
       await page.evaluateOnNewDocument(() => {
         window.__smvLayoutShiftEntries = [];
+        window.__smvLayoutSnapshots = [];
+        const captureLayoutSnapshot = phase => {
+          const selectors = ['body.calendar-only > header.calendar-topbar', 'main.calendar-page-shell', '#smvDailyCalendar', '#smvCalendarInitialShell', '#smvDailyCalendar > .cal-header'];
+          const boxes = {};
+          for (const selector of selectors) {
+            const node = document.querySelector(selector);
+            if (!node) { boxes[selector] = null; continue; }
+            const rect = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            boxes[selector] = {
+              x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+              display: style.display, position: style.position,
+              marginTop: style.marginTop, marginBottom: style.marginBottom,
+              minHeight: style.minHeight, paddingTop: style.paddingTop,
+              gridTemplateColumns: style.gridTemplateColumns
+            };
+          }
+          window.__smvLayoutSnapshots.push({ phase, time: performance.now(), boxes });
+        };
+        captureLayoutSnapshot('document-start');
+        let layoutFrameCount = 0;
+        const captureEarlyFrames = () => {
+          captureLayoutSnapshot('early-frame-' + layoutFrameCount);
+          layoutFrameCount += 1;
+          if (layoutFrameCount < 24) requestAnimationFrame(captureEarlyFrames);
+        };
+        requestAnimationFrame(captureEarlyFrames);
         try {
           const observer = new PerformanceObserver(list => {
             for (const entry of list.getEntries()) {
@@ -66,6 +93,7 @@ fs.mkdirSync(reportDir, { recursive: true });
           url: location.href, title: document.title, readyState: document.readyState,
           viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
           observerError: window.__smvLayoutShiftObserverError || null,
+          layoutSnapshots: window.__smvLayoutSnapshots || [],
           entries,
           layoutShiftScoreSum: entries.filter(entry => !entry.hadRecentInput).reduce((sum, entry) => sum + entry.value, 0),
           cls: (() => {
@@ -103,7 +131,8 @@ fs.mkdirSync(reportDir, { recursive: true });
     '# SMV CALENDAR runtime layout-shift attribution', '',
     '- URL: ' + targetUrl,
     '- Observation window after DOMContentLoaded and document.fonts.ready: ' + settleMs + ' ms',
-    '- Method: browser PerformanceObserver layout-shift entries; entries caused by recent input are excluded from CLS.', ''
+    '- Method: browser PerformanceObserver layout-shift entries; entries caused by recent input are excluded from CLS.',
+    '- Early layout snapshots record the topbar, page shell, calendar root and hero geometry/styles across the first 24 animation frames.', ''
   ];
   for (const result of results) {
     lines.push('## ' + result.profile, '',
@@ -111,6 +140,14 @@ fs.mkdirSync(reportDir, { recursive: true });
       '- Layout-shift entries: ' + ((result.entries || []).length));
     if (result.navigationError) lines.push('- Navigation/settle warning: ' + result.navigationError);
     if (result.observerError) lines.push('- Observer warning: ' + result.observerError);
+    const snapshots = result.layoutSnapshots || [];
+    const compactSnapshots = snapshots.filter((snapshot, index) => index === 0 || index === 1 || index === 2 || index === 4 || index === 8 || index === 16 || index === snapshots.length - 1);
+    for (const snapshot of compactSnapshots) {
+      const shell = snapshot.boxes?.['main.calendar-page-shell'];
+      const topbar = snapshot.boxes?.['body.calendar-only > header.calendar-topbar'];
+      const hero = snapshot.boxes?.['#smvCalendarInitialShell'] || snapshot.boxes?.['#smvDailyCalendar > .cal-header'];
+      lines.push('- Snapshot ' + snapshot.phase + ' at ' + Math.round(snapshot.time) + ' ms: topbar y/height ' + (topbar ? Math.round(topbar.y) + '/' + Math.round(topbar.height) : 'n/a') + '; main y/height ' + (shell ? Math.round(shell.y) + '/' + Math.round(shell.height) : 'n/a') + '; hero y/height ' + (hero ? Math.round(hero.y) + '/' + Math.round(hero.height) : 'n/a'));
+    }
     for (const [index, entry] of (result.entries || []).entries()) {
       lines.push('', '### Shift ' + (index + 1) + ': ' + entry.value.toFixed(6) + ' at ' + Math.round(entry.startTime) + ' ms' + (entry.hadRecentInput ? ' (recent input; excluded from CLS)' : ''));
       if (!entry.sources.length) lines.push('- No source nodes exposed by the browser.');
