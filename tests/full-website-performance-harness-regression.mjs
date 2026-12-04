@@ -50,8 +50,15 @@ test('Calendar renders its primary LCP heading in the initial HTML before Swiss-
   const dailyModule = calendarHtml.indexOf('src="../daily-calendar.mjs', mount);
   assert.ok(mount >= 0 && initialShell > mount && dailyModule > initialShell,
     'the first-paint Calendar shell must precede the daily calculation module');
-  assert.ok(calendarHtml.slice(initialShell, dailyModule).includes('<h2>Your day, guided by the sky</h2>'));
-  assert.match(calendarHtml.slice(initialShell, dailyModule), /role="status">Preparing daily calendar/);
+  const initialMarkup = calendarHtml.slice(initialShell, dailyModule);
+  assert.ok(initialMarkup.includes('<h2>Your day, guided by the sky</h2>'));
+  assert.match(initialMarkup, /role="status">Preparing daily calendar/);
+  for (const selector of ['class="cal-input-zone"', 'id="calMonth"', 'id="calEvents"', 'id="calDateDetails"']) {
+    assert.ok(initialMarkup.includes(selector), 'initial HTML must reserve ' + selector + ' before the daily module replaces the shell');
+  }
+  assert.ok(initialMarkup.indexOf('class="cal-input-zone"') < initialMarkup.indexOf('id="calMonth"'));
+  assert.ok(initialMarkup.indexOf('id="calMonth"') < initialMarkup.indexOf('id="calEvents"'));
+  assert.ok(initialMarkup.indexOf('id="calEvents"') < initialMarkup.indexOf('id="calDateDetails"'));
 });
 
 test('Calendar reserves the dynamic month and offscreen Panchang layout before results render', async () => {
