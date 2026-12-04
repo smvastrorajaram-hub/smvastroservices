@@ -23,7 +23,7 @@ test('death during current year shows only the first annual observance in next y
 
 test('deaths before the supported local year range are not expanded into a history', () => {
   assert.deepEqual(getAnnualTithiObservationYears(600, 2026), [2025, 2026]);
-  assert.deepEqual(getAnnualTithiObservationYears(2999, 2026), [3000]);
+  assert.deepEqual(getAnnualTithiObservationYears(2999, 2026), []);
   assert.deepEqual(getAnnualTithiObservationYears(NaN, 2026), []);
 });
 
@@ -116,4 +116,20 @@ test('annual tithi does not guess when two days both cover Kutapa through Aparah
   const result = selectAnnualTithiCandidate(rows);
   assert.equal(result.chosen, null);
   assert.equal(result.reason, 'multiple-full-kutapa-aparahna-days-require-tradition-specific-rule');
+});
+
+
+test('annual display roles distinguish completed, next, and first-annual cases', () => {
+  const cases = [
+    { death: 2005, current: 2026, years: [2025, 2026], roles: ['last-completed', 'next'] },
+    { death: 2023, current: 2026, years: [2025, 2026], roles: ['last-completed', 'next'] },
+    { death: 2025, current: 2026, years: [2026], roles: ['first-annual'] },
+    { death: 2026, current: 2026, years: [2027], roles: ['first-annual'] }
+  ];
+  for (const item of cases) {
+    const years = getAnnualTithiObservationYears(item.death, item.current);
+    assert.deepEqual(years, item.years);
+    const roles = years.map(year => year < item.current ? 'last-completed' : year === item.death + 1 ? 'first-annual' : 'next');
+    assert.deepEqual(roles, item.roles);
+  }
 });
