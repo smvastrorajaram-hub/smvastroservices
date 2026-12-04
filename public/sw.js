@@ -3,7 +3,7 @@
    Authentication, account data, APIs, payments and consultation operations stay network-only.
    Location search keeps its existing independent online/offline cache. */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261204-annual-tithi-two-year-pages' : 'smv-20261204-annual-tithi-two-year-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261204-birth-home-pages' : 'smv-20261204-birth-home-prod';
 const SMV_LOCATION_CACHE='smv-shared-india-places';
 const APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE;
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['./pages-dev-host-independence.js','./pages-dev-apk-pwa-icons.js']:[];
@@ -22,7 +22,7 @@ const APP_SHELL_FILES=[
   './android-app-install.js','./public-navigation.js',
   ...PAGES_DEV_HELPER_FILES,
   ...WALLET_OFFER_SVG_ASSETS,
-  './main-location-search.js','./question-place-search.mjs',
+  './main-location-search.js','./question-place-search.mjs','./birth-home-entry.js','./horoscope/location-search-online-offline.js','./horoscope/offline/places/timezone.mjs',
   './horoscope/offline/places/place-search.mjs','./horoscope/offline/places/location-search.mjs','./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/place-display.mjs','./horoscope/offline/places/tamil-transliteration.mjs',
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
@@ -41,7 +41,7 @@ const REQUIRED_APP_SHELL=new Set([
   './assets/pwa-astro-192.svg','./assets/pwa-astro-512.png','./assets/pwa-astro-maskable-192.svg','./assets/pwa-astro-maskable.svg',
   './assets/android-app-icon-astro.svg','./assets/android-app-icon-astro-source.png',
   './assets/favicon-astro.png','./assets/favicon-astro.ico',
-  './assets/smv-home-logo.webp','./question-place-search.mjs','./horoscope/offline/places/location-search.mjs'
+  './assets/smv-home-logo.webp','./question-place-search.mjs','./birth-home-entry.js','./horoscope/location-search-online-offline.js','./horoscope/offline/places/location-search.mjs','./horoscope/offline/places/timezone.mjs'
 ]);
 const ONLINE_ONLY_ROOTS=new Set([
   'api','auth','wallet','payment','payments','razorpay','session','sessions',
