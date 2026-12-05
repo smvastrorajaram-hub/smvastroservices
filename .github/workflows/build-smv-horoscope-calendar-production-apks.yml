@@ -22,6 +22,8 @@ on:
     paths:
       - "icon/horoscope_512.png"
       - "icon/calendar_512.png"
+      - "public/horoscope/sw.js"
+      - "public/horoscope/calendar/sw.js"
       - "settings.gradle"
       - "prepare-smv-horoscope-calendar-production-icons.sh"
       - "tools/prepare_android_launcher_icons.py"
@@ -57,6 +59,8 @@ on:
     paths:
       - "icon/horoscope_512.png"
       - "icon/calendar_512.png"
+      - "public/horoscope/sw.js"
+      - "public/horoscope/calendar/sw.js"
       - "settings.gradle"
       - "prepare-smv-horoscope-calendar-production-icons.sh"
       - "tools/prepare_android_launcher_icons.py"

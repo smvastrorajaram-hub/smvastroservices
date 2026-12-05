@@ -17,6 +17,11 @@ on:
       - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
       - 'public/horoscope/calendar-renderer.css'
       - 'tests/calendar-first-render-optimization.test.mjs'
+      - 'tests/calendar-swiss-ephemeris-lazy-files.test.mjs'
+      - 'public/horoscope/offline/vendor/smv-swisseph-local.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/swiss-solar-events.browser.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
@@ -36,6 +41,11 @@ on:
       - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
       - 'public/horoscope/calendar-renderer.css'
       - 'tests/calendar-first-render-optimization.test.mjs'
+      - 'tests/calendar-swiss-ephemeris-lazy-files.test.mjs'
+      - 'public/horoscope/offline/vendor/smv-swisseph-local.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/swiss-solar-events.browser.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
@@ -69,13 +79,18 @@ jobs:
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/offline/vendor/smv-swisseph-local.mjs
+          node --check public/horoscope/offline/wasm-provider.mjs
+          node --check public/horoscope/offline/swiss_vedic.browser.mjs
+          node --check public/horoscope/offline/swiss-solar-events.browser.mjs
+          node --check tests/calendar-swiss-ephemeris-lazy-files.test.mjs
           node --check public/horoscope/calendar/calendar-pwa.mjs
           node --check public/horoscope/calendar/calendar-rasi-palan.mjs
           node --check tests/calendar-first-render-optimization.test.mjs
           node --check tests/calendar-graha-periods-regression.mjs
           node --check tests/calendar-source-lazy-load-browser-smoke.mjs
-      - name: Verify Calendar first-render and deferred-offline source contracts
-        run: node --test tests/calendar-first-render-optimization.test.mjs
+      - name: Verify Calendar first-render, deferred-offline and Swiss ephemeris lazy-load contracts
+        run: node --test tests/calendar-first-render-optimization.test.mjs tests/calendar-swiss-ephemeris-lazy-files.test.mjs
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
         run: node --test tests/calendar-graha-periods-regression.mjs
       - name: Install Chromium and existing project browser dependencies

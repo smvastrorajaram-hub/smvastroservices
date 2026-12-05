@@ -21,6 +21,7 @@ on:
   pull_request:
     paths:
       - "icon/astro_512.png"
+      - "public/sw.js"
       - "smvastroproduction/**"
       - "test/android-astro-pdf-native.test.mjs"
       - "smvastroproduction/launcher/icon-512.png"
@@ -44,6 +45,7 @@ on:
   push:
     paths:
       - "icon/astro_512.png"
+      - "public/sw.js"
       - "smvastroproduction/**"
       - "smvastroproduction/launcher/icon-512.png"
       - "settings.gradle"

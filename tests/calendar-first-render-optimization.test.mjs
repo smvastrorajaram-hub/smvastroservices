@@ -5,12 +5,14 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('Calendar first render is not held by offline binary, image, ads, or Firestore refresh work', async () => {
-  const [worker, page, pwa, renderer, forecast] = await Promise.all([
+  const [worker, page, pwa, renderer, forecast, ephemerisFactory, swissVedic] = await Promise.all([
     read('../public/horoscope/calendar/sw.js'),
     read('../public/horoscope/calendar/index.html'),
     read('../public/horoscope/calendar/calendar-pwa.mjs'),
     read('../public/horoscope/calendar-renderer.css'),
-    read('../public/horoscope/calendar/calendar-rasi-palan.mjs')
+    read('../public/horoscope/calendar/calendar-rasi-palan.mjs'),
+    read('../public/horoscope/offline/vendor/smv-swisseph-local.mjs'),
+    read('../public/horoscope/offline/swiss_vedic.browser.mjs')
   ]);
 
   assert.match(worker, /addEventListener\('install',e=>e\.waitUntil\(cacheCore\(6,\{skipDeferred:true\}\)\.then\(\(\)=>self\.skipWaiting\(\)\)\)\)/);
@@ -37,10 +39,27 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(renderer, /\.smv-android-apk-icon-wrap\{flex:0 0 72px;width:72px;height:72px/);
   assert.match(renderer, /\.smv-android-apk-icon-wrap,\.smv-android-apk-icon-wrap img\{width:64px;height:64px\}/);
 
-  const bundledFetch = forecast.indexOf("fetch(url, { cache: 'no-store' })");
-  const onlineImport = forecast.indexOf("import('https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js')");
-  assert.ok(bundledFetch >= 0 && onlineImport > bundledFetch, 'bundled JSON loads before the optional Firestore refresh');
+  const bundledStart = forecast.indexOf('async function loadPublishedManual()');
+  const bundledEnd = forecast.indexOf('const languageObserver', bundledStart);
+  const bundledLoader = forecast.slice(bundledStart, bundledEnd);
+  const onlineStart = forecast.indexOf('async function refreshPublishedManualOnline()');
+  const onlineEnd = forecast.indexOf('function schedulePublishedManualRefresh()', onlineStart);
+  const onlineRefresh = forecast.slice(onlineStart, onlineEnd);
+  assert.ok(bundledStart >= 0 && bundledEnd > bundledStart, 'bundled manual loader is present');
+  assert.ok(bundledLoader.indexOf("fetch(url, { cache: 'no-store' })") < bundledLoader.indexOf('acceptPublishedManual(await response.json())'));
+  assert.ok(bundledLoader.indexOf('acceptPublishedManual(await response.json())') < bundledLoader.indexOf('schedulePublishedManualRefresh()'),
+    'bundled JSON is applied before the optional refresh is scheduled');
+  assert.doesNotMatch(bundledLoader, /firebase-firestore\.js/, 'Firestore is not imported by the initial bundled loader');
+  assert.match(onlineRefresh, /if \(!navigator\.onLine\) return;/);
+  assert.match(onlineRefresh, /firebase-firestore\.js/, 'Firestore import is isolated to the optional refresh function');
   assert.match(forecast, /schedulePublishedManualRefresh\(\)/);
-  assert.match(forecast, /setTimeout\(\(\) => \{/);
   assert.match(forecast, /requestIdleCallback\(refresh, \{ timeout: 3000 \}\)/);
+  assert.match(forecast, /},15000\);/);
+  assert.match(pwa, /},15000\);/, 'offline full-pack prefetch waits until after initial render');
+  assert.match(page, /},15000\);/, 'AdSense is kept outside initial render');
+  assert.match(ephemerisFactory, /export function swissEphemerisFilesForDate/);
+  assert.match(ephemerisFactory, /ensureEphemerisFilesForDate/);
+  assert.match(ephemerisFactory, /options\?\.initialDate/);
+  assert.match(swissVedic, /function requiredSwissEpheFiles\(date\)/);
+  assert.match(swissVedic, /hasSwissEpheFiles\(ephePath,ds\)/);
 });
