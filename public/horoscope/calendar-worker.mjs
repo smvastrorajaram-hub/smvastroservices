@@ -386,7 +386,7 @@ async function calculateSolarSignRasiManaForIngress(input){
 // Geocentric Moon rise/set events for the selected local civil date.
 // The conventional +0.125 degree geocentric centre-altitude threshold is used.
 async function lunarRiseSet(input){
- const swe=await getSwe(),rad=Math.PI/180,minuteMs=60000;
+ const swe=await getSwe({date:input.date}),rad=Math.PI/180,minuteMs=60000;
  const [year,month,day]=String(input.date).split('-').map(Number);
  const nextDate=new Date(Date.UTC(year,month-1,day+1,12)).toISOString().slice(0,10);
  const startOffset=input.timezone?offsetMinutesAt(input.timezone,input.date,'00:00'):Number(input.utcOffsetMinutes??330);

@@ -169,7 +169,6 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     }
   }
   async function sunriseFor(date, cfg) {
-    await getSwe(); // Ensure the shared Swiss solar-event provider is initialized before its synchronous lookup.
     const offset = offsetAt(cfg, date);
     const rise = solarNoaa(date, cfg.lat, cfg.lon, offset, true);
     if (rise && /^\d{1,2}:\d{2}/.test(String(rise))) return { time: String(rise), fallback: false };

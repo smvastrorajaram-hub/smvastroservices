@@ -24,6 +24,8 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   ]) assert.ok(worker.includes(file), file + ' remains in the deferred offline pack');
   assert.match(worker, /type!=='SMV_CALENDAR_PREFETCH_OFFLINE'/);
   assert.match(worker, /await prefetchIndiaPlaceShards\(/);
+  assert.match(worker, /getSwe\\(\\{date:input\\.date\\}\\)/, 'Moon rise/set calculations load the requested ephemeris period');
+  assert.doesNotMatch(worker, /getSwe\\(\\)/, 'Calendar worker never initializes the full ephemeris pack without a date');
 
   assert.match(page, /setTimeout\(\(\)=>\{/);
   assert.match(page, /requestIdleCallback\(load,\{timeout:5000\}\)/);
@@ -39,6 +41,7 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(renderer, /\.smv-android-apk-icon-wrap\{flex:0 0 72px;width:72px;height:72px/);
   assert.match(renderer, /\.smv-android-apk-icon-wrap,\.smv-android-apk-icon-wrap img\{width:64px;height:64px\}/);
 
+  assert.doesNotMatch(forecast, /getSwe\\(\\)/, 'Calendar Rasi Palan does not load all ephemeris files through a date-less helper');
   const bundledStart = forecast.indexOf('async function loadPublishedManual()');
   const bundledEnd = forecast.indexOf('const languageObserver', bundledStart);
   const bundledLoader = forecast.slice(bundledStart, bundledEnd);
