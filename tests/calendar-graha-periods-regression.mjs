@@ -6,10 +6,12 @@ import {
   TAMIL_GRAHA_TYPES,
   TAMIL_GRAHA_YEAR_DATA
 } from '../public/horoscope/calendar-graha-periods-data.mjs';
+import { TAMIL_GRAHA_ASTA_INTERVALS } from '../public/horoscope/calendar-graha-asta-data.mjs';
 
 const calendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
+const muhurtaCalculationSource = await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs', import.meta.url), 'utf8');
 const cacheWorkers = [
   '../public/sw.js',
   '../public/horoscope/sw.js',
@@ -24,6 +26,26 @@ test('annual dataset covers every Tamil year from 1800 through 2399', () => {
   for (let i = 1; i < TAMIL_GRAHA_YEAR_DATA.length; i++) {
     assert.equal(TAMIL_GRAHA_YEAR_DATA[i][0], TAMIL_GRAHA_YEAR_DATA[i - 1][0] + 1);
   }
+});
+
+test('Muhurtham Asta-only intervals are an exact compact projection of the authoritative annual dataset', () => {
+  const expected = [];
+  for (const year of TAMIL_GRAHA_YEAR_DATA) {
+    for (const [planet, type, start, end] of year[5]) {
+      if (type !== 1) continue;
+      const toUtc = value => Date.parse(value.replace(' ', 'T') + 'Z') - 330 * 60000;
+      expected.push([planet, toUtc(start), toUtc(end)]);
+    }
+  }
+  assert.deepEqual(TAMIL_GRAHA_ASTA_INTERVALS, expected);
+  assert.ok(TAMIL_GRAHA_ASTA_INTERVALS.length > 6000);
+});
+
+test('Muhurtham worker no longer downloads the full annual Graha dataset', () => {
+  assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1"));
+  assert.equal(muhurtaCalculationSource.includes("from './calendar-graha-periods-data.mjs'"), false);
+  assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'));
+  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"));
 });
 
 test('2026 Parabhaava year preserves all 16 exact annual event segments', () => {
