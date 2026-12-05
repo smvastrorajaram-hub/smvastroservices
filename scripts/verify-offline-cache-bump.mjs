@@ -28,7 +28,7 @@ function isHoroscopeAsset(path) {
 function isCalendarAsset(path) {
   if (path === 'public/horoscope/calendar/sw.js' || path.startsWith('public/horoscope/calendar/')) return true;
   if (isSharedHelper(path)) return true;
-  return /^public\/horoscope\/(?:daily-calendar(?:\.|$)|calendar-[^/]*|calendar-pancha-pakshi\.[^/]+|tamil-day-classifications\.mjs|location-search-online-offline\.js|offline\/|assets\/(?:[^/]*calendar[^/]*|pwa-calendar[^/]*|android-app-icon-calendar[^/]*))/.test(path);
+  return /^public\/horoscope\/(?:daily-calendar(?:\.|$)|calendar-[^/]*|calendar-pancha-pakshi\.[^/]+|tamil-day-classifications\.mjs|location-search-online-offline\.js|offline\/|assets\/(?:favicon-calendar\\.(?:png|ico)|pwa-calendar-[^/]+|android-app-icon-calendar(?:-source)?\\.(?:svg|png)|smv-calendar-website\\.webp))/.test(path);
 }
 function normalizeWorkerRelease(source) {
   return source.replace(
