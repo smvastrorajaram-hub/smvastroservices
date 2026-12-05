@@ -28,7 +28,7 @@
     setTimeout(()=>{
       if(typeof requestIdleCallback==='function')requestIdleCallback(load,{timeout:5000});
       else load();
-    },5000);
+    },15000);
   };
   if(document.readyState==='complete')afterLoad();
   else addEventListener('load',afterLoad,{once:true});

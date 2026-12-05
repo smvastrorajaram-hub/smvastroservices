@@ -4,18 +4,22 @@ import { getSwe, C as WC } from './wasm-provider.mjs';
 import {initializeSwissSolarEvents,swissSolarEvents} from './swiss-solar-events.browser.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
-async function ensureSwe(){
- if(swe){await initializeSwissSolarEvents();return swe;} const w=await getSwe();
- await initializeSwissSolarEvents();
- swe={
-  loadedEphemerisFiles:w.loadedEphemerisFiles||[],
-  set_ephe_path(){return w.ephemerisPath||'/sweph';},
-  set_sid_mode(){w.setSiderealLahiri();},
-  utc_to_jd(y,mo,d,h,mi,sec){const r=w.utcToJd(y,mo,d,h,mi,sec);return {flag:0,error:null,data:[r.et,r.ut]};},
-  calc(jd,id,flags){try{const r=w.calc(jd,id,flags);return {flag:r.retFlag,error:null,data:[r.longitude,r.latitude,r.distance,r.speed,r.latitudeSpeed,r.distanceSpeed]};}catch(e){return {flag:-1,error:e.message,data:[]};}},
-  get_ayanamsa_ut(jd){return w.ayanamsa(jd);},
-  houses_ex2(jd,flags,lat,lon,hs){try{const h=w.houses(jd,lat,lon,hs);return {flag:0,error:null,data:{houses:[0,...h.cusps],points:{ascendant:h.ascendant,mc:h.mc},ascmc:h.ascmc}};}catch(e){return {flag:-1,error:e.message,data:null};}}
- }; return swe;
+async function ensureSwe(date=null){
+ const w=await getSwe(date?{date}:undefined);
+ await initializeSwissSolarEvents(date);
+ if(!swe){
+  swe={
+   get loadedEphemerisFiles(){return w.loadedEphemerisFiles||[];},
+   ensureEphemerisFilesForDate(value){return w.ensureEphemerisFilesForDate?.(value)||Promise.resolve([]);},
+   set_ephe_path(){return w.ephemerisPath||'/sweph';},
+   set_sid_mode(){w.setSiderealLahiri();},
+   utc_to_jd(y,mo,d,h,mi,sec){const r=w.utcToJd(y,mo,d,h,mi,sec);return {flag:0,error:null,data:[r.et,r.ut]};},
+   calc(jd,id,flags){try{const r=w.calc(jd,id,flags);return {flag:r.retFlag,error:null,data:[r.longitude,r.latitude,r.distance,r.speed,r.latitudeSpeed,r.distanceSpeed]};}catch(e){return {flag:-1,error:e.message,data:[]};}},
+   get_ayanamsa_ut(jd){return w.ayanamsa(jd);},
+   houses_ex2(jd,flags,lat,lon,hs){try{const h=w.houses(jd,lat,lon,hs);return {flag:0,error:null,data:{houses:[0,...h.cusps],points:{ascendant:h.ascendant,mc:h.mc},ascmc:h.ascmc}};}catch(e){return {flag:-1,error:e.message,data:null};}}
+  };
+ }
+ return swe;
 }
 const RASIS = ['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
 const NAKSHATRAS = ['அஸ்வினி','பரணி','கார்த்திகை','ரோகிணி','மிருகசீரிடம்','திருவாதிரை','புனர்பூசம்','பூசம்','ஆயில்யம்','மகம்','பூரம்','உத்திரம்','ஹஸ்தம்','சித்திரை','சுவாதி','விசாகம்','அனுஷம்','கேட்டை','மூலம்','பூராடம்','உத்திராடம்','திருவோணம்','அவிட்டம்','சதயம்','பூரட்டாதி','உத்திரட்டாதி','ரேவதி'];
@@ -200,12 +204,15 @@ function swissSunEquatorialAtUtcMs(utcMs){
 }
 
 function setEphe(){ swe.set_ephe_path('/sweph'); return '/sweph'; }
-const REQUIRED_SWISS_EPHE_FILES=Object.freeze([
- 'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
- 'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
-]);
-function hasSwissEpheFiles(_ephe){
- return REQUIRED_SWISS_EPHE_FILES.every(name=>swe?.loadedEphemerisFiles?.includes(name));
+function requiredSwissEpheFiles(date){
+ const year=Number(String(date||'').slice(0,4));
+ if(!Number.isInteger(year)||year<600||year>2999)return [];
+ const suffix=['06','12','18','24'][Math.floor((year-600)/600)];
+ return ['sepl_'+suffix+'.se1','semo_'+suffix+'.se1'];
+}
+function hasSwissEpheFiles(_ephe,date){
+ const required=requiredSwissEpheFiles(date);
+ return required.length===2&&required.every(name=>swe?.loadedEphemerisFiles?.includes(name));
 }
 function fail(result, what){
   if(!result) throw new Error(`${what}: Swiss Ephemeris returned no result`);
@@ -563,7 +570,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const [jdEt,jdUt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
-  const useSwissFiles=hasSwissEpheFiles(ephePath);
+  const useSwissFiles=hasSwissEpheFiles(ephePath,ds);
   if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
   const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
   const moshierFlags=0;
@@ -651,7 +658,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
 }
 
 
-export async function calculateSwiss(input){ await ensureSwe(); return calculateSwissReady(input); }
+export async function calculateSwiss(input){ await ensureSwe(input?.date); return calculateSwissReady(input); }
 export function calculateSwissSync(input){ return calculateSwissReady(input); }
 // Light variant for transit sampling: same planet positions, no birth-only strength work.
 export function calculateSwissPositionsSync(input){ return calculateSwissReady({...input,positionsOnly:true}); }
@@ -661,7 +668,7 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 // The Rasi Mana selection is the Sun's ingress sign; it does not need a local
 // Ascendant, house calculation, or ARMC value.
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
-  await ensureSwe();
+  await ensureSwe(date);
   const requestedYear=Number(String(date||'').slice(0,4));
   if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
     throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
@@ -719,7 +726,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   const [jdEt]=utc.data;
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
-  const useSwissFiles=hasSwissEpheFiles(ephePath);
+  const useSwissFiles=hasSwissEpheFiles(ephePath,ds);
   if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
   const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
   const moshierFlags=0;
@@ -734,7 +741,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
 
 // Async entry point initializes the local WASM provider once, then uses the light path.
 export async function calculateSunMoon(input){
-  await ensureSwe();
+  await ensureSwe(input?.date);
   return calculateSunMoonSync(input);
 }
 

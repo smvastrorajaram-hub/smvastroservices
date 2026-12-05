@@ -131,7 +131,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       const normalizedSeconds = ((utcTotalSeconds % 86400) + 86400) % 86400;
       const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
       utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
-      const swe = await getSwe();
+      const swe = await getSwe({date});
       swe.setSiderealLahiri();
       const jd = swe.utcToJd(
         utcDate.getUTCFullYear(),
@@ -247,7 +247,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const normalizedSeconds = ((utcTotalSeconds % 86400) + 86400) % 86400;
     const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
-    const swe = await getSwe();
+    const swe = await getSwe({date});
     swe.setSiderealLahiri();
     const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(), Math.floor(normalizedSeconds / 3600), Math.floor(normalizedSeconds % 3600 / 60), normalizedSeconds % 60);
     if (!jd || !Number.isFinite(Number(jd.et))) throw new Error('Swiss Ephemeris could not calculate the sunrise Julian date.');
@@ -473,7 +473,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const normalized = ((utcSeconds % 86400) + 86400) % 86400;
     const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
-    const swe = await getSwe();
+    const swe = await getSwe({date});
     swe.setSiderealLahiri();
     const jd = swe.utcToJd(utcDate.getUTCFullYear(), utcDate.getUTCMonth() + 1, utcDate.getUTCDate(),
       Math.floor(normalized / 3600), Math.floor(normalized % 3600 / 60), normalized % 60);

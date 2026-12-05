@@ -14,7 +14,7 @@ function scheduleCalendarOfflinePrefetch(registrationPromise){
   window.setTimeout(()=>{
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:3000});
    else send();
-  },5000);
+  },15000);
  };
  if(document.readyState==='complete')afterLoad();
  else window.addEventListener('load',afterLoad,{once:true});
