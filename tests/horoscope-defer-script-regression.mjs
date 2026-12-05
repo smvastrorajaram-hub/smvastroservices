@@ -28,7 +28,7 @@ test('legacy scripts retain document order when deferred', () => {
   const expected = [
     'chart-style.js', 'config.js', 'report-identity.js', 'boot.mjs', 'horoscope-auth.mjs', 'report-store.mjs',
     'd9-reading.js', 'prediction-rules-published.js', 'prediction-rule-engine.js', 'prediction-rules-sync.mjs',
-    'prediction-admin.mjs', 'prediction-admin-workbench.mjs', 'horoscope.js',
+    'horoscope.js',
     'prediction-online.js', 'horoscope-translations.js', 'horoscope-language.js', './location-search-online-offline.js',
     'horoscope-details.js', 'horoscope-form.js', './birth-offset-live.mjs', 'pwa.js'
   ];
@@ -36,6 +36,22 @@ test('legacy scripts retain document order when deferred', () => {
   const indexes = expected.map(file => tags.findIndex(attrs => source(attrs)?.split('?')[0] === file));
   assert.ok(indexes.every(index => index >= 0), 'all existing entry scripts must remain present, including versioned URLs');
   assert.deepEqual([...indexes].sort((a,b) => a-b), indexes, 'external script source order must remain unchanged');
+});
+
+
+test('Admin-only modules and Matching-only CSS are absent from the initial request graph', () => {
+  const initialSources = tags.map(source).filter(Boolean);
+  assert.equal(initialSources.some(file => /(^|\\/)prediction-admin\\.mjs(?:\\?|$)/.test(file)), false);
+  assert.equal(initialSources.some(file => /(^|\\/)prediction-admin-workbench\\.mjs(?:\\?|$)/.test(file)), false);
+  assert.equal(/<link\\b[^>]*href=['"][^'"]*marriage-basic-report\\.css/i.test(html), false);
+  assert.match(html, /__smvEnsurePredictionAdminModules/);
+  assert.ok(html.indexOf("await import('./prediction-admin.mjs?v=20261205-admin-on-demand-v1')") <
+    html.indexOf("await import('./prediction-admin-workbench.mjs?v=20261205-admin-on-demand-v1')"),
+    'Admin click loads the owner-only editor before its personal workbench listener');
+  assert.match(html, /button\\.click\\(\\)/);
+  assert.match(html, /smvMarriageBasicReportStylesheet/);
+  assert.match(html, /loadMatchingStylesheet/);
+  assert.match(html, /await Promise\\.all\\(\\[/);
 });
 
 test('calculation-engine lazy loading and marriage-matching on-demand loading remain intact', () => {
