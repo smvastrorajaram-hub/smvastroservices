@@ -9,6 +9,9 @@ import {
 import { TAMIL_GRAHA_ASTA_INTERVALS } from '../public/horoscope/calendar-graha-asta-data.mjs';
 
 const calendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
+const calendarRendererSource = await readFile(new URL('../public/horoscope/calendar-daily-renderer.mjs', import.meta.url), 'utf8');
+const horoscopeSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+const calendarIndexSource = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const muhurtaCalculationSource = await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs', import.meta.url), 'utf8');
@@ -58,6 +61,20 @@ test('Asta intervals are ordered and non-overlapping for binary-search lookup', 
   }
   assert.ok(muhurtaCalculationSource.includes('while(low<=high)'));
   assert.equal(muhurtaCalculationSource.includes('intervals[planetIndex].some('), false);
+});
+
+test('Calendar renderer preserves the shared Horoscope renderer without loading the full Horoscope application', () => {
+  const start = horoscopeSource.indexOf('function renderTransitPanchang(');
+  const end = horoscopeSource.indexOf('\\n  // V2.1 FIX:', start);
+  assert.ok(start >= 0 && end > start, 'The authoritative shared renderer must remain present for SMV HOROSCOPE.');
+  const sharedRenderer = horoscopeSource.slice(start, end).trim();
+  assert.ok(calendarRendererSource.includes(sharedRenderer), 'Calendar renderer must remain identical to the shared Horoscope Daily Panchang/Transit renderer.');
+  assert.ok(calendarSource.includes("from './calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'"));
+  assert.ok(calendarSource.includes('renderTransitPanchang(daily[lang].t,daily[lang].p,lang,\\'calDaily\\',horaOverride)'));
+  assert.equal(calendarIndexSource.includes('horoscope.js?v='), false, 'Calendar must not download the 299 KB Horoscope application script.');
+  assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
+  const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
+  assert.ok(requiredCore.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'), 'The extracted renderer must remain available offline.');
 });
 
 test('Calendar Pushkara data is loaded only when the Muhurtham planner opens', () => {
