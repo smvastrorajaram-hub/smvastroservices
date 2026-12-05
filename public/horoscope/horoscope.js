@@ -909,8 +909,8 @@
       if(firstOpen){firstOpen.classList.add('open');firstOpen.querySelector(':scope > .dasha-head')?.setAttribute('aria-expanded','true');}
       const isSaturnLord=value=>/^(?:saturn|shani|சனி)$/i.test(String(value||'').trim());
       shaniDashaActiveForResult={
-        mahadasha:Boolean(contains(curMd)&&isSaturnLord(curMd?.lord)),
-        bhukti:Boolean(contains(curBi)&&isSaturnLord(curBi?.lord))
+        mahadasha:contains(curMd)&&isSaturnLord(curMd?.lord)?{start:curMd.start,end:curMd.end}:null,
+        bhukti:contains(curBi)&&isSaturnLord(curBi?.lord)?{start:curBi.start,end:curBi.end}:null
       };
     }
     result.classList.remove('hidden');
@@ -1832,10 +1832,20 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       if(finished)return;
       if(!slot.isConnected){finish();return;}
       const classification=result?.classification;
-      const mahadashaOverlap=Boolean(saturnDashaState?.mahadasha);
-      const bhuktiOverlap=Boolean(saturnDashaState?.bhukti);
-      const isOverlap=Boolean(classification&&(mahadashaOverlap||bhuktiOverlap));
-      const bothOverlap=Boolean(classification&&mahadashaOverlap&&bhuktiOverlap);
+      const mahadashaPeriod=saturnDashaState?.mahadasha||null;
+      const bhuktiPeriod=saturnDashaState?.bhukti||null;
+      const mahadashaOverlap=Boolean(mahadashaPeriod);
+      const bhuktiOverlap=Boolean(bhuktiPeriod);
+      const transitStart=result?.period?.start?.date||'';
+      const transitEnd=result?.period?.end?.date||'';
+      const overlapPeriods=[mahadashaPeriod,bhuktiPeriod].filter(Boolean);
+      const overlapStartDate=overlapPeriods.length&&transitStart
+        ?[transitStart,...overlapPeriods.map(period=>String(period.start||''))].filter(Boolean).sort().at(-1):'';
+      const overlapEndDate=overlapPeriods.length&&transitEnd
+        ?[transitEnd,...overlapPeriods.map(period=>String(period.end||''))].filter(Boolean).sort()[0]:'';
+      const hasDashaTransitOverlap=Boolean(overlapStartDate&&overlapEndDate&&overlapStartDate<=overlapEndDate);
+      const isOverlap=Boolean(classification&&hasDashaTransitOverlap);
+      const bothOverlap=Boolean(classification&&mahadashaOverlap&&bhuktiOverlap&&hasDashaTransitOverlap);
       slot.classList.toggle('is-dasha-overlap',isOverlap);
       slot.classList.toggle('is-dasha-both',bothOverlap);
       slot.classList.toggle('is-english',language!=='ta');
@@ -1863,7 +1873,9 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
             :mahadashaOverlap
               ?(language==='ta'?'சனி மகாதசை':'Saturn Mahadasha')
               :(language==='ta'?'சனி புக்தி':'Saturn Bhukti');
-          body+='<div class="smv-shani-gochara-alert'+(bothOverlap?' is-both':'')+'"><strong class="smv-shani-gochara-caution">'+caution+'</strong><p>'+dashaLabel+'</p><p>'+advice+'</p></div>';
+          const displayDate=value=>{const parts=String(value||'').split('-');return parts.length===3?[parts[2],parts[1],parts[0]].join('/'):'—';};
+          const overlapLabel=language==='ta'?'ஒத்திசைவு காலம்: ':'Dasha overlap: ';
+          body+='<div class="smv-shani-gochara-alert'+(bothOverlap?' is-both':'')+'"><strong class="smv-shani-gochara-caution">'+caution+'</strong><p>'+dashaLabel+'</p><p class="smv-shani-gochara-overlap-dates">'+overlapLabel+displayDate(overlapStartDate)+' → '+displayDate(overlapEndDate)+'</p><p>'+advice+'</p></div>';
         }
       }else{
         body='<p class="small">'+(language==='ta'?'தற்போது தேர்ந்தெடுக்கப்பட்ட ஆறு சிறப்புச் சனி கோச்சார நிலைகளில் இல்லை.':'The current transit is outside the six selected special Saturn periods.')+'</p>';
