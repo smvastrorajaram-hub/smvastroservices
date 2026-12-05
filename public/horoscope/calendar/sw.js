@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-c3190e0f68cb9605' : 'smv-96ac62676374a783';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-calendar-title-only-20261205-v1' : 'smv-calendar-title-only-20261205-v1-prod';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -8,7 +8,7 @@ const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs';
 const CORE=[
  './','./index.html','./admin.html','./calendar-rasi-palan.mjs','./calendar-rasi-palan.css','../calendar-pancha-pakshi.css',...PAGES_DEV_HELPER_FILES,RASI_PALAN_PERIODS_ASSET,'../calendar-rasi-palan-manual.json','./calendar-pwa.mjs','./manifest-en.webmanifest','./manifest-ta.webmanifest',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
- '../assets/smv-calendar-website.webp',
+
  '../daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3','../calendar-pancha-pakshi.mjs','../calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1','../calendar-muhurtham-local-pushkara.mjs?v=20261203-lagna-times-v1','../calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1','../calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1','../calendar-karyangal-data.mjs','../calendar-panchang-activities.mjs?v=20261203-english-activities-v1','../calendar-muhurta-day.mjs?v=20261203-local-gowri-v1','../calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2','../tamil-day-classifications.mjs','../daily-calendar.css?v=20261205-responsive-css-clean-v1','../calendar-rasi-palan.mjs','../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../calendar-theme.css?v=20261205-responsive-css-clean-v1','../calendar-data.mjs','../calendar-worker.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1','../calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1','../calendar-renderer.css?v=20261205-calendar-renderer-css-v2','../location-search-online-offline.js',
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
@@ -37,7 +37,7 @@ const REQUIRED_CORE = new Set([
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
  '../assets/favicon-calendar.png','../assets/favicon-calendar.ico',
- '../assets/smv-calendar-website.webp',
+
  RASI_PALAN_PERIODS_ASSET,'../daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1','../calendar-renderer.css?v=20261205-calendar-renderer-css-v2','../calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-worker.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1','../calendar-muhurtham-local-pushkara.mjs?v=20261203-lagna-times-v1','../calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1','../calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1','../calendar-karyangal-data.mjs','../calendar-panchang-activities.mjs?v=20261203-english-activities-v1','../calendar-muhurta-day.mjs?v=20261203-local-gowri-v1','../calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2','../tamil-day-classifications.mjs','../calendar-rasi-palan.mjs',
  '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css?v=20261205-responsive-css-clean-v1','../calendar-theme.css?v=20261205-responsive-css-clean-v1','./calendar-pancha-pakshi.css',
  '../calendar-data.mjs','../calendar-worker.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1','../calendar-rasi-palan-manual.json',
