@@ -1,0 +1,53 @@
+name: Repository-wide source reference audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/repository-source-reference-audit.mjs'
+      - '.github/workflows/repository-source-reference-audit.yml'
+      - 'public/**'
+      - 'cloudflare/**'
+      - 'smvastro/**'
+      - 'smvastroproduction/**'
+      - 'smvhoroscope/**'
+      - 'smvhoroscopeproduction/**'
+      - 'smvcalendar/**'
+      - 'smvcalendarproduction/**'
+      - 'desktop/**'
+      - '*.js'
+      - '*.mjs'
+      - '*.html'
+      - '*.css'
+      - '*.json'
+      - '*.jsonc'
+      - '*.webmanifest'
+      - '*.yml'
+      - '*.yaml'
+      - 'tests/**'
+      - 'test/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory-and-reference-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the PR source tree
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate repository inventory and static reference map
+        run: node scripts/repository-source-reference-audit.mjs --out-dir source-audit-output
+      - name: Upload the complete inventory and reference map
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-source-reference-audit
+          path: source-audit-output/
+          if-no-files-found: error
+          retention-days: 14
