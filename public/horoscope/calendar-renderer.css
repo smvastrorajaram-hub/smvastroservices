@@ -458,6 +458,7 @@ html,body{scroll-behavior:auto!important}
 .smv-android-apk-card{gap:10px;padding:13px 12px}
 .smv-android-apk-main{gap:10px}
 .smv-android-apk-icon-wrap,.smv-android-apk-icon-wrap img{width:64px;height:64px}
+.smv-android-apk-icon-wrap{flex-basis:64px}
 .smv-android-apk-copy h2{font-size:clamp(11px,3vw,15px)}
 .smv-android-apk-actions{min-width:0;width:100%}
 }
