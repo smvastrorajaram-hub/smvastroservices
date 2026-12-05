@@ -1,10 +1,10 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 
-import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
+import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
-import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
+import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
 import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1';
