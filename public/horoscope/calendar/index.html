@@ -124,7 +124,11 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <script>
 (()=> {
   const host=String(location.hostname||'').toLowerCase();
-  if(host==='smvastroservices.pages.dev'||host.endsWith('.smvastroservices.pages.dev'))return;
+  if(host==='smvastroservices.pages.dev'||host.endsWith('.smvastroservices.pages.dev')){
+    const devCard=document.getElementById('smvCalendarAndroidApkSection');
+    if(devCard){devCard.hidden=true;devCard.setAttribute('aria-hidden','true');}
+    return;
+  }
   const target=document.getElementById('smvCalendarAndroidApkSection');
   if(!target)return;
   let pending=null;
