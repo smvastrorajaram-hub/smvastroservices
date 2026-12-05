@@ -8,10 +8,8 @@ on:
       - 'public/horoscope/chart-style.js'
       - 'public/horoscope/chart-style.css'
       - 'public/horoscope/index.html'
-      - 'public/horoscope/calendar/index.html'
       - 'tests/horoscope-chart-planet-layout-regression.mjs'
       - 'tests/horoscope-chart-planet-layout-browser-smoke.mjs'
-      - '.github/workflows/horoscope-four-chart-planet-presentation.yml'
   pull_request:
     branches: [main]
     paths:
@@ -20,10 +18,8 @@ on:
       - 'public/horoscope/chart-style.js'
       - 'public/horoscope/chart-style.css'
       - 'public/horoscope/index.html'
-      - 'public/horoscope/calendar/index.html'
       - 'tests/horoscope-chart-planet-layout-regression.mjs'
       - 'tests/horoscope-chart-planet-layout-browser-smoke.mjs'
-      - '.github/workflows/horoscope-four-chart-planet-presentation.yml'
   workflow_dispatch:
 permissions:
   contents: read
