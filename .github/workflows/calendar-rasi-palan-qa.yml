@@ -120,6 +120,7 @@ jobs:
           set -euo pipefail
           node --check public/horoscope/calendar-rasi-palan.mjs
           node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/calendar-worker-bootstrap.mjs
           node --check public/horoscope/calendar-tithi-starts.mjs
           node --check tests/calendar-tithi-starts.test.mjs
           node --check public/horoscope/daily-calendar.mjs
