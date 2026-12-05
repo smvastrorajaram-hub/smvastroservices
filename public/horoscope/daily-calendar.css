@@ -381,12 +381,14 @@
 #calShaniGocharaCard .cal-shani-gochara-row span{font-size:13px;text-align:right}
 #calShaniGocharaCard .cal-shani-gochara-row small{grid-column:1/-1;color:#64736d;font-size:11px}
 #calGrahaPeriodCard .cal-graha-period-event{display:block;text-align:center;white-space:nowrap}
-#calGrahaPeriodCard .cal-graha-period-range{display:inline-block;font-size:clamp(13px,1.3vw,16px);line-height:1.55;font-weight:700;white-space:nowrap}
+#calGrahaPeriodCard .cal-graha-period-start,#calGrahaPeriodCard .cal-graha-period-end{font-size:clamp(13px,1.3vw,16px);line-height:1.55;font-weight:700;white-space:nowrap}
+#calGrahaPeriodCard .cal-graha-period-separator{font-size:clamp(12px,1.2vw,15px);font-weight:800;white-space:nowrap}
 @media(max-width:680px){
  #calShaniGocharaCard{padding:10px 0}
  #calShaniGocharaCard .cal-shani-gochara-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  #calShaniGocharaCard .cal-shani-gochara-row{padding:7px 8px}
  #calShaniGocharaCard .cal-shani-gochara-row strong{font-size:13px}
  #calShaniGocharaCard .cal-shani-gochara-row span{font-size:12px}
- #calGrahaPeriodCard .cal-graha-period-range{font-size:clamp(11px,3.15vw,13px)}
+ #calGrahaPeriodCard .cal-graha-period-start,#calGrahaPeriodCard .cal-graha-period-end{font-size:clamp(10.5px,2.95vw,12px)}
+ #calGrahaPeriodCard .cal-graha-period-separator{font-size:11px}
 }

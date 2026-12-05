@@ -84,7 +84,7 @@ function localPartsAt(timestamp, timezone, fallbackOffset) {
         .map(part => [part.type, part.value])
     );
     return {
-      date: parts.year + '-' + parts.month + '-' + parts.day,
+      date: String(parts.year).padStart(4, '0') + '-' + parts.month + '-' + parts.day,
       time: parts.hour + ':' + parts.minute + ':' + parts.second
     };
   }

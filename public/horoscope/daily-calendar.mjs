@@ -907,9 +907,10 @@ function input(date,updateOffset=true,time='12:00'){
      if(!events.length)return '<p class="cal-graha-period-empty">—</p>';
      return '<ol class="cal-graha-period-events">'+events.map(event=>{
       const start=String(event[2]||''),end=String(event[3]||'');
-      return '<li class="cal-graha-period-event"><span class="cal-graha-period-range">'+
+      return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
        (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
-       ' → '+(ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
+       '</span><span class="cal-graha-period-separator"> → </span><span class="cal-graha-period-end">'+
+       (ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
        '</span></li>';
      }).join('')+'</ol>';
     };
@@ -1003,7 +1004,7 @@ function input(date,updateOffset=true,time='12:00'){
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
- if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderShaniGochara();renderAnnualGrahaPeriods();updateHora();renderExtra();renderMuhurthamEventCatalog();if(month&&monthKey===selected.slice(0,7))renderMonth();
+ if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();updateHora();renderShaniGochara();renderExtra();renderMuhurthamEventCatalog();if(month&&monthKey===selected.slice(0,7))renderMonth();
  }
  function updateHora(){
   if(!daily)return;
