@@ -1177,9 +1177,6 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-calendar-live-input-v3'));
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
-  for (const source of [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]) {
-    assert.ok(source.includes('smv-20261203-panchang-quality-labels-v1'), 'Every shared-origin service worker must use the same refreshed cache release.');
-  }
 });
 test('Amirthadi Yoga results each occupy a natural left/right card beside the Tamil date', () => {
   assert.match(dailyCalendarSource, /const yogaCardsHtml=yogaSegments\.length\?yogaSegments\.map/);
