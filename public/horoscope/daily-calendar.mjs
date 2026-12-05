@@ -7,7 +7,7 @@ import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
 import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
-import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1';
+
 import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
 
 const host=document.getElementById('smvDailyCalendar');
@@ -99,7 +99,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v2',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -549,54 +549,86 @@ function input(date,updateOffset=true,time='12:00'){
   return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  }
 
+ let muhurthamCatalogModulePromise=null,muhurthamCatalogObserver=null,muhurthamCatalogRequest=0;
  function renderMuhurthamEventCatalog(){
   const target=$('#calMuhurthamPlanner');
   if(!target)return;
-  const date=selected;
-  const dayInput=input(date,false,selectedTime||'12:00');
-  const profileKey=profile=>profile?JSON.stringify(profile):'base';
-  const cacheKey=profile=>JSON.stringify([
-   'muhurtham-v2',date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
-   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
-  ]);
-  const contextKey=JSON.stringify([
-   date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
-   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
-  ]);
-  const initialProfile=muhurthamWeddingProfile;
-  const initialKey=cacheKey(initialProfile);
-  const hasInitial=muhurthamResultCache.has(initialKey);
-  const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
-  const classification=classifySubhaMuhurtham({date});
-  const pdfRow=getPushkaraMuhurtham(date,classification.available&&classification.isSubhaMuhurtham);
-  const pdfLagnaInterval=Number.isInteger(pdfRow?.lagnaIndex)
-   ?daily?.lagnaIntervals?.intervals?.find(item=>item.signIndex===pdfRow.lagnaIndex)||null
-   :null;
-  const pdfLagna=pdfLagnaInterval?{
-   ...pdfLagnaInterval,
-   lagnaName:signs[pdfLagnaInterval.signIndex]?.[ta()?1:0]||'—'
-  }:null;
-  target.innerHTML=renderMuhurthamEventCatalogHtml({
-   date,time:String(dayInput.time||selectedTime),tamil:ta(),signs,stars,timezone:dayInput.timezone,
-   utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
-   results:initialResults,loading:!hasInitial
-  });
-  bindMuhurthamEventCatalog(target,ta(),{
-   signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
-   weddingProfile:initialProfile,contextKey,pdfLagna,
-   ...(hasInitial?{initialResults,initialProfile}:{}),
-   calculate:async profile=>{
-    muhurthamWeddingProfile=profile||null;
-    const key=cacheKey(profile);
-    if(muhurthamResultCache.has(key))return muhurthamResultCache.get(key);
-    const result=await workerCall('muhurta-day',{...dayInput,profile:profile||null});
-    muhurthamResultCache.set(key,result);
-    while(muhurthamResultCache.size>24)muhurthamResultCache.delete(muhurthamResultCache.keys().next().value);
-    return result;
+  const request=++muhurthamCatalogRequest;
+  muhurthamCatalogObserver?.disconnect();
+  muhurthamCatalogObserver=null;
+  target.setAttribute('aria-busy','true');
+  target.innerHTML='<p class="cal-muhurtham-empty">'+esc(L('Muhurtham planner loads when opened…','முகூர்த்தப் பகுதி திறக்கும் போது ஏற்றப்படும்…'))+'</p>';
+  const render=async()=>{
+   if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+   try{
+    const {renderMuhurthamEventCatalog:renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog}=
+     await (muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')));
+    if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+    const date=selected;
+    const dayInput=input(date,false,selectedTime||'12:00');
+    const profileKey=profile=>profile?JSON.stringify(profile):'base';
+    const cacheKey=profile=>JSON.stringify([
+     'muhurtham-v2',date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
+     Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
+    ]);
+    const contextKey=JSON.stringify([
+     date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
+     Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
+    ]);
+    const initialProfile=muhurthamWeddingProfile;
+    const initialKey=cacheKey(initialProfile);
+    const hasInitial=muhurthamResultCache.has(initialKey);
+    const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
+    const classification=classifySubhaMuhurtham({date});
+    const pdfRow=getPushkaraMuhurtham(date,classification.available&&classification.isSubhaMuhurtham);
+    const pdfLagnaInterval=Number.isInteger(pdfRow?.lagnaIndex)
+     ?daily?.lagnaIntervals?.intervals?.find(item=>item.signIndex===pdfRow.lagnaIndex)||null
+     :null;
+    const pdfLagna=pdfLagnaInterval?{
+     ...pdfLagnaInterval,
+     lagnaName:signs[pdfLagnaInterval.signIndex]?.[ta()?1:0]||'—'
+    }:null;
+    target.innerHTML=renderMuhurthamEventCatalogHtml({
+     date,time:String(dayInput.time||selectedTime),tamil:ta(),signs,stars,timezone:dayInput.timezone,
+     utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
+     results:initialResults,loading:!hasInitial
+    });
+    bindMuhurthamEventCatalog(target,ta(),{
+     signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
+     weddingProfile:initialProfile,contextKey,pdfLagna,
+     ...(hasInitial?{initialResults,initialProfile}:{}),
+     calculate:async profile=>{
+      muhurthamWeddingProfile=profile||null;
+      const key=cacheKey(profile);
+      if(muhurthamResultCache.has(key))return muhurthamResultCache.get(key);
+      const result=await workerCall('muhurta-day',{...dayInput,profile:profile||null});
+      muhurthamResultCache.set(key,result);
+      while(muhurthamResultCache.size>24)muhurthamResultCache.delete(muhurthamResultCache.keys().next().value);
+      return result;
+     }
+    });
+    target.setAttribute('aria-busy','false');
+   }catch(error){
+    if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+    muhurthamCatalogModulePromise=null;
+    target.setAttribute('aria-busy','false');
+    target.innerHTML='<p class="cal-muhurtham-empty">'+esc(L('Muhurtham planner is unavailable.','முகூர்த்தப் பகுதி தற்போது கிடைக்கவில்லை.'))+'</p>';
+    console.warn('Calendar Muhurtham catalogue could not be loaded.',error);
    }
-  });
+  };
+  if(typeof IntersectionObserver==='function'){
+   const observer=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();
+    if(muhurthamCatalogObserver===observer)muhurthamCatalogObserver=null;
+    void render();
+   },{rootMargin:'480px 0px'});
+   muhurthamCatalogObserver=observer;
+   observer.observe(target);
+  }else{
+   requestAnimationFrame(()=>void render());
+  }
  }
-
  function renderMuhurtaLagna(){
   const target=$('#calMuhurtaLagna');
   if(!target||!daily)return;
