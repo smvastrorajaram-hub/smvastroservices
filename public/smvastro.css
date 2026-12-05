@@ -4456,3 +4456,42 @@ html body #smv24-footer .smv24-footer-top .smv24-brand h2{
 .smv-turnstile-widget iframe {
   max-width: 100%;
 }
+
+
+/* Annual five-planet retrograde/combustion periods: larger, single-line date ranges. */
+#smvDailyCalendar #calGrahaPeriodCard .cal-graha-period-event{
+ display:flex;
+ align-items:center;
+ flex-wrap:nowrap;
+ gap:0;
+ width:100%;
+ max-width:100%;
+ box-sizing:border-box;
+ overflow-x:auto;
+ overflow-y:hidden;
+ white-space:nowrap;
+ padding:7px 2px;
+ font-size:17px;
+ font-weight:600;
+ line-height:1.55;
+ -webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;
+}
+#smvDailyCalendar #calGrahaPeriodCard .cal-graha-period-start,
+#smvDailyCalendar #calGrahaPeriodCard .cal-graha-period-end{
+ display:inline-block;
+ flex:0 0 auto;
+ white-space:nowrap;
+}
+#smvDailyCalendar #calGrahaPeriodCard .cal-graha-period-separator{
+ display:inline-block;
+ flex:0 0 auto;
+ padding:0 9px;
+}
+@media(max-width:600px){
+ #smvDailyCalendar #calGrahaPeriodCard .cal-graha-period-event{
+  font-size:16px;
+  line-height:1.6;
+  padding:8px 2px;
+ }
+}
