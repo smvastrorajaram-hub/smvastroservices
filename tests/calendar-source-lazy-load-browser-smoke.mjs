@@ -52,6 +52,7 @@ try {
   page.on('pageerror', error => runtimeErrors.push(error.message));
 
   await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => typeof window.SMVRenderDaily === 'function', { timeout: 30000 });
   await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
 
   const initial = await page.$eval('#calGrahaPeriodCard', element => {
