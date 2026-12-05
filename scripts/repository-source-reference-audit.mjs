@@ -85,9 +85,16 @@ function resolveLocalReference(source, raw, tracked) {
     add(token);
     add('public/' + token);
   }
+  const extensions = ['.mjs','.js','.cjs','.html','.css','.json','.jsonc','.webmanifest'];
   for (const candidate of candidates) {
     if (tracked.has(candidate)) return candidate;
-    if (tracked.has(candidate + '/index.html')) return candidate + '/index.html';
+    for (const extension of extensions) {
+      if (tracked.has(candidate + extension)) return candidate + extension;
+    }
+    const clean = candidate.replace(/\/$/, '');
+    for (const indexFile of ['index.mjs','index.js','index.html']) {
+      if (tracked.has(clean + '/' + indexFile)) return clean + '/' + indexFile;
+    }
   }
   return null;
 }
@@ -112,6 +119,7 @@ function collectReferences(source, text, tracked) {
     { kind: 'css-url', re: /url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/gi },
     { kind: 'css-import', re: /@import\s+(?:url\()?['"]([^'"]+)['"]/gi },
     { kind: 'worker-or-fetch', re: /\b(?:new\s+Worker|new\s+SharedWorker|fetch|importScripts)\s*\(\s*['"]([^'"]+)['"]/g },
+    { kind: 'cli-command', re: /(?:^|[;&|\s])(?:node|npm|npx|python3?|bash|sh)\s+(?:--[a-z-]+\s+)*(?:\.\.?\/|[A-Za-z0-9_@.-]+\/)[A-Za-z0-9_@./-]+\.(?:js|mjs|cjs|py|sh)(?=$|[\s;&|])/gm },
     { kind: 'markdown-link', re: /(?:\]\(|<)(\.{1,2}\/[^)\s>]+|\/[^)\s>]+)(?:\)|>)/g },
     { kind: 'path-literal', re: /['"]((?:\.{1,2}\/|\/)?[A-Za-z0-9_@%(). -][A-Za-z0-9_@%(). /-]*\.(?:m?js|cjs|css|scss|html?|jsonc?|webmanifest|ya?ml|png|jpe?g|webp|svg|ico|gif|woff2?|ttf|otf|wasm|data|se1|pdf|zip|xml|sql|rules|toml|gradle|properties|md|txt|diff))(?:\?[^'"]*)?['"]/gi }
   ];
@@ -134,6 +142,10 @@ function looksEntrypoint(file) {
 function isReviewableCandidate(file, inbound) {
   if (inbound.length || looksEntrypoint(file)) return false;
   if (file.startsWith('node_modules/') || file.startsWith('.git/')) return false;
+  if (/^(?:test|tests)\//.test(file) || /\/(?:test|tests)\//.test(file)) return false;
+  if (file.startsWith('scripts/') || file.includes('/scripts/') || file.startsWith('research/')) return false;
+  if (file.startsWith('functions/')) return false;
+  if (/^cloudflare\/[^/]+\/scripts\//.test(file)) return false;
   if (file.startsWith('tests/fixtures/') || file.startsWith('test/fixtures/')) return false;
   const kind = kindOf(file);
   if (kind === 'source') return true;
