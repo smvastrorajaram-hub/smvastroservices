@@ -157,6 +157,135 @@ function isReviewableCandidate(file, inbound) {
   return false;
 }
 
+
+function cssSplitTopLevel(value, separator) {
+  const parts = [];
+  let start = 0, quote = '', paren = 0, bracket = 0, brace = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i], next = value[i + 1];
+    if (!quote && ch === '/' && next === '*') {
+      const close = value.indexOf('*/', i + 2);
+      i = close < 0 ? value.length : close + 1;
+      continue;
+    }
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '(') paren++;
+    else if (ch === ')' && paren) paren--;
+    else if (ch === '[') bracket++;
+    else if (ch === ']' && bracket) bracket--;
+    else if (ch === '{') brace++;
+    else if (ch === '}' && brace) brace--;
+    else if (ch === separator && !paren && !bracket && !brace) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts;
+}
+function cssFindClose(source, openIndex) {
+  let depth = 1, quote = '';
+  for (let i = openIndex + 1; i < source.length; i++) {
+    const ch = source[i], next = source[i + 1];
+    if (!quote && ch === '/' && next === '*') {
+      const close = source.indexOf('*/', i + 2);
+      if (close < 0) return -1;
+      i = close + 1;
+      continue;
+    }
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+function cssNormalize(value) {
+  return String(value || '').replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ').replace(/\s*([,:;{}>+~])\s*/g, '$1').trim();
+}
+function cssParseDeclarations(body) {
+  const declarations = [];
+  for (const part of cssSplitTopLevel(body, ';')) {
+    const pair = cssSplitTopLevel(part, ':');
+    if (pair.length < 2) continue;
+    const property = pair.shift().trim().toLowerCase();
+    const value = pair.join(':').trim();
+    if (!/^(?:--[a-z0-9_-]+|[a-z-]+)$/i.test(property) || !value) continue;
+    declarations.push({
+      property,
+      value: cssNormalize(value),
+      important: /!\s*important\s*$/i.test(value)
+    });
+  }
+  return declarations;
+}
+function cssExtractRules(source, file) {
+  const rules = [];
+  function walk(text, contexts = []) {
+    let i = 0, segmentStart = 0, quote = '';
+    while (i < text.length) {
+      const ch = text[i], next = text[i + 1];
+      if (!quote && ch === '/' && next === '*') {
+        const close = text.indexOf('*/', i + 2);
+        if (close < 0) break;
+        i = close + 2;
+        continue;
+      }
+      if (quote) {
+        if (ch === '\\') { i += 2; continue; }
+        if (ch === quote) quote = '';
+        i++;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { quote = ch; i++; continue; }
+      if (ch !== '{') {
+        if (ch === ';') segmentStart = i + 1;
+        i++;
+        continue;
+      }
+      const prelude = cssNormalize(text.slice(segmentStart, i));
+      const close = cssFindClose(text, i);
+      if (close < 0) break;
+      const body = text.slice(i + 1, close);
+      if (/^@(media|supports|container|layer|document|scope)\b/i.test(prelude)) {
+        walk(body, contexts.concat(prelude));
+      } else if (/^@(?:-[a-z]+-)?keyframes\b/i.test(prelude)) {
+        // Animation frame selectors are not ordinary cascade selectors.
+      } else if (!prelude.startsWith('@')) {
+        const declarations = cssParseDeclarations(body);
+        if (prelude && declarations.length) rules.push({
+          file,
+          selector: prelude,
+          context: contexts.join(' > ') || '[root]',
+          declarations
+        });
+      } else if (/^@(font-face|page|property)\b/i.test(prelude)) {
+        const declarations = cssParseDeclarations(body);
+        if (declarations.length) rules.push({
+          file,
+          selector: prelude,
+          context: contexts.join(' > ') || '[root]',
+          declarations
+        });
+      }
+      i = close + 1;
+      segmentStart = i;
+    }
+  }
+  walk(source);
+  return rules;
+}
+
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0').filter(Boolean).sort();
 const trackedSet = new Set(tracked);
@@ -169,6 +298,8 @@ const areas = new Map();
 const inbound = new Map();
 const references = [];
 const networkSignals = [];
+const cssRulesByFile = new Map();
+let totalCssRuleCount = 0;
 let totalBytes = 0;
 let skippedLargeText = 0;
 let binaryCount = 0;
@@ -199,6 +330,11 @@ for (const file of tracked) {
   if (isText && fileStat.size <= MAX_TEXT_BYTES) {
     const text = buf.toString('utf8');
     contentByPath.set(file, text);
+    if (ext === 'css' || ext === 'scss') {
+      const cssRules = cssExtractRules(text, file);
+      cssRulesByFile.set(file, cssRules);
+      totalCssRuleCount += cssRules.length;
+    }
     if (kind === 'source' || ['json','jsonc','webmanifest','yml','yaml','toml','gradle','properties','xml','rules','py','sh','gs'].includes(ext)) {
       const compact = text
         .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -254,6 +390,73 @@ const normalizedDuplicates = [...normalizedGroups.entries()]
   .filter(group => !group.paths.every(file => exactGroups.get(files.find(f => f.path === file)?.sha256)?.length > 1))
   .sort((a,b) => b.paths.length - a.paths.length);
 
+const cssExactRuleGroups = [];
+const cssRepeatedDeclarationGroups = [];
+const cssCascadeOverlapGroups = [];
+for (const [file, rules] of cssRulesByFile) {
+  const bySelectorContext = new Map();
+  for (const rule of rules) {
+    const key = rule.context + '|' + rule.selector;
+    const group = bySelectorContext.get(key) || [];
+    group.push(rule);
+    bySelectorContext.set(key, group);
+
+    const propertyCounts = new Map();
+    for (const declaration of rule.declarations) {
+      const declarationKey = declaration.property + '|' + declaration.value + '|' + declaration.important;
+      const values = propertyCounts.get(declarationKey) || [];
+      values.push(declaration);
+      propertyCounts.set(declarationKey, values);
+    }
+    for (const [declaration, values] of propertyCounts) {
+      if (values.length > 1) cssRepeatedDeclarationGroups.push({
+        file, selector: rule.selector, context: rule.context,
+        declaration, occurrences: values.length
+      });
+    }
+  }
+
+  for (const [key, group] of bySelectorContext) {
+    if (group.length < 2) continue;
+    const declarationsBySignature = new Map();
+    const allProperties = new Set();
+    for (const rule of group) {
+      const signature = rule.declarations
+        .map(item => item.property + ':' + item.value + (item.important ? '!important' : ''))
+        .sort().join(';');
+      const copies = declarationsBySignature.get(signature) || [];
+      copies.push(rule);
+      declarationsBySignature.set(signature, copies);
+      for (const item of rule.declarations) allProperties.add(item.property);
+    }
+    const exactCopies = [...declarationsBySignature.entries()].filter(([,copies]) => copies.length > 1);
+    for (const [signature,copies] of exactCopies) {
+      cssExactRuleGroups.push({
+        file, selector: group[0].selector, context: group[0].context,
+        occurrences: copies.length, declarations: signature
+      });
+    }
+    const propertyNames = [...allProperties].sort();
+    if (!exactCopies.length || declarationsBySignature.size > 1) {
+      cssCascadeOverlapGroups.push({
+        file, selector: group[0].selector, context: group[0].context,
+        ruleCount: group.length, uniqueBodies: declarationsBySignature.size,
+        properties: propertyNames
+      });
+    }
+  }
+}
+const cssAudit = {
+  filesScanned: cssRulesByFile.size,
+  rulesScanned: totalCssRuleCount,
+  exactDuplicateRuleGroups: cssExactRuleGroups.length,
+  repeatedDeclarationGroups: cssRepeatedDeclarationGroups.length,
+  sameSelectorCascadeGroups: cssCascadeOverlapGroups.length,
+  exactDuplicateRules: cssExactRuleGroups,
+  repeatedDeclarations: cssRepeatedDeclarationGroups,
+  sameSelectorCascadeOverlaps: cssCascadeOverlapGroups
+};
+
 const candidates = files
   .filter(file => isReviewableCandidate(file.path, inbound.get(file.path) || []))
   .map(file => ({
@@ -287,7 +490,12 @@ const report = {
     normalizedDuplicateGroups: normalizedDuplicates.length,
     zeroStaticReferenceCandidates: candidates.length,
     filesWithNetworkSignals: networkSignals.length,
-    filesWithoutNetworkSignals: contentByPath.size - networkSignals.length
+    filesWithoutNetworkSignals: contentByPath.size - networkSignals.length,
+    cssFilesScanned: cssAudit.filesScanned,
+    cssRulesScanned: cssAudit.rulesScanned,
+    cssExactDuplicateRuleGroups: cssAudit.exactDuplicateRuleGroups,
+    cssRepeatedDeclarationGroups: cssAudit.repeatedDeclarationGroups,
+    cssSameSelectorCascadeGroups: cssAudit.sameSelectorCascadeGroups
   },
   extensions: topExtensions,
   areas: areaInventory,
@@ -295,6 +503,7 @@ const report = {
   normalizedDuplicates,
   zeroStaticReferenceCandidates: candidates,
   networkSignals,
+  cssAudit,
   references,
   files
 };
@@ -347,6 +556,20 @@ const md = [
   'No matching network signal means only that the file did not match the scanner patterns; it does not mean unused.',
   '',
   ...networkSignals.map(row => '- ' + row.path + ': ' + row.signals.join(', ')),
+  '',
+  '## CSS rule-level audit',
+  '',
+  'Repeated selectors may be legitimate responsive or intentional cascade rules. This report does not delete CSS rules.',
+  '',
+  '- CSS files scanned: ' + cssAudit.filesScanned,
+  '- CSS rules scanned: ' + cssAudit.rulesScanned,
+  '- Exact duplicate rule groups: ' + cssAudit.exactDuplicateRuleGroups,
+  '- Repeated identical declarations: ' + cssAudit.repeatedDeclarationGroups,
+  '- Same-selector cascade overlaps for manual review: ' + cssAudit.sameSelectorCascadeGroups,
+  '',
+  ...cssExactRuleGroups.map(row => '- Exact duplicate: ' + row.file + ' [' + row.context + '] ' + row.selector + ' (' + row.occurrences + ' copies)'),
+  ...cssRepeatedDeclarationGroups.map(row => '- Repeated declaration: ' + row.file + ' [' + row.context + '] ' + row.selector + ' — ' + row.declaration + ' (' + row.occurrences + ' copies)'),
+  ...cssCascadeOverlapGroups.map(row => '- Cascade review: ' + row.file + ' [' + row.context + '] ' + row.selector + ' — ' + row.ruleCount + ' rules / properties: ' + row.properties.join(', ')),
   ''
 ].join('\n');
 await writeFile(path.join(OUT,'source-audit-report.md'),md);
