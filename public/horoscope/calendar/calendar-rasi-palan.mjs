@@ -896,7 +896,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       ? candidateYear : Number(defaultDate().slice(0, 4));
     publishedTargetType = String(data && data.targetType || '');
     const candidateDate = String(data && data.targetEventDate || '');
-    publishedTargetEventDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(candidateDate) ? candidateDate : '';
+    publishedTargetEventDate = /^\d{4}-\d{2}-\d{2}$/.test(candidateDate) ? candidateDate : '';
   }
   function refreshPublishedResult() {
     if (!state.lastResult) return;
