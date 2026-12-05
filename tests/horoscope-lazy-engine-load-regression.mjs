@@ -39,7 +39,7 @@ test('generation, Admin and Matching entry points wait for deferred engines', ()
   assert.match(html, /#generateEnglishHoroscope,#generateTamilHoroscope,#smvAdminOpenTools/);
   assert.match(html, /await window\.__smvEnsureCalculationNarrativeEngines/);
   assert.match(html, /window\.addEventListener\('hashchange'/);
-  assert.match(html, /io\.observe\(target\)/);
+  assert.match(html, /observer\.observe\(target\)/);
   assert.match(html, /script\.src='marriage-matching\.js\?v=[^']+'/);
 });
 
