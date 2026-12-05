@@ -802,7 +802,12 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(dailyCalendarSource.includes("const resultDay=await workerCall('day',dayInput)"), 'The daily calculation is awaited first on page startup.');
   assert.ok(dailyCalendarSource.includes('void ensureMonth(key)'), 'The month scan starts after the daily Panchang has rendered.');
   assert.ok(dailyCalendarSource.indexOf('renderDaily();') < dailyCalendarSource.indexOf('void ensureMonth(key)'), 'The daily UI must be painted before the expensive month scan is scheduled.');
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-sunrise-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
+  assert.match(dailyCalendarSource, /new Worker\(new URL\('\.\/calendar-worker-bootstrap\.mjs\?v=[^']+'/,
+    'Daily Panchang and monthly calculations start from the same Calendar worker bootstrap.');
+  assert.match(dailyCalendarSource, /function monthWorkerCall\(kind,input,onProgress=null\)\{return workerCall\(kind,input,onProgress\);\}/,
+    'Monthly work is queued through the same workerCall instance rather than creating a second Worker.');
+  assert.equal((dailyCalendarSource.match(/new Worker\(/g)||[]).length, 1,
+    'Calendar creates only one Swiss Ephemeris Worker for daily and monthly calculations.');
   assert.ok(dailyCalendarSource.includes("indexedDB.open('smv-calendar-month-cache',1)"), 'Completed month results persist across page reloads.');
   assert.ok(dailyCalendarSource.includes('readPersistentMonth(cacheKey)'), 'A saved month is restored before recalculation.');
   assert.ok(dailyCalendarSource.includes('await rememberMonth(cacheKey,result,true)'), 'A completed month is persisted before the cache-ready promise resolves.');
@@ -1173,7 +1178,12 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
   assert.match(sharedHoroscopeCssSource, /event-time:not\(\.smv-calendar-neutral-date-time\)/);
   assert.match(sharedHoroscopeCssSource, /hora-time:not\(\.smv-calendar-neutral-time\)/);
   assert.match(sharedHoroscopeCssSource, /transit-table-degree:not\(\.smv-calendar-degree-normal\)/);
-  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=20261203-tithi-sunrise-v1/);
+  assert.match(calendarIndexSource, /daily-calendar\.mjs\?v=[^"']+/,
+    'Calendar daily calculation module is loaded through a versioned URL.');
+  assert.match(calendarIndexSource, /calendar-theme\.css\?v=[^"']+/,
+    'Calendar theme stylesheet remains cache-busted.');
+  assert.match(horoscopeIndexSource, /horoscope\.js\?v=[^"']+/,
+    'The Horoscope application renderer retains its independent cache-busted URL.');
   assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261203-panchang-quality-labels-v1/);
   const releases = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]
     .map(source => source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/));
