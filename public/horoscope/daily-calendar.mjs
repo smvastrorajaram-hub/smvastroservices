@@ -863,7 +863,7 @@ function input(date,updateOffset=true,time='12:00'){
       const start=String(event[2]||''),end=String(event[3]||'');
       return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
        (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
-       '</span><span class="cal-graha-period-separator" aria-hidden="true"> · </span><span class="cal-graha-period-end">'+
+       '</span><span class="cal-graha-period-end">'+
        (ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
        '</span></li>';
      }).join('')+'</ol>';
