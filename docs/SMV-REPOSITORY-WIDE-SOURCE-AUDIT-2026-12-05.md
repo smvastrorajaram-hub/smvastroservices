@@ -104,7 +104,7 @@ These edits remove exact repeated declarations only; they do not remove unrelate
 
 ## Verified source/module and asset removals
 
-The following 15 files were removed after checking static consumers and relevant runtime/build/public references:
+A total of **15 files / 2,074,893 bytes (1.98 MiB)** were removed after checking static consumers and relevant runtime/build/public references. This byte total is inventory accounting, not a claim of a 1.98 MiB first-load reduction; some removed files were non-runtime source or obsolete public assets:
 
 | File | Reason |
 |---|---|
