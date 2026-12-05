@@ -625,17 +625,15 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.ok(dailyCalendarSource.includes('dateInputTimer=setTimeout(commitDate,180)'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
    assert.ok(dailyCalendarSource.includes('timeInputTimer=setTimeout(commitTime,180)') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
    assert.ok(calendarIndexSource.includes('smv-calendar-rasi-palan-loader'));
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
-   assert.ok(calendarIndexSource.includes('await import(moduleUrl.href)'));
-   assert.ok(calendarIndexSource.includes("style.addEventListener('load',resolve,{once:true})"));
-   assert.equal(calendarIndexSource.includes("fetch(moduleUrl.href,{cache:'no-store'})"),false,'Rasi Palan does not fetch the same JavaScript asset before importing it.');
-   assert.equal(calendarIndexSource.includes("fetch(cssUrl.href,{cache:'no-store'})"),false,'Rasi Palan does not fetch the same stylesheet before attaching it.');
+   assert.ok(calendarIndexSource.includes('moduleText.includes(\'function renderControls\')'));
+   assert.ok(calendarIndexSource.includes('moduleText.includes(\'runPeriodForecast\')'));
    assert.ok(calendarIndexSource.includes('The deployed forecast assets could not be loaded from this Calendar host.'));
    assert.ok(!calendarIndexSource.includes('href="https://horoscope.smvastroservices.in/" target="_blank" rel="noopener">SMV HOROSCOPE</a>'));
    assert.ok(rasiPalanCss.includes('width:100%;max-width:960px;margin:24px auto'));
@@ -787,7 +785,7 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(dailyCalendarSource.includes("const resultDay=await workerCall('day',dayInput)"), 'The daily calculation is awaited first on page startup.');
   assert.ok(dailyCalendarSource.includes('void ensureMonth(key)'), 'The month scan starts after the daily Panchang has rendered.');
   assert.ok(dailyCalendarSource.indexOf('renderDaily();') < dailyCalendarSource.indexOf('void ensureMonth(key)'), 'The daily UI must be painted before the expensive month scan is scheduled.');
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-sunrise-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
   assert.ok(dailyCalendarSource.includes("indexedDB.open('smv-calendar-month-cache',1)"), 'Completed month results persist across page reloads.');
   assert.ok(dailyCalendarSource.includes('readPersistentMonth(cacheKey)'), 'A saved month is restored before recalculation.');
   assert.ok(dailyCalendarSource.includes('await rememberMonth(cacheKey,result,true)'), 'A completed month is persisted before the cache-ready promise resolves.');
@@ -1221,11 +1219,11 @@ test('Calendar Daily Panchang values are integrated before Nakshatra Thyajyam wi
 });
 
 test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', () => {
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v1'"),
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261202-amanta-month-v1'"),
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
-  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261205-calendar-lazy-modules-v1')"),
+  assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261202-amanta-month-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2'),
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261203-calendar-live-input-v3'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
   assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1'"),
     'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
@@ -1253,22 +1251,14 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
     'createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs',
-    'calendar-muhurta-day.mjs'
+    'calendar-muhurta-day.mjs','muhurta-day'
   ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
-  }
-  for (const token of ['createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs']) {
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
-      'The primary Calendar worker must remain independent of unrelated presentation modules: '+token);
+      'The primary Calendar worker must not import or dispatch an optional feature: '+token);
   }
-  assert.equal(dailyCalendarSource.includes("from './calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1'"), false,
-    'Daily Calendar must not statically import the optional Muhurtham catalogue renderer.');
-  assert.ok(dailyCalendarSource.includes("import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')"));
-  assert.ok(dailyCalendarSource.includes("rootMargin:'480px 0px'"), 'The Muhurtham renderer loads shortly before its section enters view.');
-  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"),
-    'Muhurtham dependencies load only after the dedicated worker request.');
-  for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs']) {
+  for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs','calendar-muhurta-day.mjs','muhurta-day']) {
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar calculation worker must remain independent of presentation modules: '+token);
   }
@@ -1279,8 +1269,8 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
 });
 
 test('Calendar opens in automatic Live Today mode without a second startup Moon calculation',()=>{
-  assert.match(dailyCalendarSource,/let liveMode=true,panchaPakshiPanel=null(?:,|;)/,'Live Today mode is enabled before the first render.');
-  assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19)'),'Date and full seconds are initialized from the configured location clock.');
+  assert.ok(dailyCalendarSource.includes('let liveMode=true,panchaPakshiPanel=null;'),'Live Today mode is enabled before the first render.');
+  assert.ok(dailyCalendarSource.includes('const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,16)'),'Date and time are initialized from the configured location clock.');
   assert.ok(dailyCalendarSource.includes("let initialTime=liveMode?selectedTime:(selectedTime||'')"),'The initial daily calculation receives the current local clock while manual dates resolve sunrise.');
   assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),'The live Moon selectors update from the daily result before the page is considered ready.');
   assert.ok(dailyCalendarSource.includes('getNakshatraPadaAtLongitude(Number(transitMoon.longitude))'),'Rasi, Nakshatra and Pada are resolved from the current-time Moon position.');
@@ -1293,12 +1283,12 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
 
 
 test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date/time selection',()=>{
-  assert.ok(dailyCalendarSource.includes("function applyLiveSelectors(source=daily?.en?.p){\n  if(!liveMode||!source)return false;") &&
-    dailyCalendarSource.includes("function applySelectedDateTimeSelectors(source=daily?.en?.p){\n  if(liveMode||!source)return false;"),
+  assert.ok(dailyCalendarSource.includes('function applyLiveSelectors(source=daily?.en?.p){\\n  if(!liveMode||!source)return false;') &&
+    dailyCalendarSource.includes('function applySelectedDateTimeSelectors(source=daily?.en?.p){\\n  if(liveMode||!source)return false;'),
     'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
-  assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),
+  assert.ok(dailyCalendarSource.includes('applyLiveSelectors();renderAnnualGrahaPeriods();'),
     'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
-  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=()=>{clearTimeout(timeInputTimer);if(!commitTime())return;}"),
+  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=commitTime"),
     'Both date and time controls continue to trigger the existing daily calculation path.');
   assert.ok(panchaPakshiPanelSource.includes('const star=Number(cfg.star)+1') && panchaPakshiPanelSource.includes('starBird(star,entry.paksha)'),
     'The existing Pancha Pakshi panel continues to use the automatically refreshed Nakshatra.');
