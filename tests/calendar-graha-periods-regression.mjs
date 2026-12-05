@@ -79,8 +79,8 @@ test('Calendar renderer preserves the shared Horoscope renderer without loading 
   assert.ok(calendarRendererCssSource.includes('.transit-card .transit-chart'));
   assert.ok(calendarWorkerSource.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
   assert.ok(requiredCore.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'), 'The compact Calendar renderer stylesheet must remain available offline.');
-  assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
+  assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
   assert.ok(requiredCore.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'), 'The extracted renderer must remain available offline.');
 });
 
