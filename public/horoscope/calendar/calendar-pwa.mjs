@@ -11,8 +11,10 @@ function scheduleCalendarOfflinePrefetch(registrationPromise){
     worker?.postMessage({type:'SMV_CALENDAR_PREFETCH_OFFLINE'});
    }).catch(()=>{});
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:8000});
-  else window.setTimeout(send,6000);
+  window.setTimeout(()=>{
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:3000});
+   else send();
+  },5000);
  };
  if(document.readyState==='complete')afterLoad();
  else window.addEventListener('load',afterLoad,{once:true});
