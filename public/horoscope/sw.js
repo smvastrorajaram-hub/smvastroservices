@@ -5,7 +5,7 @@
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-897be60d3e7ea278' : 'smv-90b01b07b1802889';
-const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
+const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
 const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v351-source-clean-20261205' : 'v350-source-clean-20261205';
@@ -257,7 +257,23 @@ async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
   console.info('SMV India offline place pack verified:',records,'records,',entries.length,'shards.');
 }
 
+async function preservePreviousOfflineCore(target){
+  const names=(await caches.keys()).filter(name=>name.startsWith('smv-horoscope-offline-')&&name!==OFFLINE_CACHE);
+  for(const name of names){
+    const source=await caches.open(name);
+    for(const request of await source.keys()){
+      if(request.method!=='GET')continue;
+      const url=new URL(request.url);
+      if(!/\\.(?:se1|wasm|data)$/i.test(url.pathname))continue;
+      if(await target.match(request))continue;
+      const response=await source.match(request);
+      if(response?.ok)await target.put(request,response.clone());
+    }
+  }
+}
+
 async function cacheCore(concurrency=6){
+  await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE));
   let index=0;
   const failures=[];
   const jobs=Array.from({length:Math.min(concurrency,CORE.length)},async()=>{
@@ -265,9 +281,11 @@ async function cacheCore(concurrency=6){
       const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
       const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
       const canReusePriorShellAsset=!path.startsWith('./offline/');
-      let saved=await target.match(request,{ignoreSearch:true})||
+      const exactSaved=await target.match(request);
+      let saved=exactSaved||await target.match(request,{ignoreSearch:true})||
         (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
       if(saved?.ok)await target.put(request,saved.clone());
+      if(exactSaved?.ok&&path.startsWith('./offline/')&&/\\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
       try{
         const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
         if(response?.ok)await target.put(request,response.clone());
