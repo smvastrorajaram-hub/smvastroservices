@@ -211,6 +211,8 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === 'ta', { timeout: 20000 });
   }
   // Daily Panchang and the monthly calendar must already be ready without pressing Today.
+  await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
+  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
   await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const grahaMobileLayout = await page.evaluate(() => {
