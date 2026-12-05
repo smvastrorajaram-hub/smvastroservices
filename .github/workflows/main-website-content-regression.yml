@@ -1,0 +1,45 @@
+name: Main Website Content and Policy Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/index.html'
+      - 'public/sitemap.html'
+      - 'public/sitemap.xml'
+      - 'public/privacy.html'
+      - 'public/terms.html'
+      - 'test/legal-content-regression.test.mjs'
+      - '.github/workflows/main-website-content-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/index.html'
+      - 'public/sitemap.html'
+      - 'public/sitemap.xml'
+      - 'public/privacy.html'
+      - 'public/terms.html'
+      - 'test/legal-content-regression.test.mjs'
+      - '.github/workflows/main-website-content-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-website-content-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-content-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check public website content regression source
+        run: node --check test/legal-content-regression.test.mjs
+      - name: Verify FAQ, sitemap, privacy and terms content
+        run: node --test test/legal-content-regression.test.mjs
