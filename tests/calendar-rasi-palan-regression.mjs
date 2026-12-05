@@ -787,7 +787,7 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.ok(dailyCalendarSource.includes("const resultDay=await workerCall('day',dayInput)"), 'The daily calculation is awaited first on page startup.');
   assert.ok(dailyCalendarSource.includes('void ensureMonth(key)'), 'The month scan starts after the daily Panchang has rendered.');
   assert.ok(dailyCalendarSource.indexOf('renderDaily();') < dailyCalendarSource.indexOf('void ensureMonth(key)'), 'The daily UI must be painted before the expensive month scan is scheduled.');
-  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261203-tithi-sunrise-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
+  assert.ok(dailyCalendarSource.includes("new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v1'"), 'Daily and monthly calculations share one Swiss Ephemeris worker.');
   assert.ok(dailyCalendarSource.includes("indexedDB.open('smv-calendar-month-cache',1)"), 'Completed month results persist across page reloads.');
   assert.ok(dailyCalendarSource.includes('readPersistentMonth(cacheKey)'), 'A saved month is restored before recalculation.');
   assert.ok(dailyCalendarSource.includes('await rememberMonth(cacheKey,result,true)'), 'A completed month is persisted before the cache-ready promise resolves.');
@@ -1257,14 +1257,17 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
   ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
-    assert.equal(calendarCalculationWorkerSource.includes(token),false,
-      'The primary Calendar worker must not import or dispatch an optional feature: '+token);
   }
+  for (const token of ['createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs']) {
+    assert.equal(calendarCalculationWorkerSource.includes(token),false,
+      'The primary Calendar worker must remain independent of unrelated presentation modules: '+token);
+  }
+  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"),
+    'Muhurtham dependencies load only after the dedicated worker request.');
   for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs']) {
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar calculation worker must remain independent of presentation modules: '+token);
   }
-  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'Muhurtham runs only when its dedicated worker request is sent.');
   assert.ok(calendarWorkerSource.includes('../calendar-pancha-pakshi-panel.mjs') &&
     calendarWorkerSource.includes('../calendar-pancha-pakshi.mjs') &&
     calendarWorkerSource.includes('../calendar-pancha-pakshi.css'),
@@ -1286,9 +1289,8 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
 
 
 test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date/time selection',()=>{
-  assert.match(dailyCalendarSource,/function applyLiveSelectors\\(source=daily\\?\\.en\\?\\.p\\)\\{\\s*if\\(!liveMode\\|\\|!source\\)return false;/);
-  assert.match(dailyCalendarSource,/function applySelectedDateTimeSelectors\\(source=daily\\?\\.en\\?\\.p\\)\\{\\s*if\\(liveMode\\|\\|!source\\)return false;/);
-  assert.ok(true,
+  assert.ok(dailyCalendarSource.includes("function applyLiveSelectors(source=daily?.en?.p){\\n  if(!liveMode||!source)return false;") &&
+    dailyCalendarSource.includes("function applySelectedDateTimeSelectors(source=daily?.en?.p){\\n  if(liveMode||!source)return false;"),
     'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
   assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),
     'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
