@@ -71,10 +71,14 @@ test('published Horoscope and Calendar APK cards both use the public release Wor
 });
 
 test('Result-only styles and APK release metadata are not fetched on the initial view', () => {
-  for (const featureStyle of ['chart-style.css','horoscope-readings.css','v358-result-layout.css','marriage-basic-report.css','android-apk-icons.css']) {
+  for (const featureStyle of ['chart-style.css','horoscope-readings.css','v358-result-layout.css','marriage-basic-report.css']) {
     assert.equal(html.includes('rel="stylesheet" href="'+featureStyle),false,
       featureStyle+' must not block first-view rendering');
   }
+  assert.equal(html.includes('rel="stylesheet" href="./android-apk-icons.css'),false,
+    'Horoscope APK card CSS must wait until its card is approached');
+  assert.equal(calendarHtml.includes('rel="stylesheet" href="../android-apk-icons.css'),false,
+    'Calendar APK card CSS must wait until its card is approached');
   assert.match(html,/smv-chart-style-choice-shell/);
   assert.match(html,/__smvEnsureHoroscopeResultStyles/);
   assert.match(html,/__smvLoadHoroscopeStyle/);
