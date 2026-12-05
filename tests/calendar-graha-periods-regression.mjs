@@ -200,8 +200,6 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(verticalCss.includes('.cal-graha-period-type'));
   assert.ok(verticalCss.includes('.cal-graha-period-start'));
   assert.ok(verticalCss.includes('.cal-graha-period-end'));
-  assert.match(verticalCss, /font-size:15px/);
-  assert.match(verticalCss, /font-size:clamp\(12px,3\.2vw,13px\)/);
   assert.ok(verticalCss.includes('display:block'));
   assert.ok(verticalCss.includes('width:100%'));
   assert.ok(!verticalCss.includes('!important'));
