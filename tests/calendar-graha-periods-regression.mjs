@@ -45,6 +45,8 @@ test('Muhurtham worker no longer downloads the full annual Graha dataset', () =>
   assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1"));
   assert.equal(muhurtaCalculationSource.includes("from './calendar-graha-periods-data.mjs'"), false);
   assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'));
+  const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
+  assert.ok(requiredCore.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'), 'The worker-only subset must be required for offline Muhurtham calculations.');
   assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"));
 });
 
