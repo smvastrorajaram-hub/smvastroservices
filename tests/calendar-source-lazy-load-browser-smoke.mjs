@@ -13,6 +13,7 @@ const browser = await puppeteer.launch({
 });
 
 const dataRequests = [];
+const horoscopeScriptRequests = [];
 const runtimeErrors = [];
 try {
   const page = await browser.newPage();
@@ -45,14 +46,18 @@ try {
   await page.setBypassServiceWorker(true);
   await page.setCacheEnabled(false);
   page.on('request', request => {
-    if (new URL(request.url()).pathname.endsWith('/calendar-graha-periods-data.mjs')) {
-      dataRequests.push(request.url());
-    }
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/calendar-graha-periods-data.mjs')) dataRequests.push(request.url());
+    if (url.pathname.endsWith('/horoscope.js')) horoscopeScriptRequests.push(request.url());
   });
   page.on('pageerror', error => runtimeErrors.push(error.message));
 
   await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => typeof window.SMVRenderDaily === 'function', { timeout: 30000 });
+  await page.waitForSelector('#calDaily .transit-card', { timeout: 90000 });
+  assert.equal(await page.evaluate(() => typeof window.SMVRenderDaily), 'undefined',
+    'Calendar uses its extracted renderer and does not depend on the global Horoscope script.');
+  assert.equal(horoscopeScriptRequests.length, 0,
+    'Calendar must not request the 299 KB Horoscope application script.');
   await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
 
   const initial = await page.$eval('#calGrahaPeriodCard', element => {
@@ -82,7 +87,7 @@ try {
   assert.equal(dataRequests.length, 1, 'The annual dataset must load once when the card is approached.');
   assert.deepEqual(runtimeErrors, [], 'The focused Calendar lazy-load smoke must not produce browser runtime errors.');
 
-  console.log(JSON.stringify({ initial, loaded, annualDatasetRequests: dataRequests.length }, null, 2));
+  console.log(JSON.stringify({ initial, loaded, annualDatasetRequests: dataRequests.length, horoscopeScriptRequests: horoscopeScriptRequests.length }, null, 2));
 } finally {
   await browser.close();
 }
