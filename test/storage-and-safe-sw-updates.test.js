@@ -162,20 +162,18 @@ test('Horoscope place search runs GeoNames and the offline India index concurren
 });
 
 
-test('All three app workers use synchronized Pages.dev and .in cache releases', () => {
+test('All three app workers use independent host-specific cache releases and app-scoped namespaces', () => {
   const workers = [
     read('public/sw.js'),
     read('public/horoscope/sw.js'),
     read('public/horoscope/calendar/sw.js')
   ];
   const releases = workers.map(source => {
-    const match = /const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source);
+    const match = /const SMV_CACHE_RELEASE\\s*=\\s*IS_PAGES_DEV_HOST\\s*\\?\\s*'([^']+)'\\s*:\\s*'([^']+)'/.exec(source);
     assert.ok(match, 'Every app worker must select a host-specific SMV_CACHE_RELEASE');
-    return { pages: match[1], legacy: match[2] };
+    return { pages: match[1], production: match[2] };
   });
-  assert.equal(new Set(releases.map(item => item.pages)).size, 1, 'Pages.dev cache release is synchronized across all three workers.');
-  assert.equal(new Set(releases.map(item => item.legacy)).size, 1, 'Production cache release is synchronized across all three workers.');
-  assert.ok(releases.every(item => item.pages && item.legacy), 'Both generated release IDs are present.');
+  assert.ok(releases.every(item => item.pages && item.production), 'Every app has Pages.dev and production release IDs.');
   assert.ok(workers[0].includes("APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[0].includes("'./assets/android-app-icon-astro-source.png'"), 'ASTRO directly precaches its launcher PNG');
   assert.ok(workers[1].includes("'./android-apk-icons.css'") && workers[1].includes("'./android-apk-download.mjs'"));
@@ -184,6 +182,11 @@ test('All three app workers use synchronized Pages.dev and .in cache releases', 
   assert.ok(workers[2].includes("CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[0].includes("SMV_LOCATION_CACHE='smv-shared-india-places'"));
   assert.ok(workers[1].includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
+  assert.ok(workers[2].includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
+  const releaseSyncScript = read('scripts/sync-offline-cache-release.mjs');
+  const releaseVerifyScript = read('scripts/verify-offline-cache-bump.mjs');
+  assert.ok(releaseSyncScript.includes('function isCalendarAsset(path)'), 'Calendar release scope must follow Calendar dependencies.');
+  assert.ok(releaseVerifyScript.includes('appSourceChanged'), 'Verification must preserve releases for unaffected apps.');
 });
 
 
