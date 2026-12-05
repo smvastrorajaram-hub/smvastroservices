@@ -157,7 +157,7 @@ Focused checks that passed on the audit commit include:
 
 - Repository-wide inventory/reference-map workflow.
 - Safe CSS duplicate cleanup tests and CSS exact-duplicate regression.
-- Synchronized three-app cache release verification.
+- App-scoped cache release generation and verification.
 - Pages.dev host-independence check.
 - Horoscope non-blocking script regression.
 - Production smoke / AdSense ownership smoke.
