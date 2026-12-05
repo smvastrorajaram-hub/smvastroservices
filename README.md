@@ -93,7 +93,7 @@ The source includes Swiss Ephemeris resources and browser WebAssembly integratio
 
 - `swiss_vedic.js` / browser Swiss Vedic module;
 - `astro_advanced.js`;
-- `dasa_engine.js`;
+- `public/horoscope/offline/dasa_engine.browser.mjs` (active browser/offline Dasa engine);
 - `transit_panchang.js`;
 - Horoscope prediction and marriage-matching modules;
 - Calendar worker/data modules.
