@@ -97,3 +97,19 @@ test('Result-only styles and APK release metadata are not fetched on the initial
   assert.match(html,/devCard\.hidden=true/);
   assert.match(calendarHtml,/devCard\.hidden=true/);
 });
+
+test('obsolete report cover adapters and saved compatibility module are not shipped', async () => {
+  const sw = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  for (const file of ['report-cover-dynamic.js','report-cover-professional.css','saved-compat.mjs']) {
+    assert.equal(sw.includes("'./"+file+"'"),false,file+' must not remain in the offline precache');
+    await assert.rejects(
+      readFile(new URL('../public/horoscope/'+file, import.meta.url)),
+      error => error?.code === 'ENOENT',
+      file+' is an unreferenced legacy asset and must stay removed'
+    );
+  }
+  const printHtml = await readFile(new URL('../public/horoscope/report-print.html', import.meta.url), 'utf8');
+  const printScript = await readFile(new URL('../public/horoscope/report-print.js', import.meta.url), 'utf8');
+  assert.ok(printHtml.includes('id="smvCoverBirthGrid"'));
+  assert.ok(printScript.includes('function populatePremiumCover('));
+});
