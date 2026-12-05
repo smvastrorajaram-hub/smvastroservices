@@ -264,7 +264,7 @@ async function preservePreviousOfflineCore(target){
     for(const request of await source.keys()){
       if(request.method!=='GET')continue;
       const url=new URL(request.url);
-      if(!/\\.(?:se1|wasm|data)$/i.test(url.pathname))continue;
+      if(!/\.(?:se1|wasm|data)$/i.test(url.pathname))continue;
       if(await target.match(request))continue;
       const response=await source.match(request);
       if(response?.ok)await target.put(request,response.clone());
@@ -285,7 +285,7 @@ async function cacheCore(concurrency=6){
       let saved=exactSaved||await target.match(request,{ignoreSearch:true})||
         (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
       if(saved?.ok)await target.put(request,saved.clone());
-      if(exactSaved?.ok&&path.startsWith('./offline/')&&/\\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
+      if(exactSaved?.ok&&path.startsWith('./offline/')&&/\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
       try{
         const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
         if(response?.ok)await target.put(request,response.clone());
