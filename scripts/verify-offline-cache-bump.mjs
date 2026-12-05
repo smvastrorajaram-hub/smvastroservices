@@ -23,7 +23,7 @@ function isAstroAsset(path) {
     path.startsWith('public/horoscope/offline/places/') || isSharedHelper(path);
 }
 function isHoroscopeAsset(path) {
-  return path.startsWith('public/horoscope/') || isSharedHelper(path);
+  return (path.startsWith('public/horoscope/') && path !== 'public/horoscope/calendar/sw.js') || isSharedHelper(path);
 }
 function isCalendarAsset(path) {
   if (path === 'public/horoscope/calendar/sw.js' || path.startsWith('public/horoscope/calendar/')) return true;
