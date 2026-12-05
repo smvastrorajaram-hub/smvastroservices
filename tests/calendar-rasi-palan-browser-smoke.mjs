@@ -285,6 +285,11 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === 'en', { timeout: 20000 });
   }
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  // Switching language re-renders the Calendar card and re-arms its lazy observer.
+  // Bring the new card into view again before asserting its deferred content.
+  await page.waitForSelector('#calGrahaPeriodCard', { timeout: 30000 });
+  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   const grahaDesktopLayout = await page.evaluate(() => {
     const card = document.querySelector('#calGrahaPeriodCard');
     const mainHeading = card?.querySelector(':scope > h3');
