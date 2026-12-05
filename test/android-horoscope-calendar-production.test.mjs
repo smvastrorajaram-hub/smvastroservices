@@ -237,6 +237,7 @@ test('Admin Dashboard exposes separate upload, version history, refresh and dele
 test('Horoscope and Calendar expose independent Pages.dev PWA install controls while retaining .in APK cards', () => {
   const horoscope = read('public/horoscope/index.html');
   const calendar = read('public/horoscope/calendar/index.html');
+  const daily = read('public/horoscope/daily-calendar.mjs');
   const apkController = read('public/horoscope/android-apk-download.mjs');
   const astroApkController = read('public/android-app-install.js');
   assert.ok(apkController.includes('release.versionName'));
@@ -262,13 +263,9 @@ test('Horoscope and Calendar expose independent Pages.dev PWA install controls w
   assert.match(calendarPwa, /installUiEnabled=location\.hostname!=='calendar\.smvastroservices\.in'/);
   assert.match(astroApkController, /if \(pagesDevHost\)/);
   assert.match(apkController, /if \(isPagesDevHost\)/);
-  assert.match(calendarPwa, /if\(location\.hostname==='smvastroservices\.pages\.dev'\)\{/);
-  assert.match(calendarPwa, /if\(location\.hostname==='smvastroservices\.pages\.dev'\)[\s\S]*?const area=document\.getElementById\('smvCalendarInstallArea'\)/);
-  assert.match(calendarPwa, /const installUiEnabled=location\.hostname!=='calendar\.smvastroservices\.in'&&!localProductionLighthouse/);
-  assert.match(calendarPwa, /if\(!installUiEnabled\)\{hide\(\);return;\}/);
-  assert.match(calendar, /host==='smvastroservices\.pages\.dev'\|\|host\.endsWith\('\.smvastroservices\.pages\.dev'\)/);
-  assert.match(apkController, /const isPagesDevHost = location\.hostname === 'smvastroservices\.pages\.dev'/);
-  assert.match(astroApkController, /const pagesDevHost = location\.hostname === 'smvastroservices\.pages\.dev'/);
+  assert.match(daily, /const pagesDevHost=location\.hostname==='smvastroservices\.pages\.dev'/);
+  assert.match(daily, /calendarAppPage&&pagesDevHost\?' hidden aria-hidden="true"':''/);
+  assert.match(daily, /if\(calendarAppPage&&!pagesDevHost\)/);
   assert.match(apkController, /public\/android-apps\/\' \+ appId/);
   assert.match(apkController, /in\.smvastroservices\.horoscope/);
   assert.match(apkController, /in\.smvastroservices\.calendar/);
@@ -325,12 +322,8 @@ test('Horoscope and Calendar bottom Android app cards reuse the SMV ASTRO icon-c
   assert.ok(sharedStyles.includes('.smv-android-apk-copy h2'));
   assert.ok(sharedStyles.includes('.smv-android-apk-download{display:block'));
   assert.ok(sharedStyles.includes('background:#fff;color:#e90046'));
-  assert.ok(calendarRenderer.includes('.smv-android-apk-section{'));
-  assert.ok(calendarRenderer.includes('.smv-android-apk-card{'));
-  assert.ok(calendarRenderer.includes('.smv-android-apk-main{'));
-  assert.ok(calendarRenderer.includes('.smv-android-apk-actions{'));
-  assert.ok(calendar.includes("document.getElementById('smvCalendarAndroidApkSection')"));
-  assert.match(calendar, /devCard\.hidden=true;devCard\.setAttribute\('aria-hidden','true'\)/);
+  assert.match(calendarTheme, /cal-download-app-link \.cal-app-badge\{display:none\}/);
+  assert.ok(read('public/horoscope/daily-calendar.mjs').includes("'#smvCalendarAndroidApkSection'"));
   assert.equal(JSON.parse(read('public/horoscope/manifest-en.webmanifest')).scope, '/horoscope/');
   assert.equal(JSON.parse(read('public/horoscope/calendar/manifest-en.webmanifest')).scope, '/horoscope/calendar/');
 });
