@@ -19,8 +19,6 @@ on:
       - "mobile/**"
       - "scripts/optimize_mobile_folder_assets.py"
       - "public/horoscope/index.html"
-      - "public/horoscope/calendar/index.html"
-      - ".github/workflows/adsense-cloudflare-pages-smoke.yml"
   push:
     branches: [main]
     paths:
@@ -38,8 +36,6 @@ on:
       - "public/horoscope/ads.txt"
       - "public/horoscope/calendar/ads.txt"
       - "public/horoscope/index.html"
-      - "public/horoscope/calendar/index.html"
-      - ".github/workflows/adsense-cloudflare-pages-smoke.yml"
 
 permissions:
   contents: read

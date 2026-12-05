@@ -17,7 +17,6 @@ on:
       - 'public/public-content.mjs'
       - 'public/smvastro.css'
       - 'test/cream-theme-audit.test.mjs'
-      - 'public/sw.js'
       - 'test/wallet-service.test.js'
       - 'multi-project-firestore.js'
       - 'test/multi-project-firestore.test.js'
@@ -40,7 +39,6 @@ on:
       - 'public/main-location-search.js'
       - 'public/question-place-search.mjs'
       - 'package.json'
-      - '.github/workflows/wallet-core-tests.yml'
   push:
     branches: [main]
     paths:
@@ -65,7 +63,6 @@ on:
       - 'public/question-place-search.mjs'
       - 'public/public-navigation.js'
       - 'test/wallet-offer-svg-banner.test.mjs'
-      - '.github/workflows/wallet-core-tests.yml'
 
       - 'server.js'
       - 'package.json'

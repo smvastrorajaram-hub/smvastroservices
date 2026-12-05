@@ -4,7 +4,7 @@
 import {calculateSunMoon,calculateSunMoonSync,calculateSwissPositionsSync,calculateSwiss} from './offline/swiss_vedic.browser.mjs';
 import {solarNoaa,tamilSolarDate,nakshatraIntervalsForLocalDay,thyajyamIntervalsForLocalDay,panchang} from './offline/transit_panchang.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
-import {TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
+import {TAMIL_GRAHA_ASTA_INTERVALS} from './calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1';
 import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-muhurta-lunar-month-rules-v1';
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
@@ -90,11 +90,21 @@ let astaIntervals=null;
 function astaTable(){
  if(astaIntervals)return astaIntervals;
  astaIntervals=[[],[],[],[],[]];
- const toTs=s=>Date.parse(String(s).replace(' ','T')+'Z')-330*MIN; // the table is in IST
- for(const year of TAMIL_GRAHA_YEAR_DATA)for(const [planet,type,start,end] of year[5])if(type===1)astaIntervals[planet].push([toTs(start),toTs(end)]);
+ for(const [planet,startTs,endTs] of TAMIL_GRAHA_ASTA_INTERVALS)astaIntervals[planet].push([startTs,endTs]);
  return astaIntervals;
 }
-function isAsta(planetIndex,ts){return astaTable()[planetIndex].some(([a,b])=>ts>=a&&ts<b);}
+function isAsta(planetIndex,ts){
+ const intervals=astaTable()[planetIndex];
+ let low=0,high=intervals.length-1;
+ while(low<=high){
+  const middle=(low+high)>>1;
+  const [start,end]=intervals[middle];
+  if(ts<start)high=middle-1;
+  else if(ts>=end)low=middle+1;
+  else return true;
+ }
+ return false;
+}
 
 const SOOLAM=[3,1,0,0,2,3,1]; // direction index per weekday (Sun..Sat): 0 North 1 East 2 South 3 West  (Sun W, Mon E, Tue N, Wed N, Thu S, Fri W, Sat E)
 

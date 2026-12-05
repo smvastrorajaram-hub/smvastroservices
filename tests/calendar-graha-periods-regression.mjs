@@ -6,9 +6,18 @@ import {
   TAMIL_GRAHA_TYPES,
   TAMIL_GRAHA_YEAR_DATA
 } from '../public/horoscope/calendar-graha-periods-data.mjs';
+import { TAMIL_GRAHA_ASTA_INTERVALS } from '../public/horoscope/calendar-graha-asta-data.mjs';
 
 const calendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
+const calendarRendererSource = await readFile(new URL('../public/horoscope/calendar-daily-renderer.mjs', import.meta.url), 'utf8');
+const horoscopeSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+const calendarIndexSource = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+const calendarRendererCssSource = await readFile(new URL('../public/horoscope/calendar-renderer.css', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
+const muhurtaCalculationSource = await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs', import.meta.url), 'utf8');
+const dailyCalendarCssSource = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
+const calendarThemeCssSource = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
 const cacheWorkers = [
   '../public/sw.js',
   '../public/horoscope/sw.js',
@@ -23,6 +32,96 @@ test('annual dataset covers every Tamil year from 1800 through 2399', () => {
   for (let i = 1; i < TAMIL_GRAHA_YEAR_DATA.length; i++) {
     assert.equal(TAMIL_GRAHA_YEAR_DATA[i][0], TAMIL_GRAHA_YEAR_DATA[i - 1][0] + 1);
   }
+});
+
+test('Muhurtham Asta-only intervals are an exact compact projection of the authoritative annual dataset', () => {
+  const expected = [];
+  for (const year of TAMIL_GRAHA_YEAR_DATA) {
+    for (const [planet, type, start, end] of year[5]) {
+      if (type !== 1) continue;
+      const toUtc = value => Date.parse(value.replace(' ', 'T') + 'Z') - 330 * 60000;
+      expected.push([planet, toUtc(start), toUtc(end)]);
+    }
+  }
+  assert.deepEqual(TAMIL_GRAHA_ASTA_INTERVALS, expected);
+  assert.ok(TAMIL_GRAHA_ASTA_INTERVALS.length > 6000);
+});
+
+test('Asta intervals are ordered and non-overlapping for binary-search lookup', () => {
+  const byPlanet = Array.from({ length: 5 }, () => []);
+  for (const [planet, start, end] of TAMIL_GRAHA_ASTA_INTERVALS) {
+    assert.ok(Number.isInteger(planet) && planet >= 0 && planet < 5);
+    assert.ok(Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start);
+    byPlanet[planet].push([start, end]);
+  }
+  for (const intervals of byPlanet) {
+    for (let index = 1; index < intervals.length; index++) {
+      assert.ok(intervals[index][0] >= intervals[index - 1][1],
+        'Each planet Asta interval must remain time-ordered and non-overlapping.');
+    }
+  }
+  assert.ok(muhurtaCalculationSource.includes('while(low<=high)'));
+  assert.equal(muhurtaCalculationSource.includes('intervals[planetIndex].some('), false);
+});
+
+test('Calendar renderer preserves the shared Horoscope renderer without loading the full Horoscope application', () => {
+  const start = horoscopeSource.indexOf('function renderTransitPanchang(');
+  const end = horoscopeSource.indexOf('\n  // V2.1 FIX:', start);
+  assert.ok(start >= 0 && end > start, 'The authoritative shared renderer must remain present for SMV HOROSCOPE.');
+  const sharedRenderer = horoscopeSource.slice(start, end).trim();
+  assert.ok(calendarRendererSource.includes(sharedRenderer), 'Calendar renderer must remain identical to the shared Horoscope Daily Panchang/Transit renderer.');
+  assert.ok(calendarSource.includes("from './calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'"));
+  assert.ok(calendarSource.includes("renderTransitPanchang(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride)"));
+  assert.equal(calendarIndexSource.includes('horoscope.js?v='), false, 'Calendar must not download the 299 KB Horoscope application script.');
+  assert.equal(calendarIndexSource.includes('horoscope.css?v='), false, 'Calendar must not download the 443 KB Horoscope stylesheet.');
+  assert.ok(calendarIndexSource.includes('calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
+  assert.ok(calendarRendererCssSource.length < 70000, 'The Calendar-only shared renderer stylesheet must remain below 70 KB.');
+  assert.ok(calendarRendererCssSource.includes('.transit-card .transit-chart'));
+  const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
+  assert.ok(calendarWorkerSource.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
+  assert.ok(requiredCore.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'), 'The compact Calendar renderer stylesheet must remain available offline.');
+  assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
+  assert.ok(requiredCore.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'), 'The extracted renderer must remain available offline.');
+});
+
+test('Calendar Pushkara data is loaded only when the Muhurtham planner opens', () => {
+  const path = './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
+  assert.ok(calendarSource.includes("import('" + path + "')"));
+  assert.equal(calendarSource.includes("from '" + path + "'"), false);
+});
+
+test('Muhurtham-only modules are deferred until the explicit worker request', () => {
+  for (const modulePath of [
+    './calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1',
+    './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2',
+    './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1'
+  ]) {
+    assert.ok(calendarCalculationWorkerSource.includes("import('" + modulePath + "')"),
+      'Muhurtham module should be dynamically imported only for its dedicated request: ' + modulePath);
+    assert.equal(calendarCalculationWorkerSource.includes("from '" + modulePath + "'"), false,
+      'Muhurtham module must not remain in the primary Worker static graph: ' + modulePath);
+  }
+});
+
+test('responsive Calendar styles contain no repeated identical base rules', () => {
+  const occurrences = (source, needle) => source.split(needle).length - 1;
+  assert.equal(occurrences(
+    dailyCalendarCssSource,
+    '#smvDailyCalendar #calDaily .transit-chart .south-rasi-cell{--transit-cell-label-size:15px}'
+  ), 1);
+  assert.equal(occurrences(
+    calendarThemeCssSource,
+    '#smvDailyCalendar .cal-muhurtham-event-list{\n  display:grid;\n  grid-template-columns:repeat(2,minmax(0,1fr));\n  gap:8px;\n}'
+  ), 1);
+});
+
+test('Muhurtham worker no longer downloads the full annual Graha dataset', () => {
+  assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1"));
+  assert.equal(muhurtaCalculationSource.includes("from './calendar-graha-periods-data.mjs'"), false);
+  assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'));
+  const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
+  assert.ok(requiredCore.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'), 'The worker-only subset must be required for offline Muhurtham calculations.');
+  assert.ok(calendarCalculationWorkerSource.includes("import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'The Muhurtham context module is loaded only on its dedicated worker request.');
 });
 
 test('2026 Parabhaava year preserves all 16 exact annual event segments', () => {
@@ -63,7 +162,10 @@ test('year-boundary continuations remain clipped and explicitly marked', () => {
 });
 
 test('Calendar Graha periods render as one centered vertical list without tables, columns or scrolling', async () => {
-  assert.ok(calendarSource.includes("from './calendar-graha-periods-data.mjs'"));
+  assert.ok(calendarSource.includes("import('./calendar-graha-periods-data.mjs')"), 'The 710 KB annual dataset must load only when the Graha period card approaches the viewport.');
+  assert.ok(calendarSource.includes("new IntersectionObserver("));
+  assert.ok(calendarSource.includes("rootMargin:'320px 0px'"));
+  assert.equal(calendarSource.includes("import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';"), false, 'The Calendar entry module must not statically import the large annual dataset.');
   assert.ok(calendarSource.includes('root.after(card)'));
   assert.ok(calendarSource.includes("host.querySelector('#calGrahaPeriodCard')?.remove()"));
   assert.ok(calendarSource.includes("card.className='cal-graha-period-card smv-css-island'"));
@@ -84,9 +186,13 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(!renderer.includes('calculateSwiss'));
   assert.ok(!renderer.includes('tamilSolarDate('));
   assert.ok(calendarWorkerSource.includes("'../calendar-graha-periods-data.mjs'"));
+  assert.ok(calendarCalculationWorkerSource.includes("import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'The Muhurtham context module is loaded only on its dedicated worker request.');
+  assert.equal(calendarCalculationWorkerSource.includes("import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-local-gowri-v1';"), false, 'The primary worker graph must not eagerly import the Muhurtham engine.');
   assert.ok(calendarWorkerSource.includes('calendar-graha-periods-data.mjs'));
   const css = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
-  const verticalCss = css.slice(css.indexOf('/* Annual Graha periods:'));
+  const verticalCssStart = css.indexOf('/* Annual Graha periods:');
+  const verticalCssEnd = css.indexOf('/* Keep the seconds input and AM/PM selector together on one row. */', verticalCssStart);
+  const verticalCss = css.slice(verticalCssStart, verticalCssEnd < 0 ? css.length : verticalCssEnd);
   assert.ok(verticalCss.includes('.cal-graha-period-planets'));
   assert.ok(verticalCss.includes('.cal-graha-planet{'));
   assert.ok(verticalCss.includes('.cal-graha-planet-name{'));

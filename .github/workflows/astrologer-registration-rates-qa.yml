@@ -10,17 +10,9 @@ on:
       - 'public/public-content.mjs'
       - 'server.js'
       - 'api-security.js'
-      - 'public/sw.js'
-      - 'public/horoscope/sw.js'
-      - 'public/horoscope/calendar/sw.js'
-      - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/smv-zip-brand-assets.test.mjs'
-      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
-      - 'tests/offline-first-app-browser-smoke.mjs'
       - 'tests/astrologer-registration-rates-admin-regression.mjs'
-      - '.github/workflows/astrologer-registration-rates-qa.yml'
   pull_request:
     branches: [main]
     paths:
@@ -28,17 +20,9 @@ on:
       - 'public/smvastro.mjs'
       - 'public/public-content.mjs'
       - 'server.js'
-      - 'public/sw.js'
-      - 'public/horoscope/sw.js'
-      - 'public/horoscope/calendar/sw.js'
-      - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/smv-zip-brand-assets.test.mjs'
-      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
-      - 'tests/offline-first-app-browser-smoke.mjs'
       - 'tests/astrologer-registration-rates-admin-regression.mjs'
-      - '.github/workflows/astrologer-registration-rates-qa.yml'
 permissions:
   contents: read
 concurrency:

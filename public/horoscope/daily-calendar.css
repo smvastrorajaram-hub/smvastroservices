@@ -109,7 +109,7 @@
   #smvDailyCalendar #calDaily .transit-chart .south-rasi-cell[data-transit-planet-count="9"]{--transit-cell-label-size:6.3px}
  }
  @media(max-width:340px){
-  #smvDailyCalendar #calDaily .transit-chart .south-rasi-cell{--transit-cell-label-size:15px}
+  
 #smvDailyCalendar #calDaily .transit-chart .south-rasi-cell[data-transit-planet-count="3"]{--transit-cell-label-size:11.5px}
   #smvDailyCalendar #calDaily .transit-chart .south-rasi-cell[data-transit-planet-count="4"]{--transit-cell-label-size:9.5px}
   #smvDailyCalendar #calDaily .transit-chart .south-rasi-cell[data-transit-planet-count="5"]{--transit-cell-label-size:8px}

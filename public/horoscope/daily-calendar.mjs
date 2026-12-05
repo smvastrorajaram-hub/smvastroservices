@@ -1,17 +1,18 @@
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
-import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';
-import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027,favorable} from './calendar-data.mjs';
+
+import {signs,stars,planets,holidays2026,holidays2027,festivalObservances2027,bankAnnualClosing2027,additionalGovernmentHolidays2026,holidaySource,holidaySource2027} from './calendar-data.mjs';
 import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from './tamil-day-classifications.mjs';
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
-import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection,formatRasiDegree} from './calendar-chandrashtama.mjs';
+import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
-import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
-import {renderMuhurthamEventCatalog as renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog} from './calendar-muhurtham-event-catalog.mjs?v=20261204-two-year-kutapa-v3';
+
 import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
+import {renderTransitPanchang} from './calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1';
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
+ let annualGrahaPeriodsDataPromise=null,annualGrahaPeriodsObserver=null,annualGrahaPeriodsRequest=0;
  const $=s=>host.querySelector(s),ta=()=>document.documentElement.lang==='ta',L=(en,tamil)=>ta()?tamil:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
@@ -98,7 +99,7 @@ if(host){
  const localNow=()=>localNowAt(cfg.offset);const startupNow=localNow();let selected=startupNow.slice(0,10),selectedTime=startupNow.slice(11,19),monthKey=selected.slice(0,7);
  const workerCall=(kind,input,onProgress=null)=>new Promise((resolve,reject)=>{
   if(!worker){
-   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261204-two-year-kutapa-v3',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v2',import.meta.url),{type:'module'});
    workerReady=false;workerQueue=[];
    worker.onmessage=({data})=>{
     if(data?.type==='worker-ready'){
@@ -548,54 +549,92 @@ function input(date,updateOffset=true,time='12:00'){
   return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  }
 
+ let muhurthamCatalogModulePromise=null,muhurthamPushkaraModulePromise=null,muhurthamCatalogObserver=null,muhurthamCatalogRequest=0;
  function renderMuhurthamEventCatalog(){
   const target=$('#calMuhurthamPlanner');
   if(!target)return;
-  const date=selected;
-  const dayInput=input(date,false,selectedTime||'12:00');
-  const profileKey=profile=>profile?JSON.stringify(profile):'base';
-  const cacheKey=profile=>JSON.stringify([
-   'muhurtham-v2',date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
-   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
-  ]);
-  const contextKey=JSON.stringify([
-   date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
-   Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
-  ]);
-  const initialProfile=muhurthamWeddingProfile;
-  const initialKey=cacheKey(initialProfile);
-  const hasInitial=muhurthamResultCache.has(initialKey);
-  const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
-  const classification=classifySubhaMuhurtham({date});
-  const pdfRow=getPushkaraMuhurtham(date,classification.available&&classification.isSubhaMuhurtham);
-  const pdfLagnaInterval=Number.isInteger(pdfRow?.lagnaIndex)
-   ?daily?.lagnaIntervals?.intervals?.find(item=>item.signIndex===pdfRow.lagnaIndex)||null
-   :null;
-  const pdfLagna=pdfLagnaInterval?{
-   ...pdfLagnaInterval,
-   lagnaName:signs[pdfLagnaInterval.signIndex]?.[ta()?1:0]||'—'
-  }:null;
-  target.innerHTML=renderMuhurthamEventCatalogHtml({
-   date,time:String(dayInput.time||selectedTime),tamil:ta(),signs,stars,timezone:dayInput.timezone,
-   utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
-   results:initialResults,loading:!hasInitial
-  });
-  bindMuhurthamEventCatalog(target,ta(),{
-   signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
-   weddingProfile:initialProfile,contextKey,pdfLagna,
-   ...(hasInitial?{initialResults,initialProfile}:{}),
-   calculate:async profile=>{
-    muhurthamWeddingProfile=profile||null;
-    const key=cacheKey(profile);
-    if(muhurthamResultCache.has(key))return muhurthamResultCache.get(key);
-    const result=await workerCall('muhurta-day',{...dayInput,profile:profile||null});
-    muhurthamResultCache.set(key,result);
-    while(muhurthamResultCache.size>24)muhurthamResultCache.delete(muhurthamResultCache.keys().next().value);
-    return result;
+  const request=++muhurthamCatalogRequest;
+  muhurthamCatalogObserver?.disconnect();
+  muhurthamCatalogObserver=null;
+  target.setAttribute('aria-busy','true');
+  target.innerHTML='<p class="cal-muhurtham-empty">'+esc(L('Muhurtham planner loads when opened…','முகூர்த்தப் பகுதி திறக்கும் போது ஏற்றப்படும்…'))+'</p>';
+  const render=async()=>{
+   if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+   try{
+    const [
+     {renderMuhurthamEventCatalog:renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog},
+     {getPushkaraMuhurtham}
+    ]=await Promise.all([
+     muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')),
+     muhurthamPushkaraModulePromise||(muhurthamPushkaraModulePromise=import('./calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1'))
+    ]);
+    if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+    const date=selected;
+    const dayInput=input(date,false,selectedTime||'12:00');
+    const profileKey=profile=>profile?JSON.stringify(profile):'base';
+    const cacheKey=profile=>JSON.stringify([
+     'muhurtham-v2',date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
+     Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||''),profileKey(profile)
+    ]);
+    const contextKey=JSON.stringify([
+     date,String(dayInput.time||'12:00'),Number(dayInput.lat),Number(dayInput.lon),
+     Number(dayInput.utcOffsetMinutes),String(dayInput.timezone||'')
+    ]);
+    const initialProfile=muhurthamWeddingProfile;
+    const initialKey=cacheKey(initialProfile);
+    const hasInitial=muhurthamResultCache.has(initialKey);
+    const initialResults=hasInitial?muhurthamResultCache.get(initialKey):null;
+    const classification=classifySubhaMuhurtham({date});
+    const pdfRow=getPushkaraMuhurtham(date,classification.available&&classification.isSubhaMuhurtham);
+    const pdfLagnaInterval=Number.isInteger(pdfRow?.lagnaIndex)
+     ?daily?.lagnaIntervals?.intervals?.find(item=>item.signIndex===pdfRow.lagnaIndex)||null
+     :null;
+    const pdfLagna=pdfLagnaInterval?{
+     ...pdfLagnaInterval,
+     lagnaName:signs[pdfLagnaInterval.signIndex]?.[ta()?1:0]||'—'
+    }:null;
+    target.innerHTML=renderMuhurthamEventCatalogHtml({
+     date,time:String(dayInput.time||selectedTime),tamil:ta(),signs,stars,timezone:dayInput.timezone,
+     utcOffsetMinutes:dayInput.utcOffsetMinutes,weddingProfile:initialProfile,contextKey,
+     results:initialResults,loading:!hasInitial
+    });
+    bindMuhurthamEventCatalog(target,ta(),{
+     signs,stars,timezone:dayInput.timezone,utcOffsetMinutes:dayInput.utcOffsetMinutes,
+     weddingProfile:initialProfile,contextKey,pdfLagna,
+     ...(hasInitial?{initialResults,initialProfile}:{}),
+     calculate:async profile=>{
+      muhurthamWeddingProfile=profile||null;
+      const key=cacheKey(profile);
+      if(muhurthamResultCache.has(key))return muhurthamResultCache.get(key);
+      const result=await workerCall('muhurta-day',{...dayInput,profile:profile||null});
+      muhurthamResultCache.set(key,result);
+      while(muhurthamResultCache.size>24)muhurthamResultCache.delete(muhurthamResultCache.keys().next().value);
+      return result;
+     }
+    });
+    target.setAttribute('aria-busy','false');
+   }catch(error){
+    if(request!==muhurthamCatalogRequest||!target.isConnected)return;
+    muhurthamCatalogModulePromise=null;
+    muhurthamPushkaraModulePromise=null;
+    target.setAttribute('aria-busy','false');
+    target.innerHTML='<p class="cal-muhurtham-empty">'+esc(L('Muhurtham planner is unavailable.','முகூர்த்தப் பகுதி தற்போது கிடைக்கவில்லை.'))+'</p>';
+    console.warn('Calendar Muhurtham catalogue could not be loaded.',error);
    }
-  });
+  };
+  if(typeof IntersectionObserver==='function'){
+   const observer=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();
+    if(muhurthamCatalogObserver===observer)muhurthamCatalogObserver=null;
+    void render();
+   },{rootMargin:'480px 0px'});
+   muhurthamCatalogObserver=observer;
+   observer.observe(target);
+  }else{
+   requestAnimationFrame(()=>void render());
+  }
  }
-
  function renderMuhurtaLagna(){
   const target=$('#calMuhurtaLagna');
   if(!target||!daily)return;
@@ -784,50 +823,85 @@ function input(date,updateOffset=true,time='12:00'){
 
 
  function renderAnnualGrahaPeriods(){
-  const root=$('#calDaily');if(!root)return;
+  const root=$('#calDaily');
+  const request=++annualGrahaPeriodsRequest;
+  annualGrahaPeriodsObserver?.disconnect();
+  annualGrahaPeriodsObserver=null;
   host.querySelector('#calGrahaPeriodCard')?.remove();
-  if(!root.querySelector('.transit-card'))return;
-  const day=String(selected||'');
-  const year=TAMIL_GRAHA_YEAR_DATA.find(item=>{
-   const start=String(item[3]||'').slice(0,10),end=String(item[4]||'').slice(0,10);
-   return day>=start&&day<end;
-  });
-  if(!year)return;
-  const planetEnglish=['Mars','Mercury','Jupiter','Venus','Saturn'];
-  const dateText=value=>{
-   const raw=String(value||'');
-   return raw.length>=10?raw.slice(8,10)+'-'+raw.slice(5,7)+'-'+raw.slice(0,4):'—';
-  };
-  const timeText=value=>String(value||'').slice(11,16)||'—';
-  const renderPeriods=(planet,type)=>{
-   const events=year[5].filter(event=>event[0]===planet&&event[1]===type);
-   if(!events.length)return '<p class="cal-graha-period-empty">—</p>';
-   return '<ol class="cal-graha-period-events">'+events.map(event=>{
-    const start=String(event[2]||''),end=String(event[3]||'');
-    return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
-     (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
-     '</span><span class="cal-graha-period-end">'+
-     (ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
-     '</span></li>';
-   }).join('')+'</ol>';
-  };
-  const planets=TAMIL_GRAHA_PLANETS.map((name,index)=>{
-   const displayName=ta()?name:planetEnglish[index];
-   const periods=TAMIL_GRAHA_TYPES.map((type,typeIndex)=>
-    '<section class="cal-graha-period-type"><h5>'+esc(ta()?type:['Retrograde','Combustion'][typeIndex])+'</h5>'+
-    renderPeriods(index,typeIndex)+'</section>'
-   ).join('');
-   return '<section class="cal-graha-planet"><h4 class="cal-graha-planet-name">'+esc(displayName)+'</h4>'+
-    '<div class="cal-graha-planet-periods">'+periods+'</div></section>';
-  }).join('');
+  if(!root||!root.querySelector('.transit-card'))return;
+
   const title=ta()?'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்':'Five Planet Retrograde and Combustion Periods';
-  const yearLabel=ta()?year[0]+' '+year[1]+' ஆண்டு':year[0]+' '+year[2]+' Year';
   const card=document.createElement('section');
   card.id='calGrahaPeriodCard';
   card.className='cal-graha-period-card smv-css-island';
   card.setAttribute('aria-label',title);
-  card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
+  card.setAttribute('aria-busy','true');
+  card.innerHTML='<p class="cal-graha-period-year">'+esc(L('Loading annual planetary periods…','வருடாந்திர கிரக நிலைகள் ஏற்றப்படுகின்றன…'))+'</p>';
   root.after(card);
+
+  const render=async()=>{
+   if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
+   try{
+    const {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA}=await
+      (annualGrahaPeriodsDataPromise||(annualGrahaPeriodsDataPromise=import('./calendar-graha-periods-data.mjs')));
+    if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
+    const day=String(selected||'');
+    const year=TAMIL_GRAHA_YEAR_DATA.find(item=>{
+     const start=String(item[3]||'').slice(0,10),end=String(item[4]||'').slice(0,10);
+     return day>=start&&day<end;
+    });
+    if(!year){card.remove();return;}
+    const planetEnglish=['Mars','Mercury','Jupiter','Venus','Saturn'];
+    const dateText=value=>{
+     const raw=String(value||'');
+     return raw.length>=10?raw.slice(8,10)+'-'+raw.slice(5,7)+'-'+raw.slice(0,4):'—';
+    };
+    const timeText=value=>String(value||'').slice(11,16)||'—';
+    const renderPeriods=(planet,type)=>{
+     const events=year[5].filter(event=>event[0]===planet&&event[1]===type);
+     if(!events.length)return '<p class="cal-graha-period-empty">—</p>';
+     return '<ol class="cal-graha-period-events">'+events.map(event=>{
+      const start=String(event[2]||''),end=String(event[3]||'');
+      return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
+       (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
+       '</span><span class="cal-graha-period-end">'+
+       (ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
+       '</span></li>';
+     }).join('')+'</ol>';
+    };
+    const planets=TAMIL_GRAHA_PLANETS.map((name,index)=>{
+     const displayName=ta()?name:planetEnglish[index];
+     const periods=TAMIL_GRAHA_TYPES.map((type,typeIndex)=>
+      '<section class="cal-graha-period-type"><h5>'+esc(ta()?type:['Retrograde','Combustion'][typeIndex])+'</h5>'+
+      renderPeriods(index,typeIndex)+'</section>'
+     ).join('');
+     return '<section class="cal-graha-planet"><h4 class="cal-graha-planet-name">'+esc(displayName)+'</h4>'+
+      '<div class="cal-graha-planet-periods">'+periods+'</div></section>';
+    }).join('');
+    const yearLabel=ta()?year[0]+' '+year[1]+' ஆண்டு':year[0]+' '+year[2]+' Year';
+    card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
+    card.setAttribute('aria-busy','false');
+   }catch(error){
+    if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
+    annualGrahaPeriodsDataPromise=null;
+    card.innerHTML='<p class="cal-graha-period-year">'+esc(L('Annual planetary periods are unavailable.','வருடாந்திர கிரக நிலைகள் தற்போது கிடைக்கவில்லை.'))+'</p>';
+    card.setAttribute('aria-busy','false');
+    console.warn('Calendar annual Graha periods could not be loaded.',error);
+   }
+  };
+
+  if(typeof IntersectionObserver==='function'){
+   const observer=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();
+    if(annualGrahaPeriodsObserver===observer)annualGrahaPeriodsObserver=null;
+    void render();
+   },{rootMargin:'320px 0px'});
+   annualGrahaPeriodsObserver=observer;
+   observer.observe(card);
+  }else{
+   requestAnimationFrame(()=>void render());
+  }
  }
  function applyLiveSelectors(source=daily?.en?.p){
   if(!liveMode||!source)return false;
@@ -881,7 +955,7 @@ function input(date,updateOffset=true,time='12:00'){
   storage.set(cfg);
   return true;
  }
-  function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;window.SMVRenderDaily(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
+  function renderDaily(){if(!daily)return;const lang=ta()?'ta':'en';const selectedMinute=clockMinutes(selectedTime),sunrise=clockMinutes(daily.en.p.sunrise),beforeSunrise=selectedMinute!==null&&sunrise!==null&&selectedMinute<sunrise,horaOverride=beforeSunrise?daily.en.previousNight:null;renderTransitPanchang(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride);
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
