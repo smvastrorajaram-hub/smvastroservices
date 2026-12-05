@@ -28,7 +28,7 @@ const CORE=[
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./saturn-transit-worker.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./saturn-transit-worker.mjs?v=20261206-shani-runtime-v2','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
@@ -62,7 +62,7 @@ const CORE=[
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
-  './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
+  './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-runtime-v2','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
