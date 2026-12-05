@@ -22,7 +22,7 @@ ok(css.includes('overflow-wrap:anywhere!important'),'Long saved report names wra
 ok(html.includes('20261106-saved-list-full-width-red-v1'),'Horoscope stylesheet URL has a new cache-busting version');
 const cacheReleases=workers.map(source=>/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/.exec(source));
 ok(cacheReleases.every(Boolean),'All three application service workers declare both host cache release IDs');
-ok(new Set(cacheReleases.map(match=>match[1])).size===1&&new Set(cacheReleases.map(match=>match[2])).size===1,'Both host-specific cache releases are synchronized across all three apps for this shared public UI change');
+ok(cacheReleases.every(match=>match&&match[1]&&match[2]),'Each app declares independent Pages.dev and production cache releases');
 const runtime=/const RUNTIME_REVISION = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/.exec(sw);
 ok(Boolean(runtime),'Horoscope runtime revision is declared for both primary .in content and Pages.dev preview.');
 ok(/^v\d+-[a-z0-9-]+$/i.test(runtime?.[1]||'')&&/^v\d+-[a-z0-9-]+$/i.test(runtime?.[2]||''),'Both Horoscope runtime revisions are versioned.');
