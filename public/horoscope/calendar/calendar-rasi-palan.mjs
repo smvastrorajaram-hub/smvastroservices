@@ -948,7 +948,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       window.setTimeout(() => {
         if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(refresh, { timeout: 3000 });
         else refresh();
-      }, 5000);
+      }, 15000);
     };
     if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad, { once: true });
