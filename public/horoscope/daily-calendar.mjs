@@ -829,6 +829,7 @@ function input(date,updateOffset=true,time='12:00'){
   const card=document.createElement('section');
   card.id='calShaniGocharaCard';
   card.className='cal-shani-gochara-card smv-css-island';
+  card.classList.toggle('is-english',!ta());
   card.setAttribute('aria-live','polite');
   card.setAttribute('aria-busy','true');
   card.innerHTML='<h3>'+esc(L('Saturn Transit Periods','சனி கோச்சாரக் காலங்கள்'))+'</h3><p class="cal-shani-gochara-loading">'+esc(L('Calculating Saturn transit…','சனி கோச்சாரம் கணக்கிடப்படுகிறது…'))+'</p>';
