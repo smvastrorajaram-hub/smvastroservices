@@ -178,7 +178,7 @@ async function prefetchIndiaPlaceShards(target,manifestPath,shardDirectory){
 }
 
 async function preservePreviousOfflineCore(target){
-  const names=(await caches.keys()).filter(name=>name.startsWith('smv-horoscope-offline-')&&name!==OFFLINE_CACHE);
+  const names=(await caches.keys()).filter(name=>name.startsWith('smv-horoscope-offline-')&&name!==OFFLINE_CACHE).reverse();
   for(const name of names){
     const source=await caches.open(name);
     for(const request of await source.keys()){
