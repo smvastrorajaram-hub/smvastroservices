@@ -69,7 +69,7 @@ try {
     const style = getComputedStyle(element);
     return { maxWidth: style.maxWidth, backgroundColor: style.backgroundColor };
   });
-  assert.equal(rendererChartStyle.maxWidth, '420px', 'The extracted Calendar CSS must retain the Daily Transit chart sizing.');
+  assert.equal(rendererChartStyle.maxWidth, '520px', 'The extracted Calendar CSS must retain the Daily Transit chart sizing from the Calendar-specific stylesheet.');
   await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
 
   const initial = await page.$eval('#calGrahaPeriodCard', element => {
