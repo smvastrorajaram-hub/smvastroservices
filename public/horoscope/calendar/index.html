@@ -134,18 +134,16 @@ if(location.hostname==='smvastroservices.pages.dev'){
   let pending=null;
   const load=()=>{
     if(pending)return pending;
-    pending=Promise.all([
-      new Promise((resolve,reject)=>{
-        const id='smvCalendarApkCardStyles';
-        let link=document.getElementById(id);
-        if(link&&(link.dataset.smvLoaded==='1'||link.sheet)){resolve();return;}
-        if(!link){link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='../android-apk-icons.css?v=20261110-icon-png-v3';}
-        link.addEventListener('load',()=>{link.dataset.smvLoaded='1';resolve();},{once:true});
-        link.addEventListener('error',()=>{link.remove();reject(new Error('Calendar APK card stylesheet failed.'));},{once:true});
-        if(!link.isConnected)document.head.appendChild(link);
-      }),
-      import('../android-apk-download.mjs?v=20261110-icon-png-v3')
-    ]).catch(error=>{
+    const stylePromise=new Promise((resolve,reject)=>{
+      const id='smvCalendarApkCardStyles';
+      let link=document.getElementById(id);
+      if(link?.dataset?.smvLoaded==='1'){resolve();return;}
+      if(!link){link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='../android-apk-icons.css?v=20261110-icon-png-v3';}
+      link.addEventListener('load',()=>{link.dataset.smvLoaded='1';resolve();},{once:true});
+      link.addEventListener('error',()=>{link.remove();reject(new Error('Calendar APK card stylesheet failed.'));},{once:true});
+      if(!link.isConnected)document.head.appendChild(link);
+    });
+    pending=stylePromise.then(()=>import('../android-apk-download.mjs?v=20261110-icon-png-v3')).catch(error=>{
       pending=null;
       console.warn('SMV CALENDAR APK card assets will retry when revisited:',error?.message||error);
     });
