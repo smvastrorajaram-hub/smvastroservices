@@ -1839,10 +1839,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       const transitStart=result?.period?.start?.date||'';
       const transitEnd=result?.period?.end?.date||'';
       const overlapPeriods=[mahadashaPeriod,bhuktiPeriod].filter(Boolean);
-      const overlapStartDate=overlapPeriods.length&&transitStart
-        ?[transitStart,...overlapPeriods.map(period=>String(period.start||''))].filter(Boolean).sort().at(-1):'';
-      const overlapEndDate=overlapPeriods.length&&transitEnd
-        ?[transitEnd,...overlapPeriods.map(period=>String(period.end||''))].filter(Boolean).sort()[0]:'';
+      const overlapStartCandidates=[transitStart,...overlapPeriods.map(period=>String(period.start||''))].filter(Boolean).sort();
+      const overlapEndCandidates=[transitEnd,...overlapPeriods.map(period=>String(period.end||''))].filter(Boolean).sort();
+      const overlapStartDate=overlapPeriods.length&&transitStart?overlapStartCandidates[overlapStartCandidates.length-1]:'';
+      const overlapEndDate=overlapPeriods.length&&transitEnd?overlapEndCandidates[0]:'';
       const hasDashaTransitOverlap=Boolean(overlapStartDate&&overlapEndDate&&overlapStartDate<=overlapEndDate);
       const isOverlap=Boolean(classification&&hasDashaTransitOverlap);
       const bothOverlap=Boolean(classification&&mahadashaOverlap&&bhuktiOverlap&&hasDashaTransitOverlap);
