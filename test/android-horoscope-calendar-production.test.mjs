@@ -291,8 +291,8 @@ test('Horoscope and Calendar bottom Android app cards reuse the SMV ASTRO icon-c
   assert.ok(calendar.includes('data-src="../assets/android-app-icon-calendar-source.png'));
   assert.ok(horoscope.includes('android-apk-icons.css'));
   assert.ok(!calendar.includes('android-apk-icons.css'));
-  assert.match(calendarRenderer, /smv-android-apk-icon-wrap\\{flex:0 0 72px;width:72px;height:72px/);
-  assert.match(calendarRenderer, /smv-android-apk-icon-wrap,\\.smv-android-apk-icon-wrap img\\{width:64px;height:64px\\}/);
+  assert.match(calendarRenderer, /smv-android-apk-icon-wrap\{flex:0 0 72px;width:72px;height:72px/);
+  assert.match(calendarRenderer, /smv-android-apk-icon-wrap,\.smv-android-apk-icon-wrap img\{width:64px;height:64px\}/);
   assert.match(cardIconStyles, /width:\s*64px/);
   assert.match(cardIconStyles, /width:\s*72px/);
   assert.ok(horoscope.includes('SMV HOROSCOPE</h2>'));
