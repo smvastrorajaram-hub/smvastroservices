@@ -8,6 +8,11 @@ on:
       - '.github/workflows/browser-performance-baseline.yml'
       - 'docs/SMV-BROWSER-PERFORMANCE-BASELINE-2026-10-29.md'
   workflow_dispatch:
+    inputs:
+      calendar_preview_url:
+        description: "Optional Calendar preview URL to measure instead of the production sites"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -18,6 +23,47 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve and verify Cloudflare Pages PR preview
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.calendar_preview_url != '') }}
+        shell: bash
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+          MANUAL_PREVIEW_URL: ${{ inputs.calendar_preview_url }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            slug="$(printf '%s' "$PR_BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-28)"
+            slug="${slug%-}"
+            if [[ -z "$slug" ]]; then
+              echo "::error::Could not derive the Cloudflare Pages branch preview alias."
+              exit 1
+            fi
+            preview_url="https://${slug}.smvastroservices.pages.dev/horoscope/calendar/"
+          else
+            preview_url="$MANUAL_PREVIEW_URL"
+          fi
+          case "$preview_url" in
+            https://*.smvastroservices.pages.dev/*) ;;
+            *) echo "::error::Preview URL must be an HTTPS smvastroservices.pages.dev URL."; exit 1 ;;
+          esac
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --output /dev/null "$preview_url"; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "::error::Cloudflare Pages preview did not become available: $preview_url"
+            exit 1
+          fi
+          echo "SMV_CALENDAR_PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
+          {
+            echo "### Lighthouse target"
+            echo "$preview_url"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
