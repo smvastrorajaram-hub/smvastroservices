@@ -23,7 +23,7 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(worker, /type!=='SMV_CALENDAR_PREFETCH_OFFLINE'/);
   assert.match(worker, /await prefetchIndiaPlaceShards\(/);
 
-  assert.match(page, /requestIdleCallback\(load,\{timeout:10000\}\)/);
+  assert.match(page, /setTimeout\(\(\)=>\{/);\n  assert.match(page, /requestIdleCallback\(load,\{timeout:5000\}\)/);
   assert.match(page, /data-src="\.\.\/assets\/pwa-calendar-192\.svg"/);
   assert.match(page, /data-src="\.\.\/assets\/android-app-icon-calendar-source\.png/);
   assert.match(page, /calendar-renderer\.css\?v=20261205-calendar-renderer-css-v2/);
@@ -40,5 +40,5 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   const onlineImport = forecast.indexOf("import('https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js')");
   assert.ok(bundledFetch >= 0 && onlineImport > bundledFetch, 'bundled JSON loads before the optional Firestore refresh');
   assert.match(forecast, /schedulePublishedManualRefresh\(\)/);
-  assert.match(forecast, /requestIdleCallback\(refresh, \{ timeout: 12000 \}\)/);
+  assert.match(forecast, /setTimeout\(\(\) => \{/);\n  assert.match(forecast, /requestIdleCallback\(refresh, \{ timeout: 3000 \}\)/);
 });
