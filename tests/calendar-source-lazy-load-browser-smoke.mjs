@@ -1,0 +1,87 @@
+// Focused browser smoke for the Calendar source-optimization audit.
+// Confirms the large annual Graha dataset is deferred until its card is approached.
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer-core';
+import chromium from '@sparticuz/chromium';
+
+const previewUrl = process.env.SMV_CALENDAR_PREVIEW_URL ||
+  'http://127.0.0.1:4173/horoscope/calendar/';
+const browser = await puppeteer.launch({
+  args: chromium.args,
+  executablePath: await chromium.executablePath(),
+  headless: true
+});
+
+const dataRequests = [];
+const runtimeErrors = [];
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(60000);
+  await page.evaluateOnNewDocument(() => {
+    const disabledServiceWorker = {
+      controller: null,
+      addEventListener() {},
+      register: () => Promise.reject(new Error('Service worker disabled for focused lazy-load smoke'))
+    };
+    try {
+      Object.defineProperty(Navigator.prototype, 'serviceWorker', {
+        configurable: true,
+        get: () => disabledServiceWorker
+      });
+    } catch (_) {}
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : String(input?.url || '');
+      if (url === 'https://smv-astro-apk-release-api.astroservices.workers.dev/public/android-apps/calendar') {
+        return Promise.resolve(new Response(JSON.stringify({ success: true, available: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+      return originalFetch(input, init);
+    };
+  });
+  await page.setBypassServiceWorker(true);
+  await page.setCacheEnabled(false);
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/calendar-graha-periods-data.mjs')) {
+      dataRequests.push(request.url());
+    }
+  });
+  page.on('pageerror', error => runtimeErrors.push(error.message));
+
+  await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
+
+  const initial = await page.$eval('#calGrahaPeriodCard', element => {
+    const rect = element.getBoundingClientRect();
+    return {
+      top: rect.top,
+      busy: element.getAttribute('aria-busy'),
+      planetCount: element.querySelectorAll('.cal-graha-planet').length,
+      viewportHeight: window.innerHeight
+    };
+  });
+  assert.ok(initial.top > initial.viewportHeight + 320,
+    'The annual Graha card must begin outside the 320px lazy-load root margin.');
+  assert.equal(initial.planetCount, 0,
+    'The annual Graha list must not be rendered before the card is approached.');
+  assert.equal(dataRequests.length, 0,
+    'The 710 KB annual dataset must not be requested during the initial Calendar render.');
+
+  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 60000 });
+  const loaded = await page.$eval('#calGrahaPeriodCard', element => ({
+    busy: element.getAttribute('aria-busy'),
+    planetCount: element.querySelectorAll('.cal-graha-planet').length
+  }));
+  assert.equal(loaded.busy, 'false');
+  assert.equal(loaded.planetCount, 5, 'All five annual Graha sections must render after the card enters the viewport.');
+  assert.equal(dataRequests.length, 1, 'The annual dataset must load once when the card is approached.');
+  assert.deepEqual(runtimeErrors, [], 'The focused Calendar lazy-load smoke must not produce browser runtime errors.');
+
+  console.log(JSON.stringify({ initial, loaded, annualDatasetRequests: dataRequests.length }, null, 2));
+} finally {
+  await browser.close();
+}
