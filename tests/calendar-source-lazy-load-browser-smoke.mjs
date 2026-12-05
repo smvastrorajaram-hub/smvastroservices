@@ -45,6 +45,7 @@ try {
   });
   await page.setBypassServiceWorker(true);
   await page.setCacheEnabled(false);
+  await page.coverage.startCSSCoverage({ resetOnNavigation: false });
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.pathname.endsWith('/calendar-graha-periods-data.mjs')) dataRequests.push(request.url());
@@ -87,7 +88,23 @@ try {
   assert.equal(dataRequests.length, 1, 'The annual dataset must load once when the card is approached.');
   assert.deepEqual(runtimeErrors, [], 'The focused Calendar lazy-load smoke must not produce browser runtime errors.');
 
-  console.log(JSON.stringify({ initial, loaded, annualDatasetRequests: dataRequests.length, horoscopeScriptRequests: horoscopeScriptRequests.length }, null, 2));
+  const cssCoverage = await page.coverage.stopCSSCoverage();
+  const cssSummary = cssCoverage.map(entry => {
+    const usedBytes = entry.ranges.reduce((total, range) => total + Math.max(0, range.end - range.start), 0);
+    return {
+      url: entry.url,
+      totalBytes: entry.text.length,
+      usedBytes,
+      unusedBytes: Math.max(0, entry.text.length - usedBytes)
+    };
+  });
+  console.log(JSON.stringify({
+    initial,
+    loaded,
+    annualDatasetRequests: dataRequests.length,
+    horoscopeScriptRequests: horoscopeScriptRequests.length,
+    cssCoverage: cssSummary
+  }, null, 2));
 } finally {
   await browser.close();
 }
