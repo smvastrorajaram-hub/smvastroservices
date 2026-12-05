@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-10ef08a76bebc6e6' : 'smv-5cc0b0dd9180d646';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5112aa50076d0ed5' : 'smv-be8a3245191adbfe';
 const OFFLINE_CACHE='smv-horoscope-offline-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v350-calendar-cleanup-20261203' : 'v349-calendar-cleanup-20261203';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v351-source-clean-20261205' : 'v350-source-clean-20261205';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -25,8 +25,8 @@ const CORE=[
   ...PAGES_DEV_HELPER_FILES,'./report-identity.js','./boot.mjs','./horoscope-auth.mjs','./report-store.mjs',
   './chart-style.js','./config.js','./d9-reading.js','./marriage-matching.js',
   './marriage-basic-report.mjs','./matching-timeline.mjs','./d1-15-year-reading.mjs',
-  './report-print.js','./report-print.css','./report-cover-dynamic.js','./report-cover-professional.css',
-  './saved-compat.mjs','./prediction-rules-published.js','./prediction-rule-engine.js',
+  './report-print.js','./report-print.css',
+  './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
   './horoscope.js','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',

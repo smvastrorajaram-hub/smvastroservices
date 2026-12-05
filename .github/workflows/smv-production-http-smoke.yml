@@ -65,6 +65,7 @@ jobs:
           check_contains 'https://smvastroservices.in/marriage-matching/' 'adsbygoogle.js?client=ca-pub-8603281557754018'
           check_contains 'https://smvastroservices.in/ads.txt' 'google.com, pub-8603281557754018, DIRECT, f08c47fec0942fa0'
 
+          # The Horoscope custom-host root is served from /horoscope/ with a matching base href.
           # Verify the actual production-served workbench module, not just its HTML entry page.
           check_contains 'https://smvastroservices.pages.dev/horoscope/prediction-admin-workbench.mjs' 'id="wbPersonalSection" disabled'
           check_contains 'https://smvastroservices.pages.dev/horoscope/prediction-admin-workbench.mjs' 'function updatePersonalControls()'
@@ -95,5 +96,5 @@ jobs:
           check_header_contains 'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.mjs' '^access-control-allow-origin:[[:space:]]*\*'
           check_header_contains 'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan-admin.mjs' '^access-control-allow-origin:[[:space:]]*\*'
           check_header_contains 'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.css' '^access-control-allow-origin:[[:space:]]*\*'
-          check_contains 'https://horoscope.smvastroservices.in/prediction-admin-workbench.mjs' 'id="wbPersonalSection" disabled'
-          check_contains 'https://horoscope.smvastroservices.in/prediction-admin-workbench.mjs' 'function updatePersonalControls()'
+          check_contains 'https://horoscope.smvastroservices.in/horoscope/prediction-admin-workbench.mjs' 'id="wbPersonalSection" disabled'
+          check_contains 'https://horoscope.smvastroservices.in/horoscope/prediction-admin-workbench.mjs' 'function updatePersonalControls()'

@@ -1,7 +1,5 @@
 /* V343: CSP-safe, bhava-aware chart-style remains display-only. Source planetary data and house numbers are not recalculated. */
-.smv-chart-style-choice{min-width:0}
-.smv-chart-style-choice select{display:block;width:100%;max-width:340px;min-height:42px;border:1px solid #c2b088;border-radius:8px;padding:8px;background:#fff;color:#21201a;font:inherit}
-.smv-chart-style-choice label{display:block;margin-bottom:5px;color:inherit}
+
 .south-indian-chart.smv-v342-north,.south-indian-chart.smv-v342-east{
  position:relative!important;display:block!important;grid-template-columns:none!important;
  grid-template-rows:none!important;aspect-ratio:1/1!important;width:min(100%,520px)!important;

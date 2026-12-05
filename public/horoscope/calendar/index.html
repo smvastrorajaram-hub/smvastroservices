@@ -65,7 +65,7 @@
 <link rel="stylesheet" href="../calendar-theme.css?v=20261205-responsive-css-clean-v1">
 <link rel="stylesheet" href="../calendar-pancha-pakshi.css?v=20261201-janma-pancha-pakshi-v1">
 <script id="smv-apk-release-api-config">window.SMV_APK_RELEASE_API_URL = window.SMV_APK_RELEASE_API_URL || "https://smv-astro-apk-release-api.astroservices.workers.dev";</script>
-<link rel="stylesheet" href="../android-apk-icons.css?v=20261110-icon-png-v3">
+
 <script id="smv-pages-dev-host-isolation-loader">
 if(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev')){
   document.write('<script defer src="/pages-dev-host-independence.js?v=20261111-pages-host-isolation-v1"><\/script>');
@@ -121,7 +121,42 @@ if(location.hostname==='smvastroservices.pages.dev'){
 </section>
 <script defer src="../location-search-online-offline.js"></script>
 <!-- Calendar uses its extracted Daily Panchang renderer; the Horoscope application script is not required here. -->
-<script type="module" src="../android-apk-download.mjs?v=20261110-icon-png-v3"></script>
+<script>
+(()=> {
+  const host=String(location.hostname||'').toLowerCase();
+  if(host==='smvastroservices.pages.dev'||host.endsWith('.smvastroservices.pages.dev')){
+    const devCard=document.getElementById('smvCalendarAndroidApkSection');
+    if(devCard){devCard.hidden=true;devCard.setAttribute('aria-hidden','true');}
+    return;
+  }
+  const target=document.getElementById('smvCalendarAndroidApkSection');
+  if(!target)return;
+  let pending=null;
+  const load=()=>{
+    if(pending)return pending;
+    const stylePromise=new Promise((resolve,reject)=>{
+      const id='smvCalendarApkCardStyles';
+      let link=document.getElementById(id);
+      if(link?.dataset?.smvLoaded==='1'){resolve();return;}
+      if(!link){link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='../android-apk-icons.css?v=20261110-icon-png-v3';}
+      link.addEventListener('load',()=>{link.dataset.smvLoaded='1';resolve();},{once:true});
+      link.addEventListener('error',()=>{link.remove();reject(new Error('Calendar APK card stylesheet failed.'));},{once:true});
+      if(!link.isConnected)document.head.appendChild(link);
+    });
+    pending=stylePromise.then(()=>import('../android-apk-download.mjs?v=20261110-icon-png-v3')).catch(error=>{
+      pending=null;
+      console.warn('SMV CALENDAR APK card assets will retry when revisited:',error?.message||error);
+    });
+    return pending;
+  };
+  if('IntersectionObserver'in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}
+    },{rootMargin:'280px'});
+    observer.observe(target);
+  }else load();
+})();
+</script>
 <script type="module" src="calendar-pwa.mjs?v=20261130-live-refresh-v8"></script>
 <script type="module" src="../daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2"></script>
 <script type="module" id="smv-calendar-rasi-palan-loader">

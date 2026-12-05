@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../public/horoscope/index.html', import.meta.url), 'utf8');
+const boot = await readFile(new URL('../public/horoscope/boot.mjs', import.meta.url), 'utf8');
 
 test('large prediction engines are not eagerly loaded by Horoscope HTML', () => {
   for (const file of [
@@ -38,6 +39,13 @@ test('generation, Admin and Matching entry points wait for deferred engines', ()
   assert.match(html, /#generateEnglishHoroscope,#generateTamilHoroscope,#smvAdminOpenTools/);
   assert.match(html, /await window\.__smvEnsureCalculationNarrativeEngines/);
   assert.match(html, /window\.addEventListener\('hashchange'/);
-  assert.match(html, /io\.observe\(target\)/);
-  assert.match(html, /sc\.src='marriage-matching\.js\?v=[^']+'/);
+  assert.match(html, /observer\.observe\(target\)/);
+  assert.match(html, /script\.src='marriage-matching\.js\?v=[^']+'/);
+});
+
+test('independent offline engine roots start loading concurrently', () => {
+  assert.ok(boot.includes('const [engine,places,swiss,tp]=await Promise.all('));
+  assert.ok(boot.includes('SMV_ENGINE_IMPORTS.map(importEngineModule)'));
+  assert.ok(boot.includes('window.SMVOffline={full:engine.full,searchPlaces:places.searchPlaces,calculateSwiss:swiss.calculateSwiss,panchang:tp.panchang,transit:tp.transit'));
+  assert.equal(boot.includes('const engine=await importEngineModule(SMV_ENGINE_IMPORTS[0]);'), false);
 });

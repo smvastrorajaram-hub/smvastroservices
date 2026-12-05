@@ -22,10 +22,12 @@ async function importEngineModule(entry){
 }
 window.__SMV_ENGINE_BOOT_FAILURE__=null;
 window.SMVEngineReady=(async()=>{
-  const engine=await importEngineModule(SMV_ENGINE_IMPORTS[0]);
-  const places=await importEngineModule(SMV_ENGINE_IMPORTS[1]);
-  const swiss=await importEngineModule(SMV_ENGINE_IMPORTS[2]);
-  const tp=await importEngineModule(SMV_ENGINE_IMPORTS[3]);
+  // These entry modules have independent roots and share their transitive ESM
+  // dependencies through the browser module registry. Start them together so
+  // network/parse work overlaps; publish the public API only when all are ready.
+  const [engine,places,swiss,tp]=await Promise.all(
+    SMV_ENGINE_IMPORTS.map(importEngineModule)
+  );
   window.SMVOffline={full:engine.full,searchPlaces:places.searchPlaces,calculateSwiss:swiss.calculateSwiss,panchang:tp.panchang,transit:tp.transit};
   window.__SMV_ENGINE_MODE__='offline';
   window.dispatchEvent(new CustomEvent('smv:engine-mode',{detail:{mode:'offline'}}));
