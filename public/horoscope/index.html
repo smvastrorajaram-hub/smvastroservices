@@ -150,7 +150,11 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <script type="module" src="./birth-offset-live.mjs?v=20261201-iana-dst-range-v1"></script><script>
 (()=> {
   const host=String(location.hostname||'').toLowerCase();
-  if(host==='smvastroservices.pages.dev'||host.endsWith('.smvastroservices.pages.dev'))return;
+  if(host==='smvastroservices.pages.dev'||host.endsWith('.smvastroservices.pages.dev')){
+    const devCard=document.getElementById('smvHoroscopeAndroidApkSection');
+    if(devCard){devCard.hidden=true;devCard.setAttribute('aria-hidden','true');}
+    return;
+  }
   const target=document.getElementById('smvHoroscopeAndroidApkSection');
   if(!target)return;
   let pending=null;
