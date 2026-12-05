@@ -13,6 +13,10 @@ on:
       - 'public/horoscope/calendar-graha-asta-data.mjs'
       - 'public/horoscope/calendar/sw.js'
       - 'public/horoscope/calendar/index.html'
+      - 'public/horoscope/calendar/calendar-pwa.mjs'
+      - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
+      - 'public/horoscope/calendar-renderer.css'
+      - 'tests/calendar-first-render-optimization.test.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
@@ -61,8 +65,13 @@ jobs:
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/calendar/calendar-pwa.mjs
+          node --check public/horoscope/calendar/calendar-rasi-palan.mjs
+          node --check tests/calendar-first-render-optimization.test.mjs
           node --check tests/calendar-graha-periods-regression.mjs
           node --check tests/calendar-source-lazy-load-browser-smoke.mjs
+      - name: Verify Calendar first-render and deferred-offline source contracts
+        run: node --test tests/calendar-first-render-optimization.test.mjs
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
         run: node --test tests/calendar-graha-periods-regression.mjs
       - name: Install Chromium and existing project browser dependencies
