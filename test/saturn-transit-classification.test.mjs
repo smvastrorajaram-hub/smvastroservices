@@ -59,9 +59,9 @@ test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar
   const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
   const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
 
-  assert.match(horoscope, /saturn-transit-worker\.mjs\?v=20261206-shani-worker-v1/);
+  assert.match(horoscope, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
   assert.match(horoscope, /summary\.after\(shaniSlot\)/);
-  assert.match(horoscope, /calculateOnMainThread/);
+  assert.doesNotMatch(horoscope, /calculateOnMainThread/);
   assert.match(horoscope, /watchdog=setTimeout/);
   assert.match(horoscope, /Saturn transit calculation timed out/);
   assert.doesNotMatch(horoscope, /calendar-worker-bootstrap\.mjs.*shani/i);
