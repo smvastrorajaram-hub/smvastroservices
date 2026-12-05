@@ -69,3 +69,29 @@ test('published Horoscope and Calendar APK cards both use the public release Wor
   assert.ok(html.indexOf(publicWorkerConfig) < html.indexOf('android-apk-download.mjs'));
   assert.ok(calendarHtml.indexOf(publicWorkerConfig) < calendarHtml.indexOf('android-apk-download.mjs'));
 });
+
+test('Result-only styles and APK release metadata are not fetched on the initial view', () => {
+  const stylesheetTags = [...html.matchAll(/<link\\b([^>]*)>/gi)]
+    .map(match => match[1])
+    .filter(attrs => /\\brel\\s*=\\s*['"]stylesheet['"]/i.test(attrs));
+  const styles = stylesheetTags.map(attrs => (attrs.match(/\\bhref\\s*=\\s*['"]([^'"]+)['"]/i) || [])[1] || '');
+  for (const featureStyle of ['chart-style.css','horoscope-readings.css','v358-result-layout.css','marriage-basic-report.css','android-apk-icons.css']) {
+    assert.equal(styles.some(href => href.split('?')[0].endsWith(featureStyle)), false,
+      featureStyle + ' must not block first-view rendering');
+  }
+  assert.match(html, /smv-chart-style-choice-shell/);
+  assert.match(html, /__smvEnsureHoroscopeResultStyles/);
+  assert.match(html, /__smvLoadHoroscopeStyle/);
+  assert.match(html, /smvReadingsResultStyles/);
+  assert.match(html, /smvResultLayoutStyles/);
+  assert.match(html, /smvApkCardStyles/);
+  assert.match(html, /IntersectionObserver/);
+  assert.match(html, /import\\('./android-apk-download\\.mjs\\?v=/);
+  assert.equal(tags.some(attrs => (source(attrs) || '').includes('android-apk-download.mjs')), false,
+    'Horoscope APK metadata fetch must be deferred until the card is approached');
+  const calendarTags = [...calendarHtml.matchAll(/<script\\b([^>]*)>/gi)].map(match => match[1]);
+  assert.equal(calendarTags.some(attrs => (source(attrs) || '').includes('android-apk-download.mjs')), false,
+    'Calendar APK metadata fetch must be deferred until the card is approached');
+  assert.match(calendarHtml, /smvCalendarApkCardStyles/);
+  assert.match(calendarHtml, /smvCalendarAndroidApkSection/);
+});
