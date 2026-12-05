@@ -119,7 +119,7 @@ function collectReferences(source, text, tracked) {
     { kind: 'css-url', re: /url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/gi },
     { kind: 'css-import', re: /@import\s+(?:url\()?['"]([^'"]+)['"]/gi },
     { kind: 'worker-or-fetch', re: /\b(?:new\s+Worker|new\s+SharedWorker|fetch|importScripts)\s*\(\s*['"]([^'"]+)['"]/g },
-    { kind: 'cli-command', re: /(?:^|[;&|\s])(?:node|npm|npx|python3?|bash|sh)\s+(?:--[a-z-]+\s+)*(?:\.\.?\/|[A-Za-z0-9_@.-]+\/)[A-Za-z0-9_@./-]+\.(?:js|mjs|cjs|py|sh)(?=$|[\s;&|])/gm },
+    { kind: 'cli-command', re: /(?:^|[;&|\s"'])(?:node|npm|npx|python3?|bash|sh)\s+(?:--[a-z-]+\s+)*((?:\.{1,2}\/|[A-Za-z0-9_@.-]+\/)[A-Za-z0-9_@./-]+\.(?:js|mjs|cjs|py|sh))(?=$|[\s;&|"'])/gm },
     { kind: 'markdown-link', re: /(?:\]\(|<)(\.{1,2}\/[^)\s>]+|\/[^)\s>]+)(?:\)|>)/g },
     { kind: 'path-literal', re: /['"]((?:\.{1,2}\/|\/)?[A-Za-z0-9_@%(). -][A-Za-z0-9_@%(). /-]*\.(?:m?js|cjs|css|scss|html?|jsonc?|webmanifest|ya?ml|png|jpe?g|webp|svg|ico|gif|woff2?|ttf|otf|wasm|data|se1|pdf|zip|xml|sql|rules|toml|gradle|properties|md|txt|diff))(?:\?[^'"]*)?['"]/gi }
   ];
