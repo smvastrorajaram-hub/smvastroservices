@@ -4,18 +4,35 @@ The active test set follows the calculation and UI paths currently used by SMV A
 
 ## Active production regression gates
 
-- `.github/workflows/horoscope-matching-dst-qa.yml`: Horoscope and Marriage Matching calculations, Dasa, report/save/print behavior, published prediction rules, location search, timezone/DST, Bhava/Varga, Ashtakavarga, and current customer-visible result rules.
-- `.github/workflows/true-bphs-de441-provider-regression.yml`: JPL DE441 BPHS provider, shared BPHS Shadbala assembly, Effective Lahiri frame selection, BPHS Ch.27 Cheshta input contract, and the Swiss .se1 offline/provider-failure fallback.
-- `.github/workflows/calendar-rasi-palan-qa.yml`: SMV CALENDAR daily/monthly Panchang, Rasi Palan, Graha periods, Chandrashtama, Muhurtham, Lagna balance, and browser preview.
-- `.github/workflows/storage-and-safe-sw-updates.yml`: safe origin storage, three-app cache synchronization, offline assets, India place shards, and Service Worker update behavior.
-- `.github/workflows/pages-dev-origin-independence.yml`: Pages.dev host separation and independence from the production origin.
-- `.github/workflows/location-search-performance-qa.yml`: online/offline place search and the location-search performance target.
+### Main website, identity and service platform
+
+- `.github/workflows/main-website-content-regression.yml`: public homepage FAQ, sitemap HTML/XML, Privacy Policy and Terms content.
+- `.github/workflows/pages-dev-origin-independence.yml`: main-site and app routing, Pages.dev/.in separation, Firebase Auth/Verify domain preservation, navigation, all three app-scoped Service Workers and origin-storage safety.
+- `.github/workflows/api-security-tests.yml`: API request policy, CORS, request-size/rate-limit behavior, HMAC checks and verification-email HTTP integration.
+- `.github/workflows/firebase-email-action-handler.yml`: browser-side Firebase email verification/reset action routing and safety.
+- `.github/workflows/astrologer-registration-rates-qa.yml`: Customer/Astrologer registration, approval, Dashboard and Admin profile/rate behavior.
+- `.github/workflows/wallet-core-tests.yml`: Wallet domain, Razorpay runtime/checkout, Firestore routing, financial API routing, Live Session billing and related service tests.
+
+### Horoscope, matching and calculation services
+
+- `.github/workflows/horoscope-matching-dst-qa.yml`: Horoscope and Marriage Matching calculations, Dasa, report/save/print behavior, published prediction rules, location search, timezone/DST, Bhava/Varga, Ashtakavarga and current customer-visible result rules.
+- `.github/workflows/true-bphs-de441-provider-regression.yml`: JPL DE441 BPHS provider, shared BPHS Shadbala assembly, Effective Lahiri frame selection, BPHS Ch.27 Cheshta input contract and Swiss .se1 offline/provider-failure fallback.
+- `.github/workflows/horoscope-benefits-export-policy-qa.yml`: feature entitlement, paid login/unlock, no-export policy and integration checks for Saved Reports and Marriage Matching.
 - `.github/workflows/horoscope-four-chart-planet-presentation.yml` and `.github/workflows/horoscope-result-layout-browser-smoke.yml`: current D1/D9/Bhava/transit chart presentation and responsive result layout.
 - `.github/workflows/marriage-print-browser-smoke.yml`: native Marriage Matching and Horoscope print/PDF behavior.
-- `.github/workflows/horoscope-benefits-export-policy-qa.yml`: feature entitlement, Login/Payment, no-export policy, saved reports, and synchronized app cache revisions.
 - `.github/workflows/sripati-bhava-20000-qa.yml`: 20,000 synthetic India/world Sripati Bhava cases and the Perambalur production-renderer golden case.
-- `.github/workflows/full-website-150-horoscope-150-matching-source-audit.yml`: comprehensive synthetic 150-Horoscope / 150-Matching integration audit. It is a code-path and arithmetic consistency test, not a claim of predictive certification.
-- `.github/workflows/cg-rajan-ayurdaya-research-qa.yml` and `.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml`: separate Ayurdaya/report feature and source checks. These do not select an alternative production Shadbala engine.
+- `.github/workflows/full-website-150-horoscope-150-matching-source-audit.yml`: Horoscope/Marriage Matching integration audit with 150 synthetic Horoscope profiles and 150 distinct Matching pairs. This is not a whole-site deployment test or a claim of predictive certification.
+- `.github/workflows/cg-rajan-ayurdaya-research-qa.yml` and `.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml`: separate Ayurdaya/report feature and source checks; they do not select an alternative production Shadbala engine.
+
+### Calendar, offline and performance
+
+- `.github/workflows/calendar-rasi-palan-qa.yml`: Calendar date/time input, Panchang, Rasi Palan, multi-latitude Rasi Mana, Chandrashtama/Tara Bala, Tamil holiday/observance separation, Calendar Admin/source contracts, Graha periods and lazy-load browser smoke.
+- `.github/workflows/storage-and-safe-sw-updates.yml`: shared storage safety, synchronized ASTRO/HOROSCOPE/CALENDAR cache releases, offline assets, India place shards and Service Worker update behavior.
+- `.github/workflows/location-search-performance-qa.yml`: online/offline place search and the location-search performance target.
+- `.github/workflows/horoscope-lazy-engine-load.yml` and `.github/workflows/horoscope-defer-script-regression.yml`: Horoscope calculation-engine lazy loading and non-blocking script loading.
+- `.github/workflows/browser-performance-baseline.yml`: separately triggered Lighthouse mobile performance measurement; lab measurements are not calculation-correctness tests.
+
+The workflows are intentionally scoped so a calculation or UI change runs its owning regression suite. Shared cache/storage checks run in the storage workflow instead of being repeated in unrelated registration and entitlement workflows. Specialized research suites remain separate from ordinary production feature coverage.
 
 ## Provider contract retained
 
