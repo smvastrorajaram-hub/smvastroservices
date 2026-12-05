@@ -93,6 +93,10 @@ test('Result-only styles and APK release metadata are not fetched on the initial
     'Calendar APK metadata fetch must be deferred until the card is approached');
   assert.ok(calendarHtml.includes("import('../android-apk-download.mjs?v=20261110-icon-png-v3')"));
   assert.match(calendarHtml,/smvCalendarApkCardStyles/);
+  assert.ok(html.indexOf("stylePromise.then(()=>import('./android-apk-download.mjs?v=20261110-icon-png-v3'))")>=0,
+    'Horoscope APK module waits until its stylesheet is loaded');
+  assert.ok(calendarHtml.indexOf("stylePromise.then(()=>import('../android-apk-download.mjs?v=20261110-icon-png-v3'))")>=0,
+    'Calendar APK module waits until its stylesheet is loaded');
   assert.match(calendarHtml,/smvCalendarAndroidApkSection/);
   assert.match(html,/devCard\.hidden=true/);
   assert.match(calendarHtml,/devCard\.hidden=true/);
