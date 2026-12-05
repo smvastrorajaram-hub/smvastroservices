@@ -3144,6 +3144,7 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 
 /* Red emphasis applies only to the actual transit × Dasha/Bhukti overlap window. */
 .smv-shani-gochara-horoscope.is-dasha-overlap{border:1px solid #d9c9b1;background:#fffdf8}
+.smv-shani-gochara-horoscope.is-dasha-overlap h4,
 .smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,
 .smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period{color:inherit}
 .smv-shani-gochara-alert .smv-shani-gochara-overlap-dates{font-variant-numeric:tabular-nums;font-weight:900}
