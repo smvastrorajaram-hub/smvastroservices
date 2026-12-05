@@ -3,7 +3,8 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 
 const DAY_MS = 86_400_000;
 const SEARCH_STEP_MS = 10 * DAY_MS;
-const MAX_SEARCH_DAYS = 1_600;
+const MAX_SEARCH_DAYS = 6_000;
+const PERIODS_EACH_SIDE = 6;
 const SAMPLE_LIMIT = 2_400;
 const samples = new Map();
 const sweByYear = new Map();
@@ -178,6 +179,48 @@ async function findSignBoundary(referenceTs, targetSign, direction) {
   return Math.ceil(high / 1_000) * 1_000;
 }
 
+export function assembleSaturnTransitPeriods({pastBoundaries=[],pastSigns=[],futureBoundaries=[],futureSigns=[],janmaRasiIndex}={}) {
+  const janma=Number(janmaRasiIndex);
+  if(!Number.isInteger(janma)||janma<0||janma>11)return [];
+  const rows=[];
+  const add=(rasiIndex,startTimestamp,endTimestamp,isCurrent)=>{
+    if(!Number.isInteger(rasiIndex)||rasiIndex<0||rasiIndex>11||
+       !Number.isFinite(Number(startTimestamp))||!Number.isFinite(Number(endTimestamp))||
+       Number(startTimestamp)>=Number(endTimestamp))return;
+    const houseFromMoon=mod(rasiIndex-janma,12)+1;
+    rows.push({
+      rasiIndex,houseFromMoon,
+      classification:classifySaturnTransitHouse(houseFromMoon),
+      startTimestamp:Number(startTimestamp),endTimestamp:Number(endTimestamp),
+      isCurrent:Boolean(isCurrent)
+    });
+  };
+  const pastCount=Math.min(PERIODS_EACH_SIDE,pastBoundaries.length-1,pastSigns.length-1);
+  for(let i=pastCount;i>=1;i--)add(pastSigns[i],pastBoundaries[i],pastBoundaries[i-1],false);
+  if(pastBoundaries.length&&futureBoundaries.length)add(pastSigns[0],pastBoundaries[0],futureBoundaries[0],true);
+  const futureCount=Math.min(PERIODS_EACH_SIDE,futureBoundaries.length-1,futureSigns.length-1);
+  for(let i=1;i<=futureCount;i++)add(futureSigns[i],futureBoundaries[i-1],futureBoundaries[i],false);
+  return rows;
+}
+
+async function collectTransitBoundaries(referenceTs,initialSign,direction,count) {
+  const boundaries=[];
+  const signs=[initialSign];
+  let cursor=referenceTs;
+  let currentSign=initialSign;
+  for(let i=0;i<count;i++){
+    const boundary=await findSignBoundary(cursor,currentSign,direction);
+    if(boundary===null)break;
+    boundaries.push(boundary);
+    cursor=boundary+(direction<0?-1_000:1_000);
+    const year=new Date(cursor).getUTCFullYear();
+    if(year<600||year>2999)break;
+    currentSign=await signAt(cursor);
+    signs.push(currentSign);
+  }
+  return {boundaries,signs};
+}
+
 export async function calculateSaturnTransitWindow(input = {}) {
   const date = String(input.date || '');
   const time = String(input.time || '12:00:00');
@@ -205,26 +248,38 @@ export async function calculateSaturnTransitWindow(input = {}) {
       ? null : mod(transitRasiIndex - janmaRasiIndex, 12) + 1;
     const classification = houseFromMoon === null
       ? null : classifySaturnTransitHouse(houseFromMoon);
-    const [startTs, endTs] = await Promise.all([
-      findSignBoundary(referenceTs, transitRasiIndex, -1),
-      findSignBoundary(referenceTs, transitRasiIndex, 1)
+    const [past,future]=await Promise.all([
+      collectTransitBoundaries(referenceTs,transitRasiIndex,-1,PERIODS_EACH_SIDE+1),
+      collectTransitBoundaries(referenceTs,transitRasiIndex,1,PERIODS_EACH_SIDE+1)
     ]);
+    const timeline=assembleSaturnTransitPeriods({
+      pastBoundaries:past.boundaries,pastSigns:past.signs,
+      futureBoundaries:future.boundaries,futureSigns:future.signs,
+      janmaRasiIndex
+    }).map(item=>({
+      ...item,
+      rasiTamil:SATURN_RASI_TA[item.rasiIndex],
+      rasiEnglish:SATURN_RASI_EN[item.rasiIndex],
+      start:{timestamp:item.startTimestamp,...localPartsAt(item.startTimestamp,timezone,offset)},
+      end:{timestamp:item.endTimestamp,...localPartsAt(item.endTimestamp,timezone,offset)}
+    }));
+    const currentPeriodIndex=timeline.findIndex(item=>item.isCurrent);
+    const currentPeriod=currentPeriodIndex>=0?timeline[currentPeriodIndex]:null;
     return {
-      available: true,
-      engine: 'Swiss Ephemeris SWIEPH · Lahiri',
+      available:true,
+      engine:'Swiss Ephemeris SWIEPH · Lahiri',
       transitRasiIndex,
-      transitRasiTamil: SATURN_RASI_TA[transitRasiIndex],
-      transitRasiEnglish: SATURN_RASI_EN[transitRasiIndex],
-      longitude: current.longitude,
-      retrograde: current.speed < 0,
+      transitRasiTamil:SATURN_RASI_TA[transitRasiIndex],
+      transitRasiEnglish:SATURN_RASI_EN[transitRasiIndex],
+      longitude:current.longitude,
+      retrograde:current.speed<0,
       janmaRasiIndex,
       houseFromMoon,
       classification,
-      affectedJanmaRasis: getSpecialSaturnJanmaRasis(transitRasiIndex),
-      period: {
-        start: startTs === null ? null : { timestamp: startTs, ...localPartsAt(startTs, timezone, offset) },
-        end: endTs === null ? null : { timestamp: endTs, ...localPartsAt(endTs, timezone, offset) }
-      }
+      affectedJanmaRasis:getSpecialSaturnJanmaRasis(transitRasiIndex),
+      periods:timeline,
+      currentPeriodIndex,
+      period:currentPeriod
     };
   })();
   windowCache.set(cacheKey, pending);

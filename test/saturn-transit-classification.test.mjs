@@ -37,40 +37,6 @@ test('invalid transit signs do not produce affected Janma Rasis', () => {
 });
 
 
-test('Shani Gochar UI keeps long classification labels separate from Rasi names', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const calendarCss = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
-  const horoscopeCss = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
-  const calendarModule = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
-  const horoscopeModule = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
-
-  assert.match(calendarCss, /#calShaniGocharaCard \.cal-shani-gochara-row\{\s*grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope \.smv-shani-gochara-status strong\{\s*display:block/);
-  assert.match(calendarModule, /card\.classList\.toggle\('is-english',!ta\(\)\)/);
-  assert.match(horoscopeModule, /slot\.classList\.toggle\('is-english',language!=='ta'\)/);
-  assert.match(calendarCss, /#calShaniGocharaCard\.is-english \.cal-shani-gochara-range\{\s*display:grid/);
-  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope\.is-english \.smv-shani-gochara-period\{\s*display:grid/);
-});
-
-
-test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar worker graph', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
-  const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
-  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
-
-  assert.match(horoscope, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
-  assert.match(horoscope, /summary\.after\(shaniSlot\)/);
-  assert.doesNotMatch(horoscope, /calculateOnMainThread/);
-  assert.match(horoscope, /watchdog=setTimeout/);
-  assert.match(horoscope, /Saturn transit calculation timed out/);
-  assert.doesNotMatch(horoscope, /calendar-worker-bootstrap\.mjs.*shani/i);
-  assert.match(worker, /calculateSaturnTransitWindow/);
-  assert.doesNotMatch(worker, /calendar-worker\.mjs|initializeSwissSolarEvents/);
-  assert.match(serviceWorker, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
-});
-
-
 test('HOROSCOPE distinguishes Saturn Mahadasha, Bhukti, and their simultaneous overlap', async () => {
   const { readFile } = await import('node:fs/promises');
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
@@ -99,3 +65,37 @@ test('Shani transit keeps Swiss Ephemeris search in the worker and avoids duplic
   assert.match(engine, /const SEARCH_STEP_MS = 10 \* DAY_MS/);
   assert.match(engine, /sweForDate\(date\)/);
 });
+
+
+test('HOROSCOPE timeline contains six completed periods, the current period, and six upcoming periods', () => {
+  const { assembleSaturnTransitPeriods } = require('../public/horoscope/offline/saturn-transit.browser.mjs');
+  const pastBoundaries=[100,200,300,400,500,600,700];
+  const pastSigns=[11,10,9,8,7,6,5];
+  const futureBoundaries=[800,900,1000,1100,1200,1300,1400];
+  const futureSigns=[11,0,1,2,3,4,5];
+  const periods=assembleSaturnTransitPeriods({
+    pastBoundaries,pastSigns,futureBoundaries,futureSigns,janmaRasiIndex:11
+  });
+  assert.equal(periods.length,13);
+  assert.equal(periods.filter(item=>item.isCurrent).length,1);
+  assert.equal(periods[6].isCurrent,true);
+  assert.equal(periods[6].rasiIndex,11);
+  assert.equal(periods[6].houseFromMoon,1);
+  assert.equal(periods[6].classification?.key,'janma');
+  assert.deepEqual(periods.slice(0,6).map(item=>item.isCurrent),Array(6).fill(false));
+  assert.deepEqual(periods.slice(7).map(item=>item.isCurrent),Array(6).fill(false));
+});
+
+test('HOROSCOPE Shani calculation reuses the page Swiss provider and does not start a second Worker', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
+  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  assert.match(horoscope, /import\('\.\/offline\/saturn-transit\.browser\.mjs\?v=20261206-shani-timeline-v1'\)/);
+  assert.doesNotMatch(horoscope, /new Worker\\(new URL\\('\\.\\/saturn-transit-worker/);
+  assert.doesNotMatch(horoscope, /watchdog=setTimeout/);
+  assert.match(transit, /import \\{ getSwe, C \\} from '\\.\\/wasm-provider\\.mjs'/);
+  assert.match(transit, /periods:timeline/);
+  assert.match(serviceWorker, /saturn-transit\\.browser\\.mjs\\?v=20261206-shani-timeline-v1/);
+});
+

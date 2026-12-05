@@ -3149,3 +3149,26 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period{color:inherit}
 .smv-shani-gochara-alert .smv-shani-gochara-overlap-dates{font-variant-numeric:tabular-nums;font-weight:900}
 .smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert .smv-shani-gochara-overlap-dates{color:#f00000;font-weight:1000}
+
+
+/* HOROSCOPE Shani timeline: six completed, current, and six upcoming periods only. */
+.smv-shani-period-group{margin:10px 0}
+.smv-shani-period-group h5{margin:8px 0 6px;font-size:13px;font-weight:800;color:#594b3b}
+.smv-shani-period-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.smv-shani-period-row{min-width:0;padding:8px 9px;border:1px solid #e1d8ca;border-radius:8px;background:#fff}
+.smv-shani-period-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;align-items:center}
+.smv-shani-period-heading strong{font-size:14px}
+.smv-shani-period-heading span{font-size:12px;font-weight:700;text-align:right}
+.smv-shani-period-house{display:block;margin-top:3px;color:#746b60;font-size:11px}
+.smv-shani-period-dates{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:5px 0 0;font-size:11px;font-variant-numeric:tabular-nums}
+.smv-shani-period-row.is-current{border:2px solid #9b8060;background:#fffaf1}
+.smv-shani-current-group>.smv-shani-period-row{margin-top:5px}
+.smv-shani-period-row.is-dasha-overlap{border:2px solid #c62828;background:#fff1f1;color:#a00000}
+.smv-shani-period-row.is-dasha-both{border:3px solid #f00000;background:#ffe0e0;color:#850000;font-weight:900}
+.smv-shani-period-row .smv-shani-gochara-alert{margin-top:8px}
+@media(max-width:600px){
+ .smv-shani-period-list{grid-template-columns:minmax(0,1fr)}
+ .smv-shani-period-heading{justify-content:flex-start}
+ .smv-shani-period-heading span{text-align:left}
+ .smv-shani-period-dates{font-size:11px}
+}
