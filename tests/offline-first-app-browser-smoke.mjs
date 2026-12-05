@@ -67,7 +67,6 @@ const apps = [
       '/horoscope/assets/pwa-calendar-maskable-192.svg',
       '/horoscope/assets/pwa-calendar-maskable.svg',
       '/horoscope/assets/favicon-calendar.png',
-      '/horoscope/assets/smv-calendar-website.webp',
       '/horoscope/assets/favicon-calendar.ico','/horoscope/assets/android-app-icon-calendar-source.png','/horoscope/android-apk-download.mjs','/horoscope/android-apk-icons.css'
     ],
     probeAsset: '/horoscope/calendar/calendar-rasi-palan.mjs',
