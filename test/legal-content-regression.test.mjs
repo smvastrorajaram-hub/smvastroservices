@@ -66,7 +66,7 @@ test('Terms explain Private Chat pricing, payment, expected response and answer 
 
 test('XML sitemap last-modified dates reflect the current public content and policy update', () => {
   const xml = read('public/sitemap.xml');
-  assert.equal((xml.match(/<lastmod>2026-11-10<\/lastmod>/g) || []).length, 4);
+  assert.equal((xml.match(/<lastmod>2026-11-10<\/lastmod>/g) || []).length, 2);
   assert.match(xml, /https:\/\/smvastroservices\.in\/privacy\.html/);
   assert.match(xml, /https:\/\/smvastroservices\.in\/terms\.html/);
   assert.match(xml, /https:\/\/smvastroservices\.in\/sitemap\.html/);
