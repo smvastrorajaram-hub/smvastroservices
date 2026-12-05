@@ -25,6 +25,25 @@ export async function createSMVSwissEph(options={}){
   ]));
   const loadedEphemerisFiles=new Set();
   const fileLoads=new Map();
+  let swephEntry;
+  try{swephEntry=M.FS?.analyzePath?.('/sweph');}
+  catch(error){throw fsDiagnostic('inspect-directory','/sweph','',error);}
+  if(swephEntry?.exists){
+    const node=swephEntry.object;
+    const isDirectory=!!(node&&M.FS?.isDir?.(node.mode));
+    if(!isDirectory){
+      const error=new Error('/sweph exists but is not a directory (it may be a file).');
+      error.name='SwissEphemerisPathTypeError';
+      error.errno=20;
+      error.code='ENOTDIR';
+      error.path='/sweph';
+      error.operation='validate-directory';
+      throw error;
+    }
+  }else{
+    try{M.FS_createPath('/','sweph',true,true);}
+    catch(error){throw fsDiagnostic('create-directory','/sweph','',error);}
+  }
   const nodeFs=typeof process!=='undefined'&&process.versions?.node
     ?await import('node:fs/promises'):null;
   const fsDiagnostic=(operation,path,filename,cause)=>{
