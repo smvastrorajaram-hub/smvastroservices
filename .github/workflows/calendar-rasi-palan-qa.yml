@@ -1,36 +1,70 @@
-name: SMV CALENDAR Source Performance Audit
+name: SMV CALENDAR Calculation and Browser Regression
 
 on:
   pull_request:
     branches: [main]
     paths:
-      - 'public/horoscope/daily-calendar.mjs'
-      - 'public/horoscope/calendar-daily-renderer.mjs'
-      - 'public/horoscope/calendar-worker.mjs'
-      - 'public/horoscope/calendar-worker-bootstrap.mjs'
-      - 'public/horoscope/calendar-muhurta-day.mjs'
-      - 'public/horoscope/calendar-graha-periods-data.mjs'
-      - 'public/horoscope/calendar-graha-asta-data.mjs'
-      - 'public/horoscope/calendar/sw.js'
-      - 'public/horoscope/calendar/index.html'
+      - 'public/horoscope/daily-calendar.*'
+      - 'public/horoscope/calendar-*.mjs'
+      - 'public/horoscope/calendar-*.css'
+      - 'public/horoscope/calendar/**'
+      - 'public/horoscope/calendar-worker*.mjs'
+      - 'public/horoscope/calendar-graha-*.mjs'
+      - 'public/horoscope/calendar-data.mjs'
+      - 'public/horoscope/tamil-day-classifications.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/offline/rasi-mana.browser.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/transit_panchang.browser.mjs'
+      - 'public/horoscope/offline/places/timezone.mjs'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/horoscope-auth.mjs'
+      - 'public/horoscope/horoscope-language.js'
+      - 'public/horoscope/prediction-admin-workbench.mjs'
+      - 'public/horoscope/prediction-admin.mjs'
+      - 'public/horoscope/index.html'
+      - 'public/horoscope/sw.js'
+      - 'public/sw.js'
+      - 'transit_panchang.js'
+      - 'public/_headers'
+      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
+      - '.github/workflows/calendar-rasi-palan-qa.yml'
   push:
     branches: [main]
     paths:
-      - 'public/horoscope/daily-calendar.mjs'
-      - 'public/horoscope/calendar-daily-renderer.mjs'
-      - 'public/horoscope/calendar-worker.mjs'
-      - 'public/horoscope/calendar-worker-bootstrap.mjs'
-      - 'public/horoscope/calendar-muhurta-day.mjs'
-      - 'public/horoscope/calendar-graha-periods-data.mjs'
-      - 'public/horoscope/calendar-graha-asta-data.mjs'
-      - 'public/horoscope/calendar/sw.js'
-      - 'public/horoscope/calendar/index.html'
+      - 'public/horoscope/daily-calendar.*'
+      - 'public/horoscope/calendar-*.mjs'
+      - 'public/horoscope/calendar-*.css'
+      - 'public/horoscope/calendar/**'
+      - 'public/horoscope/calendar-worker*.mjs'
+      - 'public/horoscope/calendar-graha-*.mjs'
+      - 'public/horoscope/calendar-data.mjs'
+      - 'public/horoscope/tamil-day-classifications.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/offline/rasi-mana.browser.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/transit_panchang.browser.mjs'
+      - 'public/horoscope/offline/places/timezone.mjs'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/horoscope-auth.mjs'
+      - 'public/horoscope/horoscope-language.js'
+      - 'public/horoscope/prediction-admin-workbench.mjs'
+      - 'public/horoscope/prediction-admin.mjs'
+      - 'public/horoscope/index.html'
+      - 'public/horoscope/sw.js'
+      - 'public/sw.js'
+      - 'transit_panchang.js'
+      - 'public/_headers'
+      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
+      - '.github/workflows/calendar-rasi-palan-qa.yml'
   workflow_dispatch:
 
 permissions:
@@ -42,7 +76,7 @@ concurrency:
 
 jobs:
   calendar-source-audit:
-    name: Calendar source-only syntax, data and lazy-load checks
+    name: Calendar calculation, data, offline and browser regressions
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -61,8 +95,11 @@ jobs:
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check tests/calendar-rasi-palan-regression.mjs
           node --check tests/calendar-graha-periods-regression.mjs
           node --check tests/calendar-source-lazy-load-browser-smoke.mjs
+      - name: Run the complete Calendar calculation, Rasi Palan and UI source regression
+        run: node tests/calendar-rasi-palan-regression.mjs
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
         run: node --test tests/calendar-graha-periods-regression.mjs
       - name: Install Chromium and existing project browser dependencies
