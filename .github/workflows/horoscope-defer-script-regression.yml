@@ -6,12 +6,14 @@ on:
     paths:
       - 'public/horoscope/index.html'
       - 'tests/horoscope-defer-script-regression.mjs'
+      - 'tests/smv-production-http-smoke-path-regression.mjs'
       - '.github/workflows/horoscope-defer-script-regression.yml'
   push:
     branches: [main]
     paths:
       - 'public/horoscope/index.html'
       - 'tests/horoscope-defer-script-regression.mjs'
+      - 'tests/smv-production-http-smoke-path-regression.mjs'
       - '.github/workflows/horoscope-defer-script-regression.yml'
   workflow_dispatch:
 
@@ -30,4 +32,4 @@ jobs:
       - name: Verify non-blocking script and feature-load regressions
         run: |
           node --check tests/horoscope-defer-script-regression.mjs
-          node --test tests/horoscope-defer-script-regression.mjs
+          node --test tests/horoscope-defer-script-regression.mjs tests/smv-production-http-smoke-path-regression.mjs
