@@ -132,15 +132,19 @@ function collectReferences(source, text, tracked) {
 }
 function looksEntrypoint(file) {
   const base = path.posix.basename(file).toLowerCase();
-  return [
+  const known = [
     'index.html','admin.html','404.html','manifest.webmanifest','manifest-en.webmanifest',
-    'manifest-ta.webmanifest','sw.js','service-worker.js','_worker.js','server.js',
+    'manifest-ta.webmanifest','sw.js','service-worker.js','_worker.js',
     'wrangler.jsonc','render.yaml','firebase.json','package.json','settings.gradle',
     'build.gradle','androidmanifest.xml'
-  ].includes(base) || file.startsWith('.github/workflows/');
+  ];
+  return known.includes(base) || file === 'server.js' || file.startsWith('.github/workflows/');
 }
 function isReviewableCandidate(file, inbound) {
-  if (inbound.length || looksEntrypoint(file)) return false;
+  // Documentation mentions are not runtime consumers. Keep them in the map,
+  // but do not let an obsolete README entry hide an unused source candidate.
+  const runtimeInbound = inbound.filter(ref => !/\.(?:md|mdx|rst)$/i.test(ref.source));
+  if (runtimeInbound.length || looksEntrypoint(file)) return false;
   if (file.startsWith('node_modules/') || file.startsWith('.git/')) return false;
   if (/^(?:test|tests)\//.test(file) || /\/(?:test|tests)\//.test(file)) return false;
   if (file.startsWith('scripts/') || file.includes('/scripts/') || file.startsWith('research/')) return false;
