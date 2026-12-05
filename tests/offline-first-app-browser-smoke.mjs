@@ -29,7 +29,7 @@ const apps = [
     url: origin + '/horoscope/',
     cacheName: 'smv-horoscope-shell-' + releasesByApp[1].pages,
     placeCacheName: 'smv-shared-india-places',
-    offlineCacheName: 'smv-horoscope-offline',
+    offlineCacheName: 'smv-horoscope-offline-v1',
     requiredAssets: ['/horoscope/marriage-matching.js','/horoscope/assets/pwa-horoscope-192.svg','/horoscope/assets/pwa-horoscope-512.png','/horoscope/assets/pwa-horoscope-maskable-192.svg','/horoscope/assets/pwa-horoscope-maskable.svg','/horoscope/assets/smv-horoscope-website.webp','/horoscope/assets/smv-horoscope-header-logo.png','/horoscope/assets/favicon-horoscope.png','/horoscope/assets/favicon-horoscope.ico','/horoscope/assets/android-app-icon-horoscope-source.png','/horoscope/android-apk-download.mjs','/horoscope/android-apk-icons.css'],
     offlineAssets: [
       '/horoscope/offline/offline-engine.mjs',
@@ -43,7 +43,7 @@ const apps = [
     url: origin + '/horoscope/calendar/',
     cacheName: 'smv-calendar-forecast-assets-' + releasesByApp[2].pages,
     placeCacheName: 'smv-shared-india-places',
-    offlineCacheName: 'smv-horoscope-offline',
+    offlineCacheName: 'smv-horoscope-offline-v1',
     offlineAssets: [
       '/horoscope/offline/wasm-provider.mjs',
       '/horoscope/offline/swiss_vedic.browser.mjs',
