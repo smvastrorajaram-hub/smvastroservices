@@ -154,7 +154,7 @@ async function signAt(timestamp) {
 async function findSignBoundary(referenceTs, targetSign, direction) {
   let insideTs = referenceTs;
   let outsideTs = null;
-  for (let day = 10; day <= MAX_SEARCH_DAYS; day += 10) {
+  for (let day = SEARCH_STEP_MS / DAY_MS; day <= MAX_SEARCH_DAYS; day += SEARCH_STEP_MS / DAY_MS) {
     const probe = referenceTs + direction * day * DAY_MS;
     const year = new Date(probe).getUTCFullYear();
     if (year < 600 || year > 2999) break;
