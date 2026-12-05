@@ -3087,3 +3087,43 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-shani-gochara-horoscope.is-dasha-overlap{border-color:#c62828;background:#fff5f5}
 .smv-shani-gochara-horoscope.is-dasha-overlap h4,.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period{color:#b00020}
 @media(max-width:600px){.smv-shani-gochara-horoscope{padding:10px}.smv-shani-gochara-period{gap:4px 7px}}
+
+
+/* Keep long Shani classifications clear of the transit sign. */
+.smv-shani-gochara-horoscope .smv-shani-gochara-position{
+  display:block;
+  position:relative;
+  clear:both;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope .smv-shani-gochara-status{
+  display:block;
+  position:relative;
+  clear:both;
+  margin-top:9px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope .smv-shani-gochara-status strong{
+  display:block;
+  position:static;
+  margin-top:2px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period{
+  display:grid;
+  grid-template-columns:minmax(0,auto) minmax(0,1fr);
+  align-items:start;
+  justify-content:start;
+  gap:2px 10px;
+}
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period span,
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period strong{
+  display:block;
+  min-width:0;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
