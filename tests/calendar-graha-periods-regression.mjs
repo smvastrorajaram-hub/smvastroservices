@@ -74,12 +74,12 @@ test('Calendar renderer preserves the shared Horoscope renderer without loading 
   assert.ok(calendarSource.includes("renderTransitPanchang(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride)"));
   assert.equal(calendarIndexSource.includes('horoscope.js?v='), false, 'Calendar must not download the 299 KB Horoscope application script.');
   assert.equal(calendarIndexSource.includes('horoscope.css?v='), false, 'Calendar must not download the 443 KB Horoscope stylesheet.');
-  assert.ok(calendarIndexSource.includes('calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
+  assert.ok(calendarIndexSource.includes('calendar-renderer.css?v=20261205-calendar-renderer-css-v2'));
   assert.ok(calendarRendererCssSource.length < 70000, 'The Calendar-only shared renderer stylesheet must remain below 70 KB.');
   assert.ok(calendarRendererCssSource.includes('.transit-card .transit-chart'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
-  assert.ok(calendarWorkerSource.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
-  assert.ok(requiredCore.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'), 'The compact Calendar renderer stylesheet must remain available offline.');
+  assert.ok(calendarWorkerSource.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v2'));
+  assert.ok(requiredCore.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v2'), 'The compact Calendar renderer stylesheet must remain available offline.');
   assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
   assert.ok(requiredCore.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'), 'The extracted renderer must remain available offline.');
 });
