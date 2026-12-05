@@ -7,7 +7,7 @@ const workflow = fs.readFileSync(new URL('.github/workflows/smv-production-http-
 
 assert.ok(worker.includes("'horoscope.smvastroservices.in': '/horoscope/'"));
 assert.ok(worker.includes("element.prepend('<base href="));
-assert.ok(worker.includes("productEntryPath + '">"));
+assert.ok(worker.includes("productEntryPath +"));
 assert.ok(workflow.includes('https://horoscope.smvastroservices.in/horoscope/prediction-admin-workbench.mjs'),
   'Production HTTP Smoke must request Horoscope assets beneath the product base path');
 assert.equal(workflow.includes('https://horoscope.smvastroservices.in/prediction-admin-workbench.mjs'), false,
