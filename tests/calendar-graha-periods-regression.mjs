@@ -9,6 +9,7 @@ import {
 
 const calendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const cacheWorkers = [
   '../public/sw.js',
   '../public/horoscope/sw.js',
@@ -63,7 +64,10 @@ test('year-boundary continuations remain clipped and explicitly marked', () => {
 });
 
 test('Calendar Graha periods render as one centered vertical list without tables, columns or scrolling', async () => {
-  assert.ok(calendarSource.includes("from './calendar-graha-periods-data.mjs'"));
+  assert.ok(calendarSource.includes("import('./calendar-graha-periods-data.mjs')"), 'The 710 KB annual dataset must load only when the Graha period card approaches the viewport.');
+  assert.ok(calendarSource.includes("new IntersectionObserver("));
+  assert.ok(calendarSource.includes("rootMargin:'320px 0px'"));
+  assert.doesNotMatch(calendarSource, /^import \\{[^}]*TAMIL_GRAHA_YEAR_DATA[^}]*\\} from/m, 'The Calendar entry module must not statically import the large annual dataset.');
   assert.ok(calendarSource.includes('root.after(card)'));
   assert.ok(calendarSource.includes("host.querySelector('#calGrahaPeriodCard')?.remove()"));
   assert.ok(calendarSource.includes("card.className='cal-graha-period-card smv-css-island'"));
@@ -84,6 +88,8 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(!renderer.includes('calculateSwiss'));
   assert.ok(!renderer.includes('tamilSolarDate('));
   assert.ok(calendarWorkerSource.includes("'../calendar-graha-periods-data.mjs'"));
+  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'Muhurtham calculation dependencies load only for the Muhurtham worker request.');
+  assert.doesNotMatch(calendarCalculationWorkerSource, /^import .*calendar-muhurta-day\\.mjs/m, 'The primary worker graph must not eagerly import the Muhurtham engine.');
   assert.ok(calendarWorkerSource.includes('calendar-graha-periods-data.mjs'));
   const css = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
   const verticalCss = css.slice(css.indexOf('/* Annual Graha periods:'));
