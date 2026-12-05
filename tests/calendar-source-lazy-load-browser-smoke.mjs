@@ -107,7 +107,8 @@ try {
       url: entry.url,
       totalBytes: entry.text.length,
       usedBytes,
-      unusedBytes: Math.max(0, entry.text.length - usedBytes)
+      unusedBytes: Math.max(0, entry.text.length - usedBytes),
+      ...(new URL(entry.url).pathname.endsWith('/horoscope.css') ? { usedRanges: entry.ranges } : {})
     };
   });
   console.log(JSON.stringify({
