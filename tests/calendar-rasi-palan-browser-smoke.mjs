@@ -135,6 +135,10 @@ try {
     })).catch(e=>({diagnosticError:String(e)}));
     throw new Error('Initial Calendar daily calculation did not become ready: '+JSON.stringify(diagnostic)+'; runtimeErrors='+JSON.stringify(runtimeErrors)+'; waitError='+String(error?.message||error));
   }
+  await page.waitForSelector('#calMuhurthamPlanner', { timeout: 90000 });
+  await page.$eval('#calMuhurthamPlanner', element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForSelector('#calMuhurthamPlanner .cal-muhurtham-heading', { timeout: 90000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   const startupStatus=await page.$eval('#calStatus',el=>el.textContent||'');
   assert.doesNotMatch(startupStatus,/Unable to calculate|கணக்கிட முடியவில்லை/,'The initial daily Panchang must complete without a calculation error: '+startupStatus);
   const liveStartup = await page.evaluate(() => {
