@@ -12,6 +12,8 @@ const calendarSource = await readFile(new URL('../public/horoscope/daily-calenda
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const muhurtaCalculationSource = await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs', import.meta.url), 'utf8');
+const dailyCalendarCssSource = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
+const calendarThemeCssSource = await readFile(new URL('../public/horoscope/calendar-theme.css', import.meta.url), 'utf8');
 const cacheWorkers = [
   '../public/sw.js',
   '../public/horoscope/sw.js',
@@ -56,6 +58,31 @@ test('Asta intervals are ordered and non-overlapping for binary-search lookup', 
   }
   assert.ok(muhurtaCalculationSource.includes('while(low<=high)'));
   assert.equal(muhurtaCalculationSource.includes('intervals[planetIndex].some('), false);
+});
+
+test('Muhurtham-only modules are deferred until the explicit worker request', () => {
+  for (const modulePath of [
+    './calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1',
+    './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2',
+    './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1'
+  ]) {
+    assert.ok(calendarCalculationWorkerSource.includes("import('" + modulePath + "')"),
+      'Muhurtham module should be dynamically imported only for its dedicated request: ' + modulePath);
+    assert.equal(calendarCalculationWorkerSource.includes("from '" + modulePath + "'"), false,
+      'Muhurtham module must not remain in the primary Worker static graph: ' + modulePath);
+  }
+});
+
+test('responsive Calendar styles contain no repeated identical base rules', () => {
+  const occurrences = (source, needle) => source.split(needle).length - 1;
+  assert.equal(occurrences(
+    dailyCalendarCssSource,
+    '#smvDailyCalendar #calDaily .transit-chart .south-rasi-cell{--transit-cell-label-size:15px}'
+  ), 1);
+  assert.equal(occurrences(
+    calendarThemeCssSource,
+    '#smvDailyCalendar .cal-muhurtham-event-list{\n  display:grid;\n  grid-template-columns:repeat(2,minmax(0,1fr));\n  gap:8px;\n}'
+  ), 1);
 });
 
 test('Muhurtham worker no longer downloads the full annual Graha dataset', () => {
