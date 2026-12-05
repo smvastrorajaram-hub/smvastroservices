@@ -12,14 +12,13 @@ const workerSources = [
 ];
 const releases = workerSources.map(source => /const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source));
 assert.ok(releases.every(Boolean), 'All three app workers must declare generated host cache release IDs.');
-assert.equal(new Set(releases.map(match => match[1])).size, 1, 'All three Pages.dev cache releases must be synchronized.');
-assert.equal(new Set(releases.map(match => match[2])).size, 1, 'All three production cache releases must be synchronized.');
-const release = releases[0][1];
+assert.ok(releases.every(match => match && match[1] && match[2]), 'Each app has its own host-specific cache release.');
+const releasesByApp = releases.map(match => ({ pages: match[1], production: match[2] }));
 const apps = [
   {
     name: 'SMV ASTRO',
     url: origin + '/',
-    cacheName: 'smv-astro-shell-' + release,
+    cacheName: 'smv-astro-shell-' + releasesByApp[0].pages,
     placeCacheName: 'smv-shared-india-places',
     requiredAssets: ['/smvastro.mjs','/assets/pwa-astro-192.svg','/assets/pwa-astro-512.png','/assets/pwa-astro-maskable-192.svg','/assets/pwa-astro-maskable.svg','/assets/smv-home-logo.webp','/assets/favicon-astro.png','/assets/favicon-astro.ico','/assets/android-app-icon-astro-source.png'],
     probeAsset: '/smvastro.mjs',
@@ -28,7 +27,7 @@ const apps = [
   {
     name: 'SMV HOROSCOPE',
     url: origin + '/horoscope/',
-    cacheName: 'smv-horoscope-shell-' + release,
+    cacheName: 'smv-horoscope-shell-' + releasesByApp[1].pages,
     placeCacheName: 'smv-shared-india-places',
     offlineCacheName: 'smv-horoscope-offline',
     requiredAssets: ['/horoscope/marriage-matching.js','/horoscope/assets/pwa-horoscope-192.svg','/horoscope/assets/pwa-horoscope-512.png','/horoscope/assets/pwa-horoscope-maskable-192.svg','/horoscope/assets/pwa-horoscope-maskable.svg','/horoscope/assets/smv-horoscope-website.webp','/horoscope/assets/smv-horoscope-header-logo.png','/horoscope/assets/favicon-horoscope.png','/horoscope/assets/favicon-horoscope.ico','/horoscope/assets/android-app-icon-horoscope-source.png','/horoscope/android-apk-download.mjs','/horoscope/android-apk-icons.css'],
@@ -42,7 +41,7 @@ const apps = [
   {
     name: 'SMV CALENDAR',
     url: origin + '/horoscope/calendar/',
-    cacheName: 'smv-calendar-forecast-assets-' + release,
+    cacheName: 'smv-calendar-forecast-assets-' + releasesByApp[2].pages,
     placeCacheName: 'smv-shared-india-places',
     offlineCacheName: 'smv-horoscope-offline',
     offlineAssets: [
