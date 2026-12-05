@@ -122,13 +122,14 @@ test('Horoscope and Calendar show their own product logos, titles and consistent
   assert.ok(horoscope.includes('data-login')&&horoscope.includes('data-register')&&horoscope.includes('data-logout'));
 });
 
-test('All three independent Service Workers share one new cache release and cache the intended website artwork', () => {
+test('All three independent Service Workers use app-scoped cache releases and cache the intended website artwork', () => {
   const workers=[read('public/sw.js'),read('public/horoscope/sw.js'),read('public/horoscope/calendar/sw.js')];
   const versions=workers.map(source=>/const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source));
   assert.ok(versions.every(Boolean),'Each app worker selects a Pages.dev and legacy cache release.');
-  assert.equal(new Set(versions.map(match=>match[1])).size,1,'All three Pages.dev cache releases must match.');
-  assert.equal(new Set(versions.map(match=>match[2])).size,1,'All three production cache releases must match.');
-  assert.ok(versions[0][1]&&versions[0][2],'Both generated cache release IDs must exist.');
+  assert.ok(versions.every(match=>match[1]&&match[2]),'Every app must have Pages.dev and production cache release IDs.');
+  assert.ok(workers[0].includes("APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE"));
+  assert.ok(workers[1].includes("SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"));
+  assert.ok(workers[2].includes("CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[0].includes("'./assets/favicon-astro.ico'"));
   assert.ok(workers[0].includes("'./assets/favicon-astro.png'"));
   assert.ok(workers[0].includes("'./assets/pwa-astro-192.svg'"));
