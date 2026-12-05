@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: main-website-content-\${{ github.event.pull_request.number || github.ref }}
+  group: main-website-content-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
