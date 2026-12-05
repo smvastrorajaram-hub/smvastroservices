@@ -7,7 +7,6 @@ const { spawnSync } = require('node:child_process');
 
 const targets = [
   { name: 'SMV ASTRO', url: 'https://smvastroservices.in/' },
-  { name: 'SMV ASTRO Pages fallback', url: 'https://smvastroservices.pages.dev/' },
   { name: 'SMV HOROSCOPE', url: 'https://horoscope.smvastroservices.in/' },
   { name: 'SMV CALENDAR', url: 'https://calendar.smvastroservices.in/' }
 ];
