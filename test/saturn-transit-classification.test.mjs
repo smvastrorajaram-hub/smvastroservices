@@ -35,3 +35,19 @@ test('invalid transit signs do not produce affected Janma Rasis', () => {
   assert.deepEqual(getSpecialSaturnJanmaRasis(-1), []);
   assert.deepEqual(getSpecialSaturnJanmaRasis(12), []);
 });
+
+
+test('Shani Gochar UI keeps long classification labels separate from Rasi names', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const calendarCss = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
+  const horoscopeCss = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
+  const calendarModule = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
+  const horoscopeModule = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+
+  assert.match(calendarCss, /#calShaniGocharaCard \.cal-shani-gochara-row\{\s*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope \.smv-shani-gochara-status strong\{\s*display:block/);
+  assert.match(calendarModule, /card\.classList\.toggle\('is-english',!ta\(\)\)/);
+  assert.match(horoscopeModule, /slot\.classList\.toggle\('is-english',language!=='ta'\)/);
+  assert.match(calendarCss, /#calShaniGocharaCard\.is-english \.cal-shani-gochara-range\{\s*display:grid/);
+  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope\.is-english \.smv-shani-gochara-period\{\s*display:grid/);
+});
