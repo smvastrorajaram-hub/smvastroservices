@@ -106,9 +106,9 @@ test('Horoscope and Calendar show their own product logos, titles and consistent
   assert.ok(css.includes('rgb(255,0,0)'), 'Horoscope product title must be red.');
   assert.ok(css.includes('height:42px;min-height:42px'));
   assert.ok(css.includes('#smvHoroscopeAuth .header-account .action-row>.btn'));
-  assert.ok(exists('public/horoscope/assets/smv-calendar-website.webp'), 'Calendar must use its dedicated product logo.');
-  assert.ok(calendar.includes('src="../assets/smv-calendar-website.webp"'));
-  assert.ok(calendar.includes('alt="SMV CALENDAR logo"'));
+  assert.ok(!exists('public/horoscope/assets/smv-calendar-website.webp'), 'Removed Calendar header logo asset must not remain in the source tree.');
+  assert.ok(!calendar.includes('smv-calendar-website.webp'));
+  assert.ok(calendar.includes('<h1 class="calendar-page-title">SMV CALENDAR</h1>'));
   assert.ok(calendar.includes('SMV CALENDAR'));
   assert.ok(calendar.includes('class="calendar-header-actions"'));
   assert.ok(calendar.includes('calendar-language-switch'));
@@ -116,7 +116,8 @@ test('Horoscope and Calendar show their own product logos, titles and consistent
   assert.ok(calendarTheme.includes('html body.calendar-only>header.calendar-topbar'));
   assert.ok(calendarTheme.includes('background:#0f514c!important'), "Calendar header must retain the established site green.");
   assert.ok(calendarTheme.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
-  assert.ok(calendarTheme.includes('.calendar-brand-title'));
+  assert.ok(calendarTheme.includes('.calendar-page-title'));
+  assert.ok(calendarTheme.includes('text-align:center!important'));
   assert.ok(calendarTheme.includes('height:42px!important'));
   assert.ok(horoscope.includes('id="languageTamil"')&&horoscope.includes('id="languageEnglish"'));
   assert.ok(horoscope.includes('data-login')&&horoscope.includes('data-register')&&horoscope.includes('data-logout'));
@@ -148,7 +149,7 @@ test('All three independent Service Workers use app-scoped cache releases and ca
   assert.ok(workers[2].includes("'../assets/pwa-calendar-192.svg'"));
   assert.ok(workers[2].includes("'../assets/pwa-calendar-512.png'"));
   assert.ok(workers[2].includes("'../assets/pwa-calendar-maskable-192.svg'"));
-  assert.ok(workers[2].includes("'../assets/smv-calendar-website.webp'"));
+  assert.ok(!workers[2].includes('smv-calendar-website.webp'));
 });
 
 test('All three Service Workers validate the India total from the manifest, not the sum of shard metadata', () => {
