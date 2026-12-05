@@ -7,6 +7,7 @@ The active test set follows the calculation and UI paths currently used by SMV A
 ### Main website, identity and service platform
 
 - `.github/workflows/main-website-content-regression.yml`: public homepage FAQ, sitemap HTML/XML, Privacy Policy and Terms content.
+- `.github/workflows/css-safe-duplicate-cleanup-pass2.yml`: consolidated safe CSS duplicate regression for ASTRO, HOROSCOPE and CALENDAR stylesheets, including the preserved first-pass ASTRO selector/canonical-block guards.
 - `.github/workflows/pages-dev-origin-independence.yml`: main-site and app routing, Pages.dev/.in separation, Firebase Auth/Verify domain preservation, navigation, all three app-scoped Service Workers and origin-storage safety.
 - `.github/workflows/api-security-tests.yml`: API request policy, CORS, request-size/rate-limit behavior, HMAC checks and verification-email HTTP integration.
 - `.github/workflows/firebase-email-action-handler.yml`: browser-side Firebase email verification/reset action routing and safety.
