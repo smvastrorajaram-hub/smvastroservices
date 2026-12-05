@@ -146,8 +146,8 @@ The full candidate list and per-file inventory are included in the JSON artifact
 
 After public assets changed, all three Service Workers were updated to synchronized, distinct Pages.dev and production cache release IDs:
 
-- Pages.dev: `smv-b800f5df45e3853e-dev`
-- Production: `smv-b800f5df45e3853e-prod`
+- Pages.dev: `smv-1078544bc7686dc1`
+- Production: `smv-3e77bcb4509f9021`
 
 The focused three-app cache verification passed. The original Astro, Horoscope and Calendar cache namespaces and offline data paths were preserved; no shared browser storage was cleared.
 
