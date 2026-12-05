@@ -27,7 +27,7 @@ test('main Service Worker does not force-reload open tabs and preserves offline 
 test('Horoscope Service Worker does not force-reload open report/form tabs and preserves offline cache', () => {
   const sw = read('public/horoscope/sw.js');
   assert.doesNotMatch(sw, /client\.navigate\s*\(\s*client\.url\s*\)/);
-  assert.match(sw, /OFFLINE_CACHE='smv-horoscope-offline-'/);
+  assert.match(sw, /OFFLINE_CACHE='smv-horoscope-offline-v1'/);
   assert.match(sw, /const retained=new Set\(\[OFFLINE_CACHE,SHELL_CACHE\]\)/);
   assert.match(sw, /name\.startsWith\('smv-horoscope-'\)&&!retained\.has\(name\)/);
   assert.match(sw, /await self\.clients\.claim\(\)/);
@@ -59,7 +59,7 @@ test('Horoscope precaches its UI and required local calculation/WASM assets with
   const sw = read('public/horoscope/sw.js');
   assert.ok(sw.includes("SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"));
   assert.match(sw, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
-  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
+  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"));
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
   for (const asset of [
     './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
@@ -78,6 +78,8 @@ test('Horoscope precaches its UI and required local calculation/WASM assets with
     './offline/places/timezone.mjs','./offline/places/tz-boundary-lookup.mjs'
   ]) assert.ok(sw.includes(asset), 'Missing offline core asset: '+asset);
   assert.ok(sw.includes('const retained=new Set([OFFLINE_CACHE,SHELL_CACHE])'));
+  assert.ok(sw.includes('await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE))'));
+  assert.ok(sw.includes("if(exactSaved?.ok&&path.startsWith('./offline/')&&/\\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;"), 'Exact cached Swiss binary assets are retained without a repeat network download.');
   assert.ok(sw.includes('isOnlineOnlyRequest'));
   assert.ok(sw.includes('if(!isStaticPresentationRequest(req,url))return;'));
 });
@@ -91,8 +93,10 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.match(sw, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
   assert.ok(sw.includes('const REQUIRED_CORE = new Set(['));
   assert.ok(sw.includes('await preserveCachedIndiaPlaces(target)'));
+  assert.ok(sw.includes('await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE))'));
+  assert.ok(sw.includes('if(exactSaved?.ok&&/\\.(?:se1|wasm|data)$/i.test(new URL(url).pathname))continue;'), 'Exact cached Calendar Swiss binary assets are reused across releases.');
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
-  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-'"),
+  assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"),
     'Calendar must share the existing Horoscope offline calculation cache rather than create a calendar/offline copy.');
   for (const asset of [
     './offline/true-bphs-de441-engine.browser.mjs','./offline/true-bphs-swiss-engine.browser.mjs',
@@ -181,8 +185,8 @@ test('All three app workers use independent host-specific cache releases and app
   assert.ok(workers[1].includes("SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[2].includes("CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE"));
   assert.ok(workers[0].includes("SMV_LOCATION_CACHE='smv-shared-india-places'"));
-  assert.ok(workers[1].includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
-  assert.ok(workers[2].includes("OFFLINE_CACHE='smv-horoscope-offline-'"));
+  assert.ok(workers[1].includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"));
+  assert.ok(workers[2].includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"));
   const releaseSyncScript = read('scripts/sync-offline-cache-release.mjs');
   const releaseVerifyScript = read('scripts/verify-offline-cache-bump.mjs');
   assert.ok(releaseSyncScript.includes('function isCalendarAsset(path)'), 'Calendar release scope must follow Calendar dependencies.');
