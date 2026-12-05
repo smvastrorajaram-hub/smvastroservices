@@ -35,7 +35,7 @@ function offsetAt(input, date, time) {
 }
 function currentLocalDate(input) {
   const injected = String(input.currentDate || '');
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(injected)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(injected)) {
     const stamp = Date.parse(injected + 'T12:00:00Z');
     if (Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === injected) return injected;
   }
@@ -97,8 +97,8 @@ export function getAnnualTithiObservationRole(yearValue, deathYearValue, current
   const currentYear = Number(currentYearValue);
   if (year < currentYear) return 'last-completed';
   if (year === currentYear && year === deathYear + 1 &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(observanceDate || '')) &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(currentDate || '')) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(observanceDate || '')) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate || '')) &&
       String(observanceDate) < String(currentDate)) return 'last-completed';
   if (year === deathYear + 1) return 'first-annual';
   return 'next';
@@ -112,7 +112,7 @@ export function advanceAnnualTithiObservationYears(years, deathYearValue, curren
   const result = Array.isArray(years) ? [...years] : [];
   const deathYear = Number(deathYearValue);
   const currentYear = Number(currentYearValue);
-  const validDate = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''));
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
   if (deathYear + 1 === currentYear && currentYear < 2999 &&
       validDate(currentDate) && validDate(firstAnnualDate) &&
       String(firstAnnualDate) < String(currentDate) &&
@@ -333,7 +333,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     id: 'tithiTarpanam', windows: [],
     details: {
       status: observances.some(item => item.status === 'calculated') ? 'calculated' : 'not-classified',
-      selectedTs: selectedTimestamp, deathYear, currentYear, targetYears,
+      selectedTs: selectedTimestamp, deathYear, currentYear, currentDate, targetYears,
       deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonthNumber: deathMonth.monthNumber, lunarMonthTa: deathMonth.monthTa,
       observances
