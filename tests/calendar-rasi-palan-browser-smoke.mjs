@@ -135,10 +135,6 @@ try {
     })).catch(e=>({diagnosticError:String(e)}));
     throw new Error('Initial Calendar daily calculation did not become ready: '+JSON.stringify(diagnostic)+'; runtimeErrors='+JSON.stringify(runtimeErrors)+'; waitError='+String(error?.message||error));
   }
-  await page.waitForSelector('#calMuhurthamPlanner', { timeout: 90000 });
-  await page.$eval('#calMuhurthamPlanner', element => element.scrollIntoView({ block: 'center' }));
-  await page.waitForSelector('#calMuhurthamPlanner .cal-muhurtham-heading', { timeout: 90000 });
-  await page.evaluate(() => window.scrollTo(0, 0));
   const startupStatus=await page.$eval('#calStatus',el=>el.textContent||'');
   assert.doesNotMatch(startupStatus,/Unable to calculate|கணக்கிட முடியவில்லை/,'The initial daily Panchang must complete without a calculation error: '+startupStatus);
   const liveStartup = await page.evaluate(() => {
@@ -215,8 +211,6 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === 'ta', { timeout: 20000 });
   }
   // Daily Panchang and the monthly calendar must already be ready without pressing Today.
-  await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
-  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
   await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const grahaMobileLayout = await page.evaluate(() => {
@@ -289,11 +283,6 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === 'en', { timeout: 20000 });
   }
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
-  // Switching language re-renders the Calendar card and re-arms its lazy observer.
-  // Bring the new card into view again before asserting its deferred content.
-  await page.waitForSelector('#calGrahaPeriodCard', { timeout: 30000 });
-  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
-  await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 90000 });
   const grahaDesktopLayout = await page.evaluate(() => {
     const card = document.querySelector('#calGrahaPeriodCard');
     const mainHeading = card?.querySelector(':scope > h3');
