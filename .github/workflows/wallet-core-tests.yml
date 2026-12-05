@@ -17,7 +17,6 @@ on:
       - 'public/public-content.mjs'
       - 'public/smvastro.css'
       - 'test/cream-theme-audit.test.mjs'
-      - 'public/sw.js'
       - 'test/wallet-service.test.js'
       - 'multi-project-firestore.js'
       - 'test/multi-project-firestore.test.js'
