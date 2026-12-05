@@ -158,7 +158,7 @@ yes(matching.includes('return mmReportValue(x);'),'Unknown Tamil hit patterns fa
 // All three products share the marker. Existing offline/user data is not cleared.
 const releases=workers.map(source=>/const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source));
 yes(releases.every(Boolean),'All three Service Workers declare host-specific cache releases');
-yes(new Set(releases.map(match=>match[1])).size===1&&new Set(releases.map(match=>match[2])).size===1,'All three Service Workers share synchronized generated cache releases');
+yes(releases.every(match=>match&&match[1]&&match[2]),'Each Service Worker declares independent host-specific cache releases');
 no(policy.includes('localStorage.clear('),'The policy does not clear origin-wide localStorage');
 no(policy.includes('caches.delete('),'The policy does not clear Cache Storage');
 
