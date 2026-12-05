@@ -113,3 +113,27 @@ test('only proven duplicate declarations are removed; intentional responsive ove
   assert.ok(horoscopeCss.includes('@media'),'Responsive Horoscope overrides remain in place');
   assert.ok(dailyCalendarCss.includes('@media'),'Responsive Calendar overrides remain in place');
 });
+
+
+test('legacy first-pass Astro selectors and exact canonical declarations remain protected', () => {
+  const exactBlocks = [
+    '.smv-master-top:where(:not(.smv-css-island,.smv-css-island *)){background:#fff8e7!important}',
+    '#askNowSection.smv-new-asknow{background:#fff8e7!important;border:0!important;border-radius:0!important;box-shadow:none!important;}',
+    '#dashboardContent #astroAnsweredBox .answer-meta-value:where(:not(.smv-css-island,.smv-css-island *)){color:#6b4b1e!important;-webkit-text-fill-color:#6b4b1e!important;}',
+    '#dashboardContent #astroQuestionQueue .answer-meta-value:where(:not(.smv-css-island,.smv-css-island *)){color:#6b4b1e!important;-webkit-text-fill-color:#6b4b1e!important;}',
+    '#dashboardContent .withdrawal-history-section .withdrawal-meta-value:where(:not(.smv-css-island,.smv-css-island *)){color:#b91c1c!important}'
+  ];
+  for (const block of exactBlocks) {
+    assert.equal(css.split(block).length - 1, 1,
+      'expected one canonical copy of ' + block.slice(0, 100));
+  }
+  for (const marker of [
+    '#dashboardContent #astroAnsweredBox .answer-meta-value',
+    '#dashboardContent #astroQuestionQueue .answer-meta-value',
+    '#dashboardContent .withdrawal-history-section .withdrawal-meta-value',
+    '#askNowSection.smv-new-asknow',
+    '.smv-master-top:where'
+  ]) {
+    assert.ok(css.includes(marker), 'missing existing CSS selector: ' + marker);
+  }
+});
