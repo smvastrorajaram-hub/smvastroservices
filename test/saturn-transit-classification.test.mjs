@@ -51,3 +51,17 @@ test('Shani Gochar UI keeps long classification labels separate from Rasi names'
   assert.match(calendarCss, /#calShaniGocharaCard\.is-english \.cal-shani-gochara-range\{\s*display:grid/);
   assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope\.is-english \.smv-shani-gochara-period\{\s*display:grid/);
 });
+
+
+test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar worker graph', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
+  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+
+  assert.match(horoscope, /saturn-transit-worker\.mjs\?v=20261206-shani-worker-v1/);
+  assert.doesNotMatch(horoscope, /calendar-worker-bootstrap\.mjs.*shani/i);
+  assert.match(worker, /calculateSaturnTransitWindow/);
+  assert.doesNotMatch(worker, /calendar-worker\.mjs|initializeSwissSolarEvents/);
+  assert.match(serviceWorker, /'\.\/saturn-transit-worker\.mjs'/);
+});
