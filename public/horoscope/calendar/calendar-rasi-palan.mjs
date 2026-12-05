@@ -888,59 +888,84 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       if ($('#rpRun')) $('#rpRun').disabled = false;
     }
   }
-  async function loadPublishedManual() {
-    const accept = data => {
-      publishedEntries = data && data.entries && typeof data.entries === 'object' ? data.entries : {};
-      publishedMode = ['automatic', 'manual', 'hybrid'].includes(data && data.mode) ? data.mode : 'hybrid';
-      const candidateYear = Number(data && data.targetYear);
-      publishedTargetYear = Number.isInteger(candidateYear) && candidateYear >= 1800 && candidateYear <= 2399
-        ? candidateYear : Number(defaultDate().slice(0, 4));
-      publishedTargetType = String(data && data.targetType || '');
-      const candidateDate = String(data && data.targetEventDate || '');
-      publishedTargetEventDate = /^\d{4}-\d{2}-\d{2}$/.test(candidateDate) ? candidateDate : '';
-    };
-    if (navigator.onLine) {
-      try {
-        const CONFIG = {
-          apiKey: 'AIzaSyCKXyfZ9sjGmej7ygxHpZHNcNysMXHuvSs',
-          authDomain: location.hostname.toLowerCase() === 'calendar.smvastroservices.in'
-            ? 'auth.smvastroservices.in'
-            : 'smv-astro.firebaseapp.com',
-          projectId: 'smv-astro',
-          storageBucket: 'smv-astro.firebasestorage.app',
-          messagingSenderId: '299081899217',
-          appId: '1:299081899217:web:8d558df08e86037ea539f0'
-        };
-        const [appM, fsM] = await Promise.all([
-          import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js')
-        ]);
-        const app = appM.getApps().find(x => x.name === 'smv-calendar-public-content') ||
-          appM.initializeApp(CONFIG, 'smv-calendar-public-content');
-        const db = fsM.getFirestore(app);
-        const snap = await fsM.getDocFromServer(fsM.doc(db, 'smv_content', 'calendar_rasi_palan_v1'));
-        if (snap.exists() && snap.data().published === true) {
-          accept(snap.data());
-          publishedLoadError = false;
-          return;
-        }
-      } catch (error) {
-        console.warn('SMV Calendar online Admin readings are unavailable; trying the bundled published copy.', error);
+  function acceptPublishedManual(data) {
+    publishedEntries = data && data.entries && typeof data.entries === 'object' ? data.entries : {};
+    publishedMode = ['automatic', 'manual', 'hybrid'].includes(data && data.mode) ? data.mode : 'hybrid';
+    const candidateYear = Number(data && data.targetYear);
+    publishedTargetYear = Number.isInteger(candidateYear) && candidateYear >= 1800 && candidateYear <= 2399
+      ? candidateYear : Number(defaultDate().slice(0, 4));
+    publishedTargetType = String(data && data.targetType || '');
+    const candidateDate = String(data && data.targetEventDate || '');
+    publishedTargetEventDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(candidateDate) ? candidateDate : '';
+  }
+  function refreshPublishedResult() {
+    if (!state.lastResult) return;
+    const result = state.lastResult;
+    const today = defaultDate();
+    const adminAsOfDate = publishedTargetEventDate && publishedTargetEventDate <= today
+      ? publishedTargetEventDate : today;
+    const annualResult = result.type === 'tamilNewYear' || result.type === 'englishNewYear';
+    const selectedType = result.type === 'ingress' ? 'ingress' : result.type;
+    const requestedYear = (publishedTargetYear || Number(defaultDate().slice(0, 4))) + (Number(state.yearOffset) || 0);
+    const targetChanged = (annualResult && result.periodKey !== String(requestedYear)) ||
+      (result.type === 'ingress' && (result.year !== publishedTargetYear || result.asOfDate !== adminAsOfDate));
+    if (targetChanged && state.section === selectedType) run();
+    else renderLastResult();
+  }
+  async function refreshPublishedManualOnline() {
+    if (!navigator.onLine) return;
+    try {
+      const CONFIG = {
+        apiKey: 'AIzaSyCKXyfZ9sjGmej7ygxHpZHNcNysMXHuvSs',
+        authDomain: location.hostname.toLowerCase() === 'calendar.smvastroservices.in'
+          ? 'auth.smvastroservices.in'
+          : 'smv-astro.firebaseapp.com',
+        projectId: 'smv-astro',
+        storageBucket: 'smv-astro.firebasestorage.app',
+        messagingSenderId: '299081899217',
+        appId: '1:299081899217:web:8d558df08e86037ea539f0'
+      };
+      const [appM, fsM] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js')
+      ]);
+      const app = appM.getApps().find(x => x.name === 'smv-calendar-public-content') ||
+        appM.initializeApp(CONFIG, 'smv-calendar-public-content');
+      const db = fsM.getFirestore(app);
+      const snap = await fsM.getDocFromServer(fsM.doc(db, 'smv_content', 'calendar_rasi_palan_v1'));
+      if (snap.exists() && snap.data().published === true) {
+        acceptPublishedManual(snap.data());
+        publishedLoadError = false;
+        refreshPublishedResult();
       }
+    } catch (error) {
+      console.warn('SMV Calendar online Admin readings are unavailable; the bundled published copy remains active.', error);
     }
+  }
+  function schedulePublishedManualRefresh() {
+    const afterLoad = () => {
+      const refresh = () => { void refreshPublishedManualOnline(); };
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(refresh, { timeout: 12000 });
+      else window.setTimeout(refresh, 8000);
+    };
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  }
+  async function loadPublishedManual() {
     try {
       const url = new URL('./calendar-rasi-palan-manual.json', import.meta.url);
       url.searchParams.set('v', '2');
       const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      accept(await response.json());
+      acceptPublishedManual(await response.json());
       publishedLoadError = false;
     } catch (error) {
       publishedLoadError = true;
       publishedEntries = {};
       publishedMode = 'hybrid';
-      console.warn('SMV Calendar published manual readings are unavailable.', error);
+      console.warn('SMV Calendar bundled published manual readings are unavailable.', error);
     }
+    if (navigator.onLine) schedulePublishedManualRefresh();
   }
   const languageObserver = new MutationObserver(() => {
     renderControls();
@@ -961,17 +986,6 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   });
   publishedManualReady = loadPublishedManual().then(() => {
     if (publishedLoadError) console.warn('Calendar remains usable with automatic predictions only.');
-    if (!state.lastResult) return;
-    const result = state.lastResult;
-    const today = defaultDate();
-    const adminAsOfDate = publishedTargetEventDate && publishedTargetEventDate <= today
-      ? publishedTargetEventDate : today;
-    const annualResult = result.type === 'tamilNewYear' || result.type === 'englishNewYear';
-    const selectedType = result.type === 'ingress' ? 'ingress' : result.type;
-    const requestedYear = (publishedTargetYear || Number(defaultDate().slice(0, 4))) + (Number(state.yearOffset) || 0);
-    const targetChanged = (annualResult && result.periodKey !== String(requestedYear)) ||
-      (result.type === 'ingress' && (result.year !== publishedTargetYear || result.asOfDate !== adminAsOfDate));
-    if (targetChanged && state.section === selectedType) run();
-    else renderLastResult();
+    refreshPublishedResult();
   });
 }
