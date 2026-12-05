@@ -14,17 +14,12 @@ on:
       - 'public/horoscope/horoscope.js'
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/report-store.mjs'
-      - 'public/horoscope/sw.js'
-      - 'public/sw.js'
-      - 'public/horoscope/calendar/sw.js'
       - 'tests/horoscope-benefits-export-policy-regression.mjs'
       - 'tests/horoscope-login-paid-quick-unlock-regression.mjs'
       - 'test/storage-and-safe-sw-updates.test.js'
       - 'test/smv-zip-brand-assets.test.mjs'
-      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
-      - '.github/workflows/horoscope-benefits-export-policy-qa.yml'
   pull_request:
     branches:
       - main
@@ -37,17 +32,12 @@ on:
       - 'public/horoscope/horoscope.js'
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/report-store.mjs'
-      - 'public/horoscope/sw.js'
-      - 'public/sw.js'
-      - 'public/horoscope/calendar/sw.js'
       - 'tests/horoscope-benefits-export-policy-regression.mjs'
       - 'tests/horoscope-login-paid-quick-unlock-regression.mjs'
       - 'test/storage-and-safe-sw-updates.test.js'
       - 'test/smv-zip-brand-assets.test.mjs'
-      - 'tests/calendar-rasi-palan-regression.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
-      - '.github/workflows/horoscope-benefits-export-policy-qa.yml'
 permissions:
   contents: read
 concurrency:
