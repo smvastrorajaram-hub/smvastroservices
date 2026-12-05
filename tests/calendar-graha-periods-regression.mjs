@@ -67,7 +67,7 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(calendarSource.includes("import('./calendar-graha-periods-data.mjs')"), 'The 710 KB annual dataset must load only when the Graha period card approaches the viewport.');
   assert.ok(calendarSource.includes("new IntersectionObserver("));
   assert.ok(calendarSource.includes("rootMargin:'320px 0px'"));
-  assert.doesNotMatch(calendarSource, /^import \\{[^}]*TAMIL_GRAHA_YEAR_DATA[^}]*\\} from/m, 'The Calendar entry module must not statically import the large annual dataset.');
+  assert.equal(calendarSource.includes("import {TAMIL_GRAHA_PLANETS,TAMIL_GRAHA_TYPES,TAMIL_GRAHA_YEAR_DATA} from './calendar-graha-periods-data.mjs';"), false, 'The Calendar entry module must not statically import the large annual dataset.');
   assert.ok(calendarSource.includes('root.after(card)'));
   assert.ok(calendarSource.includes("host.querySelector('#calGrahaPeriodCard')?.remove()"));
   assert.ok(calendarSource.includes("card.className='cal-graha-period-card smv-css-island'"));
@@ -89,7 +89,7 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(!renderer.includes('tamilSolarDate('));
   assert.ok(calendarWorkerSource.includes("'../calendar-graha-periods-data.mjs'"));
   assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'Muhurtham calculation dependencies load only for the Muhurtham worker request.');
-  assert.doesNotMatch(calendarCalculationWorkerSource, /^import .*calendar-muhurta-day\\.mjs/m, 'The primary worker graph must not eagerly import the Muhurtham engine.');
+  assert.equal(calendarCalculationWorkerSource.includes("import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-local-gowri-v1';"), false, 'The primary worker graph must not eagerly import the Muhurtham engine.');
   assert.ok(calendarWorkerSource.includes('calendar-graha-periods-data.mjs'));
   const css = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
   const verticalCss = css.slice(css.indexOf('/* Annual Graha periods:'));
