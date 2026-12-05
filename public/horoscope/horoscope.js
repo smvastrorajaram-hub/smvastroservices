@@ -1810,7 +1810,8 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const time=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
     const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
     const input={date,time,timezone,utcOffsetMinutes:-now.getTimezoneOffset(),janmaRasiIndex:rasiIndex};
-    let worker;\n    try{worker=new Worker(new URL('./saturn-transit-worker.mjs?v=20261206-shani-worker-v1',location.href),{type:'module'});}\n    catch(error){fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');return;}
+    let worker;
+    try{worker=new Worker(new URL('./saturn-transit-worker.mjs?v=20261206-shani-worker-v1',location.href),{type:'module'});}\n    catch(error){fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');return;}
     window.__smvSaturnTransitWorker=worker;
     const id=Date.now();
     let sent=false,finished=false;
