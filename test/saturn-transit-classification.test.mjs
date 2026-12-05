@@ -38,7 +38,7 @@ test('invalid transit signs do not produce affected Janma Rasis', () => {
 });
 
 test('Pisces Janma Rasi timeline is exactly six past, current Janma Sani, and six future periods', () => {
-  const pastBoundaries=[100,200,300,400,500,600,700];
+  const pastBoundaries=[700,600,500,400,300,200,100];
   const pastSigns=[11,10,9,8,7,6,5];
   const futureBoundaries=[800,900,1000,1100,1200,1300,1400];
   const futureSigns=[11,0,1,2,3,4,5];
