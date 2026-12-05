@@ -70,7 +70,7 @@ test('Calendar renderer preserves the shared Horoscope renderer without loading 
   const sharedRenderer = horoscopeSource.slice(start, end).trim();
   assert.ok(calendarRendererSource.includes(sharedRenderer), 'Calendar renderer must remain identical to the shared Horoscope Daily Panchang/Transit renderer.');
   assert.ok(calendarSource.includes("from './calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'"));
-  assert.ok(calendarSource.includes('renderTransitPanchang(daily[lang].t,daily[lang].p,lang,\\'calDaily\\',horaOverride)'));
+  assert.ok(calendarSource.includes("renderTransitPanchang(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride)"));
   assert.equal(calendarIndexSource.includes('horoscope.js?v='), false, 'Calendar must not download the 299 KB Horoscope application script.');
   assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
