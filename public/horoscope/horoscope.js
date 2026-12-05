@@ -1838,6 +1838,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       if(!slot.isConnected){finish();return;}
       const isOverlap=Boolean(saturnDashaActive&&classification);
       slot.classList.toggle('is-dasha-overlap',isOverlap);
+      slot.classList.toggle('is-english',language!=='ta');
       const sign=language==='ta'?result.transitRasiTamil:result.transitRasiEnglish;
       const motion=language==='ta'?(result.retrograde?'வக்கிரம்':'நேர்கதி'):(result.retrograde?'Retrograde':'Direct');
       const dateTime=point=>{
