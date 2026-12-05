@@ -114,7 +114,7 @@ const ta=()=>document.documentElement.lang==='ta';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const setStatus=(en,tamil)=>{if(installStatus)installStatus.textContent=ta()?tamil:en};
 const appLink=()=>document.querySelector('.cal-app-link');
-const show=()=>{if(!installUiEnabled){hide();return;}if(installArea)installArea.hidden=false;appLink()?.removeAttribute('hidden');};
+const show=()=>{if(!installUiEnabled){hide();return;}if(installArea)installArea.hidden=false;ensureCalendarInstallIcon();appLink()?.removeAttribute('hidden');};
 const hide=()=>{if(installArea)installArea.hidden=true;appLink()?.setAttribute('hidden','');};
 function setStored(key,value){try{value?localStorage.setItem(key,'1'):localStorage.removeItem(key)}catch{}}
 function stored(key){try{return localStorage.getItem(key)==='1'}catch{return false}}
