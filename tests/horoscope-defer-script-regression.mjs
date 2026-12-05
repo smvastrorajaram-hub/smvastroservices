@@ -41,17 +41,17 @@ test('legacy scripts retain document order when deferred', () => {
 
 test('Admin-only modules and Matching-only CSS are absent from the initial request graph', () => {
   const initialSources = tags.map(source).filter(Boolean);
-  assert.equal(initialSources.some(file => /(^|\\/)prediction-admin\\.mjs(?:\\?|$)/.test(file)), false);
-  assert.equal(initialSources.some(file => /(^|\\/)prediction-admin-workbench\\.mjs(?:\\?|$)/.test(file)), false);
-  assert.equal(/<link\\b[^>]*href=['"][^'"]*marriage-basic-report\\.css/i.test(html), false);
+  assert.equal(initialSources.some(file => file.split('?')[0].endsWith('/prediction-admin.mjs') || file === 'prediction-admin.mjs'), false);
+  assert.equal(initialSources.some(file => file.split('?')[0].endsWith('/prediction-admin-workbench.mjs') || file === 'prediction-admin-workbench.mjs'), false);
+  assert.equal(html.includes('<link rel="stylesheet" href="marriage-basic-report.css'), false);
   assert.match(html, /__smvEnsurePredictionAdminModules/);
   assert.ok(html.indexOf("await import('./prediction-admin.mjs?v=20261205-admin-on-demand-v1')") <
     html.indexOf("await import('./prediction-admin-workbench.mjs?v=20261205-admin-on-demand-v1')"),
     'Admin click loads the owner-only editor before its personal workbench listener');
-  assert.match(html, /button\\.click\\(\\)/);
-  assert.match(html, /smvMarriageBasicReportStylesheet/);
-  assert.match(html, /loadMatchingStylesheet/);
-  assert.match(html, /await Promise\\.all\\(\\[/);
+  assert.ok(html.includes('button.click()'));
+  assert.ok(html.includes('smvMarriageBasicReportStylesheet'));
+  assert.ok(html.includes('loadMatchingStylesheet'));
+  assert.ok(html.includes('await Promise.all(['));
 });
 
 test('calculation-engine lazy loading and marriage-matching on-demand loading remain intact', () => {
