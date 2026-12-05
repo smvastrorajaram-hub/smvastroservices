@@ -40,7 +40,6 @@ on:
       - 'public/main-location-search.js'
       - 'public/question-place-search.mjs'
       - 'package.json'
-      - '.github/workflows/wallet-core-tests.yml'
   push:
     branches: [main]
     paths:
@@ -65,7 +64,6 @@ on:
       - 'public/question-place-search.mjs'
       - 'public/public-navigation.js'
       - 'test/wallet-offer-svg-banner.test.mjs'
-      - '.github/workflows/wallet-core-tests.yml'
 
       - 'server.js'
       - 'package.json'
