@@ -52,6 +52,7 @@ on:
       - '!public/horoscope/calendar-rasi-palan.*'
       - '!public/horoscope/daily-calendar.mjs'
       - '!public/horoscope/daily-calendar.css'
+      - '!public/horoscope/sw.js'
       - '!tests/calendar-rasi-palan-regression.mjs'
       - '!.github/workflows/horoscope-matching-dst-qa.yml'
   pull_request:
@@ -104,6 +105,7 @@ on:
       - '!public/horoscope/calendar-rasi-palan.*'
       - '!public/horoscope/daily-calendar.mjs'
       - '!public/horoscope/daily-calendar.css'
+      - '!public/horoscope/sw.js'
       - '!tests/calendar-rasi-palan-regression.mjs'
       - '!.github/workflows/horoscope-matching-dst-qa.yml'
   workflow_dispatch:
