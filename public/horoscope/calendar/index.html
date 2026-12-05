@@ -15,13 +15,21 @@
 (()=> {
   const host=String(location.hostname||'').toLowerCase();
   if(host!=='calendar.smvastroservices.in')return;
-  if(document.querySelector('script[data-smv-adsense]'))return;
-  const script=document.createElement('script');
-  script.async=true;
-  script.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8603281557754018';
-  script.crossOrigin='anonymous';
-  script.setAttribute('data-smv-adsense','1');
-  document.head.appendChild(script);
+  const load=()=>{
+    if(document.querySelector('script[data-smv-adsense]'))return;
+    const script=document.createElement('script');
+    script.async=true;
+    script.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8603281557754018';
+    script.crossOrigin='anonymous';
+    script.setAttribute('data-smv-adsense','1');
+    document.head.appendChild(script);
+  };
+  const afterLoad=()=>{
+    if(typeof requestIdleCallback==='function')requestIdleCallback(load,{timeout:10000});
+    else setTimeout(load,8000);
+  };
+  if(document.readyState==='complete')afterLoad();
+  else addEventListener('load',afterLoad,{once:true});
 })();
 </script>
 <script id="smv-v352-pages-standalone-detection">
@@ -60,7 +68,7 @@
 
 
 
-<link rel="stylesheet" href="../calendar-renderer.css?v=20261205-calendar-renderer-css-v1">
+<link rel="stylesheet" href="../calendar-renderer.css?v=20261205-calendar-renderer-css-v2">
 <link rel="stylesheet" href="../daily-calendar.css?v=20261205-responsive-css-clean-v1">
 <link rel="stylesheet" href="../calendar-theme.css?v=20261205-responsive-css-clean-v1">
 <link rel="stylesheet" href="../calendar-pancha-pakshi.css?v=20261201-janma-pancha-pakshi-v1">
@@ -100,7 +108,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
   <div class="calendar-install-inner">
     <h2>Install SMV CALENDAR</h2>
     <p>Install SMV CALENDAR on your phone and open it from your Home Screen.</p>
-    <button id="calInstall" type="button"><img src="../assets/pwa-calendar-192.svg" width="32" height="32" alt=""><span>Install SMV CALENDAR</span></button>
+    <button id="calInstall" type="button"><img data-src="../assets/pwa-calendar-192.svg" width="32" height="32" alt=""><span>Install SMV CALENDAR</span></button>
     <p id="calInstallStatus" role="status" aria-live="polite"></p>
   </div>
 </section>
@@ -108,7 +116,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <section aria-labelledby="smvCalendarAndroidApkHeading" class="smv-android-apk-section" id="smvCalendarAndroidApkSection" aria-label="SMV CALENDAR Android app download">
   <div class="smv-android-apk-card">
     <div class="smv-android-apk-main">
-      <div class="smv-android-apk-icon-wrap"><img alt="SMV CALENDAR Android application icon" height="58" width="58" loading="lazy" decoding="async" src="../assets/android-app-icon-calendar-source.png?v=20261110-icon-png-v3"/></div>
+      <div class="smv-android-apk-icon-wrap"><img alt="SMV CALENDAR Android application icon" height="58" width="58" loading="lazy" decoding="async" data-src="../assets/android-app-icon-calendar-source.png?v=20261110-icon-png-v3"/></div>
       <div class="smv-android-apk-copy">
         <h2 id="smvCalendarAndroidApkHeading">SMV CALENDAR</h2>
         
@@ -134,16 +142,12 @@ if(location.hostname==='smvastroservices.pages.dev'){
   let pending=null;
   const load=()=>{
     if(pending)return pending;
-    const stylePromise=new Promise((resolve,reject)=>{
-      const id='smvCalendarApkCardStyles';
-      let link=document.getElementById(id);
-      if(link?.dataset?.smvLoaded==='1'){resolve();return;}
-      if(!link){link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='../android-apk-icons.css?v=20261110-icon-png-v3';}
-      link.addEventListener('load',()=>{link.dataset.smvLoaded='1';resolve();},{once:true});
-      link.addEventListener('error',()=>{link.remove();reject(new Error('Calendar APK card stylesheet failed.'));},{once:true});
-      if(!link.isConnected)document.head.appendChild(link);
-    });
-    pending=stylePromise.then(()=>import('../android-apk-download.mjs?v=20261110-icon-png-v3')).catch(error=>{
+    const icon=target.querySelector('img[data-src]');
+    if(icon&&!icon.hasAttribute('src')){
+      icon.src=icon.dataset.src;
+      icon.removeAttribute('data-src');
+    }
+    pending=import('../android-apk-download.mjs?v=20261110-icon-png-v3').catch(error=>{
       pending=null;
       console.warn('SMV CALENDAR APK card assets will retry when revisited:',error?.message||error);
     });
