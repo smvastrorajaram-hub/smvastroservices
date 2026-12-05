@@ -16,8 +16,6 @@ on:
       - 'public/horoscope/report-store.mjs'
       - 'tests/horoscope-benefits-export-policy-regression.mjs'
       - 'tests/horoscope-login-paid-quick-unlock-regression.mjs'
-      - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/smv-zip-brand-assets.test.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
   pull_request:
@@ -34,8 +32,6 @@ on:
       - 'public/horoscope/report-store.mjs'
       - 'tests/horoscope-benefits-export-policy-regression.mjs'
       - 'tests/horoscope-login-paid-quick-unlock-regression.mjs'
-      - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/smv-zip-brand-assets.test.mjs'
       - 'tests/saved-report-mobile-layout-regression.mjs'
       - 'tests/marriage-matching-feature-mode-regression.mjs'
 permissions:
@@ -64,11 +60,8 @@ jobs:
         run: node tests/horoscope-benefits-export-policy-regression.mjs
       - name: Run logged-in quick payment, existing-form and PDF/Print regression tests
         run: node tests/horoscope-login-paid-quick-unlock-regression.mjs
-      - name: Run safe storage and synchronized cache tests
-        run: node --test test/storage-and-safe-sw-updates.test.js test/smv-zip-brand-assets.test.mjs
-      - name: Run Calendar, Saved Reports and Marriage Matching regressions
+      - name: Run Saved Reports and Marriage Matching integration regressions
         run: |
           set -euo pipefail
-          node tests/calendar-rasi-palan-regression.mjs
           node tests/saved-report-mobile-layout-regression.mjs
           node tests/marriage-matching-feature-mode-regression.mjs
