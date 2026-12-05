@@ -161,12 +161,12 @@ if(location.hostname==='smvastroservices.pages.dev'){
   }else load();
 })();
 </script>
-<script type="module" src="calendar-pwa.mjs?v=20261130-live-refresh-v8"></script>
+<script type="module" src="calendar-pwa.mjs?v=20261205-first-render-offline-prefetch-v1"></script>
 <script type="module" src="../daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2"></script>
 <script type="module" id="smv-calendar-rasi-palan-loader">
 (async()=>{
   const host=location.hostname.toLowerCase();
-  const version='20261201-calendar-actual-ingress-periods-v1';
+  const version='20261205-calendar-local-first-published-v1';
   // Keep the loader, stylesheet, forecast module and all relative imports inside
   // the Calendar PWA Service Worker scope so cached assets work offline.
   const candidates=[{module:'./calendar-rasi-palan.mjs',css:'./calendar-rasi-palan.css'}];
