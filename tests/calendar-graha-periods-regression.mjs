@@ -183,7 +183,9 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.equal(calendarCalculationWorkerSource.includes("import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-local-gowri-v1';"), false, 'The primary worker graph must not eagerly import the Muhurtham engine.');
   assert.ok(calendarWorkerSource.includes('calendar-graha-periods-data.mjs'));
   const css = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
-  const verticalCss = css.slice(css.indexOf('/* Annual Graha periods:'));
+  const verticalCssStart = css.indexOf('/* Annual Graha periods:');
+  const verticalCssEnd = css.indexOf('/* Keep the seconds input and AM/PM selector together on one row. */', verticalCssStart);
+  const verticalCss = css.slice(verticalCssStart, verticalCssEnd < 0 ? css.length : verticalCssEnd);
   assert.ok(verticalCss.includes('.cal-graha-period-planets'));
   assert.ok(verticalCss.includes('.cal-graha-planet{'));
   assert.ok(verticalCss.includes('.cal-graha-planet-name{'));
