@@ -88,7 +88,19 @@ try {
   assert.equal(dataRequests.length, 1, 'The annual dataset must load once when the card is approached.');
   assert.deepEqual(runtimeErrors, [], 'The focused Calendar lazy-load smoke must not produce browser runtime errors.');
 
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 30000 });
   const cssCoverage = await page.coverage.stopCSSCoverage();
+  const sharedHoroscopeCss = cssCoverage.find(entry => new URL(entry.url).pathname.endsWith('/horoscope.css'));
+  if (sharedHoroscopeCss) {
+    const usedRules = sharedHoroscopeCss.ranges
+      .map(range => sharedHoroscopeCss.text.slice(range.start, range.end))
+      .filter(Boolean);
+    console.log('CALENDAR_SHARED_CSS_USED_RULES_BEGIN');
+    console.log(usedRules.join('\\n'));
+    console.log('CALENDAR_SHARED_CSS_USED_RULES_END');
+  }
   const cssSummary = cssCoverage.map(entry => {
     const usedBytes = entry.ranges.reduce((total, range) => total + Math.max(0, range.end - range.start), 0);
     return {
