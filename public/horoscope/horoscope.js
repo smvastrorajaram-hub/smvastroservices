@@ -1822,10 +1822,11 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     catch(error){fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');return;}
     window.__smvSaturnTransitWorker=worker;
     const id=Date.now();
-    let sent=false,finished=false;
+    let sent=false,finished=false,fallbackStarted=false;
     let watchdog=null;
     const finish=()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{worker.terminate()}catch(_){}if(window.__smvSaturnTransitWorker===worker)window.__smvSaturnTransitWorker=null;};
     const renderResult=result=>{
+      if(finished)return;
       if(!slot.isConnected){finish();return;}
       const classification=result?.classification;
       const isOverlap=Boolean(saturnDashaActive&&classification);
@@ -1853,7 +1854,8 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       finish();
     };
     const calculateOnMainThread=async()=>{
-      if(finished)return;
+      if(finished||fallbackStarted)return;
+      fallbackStarted=true;
       try{
         const mod=await import('./offline/saturn-transit.browser.mjs?v=20261206-shani-fallback-v2');
         const result=await mod.calculateSaturnTransitWindow(input);
