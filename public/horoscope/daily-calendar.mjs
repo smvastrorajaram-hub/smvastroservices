@@ -6,7 +6,6 @@ import {getTamilCalendarDayFlags,getNakshatraDirection,getNethiramJeevan} from '
 import {classifySubhaMuhurtham} from './calendar-muhurta-classification.mjs';
 import {getChandrashtamaRasiIndex,getBirthStarPadasInRasi,getNakshatraPadaAtLongitude,getChandrashtamaPadaProjection} from './calendar-chandrashtama.mjs';
 import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1';
-import {getPushkaraMuhurtham} from './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
 
 import {renderPanchangActivities} from './calendar-panchang-activities.mjs?v=20261203-english-activities-v1';
 
@@ -549,7 +548,7 @@ function input(date,updateOffset=true,time='12:00'){
   return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
  }
 
- let muhurthamCatalogModulePromise=null,muhurthamCatalogObserver=null,muhurthamCatalogRequest=0;
+ let muhurthamCatalogModulePromise=null,muhurthamPushkaraModulePromise=null,muhurthamCatalogObserver=null,muhurthamCatalogRequest=0;
  function renderMuhurthamEventCatalog(){
   const target=$('#calMuhurthamPlanner');
   if(!target)return;
@@ -561,8 +560,13 @@ function input(date,updateOffset=true,time='12:00'){
   const render=async()=>{
    if(request!==muhurthamCatalogRequest||!target.isConnected)return;
    try{
-    const {renderMuhurthamEventCatalog:renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog}=
-     await (muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')));
+    const [
+     {renderMuhurthamEventCatalog:renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog},
+     {getPushkaraMuhurtham}
+    ]=await Promise.all([
+     muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')),
+     muhurthamPushkaraModulePromise||(muhurthamPushkaraModulePromise=import('./calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1'))
+    ]);
     if(request!==muhurthamCatalogRequest||!target.isConnected)return;
     const date=selected;
     const dayInput=input(date,false,selectedTime||'12:00');
@@ -611,6 +615,7 @@ function input(date,updateOffset=true,time='12:00'){
    }catch(error){
     if(request!==muhurthamCatalogRequest||!target.isConnected)return;
     muhurthamCatalogModulePromise=null;
+    muhurthamPushkaraModulePromise=null;
     target.setAttribute('aria-busy','false');
     target.innerHTML='<p class="cal-muhurtham-empty">'+esc(L('Muhurtham planner is unavailable.','முகூர்த்தப் பகுதி தற்போது கிடைக்கவில்லை.'))+'</p>';
     console.warn('Calendar Muhurtham catalogue could not be loaded.',error);
