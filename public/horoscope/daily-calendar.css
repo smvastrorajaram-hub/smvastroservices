@@ -392,3 +392,36 @@
  #calGrahaPeriodCard .cal-graha-period-start,#calGrahaPeriodCard .cal-graha-period-end{font-size:clamp(10.5px,2.95vw,12px)}
  #calGrahaPeriodCard .cal-graha-period-separator{font-size:11px}
 }
+
+
+/* Shani Gochar: keep rasi and classification on separate, readable lines. */
+#calShaniGocharaCard .cal-shani-gochara-row{
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  text-align:center;
+  row-gap:4px;
+}
+#calShaniGocharaCard .cal-shani-gochara-row strong,
+#calShaniGocharaCard .cal-shani-gochara-row span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+#calShaniGocharaCard.is-english .cal-shani-gochara-range{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:2px;
+}
+#calShaniGocharaCard.is-english .cal-shani-gochara-range span,
+#calShaniGocharaCard.is-english .cal-shani-gochara-range strong{
+  display:block;
+  text-align:center;
+}
+#calShaniGocharaCard.is-english .cal-shani-gochara-range .cal-shani-gochara-arrow{
+  display:none;
+}
