@@ -8,9 +8,6 @@ on:
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/daily-calendar.css'
       - 'public/horoscope/chart-style.css'
-      - 'public/horoscope/horoscope.css'
-      - 'public/horoscope/daily-calendar.css'
-      - 'public/horoscope/chart-style.css'
       - 'test/css-safe-duplicate-cleanup-pass2.test.mjs'
       - '.github/workflows/css-safe-duplicate-cleanup-pass2.yml'
   push:
