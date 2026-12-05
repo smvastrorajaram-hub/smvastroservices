@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-daily-renderer.mjs'
       - 'public/horoscope/calendar-worker.mjs'
       - 'public/horoscope/calendar-worker-bootstrap.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
@@ -19,6 +20,7 @@ on:
     branches: [main]
     paths:
       - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-daily-renderer.mjs'
       - 'public/horoscope/calendar-worker.mjs'
       - 'public/horoscope/calendar-worker-bootstrap.mjs'
       - 'public/horoscope/calendar-muhurta-day.mjs'
@@ -52,6 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check public/horoscope/daily-calendar.mjs
+          node --check public/horoscope/calendar-daily-renderer.mjs
           node --check public/horoscope/calendar-worker.mjs
           node --check public/horoscope/calendar-worker-bootstrap.mjs
           node --check public/horoscope/calendar-muhurta-day.mjs
