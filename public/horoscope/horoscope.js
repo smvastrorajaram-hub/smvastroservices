@@ -1810,6 +1810,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const time=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
     const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
     const input={date,time,timezone,utcOffsetMinutes:-now.getTimezoneOffset(),janmaRasiIndex:rasiIndex};
+    const fail=message=>{
+      if(!slot.isConnected)return;
+      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status')+'</h4><p class="small">'+message+'</p>';
+    };
     let worker;
     try{worker=new Worker(new URL('./saturn-transit-worker.mjs?v=20261206-shani-worker-v1',location.href),{type:'module'});}
     catch(error){fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');return;}
@@ -1817,10 +1821,6 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     const id=Date.now();
     let sent=false,finished=false;
     const finish=()=>{if(finished)return;finished=true;try{worker.terminate()}catch(_){}if(window.__smvSaturnTransitWorker===worker)window.__smvSaturnTransitWorker=null;};
-    const fail=message=>{
-      if(!slot.isConnected)return;
-      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status')+'</h4><p class="small">'+message+'</p>';
-    };
     worker.onmessage=({data})=>{
       if(data?.type==='worker-ready'){
         if(!sent){sent=true;worker.postMessage({id,kind:'shani-gochara',input});}
