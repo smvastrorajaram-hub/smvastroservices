@@ -60,6 +60,12 @@ test('Asta intervals are ordered and non-overlapping for binary-search lookup', 
   assert.equal(muhurtaCalculationSource.includes('intervals[planetIndex].some('), false);
 });
 
+test('Calendar Pushkara data is loaded only when the Muhurtham planner opens', () => {
+  const path = './calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1';
+  assert.ok(calendarSource.includes("import('" + path + "')"));
+  assert.equal(calendarSource.includes("from '" + path + "'"), false);
+});
+
 test('Muhurtham-only modules are deferred until the explicit worker request', () => {
   for (const modulePath of [
     './calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1',
