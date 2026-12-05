@@ -1294,7 +1294,7 @@ test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date
     'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
   assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),
     'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
-  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=commitTime"),
+  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=()=>{clearTimeout(timeInputTimer);if(!commitTime())return;}"),
     'Both date and time controls continue to trigger the existing daily calculation path.');
   assert.ok(panchaPakshiPanelSource.includes('const star=Number(cfg.star)+1') && panchaPakshiPanelSource.includes('starBird(star,entry.paksha)'),
     'The existing Pancha Pakshi panel continues to use the automatically refreshed Nakshatra.');
