@@ -44,8 +44,8 @@ test('generation, Admin and Matching entry points wait for deferred engines', ()
 });
 
 test('independent offline engine roots start loading concurrently', () => {
-  assert.match(boot, /const \\[engine,places,swiss,tp\\]=await Promise\\.all\\(/);
-  assert.match(boot, /SMV_ENGINE_IMPORTS\\.map\\(importEngineModule\\)/);
-  assert.match(boot, /window\\.SMVOffline=\\{full:engine\\.full,searchPlaces:places\\.searchPlaces,calculateSwiss:swiss\\.calculateSwiss,panchang:tp\\.panchang,transit:tp\\.transit\\}/);
+  assert.ok(boot.includes('const [engine,places,swiss,tp]=await Promise.all('));
+  assert.ok(boot.includes('SMV_ENGINE_IMPORTS.map(importEngineModule)'));
+  assert.ok(boot.includes('window.SMVOffline={full:engine.full,searchPlaces:places.searchPlaces,calculateSwiss:swiss.calculateSwiss,panchang:tp.panchang,transit:tp.transit'));
   assert.equal(boot.includes('const engine=await importEngineModule(SMV_ENGINE_IMPORTS[0]);'), false);
 });
