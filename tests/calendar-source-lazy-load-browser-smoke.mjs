@@ -14,6 +14,8 @@ const browser = await puppeteer.launch({
 
 const dataRequests = [];
 const horoscopeScriptRequests = [];
+const horoscopeCssRequests = [];
+const calendarRendererCssRequests = [];
 const runtimeErrors = [];
 try {
   const page = await browser.newPage();
@@ -50,6 +52,8 @@ try {
     const url = new URL(request.url());
     if (url.pathname.endsWith('/calendar-graha-periods-data.mjs')) dataRequests.push(request.url());
     if (url.pathname.endsWith('/horoscope.js')) horoscopeScriptRequests.push(request.url());
+    if (url.pathname.endsWith('/horoscope.css')) horoscopeCssRequests.push(request.url());
+    if (url.pathname.endsWith('/calendar-renderer.css')) calendarRendererCssRequests.push(request.url());
   });
   page.on('pageerror', error => runtimeErrors.push(error.message));
 
@@ -59,6 +63,13 @@ try {
     'Calendar uses its extracted renderer and does not depend on the global Horoscope script.');
   assert.equal(horoscopeScriptRequests.length, 0,
     'Calendar must not request the 299 KB Horoscope application script.');
+  assert.equal(horoscopeCssRequests.length, 0, 'Calendar must not request the 443 KB Horoscope stylesheet.');
+  assert.equal(calendarRendererCssRequests.length, 1, 'Calendar must load its compact extracted renderer stylesheet exactly once.');
+  const rendererChartStyle = await page.$eval('#calDaily .transit-card .transit-chart', element => {
+    const style = getComputedStyle(element);
+    return { maxWidth: style.maxWidth, backgroundColor: style.backgroundColor };
+  });
+  assert.equal(rendererChartStyle.maxWidth, '420px', 'The extracted Calendar CSS must retain the Daily Transit chart sizing.');
   await page.waitForSelector('#calGrahaPeriodCard', { timeout: 90000 });
 
   const initial = await page.$eval('#calGrahaPeriodCard', element => {
@@ -92,15 +103,6 @@ try {
   await page.$eval('#calGrahaPeriodCard', element => element.scrollIntoView({ block: 'center' }));
   await page.waitForSelector('#calGrahaPeriodCard .cal-graha-planet', { timeout: 30000 });
   const cssCoverage = await page.coverage.stopCSSCoverage();
-  const sharedHoroscopeCss = cssCoverage.find(entry => new URL(entry.url).pathname.endsWith('/horoscope.css'));
-  if (sharedHoroscopeCss) {
-    const usedRules = sharedHoroscopeCss.ranges
-      .map(range => sharedHoroscopeCss.text.slice(range.start, range.end))
-      .filter(Boolean);
-    console.log('CALENDAR_SHARED_CSS_USED_RULES_BEGIN');
-    console.log(usedRules.join('\\n'));
-    console.log('CALENDAR_SHARED_CSS_USED_RULES_END');
-  }
   const cssSummary = cssCoverage.map(entry => {
     const usedBytes = entry.ranges.reduce((total, range) => total + Math.max(0, range.end - range.start), 0);
     return {
@@ -108,7 +110,7 @@ try {
       totalBytes: entry.text.length,
       usedBytes,
       unusedBytes: Math.max(0, entry.text.length - usedBytes),
-      ...(new URL(entry.url).pathname.endsWith('/horoscope.css') ? { usedRanges: entry.ranges } : {})
+      
     };
   });
   console.log(JSON.stringify({
@@ -116,6 +118,9 @@ try {
     loaded,
     annualDatasetRequests: dataRequests.length,
     horoscopeScriptRequests: horoscopeScriptRequests.length,
+    horoscopeCssRequests: horoscopeCssRequests.length,
+    calendarRendererCssRequests: calendarRendererCssRequests.length,
+    rendererChartStyle,
     cssCoverage: cssSummary
   }, null, 2));
 } finally {
