@@ -41,6 +41,23 @@ test('Muhurtham Asta-only intervals are an exact compact projection of the autho
   assert.ok(TAMIL_GRAHA_ASTA_INTERVALS.length > 6000);
 });
 
+test('Asta intervals are ordered and non-overlapping for binary-search lookup', () => {
+  const byPlanet = Array.from({ length: 5 }, () => []);
+  for (const [planet, start, end] of TAMIL_GRAHA_ASTA_INTERVALS) {
+    assert.ok(Number.isInteger(planet) && planet >= 0 && planet < 5);
+    assert.ok(Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start);
+    byPlanet[planet].push([start, end]);
+  }
+  for (const intervals of byPlanet) {
+    for (let index = 1; index < intervals.length; index++) {
+      assert.ok(intervals[index][0] >= intervals[index - 1][1],
+        'Each planet Asta interval must remain time-ordered and non-overlapping.');
+    }
+  }
+  assert.ok(muhurtaCalculationSource.includes('while(low<=high)'));
+  assert.equal(muhurtaCalculationSource.includes('intervals[planetIndex].some('), false);
+});
+
 test('Muhurtham worker no longer downloads the full annual Graha dataset', () => {
   assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1"));
   assert.equal(muhurtaCalculationSource.includes("from './calendar-graha-periods-data.mjs'"), false);
