@@ -2,10 +2,11 @@ import { getSwe, C } from './wasm-provider.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs';
 
 const DAY_MS = 86_400_000;
-const SEARCH_STEP_MS = 5 * DAY_MS;
+const SEARCH_STEP_MS = 10 * DAY_MS;
 const MAX_SEARCH_DAYS = 1_600;
 const SAMPLE_LIMIT = 2_400;
 const samples = new Map();
+const sweByYear = new Map();
 const windowCache = new Map();
 
 export const SATURN_SPECIAL_HOUSES = Object.freeze([12, 1, 2, 4, 7, 8]);
@@ -97,6 +98,15 @@ function localPartsAt(timestamp, timezone, fallbackOffset) {
   };
 }
 
+async function sweForDate(date) {
+  const year = String(date).slice(0, 4);
+  if (sweByYear.has(year)) return sweByYear.get(year);
+  const pending = getSwe({ date });
+  sweByYear.set(year, pending);
+  try { return await pending; }
+  catch (error) { sweByYear.delete(year); throw error; }
+}
+
 async function saturnLongitudeAt(timestamp) {
   const key = String(Math.round(timestamp / 1000));
   if (samples.has(key)) return samples.get(key);
@@ -105,7 +115,7 @@ async function saturnLongitudeAt(timestamp) {
     const date = utc.toISOString().slice(0, 10);
     const year = Number(date.slice(0, 4));
     if (year < 600 || year > 2999) throw new RangeError('சனி கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
-    const swe = await getSwe({ date });
+    const swe = await sweForDate(date);
     swe.setSiderealLahiri();
     const jd = swe.utcToJd(
       utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
@@ -144,7 +154,7 @@ async function signAt(timestamp) {
 async function findSignBoundary(referenceTs, targetSign, direction) {
   let insideTs = referenceTs;
   let outsideTs = null;
-  for (let day = 5; day <= MAX_SEARCH_DAYS; day += 5) {
+  for (let day = 10; day <= MAX_SEARCH_DAYS; day += 10) {
     const probe = referenceTs + direction * day * DAY_MS;
     const year = new Date(probe).getUTCFullYear();
     if (year < 600 || year > 2999) break;
