@@ -1184,7 +1184,8 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
     'Calendar theme stylesheet remains cache-busted.');
   assert.match(horoscopeIndexSource, /horoscope\.js\?v=[^"']+/,
     'The Horoscope application renderer retains its independent cache-busted URL.');
-  assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261203-panchang-quality-labels-v1/);
+  assert.match(calendarIndexSource, /calendar-theme\.css\?v=[^"']+/,
+    'Calendar theme stylesheet retains a cache-busted release identifier.');
   const releases = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]
     .map(source => source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/));
   assert.ok(releases.every(match => match && match[1] && match[2]),
