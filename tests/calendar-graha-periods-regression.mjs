@@ -12,6 +12,7 @@ const calendarSource = await readFile(new URL('../public/horoscope/daily-calenda
 const calendarRendererSource = await readFile(new URL('../public/horoscope/calendar-daily-renderer.mjs', import.meta.url), 'utf8');
 const horoscopeSource = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const calendarIndexSource = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+const calendarRendererCssSource = await readFile(new URL('../public/horoscope/calendar-renderer.css', import.meta.url), 'utf8');
 const calendarWorkerSource = await readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
 const calendarCalculationWorkerSource = await readFile(new URL('../public/horoscope/calendar-worker.mjs', import.meta.url), 'utf8');
 const muhurtaCalculationSource = await readFile(new URL('../public/horoscope/calendar-muhurta-day.mjs', import.meta.url), 'utf8');
@@ -72,6 +73,12 @@ test('Calendar renderer preserves the shared Horoscope renderer without loading 
   assert.ok(calendarSource.includes("from './calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'"));
   assert.ok(calendarSource.includes("renderTransitPanchang(daily[lang].t,daily[lang].p,lang,'calDaily',horaOverride)"));
   assert.equal(calendarIndexSource.includes('horoscope.js?v='), false, 'Calendar must not download the 299 KB Horoscope application script.');
+  assert.equal(calendarIndexSource.includes('horoscope.css?v='), false, 'Calendar must not download the 443 KB Horoscope stylesheet.');
+  assert.ok(calendarIndexSource.includes('calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
+  assert.ok(calendarRendererCssSource.length < 70000, 'The Calendar-only shared renderer stylesheet must remain below 70 KB.');
+  assert.ok(calendarRendererCssSource.includes('.transit-card .transit-chart'));
+  assert.ok(calendarWorkerSource.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'));
+  assert.ok(requiredCore.includes('../calendar-renderer.css?v=20261205-calendar-renderer-css-v1'), 'The compact Calendar renderer stylesheet must remain available offline.');
   assert.ok(calendarWorkerSource.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
   assert.ok(requiredCore.includes('../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1'), 'The extracted renderer must remain available offline.');
