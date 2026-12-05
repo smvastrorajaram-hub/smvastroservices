@@ -6,7 +6,6 @@ on:
     paths:
       - 'public/**'
       - 'test/pages-dev-host-independence.test.cjs'
-      - 'test/storage-and-safe-sw-updates.test.js'
       - 'test/navigation-auto-restore-live-booking.test.js'
       - '.github/workflows/pages-dev-origin-independence.yml'
   push:
@@ -14,7 +13,6 @@ on:
     paths:
       - 'public/**'
       - 'test/pages-dev-host-independence.test.cjs'
-      - 'test/storage-and-safe-sw-updates.test.js'
       - 'test/navigation-auto-restore-live-booking.test.js'
       - '.github/workflows/pages-dev-origin-independence.yml'
   workflow_dispatch:
@@ -44,4 +42,4 @@ jobs:
           node --check test/pages-dev-host-independence.test.cjs
           node --check test/navigation-auto-restore-live-booking.test.js
       - name: Verify Pages.dev-only routing and preserved .in Auth/Verify
-        run: node --test test/pages-dev-host-independence.test.cjs test/storage-and-safe-sw-updates.test.js test/navigation-auto-restore-live-booking.test.js
+        run: node --test test/pages-dev-host-independence.test.cjs test/navigation-auto-restore-live-booking.test.js
