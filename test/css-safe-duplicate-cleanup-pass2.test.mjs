@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../public/smvastro.css', import.meta.url), 'utf8');
+const horoscopeCss = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
+const dailyCalendarCss = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
+const chartStyleCss = await readFile(new URL('../public/horoscope/chart-style.css', import.meta.url), 'utf8');
 
 function leafRules(source) {
   const stack = [];
@@ -78,4 +81,35 @@ test('verified shared theme, mobile layout and Admin text rules remain present',
   assert.match(css, /@media\s*\(max-width:\s*760px\)/);
   assert.match(css, /#admin :is\(#adminPendingQuestions, #adminAnswers, #adminRefunds, #adminQuestions\) \.small/);
   assert.match(css, /color:#6b4b1e!important;text-shadow:none!important/);
+});
+
+test('Astro, Horoscope and Calendar stylesheets contain no identical repeated leaf rules', () => {
+  for (const [name, source] of [
+    ['SMV ASTRO',css],
+    ['SMV HOROSCOPE',horoscopeCss],
+    ['SMV CALENDAR',dailyCalendarCss]
+  ]) {
+    const counts = new Map();
+    for (const rule of leafRules(source)) {
+      const key = JSON.stringify([rule.context,rule.selector,rule.body]);
+      counts.set(key,(counts.get(key)||0)+1);
+    }
+    const repeated=[...counts.entries()].filter(([,count])=>count>1);
+    assert.deepEqual(repeated.map(([key,count])=>({key,count})),[],name+' must not keep identical leaf rules in the same cascade scope');
+  }
+});
+
+test('only proven duplicate declarations are removed; intentional responsive overrides stay untouched', () => {
+  for (const duplicate of [
+    'color:#fff0fc!important;color:#fff0fc!important;',
+    'box-shadow:none;box-shadow:none;',
+    'color:#30251b;color:#30251b;',
+    'box-shadow:rgba(70, 20, 20, 0.08) 0px 8px 24px;box-shadow:none!important;'
+  ]) assert.equal(css.includes(duplicate),false,'duplicate declaration remains: '+duplicate);
+  const calendarRule='#smvDailyCalendar .transit-position-table{min-width:0!important;width:100%!important;table-layout:fixed!important}';
+  assert.equal(dailyCalendarCss.split(calendarRule).length-1,1,'Calendar transit table sizing has one canonical copy');
+  assert.equal(chartStyleCss.includes('.smv-chart-style-choice'),false,
+    'the chart-style selector controls now live in the small critical shell style, not the result-only chart stylesheet');
+  assert.ok(horoscopeCss.includes('@media'),'Responsive Horoscope overrides remain in place');
+  assert.ok(dailyCalendarCss.includes('@media'),'Responsive Calendar overrides remain in place');
 });
