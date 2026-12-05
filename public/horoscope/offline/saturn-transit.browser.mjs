@@ -155,6 +155,7 @@ async function signAt(timestamp) {
 async function findSignBoundary(referenceTs, targetSign, direction) {
   let insideTs = referenceTs;
   let outsideTs = null;
+  let probeCount=0;
   for (let day = SEARCH_STEP_MS / DAY_MS; day <= MAX_SEARCH_DAYS; day += SEARCH_STEP_MS / DAY_MS) {
     const probe = referenceTs + direction * day * DAY_MS;
     const year = new Date(probe).getUTCFullYear();
@@ -164,6 +165,7 @@ async function findSignBoundary(referenceTs, targetSign, direction) {
       break;
     }
     insideTs = probe;
+    if (++probeCount % 32 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (outsideTs === null) return null;
 

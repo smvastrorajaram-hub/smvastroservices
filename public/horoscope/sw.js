@@ -62,7 +62,7 @@ const CORE=[
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
-  './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-runtime-v2','./offline/pvr-longevity-sodhya-timing.browser.mjs',
+  './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
@@ -83,7 +83,7 @@ const CORE=[
 
 const REQUIRED_CORE=new Set([
   ...PAGES_DEV_HELPER_FILES,
-  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./saturn-transit-worker.mjs?v=20261206-shani-runtime-v2','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-rasi-palan-admin.mjs','./calendar-rasi-palan-rules.mjs','./calendar-data.mjs','./calendar/rasi-palan-periods.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
+  './index.html','./horoscope.css','./boot.mjs','./horoscope.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-rasi-palan-admin.mjs','./calendar-rasi-palan-rules.mjs','./calendar-data.mjs','./calendar/rasi-palan-periods.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css',
   './assets/pwa-horoscope-192.svg','./assets/pwa-horoscope-512.png','./assets/pwa-horoscope-maskable-192.svg','./assets/pwa-horoscope-maskable.svg',
   './assets/android-app-icon-horoscope.svg','./assets/android-app-icon-horoscope-source.png',
   './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
@@ -156,7 +156,7 @@ const CALENDAR_RUNTIME_PATHS=new Set([
   './daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs',
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs',
   './offline/transit_panchang.browser.mjs','./offline/rasi-mana.browser.mjs',
-  './offline/wasm-provider.mjs','./offline/places/timezone.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-runtime-v2',
+  './offline/wasm-provider.mjs','./offline/places/timezone.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1',
   './offline/vendor/smv-swisseph-local.mjs'
 ].map(path=>new URL(path,self.registration.scope).pathname));
 function isCalendarRuntimeAsset(url){
