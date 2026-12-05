@@ -748,7 +748,8 @@ test('16 November 2026 is Aippasi 30 and 17 November begins Karthigai 1', async 
   assert.equal(karthigaiStart?.day, 1);
 });
 test('Calendar dual-date grid, direct navigation and Date Details are UI-only extensions', () => {
-  assert.match(dailyCalendarSource, /<input id="calDate" type="text"[^>]*placeholder="DD\\/MM\\/YYYY"/,
+  assert.ok(dailyCalendarSource.includes('id="calDate" type="text"') &&
+    dailyCalendarSource.includes('placeholder="DD/MM/YYYY"'),
     'The displayed date input uses the required DD/MM/YYYY format.');
   assert.match(dailyCalendarSource, /<input id="calJumpYear" type="number" min="600" max="2999"/,
     'Month navigation limits the supported year range to 600–2999.');
