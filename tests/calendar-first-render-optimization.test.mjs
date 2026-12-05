@@ -54,7 +54,7 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(onlineRefresh, /firebase-firestore\.js/, 'Firestore import is isolated to the optional refresh function');
   assert.match(forecast, /schedulePublishedManualRefresh\(\)/);
   assert.match(forecast, /requestIdleCallback\(refresh, \{ timeout: 3000 \}\)/);
-  assert.match(forecast, /},15000\);/);
+  assert.match(forecast, /},\s*15000\);/);
   assert.match(pwa, /},15000\);/, 'offline full-pack prefetch waits until after initial render');
   assert.match(page, /},15000\);/, 'AdSense is kept outside initial render');
   assert.match(ephemerisFactory, /export function swissEphemerisFilesForDate/);

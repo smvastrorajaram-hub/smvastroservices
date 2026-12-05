@@ -57,6 +57,10 @@ for (const [targetIndex, target] of targets.entries()) {
     }
     try {
       const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+      const finalUrl = report.finalDisplayedUrl || report.requestedUrl || target.url;
+      if (/cloudflareaccess\.com\/cdn-cgi\/access\/login/i.test(finalUrl)) {
+        throw new Error('Cloudflare Access login page was measured instead of the requested application: ' + finalUrl);
+      }
       readings.push({
         sample, finalUrl: report.finalDisplayedUrl || report.requestedUrl,
         performance: score(report, 'performance'), accessibility: score(report, 'accessibility'),
@@ -93,7 +97,7 @@ const lines = [
   '# SMV Website Browser Performance Baseline',
   '',
   `- Date (UTC): ${new Date().toISOString()}`,
-  '- Method: Lighthouse CLI with headless Chrome, default mobile emulation/throttling, 3 samples per public URL; report medians to reduce single-run noise.',
+  '- Method: Lighthouse CLI with headless Chrome, default mobile emulation/throttling, 3 samples per target; PR source previews are served locally from the exact checked-out branch to avoid measuring Cloudflare Access login pages.',
   '- This is a lab synthetic baseline, not field CrUX/RUM data and not a before/after improvement claim.',
   '',
   '| Site | Samples | Perf | A11y | Best practices | SEO | FCP ms | LCP ms | TBT ms | CLS | Speed Index ms | Transfer bytes |',
