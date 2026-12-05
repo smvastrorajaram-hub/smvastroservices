@@ -1,55 +1,114 @@
 # SMV ASTRO · SMV HOROSCOPE · SMV CALENDAR
-## Source-level clean optimization and performance audit
+## Source-level root-cause, UI and performance optimization audit
 
 **Audit date:** 5 December 2026  
 **Repository:** `smvastrorajaram-hub/smvastroservices`  
-**Baseline:** `main` after Calendar PR #703 merge (`33de28d27fd208985bf1b4a6ab1cb8e234445208`).
+**Base:** `main` after Calendar PR #703 merge.  
+**Working branch:** `optimize/astro-horoscope-source-clean-2026-12-05`
 
-## Scope and safety boundary
+This audit is not a file-size cleanup. Changes were made only where the request graph, import graph or exact source duplication showed a concrete issue. CSS overrides that can represent intentional breakpoint/cascade differences were preserved.
 
-This pass reviews the remaining Calendar source graph and the SMV ASTRO and SMV HOROSCOPE first-load graphs. It does not change Firebase authentication or role checks, Firestore rules/data, Render/Cloudflare routing, wallet/payment flows, astrology calculation algorithms, offline Swiss Ephemeris files, saved reports, or shared browser storage.
+## 1. SMV CALENDAR — remaining audit after PR #703
 
-No broad file deletion, CSS purge, or calculation-engine rewrite is justified by raw file size alone. Existing offline/PWA assets remain in their caches.
+PR #703 already contained the higher-impact Calendar worker/source changes: on-demand annual Graha-period data, Muhurtham-specific imports, duplicate Rasi preflight removal, and two previously verified unreachable Calendar modules removed.
 
-## Calendar — post-#703 remaining audit
+The remaining source pass found:
+- One exact duplicate rule in `public/horoscope/daily-calendar.css` for `#smvDailyCalendar .transit-position-table`. It appeared twice with the same declarations and scope. One canonical copy remains.
+- Repeated selectors in Calendar theme files were checked against their surrounding media/breakpoint contexts. These are not identical rule blocks; they are retained as UI-responsive overrides.
+- The APK download card’s CSS and release-metadata controller are no longer part of Calendar’s first-view request graph. They load when the bottom APK card approaches the viewport. The card remains hidden on Pages.dev, as before.
+- The shared Swiss/Panchang worker, offline WASM/ephemeris and location caches remain intact.
 
-PR #703 already delivered the high-confidence Calendar changes: on-demand annual Graha period data, Muhurtham-only worker imports, removal of duplicate Rasi preflight requests, lazy Muhurtham engine imports, and removal of two proven unreachable Calendar modules. The remaining stylesheet review found repeated selector families that differ by media-query/breakpoint scope; these are not exact duplicate rules and must not be collapsed mechanically.
+No further Calendar calculation module was deleted. Static imports, Worker entry points, offline dependencies and the earlier #703 audit already account for the active graph; remaining candidates did not have sufficient evidence of zero consumers.
 
-The main Calendar worker now keeps core Swiss/timezone/Panchang dependencies static and imports the event-specific Muhurtham modules only for the `muhurta-day` request. The worker bootstrap itself is a small dynamic import boundary. This audit found no further Calendar file that could safely be deleted without a deeper consumer/build-artifact analysis. Existing offline data and WASM assets are retained.
+## 2. SMV ASTRO — source and CSS root causes
 
-## SMV ASTRO — findings
+The root page uses a central application module that owns Firebase auth, dashboard roles, consultation, payments and live-session routes. Splitting it without a dependency/permission map could change auth timing and payment/session behavior, so that module was not mechanically divided.
 
-- The root shell is a large document (`public/index.html`, about 95 KB) and its primary application module is large (`public/smvastro.mjs`, about 466 KB raw). The module also owns Firebase auth, Firestore, role-specific dashboards and several routed workflows. Splitting it without a dependency/permission map risks changing auth timing, dashboard state, or payment/live-session routing.
-- The first view already uses a dedicated lazy consultation/content loader. Below-the-fold product/topic images use native lazy loading and explicit dimensions; the main logo is correctly left eager.
-- The root stylesheet is about 609 KB raw. An existing safe-duplicate regression checks exact identical leaf rules in the same cascade scope. The remaining repeated rules are not sufficient evidence for deleting responsive overrides or overlapping component rules.
-- No SMV ASTRO authentication, navigation, API-routing, storage, or CSS-cascade rewrite was made in this pass. These require separate measured and behavior-scoped work rather than a blind cleanup.
+Four exact redundant declarations were removed from `public/smvastro.css`:
+- duplicated Admin button text color;
+- duplicated FAQ details box-shadow;
+- duplicated footer text color;
+- an earlier shadow declaration immediately overridden by the same rule’s later `box-shadow:none!important`.
 
-## SMV HOROSCOPE — root causes corrected in this pass
+No selector was deleted and no cascade value was changed. Other repeated selectors are separate rules that serve different viewport, theme, dashboard or state contexts. The broad `!important` history is real cascade-maintenance debt, but bulk removal would be a visual regression risk without per-section computed-style evidence.
 
-### 1. Matching stylesheet was render-blocking before Matching was needed
+The main shell’s consultation/content loader and below-the-fold image lazy-loading were already in place. The 95 KB HTML / 466 KB JavaScript / 609 KB stylesheet raw sizes are not, by themselves, evidence that those files are unused or safe to split.
 
-`marriage-matching.js` already loaded only when the Matching section approached the viewport (or its deep link was opened), but `marriage-basic-report.css` was still linked in the document head. The stylesheet is 15,751 bytes raw and its selectors are scoped to the Matching report. The initial page therefore fetched a feature-only stylesheet before the user opened that feature.
+## 3. SMV HOROSCOPE — load and calculation root causes
 
-**Correction:** remove the eager stylesheet link and load the stylesheet together with the existing on-demand Matching module. The stylesheet load is awaited before the matching renderer executes. The Service Worker cache entry is intentionally retained so offline Matching remains available.
+### A. Calculation engine startup was serial
 
-### 2. Admin-only editors were fetched on every public Horoscope visit
+`boot.mjs` awaited four independently declared engine roots one after another: offline engine, place search, Swiss Vedic and Transit/Panchang. This serialized network/parse startup even though these are independent module roots and the browser’s ESM registry shares common dependencies.
 
-`prediction-admin.mjs` (28,413 bytes) and `prediction-admin-workbench.mjs` (43,209 bytes) were module script tags on the public page, despite their functionality being gated behind the explicit Admin Tools action.
+**Fix:** start all four imports with one `Promise.all`, and publish the exact same `window.SMVOffline` API only after all four resolve. Stage-specific error handling remains. The Basic, Full and Matching calculation paths and numeric algorithms are unchanged.
 
-**Correction:** remove both module tags from the first-load graph. On the first Admin Tools click, the existing calculation-engine lazy gate completes first; the Admin editor is then imported before the personal workbench listener, and the original button action is replayed. Failed imports reset the pending state and allow retry. `prediction-rules-sync.mjs`, published rules, auth, offline engines, and Service Worker precache entries remain intact.
+### B. Result-only styles were requested before the user calculated a chart
 
-The above removes approximately 71.6 KB of Admin module source from the ordinary initial module request graph (raw source bytes; not a measured compressed transfer saving).
+The Horoscope first view needed its form/theme styles, but it also linked report/chart/Matching styles:
+- `chart-style.css` (chart output);
+- `horoscope-readings.css` (prediction output);
+- `v358-result-layout.css` (result and Matching layout);
+- `marriage-basic-report.css` (Matching appendix).
 
-### 3. Production HTTP Smoke used the wrong custom-host asset path
+**Fix:** keep the chart-style selector’s three small control rules in the critical shell; remove those rules from the result-only chart stylesheet. The remaining chart/report/Matching styles are loaded on Calculate or when Matching is approached. The loader waits for the relevant CSS before starting result rendering, preventing unstyled output/flash. Marriage Matching’s own stylesheet remains on-demand.
 
-The Pages Worker serves `horoscope.smvastroservices.in/` internally from `/horoscope/` and prepends `<base href="/horoscope/">` to the returned HTML. Therefore the actual custom-host module URL is `https://horoscope.smvastroservices.in/horoscope/prediction-admin-workbench.mjs`, not the root-level `/prediction-admin-workbench.mjs`.
+### C. Optional Admin and APK work was in the public startup path
 
-**Correction:** both production smoke assertions now use the real `/horoscope/` asset path. The Worker routing and public application URL are unchanged.
+The Admin editor/workbench were previously module script tags on every Horoscope visit even though they are used only after Admin Tools is explicitly opened. They now load on the first Admin click, in their required order, after the existing calculation-engine gate. Retry and button replay behavior are retained.
 
-## Verification added / retained
+The APK release controller previously started a network metadata fetch when each Horoscope/Calendar page loaded, although the download card sits near the bottom. Both apps now load the APK controller and its small card stylesheet only when the card is near the viewport. The Pages.dev behavior still hides those cards. The Service Worker continues precaching these assets so offline card behavior is not broken.
 
-- Extend the Horoscope defer/lazy-load regression to assert that Admin modules are absent from the initial script graph and Matching CSS is not linked in the initial head, while the explicit on-demand loaders remain present.
-- Add a targeted regression for the custom-host `/horoscope/` base-path contract and the Production Smoke URL.
-- Keep existing calculation, report, offline-cache, Matching, and Calendar regression suites unchanged.
+### D. Dead legacy files verified and removed
 
-Browser performance/Lighthouse runs and astrology calculation suites are intentionally not re-run by this source-only pass. No live speed score or percentage improvement is claimed; final performance measurement should be taken after deployment on the same device/network and page state.
+Reference searches across HTML, JS, MJS, CSS and tests found no runtime consumer for:
+- `report-cover-dynamic.js`;
+- `report-cover-professional.css`;
+- `saved-compat.mjs`.
+
+They were present only in the Horoscope Service Worker precache list. The current report-print page uses `report-print.js` and `report-print.css`; that path is retained and guarded by a focused test. The three legacy files and their precache entries were removed.
+
+### E. Horoscope custom-host smoke URL root cause
+
+The Pages Worker serves the Horoscope product at `/horoscope/` on its custom host and injects that base URL into the HTML. The production smoke workflow incorrectly requested the workbench module at the domain root, while the actual path is `/horoscope/prediction-admin-workbench.mjs`.
+
+**Fix:** both assertions now use the correct product asset path. Worker routing and public application URLs are unchanged.
+
+## 4. Offline and storage safety
+
+All three Service Workers now share the same cache release IDs:
+- Pages.dev: `smv-20261205-source-clean-v1-dev`;
+- production: `smv-20261205-source-clean-v1`.
+
+Horoscope’s runtime revision was advanced with the same release. Required offline calculation assets and WASM remain in their precache lists. The shared `smv-shared-india-places` cache, IndexedDB, localStorage, Firebase data and saved reports are not cleared or migrated by these changes.
+
+## 5. Duplicate/override and dead-file audit result
+
+- Exact duplicate Calendar table CSS: removed.
+- Four exact duplicate SMV ASTRO declarations: removed.
+- Exact identical repeated leaf blocks are checked in SMV ASTRO, SMV HOROSCOPE and Calendar daily CSS.
+- Horoscope’s form-only chart CSS is separated from the result chart CSS; report-only CSS is deferred.
+- Duplicate HTML IDs were not found in the Horoscope and Calendar shells inspected.
+- `header-layout.css` and old hero assets were already absent; the existing chrome-removal regression already guards that state.
+- No blanket deletion of repeated CSS selectors or `!important` declarations was performed. The remaining overrides do not prove they are duplicates: many are later mobile, desktop, theme or feature states.
+
+## 6. What was deliberately not changed
+
+- Firebase authentication, persistence, roles or Firestore rules;
+- Cloudflare/Render routing, Razorpay, Wallet, refunds or live-session logic;
+- Swiss Ephemeris, DE441, Lahiri, DST/time-zone calculations, Dasa, Shadbala, Pancha Pakshi, Panchang or Muhurtham algorithms;
+- the existing one-chart/cached-Basic Horoscope calculation path;
+- Calendar Worker batching, numeric logic and offline source files;
+- Saved Reports format, report completion gating and print/PDF rendering;
+- root SMV ASTRO module splitting or broad CSS override removal without runtime dependency/computed-style evidence.
+
+## 7. Verification and measurement boundary
+
+Focused source regressions were extended for:
+- parallel offline engine bootstrap and preserved API surface;
+- result-only CSS and Admin/APK assets absent from initial load;
+- correct custom-host asset URL;
+- exact duplicate CSS rules and the retained single Calendar table rule;
+- legacy report assets absent from both the public source graph and Service Worker precache;
+- synchronized Service Worker cache releases.
+
+These are source-level changes and static Node checks. A live Lighthouse run, same-device Android profile, actual calculation wall-clock measurement or post-deploy HTTP smoke has not been claimed from this branch. The production HTTP smoke runs after the branch is merged/deployed; no browser performance workflow was unnecessarily repeated during this source audit.
