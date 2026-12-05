@@ -107,6 +107,6 @@ Focused source regressions were extended for:
 - correct custom-host asset URL;
 - exact duplicate CSS rules and the retained single Calendar table rule;
 - legacy report assets absent from both the public source graph and Service Worker precache;
-- synchronized Service Worker cache releases.
+- app-scoped Service Worker cache release generation and verification.
 
 These are source-level changes and static Node checks. A live Lighthouse run, same-device Android profile, actual calculation wall-clock measurement or post-deploy HTTP smoke has not been claimed from this branch. The production HTTP smoke runs after the branch is merged/deployed; no browser performance workflow was unnecessarily repeated during this source audit.
