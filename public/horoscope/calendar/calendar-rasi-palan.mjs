@@ -945,8 +945,10 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   function schedulePublishedManualRefresh() {
     const afterLoad = () => {
       const refresh = () => { void refreshPublishedManualOnline(); };
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(refresh, { timeout: 12000 });
-      else window.setTimeout(refresh, 8000);
+      window.setTimeout(() => {
+        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(refresh, { timeout: 3000 });
+        else refresh();
+      }, 5000);
     };
     if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad, { once: true });
