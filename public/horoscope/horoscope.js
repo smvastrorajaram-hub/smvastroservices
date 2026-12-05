@@ -899,6 +899,9 @@
       const lord=(x)=>x?.lord||'—', dates=x=>x?`${x.start} → ${x.end}`:'—';
       summary.innerHTML=`<b>Current / Next Dasha</b><br>Mahadasha: <b>${esc(lord(curMd))}</b> (${esc(dates(curMd))})<br>Bhukti: <b>${esc(lord(curBi))}</b> (${esc(dates(curBi))}) → Next: <b>${esc(lord(nextBi))}</b> (${esc(dates(nextBi))})<br>Antara: <b>${esc(lord(nextAnt))}</b> (${esc(dates(nextAnt))}) → Next: <b>${esc(lord(nextAntNext))}</b> (${esc(dates(nextAntNext))})`;
       dashaTree.prepend(summary);
+      // Keep Shani Gochar directly below the Current / Next Dasha summary.
+      const shaniSlot=result.querySelector('#smvShaniGocharaHoroscope');
+      if(shaniSlot)summary.after(shaniSlot);
       // Open the current Mahadasha and current Bhukti so the next levels are visible without requiring multiple taps.
       const mdNode=dashaTree.querySelector('.dasha-node.smv-current-dasha')||dashaTree.querySelector('.dasha-node[data-level="1"]');
       if(mdNode){mdNode.classList.add('open');mdNode.querySelector(':scope > .dasha-head')?.setAttribute('aria-expanded','true');}
@@ -1820,29 +1823,16 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     window.__smvSaturnTransitWorker=worker;
     const id=Date.now();
     let sent=false,finished=false;
-    const finish=()=>{if(finished)return;finished=true;try{worker.terminate()}catch(_){}if(window.__smvSaturnTransitWorker===worker)window.__smvSaturnTransitWorker=null;};
-    worker.onmessage=({data})=>{
-      if(data?.type==='worker-ready'){
-        if(!sent){sent=true;worker.postMessage({id,kind:'shani-gochara',input});}
-        return;
-      }
-      if(data?.type==='boot-error'){
-        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');
-        finish();return;
-      }
-      if(data?.id!==id)return;
-      if(data.progress)return;
-      if(data.error){
-        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');
-        finish();return;
-      }
-      const result=data.result||{},classification=result.classification;
+    let watchdog=null;
+    const finish=()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{worker.terminate()}catch(_){}if(window.__smvSaturnTransitWorker===worker)window.__smvSaturnTransitWorker=null;};
+    const renderResult=result=>{
       if(!slot.isConnected){finish();return;}
+      const classification=result?.classification;
       const isOverlap=Boolean(saturnDashaActive&&classification);
       slot.classList.toggle('is-dasha-overlap',isOverlap);
       slot.classList.toggle('is-english',language!=='ta');
-      const sign=language==='ta'?result.transitRasiTamil:result.transitRasiEnglish;
-      const motion=language==='ta'?(result.retrograde?'வக்கிரம்':'நேர்கதி'):(result.retrograde?'Retrograde':'Direct');
+      const sign=language==='ta'?result?.transitRasiTamil:result?.transitRasiEnglish;
+      const motion=language==='ta'?(result?.retrograde?'வக்கிரம்':'நேர்கதி'):(result?.retrograde?'Retrograde':'Direct');
       const dateTime=point=>{
         if(!point)return '—';
         const dateParts=String(point.date||'').split('-');
@@ -1862,10 +1852,45 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         '<p class="smv-shani-gochara-position">'+(language==='ta'?'சனி இருக்கும் ராசி: ':'Saturn sign: ')+'<strong>'+String(sign||'—')+'</strong> · '+motion+'</p>'+body;
       finish();
     };
-    worker.onerror=()=>{
-      fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');
-      finish();
+    const calculateOnMainThread=async()=>{
+      if(finished)return;
+      try{
+        const mod=await import('./offline/saturn-transit.browser.mjs?v=20261206-shani-fallback-v2');
+        const result=await mod.calculateSaturnTransitWindow(input);
+        renderResult(result);
+      }catch(error){
+        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');
+        finish();
+      }
     };
+    worker.onmessage=({data})=>{
+      if(data?.type==='worker-ready'){
+        if(!sent){sent=true;worker.postMessage({id,kind:'shani-gochara',input});}
+        return;
+      }
+      if(data?.type==='boot-error'){
+        calculateOnMainThread();return;
+      }
+      if(data?.id!==id)return;
+      if(data.progress)return;
+      if(data.error){calculateOnMainThread();return;}
+      renderResult(data.result||{});
+    };
+    worker.onerror=()=>{calculateOnMainThread();};
+    // A module worker can remain pending while its static import is fetched
+    // (for example, when an old offline shell serves a stale asset). Never leave
+    // the result stuck at "Calculating": retry through the same local engine.
+    watchdog=setTimeout(()=>{
+      if(!sent){calculateOnMainThread();return;}
+      calculateOnMainThread();
+    },8000);
+    // Bound even the fallback path so the UI always leaves its loading state.
+    setTimeout(()=>{
+      if(!finished){
+        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்.':'Saturn transit calculation timed out. Please try again.');
+        finish();
+      }
+    },25000);
   }
   async function loadPhase4Dasa(chartOrPayload,lang,rootId){
     const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs'),import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
