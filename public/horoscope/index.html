@@ -160,8 +160,17 @@ if(location.hostname==='smvastroservices.pages.dev'){
   let pending=null;
   const load=()=>{
     if(pending)return pending;
+    const stylePromise=new Promise((resolve,reject)=>{
+      const id='smvApkCardStyles';
+      let link=document.getElementById(id);
+      if(link?.dataset?.smvLoaded==='1'){resolve();return;}
+      if(!link){link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='./android-apk-icons.css?v=20261110-icon-png-v3';}
+      link.addEventListener('load',()=>{link.dataset.smvLoaded='1';resolve();},{once:true});
+      link.addEventListener('error',()=>{link.remove();reject(new Error('Horoscope APK card stylesheet failed.'));},{once:true});
+      if(!link.isConnected)document.head.appendChild(link);
+    });
     pending=Promise.all([
-      window.__smvLoadHoroscopeStyle('smvApkCardStyles','./android-apk-icons.css?v=20261110-icon-png-v3'),
+      stylePromise,
       import('./android-apk-download.mjs?v=20261110-icon-png-v3')
     ]).catch(error=>{
       pending=null;
@@ -209,8 +218,8 @@ if(location.hostname==='smvastroservices.pages.dev'){
   const pendingStyles=new Map();
   window.__smvLoadHoroscopeStyle=function(id,href){
     const existing=document.getElementById(id);
-    if(existing&&(existing.dataset.smvLoaded==='1'||existing.sheet))return Promise.resolve(existing);
     if(pendingStyles.has(id))return pendingStyles.get(id);
+    if(existing?.dataset.smvLoaded==='1')return Promise.resolve(existing);
     const link=existing||document.createElement('link');
     link.id=id;
     link.rel='stylesheet';
