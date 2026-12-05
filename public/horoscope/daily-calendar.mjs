@@ -12,7 +12,7 @@ import {renderTransitPanchang} from './calendar-daily-renderer.mjs?v=20261205-ca
 
 const host=document.getElementById('smvDailyCalendar');
 if(host){
- let annualGrahaPeriodsDataPromise=null,annualGrahaPeriodsObserver=null,annualGrahaPeriodsRequest=0;
+ let annualGrahaPeriodsDataPromise=null,annualGrahaPeriodsObserver=null,annualGrahaPeriodsRequest=0,shaniGocharaRequest=0;
  const $=s=>host.querySelector(s),ta=()=>document.documentElement.lang==='ta',L=(en,tamil)=>ta()?tamil:en;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const storage={get(){try{return JSON.parse(localStorage.getItem('smv-calendar-settings')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('smv-calendar-settings',JSON.stringify(v))}catch{}}};
@@ -821,6 +821,52 @@ function input(date,updateOffset=true,time='12:00'){
  }
 
 
+ function renderShaniGochara(){
+  const root=$('#calDaily');
+  const request=++shaniGocharaRequest;
+  host.querySelector('#calShaniGocharaCard')?.remove();
+  if(!root||!root.querySelector('.transit-card'))return;
+  const card=document.createElement('section');
+  card.id='calShaniGocharaCard';
+  card.className='cal-shani-gochara-card smv-css-island';
+  card.classList.toggle('is-english',!ta());
+  card.setAttribute('aria-live','polite');
+  card.setAttribute('aria-busy','true');
+  card.innerHTML='<h3>'+esc(L('Saturn Transit Periods','சனி கோச்சாரக் காலங்கள்'))+'</h3><p class="cal-shani-gochara-loading">'+esc(L('Calculating Saturn transit…','சனி கோச்சாரம் கணக்கிடப்படுகிறது…'))+'</p>';
+  root.after(card);
+  const requestedDate=selected,requestedTime=selectedTime,requestedLang=ta();
+  let requestInput;
+  try{requestInput=input(requestedDate,false,requestedTime||'12:00:00');}
+  catch(error){
+   card.innerHTML='<h3>'+esc(L('Saturn Transit Periods','சனி கோச்சாரக் காலங்கள்'))+'</h3><p class="cal-note">'+esc(L('Saturn transit calculation is unavailable for this date or timezone.','இந்த தேதி அல்லது நேர மண்டலத்திற்கு சனி கோச்சாரக் கணக்கீடு கிடைக்கவில்லை.'))+'</p>';
+   card.setAttribute('aria-busy','false');return;
+  }
+  void workerCall('shani-gochara',requestInput).then(data=>{
+   if(request!==shaniGocharaRequest||!card.isConnected||selected!==requestedDate||selectedTime!==requestedTime||ta()!==requestedLang)return;
+   if(!data?.available)throw new Error('Saturn transit result is unavailable.');
+   const dateTime=point=>point
+    ?formatDisplayDate(point.date)+' '+formatDisplayTime(point.time)
+    :'—';
+   const rasiRows=(data.affectedJanmaRasis||[]).map(item=>{
+    const sign=signs[item.janmaRasiIndex]?.[ta()?1:0]||'—';
+    const name=ta()?item.tamil:item.english;
+    return '<div class="cal-shani-gochara-row"><strong>'+esc(sign)+'</strong><span>'+esc(name)+'</span><small>'+esc(ta()?'ஜென்ம ராசி':'Janma Rasi')+'</small></div>';
+   }).join('');
+   const transitSign=ta()?data.transitRasiTamil:data.transitRasiEnglish;
+   const motion=ta()?(data.retrograde?'வக்கிரம்':'நேர்கதி'):(data.retrograde?'Retrograde':'Direct');
+   const period=data.period||{};
+   card.innerHTML='<h3>'+esc(L('Saturn Transit Periods','சனி கோச்சாரக் காலங்கள்'))+'</h3>'+
+    '<p class="cal-shani-gochara-position"><b>'+esc(L('Saturn in','சனி இருக்கும் ராசி'))+': '+esc(transitSign||'—')+'</b> · '+esc(motion)+'</p>'+
+    '<p class="cal-shani-gochara-range"><span>'+esc(L('Transit start','நுழைவு'))+'</span><strong>'+esc(dateTime(period.start))+'</strong><span class="cal-shani-gochara-arrow">→</span><span>'+esc(L('Transit end','வெளியேற்றம்'))+'</span><strong>'+esc(dateTime(period.end))+'</strong></p>'+
+    '<div class="cal-shani-gochara-list">'+rasiRows+'</div>';
+   card.setAttribute('aria-busy','false');
+  }).catch(error=>{
+   if(request!==shaniGocharaRequest||!card.isConnected||selected!==requestedDate)return;
+   card.innerHTML='<h3>'+esc(L('Saturn Transit Periods','சனி கோச்சாரக் காலங்கள்'))+'</h3><p class="cal-note">'+esc(L('Saturn transit calculation is unavailable.','சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.'))+'</p>';
+   card.setAttribute('aria-busy','false');
+   console.warn('Calendar Shani Gochara calculation unavailable.',error);
+  });
+ }
  function renderAnnualGrahaPeriods(){
   const root=$('#calDaily');
   const request=++annualGrahaPeriodsRequest;
@@ -836,7 +882,8 @@ function input(date,updateOffset=true,time='12:00'){
   card.setAttribute('aria-label',title);
   card.setAttribute('aria-busy','true');
   card.innerHTML='<p class="cal-graha-period-year">'+esc(L('Loading annual planetary periods…','வருடாந்திர கிரக நிலைகள் ஏற்றப்படுகின்றன…'))+'</p>';
-  root.after(card);
+  const shaniCard=host.querySelector('#calShaniGocharaCard');
+  if(shaniCard)shaniCard.after(card);else root.after(card);
 
   const render=async()=>{
    if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
@@ -863,7 +910,7 @@ function input(date,updateOffset=true,time='12:00'){
       const start=String(event[2]||''),end=String(event[3]||'');
       return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
        (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
-       '</span><span class="cal-graha-period-end">'+
+       '</span><span class="cal-graha-period-separator"> → </span><span class="cal-graha-period-end">'+
        (ta()?'முடிவு: ':'End: ')+dateText(end)+' · '+timeText(end)+
        '</span></li>';
      }).join('')+'</ol>';
@@ -958,7 +1005,7 @@ function input(date,updateOffset=true,time='12:00'){
  // Calendar localisation is isolated from the stored horoscope and never recalculates it.
  const dict=new Map([...signs,...stars,...planets,...[['Transit Chart','கோச்சாரக் கட்டம்'],['Transit Planetary Positions','கோச்சார கிரக நிலைகள்'],['Planet','கிரகம்'],['Rasi','ராசி'],['Degree','பாகை'],['Nakshatra','நட்சத்திரம்'],['Pada','பாதம்'],['Status','நிலை'],['Retrograde','வக்கிரம்'],['Direct','நேர்கதி'],['Asc','லக்'],['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி'],['Ra(R)','ரா(R)'],['Ke(R)','கே(R)']]]);
  if(ta()){for(const [a,b] of [['Su','சூ'],['Mo','சந்'],['Ma','செ'],['Me','பு'],['Ju','கு'],['Ve','சு'],['Sa','சனி']])dict.set(a+'(R)',b+'(R)');for(const root of [$('#calDaily'),$('#calPanchangSource')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;node.textContent=node.textContent.replace('Transit தேதி/நேரம்:','கோச்சார தேதி/நேரம்:').replace(/\bto\b/g,'முதல்');for(const [en,tamil]of dict)if(node.textContent.trim()===en||node.textContent.trim()==='🪐 '+en){node.textContent=node.textContent.replace(en,tamil);break}}}}
- if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();updateHora();renderExtra();renderMuhurthamEventCatalog();if(month&&monthKey===selected.slice(0,7))renderMonth();
+ if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();updateHora();renderShaniGochara();renderExtra();renderMuhurthamEventCatalog();if(month&&monthKey===selected.slice(0,7))renderMonth();
  }
  function updateHora(){
   if(!daily)return;

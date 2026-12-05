@@ -1,0 +1,33 @@
+name: Shani Gochara Regression
+on:
+  pull_request:
+    paths:
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/daily-calendar.css'
+      - 'public/horoscope/calendar-worker.mjs'
+      - 'public/horoscope/offline/saturn-transit.browser.mjs'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/calendar/sw.js'
+      - 'test/saturn-transit-classification.test.mjs'
+      - '.github/workflows/shani-gochara-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shani-gochara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Saturn transit classification tests
+        run: node --test test/saturn-transit-classification.test.mjs
+      - name: JavaScript syntax checks
+        run: |
+          node --check public/horoscope/horoscope.js
+          node --check public/horoscope/daily-calendar.mjs
+          node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/offline/saturn-transit.browser.mjs

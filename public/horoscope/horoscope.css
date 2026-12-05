@@ -3075,3 +3075,77 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-bhava-bala-section table.adv-wide{width:100%;min-width:680px;table-layout:auto}
 .smv-bhava-bala-section table.adv-wide th,.smv-bhava-bala-section table.adv-wide td{text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .smv-bhava-bala-section h4{margin:12px 0 7px}
+
+
+/* Saturn transit sits directly below Vimshottari current / next Dasha. */
+.smv-shani-gochara-horoscope{margin:12px 0 18px;padding:12px 14px;border:1px solid #d9c9b1;border-radius:10px;background:#fffdf8;color:#382c24}
+.smv-shani-gochara-horoscope h4{margin:0 0 8px;font-size:16px;font-weight:800}
+.smv-shani-gochara-loading,.smv-shani-gochara-position,.smv-shani-gochara-status,.smv-shani-gochara-period,.smv-shani-gochara-overlap{margin:5px 0;font-size:14px;line-height:1.55}
+.smv-shani-gochara-period{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px}
+.smv-shani-gochara-period strong{font-size:14px}
+.smv-shani-gochara-overlap{font-weight:800;color:#b00020}
+.smv-shani-gochara-horoscope.is-dasha-overlap{border-color:#c62828;background:#fff5f5}
+.smv-shani-gochara-horoscope.is-dasha-overlap h4,.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period{color:#b00020}
+@media(max-width:600px){.smv-shani-gochara-horoscope{padding:10px}.smv-shani-gochara-period{gap:4px 7px}}
+
+
+/* Keep long Shani classifications clear of the transit sign. */
+.smv-shani-gochara-horoscope .smv-shani-gochara-position{
+  display:block;
+  position:relative;
+  clear:both;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope .smv-shani-gochara-status{
+  display:block;
+  position:relative;
+  clear:both;
+  margin-top:9px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope .smv-shani-gochara-status strong{
+  display:block;
+  position:static;
+  margin-top:2px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period{
+  display:grid;
+  grid-template-columns:minmax(0,auto) minmax(0,1fr);
+  align-items:start;
+  justify-content:start;
+  gap:2px 10px;
+}
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period span,
+.smv-shani-gochara-horoscope.is-english .smv-shani-gochara-period strong{
+  display:block;
+  min-width:0;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+
+/* Shani transit + Saturn Dasha/Bhukti caution levels. */
+.smv-shani-gochara-horoscope.is-dasha-overlap{border:2px solid #d00000;background:#fff1f1}
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period,
+.smv-shani-gochara-horoscope .smv-shani-gochara-alert{color:#b00020}
+.smv-shani-gochara-alert{margin:10px 0 2px;padding:10px 12px;border-left:4px solid #d00000;background:#fff0f0;border-radius:6px;color:#a00000;font-weight:700}
+.smv-shani-gochara-alert p{margin:5px 0;line-height:1.55}
+.smv-shani-gochara-alert .smv-shani-gochara-caution{display:block;font-size:16px;font-weight:900;color:#b00000}
+.smv-shani-gochara-horoscope.is-dasha-both{border:3px solid #ff0000;background:#ffe4e4;box-shadow:0 0 0 2px rgba(255,0,0,.12)}
+.smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert{border-left:6px solid #ff0000;background:#ffd5d5;color:#850000;font-weight:900}
+.smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert .smv-shani-gochara-caution{color:#f00000;font-size:18px;font-weight:1000}
+
+
+/* Red emphasis applies only to the actual transit × Dasha/Bhukti overlap window. */
+.smv-shani-gochara-horoscope.is-dasha-overlap{border:1px solid #d9c9b1;background:#fffdf8}
+.smv-shani-gochara-horoscope.is-dasha-overlap h4,
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period{color:inherit}
+.smv-shani-gochara-alert .smv-shani-gochara-overlap-dates{font-variant-numeric:tabular-nums;font-weight:900}
+.smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert .smv-shani-gochara-overlap-dates{color:#f00000;font-weight:1000}

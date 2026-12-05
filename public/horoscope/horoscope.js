@@ -720,6 +720,7 @@
       <p class="small">மகாதசையை touch செய்தால் <b>புக்தி / அந்தர்தசை</b> திறக்கும். புக்தியை touch செய்தால் <b>அந்தரம் / பிரத்யந்தர்தசை</b> திறக்கும்.</p>
       <p class="small">பிறந்த நேர சந்திரனின் நட்சத்திரத்தை அடிப்படையாகக் கொண்ட ஆரம்ப மகாதசா balance: <b>${d.dashas.balanceYears} ஆண்டுகள்</b>.</p>
       <div id="dashaTree" class="dasha-tree"></div>
+      <div id="smvShaniGocharaHoroscope" class="smv-shani-gochara-horoscope" aria-live="polite"></div>
       <p class="small" style="margin-top:15px"><b>குறிப்பு:</b> இது astronomical ephemeris அடிப்படையிலான கணக்கீட்டு layer. பாரம்பரிய ஜோதிட பலன்கள் விளக்க/நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை ஒரே ஆதாரமாக பயன்படுத்த வேண்டாம்.</p>
       <div class="action-row horoscope-export-actions"><button class="btn gray" type="button" id="copyTamilHoroscope">📋 Copy Text</button></div>
     </div>`;
@@ -853,6 +854,7 @@
       });
       bhChart.innerHTML=h;
     }
+    let shaniDashaActiveForResult={mahadasha:false,bhukti:false};
     const dashaTree=result.querySelector('#dashaTree');
     if(dashaTree){
       const planetTa={
@@ -897,14 +899,23 @@
       const lord=(x)=>x?.lord||'—', dates=x=>x?`${x.start} → ${x.end}`:'—';
       summary.innerHTML=`<b>Current / Next Dasha</b><br>Mahadasha: <b>${esc(lord(curMd))}</b> (${esc(dates(curMd))})<br>Bhukti: <b>${esc(lord(curBi))}</b> (${esc(dates(curBi))}) → Next: <b>${esc(lord(nextBi))}</b> (${esc(dates(nextBi))})<br>Antara: <b>${esc(lord(nextAnt))}</b> (${esc(dates(nextAnt))}) → Next: <b>${esc(lord(nextAntNext))}</b> (${esc(dates(nextAntNext))})`;
       dashaTree.prepend(summary);
+      // Keep Shani Gochar directly below the Current / Next Dasha summary.
+      const shaniSlot=result.querySelector('#smvShaniGocharaHoroscope');
+      if(shaniSlot)summary.after(shaniSlot);
       // Open the current Mahadasha and current Bhukti so the next levels are visible without requiring multiple taps.
       const mdNode=dashaTree.querySelector('.dasha-node.smv-current-dasha')||dashaTree.querySelector('.dasha-node[data-level="1"]');
       if(mdNode){mdNode.classList.add('open');mdNode.querySelector(':scope > .dasha-head')?.setAttribute('aria-expanded','true');}
       const firstOpen=mdNode?.querySelector('.dasha-node.smv-current-bhukthi')||mdNode?.querySelector('.dasha-node[data-level="2"]');
       if(firstOpen){firstOpen.classList.add('open');firstOpen.querySelector(':scope > .dasha-head')?.setAttribute('aria-expanded','true');}
+      const isSaturnLord=value=>/^(?:saturn|shani|சனி)$/i.test(String(value||'').trim());
+      shaniDashaActiveForResult={
+        mahadasha:contains(curMd)&&isSaturnLord(curMd?.lord)?{start:curMd.start,end:curMd.end}:null,
+        bhukti:contains(curBi)&&isSaturnLord(curBi?.lord)?{start:curBi.start,end:curBi.end}:null
+      };
     }
     result.classList.remove('hidden');
     if(getHoroscopeLang()==='en') applyEnglishToHoroscope(result);
+    renderHoroscopeShaniGochara(result,d,getHoroscopeLang(),shaniDashaActiveForResult);
     // V171: export actions are bound once at document level in capture phase.
     // This survives result re-renders and copied English DOM without relying on
     // inline onclick handlers or a specific result element.
@@ -1784,6 +1795,123 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
   // Vimshottari Dasha and everything after it stops with:
   // "renderAdvancedAstrology is not defined".
   window.renderAdvancedAstrology = renderAdvancedAstrology;
+  function renderHoroscopeShaniGochara(root,chart,language,saturnDashaState){
+    const slot=root?.querySelector('#smvShaniGocharaHoroscope');
+    if(!slot)return;
+    try{window.__smvSaturnTransitWorker?.terminate?.();}catch(_){}
+    slot.classList.remove('is-dasha-overlap');
+    slot.innerHTML='<h4>'+ (language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status') +'</h4>'+
+      '<p class="smv-shani-gochara-loading">'+(language==='ta'?'சனி கோச்சாரம் கணக்கிடப்படுகிறது…':'Calculating Saturn transit…')+'</p>';
+    const moon=(chart?.planets||[]).find(item=>['சந்திரன்','Moon','Chandra'].includes(String(item?.name||'').trim()));
+    const longitude=Number(moon?.longitude);
+    const rasiIndex=Number.isFinite(longitude)
+      ?Math.floor((((longitude%360)+360)%360)/30)
+      :(['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'].indexOf(String(chart?.moonRasi||'').trim()));
+    if(!Number.isInteger(rasiIndex)||rasiIndex<0||rasiIndex>11){
+      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status')+'</h4><p class="small">'+(language==='ta'?'ஜென்ம சந்திர ராசி கிடைக்கவில்லை.':'Natal Moon sign is unavailable.')+'</p>';
+      return;
+    }
+    const now=new Date(),pad=value=>String(value).padStart(2,'0');
+    const date=String(now.getFullYear()).padStart(4,'0')+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+    const time=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+    const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+    const input={date,time,timezone,utcOffsetMinutes:-now.getTimezoneOffset(),janmaRasiIndex:rasiIndex};
+    const fail=message=>{
+      if(!slot.isConnected)return;
+      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status')+'</h4><p class="small">'+message+'</p>';
+    };
+    let worker;
+    try{worker=new Worker(new URL('./saturn-transit-worker.mjs?v=20261206-shani-runtime-v2',location.href),{type:'module'});}
+    catch(error){fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.':'Saturn transit calculation is unavailable.');return;}
+    window.__smvSaturnTransitWorker=worker;
+    const id=Date.now();
+    let sent=false,finished=false;
+    let watchdog=null;
+    const finish=()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{worker.terminate()}catch(_){}if(window.__smvSaturnTransitWorker===worker)window.__smvSaturnTransitWorker=null;};
+    const renderResult=result=>{
+      if(finished)return;
+      if(!slot.isConnected){finish();return;}
+      const classification=result?.classification;
+      const mahadashaPeriod=saturnDashaState?.mahadasha||null;
+      const bhuktiPeriod=saturnDashaState?.bhukti||null;
+      const mahadashaOverlap=Boolean(mahadashaPeriod);
+      const bhuktiOverlap=Boolean(bhuktiPeriod);
+      const transitStart=result?.period?.start?.date||'';
+      const transitEnd=result?.period?.end?.date||'';
+      const overlapPeriods=[mahadashaPeriod,bhuktiPeriod].filter(Boolean);
+      const overlapStartCandidates=[transitStart,...overlapPeriods.map(period=>String(period.start||''))].filter(Boolean).sort();
+      const overlapEndCandidates=[transitEnd,...overlapPeriods.map(period=>String(period.end||''))].filter(Boolean).sort();
+      const overlapStartDate=overlapPeriods.length&&transitStart?overlapStartCandidates[overlapStartCandidates.length-1]:'';
+      const overlapEndDate=overlapPeriods.length&&transitEnd?overlapEndCandidates[0]:'';
+      const hasDashaTransitOverlap=Boolean(overlapStartDate&&overlapEndDate&&overlapStartDate<=overlapEndDate);
+      const isOverlap=Boolean(classification&&hasDashaTransitOverlap);
+      const bothOverlap=Boolean(classification&&mahadashaOverlap&&bhuktiOverlap&&hasDashaTransitOverlap);
+      slot.classList.toggle('is-dasha-overlap',isOverlap);
+      slot.classList.toggle('is-dasha-both',bothOverlap);
+      slot.classList.toggle('is-english',language!=='ta');
+      const sign=language==='ta'?result?.transitRasiTamil:result?.transitRasiEnglish;
+      const motion=language==='ta'?(result?.retrograde?'வக்கிரம்':'நேர்கதி'):(result?.retrograde?'Retrograde':'Direct');
+      const dateTime=point=>{
+        if(!point)return '—';
+        const dateParts=String(point.date||'').split('-');
+        return (dateParts.length===3?[dateParts[2],dateParts[1],dateParts[0]].join('/'):'—')+' '+String(point.time||'—');
+      };
+      let body='';
+      if(classification){
+        const label=language==='ta'?classification.tamil:classification.english;
+        const period=result.period||{};
+        body='<p class="smv-shani-gochara-status">'+(language==='ta'?'தற்போதைய நிலை: ':'Current status: ')+'<strong>'+label+'</strong></p>'+
+          '<p class="smv-shani-gochara-period"><span>'+(language==='ta'?'தொடக்கம்':'Start')+'</span><strong>'+dateTime(period.start)+'</strong><span>'+(language==='ta'?'முடிவு':'End')+'</span><strong>'+dateTime(period.end)+'</strong></p>';
+        if(isOverlap){
+          const predictions={"vyaya":["செலவுகள் மற்றும் சேமிப்பு, தூக்கம், வெளிநாடு/தொலைதூரப் பயணப் பொறுப்புகளில் கவனம் தேவை.","Pay attention to expenses and savings, sleep, and responsibilities involving travel or distant places."],"janma":["உடல் நலம், மன அமைதி, வேலைப்பளு மற்றும் தனிப்பட்ட பொறுப்புகளை பொறுமையுடன் கையாள வேண்டும்.","Take extra care with health routines, mental rest, workload, and personal responsibilities."],"paadha":["குடும்ப ஒற்றுமை, பேச்சு, சேமிப்பு மற்றும் பணப் பரிவர்த்தனைகளில் கவனம் தேவை.","Pay attention to family harmony, speech, savings, and financial transactions."],"arthashtama":["வீடு, சொத்து, வாகனம், தாயார் மற்றும் குடும்ப அமைதி தொடர்பான முடிவுகளை அவசரப்படாமல் எடுக்க வேண்டும்.","Avoid rushed decisions involving home, property, vehicles, mother, and domestic peace."],"kantaka":["திருமண வாழ்க்கை, துணைவர், கூட்டாண்மை, ஒப்பந்தங்கள் மற்றும் உறவுகளில் பொறுமை தேவை.","Exercise patience in marriage, partnerships, contracts, and close relationships."],"ashtama":["எதிர்பாராத மாற்றங்கள், பகிரப்பட்ட நிதி, காப்பீடு, வாரிசுச் சொத்து மற்றும் உடல்நலப் பழக்கங்களில் கவனம் தேவை.","Take care with unexpected changes, shared finances, insurance, inheritance matters, and health routines."]};
+          const advice=predictions[classification.key]?.[language==='ta'?0:1]||'';
+          const caution=bothOverlap
+            ?(language==='ta'?'அதிக கவனம் தேவை':'Extra caution required')
+            :(language==='ta'?'கவனம் தேவை':'Caution required');
+          const dashaLabel=bothOverlap
+            ?(language==='ta'?'சனி மகாதசை + சனி புக்தி':'Saturn Mahadasha + Saturn Bhukti')
+            :mahadashaOverlap
+              ?(language==='ta'?'சனி மகாதசை':'Saturn Mahadasha')
+              :(language==='ta'?'சனி புக்தி':'Saturn Bhukti');
+          const displayDate=value=>{const parts=String(value||'').split('-');return parts.length===3?[parts[2],parts[1],parts[0]].join('/'):'—';};
+          const overlapLabel=language==='ta'?'ஒத்திசைவு காலம்: ':'Dasha overlap: ';
+          body+='<div class="smv-shani-gochara-alert'+(bothOverlap?' is-both':'')+'"><strong class="smv-shani-gochara-caution">'+caution+'</strong><p>'+dashaLabel+'</p><p class="smv-shani-gochara-overlap-dates">'+overlapLabel+displayDate(overlapStartDate)+' → '+displayDate(overlapEndDate)+'</p><p>'+advice+'</p></div>';
+        }
+      }else{
+        body='<p class="small">'+(language==='ta'?'தற்போது தேர்ந்தெடுக்கப்பட்ட ஆறு சிறப்புச் சனி கோச்சார நிலைகளில் இல்லை.':'The current transit is outside the six selected special Saturn periods.')+'</p>';
+      }
+      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சார நிலை':'🪐 Saturn Transit Status')+'</h4>'+
+        '<p class="smv-shani-gochara-position">'+(language==='ta'?'சனி இருக்கும் ராசி: ':'Saturn sign: ')+'<strong>'+String(sign||'—')+'</strong> · '+motion+'</p>'+body;
+      finish();
+    };
+    worker.onmessage=({data})=>{
+      if(data?.type==='worker-ready'){
+        if(!sent){sent=true;worker.postMessage({id,kind:'shani-gochara',input});}
+        return;
+      }
+      if(data?.type==='boot-error'){
+        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தொடங்க முடியவில்லை.':'Saturn transit worker could not start.');finish();return;
+      }
+      if(data?.id!==id)return;
+      if(data.progress){
+        const status=slot.querySelector('.smv-shani-gochara-loading');
+        if(status&&data.progress.phase==='calculating-saturn-ingress')status.textContent=language==='ta'?'சனி பெயர்ச்சி எல்லைகள் கணக்கிடப்படுகின்றன…':'Calculating Saturn ingress boundaries…';
+        return;
+      }
+      if(data.error){fail((language==='ta'?'சனி கோச்சாரக் கணக்கீடு தோல்வியடைந்தது: ':'Saturn transit calculation failed: ')+String(data.error));finish();return;}
+      renderResult(data.result||{});
+    };
+    worker.onerror=()=>{fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு தொடங்குவதில் பிழை ஏற்பட்டது.':'Saturn transit worker encountered an error.');finish();};
+    // Keep all Swiss Ephemeris work inside the worker. Re-running the same
+    // heavy ingress search on the UI thread can freeze the page and preserve
+    // the loading label instead of allowing the timeout to render.
+    watchdog=setTimeout(()=>{
+      if(!finished){
+        fail(language==='ta'?'சனி கோச்சாரக் கணக்கீடு அதிக நேரம் எடுத்துக்கொள்கிறது. மீண்டும் முயற்சிக்கவும்.':'Saturn transit calculation timed out. Please try again.');
+        finish();
+      }
+    },30000);
+  }
   async function loadPhase4Dasa(chartOrPayload,lang,rootId){
     const root=document.getElementById(rootId);if(!root)return;const slot=root.querySelector('#smvPhase4DasaSlot');if(!slot)return;const escSafe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{await window.SMVEngineReady;let chart=chartOrPayload;if(!chart||!Array.isArray(chart.planets)||!chart.lagna){const f=await window.SMVOffline.full(chartOrPayload||{});chart=f.chart;const dasaData=f.phase4||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);return;}const [mod,advMod]=await Promise.all([import('./offline/dasa_engine.browser.mjs'),import('./offline/astro_advanced.browser.mjs?v=20261121-p2-yoga-localization-v2')]);const dasaData=mod.phase4Dasa(chart,advMod.advanced(chart,lang))||{};completePvrTransitCalendar(dasaData,lang,slot);renderPhase4Dasa(dasaData,lang,slot);}catch(e){slot.innerHTML=`<h3>⚠️ Special Dasa System</h3><p class="small error">${escSafe(e?.message||e)}</p>`;}
   }
