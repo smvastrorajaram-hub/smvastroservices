@@ -144,7 +144,7 @@ The full candidate list and per-file inventory are included in the JSON artifact
 
 ## Service Worker cache safety
 
-After public assets changed, all three Service Workers were updated to synchronized, distinct Pages.dev and production cache release IDs:
+Service Worker cache releases are computed independently from each app's dependency set. A changed source rotates only the app workers that consume it; shared dependencies rotate every affected consumer, while unrelated app cache namespaces remain unchanged. Pages.dev and production still receive separate host-specific release IDs:
 
 - Pages.dev: `smv-1078544bc7686dc1`
 - Production: `smv-3e77bcb4509f9021`
