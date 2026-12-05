@@ -3127,3 +3127,16 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   white-space:normal;
   overflow-wrap:anywhere;
 }
+
+
+/* Shani transit + Saturn Dasha/Bhukti caution levels. */
+.smv-shani-gochara-horoscope.is-dasha-overlap{border:2px solid #d00000;background:#fff1f1}
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-status,
+.smv-shani-gochara-horoscope.is-dasha-overlap .smv-shani-gochara-period,
+.smv-shani-gochara-horoscope .smv-shani-gochara-alert{color:#b00020}
+.smv-shani-gochara-alert{margin:10px 0 2px;padding:10px 12px;border-left:4px solid #d00000;background:#fff0f0;border-radius:6px;color:#a00000;font-weight:700}
+.smv-shani-gochara-alert p{margin:5px 0;line-height:1.55}
+.smv-shani-gochara-alert .smv-shani-gochara-caution{display:block;font-size:16px;font-weight:900;color:#b00000}
+.smv-shani-gochara-horoscope.is-dasha-both{border:3px solid #ff0000;background:#ffe4e4;box-shadow:0 0 0 2px rgba(255,0,0,.12)}
+.smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert{border-left:6px solid #ff0000;background:#ffd5d5;color:#850000;font-weight:900}
+.smv-shani-gochara-horoscope.is-dasha-both .smv-shani-gochara-alert .smv-shani-gochara-caution{color:#f00000;font-size:18px;font-weight:1000}
