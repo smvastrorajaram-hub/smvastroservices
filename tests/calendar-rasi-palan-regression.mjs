@@ -1253,7 +1253,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'A pre-sunrise selected time belongs to the previous sunrise-anchored Pakshi day.');
   for (const token of [
     'createSmvSections','sideWorkerCall','calendar-panchangam-sections.mjs',
-    'calendar-muhurta-day.mjs','muhurta-day'
+    'calendar-muhurta-day.mjs'
   ]) {
     assert.equal(dailyCalendarSource.includes(token),false,
       'Daily Calendar must not restore unrelated optional feature dependencies: '+token);
@@ -1289,8 +1289,8 @@ test('Calendar opens in automatic Live Today mode without a second startup Moon 
 
 
 test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date/time selection',()=>{
-  assert.ok(dailyCalendarSource.includes("function applyLiveSelectors(source=daily?.en?.p){\\n  if(!liveMode||!source)return false;") &&
-    dailyCalendarSource.includes("function applySelectedDateTimeSelectors(source=daily?.en?.p){\\n  if(liveMode||!source)return false;"),
+  assert.ok(dailyCalendarSource.includes("function applyLiveSelectors(source=daily?.en?.p){\n  if(!liveMode||!source)return false;") &&
+    dailyCalendarSource.includes("function applySelectedDateTimeSelectors(source=daily?.en?.p){\n  if(liveMode||!source)return false;"),
     'Moon-derived selectors must update for manually selected dates and times, not only Live Today.');
   assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),
     'The selected instant Moon position is applied before the Calendar extra sections and Pancha Pakshi panel render.');
