@@ -5,6 +5,8 @@ import {
   calculateAparahnaWindow,
   calculateKutapaWindow,
   getAnnualTithiObservationYears,
+  getAnnualTithiObservationRole,
+  advanceAnnualTithiObservationYears,
   selectAnnualTithiCandidate
 } from '../public/horoscope/calendar-annual-tithi-tarpanam.mjs';
 
@@ -15,6 +17,34 @@ test('older deaths show only last completed year and current year', () => {
 
 test('death during the previous year shows only its first annual observance', () => {
   assert.deepEqual(getAnnualTithiObservationYears(2025, 2026), [2026]);
+});
+
+test('a completed first annual tithi rolls forward to the next annual observance', () => {
+  const years = advanceAnnualTithiObservationYears(
+    getAnnualTithiObservationYears(2025, 2026),
+    2025, 2026, '2026-12-05', '2026-12-04'
+  );
+  assert.deepEqual(years, [2026, 2027]);
+  assert.equal(getAnnualTithiObservationRole(2026, 2025, 2026, '2026-12-05', '2026-12-04'), 'last-completed');
+  assert.equal(getAnnualTithiObservationRole(2027, 2025, 2026, '2026-12-05', '2027-12-04'), 'next');
+});
+
+test('the first annual tithi remains first-annual until its observance date has passed', () => {
+  const years = advanceAnnualTithiObservationYears(
+    getAnnualTithiObservationYears(2025, 2026),
+    2025, 2026, '2026-12-04', '2026-12-04'
+  );
+  assert.deepEqual(years, [2026]);
+  assert.equal(getAnnualTithiObservationRole(2026, 2025, 2026, '2026-12-04', '2026-12-04'), 'first-annual');
+});
+
+test('older death years preserve their existing two-year selection and labels', () => {
+  assert.deepEqual(
+    advanceAnnualTithiObservationYears([2025, 2026], 2005, 2026, '2026-12-05', '2025-12-04'),
+    [2025, 2026]
+  );
+  assert.equal(getAnnualTithiObservationRole(2025, 2005, 2026, '2026-12-05', '2025-12-04'), 'last-completed');
+  assert.equal(getAnnualTithiObservationRole(2026, 2005, 2026, '2026-12-05', '2026-12-04'), 'next');
 });
 
 test('death during current year shows only the first annual observance in next year', () => {

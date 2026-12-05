@@ -33,6 +33,29 @@ function offsetAt(input, date, time) {
   }
   return Number(input.utcOffsetMinutes ?? 330);
 }
+function currentLocalDate(input) {
+  const injected = String(input.currentDate || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(injected)) {
+    const stamp = Date.parse(injected + 'T12:00:00Z');
+    if (Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === injected) return injected;
+  }
+  const now = new Date();
+  if (input.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: input.timezone, year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(now);
+      const year = Number(parts.find(part => part.type === 'year')?.value);
+      const month = Number(parts.find(part => part.type === 'month')?.value);
+      const day = Number(parts.find(part => part.type === 'day')?.value);
+      if ([year, month, day].every(Number.isInteger)) return [year, pad(month), pad(day)].join('-');
+    } catch (_) {}
+  }
+  const offset = Number(input.utcOffsetMinutes ?? 330);
+  const local = new Date(now.getTime() + offset * MINUTE);
+  return [local.getUTCFullYear(), pad(local.getUTCMonth() + 1), pad(local.getUTCDate())].join('-');
+}
+
 function currentLocalYear(input) {
   const injected = Number(input.currentYear);
   if (Number.isInteger(injected) && injected >= 600 && injected <= 2999) return injected;
@@ -68,10 +91,35 @@ export function getAnnualTithiObservationYears(deathYearValue, currentYearValue)
   return [...new Set([lastCompletedYear, nextYear])].filter(year => year <= 2999);
 }
 
-function annualObservationRole(year, deathYear, currentYear) {
+export function getAnnualTithiObservationRole(yearValue, deathYearValue, currentYearValue, currentDate, observanceDate) {
+  const year = Number(yearValue);
+  const deathYear = Number(deathYearValue);
+  const currentYear = Number(currentYearValue);
   if (year < currentYear) return 'last-completed';
+  if (year === currentYear && year === deathYear + 1 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(observanceDate || '')) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(currentDate || '')) &&
+      String(observanceDate) < String(currentDate)) return 'last-completed';
   if (year === deathYear + 1) return 'first-annual';
   return 'next';
+}
+
+/**
+ * Once the first annual observance has passed, add the following year's
+ * observance. Older death years retain their existing rolling two-year list.
+ */
+export function advanceAnnualTithiObservationYears(years, deathYearValue, currentYearValue, currentDate, firstAnnualDate) {
+  const result = Array.isArray(years) ? [...years] : [];
+  const deathYear = Number(deathYearValue);
+  const currentYear = Number(currentYearValue);
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+  if (deathYear + 1 === currentYear && currentYear < 2999 &&
+      validDate(currentDate) && validDate(firstAnnualDate) &&
+      String(firstAnnualDate) < String(currentDate) &&
+      !result.includes(currentYear + 1)) {
+    result.push(currentYear + 1);
+  }
+  return result;
 }
 
 /**
@@ -88,6 +136,7 @@ function annualObservationRole(year, deathYear, currentYear) {
  * - Skanda Purana, chapter 205: Kutapa is the eighth of fifteen daylight muhurtas.
  */
 export function calculateAparahnaWindow(sunriseTs, sunsetTs) {
+  if (sunriseTs === null || sunriseTs === undefined || sunsetTs === null || sunsetTs === undefined) return null;
   const sunrise = Number(sunriseTs);
   const sunset = Number(sunsetTs);
   if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
@@ -99,6 +148,7 @@ export function calculateAparahnaWindow(sunriseTs, sunsetTs) {
 }
 /** Kutapa is the eighth of the fifteen daylight muhurtas: 7/15 to 8/15. */
 export function calculateKutapaWindow(sunriseTs, sunsetTs) {
+  if (sunriseTs === null || sunriseTs === undefined || sunsetTs === null || sunsetTs === undefined) return null;
   const sunrise = Number(sunriseTs);
   const sunset = Number(sunsetTs);
   if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
@@ -203,6 +253,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
 
   const deathYear = Number(date.slice(0, 4));
   const currentYear = currentLocalYear(input);
+  const currentDate = currentLocalDate(input);
   const targetYears = getAnnualTithiObservationYears(deathYear, currentYear);
 
   const deathMonth = await calculateAmantaLunarMonth({
@@ -213,11 +264,11 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   if (deathMonth.status !== 'evaluated' || !Number.isInteger(deathMonth.monthNumber)) {
     return { id: 'tithiTarpanam', windows: [], details: {
       status: 'not-classified', reason: 'death-lunar-month-unresolved',
-      selectedTs: selectedTimestamp, deathYear, currentYear, targetYears,
+      selectedTs: selectedTimestamp, deathYear, currentYear, currentDate, targetYears,
       deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonth: deathMonth,
       observances: targetYears.map(year => ({
-        year, role: annualObservationRole(year, deathYear, currentYear),
+        year, role: getAnnualTithiObservationRole(year, deathYear, currentYear, currentDate, null),
         status: 'not-classified', reason: 'death-lunar-month-unresolved',
         selectionRule: null, chosen: null
       }))
@@ -225,7 +276,8 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   }
 
   const observances = [];
-  for (const targetYear of targetYears) {
+  for (let targetIndex = 0; targetIndex < targetYears.length; targetIndex++) {
+    const targetYear = targetYears[targetIndex];
     const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
     const candidates = [];
     for (let delta = -35; delta <= 35; delta++) {
@@ -266,9 +318,13 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     }
     const selection = selectAnnualTithiCandidate(candidates);
     const chosen = selection.chosen;
+    const advancedYears = advanceAnnualTithiObservationYears(
+      targetYears, deathYear, currentYear, currentDate, chosen?.date
+    );
+    targetYears.splice(0, targetYears.length, ...advancedYears);
     observances.push({
       year: targetYear,
-      role: annualObservationRole(targetYear, deathYear, currentYear),
+      role: getAnnualTithiObservationRole(targetYear, deathYear, currentYear, currentDate, chosen?.date),
       status: chosen ? 'calculated' : 'not-classified',
       reason: selection.reason,
       selectionRule: selection.selectionRule,
@@ -279,7 +335,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
     id: 'tithiTarpanam', windows: [],
     details: {
       status: observances.some(item => item.status === 'calculated') ? 'calculated' : 'not-classified',
-      selectedTs: selectedTimestamp, deathYear, currentYear, targetYears,
+      selectedTs: selectedTimestamp, deathYear, currentYear, currentDate, targetYears,
       deathTithiNumber: tithiNumber, deathTithiName, paksha,
       lunarMonthNumber: deathMonth.monthNumber, lunarMonthTa: deathMonth.monthTa,
       observances
