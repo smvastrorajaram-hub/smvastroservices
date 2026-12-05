@@ -625,7 +625,7 @@ test('Calendar has no separate Admin entry; legacy Admin URL redirects to Horosc
      'Calendar navigation must serve its cached shell immediately and refresh it in the background with a bounded network fallback');
    assert.ok(calendarWorkerSource.includes('refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,new Request(cacheKey));'),
      'A cached Calendar page must schedule background refresh without blocking its response');
-   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v1') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
+   assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2') && calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'), 'Calendar daily and shared Horoscope runtime sources have current cache-busted URLs.');
    assert.ok(dailyCalendarSource.includes('dateInputTimer=setTimeout(commitDate,180)'), 'A complete valid date immediately refreshes the selected Calendar day without waiting for blur.');
    assert.ok(dailyCalendarSource.includes('timeInputTimer=setTimeout(commitTime,180)') && dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"), 'A complete valid time and AM/PM change immediately refresh Calendar calculations.');
    assert.match(calendarIndexSource, /\?v=[^"']+/, 'Calendar retains cache-busted app asset URLs');
@@ -1225,7 +1225,7 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     'Daily and monthly calculations must continue to use the existing primary Calendar worker bootstrap.');
   assert.ok(calendarWorkerBootstrapSource.includes("await import('./calendar-worker.mjs?v=20261205-calendar-lazy-modules-v1')"),
     'The bootstrap must load the primary Calendar calculation worker.');
-  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v1'),
+  assert.ok(calendarIndexSource.includes('daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2'),
     'The Calendar page must request the cache-busted Janma Pancha Pakshi presentation module.');
   assert.ok(dailyCalendarSource.includes("import {createPanchaPakshiPanel} from './calendar-pancha-pakshi-panel.mjs?v=20261203-pancha-current-bird-v1'"),
     'The Calendar presentation layer imports the Pancha Pakshi panel without changing the primary worker.');
@@ -1262,6 +1262,10 @@ test('Calendar keeps Janma Pancha Pakshi outside the primary Panchang worker', (
     assert.equal(calendarCalculationWorkerSource.includes(token),false,
       'The primary Calendar worker must remain independent of unrelated presentation modules: '+token);
   }
+  assert.equal(dailyCalendarSource.includes("from './calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1'"), false,
+    'Daily Calendar must not statically import the optional Muhurtham catalogue renderer.');
+  assert.ok(dailyCalendarSource.includes("import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')"));
+  assert.ok(dailyCalendarSource.includes("rootMargin:'480px 0px'"), 'The Muhurtham renderer loads shortly before its section enters view.');
   assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"),
     'Muhurtham dependencies load only after the dedicated worker request.');
   for (const token of ['createPanchaPakshiPanel','calendar-pancha-pakshi-panel.mjs','calendar-panchangam-sections.mjs']) {
