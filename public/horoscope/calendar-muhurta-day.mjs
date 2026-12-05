@@ -93,7 +93,18 @@ function astaTable(){
  for(const [planet,startTs,endTs] of TAMIL_GRAHA_ASTA_INTERVALS)astaIntervals[planet].push([startTs,endTs]);
  return astaIntervals;
 }
-function isAsta(planetIndex,ts){return astaTable()[planetIndex].some(([a,b])=>ts>=a&&ts<b);}
+function isAsta(planetIndex,ts){
+ const intervals=astaTable()[planetIndex];
+ let low=0,high=intervals.length-1;
+ while(low<=high){
+  const middle=(low+high)>>1;
+  const [start,end]=intervals[middle];
+  if(ts<start)high=middle-1;
+  else if(ts>=end)low=middle+1;
+  else return true;
+ }
+ return false;
+}
 
 const SOOLAM=[3,1,0,0,2,3,1]; // direction index per weekday (Sun..Sat): 0 North 1 East 2 South 3 West  (Sun W, Mon E, Tue N, Wed N, Thu S, Fri W, Sat E)
 
