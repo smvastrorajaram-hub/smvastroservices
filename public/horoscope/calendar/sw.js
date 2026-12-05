@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-9419673a5d55a8a5' : 'smv-88f8ef1dea98241b';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-calendar-shani-gochara-20261205-pages-v1' : 'smv-calendar-shani-gochara-20261205-prod-v1';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -13,7 +13,7 @@ const CORE=[
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
- '../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1','../offline/rasi-mana.browser.mjs',
+ '../offline/wasm-provider.mjs','../offline/saturn-transit.browser.mjs?v=20261205-shani-gochara-v1','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1','../offline/rasi-mana.browser.mjs',
  
  '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs',
@@ -41,7 +41,7 @@ const REQUIRED_CORE = new Set([
  RASI_PALAN_PERIODS_ASSET,'../daily-calendar.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-daily-renderer.mjs?v=20261205-calendar-renderer-v1','../calendar-renderer.css?v=20261205-calendar-renderer-css-v2','../calendar-worker-bootstrap.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-worker.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3','../calendar-input-format.mjs','../calendar-graha-periods-data.mjs','../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1','../calendar-chandrashtama.mjs','../calendar-muhurta-classification.mjs','../calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1','../calendar-muhurtham-local-pushkara.mjs?v=20261203-lagna-times-v1','../calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1','../calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1','../calendar-karyangal-data.mjs','../calendar-panchang-activities.mjs?v=20261203-english-activities-v1','../calendar-muhurta-day.mjs?v=20261203-local-gowri-v1','../calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2','../tamil-day-classifications.mjs','../calendar-rasi-palan.mjs',
  '../calendar-rasi-palan.css','../calendar-rasi-palan-rules.mjs','../daily-calendar.css?v=20261205-responsive-css-clean-v1','../calendar-theme.css?v=20261205-responsive-css-clean-v1','./calendar-pancha-pakshi.css',
  '../calendar-data.mjs','../calendar-worker.mjs?v=20261205-calendar-lazy-modules-v2','../calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1','../calendar-rasi-palan-manual.json',
- '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
+ '../offline/rasi-mana.browser.mjs','../offline/wasm-provider.mjs','../offline/saturn-transit.browser.mjs?v=20261205-shani-gochara-v1','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs',
  '../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1',
  '../offline/bphs-shadbala-rectification.browser.mjs',
  '../offline/bphs-sputa-drishti.browser.mjs',

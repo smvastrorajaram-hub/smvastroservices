@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-1590db68771314ca' : 'smv-a488e07b4b3c725e';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-shani-gochara-20261205-pages-v1' : 'smv-shani-gochara-20261205-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v351-source-clean-20261205' : 'v350-source-clean-20261205';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v352-shani-gochara-20261205' : 'v351-shani-gochara-20261205';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -62,7 +62,7 @@ const CORE=[
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
-  './offline/dasa_engine.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
+  './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
@@ -156,7 +156,7 @@ const CALENDAR_RUNTIME_PATHS=new Set([
   './daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs',
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs',
   './offline/transit_panchang.browser.mjs','./offline/rasi-mana.browser.mjs',
-  './offline/wasm-provider.mjs','./offline/places/timezone.mjs',
+  './offline/wasm-provider.mjs','./offline/places/timezone.mjs','./offline/saturn-transit.browser.mjs',
   './offline/vendor/smv-swisseph-local.mjs'
 ].map(path=>new URL(path,self.registration.scope).pathname));
 function isCalendarRuntimeAsset(url){

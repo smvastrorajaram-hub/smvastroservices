@@ -366,3 +366,27 @@
 #smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-krishna{color:#FF1493!important;-webkit-text-fill-color:#FF1493!important}
 #smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-shukla{color:#00C853!important;-webkit-text-fill-color:#00C853!important}
 #smvDailyCalendar .cal-month-grid button>small.cal-tithi-number.cal-tithi-multi>span.cal-tithi-sep{color:#8a8f8d!important;-webkit-text-fill-color:#8a8f8d!important;padding:0 1px}
+
+
+/* Saturn Gochar appears immediately above the five-planet period list. */
+#calShaniGocharaCard{width:100%;margin:16px 0 10px;padding:12px 0;border-bottom:1px solid var(--cal-line,#d9e5df)}
+#calShaniGocharaCard h3{margin:0 0 8px;text-align:center;font-size:clamp(16px,2vw,20px);font-weight:800}
+#calShaniGocharaCard .cal-shani-gochara-loading,#calShaniGocharaCard .cal-shani-gochara-position{margin:4px 0 9px;text-align:center;font-size:14px}
+#calShaniGocharaCard .cal-shani-gochara-range{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;margin:8px 0 12px}
+#calShaniGocharaCard .cal-shani-gochara-range strong{font-size:clamp(13px,1.35vw,16px);white-space:nowrap}
+#calShaniGocharaCard .cal-shani-gochara-range span{font-size:12px}
+#calShaniGocharaCard .cal-shani-gochara-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#calShaniGocharaCard .cal-shani-gochara-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 7px;align-items:center;padding:8px 10px;border:1px solid #d9e5dc;border-radius:8px;background:#fff}
+#calShaniGocharaCard .cal-shani-gochara-row strong{font-size:14px}
+#calShaniGocharaCard .cal-shani-gochara-row span{font-size:13px;text-align:right}
+#calShaniGocharaCard .cal-shani-gochara-row small{grid-column:1/-1;color:#64736d;font-size:11px}
+#calGrahaPeriodCard .cal-graha-period-event{display:block;text-align:center;white-space:nowrap}
+#calGrahaPeriodCard .cal-graha-period-range{display:inline-block;font-size:clamp(13px,1.3vw,16px);line-height:1.55;font-weight:700;white-space:nowrap}
+@media(max-width:680px){
+ #calShaniGocharaCard{padding:10px 0}
+ #calShaniGocharaCard .cal-shani-gochara-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #calShaniGocharaCard .cal-shani-gochara-row{padding:7px 8px}
+ #calShaniGocharaCard .cal-shani-gochara-row strong{font-size:13px}
+ #calShaniGocharaCard .cal-shani-gochara-row span{font-size:12px}
+ #calGrahaPeriodCard .cal-graha-period-range{font-size:clamp(11px,3.15vw,13px)}
+}
