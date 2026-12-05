@@ -10,15 +10,10 @@ on:
       - 'public/main-location-search.js'
       - 'public/question-place-search.mjs'
       - 'public/horoscope/horoscope-form.js'
-      - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'main-location-search.js'
-      - 'public/sw.js'
-      - 'public/horoscope/sw.js'
-      - 'public/horoscope/calendar/sw.js'
       - 'tests/location-search-performance-regression.mjs'
       - 'tests/location-search-performance-browser.mjs'
-      - '.github/workflows/location-search-performance-qa.yml'
   push:
     branches: [main]
     paths:
@@ -28,15 +23,10 @@ on:
       - 'public/main-location-search.js'
       - 'public/question-place-search.mjs'
       - 'public/horoscope/horoscope-form.js'
-      - 'public/horoscope/daily-calendar.mjs'
       - 'public/horoscope/prediction-admin-workbench.mjs'
       - 'main-location-search.js'
-      - 'public/sw.js'
-      - 'public/horoscope/sw.js'
-      - 'public/horoscope/calendar/sw.js'
       - 'tests/location-search-performance-regression.mjs'
       - 'tests/location-search-performance-browser.mjs'
-      - '.github/workflows/location-search-performance-qa.yml'
 
 permissions:
   contents: read
