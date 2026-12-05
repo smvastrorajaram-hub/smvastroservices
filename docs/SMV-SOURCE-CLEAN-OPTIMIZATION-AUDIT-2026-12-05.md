@@ -75,7 +75,7 @@ The Pages Worker serves the Horoscope product at `/horoscope/` on its custom hos
 
 ## 4. Offline and storage safety
 
-The SMV ASTRO and SMV HOROSCOPE Service Workers advance their shared release IDs when their source/request graphs change. The SMV CALENDAR Service Worker retains the release IDs from PR #704 because PR #705 does not change Calendar source/runtime assets. This avoids creating a new Calendar cache namespace and re-downloading its large offline calculation pack for an unrelated repository audit. Calendar's shared India-place cache, existing offline cache and user data are not cleared.
+Service Worker cache releases are now app-scoped and derived from each app's dependency set: ASTRO uses its root shell and shared place-search assets; HOROSCOPE uses its Horoscope product assets; CALENDAR uses its Calendar shell, calculation modules and shared offline dependencies. A source change rotates only the workers whose dependency sets consume that source; unrelated app caches are preserved. Shared India-place cache, IndexedDB, localStorage, Firebase data and saved reports are not cleared.
 
 Horoscope’s runtime revision was advanced with the same release. Required offline calculation assets and WASM remain in their precache lists. The shared `smv-shared-india-places` cache, IndexedDB, localStorage, Firebase data and saved reports are not cleared or migrated by these changes.
 
