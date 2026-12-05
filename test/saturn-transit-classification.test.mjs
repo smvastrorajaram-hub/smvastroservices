@@ -69,3 +69,30 @@ test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar
   assert.doesNotMatch(worker, /calendar-worker\.mjs|initializeSwissSolarEvents/);
   assert.match(serviceWorker, /'\.\/saturn-transit-worker\.mjs'/);
 });
+
+
+test('HOROSCOPE distinguishes Saturn Mahadasha, Bhukti, and their simultaneous overlap', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
+  assert.match(horoscope, /mahadasha:Boolean\(contains\(curMd\)&&isSaturnLord\(curMd\?\.lord\)\)/);
+  assert.match(horoscope, /bhukti:Boolean\(contains\(curBi\)&&isSaturnLord\(curBi\?\.lord\)\)/);
+  assert.match(horoscope, /const bothOverlap=Boolean\(classification&&mahadashaOverlap&&bhuktiOverlap\)/);
+  assert.match(horoscope, /கவனம் தேவை/);
+  assert.match(horoscope, /அதிக கவனம் தேவை/);
+  assert.match(horoscope, /வீடு, சொத்து, வாகனம்/);
+  assert.match(horoscope, /திருமண வாழ்க்கை, துணைவர்/);
+  assert.match(css, /\.smv-shani-gochara-horoscope\.is-dasha-both/);
+});
+
+test('Shani transit keeps Swiss Ephemeris search in the worker and avoids duplicate UI-thread fallback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
+  assert.match(worker, /import\('\.\/offline\/saturn-transit\.browser\.mjs/);
+  assert.match(horoscope, /30000/);
+  assert.doesNotMatch(horoscope, /calculateOnMainThread/);
+  assert.match(engine, /const SEARCH_STEP_MS = 10 \* DAY_MS/);
+  assert.match(engine, /sweForDate\(date\)/);
+});
