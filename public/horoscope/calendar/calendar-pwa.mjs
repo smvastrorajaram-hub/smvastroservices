@@ -106,7 +106,8 @@ if(location.hostname==='smvastroservices.pages.dev'){
 let installPrompt=window.__smvCalendarInstallPrompt||null;
 const params=new URLSearchParams(location.search);
 const installArea=document.getElementById('smvCalendarInstallArea');
-const installUiEnabled=location.hostname!=='calendar.smvastroservices.in';
+const localProductionLighthouse=['localhost','127.0.0.1'].includes(location.hostname)&&params.get('smv-lh-production')==='1';
+const installUiEnabled=location.hostname!=='calendar.smvastroservices.in'&&!localProductionLighthouse;
 const installButton=document.getElementById('calInstall');
 const installStatus=document.getElementById('calInstallStatus');
 const manifest=document.getElementById('calendarManifest');

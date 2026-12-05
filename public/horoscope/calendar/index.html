@@ -70,6 +70,7 @@
 
 
 
+<link rel="preload" href="../fonts/noto-sans-tamil.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../calendar-renderer.css?v=20261205-calendar-renderer-css-v2">
 <link rel="stylesheet" href="../daily-calendar.css?v=20261205-responsive-css-clean-v1">
 <link rel="stylesheet" href="../calendar-theme.css?v=20261205-responsive-css-clean-v1">
@@ -158,7 +159,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
   if('IntersectionObserver'in window){
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}
-    },{rootMargin:'280px'});
+    },{rootMargin:'0px'});
     observer.observe(target);
   }else load();
 })();

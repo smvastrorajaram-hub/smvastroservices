@@ -38,10 +38,10 @@ jobs:
             echo "::error::Calendar source preview did not become available."
             exit 1
           fi
-          echo "SMV_CALENDAR_PREVIEW_URL=http://127.0.0.1:4173/horoscope/calendar/" >> "$GITHUB_ENV"
+          echo "SMV_CALENDAR_PREVIEW_URL=http://127.0.0.1:4173/horoscope/calendar/?smv-lh-production=1" >> "$GITHUB_ENV"
           {
             echo "### Lighthouse target"
-            echo "Local source preview: `http://127.0.0.1:4173/horoscope/calendar/`"
+            echo "Local source preview (production-equivalent Calendar install visibility): `http://127.0.0.1:4173/horoscope/calendar/?smv-lh-production=1`"
             echo "This measures the checked-out PR source without the Cloudflare Access login interstitial. It is not a CDN/edge measurement."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4

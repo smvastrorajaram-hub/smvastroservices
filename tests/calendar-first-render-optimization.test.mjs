@@ -32,6 +32,9 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(page, /requestIdleCallback\(load,\{timeout:5000\}\)/);
   assert.match(page, /data-src="\.\.\/assets\/pwa-calendar-192\.svg"/);
   assert.match(page, /data-src="\.\.\/assets\/android-app-icon-calendar-source\.png/);
+  assert.match(page, /fonts\/noto-sans-tamil\.woff2/, 'Tamil font is preloaded before the renderer stylesheet');
+  assert.match(page, /rootMargin:'0px'/, 'APK icon is fetched only when its section enters the viewport');
+  assert.match(pwa, /smv-lh-production/, 'Local Lighthouse can mirror the production host install-banner policy');
   assert.match(page, /calendar-renderer\.css\?v=20261205-calendar-renderer-css-v2/);
   assert.doesNotMatch(page, /smvCalendarApkCardStyles|stylePromise/);
 
