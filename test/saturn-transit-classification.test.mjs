@@ -75,9 +75,12 @@ test('HOROSCOPE distinguishes Saturn Mahadasha, Bhukti, and their simultaneous o
   const { readFile } = await import('node:fs/promises');
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
-  assert.match(horoscope, /mahadasha:Boolean\(contains\(curMd\)&&isSaturnLord\(curMd\?\.lord\)\)/);
-  assert.match(horoscope, /bhukti:Boolean\(contains\(curBi\)&&isSaturnLord\(curBi\?\.lord\)\)/);
-  assert.match(horoscope, /const bothOverlap=Boolean\(classification&&mahadashaOverlap&&bhuktiOverlap\)/);
+  assert.match(horoscope, /mahadasha:contains\(curMd\)&&isSaturnLord\(curMd\?\.lord\)\?/);
+  assert.match(horoscope, /bhukti:contains\(curBi\)&&isSaturnLord\(curBi\?\.lord\)\?/);
+  assert.match(horoscope, /const bothOverlap=Boolean\(classification&&mahadashaOverlap&&bhuktiOverlap&&hasDashaTransitOverlap\)/);
+  assert.match(horoscope, /const overlapStartDate=/);
+  assert.match(horoscope, /const overlapEndDate=/);
+  assert.match(horoscope, /Dasha overlap:/);
   assert.match(horoscope, /கவனம் தேவை/);
   assert.match(horoscope, /அதிக கவனம் தேவை/);
   assert.match(horoscope, /வீடு, சொத்து, வாகனம்/);
