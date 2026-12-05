@@ -22,7 +22,6 @@
   .smv-android-apk-icon-wrap, .smv-android-apk-icon-wrap img { width: 64px; height: 64px; }
   .smv-android-apk-icon-wrap { flex-basis: 64px; }
   .smv-android-apk-copy h2 { font-size: clamp(9px, 2.8vw, 11px); }
-  .smv-android-apk-copy h2 { font-size: clamp(9px, 2.8vw, 11px); }
   .smv-android-apk-copy > p:not(.smv-android-apk-eyebrow) { font-size: 12px; }
   .smv-android-apk-actions { min-width: 0; width: 100%; }
 }
