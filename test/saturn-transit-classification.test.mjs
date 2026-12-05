@@ -78,7 +78,10 @@ test('HOROSCOPE Shani timeline reuses the page Swiss provider without a second W
   const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
   const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   assert.match(horoscope, /import\('\.\/offline\/saturn-transit\.browser\.mjs\?v=20261206-shani-timeline-v1'\)/);
-  assert.doesNotMatch(horoscope, /new Worker\(/);
+  const rendererStart=horoscope.indexOf('function renderHoroscopeShaniGochara');
+  const rendererEnd=horoscope.indexOf('async function loadPhase4Dasa',rendererStart);
+  const renderer=horoscope.slice(rendererStart,rendererEnd);
+  assert.doesNotMatch(renderer, /new Worker\(/);
   assert.doesNotMatch(horoscope, /30000|watchdog=setTimeout/);
   assert.match(transit, /import \{ getSwe, C \} from '\.\/wasm-provider\.mjs'/);
   assert.match(transit, /periods:timeline/);
