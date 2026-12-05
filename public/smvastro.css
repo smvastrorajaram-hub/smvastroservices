@@ -1902,7 +1902,6 @@ footer:where(:not(.smv-css-island,.smv-css-island *)){padding:12px 8px!important
 .bhava-table th:nth-child(6):where(:not(.smv-css-island,.smv-css-island *)), .bhava-table td:nth-child(6):where(:not(.smv-css-island,.smv-css-island *)){width:22%!important}
 .bhava-table th:nth-child(5):where(:not(.smv-css-island,.smv-css-island *)), .bhava-table td:nth-child(5):where(:not(.smv-css-island,.smv-css-island *)), .bhava-table th:nth-child(6):where(:not(.smv-css-island,.smv-css-island *)), .bhava-table td:nth-child(6):where(:not(.smv-css-island,.smv-css-island *)){font-size:10px!important}}
 :root:where(:not(.smv-css-island,.smv-css-island *)){--primary:#302b68!important;--primary2:#51478f!important;--maroon:#f0d49a!important;--gold:#dfbd73!important;--gold2:#f3d99b!important;--cream:#fff8e7!important;--text:#30251b!important;--line:rgba(223,189,115,.18)!important;--deep:#24103F!important}
-html:where(:not(.smv-css-island,.smv-css-island *)){background:#fff8e7!important}
 body:where(:not(.smv-css-island,.smv-css-island *)){color:rgb(36, 36, 36)!important}
 header:where(:not(.smv-css-island,.smv-css-island *)){top:0px!important;z-index:1000!important;background:rgb(143, 0, 0)!important;border-bottom:3px solid rgb(184, 137, 53)!important;box-shadow:rgba(0, 0, 0, 0.18) 0px 3px 12px!important}
 header:where(:not(.smv-css-island,.smv-css-island *))::after{content:none!important;display:none!important}

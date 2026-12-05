@@ -3,17 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const baseRef = process.argv[2] || 'origin/main';
-const workerPaths = [
-  'public/sw.js',
-  'public/horoscope/sw.js',
-  'public/horoscope/calendar/sw.js'
+const apps = [
+  { name: 'SMV ASTRO', worker: 'public/sw.js', scope: isAstroAsset },
+  { name: 'SMV HOROSCOPE', worker: 'public/horoscope/sw.js', scope: isHoroscopeAsset },
+  { name: 'SMV CALENDAR', worker: 'public/horoscope/calendar/sw.js', scope: isCalendarAsset }
 ];
 const changedText = execFileSync('git', ['diff', '--name-only', baseRef + '...HEAD'], { encoding: 'utf8' });
 const changed = changedText.split(/\r?\n/).filter(Boolean);
 const publicChanged = changed.some(path => path.startsWith('public/'));
 
 if (!publicChanged) {
-  console.log('PASS: No public source changed; the synchronized cache release is unchanged.');
+  console.log('PASS: No public source changed; app-scoped cache releases are unchanged.');
   process.exit(0);
 }
 
@@ -23,10 +23,25 @@ const tracked = execFileSync('git', ['ls-files', '-z', 'public'], { encoding: 'u
 function isPagesDevOnly(path) {
   return path.startsWith('public/pages-dev-') || path.split('/').pop().startsWith('pages-dev-');
 }
+function isSharedHelper(path) {
+  return isPagesDevOnly(path) || path.split('/').pop().startsWith('pages-dev-');
+}
+function isAstroAsset(path) {
+  return (path.startsWith('public/') && !path.startsWith('public/horoscope/')) ||
+    path.startsWith('public/horoscope/offline/places/') || isSharedHelper(path);
+}
+function isHoroscopeAsset(path) {
+  return (path.startsWith('public/horoscope/') && path !== 'public/horoscope/calendar/sw.js') || isSharedHelper(path);
+}
+function isCalendarAsset(path) {
+  if (path === 'public/horoscope/calendar/sw.js' || path.startsWith('public/horoscope/calendar/')) return true;
+  if (isSharedHelper(path)) return true;
+  return /^public\/horoscope\/(?:daily-calendar(?:\.|$)|calendar-[^/]*|calendar-pancha-pakshi\.[^/]+|tamil-day-classifications\.mjs|location-search-online-offline\.js|offline\/|assets\/(?:favicon-calendar\.(?:png|ico)|pwa-calendar-[^/]+|android-app-icon-calendar(?:-source)?\.(?:svg|png)|smv-calendar-website\.webp))/.test(path);
+}
 
 function normalizedSource(path) {
   let source = readFileSync(path);
-  if (workerPaths.includes(path)) {
+  if (apps.some(app => app.worker === path)) {
     const text = source.toString('utf8');
     const marker = /(const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*)(?:'[^']+'|[A-Za-z0-9-]+)(\s*:\s*)(?:'[^']+'|[A-Za-z0-9-]+)/;
     if (!marker.test(text)) throw new Error(path + ' does not declare the expected host-specific SMV_CACHE_RELEASE.');
@@ -34,7 +49,6 @@ function normalizedSource(path) {
   }
   return source;
 }
-
 function releaseFor(paths) {
   const hash = createHash('sha256');
   for (const path of paths) {
@@ -45,20 +59,16 @@ function releaseFor(paths) {
   }
   return 'smv-' + hash.digest('hex').slice(0, 16);
 }
-
-const pagesFiles = tracked;
-const productionFiles = tracked.filter(path => !isPagesDevOnly(path));
-const pagesRelease = releaseFor(pagesFiles);
-const productionRelease = releaseFor(productionFiles);
-
-for (const path of workerPaths) {
-  const source = readFileSync(path, 'utf8');
+for (const app of apps) {
+  const appFiles = [...new Set([app.worker, ...tracked.filter(app.scope)])].sort();
+  const pagesRelease = releaseFor(appFiles);
+  const productionRelease = releaseFor(appFiles.filter(path => !isPagesDevOnly(path)));
+  const source = readFileSync(app.worker, 'utf8');
   const marker = /(const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*)(?:'[^']+'|[A-Za-z0-9-]+)(\s*:\s*)(?:'[^']+'|[A-Za-z0-9-]+)/;
-  if (!marker.test(source)) throw new Error(path + ' does not declare the expected host-specific SMV_CACHE_RELEASE.');
+  if (!marker.test(source)) throw new Error(app.worker + ' does not declare the expected host-specific SMV_CACHE_RELEASE.');
   const updated = source.replace(marker, `$1'${pagesRelease}'$2'${productionRelease}'`);
-  if (updated !== source) writeFileSync(path, updated, 'utf8');
+  if (updated !== source) writeFileSync(app.worker, updated, 'utf8');
+  console.log(app.name + ' Pages.dev: ' + pagesRelease);
+  console.log(app.name + ' production: ' + productionRelease);
 }
-
-console.log('Synchronized cache release generated from tracked public assets.');
-console.log('Pages.dev: ' + pagesRelease);
-console.log('.in production: ' + productionRelease);
+console.log('Generated app-scoped cache releases from each app dependency set.');

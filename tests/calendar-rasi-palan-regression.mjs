@@ -1157,10 +1157,8 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
   assert.match(calendarIndexSource, /calendar-theme\.css\?v=20261203-panchang-quality-labels-v1/);
   const releases = [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]
     .map(source => source.match(/const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST \? '([^']+)' : '([^']+)';/));
-  assert.ok(releases.every(Boolean), 'All three service workers must define the synchronized release marker.');
-  assert.equal(new Set(releases.map(match => match[1])).size, 1);
-  assert.equal(new Set(releases.map(match => match[2])).size, 1);
-   assert.ok(releases[0][1] && releases[0][2], 'Generated Pages.dev and production cache release IDs are present.');
+  assert.ok(releases.every(match => match && match[1] && match[2]),
+    'Each service worker must define its own Pages.dev and production cache release IDs.');
 });
 test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic quality colours', () => {
   assert.ok(horoscopeRendererSource.includes('const tag=(tone,en,taText)=>') && horoscopeRendererSource.includes('smv-calendar-quality-tag'));
@@ -1177,9 +1175,6 @@ test('Calendar Panchang uses binary Tithi, three-tier Nakshatra and semantic qua
   assert.ok(calendarIndexSource.includes('calendar-theme.css?v=20261203-calendar-live-input-v3'));
   assert.ok(calendarIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
   assert.ok(horoscopeIndexSource.includes('horoscope.js?v=20261203-panchang-quality-labels-v1'));
-  for (const source of [astroServiceWorkerSource, horoscopeServiceWorkerSource, calendarWorkerSource]) {
-    assert.ok(source.includes('smv-20261203-panchang-quality-labels-v1'), 'Every shared-origin service worker must use the same refreshed cache release.');
-  }
 });
 test('Amirthadi Yoga results each occupy a natural left/right card beside the Tamil date', () => {
   assert.match(dailyCalendarSource, /const yogaCardsHtml=yogaSegments\.length\?yogaSegments\.map/);

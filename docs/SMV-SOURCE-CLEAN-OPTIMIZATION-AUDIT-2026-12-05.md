@@ -75,9 +75,9 @@ The Pages Worker serves the Horoscope product at `/horoscope/` on its custom hos
 
 ## 4. Offline and storage safety
 
-All three Service Workers now share the same cache release IDs:
-- Pages.dev: `smv-20261205-source-clean-v1-dev`;
-- production: `smv-20261205-source-clean-v1`.
+Service Worker cache releases are now app-scoped and derived from each app's dependency set: ASTRO uses its root shell and shared place-search assets; HOROSCOPE uses its Horoscope product assets; CALENDAR uses its Calendar shell, calculation modules and shared offline dependencies. A source change rotates only the workers whose dependency sets consume that source; unrelated app caches are preserved. Shared India-place cache, IndexedDB, localStorage, Firebase data and saved reports are not cleared.
+
+The shared Swiss Ephemeris binary cache is now stable as `smv-horoscope-offline-v1` across shell releases. During an upgrade, existing `.se1`, `.wasm` and `.data` entries are migrated from the newest prior offline cache and reused by exact URL, instead of being downloaded again. Changed/new binaries still fetch when their exact cache key is absent; versioned JavaScript modules continue to refresh through their normal source URLs. This keeps the 600–2999 offline calculation resources available without making every UI/cache release re-download the large binary pack.
 
 Horoscope’s runtime revision was advanced with the same release. Required offline calculation assets and WASM remain in their precache lists. The shared `smv-shared-india-places` cache, IndexedDB, localStorage, Firebase data and saved reports are not cleared or migrated by these changes.
 
@@ -109,6 +109,6 @@ Focused source regressions were extended for:
 - correct custom-host asset URL;
 - exact duplicate CSS rules and the retained single Calendar table rule;
 - legacy report assets absent from both the public source graph and Service Worker precache;
-- synchronized Service Worker cache releases.
+- app-scoped Service Worker cache release generation and verification.
 
 These are source-level changes and static Node checks. A live Lighthouse run, same-device Android profile, actual calculation wall-clock measurement or post-deploy HTTP smoke has not been claimed from this branch. The production HTTP smoke runs after the branch is merged/deployed; no browser performance workflow was unnecessarily repeated during this source audit.

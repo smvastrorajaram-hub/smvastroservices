@@ -3056,7 +3056,6 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 
 /* Bhava table now has five columns: House, Start, Middle, End, Planets. */
 #tamilHoroscopeResult .bhava-table,#englishHoroscopeResult .bhava-table{min-width:0!important;width:100%!important;table-layout:fixed!important}
-#tamilHoroscopeResult .bhava-table th:nth-child(1),#tamilHoroscopeResult .bhava-table td:nth-child(1),#englishHoroscopeResult .bhava-table th:nth-child(1),#englishHoroscopeResult .bhava-table td:nth-child(1){width:8%!important}
 #tamilHoroscopeResult .bhava-table th:nth-child(2),#tamilHoroscopeResult .bhava-table td:nth-child(2),#englishHoroscopeResult .bhava-table th:nth-child(2),#englishHoroscopeResult .bhava-table td:nth-child(2){width:18%!important}
 #tamilHoroscopeResult .bhava-table th:nth-child(3),#tamilHoroscopeResult .bhava-table td:nth-child(3),#englishHoroscopeResult .bhava-table th:nth-child(3),#englishHoroscopeResult .bhava-table td:nth-child(3){width:22%!important}
 #tamilHoroscopeResult .bhava-table th:nth-child(4),#tamilHoroscopeResult .bhava-table td:nth-child(4),#englishHoroscopeResult .bhava-table th:nth-child(4),#englishHoroscopeResult .bhava-table td:nth-child(4){width:18%!important}

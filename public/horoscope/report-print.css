@@ -102,7 +102,6 @@ details[open]>*:not(summary),.dasha-children,.dasha-body,.dasha-content,.smv-adv
 
 /* V172 exact PDF brand/footer override. */
 .report-brand,.report-brand-copy{width:100%!important;text-align:center!important}.report-brand-copy{display:block!important}.report-brand h1{display:block!important;width:100%!important;margin:.3mm auto 0!important;text-align:center!important;color:#ff0000!important;-webkit-text-fill-color:#ff0000!important;letter-spacing:.22mm!important;word-spacing:1mm!important;white-space:nowrap!important}.report-footer,.report-footer span{color:#000!important;-webkit-text-fill-color:#000!important}.report-footer img{filter:none!important;opacity:1!important}
-@media print{.report-brand h1{color:#ff0000!important;-webkit-text-fill-color:#ff0000!important}.report-footer,.report-footer span{color:#000!important;-webkit-text-fill-color:#000!important}}
 
 
 /* V176 human-readable matching + print-safe footer icons. */
@@ -149,8 +148,6 @@ body{position:relative}
   .smv-print-cover img{width:210mm!important;height:297mm!important;max-height:none!important;object-fit:contain!important;margin:0!important}
   #printReport{max-width:184mm!important;margin:0 auto!important;break-before:page!important;page-break-before:always!important}
   /* Full PDF means every expandable result is visible in the print snapshot. */
-  #printReport details{display:block!important}
-  #printReport details>*:not(summary){display:block!important;visibility:visible!important;max-height:none!important;height:auto!important;overflow:visible!important;opacity:1!important}
   #printReport .smv-v61-sub-body,#printReport .smv-advanced-part-content,#printReport .dasha-body,#printReport .dasha-content,#printReport .dasha-children,#printReport .smv-prediction-body,#printReport .prediction-body{display:block!important;visibility:visible!important;max-height:none!important;height:auto!important;overflow:visible!important;opacity:1!important}
 }
 
@@ -170,9 +167,7 @@ body{position:relative}
 
 @media screen and (max-width:720px){.smv-cover-frame{min-height:auto;padding:28px 18px 20px}.smv-cover-brand h1{font-size:clamp(25px,8vw,38px)!important}.smv-cover-birth-grid{grid-template-columns:1fr}.smv-cover-contact{grid-template-columns:1fr}.smv-cover-contact span{white-space:normal}.mm-front-porutham-grid,.mm-front-dosha-list{grid-template-columns:1fr}.mm-front-pair-only{grid-column:auto}.smv-cover-lotus{margin-top:18px}}
 
-@media print{
- @page:first{size:A4;margin:0}
- .smv-vector-cover{width:210mm!important;height:297mm!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;break-after:page!important;page-break-after:always!important;background:#fff!important;overflow:hidden!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+@media print{ .smv-vector-cover{width:210mm!important;height:297mm!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;break-after:page!important;page-break-after:always!important;background:#fff!important;overflow:hidden!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
  .smv-cover-frame{width:210mm!important;height:297mm!important;min-height:297mm!important;padding:14mm 13mm 10mm!important;border:1.2mm solid #b98425!important;outline:.35mm solid #e3c06a!important;outline-offset:-3mm!important;box-shadow:none!important}
  .smv-cover-emblem{margin-top:22mm!important}.smv-cover-lotus{margin-top:auto!important}
  .smv-cover-brand h1,.smv-cover-brand p,.smv-cover-person,.smv-cover-contact,.smv-cover-kicker,.smv-cover-seal-note{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}

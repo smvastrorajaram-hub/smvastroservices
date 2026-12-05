@@ -212,7 +212,7 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(!css.includes('cal-graha-period-note'));
 });
  
-test('the three application service workers use synchronized Pages.dev and production cache releases', async () => {
+test('the three application service workers use app-scoped Pages.dev and production cache releases', async () => {
   const pagesReleases = [];
   const productionReleases = [];
   for (const relative of cacheWorkers) {
@@ -222,8 +222,10 @@ test('the three application service workers use synchronized Pages.dev and produ
     pagesReleases.push(match[1]);
     productionReleases.push(match[2]);
   }
-  assert.equal(new Set(pagesReleases).size, 1, 'Pages.dev release must match across all three apps.');
-  assert.equal(new Set(productionReleases).size, 1, 'Production release must match across all three apps.');
-  assert.ok(pagesReleases[0] && productionReleases[0], 'Both generated release IDs must be present.');
-  assert.notEqual(pagesReleases[0], productionReleases[0], 'Pages.dev and production use separate content hashes when preview-only helpers are present.');
+  assert.ok(pagesReleases.every(Boolean) && productionReleases.every(Boolean),
+    'Each app must declare its own Pages.dev and production cache releases.');
+  for (let i = 0; i < cacheWorkers.length; i++) {
+    assert.notEqual(pagesReleases[i], productionReleases[i],
+      cacheWorkers[i] + ' must keep Pages.dev and production releases separate.');
+  }
 });
