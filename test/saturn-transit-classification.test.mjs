@@ -67,7 +67,7 @@ test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar
   assert.doesNotMatch(horoscope, /calendar-worker-bootstrap\.mjs.*shani/i);
   assert.match(worker, /calculateSaturnTransitWindow/);
   assert.doesNotMatch(worker, /calendar-worker\.mjs|initializeSwissSolarEvents/);
-  assert.match(serviceWorker, /'\.\/saturn-transit-worker\.mjs'/);
+  assert.match(serviceWorker, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
 });
 
 
