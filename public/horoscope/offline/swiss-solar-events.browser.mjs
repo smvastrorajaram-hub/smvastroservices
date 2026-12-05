@@ -7,10 +7,14 @@ import {getSwe,C,getSweSync} from './wasm-provider.mjs';
 const DAY=86400000, MINUTE=60000, RAD=Math.PI/180;
 let swePromise=null, swe=null;
 const solarEventsCache=new Map();
-export async function initializeSwissSolarEvents(){
-  if(swe)return swe;
-  if(!swePromise)swePromise=getSwe().then(value=>(swe=value));
-  try{return await swePromise;}catch(error){swePromise=null;throw error;}
+export async function initializeSwissSolarEvents(date=null){
+  if(!swePromise)swePromise=(date?getSwe({date}):getSwe()).then(value=>(swe=value));
+  try{
+    const value=await swePromise;
+    if(date)await value.ensureEphemerisFilesForDate?.(date);
+    else await value.ensureAllEphemerisFiles?.();
+    return value;
+  }catch(error){swePromise=null;swe=null;throw error;}
 }
 const validDate=date=>{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw new RangeError('YYYY-MM-DD solar date required');

@@ -18,6 +18,32 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - name: Start exact-branch Calendar source preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/serve-public.mjs > /tmp/smv-calendar-lighthouse-server.log 2>&1 &
+          echo $! > /tmp/smv-calendar-lighthouse-server.pid
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/horoscope/calendar/ > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != "true" ]]; then
+            cat /tmp/smv-calendar-lighthouse-server.log
+            echo "::error::Calendar source preview did not become available."
+            exit 1
+          fi
+          echo "SMV_CALENDAR_PREVIEW_URL=http://127.0.0.1:4173/horoscope/calendar/?smv-lh-production=1" >> "$GITHUB_ENV"
+          {
+            echo "### Lighthouse target"
+            echo "Local source preview (production-equivalent Calendar install visibility): `http://127.0.0.1:4173/horoscope/calendar/?smv-lh-production=1`"
+            echo "This measures the checked-out PR source without the Cloudflare Access login interstitial. It is not a CDN/edge measurement."
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

@@ -1,27 +1,30 @@
 import Swisseph from './wasm/swisseph.mjs';
 const SWIEPH=2, SPEED=256, SIDEREAL=65536, LAHIRI=1, GREG=1;
-export async function createSMVSwissEph(){
+const SWISS_EPHEMERIS_GROUPS=Object.freeze([
+  {first:600,last:1199,suffix:'06'},
+  {first:1200,last:1799,suffix:'12'},
+  {first:1800,last:2399,suffix:'18'},
+  {first:2400,last:2999,suffix:'24'}
+]);
+export function swissEphemerisFilesForDate(date){
+  const value=String(date||'');
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!match)throw new RangeError('Swiss Ephemeris requires an ISO YYYY-MM-DD date.');
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const check=new Date(0);check.setUTCFullYear(year,month-1,day);
+  if(year<600||year>2999||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
+    throw new RangeError('Swiss Ephemeris date range is 600–2999.');
+  const group=SWISS_EPHEMERIS_GROUPS.find(item=>year>=item.first&&year<=item.last);
+  if(!group)throw new RangeError('No Swiss Ephemeris file group covers this date.');
+  return ['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
+}
+export async function createSMVSwissEph(options={}){
   const M=await Swisseph({locateFile:(path)=>{const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}});
-  const EPHE_FILES=[
-    'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
-    'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
-  ];
-  const loadedEphemerisFiles=[];
-  const nodeFs=typeof process!=='undefined'&&process.versions?.node
-    ?await import('node:fs/promises'):null;
-  const fsDiagnostic=(operation,path,filename,cause)=>{
-    const error=new Error('Swiss Ephemeris filesystem failure during '+operation+' at '+path+
-      (filename?' (file '+filename+')':'')+': '+String(cause?.message||cause||'unknown error'));
-    error.name=String(cause?.name||'SwissEphemerisFilesystemError');
-    error.errno=Number.isFinite(Number(cause?.errno))?Number(cause.errno):null;
-    error.code=String(cause?.code||'');
-    error.operation=operation;
-    error.path=path;
-    error.filename=filename||'';
-    error.loadedEphemerisFiles=loadedEphemerisFiles.slice();
-    error.cause=cause;
-    return error;
-  };
+  const EPHE_FILES=Object.freeze(SWISS_EPHEMERIS_GROUPS.flatMap(group=>[
+    'sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'
+  ]));
+  const loadedEphemerisFiles=new Set();
+  const fileLoads=new Map();
   let swephEntry;
   try{swephEntry=M.FS?.analyzePath?.('/sweph');}
   catch(error){throw fsDiagnostic('inspect-directory','/sweph','',error);}
@@ -41,81 +44,108 @@ export async function createSMVSwissEph(){
     try{M.FS_createPath('/','sweph',true,true);}
     catch(error){throw fsDiagnostic('create-directory','/sweph','',error);}
   }
-  for(const filename of EPHE_FILES){
-    const url=new URL('../ephe/'+filename,import.meta.url);
-    let bytes;
-    try{
-      if(nodeFs)bytes=new Uint8Array(await nodeFs.readFile(url));
-      else{
-        const response=await fetch(url,{cache:'force-cache'});
-        if(!response.ok){
-          const error=new Error('HTTP '+response.status+' '+response.statusText);
-          error.status=response.status;
-          throw error;
-        }
-        bytes=new Uint8Array(await response.arrayBuffer());
-      }
-    }catch(error){throw fsDiagnostic('read-ephemeris-source',url.href,filename,error);}
-    const header=new TextDecoder().decode(bytes.subarray(0,80));
-    if(bytes.length<1024||!header.startsWith('SWISSEPH')||!header.includes(filename)){
-      const error=new Error('Swiss Ephemeris data file has an invalid .se1 header or size.');
-      error.name='SwissEphemerisDataValidationError';
-      error.byteLength=bytes.length;
-      error.header=header.trim();
-      throw fsDiagnostic('validate-ephemeris-data',url.href,filename,error);
-    }
-    const targetPath='/sweph/'+filename;
-    try{
-      const existing=M.FS.analyzePath(targetPath);
-      if(existing?.exists){
-        if(!existing.object||!M.FS.isFile(existing.object.mode)){
-          const error=new Error('Existing ephemeris target is not a regular file; refusing to replace it.');
-          error.name='SwissEphemerisExistingPathTypeError';
-          error.path=targetPath;
-          throw error;
-        }
-        const existingBytes=M.FS.readFile(targetPath);
-        let identical=existingBytes.length===bytes.length;
-        if(identical){
-          for(let i=0;i<bytes.length;i++){
-            if(existingBytes[i]!==bytes[i]){identical=false;break;}
+  const nodeFs=typeof process!=='undefined'&&process.versions?.node
+    ?await import('node:fs/promises'):null;
+  const fsDiagnostic=(operation,path,filename,cause)=>{
+    const error=new Error('Swiss Ephemeris filesystem failure during '+operation+' at '+path+
+      (filename?' (file '+filename+')':'')+': '+String(cause?.message||cause||'unknown error'));
+    error.name=String(cause?.name||'SwissEphemerisFilesystemError');
+    error.errno=Number.isFinite(Number(cause?.errno))?Number(cause.errno):null;
+    error.code=String(cause?.code||'');
+    error.operation=operation;
+    error.path=path;
+    error.filename=filename||'';
+    error.loadedEphemerisFiles=Array.from(loadedEphemerisFiles);
+    error.cause=cause;
+    return error;
+  };
+  async function loadEphemerisFile(filename){
+    if(loadedEphemerisFiles.has(filename))return;
+    if(fileLoads.has(filename))return fileLoads.get(filename);
+    const task=(async()=>{
+      const url=new URL('../ephe/'+filename,import.meta.url);
+      let bytes;
+      try{
+        if(nodeFs)bytes=new Uint8Array(await nodeFs.readFile(url));
+        else{
+          const response=await fetch(url,{cache:'force-cache'});
+          if(!response.ok){
+            const error=new Error('HTTP '+response.status+' '+response.statusText);
+            error.status=response.status;
+            throw error;
           }
+          bytes=new Uint8Array(await response.arrayBuffer());
         }
-        if(!identical){
-          const error=new Error('Existing WASM ephemeris file differs from the verified source .se1 file; refusing to overwrite it.');
-          error.name='SwissEphemerisExistingFileMismatchError';
-          error.existingByteLength=existingBytes.length;
+      }catch(error){throw fsDiagnostic('read-ephemeris-source',url.href,filename,error);}
+      const header=new TextDecoder().decode(bytes.subarray(0,80));
+      if(bytes.length<1024||!header.startsWith('SWISSEPH')||!header.includes(filename)){
+        const error=new Error('Swiss Ephemeris data file has an invalid .se1 header or size.');
+        error.name='SwissEphemerisDataValidationError';
+        error.byteLength=bytes.length;
+        error.header=header.trim();
+        throw fsDiagnostic('validate-ephemeris-data',url.href,filename,error);
+      }
+      const targetPath='/sweph/'+filename;
+      try{
+        const existing=M.FS.analyzePath(targetPath);
+        if(existing?.exists){
+          if(!existing.object||!M.FS.isFile(existing.object.mode)){
+            const error=new Error('Existing ephemeris target is not a regular file; refusing to replace it.');
+            error.name='SwissEphemerisExistingPathTypeError';
+            error.path=targetPath;
+            throw error;
+          }
+          const existingBytes=M.FS.readFile(targetPath);
+          let identical=existingBytes.length===bytes.length;
+          if(identical){
+            for(let i=0;i<bytes.length;i++){if(existingBytes[i]!==bytes[i]){identical=false;break;}}
+          }
+          if(!identical){
+            const error=new Error('Existing WASM ephemeris file differs from the verified source .se1 file; refusing to overwrite it.');
+            error.name='SwissEphemerisExistingFileMismatchError';
+            error.existingByteLength=existingBytes.length;
+            error.sourceByteLength=bytes.length;
+            throw error;
+          }
+          loadedEphemerisFiles.add(filename);
+          return;
+        }
+        M.FS_createDataFile('/sweph',filename,bytes,true,true,true);
+        const written=M.FS.analyzePath(targetPath);
+        if(!written?.exists||!written.object||!M.FS.isFile(written.object.mode)){
+          const error=new Error('Ephemeris data file was not created as a regular file.');
+          error.name='SwissEphemerisWriteVerificationError';
+          throw error;
+        }
+        const writtenBytes=M.FS.readFile(targetPath);
+        let writeMatches=writtenBytes.length===bytes.length;
+        if(writeMatches){
+          for(let i=0;i<bytes.length;i++){if(writtenBytes[i]!==bytes[i]){writeMatches=false;break;}}
+        }
+        if(!writeMatches){
+          const error=new Error('Newly written WASM ephemeris file does not match the verified source bytes.');
+          error.name='SwissEphemerisWriteVerificationError';
+          error.writtenByteLength=writtenBytes.length;
           error.sourceByteLength=bytes.length;
           throw error;
         }
-        // Reuse only an existing regular file whose complete bytes match the source.
-        loadedEphemerisFiles.push(filename);
-        continue;
-      }
-      M.FS_createDataFile('/sweph',filename,bytes,true,true,true);
-      const written=M.FS.analyzePath(targetPath);
-      if(!written?.exists||!written.object||!M.FS.isFile(written.object.mode)){
-        const error=new Error('Ephemeris data file was not created as a regular file.');
-        error.name='SwissEphemerisWriteVerificationError';
-        throw error;
-      }
-      const writtenBytes=M.FS.readFile(targetPath);
-      let writeMatches=writtenBytes.length===bytes.length;
-      if(writeMatches){
-        for(let i=0;i<bytes.length;i++){
-          if(writtenBytes[i]!==bytes[i]){writeMatches=false;break;}
-        }
-      }
-      if(!writeMatches){
-        const error=new Error('Newly written WASM ephemeris file does not match the verified source bytes.');
-        error.name='SwissEphemerisWriteVerificationError';
-        error.writtenByteLength=writtenBytes.length;
-        error.sourceByteLength=bytes.length;
-        throw error;
-      }
-    }catch(error){throw fsDiagnostic('write-or-verify-ephemeris-file',targetPath,filename,error);}
-    loadedEphemerisFiles.push(filename);
+        loadedEphemerisFiles.add(filename);
+      }catch(error){throw fsDiagnostic('write-or-verify-ephemeris-file',targetPath,filename,error);}
+    })();
+    fileLoads.set(filename,task);
+    try{await task;}finally{if(fileLoads.get(filename)===task)fileLoads.delete(filename);}
   }
+  async function ensureEphemerisFilesForDate(date){
+    const names=swissEphemerisFilesForDate(date);
+    await Promise.all(names.map(loadEphemerisFile));
+    return Object.freeze(Array.from(loadedEphemerisFiles));
+  }
+  async function ensureAllEphemerisFiles(){
+    for(const filename of EPHE_FILES)await loadEphemerisFile(filename);
+    return Object.freeze(Array.from(loadedEphemerisFiles));
+  }
+  if(options?.initialDate)await ensureEphemerisFilesForDate(options.initialDate);
+  else await ensureAllEphemerisFiles();
   try{M.ccall('swe_set_ephe_path','void',['string'],['/sweph']);}
   catch(error){throw fsDiagnostic('set-swiss-ephemeris-path','/sweph','',error);}
   const malloc=M._malloc, free=M._free;
@@ -173,7 +203,9 @@ export async function createSMVSwissEph(){
     siderealSpeedFlags(){return SWIEPH|SPEED|SIDEREAL},
     calc,
     orbitalElements,
-    loadedEphemerisFiles:Object.freeze(loadedEphemerisFiles.slice()),
+    get loadedEphemerisFiles(){return Object.freeze(Array.from(loadedEphemerisFiles));},
+    ensureEphemerisFilesForDate,
+    ensureAllEphemerisFiles,
     ephemerisPath:'/sweph',
     ayanamsa(jd){return M.ccall('swe_get_ayanamsa_ut','number',['number'],[jd])},
     houses,

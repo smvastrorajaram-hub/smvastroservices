@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../public/horoscope/index.html', import.meta.url), 'utf8');
 const calendarHtml = await readFile(new URL('../public/horoscope/calendar/index.html', import.meta.url), 'utf8');
+const calendarRenderer = await readFile(new URL('../public/horoscope/calendar-renderer.css', import.meta.url), 'utf8');
 const tags = [...html.matchAll(/<script\b([^>]*)>/gi)].map(match => match[1]);
 const source = attrs => (attrs.match(/\bsrc\s*=\s*['"]([^'"]+)['"]/i) || [])[1] || null;
 const modules = attrs => /\btype\s*=\s*['"]module['"]/i.test(attrs);
@@ -92,11 +93,16 @@ test('Result-only styles and APK release metadata are not fetched on the initial
   assert.equal(calendarHtml.includes('<script type="module" src="../android-apk-download.mjs'),false,
     'Calendar APK metadata fetch must be deferred until the card is approached');
   assert.ok(calendarHtml.includes("import('../android-apk-download.mjs?v=20261110-icon-png-v3')"));
-  assert.match(calendarHtml,/smvCalendarApkCardStyles/);
+  assert.doesNotMatch(calendarHtml,/smvCalendarApkCardStyles|stylePromise/,
+    'Calendar no longer injects an APK stylesheet after the card is laid out');
+  assert.match(calendarHtml,/data-src="\.\.\/assets\/android-app-icon-calendar-source\.png/,
+    'Calendar APK icon bytes wait until the card approaches the viewport');
+  assert.ok(calendarHtml.includes("pending=import('../android-apk-download.mjs?v=20261110-icon-png-v3')"));
+  assert.match(calendarHtml,/new IntersectionObserver/);
+  assert.match(calendarRenderer,/\.smv-android-apk-icon-wrap\{flex:0 0 72px;width:72px;height:72px/);
+  assert.match(calendarRenderer,/\.smv-android-apk-icon-wrap,\.smv-android-apk-icon-wrap img\{width:64px;height:64px\}/);
   assert.ok(html.indexOf("stylePromise.then(()=>import('./android-apk-download.mjs?v=20261110-icon-png-v3'))")>=0,
-    'Horoscope APK module waits until its stylesheet is loaded');
-  assert.ok(calendarHtml.indexOf("stylePromise.then(()=>import('../android-apk-download.mjs?v=20261110-icon-png-v3'))")>=0,
-    'Calendar APK module waits until its stylesheet is loaded');
+    'Horoscope APK module keeps its existing stylesheet-before-metadata order');
   assert.match(calendarHtml,/smvCalendarAndroidApkSection/);
   assert.match(html,/devCard\.hidden=true/);
   assert.match(calendarHtml,/devCard\.hidden=true/);

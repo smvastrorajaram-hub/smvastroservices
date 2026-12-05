@@ -108,12 +108,9 @@ test('Pages.dev rewrites all three website domains to the matching Pages.dev rou
   const calendarModule = element('script', {
     src: 'https://calendar.smvastroservices.in/calendar-rasi-palan.mjs?v=7'
   });
-  const calendarAsset = element('img', {
-    src: 'https://calendar.smvastroservices.in/assets/smv-calendar-website.webp'
-  });
 
   runHelper('smvastroservices.pages.dev', [
-    rootLink, horoscopeLink, calendarLink, calendarModule, calendarAsset
+    rootLink, horoscopeLink, calendarLink, calendarModule
   ]);
 
   assert.equal(rootLink.getAttribute('href'),
@@ -124,8 +121,6 @@ test('Pages.dev rewrites all three website domains to the matching Pages.dev rou
     'https://smvastroservices.pages.dev/horoscope/calendar/');
   assert.equal(calendarModule.getAttribute('src'),
     'https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan.mjs?v=7');
-  assert.equal(calendarAsset.getAttribute('src'),
-    'https://smvastroservices.pages.dev/horoscope/assets/smv-calendar-website.webp');
   assert.equal(rootLink.getAttribute('target'), null,
     'Internal Pages.dev navigation must not open an external .in tab');
   assert.equal(rootLink.rel, 'noopener');

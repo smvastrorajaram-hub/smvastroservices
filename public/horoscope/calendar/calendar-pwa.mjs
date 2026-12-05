@@ -1,4 +1,24 @@
 /* V354: Separate Pages-domain Calendar install visibility from legacy hosts. */
+function ensureCalendarInstallIcon(){
+ const icon=document.querySelector('#smvCalendarInstallArea img[data-src]');
+ if(icon&&!icon.hasAttribute('src')){icon.src=icon.dataset.src;icon.removeAttribute('data-src');}
+}
+function scheduleCalendarOfflinePrefetch(registrationPromise){
+ const afterLoad=()=>{
+  const send=()=>{
+   Promise.resolve(registrationPromise).then(reg=>{
+    const worker=reg?.active||navigator.serviceWorker?.controller;
+    worker?.postMessage({type:'SMV_CALENDAR_PREFETCH_OFFLINE'});
+   }).catch(()=>{});
+  };
+  window.setTimeout(()=>{
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:3000});
+   else send();
+  },15000);
+ };
+ if(document.readyState==='complete')afterLoad();
+ else window.addEventListener('load',afterLoad,{once:true});
+}
 if(location.hostname==='smvastroservices.pages.dev'){
  const params=new URLSearchParams(location.search);
  const area=document.getElementById('smvCalendarInstallArea');
@@ -45,6 +65,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
  function installable(e){
   if(e){e.preventDefault?.();offer=e;window.__smvCalendarInstallPrompt=e;}
   if(standalone()){hide();return;}
+  ensureCalendarInstallIcon();
   flag(false);statusText('','');show();
  }
  hide();
@@ -58,10 +79,13 @@ if(location.hostname==='smvastroservices.pages.dev'){
   flag(true);hide();statusText('','');
  });
  if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
-   .then(reg=>reg.update().catch(()=>{})).catch(()=>{
+  const registrationPromise=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+   .then(async reg=>{try{await reg.update()}catch{};await navigator.serviceWorker.ready;return reg;})
+   .catch(()=>{
     statusText('Offline files could not be saved. Reopen while online.','இணையமில்லா சேமிப்பு முடியவில்லை; இணையத்துடன் மீண்டும் திறக்கவும்.');
+    return null;
    });
+  scheduleCalendarOfflinePrefetch(registrationPromise);
  }
  async function runInstall(){
   if(standalone()){hide();return;}
@@ -82,7 +106,8 @@ if(location.hostname==='smvastroservices.pages.dev'){
 let installPrompt=window.__smvCalendarInstallPrompt||null;
 const params=new URLSearchParams(location.search);
 const installArea=document.getElementById('smvCalendarInstallArea');
-const installUiEnabled=location.hostname!=='calendar.smvastroservices.in';
+const localProductionLighthouse=['localhost','127.0.0.1'].includes(location.hostname)&&params.get('smv-lh-production')==='1';
+const installUiEnabled=location.hostname!=='calendar.smvastroservices.in'&&!localProductionLighthouse;
 const installButton=document.getElementById('calInstall');
 const installStatus=document.getElementById('calInstallStatus');
 const manifest=document.getElementById('calendarManifest');
@@ -92,7 +117,7 @@ const ta=()=>document.documentElement.lang==='ta';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const setStatus=(en,tamil)=>{if(installStatus)installStatus.textContent=ta()?tamil:en};
 const appLink=()=>document.querySelector('.cal-app-link');
-const show=()=>{if(!installUiEnabled){hide();return;}if(installArea)installArea.hidden=false;appLink()?.removeAttribute('hidden');};
+const show=()=>{if(!installUiEnabled){hide();return;}if(installArea)installArea.hidden=false;ensureCalendarInstallIcon();appLink()?.removeAttribute('hidden');};
 const hide=()=>{if(installArea)installArea.hidden=true;appLink()?.setAttribute('hidden','');};
 function setStored(key,value){try{value?localStorage.setItem(key,'1'):localStorage.removeItem(key)}catch{}}
 function stored(key){try{return localStorage.getItem(key)==='1'}catch{return false}}
@@ -112,7 +137,7 @@ const requested=params.get('lang');language(['ta','en'].includes(requested)?requ
 
 function installable(e){
  if(e){e.preventDefault?.();installPrompt=e;window.__smvCalendarInstallPrompt=e;}
- markInstalled(false);show();setStatus('','');
+ ensureCalendarInstallIcon();markInstalled(false);show();setStatus('','');
 }
 if(standalone()){
  markInstalled(true);hide();
@@ -168,6 +193,7 @@ if('serviceWorker'in navigator){
   setStatus('Offline files could not be saved. Reopen while online.','இணையமில்லா சேமிப்பு முடியவில்லை; இணையத்துடன் மீண்டும் திறக்கவும்.');
   return null;
  });
+ scheduleCalendarOfflinePrefetch(swReady);
 }
 
 async function runInstall(){

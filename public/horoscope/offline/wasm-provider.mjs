@@ -28,32 +28,37 @@ async function loadFactory(){
   return factoryPromise;
 }
 
-export async function getSwe(){
-  if(instance)return instance;
-  // Deduplicate simultaneous Dasha/Transit requests while still clearing a
-  // failed initialization so a later attempt is genuinely recoverable.
-  if(instancePromise)return instancePromise;
+async function ensureRequestedEphemerisFiles(value,date){
+  if(date)await value.ensureEphemerisFilesForDate?.(date);
+  else await value.ensureAllEphemerisFiles?.();
+  return value;
+}
+export async function getSwe(options=null){
+  const date=typeof options==='string'?options:(options?.date?String(options.date):null);
+  if(instance)return ensureRequestedEphemerisFiles(instance,date);
+  if(instancePromise){
+    const pending=await instancePromise;
+    return ensureRequestedEphemerisFiles(pending,date);
+  }
   instancePromise=(async()=>{
     const factory=await loadFactory();
     if(typeof factory!=='function')throw new Error('Invalid local Swiss Ephemeris factory.');
-    const candidate=await factory();
+    const candidate=await factory(date?{initialDate:date}:{});
     const required=['utcToJd','setSiderealLahiri','siderealSpeedFlags','calc','ayanamsa','houses','housesTropical'];
     for(const k of required)if(typeof candidate?.[k]!=='function')throw new Error('Local WASM provider missing '+k);
     instance=candidate;
     ephemerisMode=instance.ephemerisMode||'LOCAL-SWIEPH-WASM';
     return instance;
   })();
-  try{return await instancePromise;}
-  catch(e){
-    instance=null;
-    // If initialization itself failed, also release the factory promise so a
-    // subsequent retry can re-import after the underlying runtime recovers.
-    factoryPromise=null;
-    throw e;
+  try{
+    const value=await instancePromise;
+    return await ensureRequestedEphemerisFiles(value,date);
+  }catch(error){
+    if(!instance)factoryPromise=null;
+    throw error;
   }finally{
     instancePromise=null;
   }
 }
-
 // Synchronous access for already-initialized offline calculation modules.
 export function getSweSync(){return instance;}
