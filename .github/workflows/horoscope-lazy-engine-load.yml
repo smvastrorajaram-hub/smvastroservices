@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'public/horoscope/index.html'
+      - 'public/horoscope/boot.mjs'
       - 'tests/horoscope-lazy-engine-load-regression.mjs'
       - '.github/workflows/horoscope-lazy-engine-load.yml'
   push:
