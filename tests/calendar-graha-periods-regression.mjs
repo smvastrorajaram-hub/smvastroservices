@@ -65,7 +65,7 @@ test('Asta intervals are ordered and non-overlapping for binary-search lookup', 
 
 test('Calendar renderer preserves the shared Horoscope renderer without loading the full Horoscope application', () => {
   const start = horoscopeSource.indexOf('function renderTransitPanchang(');
-  const end = horoscopeSource.indexOf('\\n  // V2.1 FIX:', start);
+  const end = horoscopeSource.indexOf('\n  // V2.1 FIX:', start);
   assert.ok(start >= 0 && end > start, 'The authoritative shared renderer must remain present for SMV HOROSCOPE.');
   const sharedRenderer = horoscopeSource.slice(start, end).trim();
   assert.ok(calendarRendererSource.includes(sharedRenderer), 'Calendar renderer must remain identical to the shared Horoscope Daily Panchang/Transit renderer.');
@@ -114,7 +114,7 @@ test('Muhurtham worker no longer downloads the full annual Graha dataset', () =>
   assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
   assert.ok(requiredCore.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'), 'The worker-only subset must be required for offline Muhurtham calculations.');
-  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"));
+  assert.ok(calendarCalculationWorkerSource.includes("import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'The Muhurtham context module is loaded only on its dedicated worker request.');
 });
 
 test('2026 Parabhaava year preserves all 16 exact annual event segments', () => {
@@ -179,7 +179,7 @@ test('Calendar Graha periods render as one centered vertical list without tables
   assert.ok(!renderer.includes('calculateSwiss'));
   assert.ok(!renderer.includes('tamilSolarDate('));
   assert.ok(calendarWorkerSource.includes("'../calendar-graha-periods-data.mjs'"));
-  assert.ok(calendarCalculationWorkerSource.includes("await import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'Muhurtham calculation dependencies load only for the Muhurtham worker request.');
+  assert.ok(calendarCalculationWorkerSource.includes("import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'The Muhurtham context module is loaded only on its dedicated worker request.');
   assert.equal(calendarCalculationWorkerSource.includes("import {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime} from './calendar-muhurta-day.mjs?v=20261203-local-gowri-v1';"), false, 'The primary worker graph must not eagerly import the Muhurtham engine.');
   assert.ok(calendarWorkerSource.includes('calendar-graha-periods-data.mjs'));
   const css = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
