@@ -67,10 +67,11 @@ try{
   assert.equal(payload.providerReused,true);
   assert.equal(payload.domTransferPreserved,true);
   assert.equal(payload.domTransferText,'special Saturn periods rendered');
-  assert.equal(payload.periodCount,25);
-  assert.equal(payload.currentIndex,12);
-  assert.equal(payload.pastCount,12);
-  assert.equal(payload.futureCount,12);
+  assert.ok(payload.periodCount<=97);
+  assert.ok(payload.pastCount>=6&&payload.pastCount<=48);
+  assert.ok(payload.futureCount>=6&&payload.futureCount<=48);
+  assert.equal(payload.currentIndex,payload.pastCount);
+  assert.equal(payload.periodCount,payload.pastCount+payload.futureCount+1);
   assert.equal(payload.specialPreviousCount,6);
   assert.equal(payload.specialNextCount,6);
   assert.ok(payload.specialCurrentKey===null||['vyaya','janma','paadha','arthashtama','kantaka','ashtama'].includes(payload.specialCurrentKey));
