@@ -148,8 +148,11 @@ async function smvRequireTurnstileVerification(messageTarget){
   return false;
  }
  if(!smvTurnstileToken){
-  if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first.</span>';
-  if(smvTurnstileContainerId)await smvMountTurnstile(smvTurnstileContainerId);
+  if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first, then press Login again. Your current verification will remain active.</span>';
+  // Do not remount/reset here. The user may have pressed Login while the
+  // Managed challenge was still running; removing the widget would discard
+  // that in-progress challenge and make every retry start verification again.
+  // The widget is mounted by openAuth()/the registration entry point.
   return false;
  }
  const token=smvTurnstileToken;smvTurnstileToken="";
