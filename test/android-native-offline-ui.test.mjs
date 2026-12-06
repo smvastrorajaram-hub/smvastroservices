@@ -29,7 +29,7 @@ test('SMV ASTRO has a separate native dashboard and retains existing Firebase an
   assert.match(manifest, /\.NativeAstroDashboardActivity/);
   assert.match(manifest, /\.NativePushMessagingService/);
   assert.match(main, /NativeWebBridge\.install\(this, webView\)/);
-  assert.match(main, /NativeGoogleSignIn/);
+  assert.match(await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java'), /NativeGoogleSignIn/);
   assert.match(main, /Native Dashboard/);
   assert.match(dashboard, /Firebase login, registration, profile/);
   assert.match(dashboard, /smv_open_url/);
