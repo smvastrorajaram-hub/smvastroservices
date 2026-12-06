@@ -28,7 +28,7 @@ Run the on-device instrumentation test:
 gradle -p android-runtime-poc :app:connectedDebugAndroidTest
 ```
 
-Use a physical Android 10 device or API 29 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime. The physical Realme Android 10 test has now passed offline using the real packaged WASM and local `.se1` files. The API 29 GitHub emulator image used in CI reports that its installed WebView provider does not support JavaScriptSandbox; the instrumentation test records this environment as **skipped**, not passed. CI also saves `dumpsys webviewupdate` output so the provider can be inspected.
+Use a physical Android 10 device or API 35 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime. The physical Realme Android 10 test has now passed offline using the real packaged WASM and local `.se1` files. The API 35 GitHub emulator image used in CI reports that its installed WebView provider does not support JavaScriptSandbox; the instrumentation test records this environment as **skipped**, not passed. CI also saves `dumpsys webviewupdate` output so the provider can be inspected.
 
 ## Expected manual test
 
@@ -43,21 +43,21 @@ A green instrumentation test proves only that this isolated calculation path ran
 
 ## Device compatibility and fallback
 
-AndroidX JavaScriptEngine uses the device's installed WebView provider as an out-of-process JavaScript sandbox; this POC creates no WebView screen. Android 10/API 29 and current-device compatibility must be observed on actual devices. If the required sandbox features are absent or the real wrapper fails, do not add the dependency to production modules. Evaluate a JNI/native Swiss Ephemeris implementation or another maintained runtime with explicit ABI and 16 KB page-size validation.
+AndroidX JavaScriptEngine uses the device's installed WebView provider as an out-of-process JavaScript sandbox; this POC creates no WebView screen. Android 10/API 35 and current-device compatibility must be observed on actual devices. If the required sandbox features are absent or the real wrapper fails, do not add the dependency to production modules. Evaluate a JNI/native Swiss Ephemeris implementation or another maintained runtime with explicit ABI and 16 KB page-size validation.
 
 
 ## Build on GitHub Actions (no computer required)
 
-The repository workflow `.github/workflows/smv-android-runtime-poc.yml` builds this POC on GitHub-hosted runners and runs the instrumentation test on an Android 10 / API 29 emulator. It also uploads the debug APK and test reports as separate workflow artifacts.
+The repository workflow `.github/workflows/smv-android-runtime-poc.yml` builds this POC on GitHub-hosted runners and runs the instrumentation test on an Android 15 / API 35 emulator. It also uploads the debug APK and test reports as separate workflow artifacts.
 
-For the first run, the workflow is configured to start when this POC branch receives a matching push. After the workflow file is present on the repository's default branch, it can also be started manually from **Actions → SMV Android 10 Offline Swiss Runtime POC → Run workflow**.
+For the first run, the workflow is configured to start when this POC branch receives a matching push. After the workflow file is present on the repository's default branch, it can also be started manually from **Actions → SMV Offline Swiss Runtime POC → Run workflow**.
 
 ### Download and install on the Android 10 phone
 
 1. Open the repository on GitHub and select **Actions**.
-2. Open **SMV Android 10 Offline Swiss Runtime POC** and choose the latest run for this branch.
+2. Open **SMV Offline Swiss Runtime POC** and choose the latest run for this branch.
 3. Wait for the run to finish. A failed emulator test does not mean the APK is safe to use as a passing build; inspect the test report first.
-4. Under **Artifacts**, download `SMV-ANDROID10-SWISS-RUNTIME-POC-APK`. GitHub downloads it as a ZIP file.
+4. Under **Artifacts**, download `SMV-ANDROID35-SWISS-RUNTIME-POC-APK`. GitHub downloads it as a ZIP file.
 5. On the phone, open the ZIP in Files / File Manager and extract the APK.
 6. Tap the APK and allow installation from that file manager if Android asks. This is a separate debug POC package, not a production SMV update.
 7. Open **SMV JS Runtime Proof**. Turn on Airplane mode, then tap **Run SMV Swiss Ephemeris test**.
@@ -67,7 +67,7 @@ Do not uninstall or update the existing SMV ASTRO, SMV HOROSCOPE or SMV CALENDAR
 
 ### What the GitHub emulator test does not prove
 
-The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The current GitHub API 29 emulator's WebView provider does not support JavaScriptSandbox, so its instrumentation test is explicitly skipped and provider diagnostics are uploaded. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
+The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The current GitHub API 35 emulator's WebView provider does not support JavaScriptSandbox, so its instrumentation test is explicitly skipped and provider diagnostics are uploaded. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
 
 ## Physical-device result recorded
 
