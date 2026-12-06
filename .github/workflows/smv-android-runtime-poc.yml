@@ -118,7 +118,7 @@ jobs:
                       normalized += 1
 
               for suite in [root] + list(root.iter("testsuite")):
-                  cases = list(suite.findall("testcase"))
+                  cases = list(root.iter("testcase")) if suite is root else list(suite.findall("testcase"))
                   if not cases:
                       continue
                   suite.set("tests", str(len(cases)))
