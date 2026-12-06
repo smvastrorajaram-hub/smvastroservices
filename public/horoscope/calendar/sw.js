@@ -245,7 +245,7 @@ async function cacheCore(concurrency=6,{skipDeferred=false}={}){
   if(saved?.ok)await target.put(url,fixed(url,saved));
   if(exactSaved?.ok&&/\.(?:se1|wasm|data)$/i.test(new URL(url).pathname))continue;
   try{
-   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:1800));
+   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:10000));
    if(response?.ok)await target.put(url,fixed(url,response));
    else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
   }catch(error){
