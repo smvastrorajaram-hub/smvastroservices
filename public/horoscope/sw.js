@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5aeefcc751ddcff2' : 'smv-453177b08a3bd594';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-horoscope-pages-offlinefirst-20261206' : 'smv-horoscope-production-offlinefirst-20261206';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -326,21 +326,24 @@ self.addEventListener('fetch',event=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
 
-  // The Calendar runtime modules are network-first so an older Horoscope
-  // shell cache cannot keep the live Moon selectors on stale JavaScript.
-  // Keep the last successful module in its existing shell/offline cache for offline use.
+  // Serve the last verified Calendar runtime module immediately. Refresh it
+  // in the background so a slow connection cannot delay Moon selectors or
+  // local calculations; the versioned worker cache is refreshed on deployment.
   if(isCalendarRuntimeAsset(url)){
     event.respondWith((async()=>{
       const offlineAsset=isOfflineAsset(url);
       const cache=await caches.open(offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
       const cacheKey=new Request(url.origin+url.pathname);
+      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
+      if(saved){
+        refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
+        return saved;
+      }
       try{
         const network=await fetch(req,{cache:'no-store'});
         if(network?.ok){await cache.put(cacheKey,network.clone());return network;}
         if(network)return network;
       }catch(_){}
-      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
-      if(saved)return saved;
       return new Response('SMV CALENDAR runtime module is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
     })());
     return;
