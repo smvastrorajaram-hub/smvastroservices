@@ -3172,3 +3172,25 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
  .smv-shani-period-heading span{text-align:left}
  .smv-shani-period-dates{font-size:11px}
 }
+
+/* Shani card layout: remove only the outer container; keep each period box. */
+.smv-shani-gochara-horoscope{
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.smv-shani-gochara-horoscope.is-dasha-overlap,
+.smv-shani-gochara-horoscope.is-dasha-both{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.smv-shani-gochara-horoscope .smv-shani-gochara-status.small{
+  margin:12px 0;
+  font-size:16px;
+  font-weight:700;
+  line-height:1.6;
+}
+
