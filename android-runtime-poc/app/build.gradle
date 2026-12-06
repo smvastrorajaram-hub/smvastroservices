@@ -49,6 +49,7 @@ android {
 }
 
 dependencies {
+    implementation project(":smvnative")
     implementation "androidx.javascriptengine:javascriptengine:1.1.1"
 
     androidTestImplementation "androidx.test:runner:1.6.2"
