@@ -16,6 +16,7 @@ test('Jupiter transit houses 2, 5, 7, 9 and 11 from natal Moon are favourable',(
 });
 
 test('Jupiter calculator uses the shared Lahiri provider and returns an in-period current state',async()=>{
+  globalThis.__SMV_TEST_JUPITER_SPEED__=null;
   globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
     setSiderealLahiri(){},
     siderealSpeedFlags(){return 0;},
@@ -25,7 +26,8 @@ test('Jupiter calculator uses the shared Lahiri provider and returns an in-perio
     utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},
     async ensureEphemerisFilesForDate(){},
     calc(jd,body){
-      return {longitude:body===5?45:200,speed:body===5?0.05:0,retFlag:2};
+      const speed=typeof globalThis.__SMV_TEST_JUPITER_SPEED__==='function'?globalThis.__SMV_TEST_JUPITER_SPEED__(jd,body):(body===C.JUPITER?0.05:0);
+      return {longitude:body===C.JUPITER?45:200,speed,retFlag:2};
     }
   });
   const start=Date.UTC(2026,0,1),end=start+DAY;
@@ -43,16 +45,11 @@ test('Jupiter retrograde start and end stations are bisected at synthetic speed 
   const retroStart=Date.UTC(2028,0,5,12),retroEnd=Date.UTC(2028,0,12,12);
   const jdStart=retroStart/86400000+2440587.5,jdEnd=retroEnd/86400000+2440587.5;
   const observed=[];
-  globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
-    setSiderealLahiri(){},siderealSpeedFlags(){return 0;},ayanamsa(){return 0;},houses(){return {};},housesTropical(){return {};},
-    utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},
-    async ensureEphemerisFilesForDate(){},
-    calc(jd,body){
-      const speed=body===C.JUPITER?(jd-jdStart)*(jd-jdEnd)*1e-6:0;
-      if(body===C.JUPITER)observed.push({jd,speed});
-      return {longitude:body===C.JUPITER?45:180,speed,retFlag:2};
-    }
-  });
+  globalThis.__SMV_TEST_JUPITER_SPEED__=(jd,body)=>{
+    const speed=body===C.JUPITER?(jd-jdStart)*(jd-jdEnd)*1e-6:0;
+    if(body===C.JUPITER)observed.push({jd,speed});
+    return speed;
+  };
   const result=await calculateJupiterTransitEvents({startTimestamp:start,endTimestamp:end,janmaRasiIndex:0});
   const begin=result.events.find(item=>item.type==='வக்கிரத் தொடக்கம்');
   const finish=result.events.find(item=>item.type==='மார்கி ஸ்தம்பனம்');
@@ -62,6 +59,7 @@ test('Jupiter retrograde start and end stations are bisected at synthetic speed 
   const before=observed.filter(item=>item.jd<jdStart).sort((a,b)=>b.jd-a.jd)[0];
   const after=observed.filter(item=>item.jd>jdStart).sort((a,b)=>a.jd-b.jd)[0];
   assert.ok(before?.speed>0&&after?.speed<0,'Jupiter speed must change direct to retrograde');
+  globalThis.__SMV_TEST_JUPITER_SPEED__=null;
 });
 test('Jupiter output is a separate layer with independent Dasha colour and cached offline',async()=>{
   const ui=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
