@@ -3109,8 +3109,8 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   display:block;
   position:static;
   margin-top:2px;
-  font-size:18px;
-  font-weight:900;
+  font-size:15px;
+  font-weight:700;
   color:#000;
   white-space:normal;
   overflow-wrap:anywhere;
