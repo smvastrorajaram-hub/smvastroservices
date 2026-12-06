@@ -91,5 +91,5 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(bridge, /provideNamedData/);
   assert.match(bridge, /forceOffline:true/);
   assert.match(parser, /year < 600 \|\| year > 2999/);
-  assert.match(parser, /DD\\/MM\\/YYYY or DD\\/MM\\/YYY/);
+  assert.ok(parser.includes('DD/MM/YYYY or DD/MM/YYY'));
 });
