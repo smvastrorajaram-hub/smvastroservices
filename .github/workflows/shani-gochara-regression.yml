@@ -9,6 +9,8 @@ on:
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/offline/saturn-transit.browser.mjs'
       - 'public/horoscope/offline/jupiter-transit.browser.mjs'
+      - 'public/horoscope/offline/saturn-transit-events.browser.mjs'
+      - 'test/saturn-transit-events.test.mjs'
       - 'test/jupiter-transit-conditions.test.mjs'
       - 'package.json'
       - 'public/horoscope/offline/wasm-provider.mjs'
@@ -46,12 +48,15 @@ jobs:
         run: node --test test/saturn-transit-classification.test.mjs
       - name: Jupiter transit condition tests
         run: node --test test/jupiter-transit-conditions.test.mjs
+      - name: Saturn transit event tests
+        run: node --test test/saturn-transit-events.test.mjs
       - name: JavaScript syntax checks
         run: |
           node --check public/horoscope/horoscope.js
           node --check public/horoscope/offline/wasm-provider.mjs
           node --check public/horoscope/offline/saturn-transit.browser.mjs
           node --check public/horoscope/offline/jupiter-transit.browser.mjs
+          node --check public/horoscope/offline/saturn-transit-events.browser.mjs
           node --check tests/shani-gochara-runtime-browser.mjs
       - name: Install Chromium runtime used by the repository
         run: npm install --no-save --package-lock=false --no-audit --no-fund
