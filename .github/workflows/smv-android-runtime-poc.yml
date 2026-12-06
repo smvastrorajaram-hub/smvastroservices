@@ -17,6 +17,8 @@ on:
       - "android-runtime-poc/app/src/androidTest/**"
       - "public/horoscope/offline/server-wrapper.browser.mjs"
       - "test/native-offline-runtime-selector.test.mjs"
+      - "test/native-engine-bundle-contract.test.mjs"
+      - "test/android-native-offline-ui.test.mjs"
       - "package.json"
       - "public/horoscope/offline/vendor/wasm/swisseph.mjs"
       - "public/horoscope/offline/vendor/wasm/swisseph.wasm"
@@ -101,6 +103,11 @@ jobs:
 
       - name: Validate Horoscope native offline selector source
         run: npm run test:native-offline-runtime-selector
+
+      - name: Validate native engine bundle and all three Android UI contracts
+        run: |
+          npm run test:native-engine-bundle-contract
+          npm run test:android-native-offline-ui
 
       - name: Build isolated POC debug APK
         run: gradle --no-daemon -p android-runtime-poc :app:assembleDebug --stacktrace
