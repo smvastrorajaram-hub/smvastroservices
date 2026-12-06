@@ -287,7 +287,7 @@ async function cacheCore(concurrency=6){
       if(saved?.ok)await target.put(request,saved.clone());
       if(exactSaved?.ok&&path.startsWith('./offline/')&&/\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
       try{
-        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
+        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:10000));
         if(response?.ok)await target.put(request,response.clone());
         else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
@@ -300,8 +300,16 @@ async function cacheCore(concurrency=6){
   if(failures.length)throw new Error('Required Horoscope offline UI/calculation assets failed to cache: '+failures.join(', '));
 }
 
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES')return;
+  event.waitUntil(prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/').catch(error=>{
+    console.warn('SMV HOROSCOPE offline place pack is incomplete; it will retry on a later visit.',error);
+  }));
+});
 self.addEventListener('install',event=>{
-  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(()=>self.skipWaiting()));
+  // Do not hold worker activation open while downloading the large place index.
+  // The page starts this download as soon as the new worker becomes ready.
+  event.waitUntil(cacheCore(6).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
