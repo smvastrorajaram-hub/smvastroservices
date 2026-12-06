@@ -854,7 +854,7 @@
       });
       bhChart.innerHTML=h;
     }
-    let shaniDashaActiveForResult={mahadasha:false,bhukti:false};
+    let shaniDashaActiveForResult={mahadasha:false,bhukti:false,jupiterMahadasha:false,jupiterBhukti:false};
     const dashaTree=result.querySelector('#dashaTree');
     if(dashaTree){
       const planetTa={
@@ -908,9 +908,12 @@
       const firstOpen=mdNode?.querySelector('.dasha-node.smv-current-bhukthi')||mdNode?.querySelector('.dasha-node[data-level="2"]');
       if(firstOpen){firstOpen.classList.add('open');firstOpen.querySelector(':scope > .dasha-head')?.setAttribute('aria-expanded','true');}
       const isSaturnLord=value=>/^(?:saturn|shani|சனி)$/i.test(String(value||'').trim());
+      const isJupiterLord=value=>/^(?:jupiter|guru|brihaspati|குரு)$/i.test(String(value||'').trim());
       shaniDashaActiveForResult={
         mahadasha:contains(curMd)&&isSaturnLord(curMd?.lord)?{start:curMd.start,end:curMd.end}:null,
-        bhukti:contains(curBi)&&isSaturnLord(curBi?.lord)?{start:curBi.start,end:curBi.end}:null
+        bhukti:contains(curBi)&&isSaturnLord(curBi?.lord)?{start:curBi.start,end:curBi.end}:null,
+        jupiterMahadasha:Boolean(contains(curMd)&&isJupiterLord(curMd?.lord)),
+        jupiterBhukti:Boolean(contains(curBi)&&isJupiterLord(curBi?.lord))
       };
     }
     result.classList.remove('hidden');
@@ -1923,17 +1926,20 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
           const houseText=language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+jupiter.house.house+'ஆம் இடம்':'House '+jupiter.house.house+' from natal Moon';
           const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
           const eventText=eventItemsHtml(jupiter.events,'smv-jupiter-event-item');
-          const currentText='<span class="'+(favorable?'smv-jupiter-favourable':'')+'">'+houseText+(favorable?' · '+favorableText:'')+'</span>';
-          jupiterEventDetails='<div class="smv-jupiter-current-events"><strong>'+heading+'</strong>'+
+          const jupiterDashaActive=Boolean(saturnDashaState?.jupiterMahadasha||saturnDashaState?.jupiterBhukti);
+          const favourableClass=favorable?(jupiterDashaActive?'smv-jupiter-favourable-strong':'smv-jupiter-favourable'):'';
+          const dashaText=jupiterDashaActive?(language==='ta'?' · குரு தசை/புக்தி':' · Jupiter Dasha/Bhukti'):'';
+          const currentText='<span class="'+favourableClass+'">'+houseText+(favorable?' · '+favorableText:'')+(favorable?dashaText:'')+'</span>';
+          jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+heading+'</strong>'+
             '<div class="smv-jupiter-current-house">'+currentText+'</div>'+
-            '<div class="smv-transit-event-list">'+eventText+'</div></div>';
+            '<div class="smv-transit-event-list">'+eventText+'</div></section>';
         }catch(jupiterError){
           if(!isCurrent())return;
-          jupiterEventDetails='<div class="smv-jupiter-current-events"><small><strong>'+
+          jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+
             (language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions')+
-            '</strong>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></div>';
+            '</strong><small>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></section>';
         }
-        currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>');
+        currentHtml=currentHtml.replace('</article>',saturnEventDetails+'</article>');
       }
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
@@ -1943,6 +1949,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       const noCurrentSpecial=language==='ta'?'தற்போது சிறப்பு சனி காலம் இல்லை.':'No special Saturn period is active currently.';
       slot.innerHTML='<h4>'+(language==='ta'?'🪐 சிறப்பு சனி கோச்சாரக் காலங்கள்':'🪐 Special Saturn Transit Periods')+'</h4>'+
         (currentHtml?'<section class="smv-shani-period-group smv-shani-current-group"><h5>'+currentTitle+'</h5>'+currentHtml+'</section>':'<p class="smv-shani-gochara-status"><strong>'+noCurrentSpecial+'</strong></p>')+
+        jupiterEventDetails+
         group(pastTitle,selectedPeriods.previous)+
         group(futureTitle,selectedPeriods.next);
     };
