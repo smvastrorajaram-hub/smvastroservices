@@ -3171,7 +3171,10 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-shani-period-row .smv-shani-gochara-alert{margin-top:8px}
 .smv-jupiter-transit-layer{display:block;margin:10px 0 12px;padding:9px 11px;border:1px solid #d9e5d8;border-radius:8px;background:#fbfffb;color:#26382a;line-height:1.65}
 .smv-jupiter-transit-layer>strong{display:block;margin-bottom:4px;font-weight:800}
-.smv-jupiter-transit-layer .smv-jupiter-current-house{margin-top:3px}
+ .smv-jupiter-transit-layer .smv-jupiter-current-house{margin-top:3px}
+.smv-jupiter-period-card{display:block;margin:7px 0;padding:7px 9px;border:1px solid #e1eadf;border-radius:7px;background:#fff}
+.smv-jupiter-period-card>strong{display:block;margin-bottom:3px}
+.smv-jupiter-period-dates{margin-top:3px;font-size:12px;color:#59665b;font-variant-numeric:tabular-nums}
 .smv-jupiter-transit-layer .smv-transit-event-list{margin-top:5px}
 .smv-jupiter-favourable-strong{color:#075b2a;font-weight:900}
 .smv-saturn-current-events{margin-top:7px;padding-top:5px;border-top:1px solid #e7e0d5;line-height:1.65}
