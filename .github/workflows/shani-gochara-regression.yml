@@ -1,5 +1,17 @@
 name: Shani Gochara Regression
 on:
+  push:
+    branches:
+      - 'feature/horoscope-shani-13-period-window-20261206'
+    paths:
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope.css'
+      - 'public/horoscope/offline/saturn-transit.browser.mjs'
+      - 'public/horoscope/offline/wasm-provider.mjs'
+      - 'public/horoscope/sw.js'
+      - 'test/saturn-transit-classification.test.mjs'
+      - 'tests/shani-gochara-runtime-browser.mjs'
+      - '.github/workflows/shani-gochara-regression.yml'
   pull_request:
     paths:
       - 'public/horoscope/horoscope.js'
