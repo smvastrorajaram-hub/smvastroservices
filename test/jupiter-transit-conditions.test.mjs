@@ -62,7 +62,7 @@ test('Jupiter retrograde start and end stations are bisected at synthetic speed 
   globalThis.__SMV_TEST_JUPITER_SPEED__=null;
 });
 test('Jupiter favourable periods are independent of Saturn and return only the current and next window',async()=>{
-  const now=Date.UTC(2027,0,1),day=86400000;
+  const now=Date.UTC(2030,0,1),day=86400000;
   globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
     setSiderealLahiri(){},siderealSpeedFlags(){return 0;},ayanamsa(){return 0;},houses(){return {};},housesTropical(){return {};},
     utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},async ensureEphemerisFilesForDate(){},
@@ -79,7 +79,7 @@ test('Jupiter favourable periods are independent of Saturn and return only the c
 });
 
 test('when Jupiter has no current favourable period, only the next upcoming favourable period is returned',async()=>{
-  const now=Date.UTC(2028,0,1),day=86400000;
+  const now=Date.UTC(2031,0,1),day=86400000;
   globalThis.__SMV_TEST_JUPITER_LONGITUDE__=timestamp=>timestamp<now-5*day?45:timestamp<now+5*day?75:timestamp<now+10*day?135:165;
   const result=await calculateJupiterFavourablePeriods({nowTimestamp:now,janmaRasiIndex:0,lookAheadDays:30});
   assert.equal(result.current,null);
