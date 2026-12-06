@@ -101,7 +101,7 @@ public final class NativeHoroscopeActivity extends Activity {
         if (chart != null) {
             text.append("LAGNA\n");
             JSONObject lagna = chart.optJSONObject("lagna");
-            if (lagna != null) text.append(lagna.toString()).append("\n\n");
+            if (lagna != null) { appendJsonValue(lagna, text, 0); text.append("\n"); }
             text.append("PLANETARY POSITIONS\n");
             JSONArray planets = chart.optJSONArray("planets");
             if (planets != null) {
