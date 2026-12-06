@@ -16,7 +16,7 @@ test('Production APK uses the supplied public Google OAuth Web Client ID and sta
   assert.match(gradle, /credentials-play-services-auth:1\.3\.0/);
   assert.match(gradle, /googleid:1\.1\.1/);
   assert.match(gradle, /versionCode appVersionCode/);
-  assert.match(gradle, /\.orElse\("v1\.2"\)/);
+  assert.match(gradle, /\.orElse\("v8\.1"\)/);
   assert.doesNotMatch(gradle, /client[_-]?secret/i);
 });
 
