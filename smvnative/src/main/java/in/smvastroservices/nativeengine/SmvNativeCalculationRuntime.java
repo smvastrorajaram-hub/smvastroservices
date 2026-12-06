@@ -44,9 +44,9 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
     }
 
     public static CompletableFuture<SmvNativeCalculationRuntime> create(Context context, Engine engine) {
+        SmvNativeCalculationRuntime runtime = new SmvNativeCalculationRuntime(context, engine);
         CompletableFuture<SmvNativeCalculationRuntime> result = new CompletableFuture<>();
-        Thread initializer = new Thread(() -> {
-            SmvNativeCalculationRuntime runtime = new SmvNativeCalculationRuntime(context, engine);
+        runtime.worker.execute(() -> {
             try {
                 runtime.initializeBlocking();
                 result.complete(runtime);
@@ -54,8 +54,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
                 runtime.close();
                 result.completeExceptionally(error);
             }
-        }, "smv-native-runtime-init");
-        initializer.start();
+        });
         return result;
     }
 
