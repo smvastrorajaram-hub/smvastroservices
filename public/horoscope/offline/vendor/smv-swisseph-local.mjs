@@ -19,7 +19,7 @@ export function swissEphemerisFilesForDate(date){
   return ['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
 }
 export async function createSMVSwissEph(options={}){
-  const moduleOptions={locateFile:(path)=>{const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}};
+  const moduleOptions={locateFile:(path)=>{if(options.wasmBinary)return path;const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}};
   if(options.wasmBinary)moduleOptions.wasmBinary=options.wasmBinary;
   const M=await Swisseph(moduleOptions);
   const EPHE_FILES=Object.freeze(SWISS_EPHEMERIS_GROUPS.flatMap(group=>[
