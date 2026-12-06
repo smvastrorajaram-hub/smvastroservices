@@ -41,7 +41,7 @@ test('Jupiter output is attached only to the current special Saturn row and cach
   const ui=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
   const sw=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   assert.match(ui,/if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
-  assert.match(ui,/currentHtml=currentHtml\.replace\('<\/article>',details\+'<\/article>'\)/);
+  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>')"));\n  assert.ok(ui.indexOf(\"'சனி கோச்சார நிகழ்வு நிலைகள்'\") < ui.indexOf(\"'குரு கோச்சாரச் சிறப்பு நிலைகள்'\"));
   assert.match(ui,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
   assert.match(sw,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
   assert.match(sw,/v356-shani-jupiter-events-20261206/);
