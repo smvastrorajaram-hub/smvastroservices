@@ -1829,12 +1829,14 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       return parts.length===3?[parts[2],parts[1],parts[0]].join('/'):'—';
     };
     const dateTime=point=>point?displayDate(point.date)+' '+String(point.time||'—'):'—';
-    const renderResult=result=>{
+    const renderResult=(result,transitModule)=>{
       if(!isCurrent())return;
       if(!result?.available)throw new Error('Saturn transit result is unavailable.');
       const periods=Array.isArray(result.periods)?result.periods:[];
-      const currentIndex=Number.isInteger(result.currentPeriodIndex)?result.currentPeriodIndex:6;
-      const currentPeriod=periods[currentIndex]||result.period||null;
+      if(typeof transitModule?.getSaturnTransitCurrentPeriodIndex!=='function'||typeof transitModule?.getSaturnDashaTransitOverlap!=='function')throw new Error('Saturn transit validation helpers are unavailable.');
+      const currentIndex=transitModule.getSaturnTransitCurrentPeriodIndex(periods);
+      if(!Number.isInteger(result.currentPeriodIndex)||result.currentPeriodIndex!==currentIndex)throw new Error('Current Saturn period index does not match the calculated timeline.');
+      const currentPeriod=periods[currentIndex];
       const sign=language==='ta'?result.transitRasiTamil:result.transitRasiEnglish;
       const motion=language==='ta'?(result.retrograde?'வக்கிரம்':'நேர்கதி'):(result.retrograde?'Retrograde':'Direct');
       const predictions={
@@ -1845,17 +1847,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         kantaka:['திருமண வாழ்க்கை, துணைவர், கூட்டாண்மை, ஒப்பந்தங்கள் மற்றும் உறவுகளில் பொறுமை தேவை.','Exercise patience in marriage, partnerships, contracts, and close relationships.'],
         ashtama:['எதிர்பாராத மாற்றங்கள், பகிரப்பட்ட நிதி, காப்பீடு, வாரிசுச் சொத்து மற்றும் உடல்நலப் பழக்கங்களில் கவனம் தேவை.','Take care with unexpected changes, shared finances, insurance, inheritance matters, and health routines.']
       };
-      const overlapFor=(period,dasha)=>{
-        if(!period?.start?.date||!period?.end?.date||!dasha?.start||!dasha?.end)return null;
-        const starts=[period.start.date,String(dasha.start)].sort();
-        const ends=[period.end.date,String(dasha.end)].sort();
-        const overlapStart=starts[starts.length-1],overlapEnd=ends[0];
-        return overlapStart<=overlapEnd?{start:overlapStart,end:overlapEnd}:null;
-      };
       const renderRow=(period,current)=>{
         const classification=period?.classification||null;
-        const mahadashaOverlap=current&&classification?overlapFor(period,saturnDashaState?.mahadasha):null;
-        const bhuktiOverlap=current&&classification?overlapFor(period,saturnDashaState?.bhukti):null;
+        const mahadashaOverlap=current&&classification?transitModule.getSaturnDashaTransitOverlap(period,saturnDashaState?.mahadasha):null;
+        const bhuktiOverlap=current&&classification?transitModule.getSaturnDashaTransitOverlap(period,saturnDashaState?.bhukti):null;
         const bothOverlap=Boolean(mahadashaOverlap&&bhuktiOverlap);
         const activeOverlap=mahadashaOverlap||bhuktiOverlap;
         const isOverlap=Boolean(classification&&activeOverlap);
@@ -1905,8 +1900,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
     // swiss_vedic.browser.mjs and this module share the same ESM provider instance
     // in the Horoscope page realm; this avoids a second Worker/WASM initialization.
     import('./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1')
-      .then(module=>module.calculateSaturnTransitWindow(input))
-      .then(renderResult)
+      .then(async module=>{const result=await module.calculateSaturnTransitWindow(input);return renderResult(result,module);})
       .catch(error=>fail((language==='ta'?'சனி கோச்சாரக் கணக்கீடு தோல்வியடைந்தது: ':'Saturn transit calculation failed: ')+String(error?.message||error||'Unknown error')));
   }
   async function loadPhase4Dasa(chartOrPayload,lang,rootId){
