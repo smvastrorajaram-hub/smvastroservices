@@ -55,7 +55,7 @@ for(const [label,source] of [['native',nativeSwissSource],['offline',offlineSwis
     label+' Kala Vela intervals use accurate sunrise/sunset and eight equal day/night portions');
 }
 ok(bhavaBalaSource.includes('export function calculateBphsBhavaBala')&&
-  bhavaBalaSource.includes('halfSunriseAfterJdUt')&&bhavaBalaSource.includes('TWILIGHT_MS = 72*60000'),
+  bhavaBalaSource.includes('halfSunriseAfterJdUt')&&/TWILIGHT_MS\\s*=\\s*72\\*60000/.test(bhavaBalaSource),
   'Independent Bhava Bala requires same-epoch Sripati data and a geometric 72-minute twilight classification');
 ok(serverWrapperSource.includes('chart.bhavaBala=calculateBphsBhavaBala')&&
   serverWrapperSource.includes('shadbalaRows:result.planets'),
