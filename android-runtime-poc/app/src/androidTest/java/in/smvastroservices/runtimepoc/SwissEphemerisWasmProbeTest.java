@@ -2,8 +2,15 @@ package in.smvastroservices.runtimepoc;
 
 import static org.junit.Assert.assertTrue;
 
+import androidx.test.filters.SdkSuppress;
+import androidx.test.filters.SmallTest;
+import androidx.test.filters.Suppress;
+
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.InstrumentationRegistry;
+
+import androidx.test.platform.app.InstrumentationRegistry as PlatformInstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
