@@ -12,7 +12,7 @@ on:
         description: "App version: v1.0, v1.1, etc. A major-only value such as v3 is normalized to v3.0"
         required: true
         type: string
-        default: "v1.2"
+        default: "v8.1"
       build_signed_release:
         description: "Build the permanent signed Release APK (requires all four repository Actions secrets)"
         required: true
