@@ -5,6 +5,7 @@ on:
       - 'feature/horoscope-shani-13-period-window-20261206'
     paths:
       - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope-form.js'
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/offline/saturn-transit.browser.mjs'
       - 'public/horoscope/offline/wasm-provider.mjs'
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/horoscope-form.js'
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/offline/saturn-transit.browser.mjs'
       - 'public/horoscope/offline/wasm-provider.mjs'
