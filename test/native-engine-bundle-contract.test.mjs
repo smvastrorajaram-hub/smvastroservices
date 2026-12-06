@@ -33,10 +33,14 @@ test('native engine entrypoints parse without browser UI dependencies', async ()
 
 test('native Horoscope entrypoint invokes the complete existing offline report engine', async () => {
   const source = await read('public/horoscope/native-horoscope-engine.mjs');
+  const swissFactory = await read('public/horoscope/offline/vendor/smv-swisseph-local.mjs');
+  const emscriptenModule = await read('public/horoscope/offline/vendor/wasm/swisseph.mjs');
   assert.match(source, /offline-engine[.]mjs/);
   assert.match(source, /calculateFullHoroscope[(]normalized[)]/);
   assert.match(source, /result[.]ok !== true/);
   assert.match(source, /offsetMinutesAt/);
+  assert.match(swissFactory, /moduleOptions[.]wasmBinary=options[.]wasmBinary/);
+  assert.match(emscriptenModule, /var wasmBinary=Module\["wasmBinary"\]/);
 });
 
 test('native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source', async () => {
