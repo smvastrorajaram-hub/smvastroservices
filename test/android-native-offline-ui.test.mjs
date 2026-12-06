@@ -72,6 +72,20 @@ test('native date and time input supports year 600–2999 and IANA timezone offs
   assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
 });
 
+test('native Horoscope presents structured chart and Shadbala summaries', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(horoscope, /SMV HOROSCOPE REPORT/);
+  assert.match(horoscope, /லக்னம்/);
+  assert.match(horoscope, /கிரக நிலைகள்/);
+  assert.match(horoscope, /சட்பலம்/);
+  assert.match(horoscope, /strength6/);
+  assert.match(horoscope, /totalVirupa/);
+  assert.match(horoscope, /components/);
+  assert.match(horoscope, /பாவ பலம்/);
+  assert.match(horoscope, /விம்சோத்தரி தசை விவரங்கள்/);
+  assert.match(horoscope, /appendJsonValue\(result, text, 0\)/);
+});
+
 test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
