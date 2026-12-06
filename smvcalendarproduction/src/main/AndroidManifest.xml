@@ -14,7 +14,12 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <activity android:name=".NativeCalendarActivity" android:exported="false" />
+        <activity android:name=".NativeCalendarActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="in.smvastroservices.calendar.OPEN_NATIVE_OFFLINE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".MainActivity"
             android:exported="true"
