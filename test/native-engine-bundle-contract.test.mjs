@@ -84,9 +84,12 @@ test('native calculation screens are registered and reachable without replacing 
   assert.match(calendarManifest, /<activity[^>]*android:name=".NativeCalendarActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
   assert.match(astroManifest, /<activity[\s\S]*?android:name=".NativeAstroDashboardActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
   for (const [manifest, activity] of [[horoscopeManifest, "MainActivity"], [calendarManifest, "MainActivity"], [astroManifest, "MainActivity"]]) {
-    const block = manifest.match(new RegExp('<activity[^>]*android:name="\\\\.' + activity + '"[\\s\\S]*?<\\/activity>'));
-    assert.ok(block, activity + " must remain registered for online routes");
-    assert.doesNotMatch(block[0], /android.intent.action.MAIN/, activity + " must not replace the native launcher");
+    const activityStart = manifest.indexOf('android:name=".MainActivity"');
+    assert.ok(activityStart >= 0, activity + " must remain registered for online routes");
+    const activityEnd = manifest.indexOf("</activity>", activityStart);
+    assert.ok(activityEnd > activityStart, activity + " activity block must be complete");
+    const block = manifest.slice(activityStart, activityEnd);
+    assert.doesNotMatch(block, /android.intent.action.MAIN/, activity + " must not replace the native launcher");
   }
   assert.match(astroDashboard, /in[.]smvastroservices[.]horoscope/);
   assert.match(astroDashboard, /in[.]smvastroservices[.]calendar/);
