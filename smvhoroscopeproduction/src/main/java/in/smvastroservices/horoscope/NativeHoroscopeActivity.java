@@ -53,6 +53,8 @@ public final class NativeHoroscopeActivity extends Activity {
         name = field(page, "Name", "");
         date = field(page, "Birth date (DD/MM/YYYY or DD/MM/YYY)", "31/07/1992");
         time = field(page, "Birth time (hh:mm:ss AM/PM)", "10:05:25 PM");
+        NativeInputParser.attachDateMask(date);
+        NativeInputParser.attachTimeMask(time);
         latitude = field(page, "Latitude", "11.23");
         longitude = field(page, "Longitude", "78.88");
         timezone = field(page, "IANA timezone", "Asia/Kolkata");
