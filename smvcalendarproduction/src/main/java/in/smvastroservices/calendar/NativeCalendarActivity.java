@@ -113,38 +113,38 @@ public final class NativeCalendarActivity extends Activity {
     private String formatResult(JSONObject result, JSONObject input) {
         JSONObject p = result.optJSONObject("panchang");
         JSONObject pakshi = result.optJSONObject("panchaPakshi");
-        StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\\n");
+        StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\n");
         if (p != null) {
             JSONObject tithi = p.optJSONObject("tithi");
             JSONObject nakshatra = p.optJSONObject("nakshatra");
             JSONObject yoga = p.optJSONObject("yoga");
             JSONObject karana = p.optJSONObject("karana");
-            text.append("வாரம்: ").append(p.optString("vara")).append("\\n")
-                    .append("திதி: ").append(tithi == null ? "—" : tithi.optString("name")).append("\\n")
+            text.append("வாரம்: ").append(p.optString("vara")).append("\n")
+                    .append("திதி: ").append(tithi == null ? "—" : tithi.optString("name")).append("\n")
                     .append("நட்சத்திரம்: ").append(nakshatra == null ? "—" : nakshatra.optString("name"))
-                    .append("  பாதம்: ").append(nakshatra == null ? "—" : nakshatra.optString("pada")).append("\\n")
-                    .append("யோகம்: ").append(yoga == null ? "—" : yoga.optString("name")).append("\\n")
-                    .append("கரணம்: ").append(karana == null ? "—" : karana.optString("name")).append("\\n")
-                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\\n")
-                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\\n");
+                    .append("  பாதம்: ").append(nakshatra == null ? "—" : nakshatra.optString("pada")).append("\n")
+                    .append("யோகம்: ").append(yoga == null ? "—" : yoga.optString("name")).append("\n")
+                    .append("கரணம்: ").append(karana == null ? "—" : karana.optString("name")).append("\n")
+                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
+                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
         }
 
-        text.append("\\nபஞ்சபட்சி நிலை\\n");
+        text.append("\nபஞ்சபட்சி நிலை\n");
         if (pakshi == null) {
-            text.append("பஞ்சபட்சி விவரம் கிடைக்கவில்லை.\\n");
+            text.append("பஞ்சபட்சி விவரம் கிடைக்கவில்லை.\n");
             return text.toString();
         }
-        text.append("பக்ஷம்: ").append("valar".equals(pakshi.optString("paksha")) ? "வளர்பிறை" : "தேய்பிறை").append("\\n");
+        text.append("பக்ஷம்: ").append("valar".equals(pakshi.optString("paksha")) ? "வளர்பிறை" : "தேய்பிறை").append("\n");
         JSONObject model = pakshi.optJSONObject("model");
         if (model == null) {
-            text.append("பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.\\n");
+            text.append("பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.\n");
             return text.toString();
         }
         int padu = model.optInt("paduPakshi", -1);
-        text.append("படுபட்சி: ").append(birdName(padu)).append("\\n");
+        text.append("படுபட்சி: ").append(birdName(padu)).append("\n");
         long selectedTs = selectedTimestamp(input);
-        text.append("தேர்ந்தெடுத்த நேரம்: ").append(formatLocalTime(selectedTs, input.optInt("utcOffsetMinutes", 330))).append("\\n");
-        text.append("\\nதற்போதைய பறவைத் தொழில்கள்\\n");
+        text.append("தேர்ந்தெடுத்த நேரம்: ").append(formatLocalTime(selectedTs, input.optInt("utcOffsetMinutes", 330))).append("\n");
+        text.append("\nதற்போதைய பறவைத் தொழில்கள்\n");
         JSONArray birds = model.optJSONArray("birds");
         if (birds != null) {
             for (int i = 0; i < birds.length(); i++) {
@@ -163,10 +163,10 @@ public final class NativeCalendarActivity extends Activity {
                         .append(formatLocalTime((long) current.optDouble("startTs"), input.optInt("utcOffsetMinutes", 330)))
                         .append(" – ")
                         .append(formatLocalTime((long) current.optDouble("endTs"), input.optInt("utcOffsetMinutes", 330)))
-                        .append(")\\n");
+                        .append(")\n");
             }
         }
-        text.append("\\nகுறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.");
+        text.append("\nகுறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.");
         return text.toString();
     }
 
