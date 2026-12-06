@@ -1833,12 +1833,11 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       if(!isCurrent())return;
       if(!result?.available)throw new Error('Saturn transit result is unavailable.');
       const periods=Array.isArray(result.periods)?result.periods:[];
-      if(typeof transitModule?.getSaturnTransitCurrentPeriodIndex!=='function'||typeof transitModule?.getSaturnDashaTransitOverlap!=='function')throw new Error('Saturn transit validation helpers are unavailable.');
+      if(typeof transitModule?.getSaturnTransitCurrentPeriodIndex!=='function'||typeof transitModule?.getSaturnDashaTransitOverlap!=='function'||typeof transitModule?.selectSaturnSpecialTransitPeriods!=='function')throw new Error('Saturn transit validation helpers are unavailable.');
       const currentIndex=transitModule.getSaturnTransitCurrentPeriodIndex(periods);
       if(!Number.isInteger(result.currentPeriodIndex)||result.currentPeriodIndex!==currentIndex)throw new Error('Current Saturn period index does not match the calculated timeline.');
-      const currentPeriod=periods[currentIndex];
-      const sign=language==='ta'?result.transitRasiTamil:result.transitRasiEnglish;
-      const motion=language==='ta'?(result.retrograde?'வக்கிரம்':'நேர்கதி'):(result.retrograde?'Retrograde':'Direct');
+      const selectedPeriods=transitModule.selectSaturnSpecialTransitPeriods(periods,currentIndex);
+      const currentPeriod=selectedPeriods.current;
       const predictions={
         vyaya:['செலவுகள் மற்றும் சேமிப்பு, தூக்கம், வெளிநாடு/தொலைதூரப் பயணப் பொறுப்புகளில் கவனம் தேவை.','Pay attention to expenses and savings, sleep, and responsibilities involving travel or distant places.'],
         janma:['உடல் நலம், மன அமைதி, வேலைப்பளு மற்றும் தனிப்பட்ட பொறுப்புகளை பொறுமையுடன் கையாள வேண்டும்.','Take extra care with health routines, mental rest, workload, and personal responsibilities.'],
@@ -1884,18 +1883,17 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         }
         return html+'</article>';
       };
-      const past=periods.slice(0,currentIndex);
-      const future=periods.slice(currentIndex+1);
       const currentHtml=currentPeriod?renderRow(currentPeriod,true):'';
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
-      const pastTitle=language==='ta'?'முடிந்த '+past.length+' சனி காலங்கள்':'Previous '+past.length+' Saturn periods';
-      const futureTitle=language==='ta'?'அடுத்த '+future.length+' சனி காலங்கள்':'Next '+future.length+' Saturn periods';
-      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சனி கோச்சாரக் காலங்கள்':'🪐 Saturn Transit Periods')+'</h4>'+
-        '<p class="smv-shani-gochara-position">'+(language==='ta'?'தற்போது சனி இருக்கும் ராசி: ':'Saturn is currently in: ')+'<strong>'+String(sign||'—')+'</strong> · '+motion+'</p>'+
-        group(pastTitle,past)+
-        (currentHtml?'<section class="smv-shani-period-group smv-shani-current-group"><h5>'+(language==='ta'?'தற்போதைய சனி காலம்':'Current Saturn period')+'</h5>'+currentHtml+'</section>':'')+
-        group(futureTitle,future);
+      const pastTitle=language==='ta'?'முந்தைய '+selectedPeriods.previous.length+' சிறப்பு சனி காலங்கள்':'Previous '+selectedPeriods.previous.length+' special Saturn periods';
+      const futureTitle=language==='ta'?'அடுத்த '+selectedPeriods.next.length+' சிறப்பு சனி காலங்கள்':'Next '+selectedPeriods.next.length+' special Saturn periods';
+      const currentTitle=language==='ta'?'தற்போதைய சிறப்பு சனி காலம்':'Current special Saturn period';
+      const noCurrentSpecial=language==='ta'?'தற்போது சிறப்பு சனி காலம் இல்லை.':'No special Saturn period is active currently.';
+      slot.innerHTML='<h4>'+(language==='ta'?'🪐 சிறப்பு சனி கோச்சாரக் காலங்கள்':'🪐 Special Saturn Transit Periods')+'</h4>'+
+        (currentHtml?'<section class="smv-shani-period-group smv-shani-current-group"><h5>'+currentTitle+'</h5>'+currentHtml+'</section>':'<p class="smv-shani-gochara-status small">'+noCurrentSpecial+'</p>')+
+        group(pastTitle,selectedPeriods.previous)+
+        group(futureTitle,selectedPeriods.next);
     };
     // swiss_vedic.browser.mjs and this module share the same ESM provider instance
     // in the Horoscope page realm; this avoids a second Worker/WASM initialization.
