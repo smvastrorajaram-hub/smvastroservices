@@ -17,7 +17,7 @@ const html=[
   '<body data-status="loading"><pre id="result">Loading Swiss Ephemeris…</pre>',
   '<script type="module">',
   '(async()=>{try{',
-  'const source=document.createElement("div"),target=document.createElement("div");',
+  'const source=document.createElement("div"),target=document.createElement("div");document.body.append(source,target);',
   'const liveSlot=document.createElement("div");liveSlot.id="smvShaniGocharaHoroscope";liveSlot.dataset.request="1";liveSlot.textContent="Calculating Saturn transit periods…";source.appendChild(liveSlot);',
   'const pendingUiUpdate=new Promise(resolve=>setTimeout(()=>{const preserved=liveSlot.isConnected&&target.querySelector("#smvShaniGocharaHoroscope")===liveSlot;if(preserved)liveSlot.textContent="13 Saturn periods rendered";resolve({preserved,text:liveSlot.textContent});},0));',
   'target.replaceChildren(...Array.from(source.childNodes));',
