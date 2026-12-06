@@ -82,7 +82,7 @@ test('Saturn events remain in the current special Saturn row while Jupiter is a 
   assert.ok(ui.includes('localizeTransitEventLabel(item.type,language)'));
   assert.ok(ui.includes('class="smv-transit-event-item '));
   assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
-  assert.match(sw, /v356-shani-jupiter-events-20261206/);
+  assert.match(sw, /v357-independent-jupiter-periods-20261206/);
   assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
 });
 
