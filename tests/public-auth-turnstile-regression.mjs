@@ -77,6 +77,18 @@ test('Pressing Login before Turnstile finishes does not restart the in-progress 
   assert.match(h.messages[0], /remain active/i);
 });
 
+test('Pressing Register before Turnstile finishes keeps the current registration challenge active', async () => {
+  const h = createHarness();
+  const mountPromise = h.api.mount('smvAuthTurnstile');
+  const accepted = await h.api.require({ set innerHTML(value) { h.messages.push(value); } }, 'Register');
+  assert.equal(accepted, false);
+  await mountPromise;
+  assert.equal(h.renders.length, 1, 'early registration submit must not render another challenge');
+  assert.deepEqual(h.removed, [], 'registration submit must not remove the active widget');
+  assert.match(h.messages[0], /registration button again/i);
+  assert.match(h.messages[0], /remain active/i);
+});
+
 test('A completed Turnstile token is verified once and allows the login flow to continue', async () => {
   const requests = [];
   const h = createHarness(async (url, options) => {
