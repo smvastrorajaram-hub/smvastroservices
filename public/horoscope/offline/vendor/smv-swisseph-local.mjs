@@ -65,7 +65,9 @@ export async function createSMVSwissEph(options={}){
     if(loadedEphemerisFiles.has(filename))return;
     if(fileLoads.has(filename))return fileLoads.get(filename);
     const task=(async()=>{
-      const url=new URL('../ephe/'+filename,import.meta.url);
+      const url=typeof options.readEphemerisFile==='function'
+        ?{href:'native:///'+filename}
+        :new URL('../ephe/'+filename,import.meta.url);
       let bytes;
       try{
         if(typeof options.readEphemerisFile==='function'){
