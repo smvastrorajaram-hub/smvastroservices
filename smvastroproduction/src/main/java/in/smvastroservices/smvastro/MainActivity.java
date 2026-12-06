@@ -26,6 +26,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -80,13 +81,23 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
+        webParams.topMargin = dp(48);
         FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(3));
         progressParams.gravity = Gravity.TOP;
+        progressParams.topMargin = dp(48);
 
         root.addView(webView, webParams);
         root.addView(progress, progressParams);
+        Button nativeButton = new Button(this);
+        nativeButton.setText("Native Dashboard");
+        nativeButton.setAllCaps(false);
+        FrameLayout.LayoutParams nativeButtonParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP);
+        root.addView(nativeButton, nativeButtonParams);
+        nativeButton.setOnClickListener(view ->
+                startActivity(new Intent(this, NativeAstroDashboardActivity.class)));
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
