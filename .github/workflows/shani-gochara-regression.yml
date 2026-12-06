@@ -8,6 +8,7 @@ on:
       - 'public/horoscope/offline/wasm-provider.mjs'
       - 'public/horoscope/sw.js'
       - 'test/saturn-transit-classification.test.mjs'
+      - 'tests/shani-gochara-runtime-browser.mjs'
       - '.github/workflows/shani-gochara-regression.yml'
   workflow_dispatch:
 permissions:
@@ -15,6 +16,7 @@ permissions:
 jobs:
   shani-gochara:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +29,16 @@ jobs:
           node --check public/horoscope/horoscope.js
           node --check public/horoscope/offline/wasm-provider.mjs
           node --check public/horoscope/offline/saturn-transit.browser.mjs
+          node --check tests/shani-gochara-runtime-browser.mjs
+      - name: Install Chromium runtime used by the repository
+        run: npm install --no-save --package-lock=false --no-audit --no-fund
+      - name: Real Chromium + Swiss Ephemeris WASM + Shani timeline
+        run: node tests/shani-gochara-runtime-browser.mjs
+      - name: Preserve Shani runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-SHANI-GOCHARA-RUNTIME
+          path: shani-gochara-runtime-output/
+          if-no-files-found: warn
+          retention-days: 14
