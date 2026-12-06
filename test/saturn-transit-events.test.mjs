@@ -46,13 +46,40 @@ test('Saturn event calculator rejects invalid and out-of-range windows', async (
   );
 });
 
-test('Saturn events appear before Jupiter events, use Tamil labels, and stay in the current special Saturn row', async () => {
+test('Saturn retrograde start and end stations are bisected at synthetic speed zero-crossings',async()=>{
+  const start=Date.UTC(2029,0,1),end=Date.UTC(2029,0,20);
+  const retroStart=Date.UTC(2029,0,5,12),retroEnd=Date.UTC(2029,0,12,12);
+  const jdStart=retroStart/86400000+2440587.5,jdEnd=retroEnd/86400000+2440587.5;
+  const observed=[];
+  globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
+    setSiderealLahiri(){},siderealSpeedFlags(){return 0;},ayanamsa(){return 0;},houses(){return {};},housesTropical(){return {};},
+    utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},
+    async ensureEphemerisFilesForDate(){},
+    calc(jd,body){
+      const speed=body===C.SATURN?(jd-jdStart)*(jd-jdEnd)*1e-6:0;
+      if(body===C.SATURN)observed.push({jd,speed});
+      return {longitude:body===C.SATURN?210:180,speed,retFlag:2};
+    }
+  });
+  const result=await calculateSaturnTransitEvents({startTimestamp:start,endTimestamp:end});
+  const begin=result.events.find(item=>item.type.includes('வக்கிரத் தொடக்கம்'));
+  const finish=result.events.find(item=>item.type.includes('மார்கி ஸ்தம்பனம்'));
+  assert.ok(begin&&finish,'both Saturn station events must be found');
+  assert.ok(Math.abs(begin.timestamp-retroStart)<=1000);
+  assert.ok(Math.abs(finish.timestamp-retroEnd)<=1000);
+  const before=observed.find(item=>Math.abs(item.jd-((retroStart-3600000)/86400000+2440587.5))<0.001);
+  const after=observed.find(item=>Math.abs(item.jd-((retroStart+3600000)/86400000+2440587.5))<0.001);
+  assert.ok(before?.speed>0&&after?.speed<0,'Saturn speed must change direct to retrograde');
+});
+test('Saturn events remain in the current special Saturn row while Jupiter is a separate layer', async () => {
   const { readFile } = await import('node:fs/promises');
   const ui = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
   const sw = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   assert.match(ui, /if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
   assert.match(ui, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
-  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>')"));
+  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+'</article>')"));
+  assert.ok(ui.includes('jupiterEventDetails+'));
+  assert.ok(ui.includes('smv-jupiter-transit-layer'));
   assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
   assert.match(ui,/transit-event-display\.browser\.mjs\?v=20261206-transit-display-v1/);
   assert.ok(ui.includes('localizeTransitEventLabel(item.type,language)'));
