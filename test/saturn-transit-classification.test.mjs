@@ -149,6 +149,16 @@ test('Saturn Dasha overlap uses inclusive calendar dates and rejects non-overlap
   assert.equal(getSaturnDashaTransitOverlap(transit,{start:'invalid',end:'2026-04-01'}),null);
 });
 
+test('Shani section removes only the outer layer and enlarges the no-special-period message', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
+  const rules=css.slice(css.lastIndexOf('/* Shani card layout: remove only the outer container; keep each period box. */'));
+  assert.match(rules,/\.smv-shani-gochara-horoscope\{[\s\S]*?border:0;[\s\S]*?background:transparent;/);
+  assert.match(rules,/\.smv-shani-gochara-horoscope\.is-dasha-overlap,[\s\S]*?border:0;/);
+  assert.match(rules,/\.smv-shani-gochara-horoscope \.smv-shani-gochara-status\.small\{[\s\S]*?font-size:16px;[\s\S]*?font-weight:700;/);
+  assert.match(css,/\.smv-shani-period-row\{[^}]*border:1px solid/);
+});
+
 test('HOROSCOPE renderer validates the timeline and uses the shared overlap helper', async () => {
   const { readFile } = await import('node:fs/promises');
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
