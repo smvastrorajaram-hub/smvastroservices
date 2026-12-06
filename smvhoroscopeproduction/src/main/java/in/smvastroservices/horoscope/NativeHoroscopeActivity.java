@@ -109,26 +109,26 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private String formatResult(JSONObject result) {
         JSONObject chart = result.optJSONObject("chart");
-        StringBuilder text = new StringBuilder("SMV HOROSCOPE REPORT\\n");
+        StringBuilder text = new StringBuilder("SMV HOROSCOPE REPORT\n");
         if (chart == null) {
-            text.append("Complete horoscope chart is unavailable.\\n");
+            text.append("Complete horoscope chart is unavailable.\n");
             appendJsonValue(result, text, 0);
             return text.toString();
         }
 
         String nativeName = chart.optString("nativeName");
-        if (!nativeName.isEmpty()) text.append("பெயர்: ").append(nativeName).append("\\n");
+        if (!nativeName.isEmpty()) text.append("பெயர்: ").append(nativeName).append("\n");
         JSONObject lagna = chart.optJSONObject("lagna");
-        text.append("\\nலக்னம்\\n");
+        text.append("\nலக்னம்\n");
         if (lagna != null) {
-            text.append("ராசி: ").append(lagna.optString("rasi")).append("\\n")
-                    .append("பாகை: ").append(lagna.optString("degree")).append("\\n")
+            text.append("ராசி: ").append(lagna.optString("rasi")).append("\n")
+                    .append("பாகை: ").append(lagna.optString("degree")).append("\n")
                     .append("நட்சத்திரம்: ").append(lagna.optString("nakshatra"))
-                    .append("  பாதம்: ").append(lagna.optString("pada")).append("\\n")
-                    .append("நவாம்சம்: ").append(lagna.optString("navamsa")).append("\\n");
+                    .append("  பாதம்: ").append(lagna.optString("pada")).append("\n")
+                    .append("நவாம்சம்: ").append(lagna.optString("navamsa")).append("\n");
         }
 
-        text.append("\\nகிரக நிலைகள்\\n");
+        text.append("\nகிரக நிலைகள்\n");
         JSONArray planets = chart.optJSONArray("planets");
         if (planets != null) {
             for (int i = 0; i < planets.length(); i++) {
@@ -141,11 +141,11 @@ public final class NativeHoroscopeActivity extends Activity {
                         .append(planet.optString("pada")).append("  ")
                         .append("பாவம் ").append(planet.optString("bhava"));
                 if (planet.optBoolean("retrograde")) text.append("  (வ) ");
-                text.append("\\n");
+                text.append("\n");
             }
         }
 
-        text.append("\\nசட்பலம்\\n");
+        text.append("\nசட்பலம்\n");
         if (planets != null) {
             for (int i = 0; i < planets.length(); i++) {
                 JSONObject planet = planets.optJSONObject(i);
@@ -157,29 +157,29 @@ public final class NativeHoroscopeActivity extends Activity {
                         .append("  ரூபம் ").append(strength.optString("totalRupa"))
                         .append("  விகிதம் ").append(strength.optString("ratio"));
                 if (!strength.isNull("rankText")) text.append("  ").append(strength.optString("rankText"));
-                text.append("\\n");
+                text.append("\n");
             }
         }
 
         JSONObject bhavaBala = chart.optJSONObject("bhavaBala");
         if (bhavaBala != null) {
-            text.append("\\nபாவ பலம் (ஸ்ரீபதி)\\n");
+            text.append("\nபாவ பலம் (ஸ்ரீபதி)\n");
             appendJsonValue(bhavaBala, text, 0);
         }
 
         JSONObject birthPanchang = result.optJSONObject("birthPanchang");
         if (birthPanchang != null) {
-            text.append("\\nபிறப்பு பஞ்சாங்கம்\\n");
+            text.append("\nபிறப்பு பஞ்சாங்கம்\n");
             appendJsonValue(birthPanchang, text, 0);
         }
 
         JSONObject phase4 = result.optJSONObject("phase4");
         if (phase4 != null) {
-            text.append("\\nவிம்சோத்தரி தசை விவரங்கள்\\n");
+            text.append("\nவிம்சோத்தரி தசை விவரங்கள்\n");
             appendJsonValue(phase4, text, 0);
         }
 
-        text.append("\\nமுழு கணக்கீட்டு விவரங்கள்\\n");
+        text.append("\nமுழு கணக்கீட்டு விவரங்கள்\n");
         appendJsonValue(result.optJSONObject("advanced"), text, 0);
         return text.toString();
     }
