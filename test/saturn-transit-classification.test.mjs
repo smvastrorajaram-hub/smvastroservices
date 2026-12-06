@@ -128,9 +128,9 @@ test('HOROSCOPE renderer validates the timeline and uses the shared overlap help
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
   const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
   assert.match(horoscope,/transitModule\.getSaturnTransitCurrentPeriodIndex\(periods\)/);
-  assert.match(horoscope,/transitModule\\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.mahadasha\)/);
-  assert.match(horoscope,/transitModule\\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.bhukti\)/);
-  assert.doesNotMatch(horoscope,/result\.currentPeriodIndex\)\\?result\\.currentPeriodIndex:6/);
+  assert.match(horoscope,/transitModule\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.mahadasha\)/);
+  assert.match(horoscope,/transitModule\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.bhukti\)/);
+  assert.doesNotMatch(horoscope,/result\.currentPeriodIndex\)\?result\.currentPeriodIndex:6/);
   assert.match(transit,/export function getSaturnTransitCurrentPeriodIndex/);
   assert.match(transit,/export function getSaturnDashaTransitOverlap/);
 });
