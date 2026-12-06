@@ -353,9 +353,11 @@ if(lat===''||lon===''){
       const source=coreResult,target=$('englishHoroscopeResult');
       if(target)target.__smvBirthChart=generated;
       if(!source)throw new Error('Reusable core result container is missing.');
-      if(source&&target&&source.innerHTML.trim()){
-        target.innerHTML=source.innerHTML;
-        source.innerHTML=''; // One live result tree; no duplicate result IDs or stale handlers.
+      if(source&&target&&source.childNodes.length){
+        // Move live DOM nodes instead of serializing innerHTML. The Shani transit
+        // promise is already bound to its original slot; cloning disconnects it
+        // and strands the copied loading message in the English result.
+        target.replaceChildren(...Array.from(source.childNodes)); // One live result tree; no duplicate result IDs or stale handlers.
         const copiedAdv=target.querySelector('#tamilAdvancedAstrology');
         if(copiedAdv){ copiedAdv.id='englishAdvancedAstrology'; copiedAdv.classList.add('hidden'); }
         const copiedTransitSlot=target.querySelector('#tamilDailyTransitPanchangSlot');
@@ -376,7 +378,10 @@ if(lat===''||lon===''){
         window.__smvSwitchHoroscopeLanguage=async(next,quiet=false)=>{
           if(busy)return;busy=true;
           try{
-            window.__smvRenderCachedCore(generated);target.innerHTML=source.innerHTML;source.innerHTML='';source.classList.add('hidden');
+            window.__smvRenderCachedCore(generated);
+            // Keep the new Shani transit request attached to the same live slot
+            // when rebuilding the report in the alternate language.
+            target.replaceChildren(...Array.from(source.childNodes));source.classList.add('hidden');
             const adv=target.querySelector('#tamilAdvancedAstrology');if(adv)adv.id='englishAdvancedAstrology';
             const tr=target.querySelector('#tamilDailyTransitPanchangSlot');if(tr)tr.id='englishDailyTransitPanchangSlot';
             await window.__smvRenderBasicSnapshot(basicSnapshot,target,next,originalBirth);
