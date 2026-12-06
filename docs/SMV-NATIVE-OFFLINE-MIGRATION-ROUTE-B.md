@@ -79,7 +79,7 @@ The POC:
 
 This is an implementation scaffold, **not a passing runtime proof yet**. No device/emulator execution or numerical parity result is claimed. The next gate is to build and run it on API 29 (Android 10) and a current Android device, inspect the returned Swiss flags and outputs, and compare them with the approved production/browser baseline. If any sandbox feature or Emscripten hook is unsupported, stop and evaluate a JNI/native Swiss Ephemeris path rather than modifying production apps.
 
-Before choosing the runtime, the proof must load the real Swiss Ephemeris wrapper and its actual `.wasm`, `.data` and representative `.se1` files. It must calculate a known chart and match the existing browser baseline numerically. The proof must run on a physical Android 10 device or an equivalent API 29 emulator, not just on a desktop JVM.
+Before choosing the runtime, the proof must load the real Swiss Ephemeris wrapper and its actual `.wasm` plus representative `.se1` files. The current wrapper explicitly disables its legacy `.data` preload and reads the `.se1` files directly; confirm that no other production calculation module requires a separate `.data` asset. It must calculate a known chart and match the existing browser baseline numerically. The proof must run on a physical Android 10 device or an equivalent API 29 emulator, not just on a desktop JVM.
 
 ## 4. Required architecture
 
