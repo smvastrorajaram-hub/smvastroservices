@@ -39,7 +39,8 @@ function isCalendarAsset(path) {
   // Transit-event calculators are HOROSCOPE-only, not CALENDAR dependencies.
   if (path === 'public/horoscope/offline/saturn-transit.browser.mjs' ||
       path === 'public/horoscope/offline/jupiter-transit.browser.mjs' ||
-      path === 'public/horoscope/offline/saturn-transit-events.browser.mjs') return false;
+      path === 'public/horoscope/offline/saturn-transit-events.browser.mjs' ||
+      path === 'public/horoscope/offline/transit-event-display.browser.mjs') return false;
   return /^public\/horoscope\/(?:daily-calendar(?:\.|$)|calendar-[^/]*|calendar-pancha-pakshi\.[^/]+|tamil-day-classifications\.mjs|location-search-online-offline\.js|offline\/|assets\/(?:favicon-calendar\.(?:png|ico)|pwa-calendar-[^/]+|android-app-icon-calendar(?:-source)?\.(?:svg|png)|smv-calendar-website\.webp))/.test(path);
 }
 
