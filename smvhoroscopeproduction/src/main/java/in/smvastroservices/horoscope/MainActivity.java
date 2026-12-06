@@ -28,7 +28,8 @@ import android.widget.Toast;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://horoscope.smvastroservices.in/?lang=en&source=android-production";
+    private static final String APP_ENTRY_PATH = "/horoscope/";
+    private static final String HOME_URL = "https://horoscope.smvastroservices.in/horoscope/?lang=en&source=android-production";
     private static final String OWN_HOST = "horoscope.smvastroservices.in";
     private static final String EXTRA_URL = "smv_open_url";
     private static final int FILE_CHOOSER_REQUEST = 6001;
@@ -44,6 +45,9 @@ public class MainActivity extends Activity {
             buildWebView();
             if (savedInstanceState != null) {
                 webView.restoreState(savedInstanceState);
+                String restoredUrl = webView.getUrl();
+                String scopedUrl = normalizeOwnHostEntryUrl(restoredUrl);
+                if (scopedUrl != null && !scopedUrl.equals(restoredUrl)) webView.loadUrl(scopedUrl);
             } else {
                 webView.loadUrl(resolveStartUrl(getIntent()));
             }
@@ -169,9 +173,11 @@ public class MainActivity extends Activity {
         if (rawUrl == null) return false;
         try {
             Uri uri = Uri.parse(rawUrl);
+            String path = uri.getPath();
             return "https".equals(lower(uri.getScheme()))
                     && OWN_HOST.equals(lower(uri.getHost()))
-                    && "/report-print.html".equals(uri.getPath());
+                    && ("/report-print.html".equals(path)
+                        || "/horoscope/report-print.html".equals(path));
         } catch (Exception ignored) {
             return false;
         }
@@ -287,6 +293,23 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    private String normalizeOwnHostEntryUrl(String candidate) {
+        if (candidate == null) return null;
+        try {
+            Uri uri = Uri.parse(candidate);
+            String scheme = lower(uri.getScheme());
+            String host = lower(uri.getHost());
+            String path = uri.getPath();
+            if (("https".equals(scheme) || "http".equals(scheme))
+                    && OWN_HOST.equals(host)
+                    && (path == null || path.isEmpty() || "/".equals(path))) {
+                // Keep the document under the /horoscope/ Service Worker scope.
+                return uri.buildUpon().path(APP_ENTRY_PATH).build().toString();
+            }
+        } catch (Exception ignored) {}
+        return candidate;
+    }
+
     private String resolveStartUrl(Intent intent) {
         String candidate = intent == null ? null : intent.getStringExtra(EXTRA_URL);
         if (candidate != null) {
@@ -294,7 +317,9 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(candidate);
                 String scheme = lower(uri.getScheme());
                 String host = lower(uri.getHost());
-                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) return candidate;
+                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) {
+                    return normalizeOwnHostEntryUrl(candidate);
+                }
             } catch (Exception ignored) {}
         }
         return HOME_URL;

@@ -78,3 +78,31 @@ test('SMV ASTRO and SMV HOROSCOPE request deferred offline place packs after Ser
   assert.ok(horoscopeWorker.includes("event.waitUntil((async()=>prefetchIndiaPlaceShards("),
     'HOROSCOPE deferred prefetch event must be valid async JavaScript');
 });
+
+
+test('SMV HOROSCOPE Android document and deep links stay inside the /horoscope/ Service Worker scope', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+  const html = await read('public/horoscope/index.html');
+  const worker = await read('public/horoscope/sw.js');
+  assert.ok(activity.includes('APP_ENTRY_PATH = "/horoscope/"'));
+  assert.ok(activity.includes('https://horoscope.smvastroservices.in/horoscope/?lang=en&source=android-production'));
+  assert.ok(activity.includes('return uri.buildUpon().path(APP_ENTRY_PATH).build().toString();'));
+  assert.ok(activity.includes('String scopedUrl = normalizeOwnHostEntryUrl(restoredUrl);'));
+  assert.ok(html.includes("navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(worker.includes("const cacheURL=path=>new URL(path,self.registration.scope).href"));
+});
+
+test('SMV CALENDAR Android document and deep links stay inside the /horoscope/calendar/ Service Worker scope', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
+  const pwa = await read('public/horoscope/calendar/calendar-pwa.mjs');
+  const router = await read('public/horoscope/calendar/_worker.js');
+  const manifest = await read('public/horoscope/calendar/manifest-en.webmanifest');
+  assert.ok(activity.includes('APP_ENTRY_PATH = "/horoscope/calendar/"'));
+  assert.ok(activity.includes('https://calendar.smvastroservices.in/horoscope/calendar/?lang=en&source=android-production'));
+  assert.ok(activity.includes('return uri.buildUpon().path(APP_ENTRY_PATH).build().toString();'));
+  assert.ok(activity.includes('String scopedUrl = normalizeOwnHostEntryUrl(restoredUrl);'));
+  assert.ok(pwa.includes("navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})"));
+  assert.ok(router.includes("if (path.startsWith('/horoscope/')) return path;"));
+  assert.ok(manifest.includes('"scope": "/horoscope/calendar/"'));
+  assert.ok(manifest.includes('"start_url": "/horoscope/calendar/?'));
+});

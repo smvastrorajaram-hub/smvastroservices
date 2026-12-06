@@ -27,7 +27,8 @@ import android.widget.TextView;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://calendar.smvastroservices.in/?lang=en&source=android-production";
+    private static final String APP_ENTRY_PATH = "/horoscope/calendar/";
+    private static final String HOME_URL = "https://calendar.smvastroservices.in/horoscope/calendar/?lang=en&source=android-production";
     private static final String OWN_HOST = "calendar.smvastroservices.in";
     private static final String EXTRA_URL = "smv_open_url";
     private static final int FILE_CHOOSER_REQUEST = 6001;
@@ -46,6 +47,9 @@ public class MainActivity extends Activity {
             buildWebView();
             if (savedInstanceState != null) {
                 webView.restoreState(savedInstanceState);
+                String restoredUrl = webView.getUrl();
+                String scopedUrl = normalizeOwnHostEntryUrl(restoredUrl);
+                if (scopedUrl != null && !scopedUrl.equals(restoredUrl)) webView.loadUrl(scopedUrl);
             } else {
                 webView.loadUrl(resolveStartUrl(getIntent()));
             }
@@ -278,6 +282,23 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    private String normalizeOwnHostEntryUrl(String candidate) {
+        if (candidate == null) return null;
+        try {
+            Uri uri = Uri.parse(candidate);
+            String scheme = lower(uri.getScheme());
+            String host = lower(uri.getHost());
+            String path = uri.getPath();
+            if (("https".equals(scheme) || "http".equals(scheme))
+                    && OWN_HOST.equals(host)
+                    && (path == null || path.isEmpty() || "/".equals(path))) {
+                // Keep the document under the /horoscope/calendar/ Service Worker scope.
+                return uri.buildUpon().path(APP_ENTRY_PATH).build().toString();
+            }
+        } catch (Exception ignored) {}
+        return candidate;
+    }
+
     private String resolveStartUrl(Intent intent) {
         String candidate = intent == null ? null : intent.getStringExtra(EXTRA_URL);
         if (candidate != null) {
@@ -285,7 +306,9 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(candidate);
                 String scheme = lower(uri.getScheme());
                 String host = lower(uri.getHost());
-                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) return candidate;
+                if (("https".equals(scheme) || "http".equals(scheme)) && isSmvHost(host)) {
+                    return normalizeOwnHostEntryUrl(candidate);
+                }
             } catch (Exception ignored) {}
         }
         return HOME_URL;
