@@ -3109,6 +3109,9 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   display:block;
   position:static;
   margin-top:2px;
+  font-size:18px;
+  font-weight:900;
+  color:#000;
   white-space:normal;
   overflow-wrap:anywhere;
 }
@@ -3187,10 +3190,5 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   background:transparent;
   box-shadow:none;
 }
-.smv-shani-gochara-horoscope .smv-shani-gochara-status.small{
-  margin:12px 0;
-  font-size:16px;
-  font-weight:700;
-  line-height:1.6;
-}
+
 
