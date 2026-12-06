@@ -110,7 +110,7 @@ public final class NativeCalendarActivity extends Activity {
         }
     }
 
-    private String formatResult(JSONObject result, JSONObject input) throws Exception {
+    private String formatResult(JSONObject result, JSONObject input) {
         JSONObject p = result.optJSONObject("panchang");
         JSONObject pakshi = result.optJSONObject("panchaPakshi");
         StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\\n");
@@ -153,7 +153,7 @@ public final class NativeCalendarActivity extends Activity {
                 int birdIndex = bird.optInt("bird", -1);
                 JSONObject current = currentPeriod(bird.optJSONArray("periods"), selectedTs);
                 if (current == null) continue;
-                JSONObject sub = current.optJSONObject("currentSub");
+                JSONObject sub = currentSub(current.optJSONArray("sub"), selectedTs);
                 text.append(birdName(birdIndex)).append(": ")
                         .append(activityName(current.optInt("activity", -1)));
                 if (sub != null) {
@@ -178,27 +178,25 @@ public final class NativeCalendarActivity extends Activity {
             long start = (long) period.optDouble("startTs", Long.MAX_VALUE);
             long end = (long) period.optDouble("endTs", Long.MIN_VALUE);
             if (timestamp >= start && timestamp < end) {
-                JSONArray subs = period.optJSONArray("sub");
-                if (subs != null) {
-                    for (int j = 0; j < subs.length(); j++) {
-                        JSONObject candidate = subs.optJSONObject(j);
-                        if (candidate == null) continue;
-                        long subStart = (long) candidate.optDouble("startTs", Long.MAX_VALUE);
-                        long subEnd = (long) candidate.optDouble("endTs", Long.MIN_VALUE);
-                        if (timestamp >= subStart && timestamp < subEnd) {
-                            JSONObject copy = new JSONObject(period.toString());
-                            copy.put("currentSub", candidate);
-                            return copy;
-                        }
-                    }
-                }
                 return period;
             }
         }
         return null;
     }
 
-    private long selectedTimestamp(JSONObject input) throws Exception {
+    private JSONObject currentSub(JSONArray subs, long timestamp) {
+        if (subs == null) return null;
+        for (int i = 0; i < subs.length(); i++) {
+            JSONObject candidate = subs.optJSONObject(i);
+            if (candidate == null) continue;
+            long start = (long) candidate.optDouble("startTs", Long.MAX_VALUE);
+            long end = (long) candidate.optDouble("endTs", Long.MIN_VALUE);
+            if (timestamp >= start && timestamp < end) return candidate;
+        }
+        return null;
+    }
+
+    private long selectedTimestamp(JSONObject input) {
         String[] dateParts = input.getString("date").split("-");
         String[] timeParts = input.getString("time").split(":");
         GregorianCalendar utc = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
