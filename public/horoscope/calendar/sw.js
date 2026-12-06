@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-a8dfdf5fd3529444' : 'smv-66a0356ddf755df5';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-df92b6dee76e80a7' : 'smv-608c03f236bfad66';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -245,7 +245,7 @@ async function cacheCore(concurrency=6,{skipDeferred=false}={}){
   if(saved?.ok)await target.put(url,fixed(url,saved));
   if(exactSaved?.ok&&/\.(?:se1|wasm|data)$/i.test(new URL(url).pathname))continue;
   try{
-   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:1800));
+   const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:10000));
    if(response?.ok)await target.put(url,fixed(url,response));
    else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
   }catch(error){
@@ -319,6 +319,11 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{
    const cache=await caches.open(CACHE);
    const cacheKey=new Request(u.origin+u.pathname);
+   const saved=await cache.match(e.request)||await cache.match(cacheKey,{ignoreSearch:true})||await caches.match(cacheKey,{ignoreSearch:true});
+   if(saved){
+    refreshCachedAssetInBackground(e,e.request,cache,u,CACHE,cacheKey);
+    return fixed(u.href,saved);
+   }
    try{
     const network=await fetch(e.request,{cache:'no-store'});
     if(network?.ok){
@@ -328,8 +333,6 @@ self.addEventListener('fetch',e=>{
     }
     if(network)return network;
    }catch(_){}
-   const saved=await cache.match(e.request)||await cache.match(cacheKey,{ignoreSearch:true})||await caches.match(cacheKey,{ignoreSearch:true});
-   if(saved)return fixed(u.href,saved);
    return new Response('SMV CALENDAR runtime module is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   })());
   return;

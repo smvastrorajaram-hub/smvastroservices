@@ -1,15 +1,6 @@
 name: Firestore Rules emulator tests and Production deploy
 
 on:
-  pull_request:
-    paths:
-      - 'firebase.json'
-      - 'firestore.rules'
-      - 'firestore.staging.rules'
-      - 'firebase.staging.json'
-      - 'server.js'
-      - 'test/firestore-rules.test.js'
-      - '.github/workflows/firestore-rules-emulator-tests.yml'
   push:
     branches: [main]
     paths:

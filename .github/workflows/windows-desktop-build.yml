@@ -1,11 +1,6 @@
 name: Windows Desktop Installer
 
 on:
-  pull_request:
-    paths:
-      - 'desktop/windows/**'
-      - 'test/windows-desktop-shell.test.cjs'
-      - '.github/workflows/windows-desktop-build.yml'
   workflow_dispatch:
 
 permissions:

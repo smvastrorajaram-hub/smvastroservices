@@ -1,44 +1,6 @@
 name: Wallet core tests
 
 on:
-  pull_request:
-    paths:
-      - 'wallet-service.js'
-      - 'admin-auth.js'
-      - 'test/admin-auth.test.js'
-      - 'live-session-service.js'
-      - 'test/live-session-service.test.js'
-      - 'test/live-push-notifications.test.js'
-      - 'test/wallet-offer-svg-banner.test.mjs'
-      - 'test/legacy-consultation-route-removal.test.cjs'
-      - 'api-security.js'
-      - 'test/api-security.test.js'
-      - 'public/public-navigation.js'
-      - 'public/public-content.mjs'
-      - 'public/smvastro.css'
-      - 'test/cream-theme-audit.test.mjs'
-      - 'test/wallet-service.test.js'
-      - 'multi-project-firestore.js'
-      - 'test/multi-project-firestore.test.js'
-      - 'firestore-quota-routing.js'
-      - 'test/firestore-quota-routing.test.js'
-      - 'docs/project-wide-quota-routing.md'
-      - 'scripts/backfill-wallet-domain.js'
-      - 'scripts/validate-wallet-domain.js'
-      - 'docs/project5-wallet-domain-cutover.md'
-      - 'server.js'
-      - 'test/production-financial-routing.test.mjs'
-      - 'test/razorpay-runtime.test.js'
-      - 'razorpay-runtime.js'
-      - 'dashboard-events.js'
-      - 'firestore.indexes.json'
-      - 'public/index.html'
-      - 'public/smvastro.mjs'
-      - 'public/razorpay-checkout-loader.mjs'
-      - 'test/razorpay-checkout-loader.test.mjs'
-      - 'public/main-location-search.js'
-      - 'public/question-place-search.mjs'
-      - 'package.json'
   push:
     branches: [main]
     paths:

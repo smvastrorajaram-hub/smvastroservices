@@ -1,13 +1,6 @@
 name: Firebase Custom Email Action Handler Tests
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/auth/action.html'
-      - 'public/auth/action.mjs'
-      - 'test/firebase-email-action-handler.test.js'
-      - '.github/workflows/firebase-email-action-handler.yml'
   push:
     branches: [main]
     paths:

@@ -63,7 +63,8 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(forecast, /schedulePublishedManualRefresh\(\)/);
   assert.match(forecast, /requestIdleCallback\(refresh, \{ timeout: 3000 \}\)/);
   assert.match(forecast, /},\s*15000\);/);
-  assert.match(pwa, /},15000\);/, 'offline full-pack prefetch waits until after initial render');
+  assert.match(pwa, /requestIdleCallback\(send,\{timeout:1000\}\)/, 'offline full-pack prefetch starts at the first idle opportunity without blocking initial render');
+  assert.doesNotMatch(pwa, /},15000\);/, 'offline full-pack prefetch is no longer delayed by 15 seconds');
   assert.match(page, /},15000\);/, 'AdSense is kept outside initial render');
   assert.match(ephemerisFactory, /export function swissEphemerisFilesForDate/);
   assert.match(ephemerisFactory, /ensureEphemerisFilesForDate/);

@@ -1,18 +1,6 @@
 name: Multi-project read replication tests
 
 on:
-  pull_request:
-    paths:
-      - 'firestore-read-replica-catalog.js'
-      - 'firestore-replica-sync.js'
-      - 'multi-project-firestore.js'
-      - 'server.js'
-      - 'scripts/backfill-multi-project-firestore.js'
-      - 'functions/**'
-      - 'test/firestore-replica-sync.test.js'
-      - 'test/firestore-quota-routing.test.js'
-      - 'test/multi-project-workflow-config.test.js'
-      - '.github/workflows/multi-project-read-replication.yml'
   push:
     branches: [main]
     paths:

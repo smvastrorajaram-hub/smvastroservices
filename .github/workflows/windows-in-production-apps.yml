@@ -1,14 +1,6 @@
 name: Permanent Windows Releases — Production .in Apps
 
 on:
-  pull_request:
-    paths:
-      - 'desktop/windows/**'
-      - 'desktop/horoscope-windows/**'
-      - 'desktop/calendar-windows/**'
-      - 'test/windows-desktop-shell.test.cjs'
-      - 'test/windows-standalone-installers.test.cjs'
-      - '.github/workflows/windows-in-production-apps.yml'
   workflow_dispatch:
     inputs:
       astro_version:

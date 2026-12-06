@@ -1,17 +1,6 @@
 name: Horoscope Non-blocking Script Regression Tests
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/index.html'
-      - 'public/horoscope/sw.js'
-      - 'public/horoscope/report-cover-dynamic.js'
-      - 'public/horoscope/report-cover-professional.css'
-      - 'public/horoscope/saved-compat.mjs'
-      - 'tests/horoscope-defer-script-regression.mjs'
-      - 'tests/smv-production-http-smoke-path-regression.mjs'
-      - '.github/workflows/horoscope-defer-script-regression.yml'
   push:
     branches: [main]
     paths:

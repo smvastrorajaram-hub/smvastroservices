@@ -1,19 +1,6 @@
 name: SMV Location Search 2s Performance QA
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/offline/places/location-search.mjs'
-      - 'public/horoscope/offline/places/place-search.mjs'
-      - 'public/horoscope/location-search-online-offline.js'
-      - 'public/main-location-search.js'
-      - 'public/question-place-search.mjs'
-      - 'public/horoscope/horoscope-form.js'
-      - 'public/horoscope/prediction-admin-workbench.mjs'
-      - 'main-location-search.js'
-      - 'tests/location-search-performance-regression.mjs'
-      - 'tests/location-search-performance-browser.mjs'
   push:
     branches: [main]
     paths:

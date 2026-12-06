@@ -1,10 +1,9 @@
 # SMV ASTRO regression test map
 
-The active test set follows the calculation and UI paths currently used by SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR. Alternative historical research engines are not treated as production regression dependencies.
+The automatic pull-request gate is intentionally limited to Cloudflare Pages Preview and the two Android production build workflows: SMV ASTRO, plus SMV HOROSCOPE and SMV CALENDAR. Together these build all three Android apps. Other retained checks are not pull-request gates; focused tests can be added again when a concrete code change requires them.
 
-## Active production regression gates
+## Retained main-branch and manual checks
 
-- `.github/workflows/horoscope-matching-dst-qa.yml`: Horoscope and Marriage Matching calculations, Dasa, report/save/print behavior, published prediction rules, location search, timezone/DST, Bhava/Varga, Ashtakavarga, and current customer-visible result rules.
 - `.github/workflows/true-bphs-de441-provider-regression.yml`: JPL DE441 BPHS provider, shared BPHS Shadbala assembly, Effective Lahiri frame selection, BPHS Ch.27 Cheshta input contract, and the Swiss .se1 offline/provider-failure fallback.
 - `.github/workflows/calendar-rasi-palan-qa.yml`: SMV CALENDAR daily/monthly Panchang, Rasi Palan, Graha periods, Chandrashtama, Muhurtham, Lagna balance, and browser preview.
 - `.github/workflows/storage-and-safe-sw-updates.yml`: safe origin storage, three-app cache synchronization, offline assets, India place shards, and Service Worker update behavior.
@@ -12,9 +11,7 @@ The active test set follows the calculation and UI paths currently used by SMV A
 - `.github/workflows/location-search-performance-qa.yml`: online/offline place search and the location-search performance target.
 - `.github/workflows/horoscope-four-chart-planet-presentation.yml` and `.github/workflows/horoscope-result-layout-browser-smoke.yml`: current D1/D9/Bhava/transit chart presentation and responsive result layout.
 - `.github/workflows/marriage-print-browser-smoke.yml`: native Marriage Matching and Horoscope print/PDF behavior.
-- `.github/workflows/horoscope-benefits-export-policy-qa.yml`: feature entitlement, Login/Payment, no-export policy, saved reports, and synchronized app cache revisions.
 - `.github/workflows/sripati-bhava-20000-qa.yml`: 20,000 synthetic India/world Sripati Bhava cases and the Perambalur production-renderer golden case.
-- `.github/workflows/full-website-150-horoscope-150-matching-source-audit.yml`: comprehensive synthetic 150-Horoscope / 150-Matching integration audit. It is a code-path and arithmetic consistency test, not a claim of predictive certification.
 - `.github/workflows/cg-rajan-ayurdaya-research-qa.yml` and `.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml`: separate Ayurdaya/report feature and source checks. These do not select an alternative production Shadbala engine.
 
 ## Provider contract retained

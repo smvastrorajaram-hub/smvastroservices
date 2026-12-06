@@ -1,15 +1,6 @@
 name: SMV ASTRO Consultation Module Split Tests
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/index.html'
-      - 'public/public-content-loader.js'
-      - 'public/public-content.mjs'
-      - 'public/public-navigation.js'
-      - 'tests/astro-consultation-module-lazy-load.mjs'
-      - '.github/workflows/astro-consultation-module-lazy-load.yml'
   push:
     branches: [main]
     paths:

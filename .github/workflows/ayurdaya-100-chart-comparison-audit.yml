@@ -1,17 +1,5 @@
 name: 100-chart Ayurdaya and Sodhya Pinda Source Audit
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/offline/offline-engine.mjs'
-      - 'public/horoscope/offline/astro_advanced.browser.mjs'
-      - 'public/horoscope/offline/cg-rajan-ayurdaya-pinda.browser.mjs'
-      - 'public/horoscope/offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs'
-      - 'public/horoscope/offline/bv-raman-hpa-ayurdaya-combined.browser.mjs'
-      - 'public/horoscope/offline/bv-raman-ayurdaya-report.browser.mjs'
-      - 'public/horoscope/marriage-basic-report.mjs'
-      - 'tests/ayurdaya-100-chart-comparison-audit.mjs'
-      - '.github/workflows/ayurdaya-100-chart-comparison-audit.yml'
   push:
     branches: [main]
     paths:

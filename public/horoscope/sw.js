@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-5aeefcc751ddcff2' : 'smv-453177b08a3bd594';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-38e4f4a22971f2f4' : 'smv-f3180b008beb5ea3';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -287,7 +287,7 @@ async function cacheCore(concurrency=6){
       if(saved?.ok)await target.put(request,saved.clone());
       if(exactSaved?.ok&&path.startsWith('./offline/')&&/\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
       try{
-        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:1800));
+        const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.startsWith('./offline/')?12000:10000));
         if(response?.ok)await target.put(request,response.clone());
         else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
       }catch(error){
@@ -300,8 +300,16 @@ async function cacheCore(concurrency=6){
   if(failures.length)throw new Error('Required Horoscope offline UI/calculation assets failed to cache: '+failures.join(', '));
 }
 
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES')return;
+  event.waitUntil((async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/'))().catch(error=>{
+    console.warn('SMV HOROSCOPE offline place pack is incomplete; it will retry on a later visit.',error);
+  }));
+});
 self.addEventListener('install',event=>{
-  event.waitUntil(cacheCore(6).then(async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/')).then(()=>self.skipWaiting()));
+  // Do not hold worker activation open while downloading the large place index.
+  // The page starts this download as soon as the new worker becomes ready.
+  event.waitUntil(cacheCore(6).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
@@ -326,21 +334,24 @@ self.addEventListener('fetch',event=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return;
 
-  // The Calendar runtime modules are network-first so an older Horoscope
-  // shell cache cannot keep the live Moon selectors on stale JavaScript.
-  // Keep the last successful module in its existing shell/offline cache for offline use.
+  // Serve the last verified Calendar runtime module immediately. Refresh it
+  // in the background so a slow connection cannot delay Moon selectors or
+  // local calculations; the versioned worker cache is refreshed on deployment.
   if(isCalendarRuntimeAsset(url)){
     event.respondWith((async()=>{
       const offlineAsset=isOfflineAsset(url);
       const cache=await caches.open(offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
       const cacheKey=new Request(url.origin+url.pathname);
+      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
+      if(saved){
+        refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
+        return saved;
+      }
       try{
         const network=await fetch(req,{cache:'no-store'});
         if(network?.ok){await cache.put(cacheKey,network.clone());return network;}
         if(network)return network;
       }catch(_){}
-      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
-      if(saved)return saved;
       return new Response('SMV CALENDAR runtime module is unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
     })());
     return;

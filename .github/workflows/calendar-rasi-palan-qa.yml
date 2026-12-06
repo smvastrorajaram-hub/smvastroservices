@@ -1,30 +1,6 @@
 name: SMV CALENDAR Source Performance Audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/daily-calendar.mjs'
-      - 'public/horoscope/calendar-daily-renderer.mjs'
-      - 'public/horoscope/calendar-worker.mjs'
-      - 'public/horoscope/calendar-worker-bootstrap.mjs'
-      - 'public/horoscope/calendar-muhurta-day.mjs'
-      - 'public/horoscope/calendar-graha-periods-data.mjs'
-      - 'public/horoscope/calendar-graha-asta-data.mjs'
-      - 'public/horoscope/calendar/sw.js'
-      - 'public/horoscope/calendar/index.html'
-      - 'public/horoscope/calendar/calendar-pwa.mjs'
-      - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
-      - 'public/horoscope/calendar-renderer.css'
-      - 'tests/calendar-first-render-optimization.test.mjs'
-      - 'tests/calendar-swiss-ephemeris-lazy-files.test.mjs'
-      - 'public/horoscope/offline/vendor/smv-swisseph-local.mjs'
-      - 'public/horoscope/offline/wasm-provider.mjs'
-      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
-      - 'public/horoscope/offline/swiss-solar-events.browser.mjs'
-      - 'tests/calendar-graha-periods-regression.mjs'
-      - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
-      - 'tests/serve-public.mjs'
   push:
     branches: [main]
     paths:

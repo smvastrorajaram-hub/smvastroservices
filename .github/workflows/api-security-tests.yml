@@ -1,21 +1,6 @@
 name: API Security and Request Policy Tests
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'api-security.js'
-      - 'verification-email.js'
-      - 'public/smvastro.mjs'
-      - 'test/verification-email.test.js'
-      - 'tests/public-auth-turnstile-regression.mjs'
-      - 'tests/public-auth-registration-regression.mjs'
-      - 'public/index.html'
-      - 'package.json'
-      - 'public/smvastro.mjs'
-      - 'test/api-security.test.js'
-      - 'server.js'
-      - '.github/workflows/api-security-tests.yml'
   push:
     branches: [main]
     paths:

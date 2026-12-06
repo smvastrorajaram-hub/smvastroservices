@@ -1,13 +1,6 @@
 name: Permanent Windows Releases — Pages.dev Apps
 
 on:
-  pull_request:
-    paths:
-      - 'desktop/pages-astro-windows/**'
-      - 'desktop/pages-horoscope-windows/**'
-      - 'desktop/pages-calendar-windows/**'
-      - 'test/pages-dev-windows.test.cjs'
-      - '.github/scripts/windows-pages-desktop-smoke.cjs'
   workflow_dispatch:
     inputs:
       astro_version:

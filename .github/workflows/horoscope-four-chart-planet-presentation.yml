@@ -10,16 +10,6 @@ on:
       - 'public/horoscope/index.html'
       - 'tests/horoscope-chart-planet-layout-regression.mjs'
       - 'tests/horoscope-chart-planet-layout-browser-smoke.mjs'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/horoscope.css'
-      - 'public/horoscope/horoscope.js'
-      - 'public/horoscope/chart-style.js'
-      - 'public/horoscope/chart-style.css'
-      - 'public/horoscope/index.html'
-      - 'tests/horoscope-chart-planet-layout-regression.mjs'
-      - 'tests/horoscope-chart-planet-layout-browser-smoke.mjs'
   workflow_dispatch:
 permissions:
   contents: read

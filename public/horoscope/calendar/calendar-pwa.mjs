@@ -4,17 +4,15 @@ function ensureCalendarInstallIcon(){
  if(icon&&!icon.hasAttribute('src')){icon.src=icon.dataset.src;icon.removeAttribute('data-src');}
 }
 function scheduleCalendarOfflinePrefetch(registrationPromise){
+ const send=()=>{
+  Promise.resolve(registrationPromise).then(reg=>{
+   const worker=reg?.active||navigator.serviceWorker?.controller;
+   worker?.postMessage({type:'SMV_CALENDAR_PREFETCH_OFFLINE'});
+  }).catch(()=>{});
+ };
  const afterLoad=()=>{
-  const send=()=>{
-   Promise.resolve(registrationPromise).then(reg=>{
-    const worker=reg?.active||navigator.serviceWorker?.controller;
-    worker?.postMessage({type:'SMV_CALENDAR_PREFETCH_OFFLINE'});
-   }).catch(()=>{});
-  };
-  window.setTimeout(()=>{
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:3000});
-   else send();
-  },15000);
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(send,{timeout:1000});
+  else send();
  };
  if(document.readyState==='complete')afterLoad();
  else window.addEventListener('load',afterLoad,{once:true});

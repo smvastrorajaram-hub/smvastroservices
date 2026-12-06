@@ -1,19 +1,5 @@
 name: Sripati Bhava 20,000 Horoscope Regression
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'swiss_vedic.js'
-      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
-      - 'public/horoscope/horoscope.js'
-      - 'public/horoscope/marriage-basic-report.mjs'
-      - 'public/horoscope/offline/wasm-provider.mjs'
-      - 'public/horoscope/offline/vendor/smv-swisseph-local.mjs'
-      - 'public/horoscope/chart-style.js'
-      - 'tests/horoscope-chart-planet-layout-regression.mjs'
-      - 'tests/perambalur-sripati-bhava-golden-browser-smoke.mjs'
-      - 'tests/sripati-bhava-20k-regression.mjs'
-      - '.github/workflows/sripati-bhava-20000-qa.yml'
   push:
     branches: [main]
     paths:

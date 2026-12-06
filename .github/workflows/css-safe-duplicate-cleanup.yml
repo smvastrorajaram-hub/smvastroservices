@@ -1,12 +1,6 @@
 name: Safe CSS Duplicate Cleanup Tests
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/smvastro.css'
-      - 'test/css-safe-duplicate-cleanup.test.mjs'
-      - '.github/workflows/css-safe-duplicate-cleanup.yml'
   push:
     branches: [main]
     paths:

@@ -18,22 +18,6 @@ on:
       - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
       - 'tests/swiss-mean-cheshta-frame-selection.mjs'
       - '.github/workflows/true-bphs-de441-provider-regression.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/offline/true-bphs-de441-engine.browser.mjs'
-      - 'public/horoscope/offline/true-bphs-swiss-engine.browser.mjs'
-      - 'public/horoscope/offline/server-wrapper.browser.mjs'
-      - 'public/horoscope/offline/bphs-shadbala-assembly.browser.mjs'
-      - 'public/horoscope/offline/true-bphs-components.browser.mjs'
-      - 'public/horoscope/offline/bphs-swiss-solar-cheshta.browser.mjs'
-      - 'public/horoscope/offline/swiss-mean-orbit-cheshta.browser.mjs'
-      - 'public/horoscope/de441-bphs/**'
-      - 'tests/de441-bphs-ch27-cheshta-source-contract.mjs'
-      - 'tests/de441-owen-frame-regression.mjs'
-      - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
-      - 'tests/swiss-mean-cheshta-frame-selection.mjs'
-      - '.github/workflows/true-bphs-de441-provider-regression.yml'
   workflow_dispatch:
 
 permissions:

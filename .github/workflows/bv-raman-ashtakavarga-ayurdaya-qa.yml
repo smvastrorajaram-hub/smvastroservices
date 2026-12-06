@@ -13,18 +13,6 @@ on:
       - 'tests/v360-pvr-shodhana-textbook-regression.mjs'
       - 'audits/SMV_ASTRO_BV_RAMAN_ASHTAKAVARGA_AYURDAYA_SOURCE_GAP_AUDIT.md'
       - '.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs'
-      - 'public/horoscope/offline/astro_advanced.browser.mjs'
-      - 'public/horoscope/offline/bv-raman-hpa-ayurdaya-combined.browser.mjs'
-      - 'tests/bv-raman-hpa-ayurdaya-combined-regression.mjs'
-      - 'tests/bv-raman-chapter-xiv-book-example-regression.mjs'
-      - 'tests/bv-raman-ashtakavarga-ayurdaya-regression.mjs'
-      - 'tests/v357-bphs-shodhana-regression.mjs'
-      - 'tests/v360-pvr-shodhana-textbook-regression.mjs'
-      - '.github/workflows/bv-raman-ashtakavarga-ayurdaya-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
