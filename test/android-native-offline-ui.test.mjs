@@ -42,6 +42,13 @@ test('native date and time input supports year 600–2999 and IANA timezone offs
   assert.match(parser, /Asia\/Kolkata/);
   assert.match(parser, /getOffset\(wallAsUtc\)/);
   assert.match(parser, /setGregorianChange\(new Date\(Long\.MIN_VALUE\)\)/);
+  assert.match(parser, /attachDateMask\(EditText field\)/);
+  assert.match(parser, /attachTimeMask\(EditText field\)/);
+  assert.match(parser, /formatted\.append\(':'\)/);
+  assert.match(await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'), /NativeInputParser\.attachDateMask\(date\)/);
+  assert.match(await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
+  assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachDateMask\(date\)/);
+  assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
 });
 
 test('native runtime keeps app minSdk 24 and guards JavaScriptEngine below API 26', async () => {
