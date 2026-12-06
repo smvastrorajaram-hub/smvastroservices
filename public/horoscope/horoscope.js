@@ -1907,6 +1907,24 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
           currentHtml=currentHtml.replace('</article>','<div class="smv-jupiter-current-events"><small>'+heading+': '+String(jupiterError?.message||jupiterError)+'</small></div></article>');
         }
       }
+      if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
+        try{
+          const saturnEventsModule=await import('./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1');
+          const saturnEvents=await saturnEventsModule.calculateSaturnTransitEvents({
+            startTimestamp:Number(currentPeriod.startTimestamp),
+            endTimestamp:Number(currentPeriod.endTimestamp)
+          });
+          if(!isCurrent())return;
+          const heading=language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions';
+          const eventText=saturnEvents.events.map(item=>'<span class="smv-saturn-event-item">'+item.type+': '+item.dateTime+'</span>').join(' · ');
+          const details='<div class="smv-saturn-current-events"><small><strong>'+heading+': </strong>'+(eventText|| (language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period'))+'</small></div>';
+          currentHtml=currentHtml.replace('</article>',details+'</article>');
+        }catch(saturnEventError){
+          if(!isCurrent())return;
+          const heading=language==='ta'?'சனி கோச்சார நிகழ்வுக் கணக்கீடு':'Saturn transit event calculation';
+          currentHtml=currentHtml.replace('</article>','<div class="smv-saturn-current-events"><small>'+heading+': '+String(saturnEventError?.message||saturnEventError)+'</small></div></article>');
+        }
+      }
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
       const pastTitle=language==='ta'?'முந்தைய '+selectedPeriods.previous.length+' சிறப்பு சனி காலங்கள்':'Previous '+selectedPeriods.previous.length+' special Saturn periods';
