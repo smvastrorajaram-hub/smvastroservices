@@ -86,7 +86,31 @@ jobs:
           set +e
           set -o pipefail
           mkdir -p android-runtime-poc/test-results
+
+          # Enforce app-level offline execution before instrumentation:
+          # - the POC APK must not request INTERNET permission;
+          # - Android radios are disabled and airplane mode is enabled;
+          # - capture connectivity diagnostics for audit.
+          if grep -Eq 'android.permission.INTERNET' android-runtime-poc/app/src/main/AndroidManifest.xml; then
+            echo "::error::The isolated Swiss runtime POC must not request INTERNET permission."
+            exit 1
+          fi
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell cmd connectivity airplane-mode enable || {
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+          }
+          sleep 2
+          adb shell settings get global airplane_mode_on > android-runtime-poc/test-results/api35-airplane-mode.txt 2>&1
+          adb shell dumpsys wifi > android-runtime-poc/test-results/api35-wifi-state.txt 2>&1 || true
+          adb shell dumpsys connectivity > android-runtime-poc/test-results/api35-connectivity.txt 2>&1 || true
           adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api35-webview-provider.txt 2>&1 || true
+          if [ "$(tr -d '\\r\\n ' < android-runtime-poc/test-results/api35-airplane-mode.txt)" != "1" ]; then
+            echo "::error::Android emulator did not enter airplane mode; refusing to label this run offline."
+            exit 1
+          fi
+          echo "Offline preconditions verified: no INTERNET permission; airplane mode enabled; Wi-Fi/mobile data disable commands issued."
           gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api35-instrumentation.log
           test_status=${PIPESTATUS[0]}
 
