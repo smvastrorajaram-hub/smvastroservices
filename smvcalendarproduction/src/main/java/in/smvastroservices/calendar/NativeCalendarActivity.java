@@ -116,7 +116,7 @@ public final class NativeCalendarActivity extends Activity {
     // Show the full worker and Pancha Pakshi payload in a readable native
     // hierarchy rather than exposing raw JSON to the user.
     private void appendJsonValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 8)]).replace("\\0", "  ");
+        String indent = new String(new char[Math.min(depth, 8)]).replace('\0', ' ');
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
             java.util.Iterator<String> keys = object.keys();
