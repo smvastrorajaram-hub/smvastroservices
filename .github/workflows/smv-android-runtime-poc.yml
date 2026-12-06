@@ -1,0 +1,96 @@
+name: SMV Android 10 Offline Swiss Runtime POC
+
+on:
+  push:
+    branches:
+      - feature/native-offline-android-route-b-20261206
+    paths:
+      - "android-runtime-poc/**"
+      - "public/horoscope/offline/vendor/wasm/swisseph.mjs"
+      - "public/horoscope/offline/vendor/wasm/swisseph.wasm"
+      - "public/horoscope/offline/ephe/sepl_18.se1"
+      - "public/horoscope/offline/ephe/semo_18.se1"
+      - ".github/workflows/smv-android-runtime-poc.yml"
+  pull_request:
+    paths:
+      - "android-runtime-poc/**"
+      - "public/horoscope/offline/vendor/wasm/swisseph.mjs"
+      - "public/horoscope/offline/vendor/wasm/swisseph.wasm"
+      - "public/horoscope/offline/ephe/sepl_18.se1"
+      - "public/horoscope/offline/ephe/semo_18.se1"
+      - ".github/workflows/smv-android-runtime-poc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smv-android-runtime-poc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-test-api29:
+    name: Build POC APK and test on Android 10 emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+
+    steps:
+      - name: Checkout POC source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Build isolated POC debug APK
+        run: gradle --no-daemon -p android-runtime-poc :app:assembleDebug --stacktrace
+
+      - name: Upload installable POC APK
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ANDROID10-SWISS-RUNTIME-POC-APK
+          path: android-runtime-poc/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Run real Swiss Ephemeris instrumentation test on Android 10
+        id: api29_test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            mkdir -p android-runtime-poc/test-results
+            gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
+            test_status=${PIPESTATUS[0]}
+            adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt || true
+            exit "$test_status"
+
+      - name: Upload Android 10 instrumentation report and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ANDROID10-SWISS-RUNTIME-POC-TEST-REPORT
+          path: |
+            android-runtime-poc/app/build/reports/androidTests/**
+            android-runtime-poc/app/build/outputs/androidTest-results/**
+            android-runtime-poc/test-results/**
+          if-no-files-found: warn
+          retention-days: 14
