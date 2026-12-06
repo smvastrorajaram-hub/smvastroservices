@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../public/horoscope/offline/wasm-provider.mjs';
 import { calculateSaturnTransitEvents } from '../public/horoscope/offline/saturn-transit-events.browser.mjs';
+import { localizeTransitEventLabel, sortTransitEvents } from '../public/horoscope/offline/transit-event-display.browser.mjs';
 
 const DAY = 86_400_000;
 
@@ -53,9 +54,32 @@ test('Saturn events appear before Jupiter events, use Tamil labels, and stay in 
   assert.match(ui, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
   assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>')"));
   assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
-  assert.match(ui,/const tamilEventLabel=value=>/);
-  assert.ok(ui.includes('Ativakra') && ui.includes('அதிவக்கிரம்'));
+  assert.match(ui,/transit-event-display\.browser\.mjs\?v=20261206-transit-display-v1/);
+  assert.ok(ui.includes('localizeTransitEventLabel(item.type,language)'));
+  assert.ok(ui.includes('class="smv-transit-event-item '));
   assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
   assert.match(sw, /v356-shani-jupiter-events-20261206/);
   assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
+});
+
+test('transit event labels are fully localized and events are displayed chronologically', () => {
+  assert.equal(localizeTransitEventLabel('அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்', 'en'), 'Ativakra · Maximum Retrograde Speed');
+  assert.equal(localizeTransitEventLabel('அஸ்தமனம் தொடக்கம்', 'en'), 'Combustion Start');
+  assert.equal(localizeTransitEventLabel('அஸ்தமனம் முடிவு', 'en'), 'Combustion End');
+  assert.equal(localizeTransitEventLabel('வக்கிர ஸ்தம்பனம் · வக்கிரத் தொடக்கம்', 'en'), 'Vakra-stambhana · Retrograde Start');
+  assert.equal(localizeTransitEventLabel('அதிசாரத் தொடக்கம்', 'en'), 'Atichara Start');
+  assert.equal(localizeTransitEventLabel('Combustion Start', 'ta'), 'அஸ்தமனம் தொடக்கம்');
+  assert.equal(localizeTransitEventLabel('Ativakra · Maximum Retrograde Speed', 'ta'), 'அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்');
+  const events = [
+    { type: 'later', timestamp: 300 },
+    { type: 'first', timestamp: 100 },
+    { type: 'same-time-second', timestamp: 100 },
+    { type: 'middle', timestamp: 200 }
+  ];
+  assert.deepEqual(sortTransitEvents(events).map(event => event.type), [
+    'first', 'same-time-second', 'middle', 'later'
+  ]);
+  assert.deepEqual(events.map(event => event.type), [
+    'later', 'first', 'same-time-second', 'middle'
+  ]);
 });
