@@ -32,7 +32,7 @@ const APP_SHELL_FILES=[
 const REQUIRED_APP_SHELL=new Set([
   ...PAGES_DEV_HELPER_FILES,
   ...WALLET_OFFER_SVG_ASSETS,
-  './','./index.html','./manifest.webmanifest',
+  './','./index.html','./content.html','./manifest.webmanifest',
   './smvastro.css','./smv-ui.css','./dashboard-typography.css',
   './android-app-install.css','./payment-timing.js','./smvastro.mjs','./live-session-receipt.html','./live-session-receipt.mjs',
   './dashboard-window.js','./public-content-loader.js','./interface.js',
