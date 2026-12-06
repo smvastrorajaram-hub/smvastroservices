@@ -28,7 +28,7 @@ const CORE=[
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/transit-event-display.browser.mjs?v=20261206-transit-display-v1','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
@@ -120,7 +120,7 @@ const REQUIRED_CORE=new Set([
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
-  './offline/dasa_engine.browser.mjs','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
+  './offline/dasa_engine.browser.mjs','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/transit-event-display.browser.mjs?v=20261206-transit-display-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
