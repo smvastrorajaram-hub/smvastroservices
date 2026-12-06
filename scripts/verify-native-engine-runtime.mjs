@@ -48,6 +48,8 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
     btoa: globalThis.btoa
   });
   new vm.Script(bundle, {filename: bundleName}).runInContext(context, {timeout: 30000});
+  assert.equal(typeof context.fetch, 'undefined', 'offline runtime harness must not expose fetch');
+  assert.equal(typeof context.XMLHttpRequest, 'undefined', 'offline runtime harness must not expose XMLHttpRequest');
   const api = context[apiName];
   assert.ok(api && typeof api.initialize === 'function' && typeof api[methodName] === 'function',
     apiName + ' native API was not exposed');
