@@ -114,7 +114,7 @@ public final class NativeHoroscopeActivity extends Activity {
                 }
             }
         }
-        text.append("\nCOMPLETE ENGINE RESULT\n").append(result.toString(2));
+        text.append("\nCOMPLETE ENGINE RESULT\n").append(result.toString());
         return text.toString();
     }
 
