@@ -4,7 +4,9 @@ import {
   SATURN_SPECIAL_HOUSES,
   classifySaturnTransitHouse,
   getSpecialSaturnJanmaRasis,
-  assembleSaturnTransitPeriods
+  assembleSaturnTransitPeriods,
+  getSaturnTransitCurrentPeriodIndex,
+  getSaturnDashaTransitOverlap
 } from '../public/horoscope/offline/saturn-transit.browser.mjs';
 
 test('SMV supports only the six approved Saturn houses in the agreed order', () => {
@@ -88,4 +90,47 @@ test('HOROSCOPE Shani timeline reuses the page Swiss provider without a second W
   assert.match(transit, /await new Promise\(resolve => setTimeout\(resolve, 0\)\)/);
   assert.match(serviceWorker, /saturn-transit\.browser\.mjs\?v=20261206-shani-timeline-v1/);
   assert.doesNotMatch(serviceWorker, /saturn-transit-worker\.mjs/);
+});
+
+
+test('current period index is derived from the one flagged current row, not a hard-coded sixth slot', () => {
+  const pastBoundaries=[700,600,500,400,300,200,100],pastSigns=[11,10,9,8,7,6,5];
+  const futureBoundaries=[800,900,1000,1100,1200,1300,1400],futureSigns=[11,0,1,2,3,4,5];
+  const full=assembleSaturnTransitPeriods({pastBoundaries,pastSigns,futureBoundaries,futureSigns,janmaRasiIndex:11});
+  assert.equal(getSaturnTransitCurrentPeriodIndex(full),6);
+  assert.throws(()=>getSaturnTransitCurrentPeriodIndex(full.map((item,index)=>({...item,isCurrent:index===0}))),/காலங்களின் எண்ணிக்கை/);
+  assert.throws(()=>getSaturnTransitCurrentPeriodIndex(full.map((item,index)=>index===6?{...item,startTimestamp:699}:item)),/தொடர்ச்சியாக/);
+});
+
+test('the present Saturn period remains available at the lower and upper supported-range edges', () => {
+  const lower=assembleSaturnTransitPeriods({pastBoundaries:[],pastSigns:[11],futureBoundaries:[200,300,400,500,600,700,800],futureSigns:[11,0,1,2,3,4,5,6],janmaRasiIndex:11});
+  assert.equal(lower.length,7);
+  assert.equal(getSaturnTransitCurrentPeriodIndex(lower),0);
+  assert.equal(lower[0].startTimestamp,null);
+  assert.equal(lower[0].endTimestamp,200);
+  const upper=assembleSaturnTransitPeriods({pastBoundaries:[700,600,500,400,300,200,100],pastSigns:[11,10,9,8,7,6,5,4],futureBoundaries:[],futureSigns:[11],janmaRasiIndex:11});
+  assert.equal(upper.length,7);
+  assert.equal(getSaturnTransitCurrentPeriodIndex(upper),6);
+  assert.equal(upper[6].startTimestamp,700);
+  assert.equal(upper[6].endTimestamp,null);
+});
+
+test('Saturn Dasha overlap uses inclusive calendar dates and rejects non-overlap', () => {
+  const transit={start:{date:'2026-01-15'},end:{date:'2026-03-10'}};
+  assert.deepEqual(getSaturnDashaTransitOverlap(transit,{start:'2026-01-01',end:'2026-02-01'}),{start:'2026-01-15',end:'2026-02-01'});
+  assert.deepEqual(getSaturnDashaTransitOverlap(transit,{start:'2026-02-01',end:'2026-03-10'}),{start:'2026-02-01',end:'2026-03-10'});
+  assert.equal(getSaturnDashaTransitOverlap(transit,{start:'2026-03-11',end:'2026-04-01'}),null);
+  assert.equal(getSaturnDashaTransitOverlap(transit,{start:'invalid',end:'2026-04-01'}),null);
+});
+
+test('HOROSCOPE renderer validates the timeline and uses the shared overlap helper', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
+  assert.match(horoscope,/transitModule\\.getSaturnTransitCurrentPeriodIndex\\(periods\\)/);
+  assert.match(horoscope,/transitModule\\.getSaturnDashaTransitOverlap\\(period,saturnDashaState\\?\\.mahadasha\\)/);
+  assert.match(horoscope,/transitModule\\.getSaturnDashaTransitOverlap\\(period,saturnDashaState\\?\\.bhukti\\)/);
+  assert.doesNotMatch(horoscope,/result\\.currentPeriodIndex\\)\\?result\\.currentPeriodIndex:6/);
+  assert.match(transit,/export function getSaturnTransitCurrentPeriodIndex/);
+  assert.match(transit,/export function getSaturnDashaTransitOverlap/);
 });
