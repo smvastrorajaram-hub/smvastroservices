@@ -1,0 +1,154 @@
+package in.smvastroservices.horoscope;
+
+import android.app.Activity;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import in.smvastroservices.nativeengine.NativeInputParser;
+import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class NativeHoroscopeActivity extends Activity {
+    private SmvNativeCalculationRuntime runtime;
+    private EditText name, date, time, latitude, longitude, timezone;
+    private Button calculate;
+    private TextView status, output;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        buildUi();
+        status.setText("Starting local Swiss Ephemeris runtime…");
+        calculate.setEnabled(false);
+        SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.HOROSCOPE)
+                .whenComplete((value, error) -> runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) { if (value != null) value.close(); return; }
+                    if (error != null) {
+                        status.setText("Native runtime unavailable: " + rootMessage(error));
+                        return;
+                    }
+                    runtime = value;
+                    status.setText("Ready • Offline Swiss Ephemeris • Years 600–2999");
+                    calculate.setEnabled(true);
+                }));
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(20), dp(20), dp(20), dp(28));
+        scroll.addView(page);
+        TextView title = text("SMV HOROSCOPE", 24, true);
+        page.addView(title);
+        page.addView(text("Native calculation • Local Swiss Ephemeris WASM • No WebView screen", 13, false));
+        name = field(page, "Name", "");
+        date = field(page, "Birth date (DD/MM/YYYY or DD/MM/YYY)", "31/07/1992");
+        time = field(page, "Birth time (hh:mm:ss AM/PM)", "10:05:25 PM");
+        latitude = field(page, "Latitude", "11.23");
+        longitude = field(page, "Longitude", "78.88");
+        timezone = field(page, "IANA timezone", "Asia/Kolkata");
+        calculate = new Button(this);
+        calculate.setText("Calculate Horoscope Offline");
+        calculate.setEnabled(false);
+        page.addView(calculate, params());
+        status = text("Preparing native engine…", 14, false);
+        page.addView(status);
+        output = text("Horoscope result will appear here.", 14, false);
+        output.setTextIsSelectable(true);
+        page.addView(output);
+        calculate.setOnClickListener(view -> calculate());
+        setContentView(scroll);
+    }
+
+    private void calculate() {
+        if (runtime == null) return;
+        calculate.setEnabled(false);
+        status.setText("Calculating complete Horoscope report locally…");
+        try {
+            JSONObject input = NativeInputParser.createInput(date.getText().toString(),
+                    time.getText().toString(), latitude.getText().toString(),
+                    longitude.getText().toString(), timezone.getText().toString(), "en",
+                    name.getText().toString());
+            runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                calculate.setEnabled(true);
+                if (error != null) {
+                    status.setText("Calculation failed");
+                    output.setText(rootMessage(error));
+                    return;
+                }
+                status.setText("Calculation complete • " + result.optJSONObject("meta"));
+                output.setText(formatResult(result));
+            }));
+        } catch (Exception error) {
+            calculate.setEnabled(true);
+            Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
+            status.setText("Check the input fields.");
+        }
+    }
+
+    private String formatResult(JSONObject result) {
+        JSONObject chart = result.optJSONObject("chart");
+        StringBuilder text = new StringBuilder();
+        if (chart != null) {
+            text.append("LAGNA\n");
+            JSONObject lagna = chart.optJSONObject("lagna");
+            if (lagna != null) text.append(lagna.toString()).append("\n\n");
+            text.append("PLANETARY POSITIONS\n");
+            JSONArray planets = chart.optJSONArray("planets");
+            if (planets != null) {
+                for (int i = 0; i < planets.length(); i++) {
+                    JSONObject planet = planets.optJSONObject(i);
+                    if (planet != null) text.append(planet.optString("name")).append("  ")
+                            .append(planet.optString("rasi")).append("  ")
+                            .append(planet.optString("degree")).append("  ")
+                            .append("Bhava ").append(planet.optString("bhava")).append("\n");
+                }
+            }
+        }
+        text.append("\nCOMPLETE ENGINE RESULT\n").append(result.toString(2));
+        return text.toString();
+    }
+
+    private EditText field(LinearLayout page, String label, String initial) {
+        page.addView(text(label, 13, true));
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(initial);
+        page.addView(input, params());
+        return input;
+    }
+
+    private TextView text(String value, int size, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        view.setPadding(0, dp(8), 0, dp(8));
+        return view;
+    }
+
+    private LinearLayout.LayoutParams params() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private String rootMessage(Throwable error) {
+        Throwable value = error;
+        while (value.getCause() != null) value = value.getCause();
+        return String.valueOf(value.getMessage());
+    }
+
+    @Override protected void onDestroy() {
+        if (runtime != null) runtime.close();
+        super.onDestroy();
+    }
+}
