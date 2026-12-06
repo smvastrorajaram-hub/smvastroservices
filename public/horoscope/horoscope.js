@@ -1891,7 +1891,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       const currentTitle=language==='ta'?'தற்போதைய சிறப்பு சனி காலம்':'Current special Saturn period';
       const noCurrentSpecial=language==='ta'?'தற்போது சிறப்பு சனி காலம் இல்லை.':'No special Saturn period is active currently.';
       slot.innerHTML='<h4>'+(language==='ta'?'🪐 சிறப்பு சனி கோச்சாரக் காலங்கள்':'🪐 Special Saturn Transit Periods')+'</h4>'+
-        (currentHtml?'<section class="smv-shani-period-group smv-shani-current-group"><h5>'+currentTitle+'</h5>'+currentHtml+'</section>':'<p class="smv-shani-gochara-status small">'+noCurrentSpecial+'</p>')+
+        (currentHtml?'<section class="smv-shani-period-group smv-shani-current-group"><h5>'+currentTitle+'</h5>'+currentHtml+'</section>':'<p class="smv-shani-gochara-status"><strong>'+noCurrentSpecial+'</strong></p>')+
         group(pastTitle,selectedPeriods.previous)+
         group(futureTitle,selectedPeriods.next);
     };
