@@ -40,6 +40,7 @@ test('native Horoscope entrypoint invokes the complete existing offline report e
   assert.match(source, /result[.]ok !== true/);
   assert.match(source, /offsetMinutesAt/);
   assert.match(swissFactory, /moduleOptions[.]wasmBinary=options[.]wasmBinary/);
+  assert.match(swissFactory, /if\(options[.]wasmBinary\)return path/);
   assert.match(emscriptenModule, /var wasmBinary=Module\["wasmBinary"\]/);
   assert.match(emscriptenModule, /if\(wasmBinary\)return wasmBinary/);
 });
