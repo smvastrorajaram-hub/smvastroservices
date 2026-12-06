@@ -120,7 +120,7 @@ const REQUIRED_CORE=new Set([
   
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
-  './offline/dasa_engine.browser.mjs','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
+  './offline/dasa_engine.browser.mjs','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',
   './offline/bv-raman-ayurdaya-report.browser.mjs','./offline/bv-raman-hpa-ayurdaya-combined.browser.mjs',
   './offline/bv-raman-ashtakavarga-ayurdaya.browser.mjs',
