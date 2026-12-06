@@ -68,6 +68,9 @@ test('transit event labels are fully localized and events are displayed chronolo
   assert.equal(localizeTransitEventLabel('அஸ்தமனம் முடிவு', 'en'), 'Combustion End');
   assert.equal(localizeTransitEventLabel('வக்கிர ஸ்தம்பனம் · வக்கிரத் தொடக்கம்', 'en'), 'Vakra-stambhana · Retrograde Start');
   assert.equal(localizeTransitEventLabel('அதிசாரத் தொடக்கம்', 'en'), 'Atichara Start');
+  assert.equal(localizeTransitEventLabel('அதிசார End', 'en'), 'Atichara End');
+  assert.equal(localizeTransitEventLabel('அதிRetrograde', 'en'), 'Ativakra');
+  assert.equal(localizeTransitEventLabel('Combustion Start', 'ta'), 'அஸ்தமனம் தொடக்கம்');
   assert.equal(localizeTransitEventLabel('Combustion Start', 'ta'), 'அஸ்தமனம் தொடக்கம்');
   assert.equal(localizeTransitEventLabel('Ativakra · Maximum Retrograde Speed', 'ta'), 'அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்');
   const events = [
