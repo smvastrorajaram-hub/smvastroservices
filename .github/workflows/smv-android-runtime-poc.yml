@@ -130,17 +130,38 @@ jobs:
             echo "::error::The isolated Swiss runtime POC must not request INTERNET permission."
             exit 1
           fi
-          adb shell svc wifi disable
-          adb shell svc data disable
-          adb shell cmd connectivity airplane-mode enable || {
-            adb shell settings put global airplane_mode_on 1
-            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+          # Emulator transports can briefly report "offline" immediately after boot.
+          # Wait for the actual device state and boot completion before changing radios.
+          adb start-server
+          for attempt in $(seq 1 30); do
+            state="$(adb devices | awk '$1 == "emulator-5554" {print $2}')"
+            if [ "$state" = "offline" ]; then adb reconnect offline >/dev/null 2>&1 || true; fi
+            if [ "$state" = "device" ]; then break; fi
+            sleep 2
+          done
+          adb -s emulator-5554 wait-for-device
+          booted=0
+          for attempt in $(seq 1 60); do
+            boot="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"
+            if [ "$boot" = "1" ]; then booted=1; break; fi
+            sleep 2
+          done
+          if [ "$booted" -ne 1 ]; then
+            adb devices -l || true
+            echo "::error::Android emulator did not finish booting; instrumentation was not started."
+            exit 1
+          fi
+          adb -s emulator-5554 shell svc wifi disable
+          adb -s emulator-5554 shell svc data disable
+          adb -s emulator-5554 shell cmd connectivity airplane-mode enable || {
+            adb -s emulator-5554 shell settings put global airplane_mode_on 1
+            adb -s emulator-5554 shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
           }
           sleep 2
-          adb shell settings get global airplane_mode_on > android-runtime-poc/test-results/api35-airplane-mode.txt 2>&1
-          adb shell dumpsys wifi > android-runtime-poc/test-results/api35-wifi-state.txt 2>&1 || true
-          adb shell dumpsys connectivity > android-runtime-poc/test-results/api35-connectivity.txt 2>&1 || true
-          adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api35-webview-provider.txt 2>&1 || true
+          adb -s emulator-5554 shell settings get global airplane_mode_on > android-runtime-poc/test-results/api35-airplane-mode.txt 2>&1
+          adb -s emulator-5554 shell dumpsys wifi > android-runtime-poc/test-results/api35-wifi-state.txt 2>&1 || true
+          adb -s emulator-5554 shell dumpsys connectivity > android-runtime-poc/test-results/api35-connectivity.txt 2>&1 || true
+          adb -s emulator-5554 shell dumpsys webviewupdate > android-runtime-poc/test-results/api35-webview-provider.txt 2>&1 || true
           if [ "$(tr -d '\\r\\n ' < android-runtime-poc/test-results/api35-airplane-mode.txt)" != "1" ]; then
             echo "::error::Android emulator did not enter airplane mode; refusing to label this run offline."
             exit 1
