@@ -51,6 +51,8 @@ public final class NativeCalendarActivity extends Activity {
         page.addView(text("Native Panchangam • Local Swiss Ephemeris • Pancha Pakshi source preserved", 13, false));
         date = field(page, "Date (DD/MM/YYYY or DD/MM/YYY)", "06/12/2026");
         time = field(page, "Local time (hh:mm:ss AM/PM)", "11:00:00 AM");
+        NativeInputParser.attachDateMask(date);
+        NativeInputParser.attachTimeMask(time);
         latitude = field(page, "Latitude", "11.23");
         longitude = field(page, "Longitude", "78.88");
         timezone = field(page, "IANA timezone", "Asia/Kolkata");
