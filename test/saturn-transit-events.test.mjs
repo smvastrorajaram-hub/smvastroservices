@@ -45,13 +45,16 @@ test('Saturn event calculator rejects invalid and out-of-range windows', async (
   );
 });
 
-test('Saturn conditions are appended only to the current special Saturn period row', async () => {
+test('Saturn events appear before Jupiter events, use Tamil labels, and stay in the current special Saturn row', async () => {
   const { readFile } = await import('node:fs/promises');
   const ui = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
   const sw = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   assert.match(ui, /if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
   assert.match(ui, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
-  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',details+'</article>')"));
+  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>')"));
+  assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
+  assert.match(ui,/const tamilEventLabel=value=>/);
+  assert.match(ui,/\[\/\\\\bAtivakra\\\\b\/gi,'அதிவக்கிரம்'\]/);
   assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
   assert.match(sw, /v356-shani-jupiter-events-20261206/);
   assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
