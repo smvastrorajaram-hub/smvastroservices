@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => readFile(path.join(root, relative), 'utf8');
+
+test('native engine entrypoints parse without browser UI dependencies', async () => {
+  for (const relative of [
+    'public/horoscope/native-horoscope-engine.mjs',
+    'public/horoscope/native-calendar-engine.mjs',
+    'scripts/build-native-engine-bundles.mjs'
+  ]) {
+    const result = spawnSync(process.execPath, ['--check', path.join(root, relative)], {
+      cwd: root, encoding: 'utf8'
+    });
+    assert.equal(result.status, 0, relative + ': ' + (result.stderr || result.stdout));
+  }
+  for (const relative of [
+    'public/horoscope/native-horoscope-engine.mjs',
+    'public/horoscope/native-calendar-engine.mjs'
+  ]) {
+    const source = await read(relative);
+    assert.doesNotMatch(source, /\b(?:window|document|navigator)\b/);
+    assert.match(source, /forceOffline:\s*true/);
+    assert.match(source, /readEphemerisFile:/);
+    assert.match(source, /wasmBinary/);
+  }
+});
+
+test('native Horoscope entrypoint invokes the complete existing offline report engine', async () => {
+  const source = await read('public/horoscope/native-horoscope-engine.mjs');
+  assert.match(source, /offline-engine\.mjs/);
+  assert.match(source, /calculateFullHoroscope\(input\)/);
+  assert.match(source, /result\.ok !== true/);
+});
+
+test('native Calendar entrypoint reuses Panchangam and the unchanged Pancha Pakshi source', async () => {
+  const source = await read('public/horoscope/native-calendar-engine.mjs');
+  assert.match(source, /transit_panchang\.browser\.mjs/);
+  assert.match(source, /calendar-pancha-pakshi\.mjs/);
+  assert.match(source, /buildPakshiDay/);
+  assert.match(source, /panchang\(input, chart\)/);
+});
+
+test('all Swiss Ephemeris year groups required by the 600–2999 range are present', async () => {
+  for (const suffix of ['06', '12', '18', '24']) {
+    for (const prefix of ['sepl', 'semo']) {
+      const file = path.join(root, 'public/horoscope/offline/ephe', prefix + '_' + suffix + '.se1');
+      const info = await stat(file);
+      assert.ok(info.size > 1024, prefix + '_' + suffix + '.se1 must be a real ephemeris data file');
+    }
+  }
+  const wasm = await stat(path.join(root, 'public/horoscope/offline/vendor/wasm/swisseph.wasm'));
+  assert.ok(wasm.size > 100000);
+});
