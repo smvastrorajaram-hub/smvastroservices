@@ -62,3 +62,19 @@ test('Offline-first runtime handling leaves online-only account and payment requ
     assert.match(worker, /'api','auth','wallet','payment','payments','razorpay'/);
   }
 });
+
+
+test('SMV ASTRO and SMV HOROSCOPE request deferred offline place packs after Service Worker readiness', async () => {
+  const astroPage = await read('public/index.html');
+  const horoscopePage = await read('public/horoscope/index.html');
+  const astroWorker = await read('public/sw.js');
+  const horoscopeWorker = await read('public/horoscope/sw.js');
+  assert.ok(astroPage.includes("worker.postMessage({type:'SMV_ASTRO_PREFETCH_OFFLINE_PLACES'})"));
+  assert.ok(horoscopePage.includes("worker.postMessage({type:'SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES'})"));
+  assert.ok(astroWorker.includes("event.data?.type!=='SMV_ASTRO_PREFETCH_OFFLINE_PLACES'"));
+  assert.ok(horoscopeWorker.includes("event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES'"));
+  assert.ok(astroWorker.includes("event.waitUntil((async()=>prefetchIndiaPlaceShards("),
+    'ASTRO deferred prefetch event must be valid async JavaScript');
+  assert.ok(horoscopeWorker.includes("event.waitUntil((async()=>prefetchIndiaPlaceShards("),
+    'HOROSCOPE deferred prefetch event must be valid async JavaScript');
+});
