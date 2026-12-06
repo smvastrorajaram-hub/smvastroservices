@@ -68,3 +68,16 @@ Do not uninstall or update the existing SMV ASTRO, SMV HOROSCOPE or SMV CALENDAR
 ### What the GitHub emulator test does not prove
 
 The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The current GitHub API 29 emulator's WebView provider does not support JavaScriptSandbox, so its instrumentation test is explicitly skipped and provider diagnostics are uploaded. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
+
+## Physical-device result recorded
+
+The user ran the latest debug POC on a Realme Android 10 phone with network unavailable and captured:
+
+- Result: `PASS — Real SMV Swiss Ephemeris WASM executed offline`
+- Runtime: AndroidX JavaScriptEngine 1.1.1; no WebView screen created
+- WASM: 561,871 bytes
+- `sepl_18.se1`: 864,591 bytes
+- `semo_18.se1`: 1,304,771 bytes
+- UTC 2026-12-06 00:00:00: Sun longitude 229.62723135392477°, Moon longitude 195.81652228563531°, Lahiri ayanamsa 24.23327044463983°.
+
+These are observed POC outputs, not yet an independently captured browser baseline. Do not use them as parity assertions until the same settings and instant are run through the approved production/browser engine.
