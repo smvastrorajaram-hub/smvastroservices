@@ -1,5 +1,7 @@
 plugins { id "com.android.application" }
 
+// Keep the manual fallback above the latest published v8.0 release for safe updates.
+
 def releaseKeystorePath = providers.environmentVariable("SMV_ANDROID_KEYSTORE_PATH").orNull
 def releaseKeystorePassword = providers.environmentVariable("SMV_ANDROID_KEYSTORE_PASSWORD").orNull
 def releaseKeyAlias = providers.environmentVariable("SMV_ANDROID_KEY_ALIAS").orNull
