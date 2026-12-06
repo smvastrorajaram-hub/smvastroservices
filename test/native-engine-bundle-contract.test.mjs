@@ -33,18 +33,20 @@ test('native engine entrypoints parse without browser UI dependencies', async ()
 
 test('native Horoscope entrypoint invokes the complete existing offline report engine', async () => {
   const source = await read('public/horoscope/native-horoscope-engine.mjs');
-  assert.match(source, /offline-engine\.mjs/);
-  assert.match(source, /calculateFullHoroscope\(input\)/);
-  assert.match(source, /result\.ok !== true/);
+  assert.match(source, /offline-engine[.]mjs/);
+  assert.match(source, /calculateFullHoroscope[(]normalized[)]/);
+  assert.match(source, /result[.]ok !== true/);
+  assert.match(source, /offsetMinutesAt/);
 });
 
 test('native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source', async () => {
   const source = await read('public/horoscope/native-calendar-engine.mjs');
-  assert.match(source, /calendar-worker\\.mjs/);
+  assert.match(source, /calendar-worker[.]mjs/);
   assert.match(source, /existing-calendar-worker/);
-  assert.match(source, /globalThis\\.onmessage/);
-  assert.match(source, /calendar-pancha-pakshi\\.mjs/);
+  assert.match(source, /globalThis[.]onmessage/);
+  assert.match(source, /calendar-pancha-pakshi[.]mjs/);
   assert.match(source, /buildPakshiDay/);
+  assert.match(source, /offsetMinutesAt/);
 });
 
 test('all Swiss Ephemeris year groups required by the 600–2999 range are present', async () => {
