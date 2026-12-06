@@ -197,8 +197,8 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private long selectedTimestamp(JSONObject input) {
-        String[] dateParts = input.getString("date").split("-");
-        String[] timeParts = input.getString("time").split(":");
+        String[] dateParts = input.optString("date").split("-");
+        String[] timeParts = input.optString("time").split(":");
         GregorianCalendar utc = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
         utc.setGregorianChange(new Date(Long.MIN_VALUE));
         utc.setLenient(false);
