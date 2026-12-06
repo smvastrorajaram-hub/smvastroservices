@@ -4,7 +4,7 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 const DAY_MS = 86_400_000;
 const SEARCH_STEP_MS = 10 * DAY_MS;
 const MAX_SEARCH_DAYS = 6_000;
-const PERIODS_EACH_SIDE = 12;
+const MAX_TRANSIT_PERIODS_EACH_SIDE = 48;
 const SPECIAL_PERIODS_EACH_SIDE = 6;
 const SAMPLE_LIMIT = 2_400;
 const samples = new Map();
@@ -201,18 +201,18 @@ export function assembleSaturnTransitPeriods({pastBoundaries=[],pastSigns=[],fut
     const houseFromMoon=mod(rasiIndex-janma,12)+1;
     rows.push({rasiIndex,houseFromMoon,classification:classifySaturnTransitHouse(houseFromMoon),startTimestamp:start,endTimestamp:end,isCurrent:Boolean(isCurrent)});
   };
-  const pastCount=Math.max(0,Math.min(PERIODS_EACH_SIDE,pastBoundaries.length-1,pastSigns.length-1));
+  const pastCount=Math.max(0,Math.min(MAX_TRANSIT_PERIODS_EACH_SIDE,pastBoundaries.length-1,pastSigns.length-1));
   for(let i=pastCount;i>=1;i--)add(pastSigns[i],pastBoundaries[i],pastBoundaries[i-1],false);
   // Preserve the present Saturn sign at either supported-range edge, even when
   // one of its ingress boundaries falls outside years 600–2999.
   if(pastSigns.length)add(pastSigns[0],pastBoundaries[0]??null,futureBoundaries[0]??null,true);
-  const futureCount=Math.max(0,Math.min(PERIODS_EACH_SIDE,futureBoundaries.length-1,futureSigns.length-1));
+  const futureCount=Math.max(0,Math.min(MAX_TRANSIT_PERIODS_EACH_SIDE,futureBoundaries.length-1,futureSigns.length-1));
   for(let i=1;i<=futureCount;i++)add(futureSigns[i],futureBoundaries[i-1],futureBoundaries[i],false);
   return rows;
 }
 
 export function getSaturnTransitCurrentPeriodIndex(periods) {
-  if(!Array.isArray(periods)||!periods.length||periods.length>PERIODS_EACH_SIDE*2+1)throw new RangeError('சனி கோச்சாரக் கால வரிசை சரியாக இல்லை.');
+  if(!Array.isArray(periods)||!periods.length||periods.length>MAX_TRANSIT_PERIODS_EACH_SIDE*2+1)throw new RangeError('சனி கோச்சாரக் கால வரிசை சரியாக இல்லை.');
   const currentIndexes=[];
   for(let index=0;index<periods.length;index++) {
     const period=periods[index];
@@ -235,7 +235,7 @@ export function getSaturnTransitCurrentPeriodIndex(periods) {
   }
   if(currentIndexes.length!==1)throw new RangeError('தற்போதைய சனி கோச்சாரக் காலம் ஒன்றே இருக்க வேண்டும்.');
   const currentIndex=currentIndexes[0];
-  if(currentIndex>PERIODS_EACH_SIDE||periods.length-currentIndex-1>PERIODS_EACH_SIDE)throw new RangeError('சனி கோச்சாரத்தில் கடந்த / வரவிருக்கும் காலங்களின் எண்ணிக்கை தவறு.');
+  if(currentIndex>MAX_TRANSIT_PERIODS_EACH_SIDE||periods.length-currentIndex-1>MAX_TRANSIT_PERIODS_EACH_SIDE)throw new RangeError('சனி கோச்சாரத்தில் கடந்த / வரவிருக்கும் காலங்களின் எண்ணிக்கை தவறு.');
   const current=periods[currentIndex];
   if((current.startTimestamp===null||current.startTimestamp===undefined)&&currentIndex!==0)throw new RangeError('தற்போதைய சனி காலத்தின் தொடக்க எல்லை கிடைக்கவில்லை.');
   if((current.endTimestamp===null||current.endTimestamp===undefined)&&currentIndex!==periods.length-1)throw new RangeError('தற்போதைய சனி காலத்தின் முடிவு எல்லை கிடைக்கவில்லை.');
@@ -269,12 +269,16 @@ export function getSaturnDashaTransitOverlap(transitPeriod,dashaPeriod) {
   return start<=end?{start,end}:null;
 }
 
-async function collectTransitBoundaries(referenceTs,initialSign,direction,count) {
+async function collectTransitBoundaries(referenceTs,initialSign,direction,janmaRasiIndex) {
   const boundaries=[];
   const signs=[initialSign];
   let cursor=referenceTs;
   let currentSign=initialSign;
-  for(let i=0;i<count;i++){
+  let specialCount=0;
+  // A transit row needs both its ingress and egress boundaries. The first
+  // crossing only closes the current row; subsequent crossings complete
+  // previous/next rows. Continue until six approved special rows are complete.
+  for(let step=0;step<MAX_TRANSIT_PERIODS_EACH_SIDE+1&&specialCount<SPECIAL_PERIODS_EACH_SIDE;step++){
     const boundary=await findSignBoundary(cursor,currentSign,direction);
     if(boundary===null)break;
     boundaries.push(boundary);
@@ -283,6 +287,12 @@ async function collectTransitBoundaries(referenceTs,initialSign,direction,count)
     if(year<600||year>2999)break;
     currentSign=await signAt(cursor);
     signs.push(currentSign);
+    const completedSignIndex=signs.length-2;
+    if(completedSignIndex>=1){
+      const houseFromMoon=mod(Number(signs[completedSignIndex])-Number(janmaRasiIndex),12)+1;
+      if(classifySaturnTransitHouse(houseFromMoon))specialCount++;
+    }
+    if(step%16===15)await new Promise(resolve=>setTimeout(resolve,0));
   }
   return {boundaries,signs};
 }
@@ -315,8 +325,8 @@ export async function calculateSaturnTransitWindow(input = {}) {
     const classification = houseFromMoon === null
       ? null : classifySaturnTransitHouse(houseFromMoon);
     const [past,future]=await Promise.all([
-      collectTransitBoundaries(referenceTs,transitRasiIndex,-1,PERIODS_EACH_SIDE+1),
-      collectTransitBoundaries(referenceTs,transitRasiIndex,1,PERIODS_EACH_SIDE+1)
+      collectTransitBoundaries(referenceTs,transitRasiIndex,-1,janmaRasiIndex),
+      collectTransitBoundaries(referenceTs,transitRasiIndex,1,janmaRasiIndex)
     ]);
     const timeline=assembleSaturnTransitPeriods({
       pastBoundaries:past.boundaries,pastSigns:past.signs,
