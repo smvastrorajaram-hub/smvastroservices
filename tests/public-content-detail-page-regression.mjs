@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig] = await Promise.all([
+const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig, responseHeaders] = await Promise.all([
   read('../public/smvastro.mjs'),
   read('../public/index.html'),
   read('../public/content.html'),
   read('../public/sw.js'),
   read('../public/smv-ui.css'),
-  read('../cloudflare/backend-api/wrangler.production.jsonc')
+  read('../cloudflare/backend-api/wrangler.production.jsonc'),
+  read('../public/_headers')
 ]);
 
 const renderStart = homeModule.indexOf('function smvRenderPublicContent(items){');
@@ -91,6 +92,13 @@ test('Production public-content API accepts the www host and Pages.dev host', ()
     productionWorkerConfig,
     /"ALLOWED_ORIGINS": "https:\/\/smvastroservices\.in,https:\/\/www\.smvastroservices\.in,https:\/\/smvastroservices\.pages\.dev/
   );
+});
+
+
+test('Cloudinary PDF iframe is permitted by the production Content Security Policy', () => {
+  const csp = responseHeaders.match(/Content-Security-Policy:\s*([^\\n]+)/)?.[1] || '';
+  assert.match(csp, /frame-src[^;]*https:\/\/res\.cloudinary\.com/);
+  assert.match(csp, /media-src[^;]*https:/);
 });
 
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {
