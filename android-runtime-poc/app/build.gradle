@@ -34,7 +34,7 @@ android {
     }
 
     sourceSets {
-        main.assets.srcDir(generatedSwissAssets)
+        main.assets.srcDir(generatedSwissAssets.get().asFile)
     }
 
     packaging {
