@@ -44,3 +44,15 @@ test('Saturn event calculator rejects invalid and out-of-range windows', async (
     /600–2999/
   );
 });
+
+test('Saturn conditions are appended only to the current special Saturn period row', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const ui = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const sw = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  assert.match(ui, /if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
+  assert.match(ui, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
+  assert.match(ui, /currentHtml=currentHtml\.replace\('<\\/article>',details\+'<\\/article>'\)/);
+  assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
+  assert.match(sw, /v356-shani-jupiter-events-20261206/);
+  assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
+});
