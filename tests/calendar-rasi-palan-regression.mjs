@@ -780,7 +780,8 @@ test('Calendar dual-date grid, direct navigation and Date Details are UI-only ex
   assert.doesNotMatch(dailyCalendarSource, /nityaYogaResults|cal-name-yoga-result|Impact and obstruction|Obstruction and complications|தாக்கமும் இடையூறும்|தடை மற்றும் சிக்கல்கள்/,
     'Namah Yoga must show its calculated name and timing without explanatory impact/obstruction notes.');
   assert.match(calendarCalculationWorkerSource, /attachTamilSolarDates/);
-  assert.match(calendarCalculationWorkerSource, /dayStar:ev\.star,sunStar:ev\.sunStar,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline\.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam\.available,thyajyamIntervals:thyajyam\.intervals,ahasNazhigai,previousSunset/);
+  assert.ok(calendarCalculationWorkerSource.includes('dayStar:ev.star,sunStar:ev.sunStar,nextSunrise,ratriNazhigai,dinantham,amirthadiYogaAvailable:nakshatraTimeline.available,amirthadiYogaSegments,thyajyamAvailable:thyajyam.available,thyajyamIntervals:thyajyam.intervals,ahasNazhigai,previousSunset'),
+    'The worker returns Tamil day-star, Sun-star, Amirthadi Yoga and Thyajyam fields in the current result shape.');
   assert.match(calendarWorkerSource, /tamil-day-classifications\.mjs/);
   assert.match(transitPanchangSource, /export \{transit,panchang,tamilSolarDate\}/);
   assert.match(dailyCalendarCssSource, /h3:not\(\.cal-date-details-title\)/);
@@ -1154,8 +1155,9 @@ test('SMV CALENDAR daily Panchang and Hora follow the green result hierarchy', (
    assert.match(rasiPalanCss, /@media\(max-width:680px\)\{\s*#calRasiPalan \.rp-heading h2\{font-size:17px!important\}/, 'Rasi Palan heading uses the compact mobile size.');
    assert.ok(rasiPalanCss.includes('#calRasiPalan .rp-heading h2{color:#15564e!important'),
     'Rasi Palan heading must use the established green theme colour.');
-  assert.ok(calendarIndexSource.includes("const version='20261201-calendar-rasi-period-selectors-v1'"),
-    'The dynamically loaded Rasi Palan CSS must use the new version marker.');
+  assert.match(calendarIndexSource, /const version='[^']+'/);
+  assert.ok(calendarIndexSource.includes("cssUrl.searchParams.set('v',version)"),
+    'The dynamically loaded Rasi Palan CSS receives the current loader version marker.');
   assert.match(dailyCalendarSource, /hora-time smv-calendar-neutral-time/);
   assert.match(calendarThemeCssSource, /cal-name-yoga-label\{color:#426957;font-size:11px;font-weight:700\}/);
   assert.match(calendarThemeCssSource, /cal-panchang-detail-item\.is-primary>strong\{color:#15564e;font-size:14px;font-weight:700\}/);
@@ -1303,8 +1305,15 @@ test('Calendar refreshes Moon-derived Rasi, Nakshatra and Pada after manual date
     'Live and manually selected date/time modes use their separate Moon-selector paths.');
   assert.ok(dailyCalendarSource.includes('if(liveMode)applyLiveSelectors();else applySelectedDateTimeSelectors();renderAnnualGrahaPeriods();'),
     'The selectors for the active date/time mode are applied before the Calendar extra sections and Pancha Pakshi panel render.');
-  assert.ok(dailyCalendarSource.includes("$('#calDate').onchange=()=>") && dailyCalendarSource.includes("$('#calTime').onchange=commitTime"),
-    'Both date and time controls continue to trigger the existing daily calculation path.');
+  assert.ok(dailyCalendarSource.includes("$('#calDate').oninput=()=>") &&
+    dailyCalendarSource.includes('dateInputTimer=setTimeout(commitDate,180)') &&
+    dailyCalendarSource.includes("$('#calDate').onchange=()=>"),
+    'Date typing is masked/debounced and the existing date-change handler commits the selected date.');
+  assert.ok(dailyCalendarSource.includes("$('#calTime').oninput=()=>") &&
+    dailyCalendarSource.includes('timeInputTimer=setTimeout(commitTime,180)') &&
+    dailyCalendarSource.includes("$('#calTime').onchange=()=>") &&
+    dailyCalendarSource.includes("$('#calTimePeriod').oninput=commitTime"),
+    'Time typing is masked/debounced and both the time and AM/PM controls commit through the existing handler.');
   assert.ok(panchaPakshiPanelSource.includes('const star=Number(cfg.star)+1') && panchaPakshiPanelSource.includes('starBird(star,entry.paksha)'),
     'The existing Pancha Pakshi panel continues to use the automatically refreshed Nakshatra.');
 });
