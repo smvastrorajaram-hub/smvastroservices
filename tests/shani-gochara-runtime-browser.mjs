@@ -17,6 +17,11 @@ const html=[
   '<body data-status="loading"><pre id="result">Loading Swiss Ephemeris…</pre>',
   '<script type="module">',
   '(async()=>{try{',
+  'const source=document.createElement("div"),target=document.createElement("div");',
+  'const liveSlot=document.createElement("div");liveSlot.id="smvShaniGocharaHoroscope";liveSlot.dataset.request="1";liveSlot.textContent="Calculating Saturn transit periods…";source.appendChild(liveSlot);',
+  'const pendingUiUpdate=new Promise(resolve=>setTimeout(()=>{const preserved=liveSlot.isConnected&&target.querySelector("#smvShaniGocharaHoroscope")===liveSlot;if(preserved)liveSlot.textContent="13 Saturn periods rendered";resolve({preserved,text:liveSlot.textContent});},0));',
+  'target.replaceChildren(...Array.from(source.childNodes));',
+  'const domTransfer=await pendingUiUpdate;if(!domTransfer.preserved)throw new Error("English result transfer disconnected the live Shani DOM slot.");',
   'const swiss=await import("/horoscope/offline/swiss_vedic.browser.mjs");',
   'const context=await swiss.calculateLahiriContextAt({date:"2026-12-06",time:"12:00:00",utcOffsetMinutes:330});',
   'const provider=await import("/horoscope/offline/wasm-provider.mjs");',
@@ -25,7 +30,7 @@ const html=[
   'const result=await transit.calculateSaturnTransitWindow({date:"2026-12-06",time:"12:00:00",timezone:"Asia/Kolkata",utcOffsetMinutes:330,janmaRasiIndex:11});',
   'const currentIndex=transit.getSaturnTransitCurrentPeriodIndex(result.periods);',
   'const reference=Date.parse("2026-12-06T06:30:00Z");',
-  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
+  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),domTransferPreserved:domTransfer.preserved,domTransferText:domTransfer.text,periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
   'window.__smvShaniRuntimeResult=payload;document.getElementById("result").textContent=JSON.stringify(payload,null,2);document.body.dataset.status="ok";',
   '}catch(error){document.getElementById("result").textContent=String(error&&error.stack||error);document.body.dataset.status="error";}})();',
   '</script></body></html>'
@@ -59,6 +64,8 @@ try{
   assert.match(payload.engine,/Swiss Ephemeris SWIEPH.*Lahiri/);
   assert.ok(Number.isFinite(payload.ayanamsaDegrees));
   assert.equal(payload.providerReused,true);
+  assert.equal(payload.domTransferPreserved,true);
+  assert.equal(payload.domTransferText,'13 Saturn periods rendered');
   assert.equal(payload.periodCount,13);
   assert.equal(payload.currentIndex,6);
   assert.equal(payload.pastCount,6);
@@ -69,7 +76,7 @@ try{
   assert.equal(pageErrors.length,0,'Browser errors: '+pageErrors.join('\n'));
   await page.screenshot({path:screenshotPath,fullPage:true});
   await writeFile(resultPath,JSON.stringify({status:'passed',...payload},null,2)+'\n','utf8');
-  process.stdout.write(JSON.stringify({status:'passed',periods:payload.periodCount,currentIndex:payload.currentIndex,past:payload.pastCount,future:payload.futureCount,providerReused:payload.providerReused,transitRasi:payload.transitRasi},null,2)+'\n');
+  process.stdout.write(JSON.stringify({status:'passed',periods:payload.periodCount,currentIndex:payload.currentIndex,past:payload.pastCount,future:payload.futureCount,providerReused:payload.providerReused,domTransferPreserved:payload.domTransferPreserved,transitRasi:payload.transitRasi},null,2)+'\n');
 }catch(error){
   try{await writeFile(resultPath,JSON.stringify({status:'failed',error:String(error?.stack||error),pageErrors},null,2)+'\n','utf8');}catch(_){}
   if(browser){try{const pages=await browser.pages();if(pages[0])await pages[0].screenshot({path:screenshotPath,fullPage:true});}catch(_){}}
