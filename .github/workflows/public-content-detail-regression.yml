@@ -1,0 +1,38 @@
+name: Public content detail regression
+
+on:
+  pull_request:
+    paths:
+      - "public/smvastro.mjs"
+      - "public/index.html"
+      - "public/content.html"
+      - "public/smv-ui.css"
+      - "public/sw.js"
+      - "package.json"
+      - "tests/public-content-detail-page-regression.mjs"
+      - ".github/workflows/public-content-detail-regression.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/smvastro.mjs"
+      - "public/index.html"
+      - "public/content.html"
+      - "public/smv-ui.css"
+      - "public/sw.js"
+      - "package.json"
+      - "tests/public-content-detail-page-regression.mjs"
+      - ".github/workflows/public-content-detail-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  public-content-detail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run public Blog and Media detail-page regression tests
+        run: npm run test:public-content-detail

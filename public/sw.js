@@ -3,7 +3,7 @@
    Authentication, account data, APIs, payments and consultation operations stay network-only.
    Location search keeps its existing independent online/offline cache. */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-96182c22cbc18521' : 'smv-c12d9617687ec780';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-content-detail-20261206-v1-pages-dev' : 'smv-content-detail-20261206-v1-primary';
 const SMV_LOCATION_CACHE='smv-shared-india-places';
 const APP_SHELL_CACHE='smv-astro-shell-'+SMV_CACHE_RELEASE;
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['./pages-dev-host-independence.js','./pages-dev-apk-pwa-icons.js']:[];
@@ -14,7 +14,7 @@ const WALLET_OFFER_SVG_ASSETS=[
   './assets/offers/onam.svg','./assets/offers/christmas.svg','./assets/offers/eid.svg','./assets/offers/welcome.svg'
 ];
 const APP_SHELL_FILES=[
-  './','./index.html','./manifest.webmanifest',
+  './','./index.html','./content.html','./manifest.webmanifest',
   './smvastro.css','./smv-ui.css','./dashboard-typography.css',
   './android-app-install.css','./payment-timing.js','./smvastro.mjs','./live-session-receipt.html','./live-session-receipt.mjs',
   './coalesced-refresh.mjs','./razorpay-checkout-loader.mjs','./chat-moderation.js',

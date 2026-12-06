@@ -3049,54 +3049,31 @@ async function smvFetchBlogBody(bodyUrl){
   try{const r=await fetch(bodyUrl,{cache:"default"});if(!r.ok)throw new Error("Blog content unavailable");const j=await r.json();return typeof j.body==="string"?j.body:"";}
   catch(e){console.warn("Unable to load blog body:",e);return "The blog content is temporarily unavailable.";}
 }
-function smvArmLazyBlogBodies(blogBox){
-  const cards=[...blogBox.querySelectorAll('[data-smv-blog-body-url]')];
-  if(!cards.length)return;
-  const hydrate=async card=>{
-    if(card.dataset.smvBlogLoaded==='1'||card.dataset.smvBlogLoading==='1')return;
-    card.dataset.smvBlogLoading='1';
-    const body=card.querySelector('[data-smv-blog-body]'),url=card.dataset.smvBlogBodyUrl||'';
-    try{const text=await smvFetchBlogBody(url);if(body)body.textContent=text||'';card.dataset.smvBlogLoaded='1';}
-    finally{delete card.dataset.smvBlogLoading;}
-  };
-  if(!('IntersectionObserver' in window)){
-    cards.slice(0,2).forEach(card=>hydrate(card));
-    return;
-  }
-  const io=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{if(entry.isIntersecting){io.unobserve(entry.target);hydrate(entry.target);}});
-  },{rootMargin:'320px 0px'});
-  cards.forEach(card=>io.observe(card));
-}
-async function smvRenderPublicContent(items){
-  const blogs=items.filter(x=>x.kind==="blog"),media=items.filter(x=>x.kind==="media");
+function smvRenderPublicContent(items){
+  const blogs=items.filter(x=>x.kind==="blog"&&String(x.id||"").trim());
+  const media=items.filter(x=>x.kind==="media"&&String(x.id||"").trim());
   const blogBox=$("publicBlogs"),mediaBox=$("publicMedia");
+  const renderTitleList=(entries,emptyMessage,label,fallbackTitle)=>{
+    if(!entries.length)return '<div class="empty">'+emptyMessage+'</div>';
+    return '<ul class="smv-public-title-list" aria-label="'+label+'">'+entries.map(item=>{
+      const id=encodeURIComponent(String(item.id));
+      const title=escapeHtml(item.title||fallbackTitle);
+      return '<li><a class="smv-content-title-link" href="./content.html?id='+id+'">'+title+'</a></li>';
+    }).join('')+'</ul>';
+  };
   if(blogBox){
-    if(!blogs.length) blogBox.innerHTML='<div class="empty">No published blogs yet.</div>';
-    else {
-      blogBox.innerHTML=blogs.map(x=>`<article class="card blog-card" data-smv-blog-body-url="${escapeHtml(x.bodyUrl||'')}"><h3>${escapeHtml(x.title||"Untitled")}</h3>${x.coverUrl?`<img class="content-thumb" loading="lazy" decoding="async" src="${escapeHtml(x.coverUrl)}" alt="${escapeHtml(x.title||"Blog")}">`:""}${x.summary?`<p class="small"><b>${escapeHtml(x.summary)}</b></p>`:""}<div class="blog-content" data-smv-blog-body>${x.bodyUrl?'Loading article…':''}</div><div class="small" style="margin-top:auto;padding-top:12px">Published ${escapeHtml(smvDateTime(x.publishedAt||x.createdAt))}</div></article>`).join("");
-      smvArmLazyBlogBodies(blogBox);
-    }
+    blogBox.innerHTML=renderTitleList(blogs,"No published blogs yet.","Published blog titles","Untitled");
   }
   if(mediaBox){
     const mediaTypeRank={video:0,music:1,pdf:2,image:3};
     const orderedMedia=[...media].sort((a,b)=>{
-      const ar=mediaTypeRank[a.mediaType]??9, br=mediaTypeRank[b.mediaType]??9;
-      if(ar!==br) return ar-br;
-      const av=a.publishedAt?.seconds||a.createdAt?.seconds||0, bv=b.publishedAt?.seconds||b.createdAt?.seconds||0;
+      const ar=mediaTypeRank[a.mediaType]??9,br=mediaTypeRank[b.mediaType]??9;
+      if(ar!==br)return ar-br;
+      const av=a.publishedAt?.seconds||a.createdAt?.seconds||0;
+      const bv=b.publishedAt?.seconds||b.createdAt?.seconds||0;
       return bv-av;
     });
-    mediaBox.innerHTML=orderedMedia.length?(()=>{
-      const groups=[['video','Video'],['music','Music'],['pdf','PDF'],['image','Images']];
-      const renderCard=x=>{
-        const title=escapeHtml(x.title||"Content"),desc=x.description?`<p class="small">${escapeHtml(x.description)}</p>`:"";
-        if(x.mediaType==="video") return `<article class="card media-card media-video"><h3>${title}</h3><video controls preload="none" playsinline src="${escapeHtml(x.url)}"></video>${desc}</article>`;
-        if(x.mediaType==="music") return `<article class="card media-card media-music"><h3>🎵 ${title}</h3><audio controls preload="none" src="${escapeHtml(x.url)}"></audio><p class="small">Music · ${escapeHtml(smvFormatBytes(x.size))}</p>${desc}</article>`;
-        if(x.mediaType==="pdf") return `<article class="card media-card media-pdf"><h3>${title}</h3><p class="small">PDF · ${escapeHtml(smvFormatBytes(x.size))}</p>${desc}<a class="btn" href="${escapeHtml(x.url)}" target="_blank" rel="noopener" download>DOWNLOAD PDF</a></article>`;
-        return `<article class="card media-card media-image"><h3>${title}</h3><img src="${escapeHtml(x.url)}" alt="${title}" loading="lazy" decoding="async">${desc}</article>`;
-      };
-      return groups.map(([type,label])=>{const groupItems=orderedMedia.filter(x=>x.mediaType===type);if(!groupItems.length)return '';return `<section class="smv-media-type-section smv-media-type-${type}"><h3 class="smv-media-type-title">${label}</h3><div class="smv-media-type-grid">${groupItems.map(renderCard).join('')}</div></section>`;}).join('');
-    })():'<div class="empty">No published media yet.</div>';
+    mediaBox.innerHTML=renderTitleList(orderedMedia,"No published media yet.","Published media titles","Content");
   }
 }
 let smvPublicContentLoadRequest=null;
