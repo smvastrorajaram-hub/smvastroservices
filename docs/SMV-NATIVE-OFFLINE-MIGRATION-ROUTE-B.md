@@ -1,6 +1,6 @@
 # SMV Native Offline Android Migration — Route B
 
-Status: Draft architecture gate / Phase 0  
+Status: Draft architecture + isolated runtime POC scaffold; device execution not yet certified  
 Date: 2026-12-06  
 Scope: Production Android apps only — SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR.
 
@@ -52,7 +52,7 @@ The current Horoscope and Calendar web apps also rely on browser capabilities an
 
 ## 3. Runtime selection is a hard gate
 
-Do not add a JavaScript engine dependency based only on its ability to evaluate a short JavaScript expression.
+Do not add a JavaScript engine dependency to a production app based only on its ability to evaluate a short JavaScript expression.
 
 The selected Android runtime must be proven to support all capabilities required by the calculation set, or the unsupported parts must be ported to native code:
 - ES modules and deterministic local module resolution;
@@ -65,7 +65,21 @@ The selected Android runtime must be proven to support all capabilities required
 
 A QuickJS-style runtime may evaluate JavaScript but must not be assumed to run the existing Emscripten/WebAssembly Swiss Ephemeris build. A V8-based runtime must also be checked against the exact Android artifact, supported ABIs, native binary freshness and page-size compliance. No unverified engine should be added to production Gradle files.
 
-Before choosing the runtime, create a small isolated Android proof-of-concept that loads the real Swiss Ephemeris wrapper and its actual `.wasm`, `.data` and representative `.se1` files. It must calculate a known chart and match the existing browser baseline numerically. The proof must run on a physical Android 10 device or an equivalent API 29 emulator, not just on a desktop JVM.
+### Isolated proof-of-concept scaffold
+
+An independent project now exists at `android-runtime-poc/`. It uses AndroidX JavaScriptEngine 1.1.1 only in this isolated POC; none of the three production Android modules depends on it.
+
+The POC:
+- packages the actual repository `swisseph.mjs` and `swisseph.wasm`;
+- adapts the Emscripten module boundary during the POC build only, without editing the production wrapper;
+- injects WASM bytes and local `sepl_18.se1` / `semo_18.se1` files through the sandbox data API;
+- mounts the ephemeris files in the Emscripten virtual filesystem;
+- requests real Swiss Ephemeris Sun/Moon calculations and Lahiri ayanamsa for 06/12/2026;
+- displays results in a standalone native Android Activity; it does not create a WebView screen or request network permission.
+
+This is an implementation scaffold, **not a passing runtime proof yet**. No device/emulator execution or numerical parity result is claimed. The next gate is to build and run it on API 29 (Android 10) and a current Android device, inspect the returned Swiss flags and outputs, and compare them with the approved production/browser baseline. If any sandbox feature or Emscripten hook is unsupported, stop and evaluate a JNI/native Swiss Ephemeris path rather than modifying production apps.
+
+Before choosing the runtime, the proof must load the real Swiss Ephemeris wrapper and its actual `.wasm`, `.data` and representative `.se1` files. It must calculate a known chart and match the existing browser baseline numerically. The proof must run on a physical Android 10 device or an equivalent API 29 emulator, not just on a desktop JVM.
 
 ## 4. Required architecture
 
@@ -127,8 +141,8 @@ A release candidate is not considered migrated until all of these pass:
 - Android 10/API 29 plus current supported Android releases are tested on device/emulator.
 - APK size and bundled offline data size are measured and reported separately for all three apps.
 
-## 7. Scope of this first PR
+## 7. Scope of this PR
 
-This PR records the audited current architecture and the migration gates only. It intentionally does **not** modify the three production activities, introduce an unverified JavaScript runtime, change authentication/API routing, alter calculation sources, bump release versions or publish APKs.
+This PR now contains the migration architecture and a separate runtime POC scaffold. It does **not** remove WebView or change production behaviour. It does not yet claim that the Swiss Ephemeris calculation runs successfully on Android.
 
-The next implementation PR must be the runtime proof-of-concept. Production WebView removal must happen only after that proof demonstrates the existing calculation engine can run offline with numerical parity.
+Production WebView removal must happen only after the POC passes API 29/current-device execution and numerical parity.
