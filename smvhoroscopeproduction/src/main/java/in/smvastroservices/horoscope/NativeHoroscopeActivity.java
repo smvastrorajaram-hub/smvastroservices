@@ -1,6 +1,7 @@
 package in.smvastroservices.horoscope;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -50,6 +51,15 @@ public final class NativeHoroscopeActivity extends Activity {
         TextView title = text("SMV HOROSCOPE", 24, true);
         page.addView(title);
         page.addView(text("Native calculation • Local Swiss Ephemeris WASM • No WebView screen", 13, false));
+        Button online = new Button(this);
+        online.setText("Open online HOROSCOPE version");
+        online.setAllCaps(false);
+        online.setOnClickListener(view -> {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.putExtra("smv_open_url", "https://horoscope.smvastroservices.in/?lang=en&source=android-production");
+            startActivity(intent);
+        });
+        page.addView(online, params());
         name = field(page, "Name", "");
         date = field(page, "Birth date (DD/MM/YYYY or DD/MM/YYY)", "31/07/1992");
         time = field(page, "Birth time (hh:mm:ss AM/PM)", "10:05:25 PM");
