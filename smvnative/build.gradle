@@ -28,16 +28,15 @@ dependencies {
 }
 
 tasks.register("prepareNativeEngineAssets", Exec) {
-    inputs.files(fileTree("${rootProject.projectDir}/public/horoscope/offline") {
-        include "vendor/wasm/swisseph.mjs"
-        include "vendor/wasm/swisseph.wasm"
-        include "vendor/smv-swisseph-local.mjs"
-        include "ephe/*.se1"
+    inputs.files(fileTree("${rootProject.projectDir}/public/horoscope") {
+        include "**/*.mjs"
+        include "offline/vendor/wasm/swisseph.wasm"
+        include "offline/ephe/*.se1"
     })
     inputs.files(
-        file("${rootProject.projectDir}/public/horoscope/native-horoscope-engine.mjs"),
-        file("${rootProject.projectDir}/public/horoscope/native-calendar-engine.mjs"),
-        file("${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs")
+        file("${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs"),
+        file("${rootProject.projectDir}/package.json"),
+        file("${rootProject.projectDir}/package-lock.json")
     )
     outputs.dir(generatedNativeAssets)
     commandLine "node", "${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs",
