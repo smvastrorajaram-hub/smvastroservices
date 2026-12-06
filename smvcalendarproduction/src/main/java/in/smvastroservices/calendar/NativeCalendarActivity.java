@@ -106,7 +106,7 @@ public final class NativeCalendarActivity extends Activity {
                     .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
         }
         text.append("\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"))
-                .append("\n\nCOMPLETE NATIVE RESULT\n").append(result.toString(2));
+                .append("\n\nCOMPLETE NATIVE RESULT\n").append(result.toString());
         return text.toString();
     }
 
