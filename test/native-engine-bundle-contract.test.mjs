@@ -40,7 +40,7 @@ test('native Horoscope entrypoint invokes the complete existing offline report e
   assert.match(source, /result[.]ok !== true/);
   assert.match(source, /offsetMinutesAt/);
   assert.match(swissFactory, /moduleOptions[.]wasmBinary=options[.]wasmBinary/);
-  assert.match(emscriptenModule, /var wasmBinary=Module\["wasmBinary"\]/);
+  assert.match(emscriptenModule, /var wasmBinary=Module\["wasmBinary"\]/);\n  assert.match(emscriptenModule, /if\(wasmBinary\)return wasmBinary/);
 });
 
 test('native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source', async () => {
