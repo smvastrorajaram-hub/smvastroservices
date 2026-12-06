@@ -54,6 +54,19 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
+      - name: Enable and verify KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo "=== KVM device diagnostics ==="
+          ls -l /dev/kvm
+          id
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::GitHub runner does not have readable/writable KVM device; Android emulator cannot use hardware acceleration."
+            exit 1
+          fi
+
       - name: Build isolated POC debug APK
         run: gradle --no-daemon -p android-runtime-poc :app:assembleDebug --stacktrace
 
@@ -71,8 +84,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29
+          target: google_apis
           arch: x86_64
           profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
           disable-animations: true
           emulator-boot-timeout: 180
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none
