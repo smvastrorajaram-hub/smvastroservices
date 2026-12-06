@@ -51,7 +51,7 @@ test('Saturn conditions are appended only to the current special Saturn period r
   const sw = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
   assert.match(ui, /if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
   assert.match(ui, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
-  assert.match(ui, /currentHtml=currentHtml\.replace\('<\\/article>',details\+'<\\/article>'\)/);
+  assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',details+'</article>')"));
   assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
   assert.match(sw, /v356-shani-jupiter-events-20261206/);
   assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
