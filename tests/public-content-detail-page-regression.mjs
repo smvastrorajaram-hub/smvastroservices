@@ -54,9 +54,10 @@ test('Dedicated reader is a single content layer without site header or navigati
 });
 
 test('Reader client script has valid JavaScript syntax', () => {
-  const script = detailHtml.match(/<script>\\s*([\\s\\S]*?)<\\/script>/);
-  assert.ok(script, 'reader client script must be present');
-  assert.doesNotThrow(() => new Function(script[1]));
+  const scriptStart = detailHtml.indexOf('<script>');
+  const scriptEnd = detailHtml.indexOf('</script>', scriptStart + 8);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'reader client script must be present');
+  assert.doesNotThrow(() => new Function(detailHtml.slice(scriptStart + 8, scriptEnd)));
 });
 
 test('Dedicated page reads published English content without requiring login', () => {
@@ -102,7 +103,7 @@ test('Production public-content API accepts the www host and Pages.dev host', ()
 
 
 test('Cloudinary PDF iframe is permitted by the production Content Security Policy', () => {
-  const csp = responseHeaders.match(/Content-Security-Policy:[ \\t]*([^\\r\\n]*)/)?.[1] || '';
+  const csp = responseHeaders.split('Content-Security-Policy:')[1]?.split('\n')[0] || '';
   assert.match(csp, /frame-src[^;]*https:\/\/res\.cloudinary\.com/);
   assert.match(csp, /media-src[^;]*https:/);
 });
