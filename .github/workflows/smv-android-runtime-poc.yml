@@ -6,6 +6,15 @@ on:
       - feature/native-offline-android-route-b-20261206
     paths:
       - "android-runtime-poc/**"
+      - "smvnative/**"
+      - "public/horoscope/native-*-engine.mjs"
+      - "public/horoscope/calendar-worker.mjs"
+      - "public/horoscope/calendar-pancha-pakshi.mjs"
+      - "public/horoscope/offline/**"
+      - "scripts/build-native-engine-bundles.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "android-runtime-poc/app/src/androidTest/**"
       - "public/horoscope/offline/server-wrapper.browser.mjs"
       - "test/native-offline-runtime-selector.test.mjs"
       - "package.json"
@@ -17,6 +26,15 @@ on:
   pull_request:
     paths:
       - "android-runtime-poc/**"
+      - "smvnative/**"
+      - "public/horoscope/native-*-engine.mjs"
+      - "public/horoscope/calendar-worker.mjs"
+      - "public/horoscope/calendar-pancha-pakshi.mjs"
+      - "public/horoscope/offline/**"
+      - "scripts/build-native-engine-bundles.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "android-runtime-poc/app/src/androidTest/**"
       - "public/horoscope/offline/server-wrapper.browser.mjs"
       - "test/native-offline-runtime-selector.test.mjs"
       - "package.json"
@@ -43,6 +61,14 @@ jobs:
     steps:
       - name: Checkout POC source
         uses: actions/checkout@v4
+
+      - name: Set up Node 22 for native engine bundling
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install locked JavaScript dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
