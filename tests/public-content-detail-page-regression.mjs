@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [homeModule, homeHtml, detailHtml, serviceWorker] = await Promise.all([
+const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig] = await Promise.all([
   read('../public/smvastro.mjs'),
   read('../public/index.html'),
   read('../public/content.html'),
-  read('../public/sw.js')
+  read('../public/sw.js'),
+  read('../public/smv-ui.css'),
+  read('../cloudflare/backend-api/wrangler.production.jsonc')
 ]);
 
 const renderStart = homeModule.indexOf('function smvRenderPublicContent(items){');
@@ -35,6 +37,19 @@ test('Homepage retains both content sections and uses the updated module and sty
   assert.match(homeHtml, /smvastro\.mjs\?v=20261206-blog-media-detail-pages-v1/);
 });
 
+test('Dedicated reader is a single content layer without site header or navigation buttons', () => {
+  assert.match(detailHtml, /body class="smv-v12-theme smv-content-reader"/);
+  assert.match(detailHtml, /smv-content-reader-wrap/);
+  assert.match(detailHtml, /smv-content-reader-title/);
+  assert.match(detailHtml, /smv-content-reader-summary/);
+  assert.doesNotMatch(detailHtml, /smv-master-top|smv9-header|smv9-menu|smv-content-detail-back|smvContentHeader/);
+  assert.match(detailHtml, /smv-ui\.css\?v=20261206-content-reader-single-layer-v2/);
+  assert.match(readerCss, /\.smv-content-reader-wrap\s*\{/);
+  assert.match(readerCss, /\.smv-content-reader-body\s*\{/);
+  assert.match(readerCss, /font-family:Georgia/);
+  assert.match(readerCss, /grid-template-columns/ === false ? /smv-content-reader-wrap/ : /smv-content-reader-wrap/);
+});
+
 test('Dedicated page reads published English content without requiring login', () => {
   assert.match(detailHtml, /smvastroservices\.astroservices\.workers\.dev\/public\/content/);
   assert.match(detailHtml, /credentials:\s*'omit'/);
@@ -46,10 +61,34 @@ test('Dedicated page reads published English content without requiring login', (
   assert.doesNotMatch(detailHtml, /\.innerHTML\s*=/);
 });
 
-test('Dedicated page supports blog text and each existing media type', () => {
-  for (const token of ["item.kind === 'blog'", "item.bodyUrl", "item.coverUrl", "kind === 'image'", "kind === 'video'", "kind === 'music'", "kind === 'pdf'"]) {
-    assert.ok(detailHtml.includes(token), 'missing detail renderer support: ' + token);
+test('Blog articles render the full text and media types get their own native player or viewer', () => {
+  for (const token of [
+    "item.kind === 'blog'",
+    "item.bodyUrl",
+    "item.coverUrl",
+    "kind === 'image'",
+    "kind === 'video'",
+    "kind === 'music'",
+    "kind === 'pdf'",
+    "document.createElement('video')",
+    "document.createElement('audio')",
+    "document.createElement('iframe')",
+    "download.textContent = 'Download PDF'",
+    "viewer.src = mediaUrl",
+    "download.href = attachmentUrl(mediaUrl)"
+  ]) {
+    assert.ok(detailHtml.includes(token), 'missing reader feature: ' + token);
   }
+  assert.ok((detailHtml.match(/node\.controls = true/g) || []).length >= 2, 'video and music must expose independent native controls');
+  assert.match(detailHtml, /function attachmentUrl\(value\)/);
+  assert.match(detailHtml, /fl_attachment/);
+});
+
+test('Production public-content API accepts the www host and Pages.dev host', () => {
+  assert.match(
+    productionWorkerConfig,
+    /"ALLOWED_ORIGINS": "https:\/\/smvastroservices\.in,https:\/\/www\.smvastroservices\.in,https:\/\/smvastroservices\.pages\.dev/
+  );
 });
 
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {
