@@ -79,6 +79,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Prepare Bash instrumentation runner
+        run: |
+          cat > android-runtime-poc/run-api29-instrumentation.sh <<'SMV_BASH'
+          #!/usr/bin/env bash
+          set +e
+          set -o pipefail
+          mkdir -p android-runtime-poc/test-results
+          adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
+          gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
+          test_status=${PIPESTATUS[0]}
+          adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt 2>&1 || true
+          exit "$test_status"
+          SMV_BASH
+          chmod +x android-runtime-poc/run-api29-instrumentation.sh
+
       - name: Run real Swiss Ephemeris instrumentation test on Android 10
         id: api29_test
         uses: reactivecircus/android-emulator-runner@v2
@@ -96,21 +111,13 @@ jobs:
           pre-emulator-launch-script: |
             echo "=== Android emulator pre-launch diagnostics ==="
             adb version
-            "$ANDROID_HOME/emulator/emulator" -version
             echo "=== Available AVDs ==="
             avdmanager list avd || true
             echo "=== Runner memory and disk ==="
             free -h
             df -h "$HOME"
           script: |
-            bash -o pipefail <<'SMV_BASH'
-            mkdir -p android-runtime-poc/test-results
-            adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
-            gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
-            test_status=$?
-            adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt || true
-            exit "$test_status"
-            SMV_BASH
+            bash android-runtime-poc/run-api29-instrumentation.sh
 
       - name: Upload Android 10 instrumentation report and logs
         if: ${{ always() }}
