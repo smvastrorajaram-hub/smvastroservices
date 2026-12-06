@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8b1717">
+  <meta name="description" content="Read published SMV ASTRO blog articles and view media.">
+  <link rel="canonical" href="https://smvastroservices.in/content.html" id="smvContentCanonical">
+  <link rel="icon" href="./assets/favicon-astro.ico?v=20261110-pwa-icons-v1" sizes="any" type="image/x-icon">
+  <link rel="stylesheet" href="./smvastro.css?v=20261114-blog-image-top-full-width-v1">
+  <link rel="stylesheet" href="./smv-ui.css?v=20261206-blog-media-title-links-v1">
+  <title>SMV ASTRO SERVICES | Blog &amp; Media</title>
+</head>
+<body class="smv-v12-theme">
+  <div class="smv-master-top"><div class="smv-master-topin"><span>Guided by Ancient Wisdom &nbsp; | &nbsp; Empowering Your Future</span></div></div>
+  <header class="smv9-header" id="smvContentHeader">
+    <div class="smv9-nav">
+      <a aria-label="SMV ASTRO SERVICES Home" class="smv9-brand" href="./index.html#home">
+        <img alt="SMV ASTRO SERVICES" src="./assets/smv-home-logo.webp?v=20261105-brand-header-v1" width="72" height="72">
+        <span><strong>SMV ASTRO SERVICES</strong><small>Sri Madurai Veerayah Astro Services</small></span>
+      </a>
+      <nav aria-label="Content navigation" class="smv9-menu">
+        <a href="./index.html#home">Home</a>
+        <a href="./index.html#smv-content-hub">Blog &amp; Media</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="smv-content-detail-wrap" id="main-content">
+    <a class="smv-content-detail-back" href="./index.html#smv-content-hub">← Back to Blog &amp; Media</a>
+    <article class="smv-content-detail-card">
+      <p class="smv-content-detail-status" id="smvContentStatus" role="status" aria-live="polite">Loading content…</p>
+      <div id="smvContentArticle" hidden>
+        <p class="smv-content-detail-kind" id="smvContentKind"></p>
+        <h1 class="smv-content-detail-title" id="smvContentTitle"></h1>
+        <p class="smv-content-detail-date" id="smvContentDate" hidden></p>
+        <p class="smv-content-detail-summary" id="smvContentSummary" hidden></p>
+        <img class="smv-content-detail-cover" id="smvContentCover" alt="" hidden>
+        <div id="smvContentMedia"></div>
+        <div class="smv-content-detail-body" id="smvContentBody" hidden></div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+    const CONTENT_API = 'https://smvastroservices.astroservices.workers.dev/public/content';
+    const params = new URLSearchParams(location.search);
+    const contentId = String(params.get('id') || '').trim();
+    const statusNode = document.getElementById('smvContentStatus');
+    const articleNode = document.getElementById('smvContentArticle');
+    const descriptionNode = document.querySelector('meta[name="description"]');
+    const canonicalNode = document.getElementById('smvContentCanonical');
+
+    function safeHttpsUrl(value) {
+      try {
+        const parsed = new URL(String(value || ''));
+        return parsed.protocol === 'https:' ? parsed.href : '';
+      } catch (_) {
+        return '';
+      }
+    }
+    function setVisible(node, visible) {
+      node.hidden = !visible;
+    }
+    function setText(id, value) {
+      document.getElementById(id).textContent = String(value || '');
+    }
+    function timestampDate(value) {
+      if (!value) return null;
+      if (typeof value === 'object') {
+        const seconds = Number(value.seconds ?? value._seconds);
+        if (Number.isFinite(seconds)) return new Date(seconds * 1000);
+      }
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+    function formatDate(value) {
+      const date = timestampDate(value);
+      if (!date) return '';
+      return new Intl.DateTimeFormat('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Kolkata'
+      }).format(date);
+    }
+    function showMedia(item) {
+      const mediaBox = document.getElementById('smvContentMedia');
+      const mediaUrl = safeHttpsUrl(item.url);
+      if (!mediaUrl) {
+        statusNode.textContent = 'The media file is unavailable.';
+        return false;
+      }
+      const kind = String(item.mediaType || '').toLowerCase();
+      let node;
+      if (kind === 'image') {
+        node = document.createElement('img');
+        node.className = 'smv-content-detail-media-image';
+        node.alt = String(item.title || 'SMV ASTRO media');
+        node.loading = 'lazy';
+        node.decoding = 'async';
+      } else if (kind === 'video') {
+        node = document.createElement('video');
+        node.className = 'smv-content-detail-video';
+        node.controls = true;
+        node.playsInline = true;
+        node.preload = 'metadata';
+      } else if (kind === 'music') {
+        node = document.createElement('audio');
+        node.className = 'smv-content-detail-audio';
+        node.controls = true;
+        node.preload = 'metadata';
+      } else if (kind === 'pdf') {
+        node = document.createElement('a');
+        node.className = 'smv-content-detail-file-link';
+        node.href = mediaUrl;
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+        node.download = '';
+        node.textContent = 'OPEN / DOWNLOAD PDF';
+      } else {
+        node = document.createElement('a');
+        node.className = 'smv-content-detail-file-link';
+        node.href = mediaUrl;
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+        node.textContent = 'OPEN MEDIA';
+      }
+      if (kind === 'image' || kind === 'video' || kind === 'music') node.src = mediaUrl;
+      mediaBox.replaceChildren(node);
+      return true;
+    }
+    async function loadBlogBody(bodyUrl) {
+      const url = safeHttpsUrl(bodyUrl);
+      if (!url) throw new Error('Article text is unavailable.');
+      const response = await fetch(url, {
+        method: 'GET',
+        cache: 'default',
+        credentials: 'omit',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) throw new Error('Article text is temporarily unavailable.');
+      const payload = await response.json();
+      if (typeof payload.body !== 'string') throw new Error('Article text is unavailable.');
+      const body = document.getElementById('smvContentBody');
+      body.textContent = payload.body;
+      setVisible(body, true);
+    }
+    async function loadContent() {
+      if (!contentId) throw new Error('This content link is incomplete.');
+      canonicalNode.href = location.origin + location.pathname + location.search;
+      const response = await fetch(CONTENT_API, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'omit',
+        headers: { Accept: 'application/json' }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.success !== true || !Array.isArray(payload.items)) {
+        throw new Error('Published content is temporarily unavailable. Please try again.');
+      }
+      const item = payload.items.find(entry =>
+        String(entry.id || '') === contentId &&
+        entry.published === true &&
+        entry.language === 'en'
+      );
+      if (!item) throw new Error('This content is unavailable or is no longer published.');
+
+      const isBlog = item.kind === 'blog';
+      if (!isBlog && item.kind !== 'media') {
+        throw new Error('This content type is not available.');
+      }
+      const typeLabel = isBlog ? 'BLOG' : 'MEDIA';
+      setText('smvContentKind', typeLabel);
+      setText('smvContentTitle', item.title || 'Untitled');
+      const publishedDate = formatDate(item.publishedAt || item.createdAt);
+      if (publishedDate) {
+        setText('smvContentDate', 'Published ' + publishedDate);
+        setVisible(document.getElementById('smvContentDate'), true);
+      }
+      const summary = isBlog ? item.summary : item.description;
+      if (summary) {
+        setText('smvContentSummary', summary);
+        setVisible(document.getElementById('smvContentSummary'), true);
+        descriptionNode.content = String(summary).slice(0, 160);
+      }
+      articleNode.hidden = false;
+      document.title = (item.title || 'SMV ASTRO Content') + ' | SMV ASTRO SERVICES';
+      statusNode.hidden = true;
+
+      if (isBlog) {
+        const coverUrl = safeHttpsUrl(item.coverUrl);
+        const cover = document.getElementById('smvContentCover');
+        if (coverUrl) {
+          cover.src = coverUrl;
+          cover.alt = String(item.title || 'Blog cover');
+          setVisible(cover, true);
+        }
+        await loadBlogBody(item.bodyUrl);
+      } else {
+        if (!showMedia(item)) throw new Error('The media file is unavailable.');
+      }
+    }
+    loadContent().catch(error => {
+      articleNode.hidden = true;
+      statusNode.hidden = false;
+      statusNode.textContent = error?.message || 'Unable to load this content. Please refresh the page.';
+    });
+  })();
+  </script>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+            .then(function (registration) { registration.update().catch(function () {}); })
+            .catch(function (error) { console.warn('SMV ASTRO PWA registration failed:', error); });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
