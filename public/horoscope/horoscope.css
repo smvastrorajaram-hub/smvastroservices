@@ -3169,6 +3169,8 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-shani-period-row.is-dasha-overlap{border:2px solid #c62828;background:#fff1f1;color:#a00000}
 .smv-shani-period-row.is-dasha-both{border:3px solid #f00000;background:#ffe0e0;color:#850000;font-weight:900}
 .smv-shani-period-row .smv-shani-gochara-alert{margin-top:8px}
+.smv-jupiter-current-events{margin-top:7px;padding-top:5px;border-top:1px solid #e7e0d5;line-height:1.65}
+.smv-jupiter-favourable{color:#16803c;font-weight:800}
 @media(max-width:600px){
  .smv-shani-period-list{grid-template-columns:minmax(0,1fr)}
  .smv-shani-period-heading{justify-content:flex-start}
