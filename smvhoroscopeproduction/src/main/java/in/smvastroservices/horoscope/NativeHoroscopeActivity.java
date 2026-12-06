@@ -122,7 +122,7 @@ public final class NativeHoroscopeActivity extends Activity {
     // Render every field returned by the existing full calculation engine as
     // readable native text; do not dump a single opaque JSON string.
     private void appendJsonValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 8)]).replace("\\0", "  ");
+        String indent = new String(new char[Math.min(depth, 8)]).replace('\0', ' ');
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
             java.util.Iterator<String> keys = object.keys();
