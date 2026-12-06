@@ -69,7 +69,7 @@ test('Production Android build and CI validate the native sign-in sources withou
   const gradle = read('smvastroproduction/build.gradle');
   const androidTest = read('test/android-permanent-release.test.mjs');
 
-  assert.ok(workflow.includes('default: "v1.2"'));
+  assert.ok(workflow.includes('default: "v8.1"'));
   assert.ok(workflow.includes("vars.SMV_ANDROID_VERSION_NAME || 'v1.7'"));
   assert.ok(workflow.includes('test/android-google-native-signin.test.mjs'));
   assert.ok(workflow.includes('public/smvastro.mjs'));
