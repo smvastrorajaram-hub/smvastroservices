@@ -171,7 +171,7 @@ async function cacheAppShell(){
 
 self.addEventListener('message',event=>{
   if(event.data?.type!=='SMV_ASTRO_PREFETCH_OFFLINE_PLACES')return;
-  event.waitUntil(prefetchIndiaPlaceShards(await caches.open(SMV_LOCATION_CACHE),'./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/india/').catch(error=>{
+  event.waitUntil((async()=>prefetchIndiaPlaceShards(await caches.open(SMV_LOCATION_CACHE),'./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/india/'))().catch(error=>{
     console.warn('SMV ASTRO offline place pack is incomplete; it will retry on a later visit.',error);
   }));
 });
