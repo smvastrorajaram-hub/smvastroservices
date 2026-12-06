@@ -60,8 +60,8 @@ dependencies {
 def swissSourceFiles = [
     file("${repoRoot}/public/horoscope/offline/vendor/wasm/swisseph.mjs"),
     file("${repoRoot}/public/horoscope/offline/vendor/wasm/swisseph.wasm"),
-    file("${repoRoot}/public/horoscope/offline/ephe/sepl_24.se1"),
-    file("${repoRoot}/public/horoscope/offline/ephe/semo_24.se1")
+    file("${repoRoot}/public/horoscope/offline/ephe/sepl_18.se1"),
+    file("${repoRoot}/public/horoscope/offline/ephe/semo_18.se1")
 ]
 
 tasks.register("prepareSwissRuntimeAssets") {
@@ -81,9 +81,9 @@ tasks.register("prepareSwissRuntimeAssets") {
         File moduleSource = swissSourceFiles[0]
         String js = moduleSource.getText("UTF-8")
 
-        // Make the existing production Emscripten wrapper loadable as a classic
-        // JavaScriptEngine script. WebAssembly bytes are injected explicitly
-        // through Module.instantiateWasm; no URL, browser fetch or network is used.
+        // Adapt only the Emscripten module boundary for the isolated Android
+        // JavaScriptEngine. The production source remains byte-for-byte untouched.
+        // WASM bytes are injected explicitly; no browser fetch or network is used.
         js = js.replace("import.meta.url", "'file:///smv/offline/vendor/wasm/swisseph.mjs'")
 
         String originalInstantiate =
@@ -114,15 +114,15 @@ tasks.register("prepareSwissRuntimeAssets") {
         copy {
             from swissSourceFiles[2]
             into outputDir
-            rename { "sepl_24.se1" }
+            rename { "sepl_18.se1" }
         }
         copy {
             from swissSourceFiles[3]
             into outputDir
-            rename { "semo_24.se1" }
+            rename { "semo_18.se1" }
         }
 
-        logger.lifecycle("Prepared the actual SMV Swiss Ephemeris runtime and DE441 2400-group local data for the Android JavaScriptEngine POC.")
+        logger.lifecycle("Prepared the actual SMV Swiss Ephemeris runtime and local 1800–2399 planetary/Moon data for the Android JavaScriptEngine POC.")
     }
 }
 
