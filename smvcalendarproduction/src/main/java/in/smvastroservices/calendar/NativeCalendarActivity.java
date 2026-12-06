@@ -18,6 +18,12 @@ import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.Locale;
+import java.util.TimeZone;
+
 public final class NativeCalendarActivity extends Activity {
     private SmvNativeCalculationRuntime runtime;
     private EditText date, time, latitude, longitude, timezone;
@@ -95,7 +101,7 @@ public final class NativeCalendarActivity extends Activity {
                     return;
                 }
                 status.setText("Calculation complete • " + result.optString("engine"));
-                output.setText(formatResult(result));
+                output.setText(formatResult(result, input));
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -104,60 +110,121 @@ public final class NativeCalendarActivity extends Activity {
         }
     }
 
-    private String formatResult(JSONObject result) {
+    private String formatResult(JSONObject result, JSONObject input) throws Exception {
         JSONObject p = result.optJSONObject("panchang");
         JSONObject pakshi = result.optJSONObject("panchaPakshi");
-        StringBuilder text = new StringBuilder("DAILY PANCHANGAM\n");
+        StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\\n");
         if (p != null) {
-            text.append("வாரம்: ").append(p.optString("vara")).append("\n")
-                    .append("திதி: ").append(p.optJSONObject("tithi") == null ? "" : p.optJSONObject("tithi").optString("name")).append("\n")
-                    .append("நட்சத்திரம்: ").append(p.optJSONObject("nakshatra") == null ? "" : p.optJSONObject("nakshatra").optString("name"))
-                    .append("  பாதம்: ").append(p.optJSONObject("nakshatra") == null ? "" : p.optJSONObject("nakshatra").optString("pada")).append("\n")
-                    .append("யோகம்: ").append(p.optJSONObject("yoga") == null ? "" : p.optJSONObject("yoga").optString("name")).append("\n")
-                    .append("கரணம்: ").append(p.optJSONObject("karana") == null ? "" : p.optJSONObject("karana").optString("name")).append("\n")
-                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
-                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
+            JSONObject tithi = p.optJSONObject("tithi");
+            JSONObject nakshatra = p.optJSONObject("nakshatra");
+            JSONObject yoga = p.optJSONObject("yoga");
+            JSONObject karana = p.optJSONObject("karana");
+            text.append("வாரம்: ").append(p.optString("vara")).append("\\n")
+                    .append("திதி: ").append(tithi == null ? "—" : tithi.optString("name")).append("\\n")
+                    .append("நட்சத்திரம்: ").append(nakshatra == null ? "—" : nakshatra.optString("name"))
+                    .append("  பாதம்: ").append(nakshatra == null ? "—" : nakshatra.optString("pada")).append("\\n")
+                    .append("யோகம்: ").append(yoga == null ? "—" : yoga.optString("name")).append("\\n")
+                    .append("கரணம்: ").append(karana == null ? "—" : karana.optString("name")).append("\\n")
+                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\\n")
+                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\\n");
         }
-        text.append("\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"));
-        text.append("\n\nபஞ்சாங்கம் – முழு விவரங்கள்\n");
-        appendJsonValue(p, text, 0);
-        text.append("\nபஞ்சபட்சி – முழு கால அட்டவணை\n");
-        appendJsonValue(pakshi, text, 0);
+
+        text.append("\\nபஞ்சபட்சி நிலை\\n");
+        if (pakshi == null) {
+            text.append("பஞ்சபட்சி விவரம் கிடைக்கவில்லை.\\n");
+            return text.toString();
+        }
+        text.append("பக்ஷம்: ").append("valar".equals(pakshi.optString("paksha")) ? "வளர்பிறை" : "தேய்பிறை").append("\\n");
+        JSONObject model = pakshi.optJSONObject("model");
+        if (model == null) {
+            text.append("பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.\\n");
+            return text.toString();
+        }
+        int padu = model.optInt("paduPakshi", -1);
+        text.append("படுபட்சி: ").append(birdName(padu)).append("\\n");
+        long selectedTs = selectedTimestamp(input);
+        text.append("தேர்ந்தெடுத்த நேரம்: ").append(formatLocalTime(selectedTs, input.optInt("utcOffsetMinutes", 330))).append("\\n");
+        text.append("\\nதற்போதைய பறவைத் தொழில்கள்\\n");
+        JSONArray birds = model.optJSONArray("birds");
+        if (birds != null) {
+            for (int i = 0; i < birds.length(); i++) {
+                JSONObject bird = birds.optJSONObject(i);
+                if (bird == null) continue;
+                int birdIndex = bird.optInt("bird", -1);
+                JSONObject current = currentPeriod(bird.optJSONArray("periods"), selectedTs);
+                if (current == null) continue;
+                JSONObject sub = current.optJSONObject("currentSub");
+                text.append(birdName(birdIndex)).append(": ")
+                        .append(activityName(current.optInt("activity", -1)));
+                if (sub != null) {
+                    text.append(" / ").append(activityName(sub.optInt("activity", -1)));
+                }
+                text.append("  (")
+                        .append(formatLocalTime((long) current.optDouble("startTs"), input.optInt("utcOffsetMinutes", 330)))
+                        .append(" – ")
+                        .append(formatLocalTime((long) current.optDouble("endTs"), input.optInt("utcOffsetMinutes", 330)))
+                        .append(")\\n");
+            }
+        }
+        text.append("\\nகுறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.");
         return text.toString();
     }
 
-    // Show the full worker and Pancha Pakshi payload in a readable native
-    // hierarchy rather than exposing raw JSON to the user.
-    private void appendJsonValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 8)]).replace('\0', ' ');
-        if (value instanceof JSONObject) {
-            JSONObject object = (JSONObject) value;
-            java.util.Iterator<String> keys = object.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                Object child = object.opt(key);
-                if (child == null || child == JSONObject.NULL) continue;
-                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2");
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append("\n").append(indent).append(label).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
+    private JSONObject currentPeriod(JSONArray periods, long timestamp) {
+        if (periods == null) return null;
+        for (int i = 0; i < periods.length(); i++) {
+            JSONObject period = periods.optJSONObject(i);
+            if (period == null) continue;
+            long start = (long) period.optDouble("startTs", Long.MAX_VALUE);
+            long end = (long) period.optDouble("endTs", Long.MIN_VALUE);
+            if (timestamp >= start && timestamp < end) {
+                JSONArray subs = period.optJSONArray("sub");
+                if (subs != null) {
+                    for (int j = 0; j < subs.length(); j++) {
+                        JSONObject candidate = subs.optJSONObject(j);
+                        if (candidate == null) continue;
+                        long subStart = (long) candidate.optDouble("startTs", Long.MAX_VALUE);
+                        long subEnd = (long) candidate.optDouble("endTs", Long.MIN_VALUE);
+                        if (timestamp >= subStart && timestamp < subEnd) {
+                            JSONObject copy = new JSONObject(period.toString());
+                            copy.put("currentSub", candidate);
+                            return copy;
+                        }
+                    }
                 }
-            }
-        } else if (value instanceof JSONArray) {
-            JSONArray array = (JSONArray) value;
-            for (int i = 0; i < array.length(); i++) {
-                Object child = array.opt(i);
-                if (child == null || child == JSONObject.NULL) continue;
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append("• ").append(i + 1).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append("• ").append(String.valueOf(child)).append("\n");
-                }
+                return period;
             }
         }
+        return null;
+    }
+
+    private long selectedTimestamp(JSONObject input) throws Exception {
+        String[] dateParts = input.getString("date").split("-");
+        String[] timeParts = input.getString("time").split(":");
+        GregorianCalendar utc = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+        utc.setGregorianChange(new Date(Long.MIN_VALUE));
+        utc.setLenient(false);
+        utc.clear();
+        utc.set(Integer.parseInt(dateParts[0]), Integer.parseInt(dateParts[1]) - 1,
+                Integer.parseInt(dateParts[2]), Integer.parseInt(timeParts[0]),
+                Integer.parseInt(timeParts[1]), Integer.parseInt(timeParts[2]));
+        return utc.getTimeInMillis() - input.optInt("utcOffsetMinutes", 330) * 60000L;
+    }
+
+    private String formatLocalTime(long timestamp, int offsetMinutes) {
+        SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss", Locale.US);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date(timestamp + offsetMinutes * 60000L));
+    }
+
+    private String birdName(int bird) {
+        String[] names = {"வல்லூறு", "ஆந்தை", "காகம்", "கோழி", "மயில்"};
+        return bird >= 0 && bird < names.length ? names[bird] : "—";
+    }
+
+    private String activityName(int activity) {
+        String[] names = {"ஊண்", "நடை", "அரசு", "துயில்", "சாவு"};
+        return activity >= 0 && activity < names.length ? names[activity] : "—";
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
