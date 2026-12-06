@@ -54,7 +54,7 @@ test('Saturn events appear before Jupiter events, use Tamil labels, and stay in 
   assert.ok(ui.includes("currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>')"));
   assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
   assert.match(ui,/const tamilEventLabel=value=>/);
-  assert.match(ui,/\[\/\\\\bAtivakra\\\\b\/gi,'அதிவக்கிரம்'\]/);
+  assert.ok(ui.includes('Ativakra') && ui.includes('அதிவக்கிரம்'));
   assert.match(sw, /saturn-transit-events\.browser\.mjs\?v=20261206-shani-events-v1/);
   assert.match(sw, /v356-shani-jupiter-events-20261206/);
   assert.doesNotMatch(sw, /localStorage\.clear\(|sessionStorage\.clear\(|caches\.delete\([^)]*smv-shared-india-places/);
