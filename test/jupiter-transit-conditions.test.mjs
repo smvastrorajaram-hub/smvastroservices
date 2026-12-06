@@ -17,6 +17,10 @@ test('Jupiter transit houses 2, 5, 7, 9 and 11 from natal Moon are favourable',(
 test('Jupiter calculator uses the shared Lahiri provider and returns an in-period current state',async()=>{
   globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
     setSiderealLahiri(){},
+    siderealSpeedFlags(){return 0;},
+    ayanamsa(){return 0;},
+    houses(){return {};},
+    housesTropical(){return {};},
     utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},
     async ensureEphemerisFilesForDate(){},
     calc(jd,body){
