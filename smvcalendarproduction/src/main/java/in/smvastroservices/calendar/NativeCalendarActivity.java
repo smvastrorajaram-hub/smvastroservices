@@ -106,10 +106,10 @@ public final class NativeCalendarActivity extends Activity {
                     .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
                     .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
         }
-        text.append("\\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"));
-        text.append("\\n\\nபஞ்சாங்கம் – முழு விவரங்கள்\\n");
+        text.append("\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"));
+        text.append("\n\nபஞ்சாங்கம் – முழு விவரங்கள்\n");
         appendJsonValue(p, text, 0);
-        text.append("\\nபஞ்சபட்சி – முழு கால அட்டவணை\\n");
+        text.append("\nபஞ்சபட்சி – முழு கால அட்டவணை\n");
         appendJsonValue(pakshi, text, 0);
         return text.toString();
     }
