@@ -44,7 +44,7 @@ async function bisectBoundary(left,right,testLeft){
 }
 function timestampLabel(timestamp){
   const d=new Date(timestamp);
-  return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCFullYear()).padStart(4,'0')+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC';
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).padStart(4,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
 export function classifyJupiterTransitHouse(jupiterLongitude,janmaRasiIndex){
   const house=mod(Math.floor(mod(Number(jupiterLongitude),360)/30)-Number(janmaRasiIndex),12)+1;
@@ -66,16 +66,16 @@ export async function calculateJupiterTransitEvents({startTimestamp,endTimestamp
   if(points[0].speed>JUPITER_MEAN_DAILY_MOTION)aticharaStart=start;
   let favorable=classifyJupiterTransitHouse(points[0].longitude,janma).favorable;
   if(favorable)favorableStart=start;
-  let maxRetro=null,maxRetroSpeed=0;
+  let retroPeak=null,retroPeakSpeed=0;
   for(let i=0;i<points.length;i++){
     const p=points[i];
-    if(p.speed<maxRetroSpeed){maxRetroSpeed=p.speed;maxRetro=p.timestamp;}
+    if(p.speed<0&&p.speed<retroPeakSpeed){retroPeakSpeed=p.speed;retroPeak=p.timestamp;}
     if(i===0)continue;
     const prev=points[i-1];
     if((prev.speed<0)!==(p.speed<0)){
       const ts=await bisectBoundary(prev,p,'retrograde');
-      if(p.speed<0){retroStart=ts;add('வக்கிரத் தொடக்கம்',ts);}
-      else{if(retroStart!==null)add('வக்கிர முடிவு',ts);retroStart=null;add('மார்கி ஸ்தம்பனம்',ts);}
+      if(p.speed<0){retroStart=ts;retroPeak=null;retroPeakSpeed=0;add('வக்கிரத் தொடக்கம்',ts);}
+      else{if(retroStart!==null){add('வக்கிர முடிவு',ts);if(retroPeak!==null)add('அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்',retroPeak,{speed:retroPeakSpeed});}retroStart=null;retroPeak=null;retroPeakSpeed=0;add('மார்கி ஸ்தம்பனம்',ts);}
       if(p.speed<0)add('வக்கிர ஸ்தம்பனம்',ts);
     }
     if((prev.sunDistance<=ASTA_ORB_DEGREES)!==(p.sunDistance<=ASTA_ORB_DEGREES)){
@@ -93,7 +93,7 @@ export async function calculateJupiterTransitEvents({startTimestamp,endTimestamp
       favorable=nextFavorable;
     }
   }
-  if(maxRetro!==null)add('அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்',maxRetro,{speed:maxRetroSpeed});
+  if(retroPeak!==null)add('அதிவக்கிரம் · அதிகபட்ச பின்னோக்கிய வேகம்',retroPeak,{speed:retroPeakSpeed});
   events.sort((a,b)=>a.timestamp-b.timestamp);
   return {available:true,engine:'Swiss Ephemeris SWIEPH · Lahiri',astaOrbDegrees:ASTA_ORB_DEGREES,aticharaThresholdDegreesPerDay:JUPITER_MEAN_DAILY_MOTION,events:events.map(item=>({...item,dateTime:timestampLabel(item.timestamp)})),current:await stateAt(Math.min(Math.max(Date.now(),start),end)),house:classifyJupiterTransitHouse((await stateAt(Math.min(Math.max(Date.now(),start),end))).longitude,janma)};
 }
