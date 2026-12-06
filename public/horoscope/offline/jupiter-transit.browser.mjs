@@ -33,12 +33,12 @@ async function stateAt(timestamp){
   return value;
 }
 async function bisectBoundary(left,right,testLeft){
-  let a=left.timestamp,b=right.timestamp,side=testLeft;
+  let a=left.timestamp,b=right.timestamp;
+  const inside=(state,kind)=>kind==='retrograde'?state.speed<0:kind==='asta'?state.sunDistance<=ASTA_ORB_DEGREES:state.speed>JUPITER_MEAN_DAILY_MOTION;
+  const leftSide=inside(left,testLeft);
   for(let i=0;i<32&&b-a>1000;i++){
     const mid=Math.floor((a+b)/2),state=await stateAt(mid);
-    const test=state.speed;
-    const isLeftSide=testLeft==='retrograde'?test<0:testLeft==='asta'?state.sunDistance<=ASTA_ORB_DEGREES:test>JUPITER_MEAN_DAILY_MOTION;
-    if(isLeftSide===side)a=mid;else b=mid;
+    if(inside(state,testLeft)===leftSide)a=mid;else b=mid;
   }
   return Math.round((a+b)/2000)*1000;
 }
