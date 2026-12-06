@@ -1,6 +1,6 @@
 # SMV Native Offline Android Migration — Route B
 
-Status: Draft architecture + isolated runtime POC scaffold; device execution not yet certified  
+Status: Draft architecture + isolated runtime POC; physical Android 10 Swiss WASM execution passed; numerical parity and full app migration remain unverified  
 Date: 2026-12-06  
 Scope: Production Android apps only — SMV ASTRO, SMV HOROSCOPE and SMV CALENDAR.
 
@@ -77,7 +77,7 @@ The POC:
 - requests real Swiss Ephemeris Sun/Moon calculations and Lahiri ayanamsa for 06/12/2026;
 - displays results in a standalone native Android Activity; it does not create a WebView screen or request network permission.
 
-This is an implementation scaffold, **not a passing runtime proof yet**. No device/emulator execution or numerical parity result is claimed. The next gate is to build and run it on API 29 (Android 10) and a current Android device, inspect the returned Swiss flags and outputs, and compare them with the approved production/browser baseline. If any sandbox feature or Emscripten hook is unsupported, stop and evaluate a JNI/native Swiss Ephemeris path rather than modifying production apps.
+The isolated POC has now executed the repository's real Swiss Ephemeris WASM offline on the user's physical Realme Android 10 device. The screen output confirmed local `sepl_18.se1` and `semo_18.se1` access and returned Sun longitude, Moon longitude and Lahiri ayanamsa for 06/12/2026 UTC. This proves this one runtime path on that device; it does not prove numerical parity against an independent production/browser fixture, full Horoscope/Calendar calculations, the 600–2999 range, or production readiness. The GitHub API 29 emulator image used in CI does not support JavaScriptSandbox in its installed WebView provider; CI now records that test as skipped and uploads provider diagnostics rather than reporting it as a Swiss calculation failure. The next gate is to capture an independent production/browser baseline for the same UTC instant and settings, compare all output fields and Swiss return flags, and then test representative Horoscope and Calendar fixtures. A current Android device test is also still required. If any sandbox feature or Emscripten hook is unsupported, stop and evaluate a JNI/native Swiss Ephemeris path rather than modifying production apps.
 
 Before choosing the runtime, the proof must load the real Swiss Ephemeris wrapper and its actual `.wasm` plus representative `.se1` files. The current wrapper explicitly disables its legacy `.data` preload and reads the `.se1` files directly; confirm that no other production calculation module requires a separate `.data` asset. It must calculate a known chart and match the existing browser baseline numerically. The proof must run on a physical Android 10 device or an equivalent API 29 emulator, not just on a desktop JVM.
 
@@ -143,6 +143,6 @@ A release candidate is not considered migrated until all of these pass:
 
 ## 7. Scope of this PR
 
-This PR now contains the migration architecture and a separate runtime POC scaffold. It does **not** remove WebView or change production behaviour. It does not yet claim that the Swiss Ephemeris calculation runs successfully on Android.
+This PR contains the migration architecture and a separate runtime POC. The real Swiss Ephemeris WASM calculation has passed offline on one physical Android 10 device. It does **not** remove WebView or change production behaviour, and it does not yet establish numerical parity or full app migration.
 
 Production WebView removal must happen only after the POC passes API 29/current-device execution and numerical parity.
