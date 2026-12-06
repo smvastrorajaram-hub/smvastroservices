@@ -31,10 +31,12 @@ test('Horoscope and Calendar expose separate native calculation screens', async 
   assert.match(calendarMain, /EXTRA_URL = "smv_open_url"/);
   assert.match(horoscopeMain, /private String resolveStartUrl\(Intent intent\)/);
   assert.match(calendarMain, /private String resolveStartUrl\(Intent intent\)/);
-  assert.match(horoscopeMain, /Native Offline/);
-  assert.match(calendarMain, /Native Offline/);
-  assert.match(horoscopeMain, /new Intent\(this, NativeHoroscopeActivity\.class\)/);
-  assert.match(calendarMain, /new Intent\(this, NativeCalendarActivity\.class\)/);
+  assert.doesNotMatch(horoscopeMain, /ProgressBar|onProgressChanged|Native Offline/);
+  assert.doesNotMatch(calendarMain, /ProgressBar|onProgressChanged|Native Offline/);
+  assert.match(horoscopeMain, /root\.addView\(webView, webParams\)/);
+  assert.match(calendarMain, /root\.addView\(webView, webParams\)/);
+  assert.doesNotMatch(horoscopeMain, /webParams\.topMargin/);
+  assert.doesNotMatch(calendarMain, /webParams\.topMargin/);
   assert.match(await read('smvhoroscopeproduction/build.gradle'), /project\(":smvnative"\)/);
   assert.match(await read('smvcalendarproduction/build.gradle'), /project\(":smvnative"\)/);
 });
@@ -51,7 +53,7 @@ test('SMV ASTRO has a separate native dashboard and retains existing Firebase an
   assert.match(manifest, /\.NativePushMessagingService/);
   assert.match(main, /NativeWebBridge\.install\(this, webView\)/);
   assert.match(await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java'), /NativeGoogleSignIn/);
-  assert.match(main, /Native Dashboard/);
+  assert.doesNotMatch(main, /ProgressBar|onProgressChanged|Native Dashboard/);
   assert.match(dashboard, /Firebase login, registration, profile/);
   assert.match(dashboard, /smv_open_url/);
 });
@@ -98,6 +100,30 @@ test('native Calendar renders compact Panchangam and current Pancha Pakshi activ
   assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
   assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
   assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+});
+
+test('all app launchers are native-first with no WebView loading strip or top shortcut', async () => {
+  const files = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java',
+    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java',
+    'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
+  ];
+  for (const file of files) {
+    const source = await read(file);
+    assert.doesNotMatch(source, /ProgressBar|onProgressChanged/);
+    assert.doesNotMatch(source, /nativeButton|Native Offline|Native Dashboard/);
+    assert.doesNotMatch(source, /webParams\.topMargin/);
+    assert.match(source, /WebSettings\.LOAD_DEFAULT/);
+    assert.match(source, /never clear WebView or origin storage on app launch/);
+  }
+  for (const manifestPath of [
+    'smvastroproduction/src/main/AndroidManifest.xml',
+    'smvhoroscopeproduction/src/main/AndroidManifest.xml',
+    'smvcalendarproduction/src/main/AndroidManifest.xml'
+  ]) {
+    const manifest = await read(manifestPath);
+    assert.match(manifest, /android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+  }
 });
 
 test('native runtime keeps app minSdk 24 and guards JavaScriptEngine below API 26', async () => {
