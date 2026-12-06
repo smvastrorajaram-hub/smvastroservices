@@ -279,19 +279,21 @@ async function collectTransitBoundaries(referenceTs,initialSign,direction,janmaR
   // crossing only closes the current row; subsequent crossings complete
   // previous/next rows. Continue until six approved special rows are complete.
   for(let step=0;step<MAX_TRANSIT_PERIODS_EACH_SIDE+1&&specialCount<SPECIAL_PERIODS_EACH_SIDE;step++){
+    const endingSign=currentSign;
     const boundary=await findSignBoundary(cursor,currentSign,direction);
     if(boundary===null)break;
     boundaries.push(boundary);
+    // The first boundary closes the present period. Every later boundary
+    // completes one fully bounded period on this side of the current date.
+    if(step>0){
+      const houseFromMoon=mod(Number(endingSign)-Number(janmaRasiIndex),12)+1;
+      if(classifySaturnTransitHouse(houseFromMoon))specialCount++;
+    }
     cursor=boundary+(direction<0?-1_000:1_000);
     const year=new Date(cursor).getUTCFullYear();
     if(year<600||year>2999)break;
     currentSign=await signAt(cursor);
     signs.push(currentSign);
-    const completedSignIndex=signs.length-2;
-    if(completedSignIndex>=1){
-      const houseFromMoon=mod(Number(signs[completedSignIndex])-Number(janmaRasiIndex),12)+1;
-      if(classifySaturnTransitHouse(houseFromMoon))specialCount++;
-    }
     if(step%16===15)await new Promise(resolve=>setTimeout(resolve,0));
   }
   return {boundaries,signs};
