@@ -26,13 +26,13 @@ permissions:
 
 concurrency:
   group: smv-android-runtime-poc-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-test-api29:
     name: Build POC APK and test on Android 10 emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 30
 
     steps:
       - name: Checkout POC source
@@ -74,7 +74,17 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 180
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: |
+            echo "=== Android emulator pre-launch diagnostics ==="
+            adb version
+            emulator -version
+            echo "=== Available AVDs ==="
+            avdmanager list avd || true
+            echo "=== Runner memory and disk ==="
+            free -h
+            df -h "$HOME"
           script: |
             set +e
             mkdir -p android-runtime-poc/test-results
