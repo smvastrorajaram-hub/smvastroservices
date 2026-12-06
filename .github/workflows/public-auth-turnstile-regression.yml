@@ -1,0 +1,30 @@
+name: Public Auth Turnstile Regression
+
+on:
+  pull_request:
+    paths:
+      - "public/smvastro.mjs"
+      - "tests/public-auth-turnstile-regression.mjs"
+      - "package.json"
+      - ".github/workflows/public-auth-turnstile-regression.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/smvastro.mjs"
+      - "tests/public-auth-turnstile-regression.mjs"
+      - "package.json"
+      - ".github/workflows/public-auth-turnstile-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  auth-turnstile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Turnstile early-submit and successful-login gate regressions
+        run: npm run test:auth-turnstile
