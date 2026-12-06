@@ -8,7 +8,7 @@ const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-a2fe786a37132a9e' : 'smv-7542
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v355-jupiter-events-20261206' : 'v354-jupiter-events-20261206';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v356-shani-jupiter-events-20261206' : 'v355-shani-jupiter-events-20261206';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -28,7 +28,7 @@ const CORE=[
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
