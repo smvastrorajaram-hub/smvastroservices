@@ -35,15 +35,15 @@ public final class SwissEphemerisWasmProbe {
             requireFeature(sandbox, JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN);
 
             byte[] wasm = readAsset(context, "swisseph.wasm");
-            byte[] sepl = readAsset(context, "sepl_24.se1");
-            byte[] semo = readAsset(context, "semo_24.se1");
-            validateEphemerisHeader(sepl, "sepl_24.se1");
-            validateEphemerisHeader(semo, "semo_24.se1");
+            byte[] sepl = readAsset(context, "sepl_18.se1");
+            byte[] semo = readAsset(context, "semo_18.se1");
+            validateEphemerisHeader(sepl, "sepl_18.se1");
+            validateEphemerisHeader(semo, "semo_18.se1");
 
             JavaScriptIsolate isolate = sandbox.createIsolate();
             isolate.provideNamedData("smv-swiss-wasm", wasm);
-            isolate.provideNamedData("smv-sepl-24", sepl);
-            isolate.provideNamedData("smv-semo-24", semo);
+            isolate.provideNamedData("smv-sepl-18", sepl);
+            isolate.provideNamedData("smv-semo-18", semo);
 
             loadFactoryScript(context, sandbox, isolate);
 
@@ -58,8 +58,8 @@ public final class SwissEphemerisWasmProbe {
                     "Runtime: AndroidX JavaScriptEngine 1.1.1\n" +
                     "WebView screen: not created\n" +
                     "WASM bytes: " + wasm.length + "\n" +
-                    "Local DE441 sepl_24.se1: " + sepl.length + " bytes\n" +
-                    "Local DE441 semo_24.se1: " + semo.length + " bytes\n\n" +
+                    "Local sepl_18.se1: " + sepl.length + " bytes\n" +
+                    "Local semo_18.se1: " + semo.length + " bytes\n\n" +
                     "Swiss result (UTC 06/12/2026 00:00:00):\n" + result +
                     "\n\nThis verifies local WASM execution and local ephemeris file access. " +
                     "It does not yet certify full Horoscope/Calendar UI migration or numerical parity.";
@@ -123,13 +123,12 @@ public final class SwissEphemerisWasmProbe {
         isolate.evaluateJavaScriptAsync(source).get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
-
     private static String buildCalculationScript() {
         return """
             (async function () {
               const wasmBuffer = await android.consumeNamedDataAsArrayBuffer("smv-swiss-wasm");
-              const seplBuffer = await android.consumeNamedDataAsArrayBuffer("smv-sepl-24");
-              const semoBuffer = await android.consumeNamedDataAsArrayBuffer("smv-semo-24");
+              const seplBuffer = await android.consumeNamedDataAsArrayBuffer("smv-sepl-18");
+              const semoBuffer = await android.consumeNamedDataAsArrayBuffer("smv-semo-18");
 
               const header = (bytes) => new TextDecoder().decode(new Uint8Array(bytes, 0, 80));
               if (!header(seplBuffer).startsWith("SWISSEPH") ||
@@ -142,13 +141,13 @@ public final class SwissEphemerisWasmProbe {
               });
 
               module.FS_createPath("/", "sweph", true, true);
-              module.FS_createDataFile("/sweph", "sepl_24.se1",
+              module.FS_createDataFile("/sweph", "sepl_18.se1",
                   new Uint8Array(seplBuffer), true, true, true);
-              module.FS_createDataFile("/sweph", "semo_24.se1",
+              module.FS_createDataFile("/sweph", "semo_18.se1",
                   new Uint8Array(semoBuffer), true, true, true);
 
-              const verifySepl = module.FS.readFile("/sweph/sepl_24.se1");
-              const verifySemo = module.FS.readFile("/sweph/semo_24.se1");
+              const verifySepl = module.FS.readFile("/sweph/sepl_18.se1");
+              const verifySemo = module.FS.readFile("/sweph/semo_18.se1");
               if (verifySepl.length !== seplBuffer.byteLength ||
                   verifySemo.length !== semoBuffer.byteLength) {
                 throw new Error("The local ephemeris bytes were not completely written into the WASM filesystem.");
