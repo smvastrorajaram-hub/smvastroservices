@@ -130,7 +130,16 @@ public final class SwissEphemerisWasmProbe {
               const seplBuffer = await android.consumeNamedDataAsArrayBuffer("smv-sepl-18");
               const semoBuffer = await android.consumeNamedDataAsArrayBuffer("smv-semo-18");
 
-              const header = (bytes) => new TextDecoder().decode(new Uint8Array(bytes, 0, 80));
+              // AndroidX JavaScriptSandbox may not expose TextDecoder on older Android WebView providers.
+              // Decode this fixed ASCII header using built-in ECMAScript primitives instead.
+              const header = (bytes) => {
+                const view = new Uint8Array(bytes, 0, 80);
+                let value = "";
+                for (let i = 0; i < view.length; i++) {
+                  value += String.fromCharCode(view[i]);
+                }
+                return value;
+              };
               if (!header(seplBuffer).startsWith("SWISSEPH") ||
                   !header(semoBuffer).startsWith("SWISSEPH")) {
                 throw new Error("Bundled .se1 files failed their in-runtime header validation.");
