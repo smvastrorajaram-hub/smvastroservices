@@ -2,6 +2,10 @@ package in.smvastroservices.nativeengine;
 
 import org.json.JSONObject;
 
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -16,6 +20,56 @@ public final class NativeInputParser {
     private static final Pattern TIME_12 = Pattern.compile("^(0?[1-9]|1[0-2]):([0-5]\\d):([0-5]\\d)\\s*(AM|PM)$", Pattern.CASE_INSENSITIVE);
 
     private NativeInputParser() {}
+
+    /** Adds DD/MM/YYYY typing separators while preserving three-digit years. */
+    public static void attachDateMask(EditText field) {
+        attachMask(field, false);
+    }
+
+    /** Adds HH:MM:SS separators and retains an optional AM/PM suffix. */
+    public static void attachTimeMask(EditText field) {
+        attachMask(field, true);
+    }
+
+    private static void attachMask(EditText field, boolean time) {
+        final boolean[] changing = {false};
+        field.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable editable) {
+                if (changing[0]) return;
+                String raw = editable.toString();
+                String digits = raw.replaceAll("[^0-9]", "");
+                if (time) {
+                    if (digits.length() > 6) digits = digits.substring(0, 6);
+                } else if (digits.length() > 8) {
+                    digits = digits.substring(0, 8);
+                }
+                StringBuilder formatted = new StringBuilder();
+                for (int i = 0; i < digits.length(); i++) {
+                    if (time) {
+                        if (i == 2 || i == 4) formatted.append(':');
+                    } else if (i == 2 || i == 4) {
+                        formatted.append('/');
+                    }
+                    formatted.append(digits.charAt(i));
+                }
+                if (time && digits.length() == 6) {
+                    String suffix = raw.toUpperCase(Locale.US).replaceAll("[^APM]", "");
+                    if (suffix.startsWith("AM")) formatted.append(" AM");
+                    else if (suffix.startsWith("PM")) formatted.append(" PM");
+                    else if (suffix.equals("A") || suffix.equals("P")) formatted.append(' ').append(suffix);
+                }
+                String next = formatted.toString();
+                if (!next.equals(raw)) {
+                    changing[0] = true;
+                    editable.replace(0, editable.length(), next);
+                    field.setSelection(editable.length());
+                    changing[0] = false;
+                }
+            }
+        });
+    }
 
     public static JSONObject createInput(String dateText, String timeText, String latitudeText,
                                          String longitudeText, String timezoneText, String language,
