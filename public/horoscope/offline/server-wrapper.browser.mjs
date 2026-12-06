@@ -187,7 +187,11 @@ async function calculateProductionTrueBphs(input){
     const numericOffset=Number(suppliedOffset);
     if(Number.isFinite(numericOffset))request.utcOffsetMinutes=numericOffset;
   }
-  // Native Android JavaScriptEngine has no browser navigator. The host must explicitly\n  // select the offline provider before importing this module; this keeps native\n  // calculations local-only instead of attempting the DE441 network provider.\n  const offline=globalThis.__SMV_RUNTIME_CONFIG__?.forceOffline===true ||\n    globalThis.navigator?.onLine===false;
+  // Native Android JavaScriptEngine has no browser navigator. The host must explicitly
+  // select the offline provider before importing this module; this keeps native
+  // calculations local-only instead of attempting the DE441 network provider.
+  const offline=globalThis.__SMV_RUNTIME_CONFIG__?.forceOffline===true ||
+    globalThis.navigator?.onLine===false;
   if(!offline){
     try{
       const engine=await getTrueBphsDe441Engine();
