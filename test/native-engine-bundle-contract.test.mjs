@@ -38,12 +38,13 @@ test('native Horoscope entrypoint invokes the complete existing offline report e
   assert.match(source, /result\.ok !== true/);
 });
 
-test('native Calendar entrypoint reuses Panchangam and the unchanged Pancha Pakshi source', async () => {
+test('native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source', async () => {
   const source = await read('public/horoscope/native-calendar-engine.mjs');
-  assert.match(source, /transit_panchang\.browser\.mjs/);
-  assert.match(source, /calendar-pancha-pakshi\.mjs/);
+  assert.match(source, /calendar-worker\\.mjs/);
+  assert.match(source, /existing-calendar-worker/);
+  assert.match(source, /globalThis\\.onmessage/);
+  assert.match(source, /calendar-pancha-pakshi\\.mjs/);
   assert.match(source, /buildPakshiDay/);
-  assert.match(source, /panchang\(input, chart\)/);
 });
 
 test('all Swiss Ephemeris year groups required by the 600–2999 range are present', async () => {
