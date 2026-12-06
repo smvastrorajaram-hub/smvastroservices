@@ -2,16 +2,11 @@ package in.smvastroservices.runtimepoc;
 
 import static org.junit.Assert.assertTrue;
 
-import androidx.test.filters.SdkSuppress;
-import androidx.test.filters.SmallTest;
-import androidx.test.filters.Suppress;
-
+import androidx.javascriptengine.JavaScriptSandbox;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.InstrumentationRegistry;
 
-import androidx.test.platform.app.InstrumentationRegistry as PlatformInstrumentationRegistry;
-
+import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -19,6 +14,14 @@ import org.junit.runner.RunWith;
 public final class SwissEphemerisWasmProbeTest {
     @Test
     public void actualSwissEphemerisRunsWithoutNetworkOrWebViewScreen() throws Exception {
+        // Some API 29 emulator images ship a WebView provider without the
+        // JavaScriptSandbox feature. Report that environment as skipped rather
+        // than disguising it as a Swiss Ephemeris execution failure.
+        Assume.assumeTrue(
+                "SKIPPED: installed WebView provider does not support AndroidX JavaScriptSandbox; " +
+                        "run the physical-device POC on a supported provider.",
+                JavaScriptSandbox.isSupported());
+
         String result = SwissEphemerisWasmProbe.run(
                 ApplicationProvider.getApplicationContext());
 
