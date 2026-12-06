@@ -96,7 +96,7 @@ test('Production public-content API accepts the www host and Pages.dev host', ()
 
 
 test('Cloudinary PDF iframe is permitted by the production Content Security Policy', () => {
-  const csp = responseHeaders.match(/Content-Security-Policy:\s*([^\\n]+)/)?.[1] || '';
+  const csp = responseHeaders.match(/Content-Security-Policy:[ \\t]*([^\\r\\n]*)/)?.[1] || '';
   assert.match(csp, /frame-src[^;]*https:\/\/res\.cloudinary\.com/);
   assert.match(csp, /media-src[^;]*https:/);
 });
