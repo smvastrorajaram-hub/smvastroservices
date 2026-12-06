@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => readFile(path.join(root, relative), 'utf8');
+
+test('Horoscope and Calendar expose separate native calculation screens', async () => {
+  const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
+  const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
+  const horoscopeMain = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+  const calendarMain = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
+  assert.match(horoscopeManifest, /\.NativeHoroscopeActivity/);
+  assert.match(calendarManifest, /\.NativeCalendarActivity/);
+  assert.match(horoscopeMain, /Native Offline/);
+  assert.match(calendarMain, /Native Offline/);
+  assert.match(horoscopeMain, /new Intent\(this, NativeHoroscopeActivity\.class\)/);
+  assert.match(calendarMain, /new Intent\(this, NativeCalendarActivity\.class\)/);
+  assert.match(await read('smvhoroscopeproduction/build.gradle'), /project\(":smvnative"\)/);
+  assert.match(await read('smvcalendarproduction/build.gradle'), /project\(":smvnative"\)/);
+});
+
+test('SMV ASTRO has a separate native dashboard and retains existing Firebase and FCM integration', async () => {
+  const manifest = await read('smvastroproduction/src/main/AndroidManifest.xml');
+  const main = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+  const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+  assert.match(manifest, /\.NativeAstroDashboardActivity/);
+  assert.match(manifest, /\.NativePushMessagingService/);
+  assert.match(main, /NativeWebBridge\.install\(this, webView\)/);
+  assert.match(main, /NativeGoogleSignIn/);
+  assert.match(main, /Native Dashboard/);
+  assert.match(dashboard, /Firebase login, registration, profile/);
+  assert.match(dashboard, /smv_open_url/);
+});
+
+test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
+  const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
+  assert.match(parser, /year < 600 \|\| year > 2999/);
+  assert.match(parser, /DD\/MM\/YYYY or DD\/MM\/YYY/);
+  assert.match(parser, /Asia\/Kolkata/);
+  assert.match(parser, /getOffset\(wallAsUtc\)/);
+  assert.match(parser, /setGregorianChange\(new Date\(Long\.MIN_VALUE\)\)/);
+});
+
+test('native runtime keeps app minSdk 24 and guards JavaScriptEngine below API 26', async () => {
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  assert.match(runtime, /Build\.VERSION\.SDK_INT < 26/);
+  assert.match(await read('smvhoroscopeproduction/build.gradle'), /minSdk 24/);
+  assert.match(await read('smvcalendarproduction/build.gradle'), /minSdk 24/);
+  assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /tools:overrideLibrary="androidx\.javascriptengine"/);
+  assert.match(await read('smvcalendarproduction/src/main/AndroidManifest.xml'), /tools:overrideLibrary="androidx\.javascriptengine"/);
+});
