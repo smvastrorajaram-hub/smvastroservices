@@ -105,9 +105,46 @@ public final class NativeCalendarActivity extends Activity {
                     .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
                     .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
         }
-        text.append("\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"))
-                .append("\n\nCOMPLETE NATIVE RESULT\n").append(result.toString());
+        text.append("\\nபஞ்சபட்சி பக்ஷம்: ").append(pakshi == null ? "" : pakshi.optString("paksha"));
+        text.append("\\n\\nபஞ்சாங்கம் – முழு விவரங்கள்\\n");
+        appendJsonValue(p, text, 0);
+        text.append("\\nபஞ்சபட்சி – முழு கால அட்டவணை\\n");
+        appendJsonValue(pakshi, text, 0);
         return text.toString();
+    }
+
+    // Show the full worker and Pancha Pakshi payload in a readable native
+    // hierarchy rather than exposing raw JSON to the user.
+    private void appendJsonValue(Object value, StringBuilder out, int depth) {
+        String indent = new String(new char[Math.min(depth, 8)]).replace("\\0", "  ");
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object child = object.opt(key);
+                if (child == null || child == JSONObject.NULL) continue;
+                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2");
+                if (child instanceof JSONObject || child instanceof JSONArray) {
+                    out.append("\\n").append(indent).append(label).append("\\n");
+                    appendJsonValue(child, out, depth + 1);
+                } else {
+                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\\n");
+                }
+            }
+        } else if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = 0; i < array.length(); i++) {
+                Object child = array.opt(i);
+                if (child == null || child == JSONObject.NULL) continue;
+                if (child instanceof JSONObject || child instanceof JSONArray) {
+                    out.append(indent).append("• ").append(i + 1).append("\\n");
+                    appendJsonValue(child, out, depth + 1);
+                } else {
+                    out.append(indent).append("• ").append(String.valueOf(child)).append("\\n");
+                }
+            }
+        }
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
