@@ -72,6 +72,20 @@ test('native date and time input supports year 600–2999 and IANA timezone offs
   assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
 });
 
+test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
+  const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
+  assert.match(calendar, /பஞ்சபட்சி நிலை/);
+  assert.match(calendar, /படுபட்சி/);
+  assert.match(calendar, /தற்போதைய பறவைத் தொழில்கள்/);
+  assert.match(calendar, /currentPeriod\(JSONArray periods, long timestamp\)/);
+  assert.match(calendar, /currentSub\(JSONArray subs, long timestamp\)/);
+  assert.match(calendar, /selectedTimestamp\(JSONObject input\)/);
+  assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
+  assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
+  assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+});
+
 test('native runtime keeps app minSdk 24 and guards JavaScriptEngine below API 26', async () => {
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(runtime, /Build\.VERSION\.SDK_INT < 26/);
