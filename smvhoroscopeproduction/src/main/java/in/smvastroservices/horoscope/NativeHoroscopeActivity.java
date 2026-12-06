@@ -132,10 +132,10 @@ public final class NativeHoroscopeActivity extends Activity {
                 if (child == null || child == JSONObject.NULL) continue;
                 String label = key.replaceAll("([a-z])([A-Z])", "$1 $2");
                 if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append("\\n").append(indent).append(label).append("\\n");
+                    out.append("\n").append(indent).append(label).append("\n");
                     appendJsonValue(child, out, depth + 1);
                 } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\\n");
+                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
                 }
             }
         } else if (value instanceof JSONArray) {
@@ -144,10 +144,10 @@ public final class NativeHoroscopeActivity extends Activity {
                 Object child = array.opt(i);
                 if (child == null || child == JSONObject.NULL) continue;
                 if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append("• ").append(i + 1).append("\\n");
+                    out.append(indent).append("• ").append(i + 1).append("\n");
                     appendJsonValue(child, out, depth + 1);
                 } else {
-                    out.append(indent).append("• ").append(String.valueOf(child)).append("\\n");
+                    out.append(indent).append("• ").append(String.valueOf(child)).append("\n");
                 }
             }
         }
