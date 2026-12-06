@@ -2,6 +2,7 @@ plugins {
     id "com.android.library"
 }
 
+def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
 def generatedNativeAssets = layout.buildDirectory.dir("generated/nativeAssets")
 
 android {
@@ -28,18 +29,18 @@ dependencies {
 }
 
 tasks.register("prepareNativeEngineAssets", Exec) {
-    inputs.files(fileTree("${rootProject.projectDir}/public/horoscope") {
+    inputs.files(fileTree("${repoRoot}/public/horoscope") {
         include "**/*.mjs"
         include "offline/vendor/wasm/swisseph.wasm"
         include "offline/ephe/*.se1"
     })
     inputs.files(
-        file("${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs"),
-        file("${rootProject.projectDir}/package.json"),
-        file("${rootProject.projectDir}/package-lock.json")
+        file("${repoRoot}/scripts/build-native-engine-bundles.mjs"),
+        file("${repoRoot}/package.json"),
+        file("${repoRoot}/package-lock.json")
     )
     outputs.dir(generatedNativeAssets)
-    commandLine "node", "${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs",
+    commandLine "node", "${repoRoot}/scripts/build-native-engine-bundles.mjs",
         generatedNativeAssets.get().asFile.absolutePath
 }
 
