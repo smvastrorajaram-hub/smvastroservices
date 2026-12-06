@@ -3079,7 +3079,7 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 
 /* Saturn transit sits directly below Vimshottari current / next Dasha. */
 .smv-shani-gochara-horoscope{margin:12px 0 18px;padding:12px 14px;border:1px solid #d9c9b1;border-radius:10px;background:#fffdf8;color:#382c24}
-.smv-shani-gochara-horoscope h4{margin:0 0 8px;font-size:16px;font-weight:800}
+.smv-shani-gochara-horoscope h4{margin:0 0 10px;font-size:16px;font-weight:800}
 .smv-shani-gochara-loading,.smv-shani-gochara-position,.smv-shani-gochara-status,.smv-shani-gochara-period,.smv-shani-gochara-overlap{margin:5px 0;font-size:14px;line-height:1.55}
 .smv-shani-gochara-period{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px}
 .smv-shani-gochara-period strong{font-size:14px}
