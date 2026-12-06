@@ -49,6 +49,7 @@
             </intent-filter>
         </service>
 
+        <activity android:name=".NativeAstroDashboardActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
