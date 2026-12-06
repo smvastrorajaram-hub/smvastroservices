@@ -9,6 +9,8 @@ on:
       - 'public/smvastro.mjs'
       - 'test/verification-email.test.js'
       - 'tests/public-auth-turnstile-regression.mjs'
+      - 'tests/public-auth-registration-regression.mjs'
+      - 'public/index.html'
       - 'package.json'
       - 'public/smvastro.mjs'
       - 'test/api-security.test.js'
@@ -18,6 +20,10 @@ on:
     branches: [main]
     paths:
       - 'api-security.js'
+      - 'public/smvastro.mjs'
+      - 'public/index.html'
+      - 'tests/public-auth-turnstile-regression.mjs'
+      - 'tests/public-auth-registration-regression.mjs'
       - 'test/api-security.test.js'
       - 'server.js'
       - '.github/workflows/api-security-tests.yml'
@@ -44,8 +50,9 @@ jobs:
           node --check test/api-security.test.js
           node --check test/verification-email.test.js
           node --check tests/public-auth-turnstile-regression.mjs
+          node --check tests/public-auth-registration-regression.mjs
       - name: Verify request policy and Firebase account action emails
-        run: node --test test/api-security.test.js test/verification-email.test.js tests/public-auth-turnstile-regression.mjs
+        run: node --test test/api-security.test.js test/verification-email.test.js tests/public-auth-turnstile-regression.mjs tests/public-auth-registration-regression.mjs
       - name: Install isolated Express runtime for HTTP integration tests
         run: npm install --prefix "${RUNNER_TEMP}/api-security-deps" --no-save --no-package-lock express@4.21.2
       - name: Verify actual HTTP 413, CORS, HMAC and 429 behavior
