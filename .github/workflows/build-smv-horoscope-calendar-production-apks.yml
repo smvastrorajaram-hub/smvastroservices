@@ -7,12 +7,12 @@ on:
         description: "SMV HOROSCOPE version (v1.0, v1.1, etc.; v2 is accepted as v2.0)"
         required: true
         type: string
-        default: "v1.0"
+        default: "v8.1"
       calendar_version_name:
         description: "SMV CALENDAR version (independent sequence; v2 is accepted as v2.0)"
         required: true
         type: string
-        default: "v1.0"
+        default: "v8.1"
       build_signed_release:
         description: "Build both permanent signed Release APKs with the existing SMV Android signing key"
         required: true
@@ -124,8 +124,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      SMV_HOROSCOPE_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.horoscope_version_name || 'v1.0' }}
-      SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.calendar_version_name || 'v1.0' }}
+      SMV_HOROSCOPE_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.horoscope_version_name || 'v8.1' }}
+      SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.calendar_version_name || 'v8.1' }}
       SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - name: Checkout
