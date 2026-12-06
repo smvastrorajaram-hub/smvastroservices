@@ -53,6 +53,12 @@ test('Dedicated reader is a single content layer without site header or navigati
   assert.doesNotMatch(readerCss.slice(readerStyleStart), /display:\s*grid|grid-template-columns/);
 });
 
+test('Reader client script has valid JavaScript syntax', () => {
+  const script = detailHtml.match(/<script>\\s*([\\s\\S]*?)<\\/script>/);
+  assert.ok(script, 'reader client script must be present');
+  assert.doesNotThrow(() => new Function(script[1]));
+});
+
 test('Dedicated page reads published English content without requiring login', () => {
   assert.match(detailHtml, /smvastroservices\.astroservices\.workers\.dev\/public\/content/);
   assert.match(detailHtml, /credentials:\s*'omit'/);
