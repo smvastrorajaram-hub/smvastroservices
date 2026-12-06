@@ -89,7 +89,53 @@ jobs:
           adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
           gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
           test_status=${PIPESTATUS[0]}
+
+          # AndroidJUnitRunner can serialize JUnit assumption violations as
+          # <failure>. Normalize ONLY the explicit unsupported-sandbox assumption
+          # into the standard JUnit <skipped> element so reports reflect reality.
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          reports = glob.glob("android-runtime-poc/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+          if not reports:
+              print("No Android instrumentation XML report was produced.", file=sys.stderr)
+              sys.exit(1)
+
+          normalized = 0
+          for report in reports:
+              tree = ET.parse(report)
+              root = tree.getroot()
+              for testcase in root.iter("testcase"):
+                  failure = testcase.find("failure")
+                  if failure is None:
+                      continue
+                  message = (failure.text or "") + " " + failure.attrib.get("message", "")
+                  if "org.junit.AssumptionViolatedException" in message and "SKIPPED:" in message:
+                      testcase.remove(failure)
+                      testcase.append(ET.Element("skipped", {"message": message.splitlines()[0]}))
+                      normalized += 1
+
+              for suite in [root] + list(root.iter("testsuite")):
+                  cases = list(suite.findall("testcase"))
+                  if not cases:
+                      continue
+                  suite.set("tests", str(len(cases)))
+                  suite.set("failures", str(sum(1 for case in cases if case.find("failure") is not None)))
+                  suite.set("errors", str(sum(1 for case in cases if case.find("error") is not None)))
+                  suite.set("skipped", str(sum(1 for case in cases if case.find("skipped") is not None)))
+              tree.write(report, encoding="utf-8", xml_declaration=True)
+
+          print(f"Normalized {normalized} explicit unsupported-sandbox assumption(s) to JUnit skipped.")
+          if normalized == 0:
+              print("No explicit unsupported-sandbox assumption found; original test results were preserved.")
+          PY
+          normalize_status=$?
           adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt 2>&1 || true
+          if [ "$normalize_status" -ne 0 ]; then
+            exit "$normalize_status"
+          fi
           exit "$test_status"
           SMV_BASH
           chmod +x android-runtime-poc/run-api29-instrumentation.sh
