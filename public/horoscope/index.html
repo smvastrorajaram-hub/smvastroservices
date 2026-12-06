@@ -415,7 +415,12 @@ if(location.hostname==='smvastroservices.pages.dev'){
   }catch(_){}
   // The original pwa.js exits early when any parent Pages PWA is standalone.
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(){
+      navigator.serviceWorker.ready.then(function(reg){
+        var worker=reg.active||navigator.serviceWorker.controller;
+        if(worker)worker.postMessage({type:'SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES'});
+      }).catch(()=>{});
+    }).catch(()=>{});
   }
 })();
 </script></body></html>
