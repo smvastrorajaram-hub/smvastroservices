@@ -28,6 +28,7 @@ on:
       - "smvnative/**"
       - "public/horoscope/native-*-engine.mjs"
       - "scripts/build-native-engine-bundles.mjs"
+      - "scripts/verify-native-engine-runtime.mjs"
       - "test/native-engine-bundle-contract.test.mjs"
       - "test/native-offline-runtime-selector.test.mjs"
       - "test/android-native-offline-ui.test.mjs"
@@ -274,6 +275,9 @@ jobs:
           gradle --no-daemon \
             :smvhoroscopeproduction:assembleDebug \
             :smvcalendarproduction:assembleDebug
+
+      - name: Execute complete native Horoscope and Calendar calculations offline
+        run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
 
       - name: Upload debug test APKs
         if: ${{ (github.event_name != 'workflow_dispatch') && github.event_name != 'pull_request' }}
