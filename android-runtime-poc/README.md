@@ -28,7 +28,7 @@ Run the on-device instrumentation test:
 gradle -p android-runtime-poc :app:connectedDebugAndroidTest
 ```
 
-Use a physical Android 10 device or API 35 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime. The physical Realme Android 10 test has now passed offline using the real packaged WASM and local `.se1` files. The API 35 GitHub emulator image used in CI reports that its installed WebView provider does not support JavaScriptSandbox; the instrumentation test records this environment as **skipped**, not passed. CI also saves `dumpsys webviewupdate` output so the provider can be inspected.
+Use a physical Android 10 device or API 35 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime. The physical Realme Android 10 test has now passed offline using the real packaged WASM and local `.se1` files. The earlier API 29 GitHub emulator image used in CI had an outdated WebView provider and could not support JavaScriptSandbox. The workflow has now been moved to an API 35 emulator so the real WASM calculation can execute in CI; inspect the latest run report before treating it as a pass.
 
 ## Expected manual test
 
@@ -43,7 +43,7 @@ A green instrumentation test proves only that this isolated calculation path ran
 
 ## Device compatibility and fallback
 
-AndroidX JavaScriptEngine uses the device's installed WebView provider as an out-of-process JavaScript sandbox; this POC creates no WebView screen. Android 10/API 35 and current-device compatibility must be observed on actual devices. If the required sandbox features are absent or the real wrapper fails, do not add the dependency to production modules. Evaluate a JNI/native Swiss Ephemeris implementation or another maintained runtime with explicit ABI and 16 KB page-size validation.
+AndroidX JavaScriptEngine uses the device's installed WebView provider as an out-of-process JavaScript sandbox; this POC creates no WebView screen. Android 10/API 29 and current-device compatibility must be observed on actual devices. If the required sandbox features are absent or the real wrapper fails, do not add the dependency to production modules. Evaluate a JNI/native Swiss Ephemeris implementation or another maintained runtime with explicit ABI and 16 KB page-size validation.
 
 
 ## Build on GitHub Actions (no computer required)
@@ -67,7 +67,7 @@ Do not uninstall or update the existing SMV ASTRO, SMV HOROSCOPE or SMV CALENDAR
 
 ### What the GitHub emulator test does not prove
 
-The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The current GitHub API 35 emulator's WebView provider does not support JavaScriptSandbox, so its instrumentation test is explicitly skipped and provider diagnostics are uploaded. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
+The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The API 35 CI run is intended to execute the real WASM calculation instead of relying on the unsupported API 29 image. Its result must be checked in the latest Actions report; a skipped test is not a pass. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
 
 ## Physical-device result recorded
 
