@@ -2,6 +2,7 @@ package in.smvastroservices.nativeengine;
 
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
+import android.os.Build;
 
 import androidx.javascriptengine.JavaScriptIsolate;
 import androidx.javascriptengine.JavaScriptSandbox;
@@ -59,6 +60,9 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
     }
 
     private void initializeBlocking() throws Exception {
+        if (Build.VERSION.SDK_INT < 26) {
+            throw new UnsupportedOperationException("Native JavaScript runtime requires Android 8.0 or newer; the existing online app remains available on older Android versions.");
+        }
         if (!JavaScriptSandbox.isSupported()) {
             throw new UnsupportedOperationException(
                     "Android JavaScriptSandbox is not supported by this device's installed WebView provider.");
