@@ -184,7 +184,7 @@ jobs:
                   f"{total_errors} errors, {total_skipped} skipped."
               )
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-                  summary.write("### Android 10 instrumentation report\n")
+                  summary.write("### Android 15 instrumentation report\n")
                   summary.write(f"- Tests: {total_tests}\n")
                   summary.write(f"- Failures: {total_failures}\n")
                   summary.write(f"- Errors: {total_errors}\n")
@@ -225,7 +225,7 @@ jobs:
           script: |
             bash android-runtime-poc/run-api35-instrumentation.sh
 
-      - name: Upload Android 10 instrumentation report and logs
+      - name: Upload Android 15 instrumentation report and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
