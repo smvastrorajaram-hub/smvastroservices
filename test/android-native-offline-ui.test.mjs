@@ -29,8 +29,8 @@ test('Horoscope and Calendar expose separate native calculation screens', async 
   assert.match(calendarNative, /smv_open_url/);
   assert.match(horoscopeMain, /EXTRA_URL = "smv_open_url"/);
   assert.match(calendarMain, /EXTRA_URL = "smv_open_url"/);
-  assert.match(horoscopeMain, /private String resolveStartUrl\\(Intent intent\\)/);
-  assert.match(calendarMain, /private String resolveStartUrl\\(Intent intent\\)/);
+  assert.match(horoscopeMain, /private String resolveStartUrl\(Intent intent\)/);
+  assert.match(calendarMain, /private String resolveStartUrl\(Intent intent\)/);
   assert.match(horoscopeMain, /Native Offline/);
   assert.match(calendarMain, /Native Offline/);
   assert.match(horoscopeMain, /new Intent\(this, NativeHoroscopeActivity\.class\)/);
