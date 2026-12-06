@@ -7,6 +7,7 @@ import { localizeTransitEventLabel, sortTransitEvents } from '../public/horoscop
 const DAY = 86_400_000;
 
 test('Saturn event calculator uses shared SWIEPH/Lahiri provider and BPHS 92.2 15-degree Asta orb', async () => {
+  globalThis.__SMV_TEST_SATURN_SPEED__ = null;
   globalThis.__SMV_CREATE_SWEPH_WASM__ = async () => ({
     setSiderealLahiri() {},
     siderealSpeedFlags() { return 0; },
@@ -20,7 +21,7 @@ test('Saturn event calculator uses shared SWIEPH/Lahiri provider and BPHS 92.2 1
     calc(jd, body) {
       return {
         longitude: body === C.SATURN ? 210 : 180,
-        speed: body === C.SATURN ? 0.02 : 0,
+        speed: typeof globalThis.__SMV_TEST_SATURN_SPEED__ === 'function' ? globalThis.__SMV_TEST_SATURN_SPEED__(jd, body) : (body === C.SATURN ? 0.02 : 0),
         retFlag: 2
       };
     }
@@ -51,16 +52,11 @@ test('Saturn retrograde start and end stations are bisected at synthetic speed z
   const retroStart=Date.UTC(2029,0,5,12),retroEnd=Date.UTC(2029,0,12,12);
   const jdStart=retroStart/86400000+2440587.5,jdEnd=retroEnd/86400000+2440587.5;
   const observed=[];
-  globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
-    setSiderealLahiri(){},siderealSpeedFlags(){return 0;},ayanamsa(){return 0;},houses(){return {};},housesTropical(){return {};},
-    utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},
-    async ensureEphemerisFilesForDate(){},
-    calc(jd,body){
-      const speed=body===C.SATURN?(jd-jdStart)*(jd-jdEnd)*1e-6:0;
-      if(body===C.SATURN)observed.push({jd,speed});
-      return {longitude:body===C.SATURN?210:180,speed,retFlag:2};
-    }
-  });
+  globalThis.__SMV_TEST_SATURN_SPEED__=(jd,body)=>{
+    const speed=body===C.SATURN?(jd-jdStart)*(jd-jdEnd)*1e-6:0;
+    if(body===C.SATURN)observed.push({jd,speed});
+    return speed;
+  };
   const result=await calculateSaturnTransitEvents({startTimestamp:start,endTimestamp:end});
   const begin=result.events.find(item=>item.type.includes('வக்கிரத் தொடக்கம்'));
   const finish=result.events.find(item=>item.type.includes('மார்கி ஸ்தம்பனம்'));
@@ -70,6 +66,7 @@ test('Saturn retrograde start and end stations are bisected at synthetic speed z
   const before=observed.filter(item=>item.jd<jdStart).sort((a,b)=>b.jd-a.jd)[0];
   const after=observed.filter(item=>item.jd>jdStart).sort((a,b)=>a.jd-b.jd)[0];
   assert.ok(before?.speed>0&&after?.speed<0,'Saturn speed must change direct to retrograde');
+  globalThis.__SMV_TEST_SATURN_SPEED__=null;
 });
 test('Saturn events remain in the current special Saturn row while Jupiter is a separate layer', async () => {
   const { readFile } = await import('node:fs/promises');
