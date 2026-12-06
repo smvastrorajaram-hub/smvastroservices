@@ -44,3 +44,27 @@ A green instrumentation test proves only that this isolated calculation path ran
 ## Device compatibility and fallback
 
 AndroidX JavaScriptEngine uses the device's installed WebView provider as an out-of-process JavaScript sandbox; this POC creates no WebView screen. Android 10/API 29 and current-device compatibility must be observed on actual devices. If the required sandbox features are absent or the real wrapper fails, do not add the dependency to production modules. Evaluate a JNI/native Swiss Ephemeris implementation or another maintained runtime with explicit ABI and 16 KB page-size validation.
+
+
+## Build on GitHub Actions (no computer required)
+
+The repository workflow `.github/workflows/smv-android-runtime-poc.yml` builds this POC on GitHub-hosted runners and runs the instrumentation test on an Android 10 / API 29 emulator. It also uploads the debug APK and test reports as separate workflow artifacts.
+
+For the first run, the workflow is configured to start when this POC branch receives a matching push. After the workflow file is present on the repository's default branch, it can also be started manually from **Actions → SMV Android 10 Offline Swiss Runtime POC → Run workflow**.
+
+### Download and install on the Android 10 phone
+
+1. Open the repository on GitHub and select **Actions**.
+2. Open **SMV Android 10 Offline Swiss Runtime POC** and choose the latest run for this branch.
+3. Wait for the run to finish. A failed emulator test does not mean the APK is safe to use as a passing build; inspect the test report first.
+4. Under **Artifacts**, download `SMV-ANDROID10-SWISS-RUNTIME-POC-APK`. GitHub downloads it as a ZIP file.
+5. On the phone, open the ZIP in Files / File Manager and extract the APK.
+6. Tap the APK and allow installation from that file manager if Android asks. This is a separate debug POC package, not a production SMV update.
+7. Open **SMV JS Runtime Proof**. Turn on Airplane mode, then tap **Run SMV Swiss Ephemeris test**.
+8. Save or copy the full displayed result. If it starts with `PASS`, send the result text. If it says `FAILED`, send the complete error text instead.
+
+Do not uninstall or update the existing SMV ASTRO, SMV HOROSCOPE or SMV CALENDAR apps as part of this test.
+
+### What the GitHub emulator test does not prove
+
+A passing API 29 emulator test is a CI compatibility check, not proof that the specific Realme phone passes. The physical-phone Airplane Mode test is still required. After that, compare the exact same UTC date/time, Lahiri mode and ephemeris settings against the browser baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
