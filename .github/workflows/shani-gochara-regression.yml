@@ -25,6 +25,8 @@ on:
       - 'public/horoscope/horoscope.css'
       - 'public/horoscope/offline/saturn-transit.browser.mjs'
       - 'public/horoscope/offline/jupiter-transit.browser.mjs'
+      - 'public/horoscope/offline/saturn-transit-events.browser.mjs'
+      - 'test/saturn-transit-events.test.mjs'
       - 'test/jupiter-transit-conditions.test.mjs'
       - 'package.json'
       - 'public/horoscope/offline/wasm-provider.mjs'
