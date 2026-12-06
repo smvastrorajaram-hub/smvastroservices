@@ -22,7 +22,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Button;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,7 +34,6 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 6001;
 
     private WebView webView;
-    private ProgressBar progress;
     private ValueCallback<Uri[]> fileChooserCallback;
 
     @Override
@@ -56,29 +54,11 @@ public class MainActivity extends Activity {
     private void buildWebView() {
         FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
 
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        webParams.topMargin = dp(48);
-        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(3));
-        progressParams.gravity = Gravity.TOP;
-        progressParams.topMargin = dp(48);
-
         root.addView(webView, webParams);
-        root.addView(progress, progressParams);
-        Button nativeButton = new Button(this);
-        nativeButton.setText("Native Offline");
-        nativeButton.setAllCaps(false);
-        FrameLayout.LayoutParams nativeButtonParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP);
-        root.addView(nativeButton, nativeButtonParams);
-        nativeButton.setOnClickListener(view ->
-                startActivity(new Intent(this, NativeHoroscopeActivity.class)));
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -137,11 +117,6 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progress.setProgress(newProgress);
-                progress.setVisibility(newProgress >= 100 ? android.view.View.GONE : android.view.View.VISIBLE);
-            }
 
             @Override
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback,
