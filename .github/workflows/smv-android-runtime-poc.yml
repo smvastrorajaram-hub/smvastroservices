@@ -95,6 +95,7 @@ jobs:
           # into the standard JUnit <skipped> element so reports reflect reality.
           python3 - <<'PY'
           import glob
+          import os
           import re
           import sys
           import xml.etree.ElementTree as ET
@@ -182,13 +183,13 @@ jobs:
                   f"{total_tests} tests, {total_failures} failures, "
                   f"{total_errors} errors, {total_skipped} skipped."
               )
-              with open("GITHUB_STEP_SUMMARY", "a", encoding="utf-8") as summary:
-                  summary.write("### Android 10 instrumentation report\\n")
-                  summary.write(f"- Tests: {total_tests}\\n")
-                  summary.write(f"- Failures: {total_failures}\\n")
-                  summary.write(f"- Errors: {total_errors}\\n")
-                  summary.write(f"- Skipped: {total_skipped}\\n")
-                  summary.write("- Unsupported JavaScriptSandbox provider assumptions are reported as skipped, not as calculation failures.\\n")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("### Android 10 instrumentation report\n")
+                  summary.write(f"- Tests: {total_tests}\n")
+                  summary.write(f"- Failures: {total_failures}\n")
+                  summary.write(f"- Errors: {total_errors}\n")
+                  summary.write(f"- Skipped: {total_skipped}\n")
+                  summary.write("- Unsupported JavaScriptSandbox provider assumptions are reported as skipped, not as calculation failures.\n")
           PY
           normalize_status=$?
           adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt 2>&1 || true
