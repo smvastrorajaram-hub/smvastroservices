@@ -59,8 +59,8 @@ test('Jupiter retrograde start and end stations are bisected at synthetic speed 
   assert.ok(begin&&finish,'both Jupiter station events must be found');
   assert.ok(Math.abs(begin.timestamp-retroStart)<=1000);
   assert.ok(Math.abs(finish.timestamp-retroEnd)<=1000);
-  const before=observed.find(item=>Math.abs(item.jd-((retroStart-3600000)/86400000+2440587.5))<0.001);
-  const after=observed.find(item=>Math.abs(item.jd-((retroStart+3600000)/86400000+2440587.5))<0.001);
+  const before=observed.filter(item=>item.jd<jdStart).sort((a,b)=>b.jd-a.jd)[0];
+  const after=observed.filter(item=>item.jd>jdStart).sort((a,b)=>a.jd-b.jd)[0];
   assert.ok(before?.speed>0&&after?.speed<0,'Jupiter speed must change direct to retrograde');
 });
 test('Jupiter output is a separate layer with independent Dasha colour and cached offline',async()=>{
@@ -73,9 +73,9 @@ test('Jupiter output is a separate layer with independent Dasha colour and cache
   assert.ok(ui.includes('jupiterMahadasha'));
   assert.ok(ui.includes('jupiterBhukti'));
   const css=await readFile(new URL('../public/horoscope/horoscope.css',import.meta.url),'utf8');
-  assert.match(css,/\\.smv-jupiter-favourable\\{color:#16803c/);
-  assert.match(css,/\\.smv-jupiter-favourable-strong\\{color:#075b2a/);
-  assert.match(css,/\\.smv-jupiter-transit-layer\\{[^}]*background:#fbfffb/);
+  assert.match(css,/\.smv-jupiter-favourable\{color:#16803c/);
+  assert.match(css,/\.smv-jupiter-favourable-strong\{color:#075b2a/);
+  assert.match(css,/\.smv-jupiter-transit-layer\{[^}]*background:#fbfffb/);
   assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
   assert.match(ui,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
   assert.match(sw,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
