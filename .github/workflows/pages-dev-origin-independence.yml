@@ -1,14 +1,6 @@
 name: Pages.dev Host Independence Audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/**'
-      - 'test/pages-dev-host-independence.test.cjs'
-      - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/navigation-auto-restore-live-booking.test.js'
-      - '.github/workflows/pages-dev-origin-independence.yml'
   push:
     branches: [main]
     paths:

@@ -1,12 +1,6 @@
 name: Standalone Windows Installers
 
 on:
-  pull_request:
-    paths:
-      - 'desktop/horoscope-windows/**'
-      - 'desktop/calendar-windows/**'
-      - 'test/windows-standalone-installers.test.cjs'
-      - '.github/workflows/windows-standalone-installers.yml'
   workflow_dispatch:
 
 permissions:

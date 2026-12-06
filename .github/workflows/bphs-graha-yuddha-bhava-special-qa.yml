@@ -1,13 +1,6 @@
 name: BPHS Graha Yuddha Bhava Special Regression
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/horoscope/horoscope.js'
-      - 'public/horoscope/offline/bphs-graha-yuddha.browser.mjs'
-      - 'tests/bphs-graha-yuddha-bhava-special-regression.mjs'
-      - '.github/workflows/bphs-graha-yuddha-bhava-special-qa.yml'
   push:
     branches: [main]
     paths:

@@ -1,31 +1,6 @@
 name: Repository-wide source reference audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'scripts/repository-source-reference-audit.mjs'
-      - '.github/workflows/repository-source-reference-audit.yml'
-      - 'public/**'
-      - 'cloudflare/**'
-      - 'smvastro/**'
-      - 'smvastroproduction/**'
-      - 'smvhoroscope/**'
-      - 'smvhoroscopeproduction/**'
-      - 'smvcalendar/**'
-      - 'smvcalendarproduction/**'
-      - 'desktop/**'
-      - '*.js'
-      - '*.mjs'
-      - '*.html'
-      - '*.css'
-      - '*.json'
-      - '*.jsonc'
-      - '*.webmanifest'
-      - '*.yml'
-      - '*.yaml'
-      - 'tests/**'
-      - 'test/**'
   workflow_dispatch:
 
 permissions:

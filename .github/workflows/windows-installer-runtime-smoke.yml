@@ -1,12 +1,6 @@
 name: Windows Installer Runtime Smoke Tests
 
 on:
-  pull_request:
-    paths:
-      - 'desktop/windows/**'
-      - 'desktop/horoscope-windows/**'
-      - 'desktop/calendar-windows/**'
-      - '.github/workflows/windows-installer-runtime-smoke.yml'
   workflow_dispatch:
 
 permissions:

@@ -42,7 +42,5 @@ At high latitudes, some zodiac signs can be circumpolar and do not rise on that 
 - Swiss Lahiri ingress-epoch context: `public/horoscope/offline/swiss_vedic.browser.mjs`
 - Calendar worker: `public/horoscope/calendar-worker.mjs`
 - Offline cache: `public/horoscope/calendar/sw.js`
-- Multi-latitude regression: `tests/calendar-rasi-palan-regression.mjs`
 - Browser-level Libra/Scorpio ingress and full-sign OA comparison: `tests/calendar-rasi-palan-browser-smoke.mjs`
 
-The regression set covers Perambalur, Chennai, Tiruchirappalli, London, New York, Sydney, Tokyo, and Quito, and verifies that all 12 sign measures total exactly 60 nazhigai. It separately verifies that Libra selects Libra Rasi Mana and Scorpio selects Scorpio Rasi Mana, including the 16 November 2026 ingress and the following sunrise interval. A polar fixture verifies that non-rising signs are explicitly unavailable.

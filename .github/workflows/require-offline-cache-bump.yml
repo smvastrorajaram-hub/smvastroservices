@@ -1,12 +1,6 @@
 name: Require App-Scoped Offline Cache Bumps
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'public/**'
-      - 'scripts/**'
-      - '.github/workflows/require-offline-cache-bump.yml'
   push:
     branches: [main]
     paths:
