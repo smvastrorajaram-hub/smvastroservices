@@ -22,28 +22,28 @@ export function localizeTransitEventLabel(value, language = 'en') {
   if (language === 'ta') {
     if (EN_TO_TA[label]) return EN_TO_TA[label];
     return label
-      .replace(/அதி\\s*Retrograde/gi, 'அதிவக்கிரம்')
-      .replace(/\\bAtivakra\\b/gi, 'அதிவக்கிரம்')
-      .replace(/\\bAtichara\\b/gi, 'அதிசாரம்')
-      .replace(/\\bCombustion\\b/gi, 'அஸ்தமனம்')
-      .replace(/\\bRetrograde\\b/gi, 'வக்கிரம்')
-      .replace(/\\bStart\\b/gi, 'தொடக்கம்')
-      .replace(/\\bEnd\\b/gi, 'முடிவு')
-      .replace(/\\bFavourable Transit\\b/gi, 'சுப கோச்சாரம்')
-      .replace(/\\bHouse\\b/gi, 'இடம்');
+      .replace(/அதி\s*Retrograde/gi, 'அதிவக்கிரம்')
+      .replace(/\bAtivakra\b/gi, 'அதிவக்கிரம்')
+      .replace(/\bAtichara\b/gi, 'அதிசாரம்')
+      .replace(/\bCombustion\b/gi, 'அஸ்தமனம்')
+      .replace(/\bRetrograde\b/gi, 'வக்கிரம்')
+      .replace(/\bStart\b/gi, 'தொடக்கம்')
+      .replace(/\bEnd\b/gi, 'முடிவு')
+      .replace(/\bFavourable Transit\b/gi, 'சுப கோச்சாரம்')
+      .replace(/\bHouse\b/gi, 'இடம்');
   }
   if (TA_TO_EN[label]) return TA_TO_EN[label];
   return label
-    .replace(/அதி\\s*Retrograde/gi, 'Ativakra')
+    .replace(/அதி\s*Retrograde/gi, 'Ativakra')
     .replace(/அதிவக்கிரம்/gi, 'Ativakra')
     .replace(/அதிகபட்ச பின்னோக்கிய வேகம்/gi, 'Maximum Retrograde Speed')
-    .replace(/அதிசார\\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Atichara ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
-    .replace(/அஸ்தமனம்\\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Combustion ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
+    .replace(/அதிசார\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Atichara ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
+    .replace(/அஸ்தமனம்\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Combustion ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
     .replace(/வக்கிர ஸ்தம்பனம்/gi, 'Vakra-stambhana')
     .replace(/மார்கி ஸ்தம்பனம்/gi, 'Margi-stambhana')
     .replace(/வக்கிரத் தொடக்கம்/gi, 'Retrograde Start')
     .replace(/வக்கிர முடிவு/gi, 'Retrograde End')
-    .replace(/சுப கோச்சாரம்\\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Favourable Transit ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
+    .replace(/சுப கோச்சாரம்\s*(தொடக்கம்|முடிவு|Start|End)/gi, (_, edge) => 'Favourable Transit ' + (edge === 'தொடக்கம்' || edge === 'Start' ? 'Start' : 'End'))
     .replace(/அதிசாரம்/gi, 'Atichara')
     .replace(/அஸ்தமனம்/gi, 'Combustion')
     .replace(/வக்கிரம்/gi, 'Retrograde');
