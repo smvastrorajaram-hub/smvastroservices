@@ -1883,7 +1883,30 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         }
         return html+'</article>';
       };
-      const currentHtml=currentPeriod?renderRow(currentPeriod,true):'';
+      let currentHtml=currentPeriod?renderRow(currentPeriod,true):'';
+      if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
+        try{
+          const jupiterModule=await import('./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1');
+          const jupiter=await jupiterModule.calculateJupiterTransitEvents({
+            startTimestamp:Number(currentPeriod.startTimestamp),
+            endTimestamp:Number(currentPeriod.endTimestamp),
+            janmaRasiIndex:rasiIndex
+          });
+          if(!isCurrent())return;
+          const favorable=jupiter.house?.favorable;
+          const heading=language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions';
+          const houseText=language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+jupiter.house.house+'ஆம் இடம்':'House '+jupiter.house.house+' from natal Moon';
+          const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
+          const eventText=jupiter.events.map(item=>'<span class="smv-jupiter-event-item">'+item.type+': '+item.dateTime+'</span>').join(' · ');
+          const currentText='<span class="'+(favorable?'smv-jupiter-favourable':'')+'">'+houseText+(favorable?' · '+favorableText:'')+'</span>';
+          const details='<div class="smv-jupiter-current-events"><small><strong>'+heading+': </strong>'+currentText+(eventText?' · '+eventText:'')+'</small></div>';
+          currentHtml=currentHtml.replace('</article>',details+'</article>');
+        }catch(jupiterError){
+          if(!isCurrent())return;
+          const heading=language==='ta'?'குரு கோச்சாரக் கணக்கீடு':'Jupiter transit calculation';
+          currentHtml=currentHtml.replace('</article>','<div class="smv-jupiter-current-events"><small>'+heading+': '+String(jupiterError?.message||jupiterError)+'</small></div></article>');
+        }
+      }
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
       const pastTitle=language==='ta'?'முந்தைய '+selectedPeriods.previous.length+' சிறப்பு சனி காலங்கள்':'Previous '+selectedPeriods.previous.length+' special Saturn periods';
