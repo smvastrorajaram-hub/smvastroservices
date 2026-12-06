@@ -1885,32 +1885,11 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       };
       let currentHtml=currentPeriod?renderRow(currentPeriod,true):'';
       let saturnEventDetails='',jupiterEventDetails='';
-      const tamilEventLabel=value=>{
-        let label=String(value??'').trim();
-        const replacements=[
-          [/\bVakra[ -]?Stambhana\b/gi,'வக்கிர ஸ்தம்பனம்'],
-          [/\bMargi[ -]?Stambhana\b/gi,'மார்கி ஸ்தம்பனம்'],
-          [/\bAtivakra\b/gi,'அதிவக்கிரம்'],
-          [/\bAtichara\b/gi,'அதிசாரம்'],
-          [/\bAsta\b/gi,'அஸ்தமனம்'],
-          [/\bRetrograde\b/gi,'வக்கிரம்'],
-          [/\bDirect\b/gi,'நேர்கதி'],
-          [/\bStation\b/gi,'ஸ்தம்பனம்'],
-          [/\bStart\b/gi,'தொடக்கம்'],
-          [/\bEnd\b/gi,'முடிவு'],
-          [/\bPeak\b/gi,'உச்சம்'],
-          [/\bmaximum\b/gi,'அதிகபட்ச'],
-          [/\bSpeed\b/gi,'வேகம்'],
-          [/\bFavourable transit\b/gi,'சுப கோச்சாரம்'],
-          [/\bFavorable transit\b/gi,'சுப கோச்சாரம்'],
-          [/\bHouse\b/gi,'இடம்'],
-          [/\bfrom natal Moon\b/gi,'ஜென்ம சந்திர ராசியிலிருந்து']
-        ];
-        for(const [pattern,translated] of replacements)label=label.replace(pattern,translated);
-        return label;
-      };
-      const eventItemsHtml=(events,className)=>events.map(item=>'<span class="'+className+'">'+
-        (language==='ta'?tamilEventLabel(item.type):String(item.type??''))+': '+String(item.dateTime??'')+'</span>').join(' · ');
+      const transitDisplayModule=await import('./offline/transit-event-display.browser.mjs?v=20261206-transit-display-v1');
+      const eventItemsHtml=(events,className)=>transitDisplayModule.sortTransitEvents(events).map(item=>
+        '<div class="smv-transit-event-item '+className+'">'+
+        transitDisplayModule.localizeTransitEventLabel(item.type,language)+': '+String(item.dateTime??'')+'</div>'
+      ).join('');
       if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
         try{
           const saturnEventsModule=await import('./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1');
@@ -1921,9 +1900,10 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
           if(!isCurrent())return;
           const heading=language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions';
           const eventText=eventItemsHtml(saturnEvents.events,'smv-saturn-event-item');
-          saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+heading+': </strong>'+
-            (eventText||(language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period'))+
-            '</small></div>';
+          saturnEventDetails='<div class="smv-saturn-current-events"><strong>'+heading+'</strong>'+
+            '<div class="smv-transit-event-list">'+(eventText||'<div class="smv-transit-event-item">'+
+            (language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period')+
+            '</div>')+'</div></div>';
         }catch(saturnEventError){
           if(!isCurrent())return;
           saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+
@@ -1944,8 +1924,9 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
           const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
           const eventText=eventItemsHtml(jupiter.events,'smv-jupiter-event-item');
           const currentText='<span class="'+(favorable?'smv-jupiter-favourable':'')+'">'+houseText+(favorable?' · '+favorableText:'')+'</span>';
-          jupiterEventDetails='<div class="smv-jupiter-current-events"><small><strong>'+heading+': </strong>'+
-            currentText+(eventText?' · '+eventText:'')+'</small></div>';
+          jupiterEventDetails='<div class="smv-jupiter-current-events"><strong>'+heading+'</strong>'+
+            '<div class="smv-jupiter-current-house">'+currentText+'</div>'+
+            '<div class="smv-transit-event-list">'+eventText+'</div></div>';
         }catch(jupiterError){
           if(!isCurrent())return;
           jupiterEventDetails='<div class="smv-jupiter-current-events"><small><strong>'+
