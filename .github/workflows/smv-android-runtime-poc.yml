@@ -103,14 +103,14 @@ jobs:
             free -h
             df -h "$HOME"
           script: |
-            bash -o pipefail -c '
-              mkdir -p android-runtime-poc/test-results
-              adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
-              gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
-              test_status=$?
-              adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt || true
-              exit "$test_status"
-            '
+            bash -o pipefail <<'SMV_BASH'
+            mkdir -p android-runtime-poc/test-results
+            adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
+            gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
+            test_status=$?
+            adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt || true
+            exit "$test_status"
+            SMV_BASH
 
       - name: Upload Android 10 instrumentation report and logs
         if: ${{ always() }}
