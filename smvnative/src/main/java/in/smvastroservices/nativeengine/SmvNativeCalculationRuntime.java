@@ -1,0 +1,179 @@
+package in.smvastroservices.nativeengine;
+
+import android.content.Context;
+import android.os.ParcelFileDescriptor;
+
+import androidx.javascriptengine.JavaScriptIsolate;
+import androidx.javascriptengine.JavaScriptSandbox;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Local-only calculation bridge shared by SMV HOROSCOPE and SMV CALENDAR.
+ * The API accepts and returns JSON objects; no DOM, WebView, or network bridge is used.
+ */
+public final class SmvNativeCalculationRuntime implements AutoCloseable {
+    public enum Engine { HOROSCOPE, CALENDAR }
+
+    private static final long SANDBOX_TIMEOUT_SECONDS = 60;
+    private static final long CALCULATION_TIMEOUT_SECONDS = 180;
+    private static final String[] SUFFIXES = {"06", "12", "18", "24"};
+
+    private final Context context;
+    private final Engine engine;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private JavaScriptSandbox sandbox;
+    private JavaScriptIsolate isolate;
+    private volatile boolean closed;
+
+    private SmvNativeCalculationRuntime(Context context, Engine engine) {
+        this.context = context.getApplicationContext();
+        this.engine = engine;
+    }
+
+    public static CompletableFuture<SmvNativeCalculationRuntime> create(Context context, Engine engine) {
+        CompletableFuture<SmvNativeCalculationRuntime> result = new CompletableFuture<>();
+        Thread initializer = new Thread(() -> {
+            SmvNativeCalculationRuntime runtime = new SmvNativeCalculationRuntime(context, engine);
+            try {
+                runtime.initializeBlocking();
+                result.complete(runtime);
+            } catch (Throwable error) {
+                runtime.close();
+                result.completeExceptionally(error);
+            }
+        }, "smv-native-runtime-init");
+        initializer.start();
+        return result;
+    }
+
+    private void initializeBlocking() throws Exception {
+        if (!JavaScriptSandbox.isSupported()) {
+            throw new UnsupportedOperationException(
+                    "Android JavaScriptSandbox is not supported by this device's installed WebView provider.");
+        }
+        sandbox = JavaScriptSandbox.createConnectedInstanceAsync(context)
+                .get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        requireFeature(JavaScriptSandbox.JS_FEATURE_WASM_COMPILATION);
+        requireFeature(JavaScriptSandbox.JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER);
+        requireFeature(JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN);
+
+        isolate = sandbox.createIsolate();
+        provideAsset("native/swisseph.wasm", "smv-swiss-wasm");
+        for (String suffix : SUFFIXES) {
+            provideAsset("native/sepl_" + suffix + ".se1", "smv-sepl-" + suffix);
+            provideAsset("native/semo_" + suffix + ".se1", "smv-semo-" + suffix);
+        }
+
+        isolate.evaluateJavaScriptAsync(
+                "globalThis.__SMV_RUNTIME_CONFIG__={forceOffline:true};true;")
+                .get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+        String bundle = engine == Engine.HOROSCOPE
+                ? "native/smv-native-horoscope.js"
+                : "native/smv-native-calendar.js";
+        loadScriptAsset(bundle);
+
+        String api = engine == Engine.HOROSCOPE ? "SMVNativeHoroscope" : "SMVNativeCalendar";
+        String ready = isolate.evaluateJavaScriptAsync(
+                "(async()=>JSON.stringify(await globalThis." + api + ".initialize()))()")
+                .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        if (ready == null || ready.trim().isEmpty()) {
+            throw new IllegalStateException("Native calculation engine returned an empty initialization result.");
+        }
+    }
+
+    private void requireFeature(String feature) {
+        if (!sandbox.isFeatureSupported(feature)) {
+            throw new UnsupportedOperationException(
+                    "Installed JavaScript sandbox does not support required capability: " + feature);
+        }
+    }
+
+    private void provideAsset(String assetPath, String dataName) throws Exception {
+        byte[] bytes = readAsset(assetPath);
+        if (bytes.length == 0) throw new IllegalStateException("Required native runtime asset is empty: " + assetPath);
+        isolate.provideNamedData(dataName, bytes);
+    }
+
+    private byte[] readAsset(String assetPath) throws Exception {
+        try (InputStream input = context.getAssets().open(assetPath);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            return output.toByteArray();
+        }
+    }
+
+    private void loadScriptAsset(String assetPath) throws Exception {
+        byte[] script = readAsset(assetPath);
+        if (script.length == 0) throw new IllegalStateException("Native engine bundle is empty: " + assetPath);
+        if (sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)) {
+            File scriptFile = new File(context.getCacheDir(), assetPath.substring(assetPath.lastIndexOf('/') + 1));
+            try (FileOutputStream output = new FileOutputStream(scriptFile, false)) {
+                output.write(script);
+                output.getFD().sync();
+            }
+            try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.open(
+                    scriptFile, ParcelFileDescriptor.MODE_READ_ONLY)) {
+                isolate.evaluateJavaScriptAsync(descriptor)
+                        .get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            }
+            return;
+        }
+        if (!sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT)
+                && script.length > 48 * 1024) {
+            throw new UnsupportedOperationException(
+                    "This device cannot load the native calculation bundle within its JavaScript transaction limit.");
+        }
+        isolate.evaluateJavaScriptAsync(new String(script, StandardCharsets.UTF_8))
+                .get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    public CompletableFuture<JSONObject> calculate(JSONObject input) {
+        if (input == null) throw new IllegalArgumentException("Calculation input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String api = engine == Engine.HOROSCOPE ? "SMVNativeHoroscope" : "SMVNativeCalendar";
+                String method = engine == Engine.HOROSCOPE ? "calculate" : "daily";
+                String expression = "(async()=>JSON.stringify(await globalThis." + api + "." + method +
+                        "(JSON.parse(" + JSONObject.quote(input.toString()) + "))))()";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native calculation returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV " + engine.name() + " native calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
+    @Override
+    public void close() {
+        closed = true;
+        worker.shutdownNow();
+        if (sandbox != null) {
+            sandbox.close();
+            sandbox = null;
+            isolate = null;
+        }
+    }
+}
