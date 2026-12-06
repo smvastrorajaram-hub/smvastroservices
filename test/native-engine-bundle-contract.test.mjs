@@ -60,3 +60,36 @@ test('all Swiss Ephemeris year groups required by the 600–2999 range are prese
   const wasm = await stat(path.join(root, 'public/horoscope/offline/vendor/wasm/swisseph.wasm'));
   assert.ok(wasm.size > 100000);
 });
+
+
+test('native calculation screens are registered and reachable without replacing existing launchers', async () => {
+  const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
+  const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
+  const astroManifest = await read('smvastroproduction/src/main/AndroidManifest.xml');
+  const horoscopeMain = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+  const calendarMain = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
+  const astroMain = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+  const astroDashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+
+  assert.match(horoscopeManifest, /\.NativeHoroscopeActivity/);
+  assert.match(calendarManifest, /\.NativeCalendarActivity/);
+  assert.match(astroManifest, /\.NativeAstroDashboardActivity/);
+  assert.match(horoscopeMain, /new Intent\(this, NativeHoroscopeActivity[.]class\)/);
+  assert.match(calendarMain, /new Intent\(this, NativeCalendarActivity[.]class\)/);
+  assert.match(astroMain, /new Intent\(this, NativeAstroDashboardActivity[.]class\)/);
+  assert.match(astroDashboard, /in[.]smvastroservices[.]horoscope/);
+  assert.match(astroDashboard, /in[.]smvastroservices[.]calendar/);
+  assert.match(astroDashboard, /MainActivity[.]class/);
+});
+
+test('native Android calculation bridge exposes typed JSON input/output and local assets only', async () => {
+  const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
+  assert.match(bridge, /CompletableFuture<JSONObject> calculate[(]JSONObject input[)]/);
+  assert.match(bridge, /JS_FEATURE_WASM_COMPILATION/);
+  assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
+  assert.match(bridge, /provideNamedData/);
+  assert.match(bridge, /forceOffline:true/);
+  assert.match(parser, /year < 600 \|\| year > 2999/);
+  assert.match(parser, /DD\\/MM\\/YYYY or DD\\/MM\\/YYY/);
+});
