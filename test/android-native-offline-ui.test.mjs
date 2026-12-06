@@ -16,8 +16,11 @@ test('Horoscope and Calendar expose separate native calculation screens', async 
   assert.match(calendarManifest, /\.NativeCalendarActivity/);
   assert.match(horoscopeManifest, /<activity android:name="\.NativeHoroscopeActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
   assert.match(calendarManifest, /<activity android:name="\.NativeCalendarActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-  assert.doesNotMatch(horoscopeManifest, /<activity[\s\S]*?android:name="\.MainActivity"[\s\S]*?android.intent.action.MAIN/);
-  assert.doesNotMatch(calendarManifest, /<activity[\s\S]*?android:name="\.MainActivity"[\s\S]*?android.intent.action.MAIN/);
+  const horoscopeMainBlock = horoscopeManifest.match(/<activity[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/);
+  const calendarMainBlock = calendarManifest.match(/<activity[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/);
+  assert.ok(horoscopeMainBlock && calendarMainBlock);
+  assert.doesNotMatch(horoscopeMainBlock[0], /android.intent.action.MAIN/);
+  assert.doesNotMatch(calendarMainBlock[0], /android.intent.action.MAIN/);
   const horoscopeNative = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const calendarNative = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(horoscopeNative, /Open online HOROSCOPE version/);
@@ -38,7 +41,9 @@ test('SMV ASTRO has a separate native dashboard and retains existing Firebase an
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(manifest, /\.NativeAstroDashboardActivity/);
   assert.match(manifest, /<activity[\s\S]*?android:name="\.NativeAstroDashboardActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-  assert.doesNotMatch(manifest, /<activity[\s\S]*?android:name="\.MainActivity"[\s\S]*?android.intent.action.MAIN/);
+  const mainActivityBlock = manifest.match(/<activity[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/);
+  assert.ok(mainActivityBlock);
+  assert.doesNotMatch(mainActivityBlock[0], /android.intent.action.MAIN/);
   assert.match(manifest, /\.NativePushMessagingService/);
   assert.match(main, /NativeWebBridge\.install\(this, webView\)/);
   assert.match(await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java'), /NativeGoogleSignIn/);
