@@ -1896,50 +1896,47 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
         try{
           const saturnEventsModule=await import('./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1');
-          const saturnEvents=await saturnEventsModule.calculateSaturnTransitEvents({
-            startTimestamp:Number(currentPeriod.startTimestamp),
-            endTimestamp:Number(currentPeriod.endTimestamp)
-          });
+          const saturnEvents=await saturnEventsModule.calculateSaturnTransitEvents({startTimestamp:Number(currentPeriod.startTimestamp),endTimestamp:Number(currentPeriod.endTimestamp)});
           if(!isCurrent())return;
           const heading=language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions';
           const eventText=eventItemsHtml(saturnEvents.events,'smv-saturn-event-item');
-          saturnEventDetails='<div class="smv-saturn-current-events"><strong>'+heading+'</strong>'+
-            '<div class="smv-transit-event-list">'+(eventText||'<div class="smv-transit-event-item">'+
-            (language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period')+
-            '</div>')+'</div></div>';
+          saturnEventDetails='<div class="smv-saturn-current-events"><strong>'+heading+'</strong><div class="smv-transit-event-list">'+(eventText||'<div class="smv-transit-event-item">'+(language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period')+'</div>')+'</div></div>';
         }catch(saturnEventError){
           if(!isCurrent())return;
-          saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+
-            (language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions')+
-            '</strong>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></div>';
-        }
-        try{
-          const jupiterModule=await import('./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1');
-          const jupiter=await jupiterModule.calculateJupiterTransitEvents({
-            startTimestamp:Number(currentPeriod.startTimestamp),
-            endTimestamp:Number(currentPeriod.endTimestamp),
-            janmaRasiIndex:rasiIndex
-          });
-          if(!isCurrent())return;
-          const heading=language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions';
-          const favorable=jupiter.house?.favorable;
-          const houseText=language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+jupiter.house.house+'ஆம் இடம்':'House '+jupiter.house.house+' from natal Moon';
-          const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
-          const eventText=eventItemsHtml(jupiter.events,'smv-jupiter-event-item');
-          const jupiterDashaActive=Boolean(saturnDashaState?.jupiterMahadasha||saturnDashaState?.jupiterBhukti);
-          const favourableClass=favorable?(jupiterDashaActive?'smv-jupiter-favourable-strong':'smv-jupiter-favourable'):'';
-          const dashaText=jupiterDashaActive?(language==='ta'?' · குரு தசை/புக்தி':' · Jupiter Dasha/Bhukti'):'';
-          const currentText='<span class="'+favourableClass+'">'+houseText+(favorable?' · '+favorableText:'')+(favorable?dashaText:'')+'</span>';
-          jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+heading+'</strong>'+
-            '<div class="smv-jupiter-current-house">'+currentText+'</div>'+
-            '<div class="smv-transit-event-list">'+eventText+'</div></section>';
-        }catch(jupiterError){
-          if(!isCurrent())return;
-          jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+
-            (language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions')+
-            '</strong><small>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></section>';
+          saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+(language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions')+'</strong>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></div>';
         }
         currentHtml=currentHtml.replace('</article>',saturnEventDetails+'</article>');
+      }
+      try{
+        const jupiterModule=await import('./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v2');
+        const jupiterPeriods=await jupiterModule.calculateJupiterFavourablePeriods({nowTimestamp:Date.now(),janmaRasiIndex:rasiIndex,lookAheadDays:1460});
+        if(!isCurrent())return;
+        const heading=language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter Favourable Transit Periods';
+        const jupiterDashaActive=Boolean(saturnDashaState?.jupiterMahadasha||saturnDashaState?.jupiterBhukti);
+        const favourableClass=jupiterDashaActive?'smv-jupiter-favourable-strong':'smv-jupiter-favourable';
+        const houseLabel=house=>language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+house+'ஆம் இடம்':'House '+house+' from natal Moon';
+        const favourableLabel=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
+        const currentLabel=language==='ta'?'தற்போதைய நல்ல குரு கோச்சாரக் காலம்':'Current favourable Jupiter transit';
+        const nextLabel=language==='ta'?'அடுத்த நல்ல குரு கோச்சாரக் காலம்':'Next favourable Jupiter transit';
+        const noCurrent=language==='ta'?'தற்போது குருவுக்கு நல்ல கோச்சாரச் சிறப்புக் காலம் இல்லை.':'No favourable Jupiter transit period is active currently.';
+        const noNext=language==='ta'?'அடுத்த நல்ல குரு கோச்சாரக் காலம் கணக்கீட்டு வரம்பில் இல்லை.':'No upcoming favourable Jupiter period was found in the calculation range.';
+        const periodCard=(period,label,isCurrentPeriod)=>'<div class="smv-jupiter-period-card"><strong>'+label+'</strong><div class="smv-jupiter-current-house"><span class="'+(isCurrentPeriod?favourableClass:'smv-jupiter-favourable')+'">'+houseLabel(period.house)+' · '+favourableLabel+(isCurrentPeriod&&jupiterDashaActive?(language==='ta'?' · குரு தசை/புக்தி':' · Jupiter Dasha/Bhukti'):'')+'</span></div><div class="smv-jupiter-period-dates">'+(language==='ta'?'தொடக்கம்: ':'Start: ')+period.start+' · '+(language==='ta'?'முடிவு: ':'End: ')+period.end+'</div></div>';
+        let jupiterBody='';
+        if(jupiterPeriods.current){
+          jupiterBody+=periodCard(jupiterPeriods.current,currentLabel,true);
+          const jupiterEvents=await jupiterModule.calculateJupiterTransitEvents({startTimestamp:Number(jupiterPeriods.current.startTimestamp),endTimestamp:Number(jupiterPeriods.current.endTimestamp),janmaRasiIndex:rasiIndex});
+          if(!isCurrent())return;
+          const eventText=eventItemsHtml(jupiterEvents.events,'smv-jupiter-event-item');
+          jupiterBody+='<div class="smv-transit-event-list">'+(eventText||'<div class="smv-transit-event-item">'+(language==='ta'?'நடப்பு நல்ல குரு காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in the current favourable period')+'</div>')+'</div>';
+        }else{
+          jupiterBody+='<p class="smv-shani-gochara-status"><strong>'+noCurrent+'</strong></p>';
+        }
+        if(jupiterPeriods.next)jupiterBody+=periodCard(jupiterPeriods.next,nextLabel,false);
+        else jupiterBody+='<p class="smv-shani-gochara-status">'+noNext+'</p>';
+        jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+heading+'</strong>'+jupiterBody+'</section>';
+      }catch(jupiterError){
+        if(!isCurrent())return;
+        jupiterEventDetails='<section class="smv-jupiter-transit-layer"><strong>'+(language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter Favourable Transit Periods')+'</strong><small>: '+(language==='ta'?'குரு கோச்சாரக் காலங்களைக் கணக்கிட முடியவில்லை':'Unable to calculate favourable Jupiter periods')+'</small></section>';
       }
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
