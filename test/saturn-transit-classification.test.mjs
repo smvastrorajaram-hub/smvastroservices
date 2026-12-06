@@ -157,6 +157,7 @@ test('Shani section removes only the outer layer and enlarges the no-special-per
   assert.match(rules,/\.smv-shani-gochara-horoscope\{[\s\S]*?border:0;[\s\S]*?background:transparent;/);
   assert.match(rules,/\.smv-shani-gochara-horoscope\.is-dasha-overlap,[\s\S]*?border:0;/);
   assert.match(css,/\.smv-shani-gochara-horoscope \.smv-shani-gochara-status strong\{[\s\S]*?font-size:15px;[\s\S]*?font-weight:700;[\s\S]*?color:#000;/);
+  assert.match(css,/\.smv-shani-gochara-horoscope h4\{margin:0 0 10px;/);
   assert.match(horoscope,/<p class="smv-shani-gochara-status"><strong>'\+noCurrentSpecial\+'<\/strong><\/p>/);
   assert.doesNotMatch(horoscope,/smv-shani-gochara-status small/);
   assert.match(css,/\.smv-shani-period-row\{[^}]*border:1px solid/);
