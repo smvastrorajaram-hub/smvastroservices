@@ -141,14 +141,15 @@ async function smvMountTurnstile(containerId){
   return false;
  }
 }
-async function smvRequireTurnstileVerification(messageTarget){
+async function smvRequireTurnstileVerification(messageTarget,actionLabel="Login"){
  if(!SMV_TURNSTILE_ENABLED)return true;
  if(smvTurnstileServerUnavailable){
   if(messageTarget)messageTarget.innerHTML='<span class="error">Cloudflare verification is temporarily unavailable because the production Worker secret is not configured. Please contact the site administrator; do not keep retrying.</span>';
   return false;
  }
  if(!smvTurnstileToken){
-  if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first, then press Login again. Your current verification will remain active.</span>';
+  const action=actionLabel==="Register"?"the registration button":"Login";
+  if(messageTarget)messageTarget.innerHTML='<span class="error">Please complete the Cloudflare security verification first, then press '+action+' again. Your current verification will remain active.</span>';
   // Do not remount/reset here. The user may have pressed Login while the
   // Managed challenge was still running; removing the widget would discard
   // that in-progress challenge and make every retry start verification again.
@@ -1033,6 +1034,13 @@ async function openAdminEntry(){
 }
 
 
+function smvRegistrationPasswordError(password,confirmation){
+ const value=String(password??""),repeated=String(confirmation??"");
+ if(value.length<6)return "Password must contain at least 6 characters.";
+ if(!repeated)return "Please re-type your password to confirm it.";
+ if(value!==repeated)return "Password and Re-type Password do not match.";
+ return "";
+}
 function smvPasswordEye(visible){
  return visible?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.8 5.2A12 12 0 0112 5c6 0 10 7 10 7a19 19 0 01-4 4.5M6.3 6.3A20 20 0 002 12s4 7 10 7a12 12 0 005.7-1.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 }
@@ -1046,6 +1054,7 @@ function openAuth(mode="login"){
     ${!isLogin?`<label class="auth-field-label">Full Name</label><input class="auth-field" id="name" placeholder="Your full name" autocomplete="name"><label class="auth-field-label">Mobile Number</label><input class="auth-field" id="phone" placeholder="Your mobile number" autocomplete="tel">`:""}
     <label class="auth-field-label"><strong>${isLogin?"Email / Customer ID / Astrologer ID":"Email"}</strong></label><input class="auth-field" id="email" type="${isLogin?'text':'email'}" placeholder="${isLogin?'Email / Customer ID / Astrologer ID':'Email'}" autocomplete="${isLogin?'username':'email'}"${isLogin?' autocapitalize="none" spellcheck="false"':''}>
     <label class="auth-field-label"><strong>Password</strong></label><div class="password-wrap"><input class="auth-field" id="password" type="password" placeholder="Minimum 6 characters" autocomplete="${isLogin?"current-password":"new-password"}"><button type="button" class="password-toggle" id="passwordToggle" aria-label="Show password" aria-pressed="false">${smvPasswordEye(false)}</button></div>
+    ${!isLogin?`<label class="auth-field-label"><strong>Re-type Password</strong></label><input class="auth-field" id="confirmPassword" type="password" minlength="6" required placeholder="Re-type your password" autocomplete="new-password">`:""}
     <div id="smvAuthTurnstile" class="smv-turnstile-widget"></div>
     <button class="btn auth-submit" id="submitAuth">${isLogin?"LOGIN":"CREATE ACCOUNT"}</button>
     ${isLogin?`<div class="auth-divider" aria-hidden="true"><span>OR</span></div><button type="button" class="btn auth-google" id="googleAuthBtn"><span class="google-g" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.797 2.715v2.258h2.909c1.702-1.567 2.684-3.877 2.684-6.614Z"/><path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.956-2.181l-2.909-2.258c-.806.54-1.835.859-3.047.859-2.344 0-4.328-1.585-5.037-3.715H.956v2.332A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.963 10.705A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.168.281-1.705V4.963H.956A9 9 0 0 0 0 9c0 1.45.347 2.824.956 4.037l3.007-2.332Z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.507.454 3.44 1.345l2.581-2.581C13.464.892 11.426 0 9 0A9 9 0 0 0 .956 4.963l3.007 2.332C4.672 5.165 6.656 3.58 9 3.58Z"/></svg></span><span>Continue with Google</span></button><div class="auth-note"><a href="#" id="forgotAuth">Forgot Password?</a><span aria-hidden="true"> · </span><a href="#" id="switchAuth">Create new customer account</a></div>`:`<button class="btn gray auth-secondary" id="switchAuth">I already have an account</button>`}
@@ -1264,11 +1273,13 @@ async function smvResolveLoginIdentifier(identifier){
 }
 async function submitAuth(mode){
  if(mode==="login") smvUnlockDashboardNavigation();
- const msg=$("authMsg"),rawLogin=$("email").value.trim(),email=rawLogin,password=$("password").value;
+ const msg=$("authMsg"),rawLogin=$("email").value.trim(),email=rawLogin,password=$("password").value,confirmPassword=mode==="login"?"":String($("confirmPassword")?.value||"");
  if(!rawLogin||!password){msg.innerHTML='<span class="error">Please enter your Email, Customer ID or Astrologer ID and password.</span>';return;}
+ const passwordError=mode==="login"?"":smvRegistrationPasswordError(password,confirmPassword);
+ if(passwordError){msg.innerHTML='<span class="error">'+escapeHtml(passwordError)+'</span>';return;}
  const btn=$("submitAuth");btn.disabled=true;btn.textContent=mode==="login"?"Signing in...":"Creating...";
  try{
-  if(!await smvRequireTurnstileVerification(msg))return;
+  if(!await smvRequireTurnstileVerification(msg,mode==="login"?"Login":"Register"))return;
   if(mode==="login"){
     const resolvedLogin=await smvResolveLoginIdentifier(rawLogin);
     const email=resolvedLogin.email;
@@ -1581,12 +1592,14 @@ async function compressPhoto(file){
 }
 $("astroRegistrationForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const form=e.target,btn=form.querySelector('button[type="submit"]');
- const name=$("arName").value.trim(),mobile=$("arMobile").value.trim(),email=$("arEmail").value.trim(),password=$("arPassword").value,specialization=$("arSpecialization").value.trim(),experience=Number($("arExperience").value||0),languages=String($("arLanguages")?.value||"").split(/[,;|]/).map(v=>v.trim().replace(/\s+/g," ")).filter(Boolean),chatPricePerMinute=Number($("arChatRate")?.value),callPricePerMinute=Number($("arCallRate")?.value),bio=$("arBio").value.trim(),bankName=$("arBankName").value.trim(),accountName=$("arAccountName").value.trim(),accountNumber=$("arAccountNumber").value.trim(),ifsc=$("arIfsc").value.trim(),upi=$("arUpi").value.trim(),photoFile=$("arPhoto").files[0];
- if(!name||!mobile||!email||password.length<6||!specialization||experience<0||!languages.length||languages.length>12||languages.some(v=>v.length>40)||languages.join(", ").length>240||!Number.isFinite(chatPricePerMinute)||chatPricePerMinute<1||chatPricePerMinute>30||Math.abs(chatPricePerMinute*100-Math.round(chatPricePerMinute*100))>1e-7||!Number.isFinite(callPricePerMinute)||callPricePerMinute<1||callPricePerMinute>30||Math.abs(callPricePerMinute*100-Math.round(callPricePerMinute*100))>1e-7||!bio||!bankName||!accountName||!accountNumber||!ifsc||!photoFile){message("astroRegMsg",'<span class="error">Complete all required fields. Live Call and Live Chat rates must each be ₹1–₹30 per minute, with up to two decimal places.</span>');return;}
+ const name=$("arName").value.trim(),mobile=$("arMobile").value.trim(),email=$("arEmail").value.trim(),password=$("arPassword").value,confirmPassword=String($("arConfirmPassword")?.value||""),specialization=$("arSpecialization").value.trim(),experience=Number($("arExperience").value||0),languages=String($("arLanguages")?.value||"").split(/[,;|]/).map(v=>v.trim().replace(/\s+/g," ")).filter(Boolean),chatPricePerMinute=Number($("arChatRate")?.value),callPricePerMinute=Number($("arCallRate")?.value),bio=$("arBio").value.trim(),bankName=$("arBankName").value.trim(),accountName=$("arAccountName").value.trim(),accountNumber=$("arAccountNumber").value.trim(),ifsc=$("arIfsc").value.trim(),upi=$("arUpi").value.trim(),photoFile=$("arPhoto").files[0];
+ const passwordError=smvRegistrationPasswordError(password,confirmPassword);
+ if(passwordError){message("astroRegMsg",'<span class="error">'+escapeHtml(passwordError)+'</span>');return;}
+ if(!name||!mobile||!email||!specialization||experience<0||!languages.length||languages.length>12||languages.some(v=>v.length>40)||languages.join(", ").length>240||!Number.isFinite(chatPricePerMinute)||chatPricePerMinute<1||chatPricePerMinute>30||Math.abs(chatPricePerMinute*100-Math.round(chatPricePerMinute*100))>1e-7||!Number.isFinite(callPricePerMinute)||callPricePerMinute<1||callPricePerMinute>30||Math.abs(callPricePerMinute*100-Math.round(callPricePerMinute*100))>1e-7||!bio||!bankName||!accountName||!accountNumber||!ifsc||!photoFile){message("astroRegMsg",'<span class="error">Complete all required fields. Live Call and Live Chat rates must each be ₹1–₹30 per minute, with up to two decimal places.</span>');return;}
  btn.disabled=true;btn.textContent="CREATING ACCOUNT...";message("astroRegMsg",'<span class="small">Creating your account...</span>');
  smvRegistrationInProgress=true;
  try{
-  if(!await smvRequireTurnstileVerification($("astroRegMsg")))return;
+  if(!await smvRequireTurnstileVerification($("astroRegMsg"),"Register"))return;
   const photoData=await compressPhoto(photoFile);
   let cred=null, createdNewAstroAuthUser=false, profileResponse=null, verificationResult=null;
   try{

@@ -77,6 +77,18 @@ test('Pressing Login before Turnstile finishes does not restart the in-progress 
   assert.match(h.messages[0], /remain active/i);
 });
 
+test('Pressing Register before Turnstile finishes keeps the current registration challenge active', async () => {
+  const h = createHarness();
+  const mountPromise = h.api.mount('smvAuthTurnstile');
+  const accepted = await h.api.require({ set innerHTML(value) { h.messages.push(value); } }, 'Register');
+  assert.equal(accepted, false);
+  await mountPromise;
+  assert.equal(h.renders.length, 1, 'early registration submit must not render another challenge');
+  assert.deepEqual(h.removed, [], 'registration submit must not remove the active widget');
+  assert.match(h.messages[0], /registration button again/i);
+  assert.match(h.messages[0], /remain active/i);
+});
+
 test('A completed Turnstile token is verified once and allows the login flow to continue', async () => {
   const requests = [];
   const h = createHarness(async (url, options) => {
@@ -102,7 +114,7 @@ test('The explicit Login path gates Firebase sign-in behind successful Turnstile
   const loginEnd = source.indexOf('\nlet authReadyResolve;', loginStart);
   assert.ok(loginStart >= 0 && loginEnd > loginStart, 'submitAuth must be present');
   const login = source.slice(loginStart, loginEnd);
-  const gate = login.indexOf('if(!await smvRequireTurnstileVerification(msg))return;');
+  const gate = login.indexOf('if(!await smvRequireTurnstileVerification(msg,mode==="login"?"Login":"Register"))return;');
   const firebaseSignIn = login.indexOf('signInWithEmailAndPassword(auth,email,password)');
   assert.ok(gate >= 0 && firebaseSignIn > gate, 'Firebase sign-in must not run before server-verified Turnstile succeeds');
 });
