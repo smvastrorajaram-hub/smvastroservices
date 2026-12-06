@@ -44,5 +44,5 @@ test('Jupiter output is attached only to the current special Saturn row and cach
   assert.match(ui,/currentHtml=currentHtml\.replace\('<\/article>',details\+'<\/article>'\)/);
   assert.match(ui,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
   assert.match(sw,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
-  assert.match(sw,/v355-jupiter-events-20261206/);
+  assert.match(sw,/v356-shani-jupiter-events-20261206/);
 });
