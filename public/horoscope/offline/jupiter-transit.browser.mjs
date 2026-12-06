@@ -2,7 +2,10 @@ import { getSwe, C } from './wasm-provider.mjs';
 
 const DAY=86_400_000;
 const STEP=6*60*60*1000;
+// Atichara is operationally defined here as direct apparent geocentric speed
+// exceeding Jupiter's mean daily motion; the threshold is explicit and testable.
 const JUPITER_MEAN_DAILY_MOTION=360/(11.862615*365.2422);
+// BPHS 92.2 gives Jupiter's Asta limit as 11 degrees from the Sun.
 const ASTA_ORB_DEGREES=11;
 const mod=(n,d)=>((n%d)+d)%d;
 const angle=(a,b)=>Math.abs(mod(a-b+180,360)-180);
