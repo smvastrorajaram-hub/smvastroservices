@@ -36,6 +36,8 @@ function isHoroscopeAsset(path) {
 function isCalendarAsset(path) {
   if (path === 'public/horoscope/calendar/sw.js' || path.startsWith('public/horoscope/calendar/')) return true;
   if (isSharedHelper(path)) return true;
+  // Shani Gochara is HOROSCOPE-only; this engine module is not a CALENDAR dependency.
+  if (path === 'public/horoscope/offline/saturn-transit.browser.mjs') return false;
   return /^public\/horoscope\/(?:daily-calendar(?:\.|$)|calendar-[^/]*|calendar-pancha-pakshi\.[^/]+|tamil-day-classifications\.mjs|location-search-online-offline\.js|offline\/|assets\/(?:favicon-calendar\.(?:png|ico)|pwa-calendar-[^/]+|android-app-icon-calendar(?:-source)?\.(?:svg|png)|smv-calendar-website\.webp))/.test(path);
 }
 
@@ -60,13 +62,30 @@ function releaseFor(paths) {
   return 'smv-' + hash.digest('hex').slice(0, 16);
 }
 for (const app of apps) {
+  const source = readFileSync(app.worker, 'utf8');
+  const baseSource = execFileSync('git', ['show', baseRef + ':' + app.worker], { encoding: 'utf8' });
+  const marker = /(const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*)(?:'[^']+'|[A-Za-z0-9-]+)(\s*:\s*)(?:'[^']+'|[A-Za-z0-9-]+)/;
+  const baseValues = /const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(baseSource);
+  if (!marker.test(source) || !baseValues) throw new Error(app.worker + ' does not declare the expected host-specific SMV_CACHE_RELEASE.');
+
+  const dependencyChanges = changed.filter(path => path !== app.worker && app.scope(path));
+  const normalizedCurrentWorker = source.replace(marker, '$1__PAGES_DEV_RELEASE__$2__PRODUCTION_RELEASE__');
+  const normalizedBaseWorker = baseSource.replace(marker, '$1__PAGES_DEV_RELEASE__$2__PRODUCTION_RELEASE__');
+  const workerSourceChanged = changed.includes(app.worker) && normalizedCurrentWorker !== normalizedBaseWorker;
+
+  if (dependencyChanges.length === 0 && !workerSourceChanged) {
+    // A different app's source change must not bump this app's cache namespace.
+    // Also repair any stale marker left by an earlier over-broad cache sync.
+    const restored = source.replace(marker, "$1'" + baseValues[1] + "'$2'" + baseValues[2] + "'");
+    if (restored !== source) writeFileSync(app.worker, restored, 'utf8');
+    console.log(app.name + ' cache release unchanged: ' + baseValues[1] + ' / ' + baseValues[2]);
+    continue;
+  }
+
   const appFiles = [...new Set([app.worker, ...tracked.filter(app.scope)])].sort();
   const pagesRelease = releaseFor(appFiles);
   const productionRelease = releaseFor(appFiles.filter(path => !isPagesDevOnly(path)));
-  const source = readFileSync(app.worker, 'utf8');
-  const marker = /(const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*)(?:'[^']+'|[A-Za-z0-9-]+)(\s*:\s*)(?:'[^']+'|[A-Za-z0-9-]+)/;
-  if (!marker.test(source)) throw new Error(app.worker + ' does not declare the expected host-specific SMV_CACHE_RELEASE.');
-  const updated = source.replace(marker, `$1'${pagesRelease}'$2'${productionRelease}'`);
+  const updated = source.replace(marker, "$1'" + pagesRelease + "'$2'" + productionRelease + "'");
   if (updated !== source) writeFileSync(app.worker, updated, 'utf8');
   console.log(app.name + ' Pages.dev: ' + pagesRelease);
   console.log(app.name + ' production: ' + productionRelease);

@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {
   SATURN_SPECIAL_HOUSES,
   classifySaturnTransitHouse,
-  getSpecialSaturnJanmaRasis
+  getSpecialSaturnJanmaRasis,
+  assembleSaturnTransitPeriods,
+  getSaturnTransitCurrentPeriodIndex,
+  getSaturnDashaTransitOverlap,
+  selectSaturnSpecialTransitPeriods
 } from '../public/horoscope/offline/saturn-transit.browser.mjs';
 
 test('SMV supports only the six approved Saturn houses in the agreed order', () => {
@@ -36,51 +40,34 @@ test('invalid transit signs do not produce affected Janma Rasis', () => {
   assert.deepEqual(getSpecialSaturnJanmaRasis(12), []);
 });
 
-
-test('Shani Gochar UI keeps long classification labels separate from Rasi names', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const calendarCss = await readFile(new URL('../public/horoscope/daily-calendar.css', import.meta.url), 'utf8');
-  const horoscopeCss = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
-  const calendarModule = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
-  const horoscopeModule = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
-
-  assert.match(calendarCss, /#calShaniGocharaCard \.cal-shani-gochara-row\{\s*grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope \.smv-shani-gochara-status strong\{\s*display:block/);
-  assert.match(calendarModule, /card\.classList\.toggle\('is-english',!ta\(\)\)/);
-  assert.match(horoscopeModule, /slot\.classList\.toggle\('is-english',language!=='ta'\)/);
-  assert.match(calendarCss, /#calShaniGocharaCard\.is-english \.cal-shani-gochara-range\{\s*display:grid/);
-  assert.match(horoscopeCss, /\.smv-shani-gochara-horoscope\.is-english \.smv-shani-gochara-period\{\s*display:grid/);
+test('Pisces Janma Rasi timeline is exactly six past, current Janma Sani, and six future periods', () => {
+  const pastBoundaries=[700,600,500,400,300,200,100];
+  const pastSigns=[11,10,9,8,7,6,5];
+  const futureBoundaries=[800,900,1000,1100,1200,1300,1400];
+  const futureSigns=[11,0,1,2,3,4,5];
+  const periods=assembleSaturnTransitPeriods({
+    pastBoundaries,pastSigns,futureBoundaries,futureSigns,janmaRasiIndex:11
+  });
+  assert.equal(periods.length,13);
+  assert.equal(periods.filter(item=>item.isCurrent).length,1);
+  assert.deepEqual(periods.slice(0,6).map(item=>item.isCurrent),Array(6).fill(false));
+  assert.equal(periods[6].isCurrent,true);
+  assert.equal(periods[6].rasiIndex,11);
+  assert.equal(periods[6].houseFromMoon,1);
+  assert.equal(periods[6].classification?.key,'janma');
+  assert.deepEqual(periods.slice(7).map(item=>item.isCurrent),Array(6).fill(false));
+  assert.ok(periods.every((item,index)=>index===0||periods[index-1].endTimestamp===item.startTimestamp));
 });
 
-
-test('HOROSCOPE Shani calculation uses an isolated worker, not the full Calendar worker graph', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
-  const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
-  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
-
-  assert.match(horoscope, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
-  assert.match(horoscope, /summary\.after\(shaniSlot\)/);
-  assert.doesNotMatch(horoscope, /calculateOnMainThread/);
-  assert.match(horoscope, /watchdog=setTimeout/);
-  assert.match(horoscope, /Saturn transit calculation timed out/);
-  assert.doesNotMatch(horoscope, /calendar-worker-bootstrap\.mjs.*shani/i);
-  assert.match(worker, /calculateSaturnTransitWindow/);
-  assert.doesNotMatch(worker, /calendar-worker\.mjs|initializeSwissSolarEvents/);
-  assert.match(serviceWorker, /saturn-transit-worker\.mjs\?v=20261206-shani-runtime-v2/);
-});
-
-
-test('HOROSCOPE distinguishes Saturn Mahadasha, Bhukti, and their simultaneous overlap', async () => {
+test('HOROSCOPE Shani warnings are restricted to Saturn Mahadasha and Bhukti overlap', async () => {
   const { readFile } = await import('node:fs/promises');
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
   assert.match(horoscope, /mahadasha:contains\(curMd\)&&isSaturnLord\(curMd\?\.lord\)\?/);
   assert.match(horoscope, /bhukti:contains\(curBi\)&&isSaturnLord\(curBi\?\.lord\)\?/);
-  assert.match(horoscope, /const bothOverlap=Boolean\(classification&&mahadashaOverlap&&bhuktiOverlap&&hasDashaTransitOverlap\)/);
-  assert.match(horoscope, /const overlapStartDate=/);
-  assert.match(horoscope, /const overlapEndDate=/);
-  assert.match(horoscope, /Dasha overlap:/);
+  assert.match(horoscope, /saturnDashaState\?\.mahadasha/);
+  assert.match(horoscope, /saturnDashaState\?\.bhukti/);
+  assert.doesNotMatch(horoscope, /saturnDashaState\?\.antara/);
   assert.match(horoscope, /கவனம் தேவை/);
   assert.match(horoscope, /அதிக கவனம் தேவை/);
   assert.match(horoscope, /வீடு, சொத்து, வாகனம்/);
@@ -88,14 +75,111 @@ test('HOROSCOPE distinguishes Saturn Mahadasha, Bhukti, and their simultaneous o
   assert.match(css, /\.smv-shani-gochara-horoscope\.is-dasha-both/);
 });
 
-test('Shani transit keeps Swiss Ephemeris search in the worker and avoids duplicate UI-thread fallback', async () => {
+test('HOROSCOPE Shani timeline reuses the page Swiss provider without a second Worker/WASM instance', async () => {
   const { readFile } = await import('node:fs/promises');
   const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
-  const worker = await readFile(new URL('../public/horoscope/saturn-transit-worker.mjs', import.meta.url), 'utf8');
-  const engine = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
-  assert.match(worker, /import\('\.\/offline\/saturn-transit\.browser\.mjs/);
-  assert.match(horoscope, /30000/);
-  assert.doesNotMatch(horoscope, /calculateOnMainThread/);
-  assert.match(engine, /const SEARCH_STEP_MS = 10 \* DAY_MS/);
-  assert.match(engine, /sweForDate\(date\)/);
+  const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
+  const serviceWorker = await readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  assert.match(horoscope, /import\('\.\/offline\/saturn-transit\.browser\.mjs\?v=20261206-shani-timeline-v1'\)/);
+  const rendererStart=horoscope.indexOf('function renderHoroscopeShaniGochara');
+  const rendererEnd=horoscope.indexOf('async function loadPhase4Dasa',rendererStart);
+  const renderer=horoscope.slice(rendererStart,rendererEnd);
+  assert.doesNotMatch(renderer, /new Worker\(/);
+  assert.doesNotMatch(horoscope, /30000|watchdog=setTimeout/);
+  assert.match(transit, /import \{ getSwe, C \} from '\.\/wasm-provider\.mjs'/);
+  assert.match(transit, /periods:timeline/);
+  assert.match(transit, /await new Promise\(resolve => setTimeout\(resolve, 0\)\)/);
+  assert.match(serviceWorker, /saturn-transit\.browser\.mjs\?v=20261206-shani-timeline-v1/);
+  assert.doesNotMatch(serviceWorker, /saturn-transit-worker\.mjs/);
+});
+
+
+test('current period index is derived from the one flagged current row, not a hard-coded sixth slot', () => {
+  const pastBoundaries=[700,600,500,400,300,200,100],pastSigns=[11,10,9,8,7,6,5];
+  const futureBoundaries=[800,900,1000,1100,1200,1300,1400],futureSigns=[11,0,1,2,3,4,5];
+  const full=assembleSaturnTransitPeriods({pastBoundaries,pastSigns,futureBoundaries,futureSigns,janmaRasiIndex:11});
+  assert.equal(getSaturnTransitCurrentPeriodIndex(full),6);
+  assert.throws(()=>getSaturnTransitCurrentPeriodIndex(full.map((item,index)=>({...item,isCurrent:index===0||index===6}))),/காலம் ஒன்றே/);
+  assert.throws(()=>getSaturnTransitCurrentPeriodIndex(full.map((item,index)=>index===6?{...item,startTimestamp:699}:item)),/தொடர்ச்சியாக/);
+});
+
+test('the present Saturn period remains available at the lower and upper supported-range edges', () => {
+  const lower=assembleSaturnTransitPeriods({pastBoundaries:[],pastSigns:[11],futureBoundaries:[200,300,400,500,600,700,800],futureSigns:[11,0,1,2,3,4,5,6],janmaRasiIndex:11});
+  assert.equal(lower.length,7);
+  assert.equal(getSaturnTransitCurrentPeriodIndex(lower),0);
+  assert.equal(lower[0].startTimestamp,null);
+  assert.equal(lower[0].endTimestamp,200);
+  const upper=assembleSaturnTransitPeriods({pastBoundaries:[700,600,500,400,300,200,100],pastSigns:[11,10,9,8,7,6,5,4],futureBoundaries:[],futureSigns:[11],janmaRasiIndex:11});
+  assert.equal(upper.length,7);
+  assert.equal(getSaturnTransitCurrentPeriodIndex(upper),6);
+  assert.equal(upper[6].startTimestamp,700);
+  assert.equal(upper[6].endTimestamp,null);
+});
+
+test('special-period selection returns six previous and next approved Shani periods and only a special current period', () => {
+  const build=(currentSign)=>{
+    const janmaRasiIndex=0;
+    const pastBoundaries=Array.from({length:13},(_,i)=>1300-i*100);
+    const pastSigns=Array.from({length:13},(_,i)=>((currentSign-i)%12+12)%12);
+    const futureBoundaries=Array.from({length:13},(_,i)=>1400+i*100);
+    const futureSigns=Array.from({length:13},(_,i)=>(currentSign+i)%12);
+    const periods=assembleSaturnTransitPeriods({pastBoundaries,pastSigns,futureBoundaries,futureSigns,janmaRasiIndex});
+    const currentIndex=getSaturnTransitCurrentPeriodIndex(periods);
+    return {periods,currentIndex,selected:selectSaturnSpecialTransitPeriods(periods,currentIndex)};
+  };
+  const nonSpecial=build(2); // House 3 from Janma Rasi.
+  assert.equal(nonSpecial.periods.length,25);
+  assert.equal(nonSpecial.currentIndex,12);
+  assert.equal(nonSpecial.selected.previous.length,6);
+  assert.equal(nonSpecial.selected.current,null);
+  assert.equal(nonSpecial.selected.next.length,6);
+  assert.ok(nonSpecial.selected.previous.every(item=>item.classification&&SATURN_SPECIAL_HOUSES.includes(item.houseFromMoon)));
+  assert.ok(nonSpecial.selected.next.every(item=>item.classification&&SATURN_SPECIAL_HOUSES.includes(item.houseFromMoon)));
+  const special=build(0); // House 1: Janma Sani.
+  assert.equal(special.selected.current?.classification?.key,'janma');
+  assert.equal(special.selected.previous.length,6);
+  assert.equal(special.selected.next.length,6);
+});
+
+test('Saturn Dasha overlap uses inclusive calendar dates and rejects non-overlap', () => {
+  const transit={start:{date:'2026-01-15'},end:{date:'2026-03-10'}};
+  assert.deepEqual(getSaturnDashaTransitOverlap(transit,{start:'2026-01-01',end:'2026-02-01'}),{start:'2026-01-15',end:'2026-02-01'});
+  assert.deepEqual(getSaturnDashaTransitOverlap(transit,{start:'2026-02-01',end:'2026-03-10'}),{start:'2026-02-01',end:'2026-03-10'});
+  assert.equal(getSaturnDashaTransitOverlap(transit,{start:'2026-03-11',end:'2026-04-01'}),null);
+  assert.equal(getSaturnDashaTransitOverlap(transit,{start:'invalid',end:'2026-04-01'}),null);
+});
+
+test('Shani section removes only the outer layer and enlarges the no-special-period message', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../public/horoscope/horoscope.css', import.meta.url), 'utf8');
+  const rules=css.slice(css.lastIndexOf('/* Shani card layout: remove only the outer container; keep each period box. */'));
+  assert.match(rules,/\.smv-shani-gochara-horoscope\{[\s\S]*?border:0;[\s\S]*?background:transparent;/);
+  assert.match(rules,/\.smv-shani-gochara-horoscope\.is-dasha-overlap,[\s\S]*?border:0;/);
+  assert.match(rules,/\.smv-shani-gochara-horoscope \.smv-shani-gochara-status\.small\{[\s\S]*?font-size:16px;[\s\S]*?font-weight:700;/);
+  assert.match(css,/\.smv-shani-period-row\{[^}]*border:1px solid/);
+});
+
+test('HOROSCOPE renderer validates the timeline and uses the shared overlap helper', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const transit = await readFile(new URL('../public/horoscope/offline/saturn-transit.browser.mjs', import.meta.url), 'utf8');
+  assert.match(horoscope,/transitModule\.getSaturnTransitCurrentPeriodIndex\(periods\)/);
+  assert.match(horoscope,/transitModule\.selectSaturnSpecialTransitPeriods\(periods,currentIndex\)/);
+  assert.doesNotMatch(horoscope,/const past=periods\.slice\(0,currentIndex\)/);
+  assert.doesNotMatch(horoscope,/const future=periods\.slice\(currentIndex\+1\)/);
+  assert.match(horoscope,/transitModule\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.mahadasha\)/);
+  assert.match(horoscope,/transitModule\.getSaturnDashaTransitOverlap\(period,saturnDashaState\?\.bhukti\)/);
+  assert.doesNotMatch(horoscope,/result\.currentPeriodIndex\)\?result\.currentPeriodIndex:6/);
+  assert.match(transit,/export function getSaturnTransitCurrentPeriodIndex/);
+  assert.match(transit,/export function getSaturnDashaTransitOverlap/);
+  assert.match(transit,/export function selectSaturnSpecialTransitPeriods/);
+});
+
+
+test('English Horoscope preserves the live Shani slot node when transferring the core result', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const form = await readFile(new URL('../public/horoscope/horoscope-form.js', import.meta.url), 'utf8');
+  assert.equal((form.match(/target\.replaceChildren\(\.\.\.Array\.from\(source\.childNodes\)\)/g)||[]).length,2);
+  assert.doesNotMatch(form,/target\.innerHTML\s*=\s*source\.innerHTML/);
+  assert.doesNotMatch(form,/source\.innerHTML\s*=\s*''/);
 });
