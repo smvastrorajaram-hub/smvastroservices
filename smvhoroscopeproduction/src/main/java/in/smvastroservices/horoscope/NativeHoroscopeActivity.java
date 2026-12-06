@@ -158,6 +158,8 @@ public final class NativeHoroscopeActivity extends Activity {
                         .append("  விகிதம் ").append(strength.optString("ratio"));
                 if (!strength.isNull("rankText")) text.append("  ").append(strength.optString("rankText"));
                 text.append("\n");
+                JSONObject components = strength.optJSONObject("components");
+                if (components != null) appendJsonValue(components, text, 1);
             }
         }
 
@@ -180,7 +182,7 @@ public final class NativeHoroscopeActivity extends Activity {
         }
 
         text.append("\nமுழு கணக்கீட்டு விவரங்கள்\n");
-        appendJsonValue(result.optJSONObject("advanced"), text, 0);
+        appendJsonValue(result, text, 0);
         return text.toString();
     }
 
