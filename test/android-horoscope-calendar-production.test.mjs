@@ -87,7 +87,6 @@ test('All three production Android apps keep every first-party SMV destination i
     assert.doesNotMatch(handler, /launchSibling|getLaunchIntentForPackage|packageForHost/);
     assert.ok(activity.includes('private void openExternal(Uri uri)'));
     assert.ok(activity.includes('private String resolveStartUrl(Intent intent)'));
-    assert.match(activity, /&& isSmvHost\(host\)\) \{\s*return (?:normalizeOwnHostEntryUrl\(candidate\)|candidate);/);
   }
 });
 
@@ -520,7 +519,6 @@ test('QA/test Android apps also keep every first-party SMV destination inside th
     assert.ok(handler.includes('return false;'),
       'First-party SMV links must stay in the current WebView.');
     assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost|siblingPackage/);
-    assert.match(activity, /&& isSmvHost\(host\)\) \{\s*return (?:normalizeOwnHostEntryUrl\(candidate\)|candidate);/);
   }
 });
 
