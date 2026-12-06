@@ -3,7 +3,6 @@ package in.smvastroservices.smvastro;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -38,10 +37,16 @@ public final class NativeAstroDashboardActivity extends Activity {
 
         addCard(page, "MY ACCOUNT", "Firebase login, registration, profile and dashboard",
                 "Open Account", () -> openExistingSite(ACCOUNT_URL));
-        addCard(page, "SMV HOROSCOPE", "Open the separate Horoscope app and its native offline calculation screen.",
-                "Open Horoscope", () -> launchProduct("in.smvastroservices.horoscope", HOROSCOPE_URL));
-        addCard(page, "SMV CALENDAR", "Open the separate Calendar app and its native Panchangam screen.",
-                "Open Calendar", () -> launchProduct("in.smvastroservices.calendar", CALENDAR_URL));
+        addCard(page, "SMV HOROSCOPE", "Open the Horoscope app directly in its native offline calculation screen.",
+                "Open Horoscope", () -> launchNativeProduct(
+                        "in.smvastroservices.horoscope",
+                        "in.smvastroservices.horoscope.OPEN_NATIVE_OFFLINE",
+                        HOROSCOPE_URL));
+        addCard(page, "SMV CALENDAR", "Open the Calendar app directly in its native offline Panchangam screen.",
+                "Open Calendar", () -> launchNativeProduct(
+                        "in.smvastroservices.calendar",
+                        "in.smvastroservices.calendar.OPEN_NATIVE_OFFLINE",
+                        CALENDAR_URL));
         addCard(page, "CONSULTATION", "Continue to existing consultation, live session and booking services.",
                 "Open Consultation", () -> openExistingSite(ACCOUNT_URL + "consultation.html"));
 
@@ -70,14 +75,18 @@ public final class NativeAstroDashboardActivity extends Activity {
         page.addView(button, params());
     }
 
-    private void launchProduct(String packageName, String fallbackUrl) {
-        Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-        if (launch != null) {
-            startActivity(launch);
-        } else {
-            openExistingSite(fallbackUrl);
-            Toast.makeText(this, "The separate app is not installed; opening its official site.", Toast.LENGTH_LONG).show();
+    private void launchNativeProduct(String packageName, String action, String fallbackUrl) {
+        Intent nativeScreen = new Intent(action).setPackage(packageName);
+        if (nativeScreen.resolveActivity(getPackageManager()) != null) {
+            try {
+                startActivity(nativeScreen);
+                return;
+            } catch (RuntimeException launchError) {
+                Toast.makeText(this, "Native screen could not start. Opening the product website.", Toast.LENGTH_LONG).show();
+            }
         }
+        openExistingSite(fallbackUrl);
+        Toast.makeText(this, "The native app is not installed or is an older version; opening its official site.", Toast.LENGTH_LONG).show();
     }
 
     private void openExistingSite(String url) {
