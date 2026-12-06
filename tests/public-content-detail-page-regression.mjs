@@ -47,7 +47,9 @@ test('Dedicated reader is a single content layer without site header or navigati
   assert.match(readerCss, /\.smv-content-reader-wrap\s*\{/);
   assert.match(readerCss, /\.smv-content-reader-body\s*\{/);
   assert.match(readerCss, /font-family:Georgia/);
-  assert.match(readerCss, /grid-template-columns/ === false ? /smv-content-reader-wrap/ : /smv-content-reader-wrap/);
+  const readerStyleStart = readerCss.indexOf('/* Standalone public content reader');
+  assert.ok(readerStyleStart >= 0, 'standalone reader styles must be present');
+  assert.doesNotMatch(readerCss.slice(readerStyleStart), /display:\s*grid|grid-template-columns/);
 });
 
 test('Dedicated page reads published English content without requiring login', () => {
