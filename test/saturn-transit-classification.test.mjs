@@ -134,3 +134,12 @@ test('HOROSCOPE renderer validates the timeline and uses the shared overlap help
   assert.match(transit,/export function getSaturnTransitCurrentPeriodIndex/);
   assert.match(transit,/export function getSaturnDashaTransitOverlap/);
 });
+
+
+test('English Horoscope preserves the live Shani slot node when transferring the core result', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const form = await readFile(new URL('../public/horoscope/horoscope-form.js', import.meta.url), 'utf8');
+  assert.equal((form.match(/target\.replaceChildren\(\.\.\.Array\.from\(source\.childNodes\)\)/g)||[]).length,2);
+  assert.doesNotMatch(form,/target\.innerHTML\s*=\s*source\.innerHTML/);
+  assert.doesNotMatch(form,/source\.innerHTML\s*=\s*''/);
+});
