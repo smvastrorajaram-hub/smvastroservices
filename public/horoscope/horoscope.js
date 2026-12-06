@@ -1884,29 +1884,33 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
         return html+'</article>';
       };
       let currentHtml=currentPeriod?renderRow(currentPeriod,true):'';
-      if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
-        try{
-          const jupiterModule=await import('./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1');
-          const jupiter=await jupiterModule.calculateJupiterTransitEvents({
-            startTimestamp:Number(currentPeriod.startTimestamp),
-            endTimestamp:Number(currentPeriod.endTimestamp),
-            janmaRasiIndex:rasiIndex
-          });
-          if(!isCurrent())return;
-          const favorable=jupiter.house?.favorable;
-          const heading=language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions';
-          const houseText=language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+jupiter.house.house+'ஆம் இடம்':'House '+jupiter.house.house+' from natal Moon';
-          const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
-          const eventText=jupiter.events.map(item=>'<span class="smv-jupiter-event-item">'+item.type+': '+item.dateTime+'</span>').join(' · ');
-          const currentText='<span class="'+(favorable?'smv-jupiter-favourable':'')+'">'+houseText+(favorable?' · '+favorableText:'')+'</span>';
-          const details='<div class="smv-jupiter-current-events"><small><strong>'+heading+': </strong>'+currentText+(eventText?' · '+eventText:'')+'</small></div>';
-          currentHtml=currentHtml.replace('</article>',details+'</article>');
-        }catch(jupiterError){
-          if(!isCurrent())return;
-          const heading=language==='ta'?'குரு கோச்சாரக் கணக்கீடு':'Jupiter transit calculation';
-          currentHtml=currentHtml.replace('</article>','<div class="smv-jupiter-current-events"><small>'+heading+': '+String(jupiterError?.message||jupiterError)+'</small></div></article>');
-        }
-      }
+      let saturnEventDetails='',jupiterEventDetails='';
+      const tamilEventLabel=value=>{
+        let label=String(value??'').trim();
+        const replacements=[
+          [/\bVakra[ -]?Stambhana\b/gi,'வக்கிர ஸ்தம்பனம்'],
+          [/\bMargi[ -]?Stambhana\b/gi,'மார்கி ஸ்தம்பனம்'],
+          [/\bAtivakra\b/gi,'அதிவக்கிரம்'],
+          [/\bAtichara\b/gi,'அதிசாரம்'],
+          [/\bAsta\b/gi,'அஸ்தமனம்'],
+          [/\bRetrograde\b/gi,'வக்கிரம்'],
+          [/\bDirect\b/gi,'நேர்கதி'],
+          [/\bStation\b/gi,'ஸ்தம்பனம்'],
+          [/\bStart\b/gi,'தொடக்கம்'],
+          [/\bEnd\b/gi,'முடிவு'],
+          [/\bPeak\b/gi,'உச்சம்'],
+          [/\bmaximum\b/gi,'அதிகபட்ச'],
+          [/\bSpeed\b/gi,'வேகம்'],
+          [/\bFavourable transit\b/gi,'சுப கோச்சாரம்'],
+          [/\bFavorable transit\b/gi,'சுப கோச்சாரம்'],
+          [/\bHouse\b/gi,'இடம்'],
+          [/\bfrom natal Moon\b/gi,'ஜென்ம சந்திர ராசியிலிருந்து']
+        ];
+        for(const [pattern,translated] of replacements)label=label.replace(pattern,translated);
+        return label;
+      };
+      const eventItemsHtml=(events,className)=>events.map(item=>'<span class="'+className+'">'+
+        (language==='ta'?tamilEventLabel(item.type):String(item.type??''))+': '+String(item.dateTime??'')+'</span>').join(' · ');
       if(currentPeriod&&Number.isFinite(Number(currentPeriod.startTimestamp))&&Number.isFinite(Number(currentPeriod.endTimestamp))){
         try{
           const saturnEventsModule=await import('./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1');
@@ -1916,14 +1920,39 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
           });
           if(!isCurrent())return;
           const heading=language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions';
-          const eventText=saturnEvents.events.map(item=>'<span class="smv-saturn-event-item">'+item.type+': '+item.dateTime+'</span>').join(' · ');
-          const details='<div class="smv-saturn-current-events"><small><strong>'+heading+': </strong>'+(eventText|| (language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period'))+'</small></div>';
-          currentHtml=currentHtml.replace('</article>',details+'</article>');
+          const eventText=eventItemsHtml(saturnEvents.events,'smv-saturn-event-item');
+          saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+heading+': </strong>'+
+            (eventText||(language==='ta'?'இந்தக் காலத்தில் தனிப்பட்ட நிகழ்வு இல்லை':'No distinct event in this period'))+
+            '</small></div>';
         }catch(saturnEventError){
           if(!isCurrent())return;
-          const heading=language==='ta'?'சனி கோச்சார நிகழ்வுக் கணக்கீடு':'Saturn transit event calculation';
-          currentHtml=currentHtml.replace('</article>','<div class="smv-saturn-current-events"><small>'+heading+': '+String(saturnEventError?.message||saturnEventError)+'</small></div></article>');
+          saturnEventDetails='<div class="smv-saturn-current-events"><small><strong>'+
+            (language==='ta'?'சனி கோச்சார நிகழ்வு நிலைகள்':'Saturn transit conditions')+
+            '</strong>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></div>';
         }
+        try{
+          const jupiterModule=await import('./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1');
+          const jupiter=await jupiterModule.calculateJupiterTransitEvents({
+            startTimestamp:Number(currentPeriod.startTimestamp),
+            endTimestamp:Number(currentPeriod.endTimestamp),
+            janmaRasiIndex:rasiIndex
+          });
+          if(!isCurrent())return;
+          const heading=language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions';
+          const favorable=jupiter.house?.favorable;
+          const houseText=language==='ta'?'ஜென்ம சந்திர ராசியிலிருந்து '+jupiter.house.house+'ஆம் இடம்':'House '+jupiter.house.house+' from natal Moon';
+          const favorableText=language==='ta'?'சுப கோச்சாரம்':'Favourable transit';
+          const eventText=eventItemsHtml(jupiter.events,'smv-jupiter-event-item');
+          const currentText='<span class="'+(favorable?'smv-jupiter-favourable':'')+'">'+houseText+(favorable?' · '+favorableText:'')+'</span>';
+          jupiterEventDetails='<div class="smv-jupiter-current-events"><small><strong>'+heading+': </strong>'+
+            currentText+(eventText?' · '+eventText:'')+'</small></div>';
+        }catch(jupiterError){
+          if(!isCurrent())return;
+          jupiterEventDetails='<div class="smv-jupiter-current-events"><small><strong>'+
+            (language==='ta'?'குரு கோச்சாரச் சிறப்பு நிலைகள்':'Jupiter transit conditions')+
+            '</strong>: '+(language==='ta'?'நிகழ்வுகளைக் கணக்கிட முடியவில்லை':'Unable to calculate events')+'</small></div>';
+        }
+        currentHtml=currentHtml.replace('</article>',saturnEventDetails+jupiterEventDetails+'</article>');
       }
       const group=(title,items)=>items.length
         ?'<section class="smv-shani-period-group"><h5>'+title+'</h5><div class="smv-shani-period-list">'+items.map(item=>renderRow(item,false)).join('')+'</div></section>':'';
