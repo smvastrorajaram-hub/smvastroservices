@@ -302,7 +302,7 @@ async function cacheCore(concurrency=6){
 
 self.addEventListener('message',event=>{
   if(event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES')return;
-  event.waitUntil(prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/').catch(error=>{
+  event.waitUntil((async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/'))().catch(error=>{
     console.warn('SMV HOROSCOPE offline place pack is incomplete; it will retry on a later visit.',error);
   }));
 });
