@@ -11,6 +11,7 @@ const mod=(n,d)=>((n%d)+d)%d;
 const angle=(a,b)=>Math.abs(mod(a-b+180,360)-180);
 const sweByYear=new Map();
 const sampleCache=new Map();
+const LONGITUDE_HOOK='__SMV_TEST_JUPITER_LONGITUDE__';
 
 async function providerFor(timestamp){
   const date=new Date(timestamp).toISOString().slice(0,10),year=date.slice(0,4);
@@ -30,7 +31,9 @@ async function stateAt(timestamp){
   const flags=2|256|65536;
   const j=swe.calc(jd.et,C.JUPITER,flags),s=swe.calc(jd.et,C.SUN,flags);
   if(!j||!s||!Number.isFinite(Number(j.longitude))||!Number.isFinite(Number(j.speed))||!Number.isFinite(Number(s.longitude))||(Number(j.retFlag)&2)!==2||(Number(s.retFlag)&2)!==2)throw new Error('DE441/Lahiri குரு–சூரிய நிலைகளை உறுதிப்படுத்த முடியவில்லை.');
-  const value={timestamp,longitude:mod(Number(j.longitude),360),speed:Number(j.speed),sunLongitude:mod(Number(s.longitude),360),sunDistance:angle(Number(j.longitude),Number(s.longitude))};
+  const longitudeHook=globalThis[LONGITUDE_HOOK];
+  const longitude=typeof longitudeHook==='function'?Number(longitudeHook(timestamp,Number(j.longitude))):Number(j.longitude);
+  const value={timestamp,longitude:mod(longitude,360),speed:Number(j.speed),sunLongitude:mod(Number(s.longitude),360),sunDistance:angle(Number(j.longitude),Number(s.longitude))};
   sampleCache.set(key,value);
   if(sampleCache.size>5000)sampleCache.delete(sampleCache.keys().next().value);
   return value;
@@ -52,6 +55,36 @@ function timestampLabel(timestamp){
 export function classifyJupiterTransitHouse(jupiterLongitude,janmaRasiIndex){
   const house=mod(Math.floor(mod(Number(jupiterLongitude),360)/30)-Number(janmaRasiIndex),12)+1;
   return {house,favorable:[2,5,7,9,11].includes(house)};
+}
+export async function calculateJupiterFavourablePeriods({nowTimestamp=Date.now(),janmaRasiIndex,lookAheadDays=1460}={}){
+  const now=Number(nowTimestamp),janma=Number(janmaRasiIndex);
+  if(!Number.isFinite(now)||!Number.isInteger(janma)||janma<0||janma>11)throw new RangeError('குரு கோச்சாரக் காலம் அல்லது ஜென்ம சந்திர ராசி சரியாக இல்லை.');
+  const scanStart=Math.max(Date.UTC(600,0,1),now-420*DAY),scanEnd=Math.min(Date.UTC(3000,0,1)-1000,now+Math.max(365,Number(lookAheadDays)||1460)*DAY);
+  const firstYear=new Date(scanStart).getUTCFullYear(),lastYear=new Date(scanEnd).getUTCFullYear();
+  if(firstYear<600||lastYear>2999)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  const points=[];
+  for(let t=scanStart;t<scanEnd;t+=DAY)points.push(await stateAt(t));
+  points.push(await stateAt(scanEnd));
+  const periods=[];let favourable=classifyJupiterTransitHouse(points[0].longitude,janma).favorable;
+  let periodStart=favourable?scanStart:null,periodHouse=favourable?classifyJupiterTransitHouse(points[0].longitude,janma).house:null;
+  for(let i=1;i<points.length;i++){
+    const prev=points[i-1],point=points[i],next=classifyJupiterTransitHouse(point.longitude,janma),isFavourable=next.favorable;
+    if(isFavourable===favourable)continue;
+    let a=prev.timestamp,b=point.timestamp,leftState=favourable;
+    for(let n=0;n<32&&b-a>1000;n++){
+      const mid=Math.floor((a+b)/2),midState=classifyJupiterTransitHouse((await stateAt(mid)).longitude,janma).favorable;
+      if(midState===leftState)a=mid;else b=mid;
+    }
+    const boundary=Math.round((a+b)/2000)*1000;
+    if(isFavourable){periodStart=boundary;periodHouse=next.house;}
+    else if(periodStart!==null){periods.push({startTimestamp:periodStart,endTimestamp:boundary,house:periodHouse});periodStart=null;periodHouse=null;}
+    favourable=isFavourable;
+  }
+  if(periodStart!==null)periods.push({startTimestamp:periodStart,endTimestamp:scanEnd,house:periodHouse});
+  const current=periods.find(period=>period.startTimestamp<=now&&period.endTimestamp>now)||null;
+  const next=periods.find(period=>period.startTimestamp>now)||null;
+  const describe=period=>period?({...period,start:timestampLabel(period.startTimestamp),end:timestampLabel(period.endTimestamp)}):null;
+  return {available:true,engine:'Swiss Ephemeris SWIEPH · Lahiri',current:describe(current),next:describe(next),house:classifyJupiterTransitHouse((await stateAt(now)).longitude,janma),periodCount:periods.length};
 }
 export async function calculateJupiterTransitEvents({startTimestamp,endTimestamp,janmaRasiIndex}={}){
   const start=Number(startTimestamp),end=Number(endTimestamp),janma=Number(janmaRasiIndex);
