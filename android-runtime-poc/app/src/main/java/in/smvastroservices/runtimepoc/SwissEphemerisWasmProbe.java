@@ -45,7 +45,7 @@ public final class SwissEphemerisWasmProbe {
             isolate.provideNamedData("smv-sepl-24", sepl);
             isolate.provideNamedData("smv-semo-24", semo);
 
-            loadFactoryScript(context, isolate);
+            loadFactoryScript(context, sandbox, isolate);
 
             String result = isolate.evaluateJavaScriptAsync(buildCalculationScript())
                     .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -97,17 +97,9 @@ public final class SwissEphemerisWasmProbe {
         }
     }
 
-    private static void loadFactoryScript(Context context, JavaScriptIsolate isolate) throws Exception {
-        if (context.getAssets().open("swisseph-runtime.js").available() <= 0) {
-            // The stream may report zero for assets; the actual read below remains authoritative.
-        }
-
-        if (isolate.getClass() == null) {
-            throw new IllegalStateException("JavaScript isolate is unavailable.");
-        }
-
+    private static void loadFactoryScript(Context context, JavaScriptSandbox sandbox, JavaScriptIsolate isolate) throws Exception {
         byte[] script = readAsset(context, "swisseph-runtime.js");
-        if (isolateFeature(context, JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)) {
+        if (sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)) {
             File scriptFile = new File(context.getCacheDir(), "swisseph-runtime.js");
             try (FileOutputStream output = new FileOutputStream(scriptFile, false)) {
                 output.write(script);
@@ -121,7 +113,7 @@ public final class SwissEphemerisWasmProbe {
             return;
         }
 
-        if (!isolateFeature(context, JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT)
+        if (!sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT)
                 && script.length > 48 * 1024) {
             throw new UnsupportedOperationException(
                     "This device cannot load the packaged Swiss Ephemeris runtime script without a Binder size limit.");
@@ -131,11 +123,6 @@ public final class SwissEphemerisWasmProbe {
         isolate.evaluateJavaScriptAsync(source).get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
-    private static boolean isolateFeature(Context context, String feature) {
-        // The JavaScriptSandbox owns feature discovery; this helper is replaced
-        // by the caller's sandbox check in the next overload.
-        return false;
-    }
 
     private static String buildCalculationScript() {
         return """
