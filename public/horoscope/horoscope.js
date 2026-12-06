@@ -1829,7 +1829,7 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       return parts.length===3?[parts[2],parts[1],parts[0]].join('/'):'—';
     };
     const dateTime=point=>point?displayDate(point.date)+' '+String(point.time||'—'):'—';
-    const renderResult=(result,transitModule)=>{
+    const renderResult=async(result,transitModule)=>{
       if(!isCurrent())return;
       if(!result?.available)throw new Error('Saturn transit result is unavailable.');
       const periods=Array.isArray(result.periods)?result.periods:[];
