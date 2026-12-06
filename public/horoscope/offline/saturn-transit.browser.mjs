@@ -4,7 +4,8 @@ import { offsetMinutesAt } from './places/timezone.mjs';
 const DAY_MS = 86_400_000;
 const SEARCH_STEP_MS = 10 * DAY_MS;
 const MAX_SEARCH_DAYS = 6_000;
-const PERIODS_EACH_SIDE = 6;
+const PERIODS_EACH_SIDE = 12;
+const SPECIAL_PERIODS_EACH_SIDE = 6;
 const SAMPLE_LIMIT = 2_400;
 const samples = new Map();
 const sweByYear = new Map();
@@ -239,6 +240,21 @@ export function getSaturnTransitCurrentPeriodIndex(periods) {
   if((current.startTimestamp===null||current.startTimestamp===undefined)&&currentIndex!==0)throw new RangeError('தற்போதைய சனி காலத்தின் தொடக்க எல்லை கிடைக்கவில்லை.');
   if((current.endTimestamp===null||current.endTimestamp===undefined)&&currentIndex!==periods.length-1)throw new RangeError('தற்போதைய சனி காலத்தின் முடிவு எல்லை கிடைக்கவில்லை.');
   return currentIndex;
+}
+
+export function selectSaturnSpecialTransitPeriods(periods,currentIndex) {
+  if(!Array.isArray(periods)||!Number.isInteger(currentIndex)||currentIndex<0||currentIndex>=periods.length) {
+    throw new RangeError('சிறப்பு சனி காலங்களைத் தேர்ந்தெடுக்க கால வரிசை சரியாக இல்லை.');
+  }
+  const isSpecial=period=>{
+    const expected=classifySaturnTransitHouse(period?.houseFromMoon);
+    return Boolean(expected&&period?.classification?.key===expected.key);
+  };
+  return {
+    previous:periods.slice(0,currentIndex).filter(isSpecial).slice(-SPECIAL_PERIODS_EACH_SIDE),
+    current:isSpecial(periods[currentIndex])?periods[currentIndex]:null,
+    next:periods.slice(currentIndex+1).filter(isSpecial).slice(0,SPECIAL_PERIODS_EACH_SIDE)
+  };
 }
 
 export function getSaturnDashaTransitOverlap(transitPeriod,dashaPeriod) {
