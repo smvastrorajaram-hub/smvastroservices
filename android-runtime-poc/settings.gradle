@@ -13,4 +13,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SmvAndroidJavaScriptRuntimePoc"
-include(":app")
+include(":app", ":smvnative")
+project(":smvnative").projectDir = file("../smvnative")
