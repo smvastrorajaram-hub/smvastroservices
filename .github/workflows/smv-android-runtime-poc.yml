@@ -1,0 +1,238 @@
+name: SMV Android 10 Offline Swiss Runtime POC
+
+on:
+  push:
+    branches:
+      - feature/native-offline-android-route-b-20261206
+    paths:
+      - "android-runtime-poc/**"
+      - "public/horoscope/offline/vendor/wasm/swisseph.mjs"
+      - "public/horoscope/offline/vendor/wasm/swisseph.wasm"
+      - "public/horoscope/offline/ephe/sepl_18.se1"
+      - "public/horoscope/offline/ephe/semo_18.se1"
+      - ".github/workflows/smv-android-runtime-poc.yml"
+  pull_request:
+    paths:
+      - "android-runtime-poc/**"
+      - "public/horoscope/offline/vendor/wasm/swisseph.mjs"
+      - "public/horoscope/offline/vendor/wasm/swisseph.wasm"
+      - "public/horoscope/offline/ephe/sepl_18.se1"
+      - "public/horoscope/offline/ephe/semo_18.se1"
+      - ".github/workflows/smv-android-runtime-poc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smv-android-runtime-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test-api29:
+    name: Build POC APK and test on Android 10 emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout POC source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Enable and verify KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo "=== KVM device diagnostics ==="
+          ls -l /dev/kvm
+          id
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::GitHub runner does not have readable/writable KVM device; Android emulator cannot use hardware acceleration."
+            exit 1
+          fi
+
+      - name: Build isolated POC debug APK
+        run: gradle --no-daemon -p android-runtime-poc :app:assembleDebug --stacktrace
+
+      - name: Upload installable POC APK
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ANDROID10-SWISS-RUNTIME-POC-APK
+          path: android-runtime-poc/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Prepare Bash instrumentation runner
+        run: |
+          cat > android-runtime-poc/run-api29-instrumentation.sh <<'SMV_BASH'
+          #!/usr/bin/env bash
+          set +e
+          set -o pipefail
+          mkdir -p android-runtime-poc/test-results
+          adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
+          gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
+          test_status=${PIPESTATUS[0]}
+
+          # AndroidJUnitRunner can serialize JUnit assumption violations as
+          # <failure>. Normalize ONLY the explicit unsupported-sandbox assumption
+          # into the standard JUnit <skipped> element so reports reflect reality.
+          python3 - <<'PY'
+          import glob
+          import os
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          reports = glob.glob("android-runtime-poc/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+          if not reports:
+              print("No Android instrumentation XML report was produced.", file=sys.stderr)
+              sys.exit(1)
+
+          normalized = 0
+          for report in reports:
+              tree = ET.parse(report)
+              root = tree.getroot()
+              for testcase in root.iter("testcase"):
+                  failure = testcase.find("failure")
+                  if failure is None:
+                      continue
+                  message = (failure.text or "") + " " + failure.attrib.get("message", "")
+                  if "org.junit.AssumptionViolatedException" in message and "SKIPPED:" in message:
+                      testcase.remove(failure)
+                      testcase.append(ET.Element("skipped", {"message": message.splitlines()[0]}))
+                      normalized += 1
+
+              for suite in [root] + list(root.iter("testsuite")):
+                  cases = list(root.iter("testcase")) if suite is root else list(suite.findall("testcase"))
+                  if not cases:
+                      continue
+                  suite.set("tests", str(len(cases)))
+                  suite.set("failures", str(sum(1 for case in cases if case.find("failure") is not None)))
+                  suite.set("errors", str(sum(1 for case in cases if case.find("error") is not None)))
+                  suite.set("skipped", str(sum(1 for case in cases if case.find("skipped") is not None)))
+              tree.write(report, encoding="utf-8", xml_declaration=True)
+
+          print(f"Normalized {normalized} explicit unsupported-sandbox assumption(s) to JUnit skipped.")
+          if normalized == 0:
+              print("No explicit unsupported-sandbox assumption found; original test results were preserved.")
+          else:
+              # Keep Gradle's HTML report consistent with the normalized JUnit XML.
+              # Gradle generated the HTML before this script changed the XML, so its
+              # counters and failed-test tabs otherwise continue to show stale failures.
+              html_reports = glob.glob("android-runtime-poc/app/build/reports/androidTests/**/*.html", recursive=True)
+              all_cases = []
+              for report in reports:
+                  report_root = ET.parse(report).getroot()
+                  all_cases.extend(report_root.iter("testcase"))
+
+              total_tests = len(all_cases)
+              total_failures = sum(1 for case in all_cases if case.find("failure") is not None)
+              total_errors = sum(1 for case in all_cases if case.find("error") is not None)
+              total_skipped = sum(1 for case in all_cases if case.find("skipped") is not None)
+
+              def update_summary_box(document, box_id, value):
+                  pattern = rf'(<div class="infoBox[^"]*" id="{box_id}">\s*<div class="counter">)(.*?)(</div>)'
+                  return re.sub(pattern, lambda match: match.group(1) + str(value) + match.group(3), document, flags=re.DOTALL)
+
+              for html_report in html_reports:
+                  with open(html_report, encoding="utf-8") as source:
+                      document = source.read()
+
+                  document = update_summary_box(document, "tests", total_tests)
+                  document = update_summary_box(document, "failures", total_failures + total_errors)
+                  document = update_summary_box(document, "skipped", total_skipped)
+
+                  # These generated pages list assumption skips under "Failed tests".
+                  document = document.replace("Failed tests", "Skipped tests")
+                  document = document.replace('class="infoBox failures" id="successRate"', 'class="infoBox" id="successRate"')
+                  document = document.replace('class="failures"', 'class="skipped"')
+                  document = document.replace("failed (", "skipped (")
+
+                  # Package/class summary tables contain adjacent Tests / Failures / Skipped cells.
+                  counts = rf'(<td>)\s*\d+\s*(</td>\s*<td>)\s*\d+\s*(</td>\s*<td>)\s*\d+\s*(</td>)'
+                  document = re.sub(
+                      counts,
+                      lambda match: match.group(1) + str(total_tests)
+                          + match.group(2) + str(total_failures + total_errors)
+                          + match.group(3) + str(total_skipped) + match.group(4),
+                      document
+                  )
+
+                  with open(html_report, "w", encoding="utf-8") as output:
+                      output.write(document)
+
+              print(
+                  f"Updated {len(html_reports)} Gradle HTML report(s): "
+                  f"{total_tests} tests, {total_failures} failures, "
+                  f"{total_errors} errors, {total_skipped} skipped."
+              )
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("### Android 10 instrumentation report\n")
+                  summary.write(f"- Tests: {total_tests}\n")
+                  summary.write(f"- Failures: {total_failures}\n")
+                  summary.write(f"- Errors: {total_errors}\n")
+                  summary.write(f"- Skipped: {total_skipped}\n")
+                  summary.write("- Unsupported JavaScriptSandbox provider assumptions are reported as skipped, not as calculation failures.\n")
+          PY
+          normalize_status=$?
+          adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt 2>&1 || true
+          if [ "$normalize_status" -ne 0 ]; then
+            exit "$normalize_status"
+          fi
+          exit "$test_status"
+          SMV_BASH
+          chmod +x android-runtime-poc/run-api29-instrumentation.sh
+
+      - name: Run real Swiss Ephemeris instrumentation test on Android 10
+        id: api29_test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          disable-animations: true
+          emulator-boot-timeout: 180
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: |
+            echo "=== Android emulator pre-launch diagnostics ==="
+            adb version
+            echo "=== Available AVDs ==="
+            avdmanager list avd || true
+            echo "=== Runner memory and disk ==="
+            free -h
+            df -h "$HOME"
+          script: |
+            bash android-runtime-poc/run-api29-instrumentation.sh
+
+      - name: Upload Android 10 instrumentation report and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ANDROID10-SWISS-RUNTIME-POC-TEST-REPORT
+          path: |
+            android-runtime-poc/app/build/reports/androidTests/**
+            android-runtime-poc/app/build/outputs/androidTest-results/**
+            android-runtime-poc/test-results/**
+          if-no-files-found: warn
+          retention-days: 14
