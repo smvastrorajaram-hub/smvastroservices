@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { C } from '../public/horoscope/offline/wasm-provider.mjs';
-import { classifyJupiterTransitHouse, calculateJupiterTransitEvents } from '../public/horoscope/offline/jupiter-transit.browser.mjs';
+import { classifyJupiterTransitHouse, calculateJupiterTransitEvents, calculateJupiterFavourablePeriods } from '../public/horoscope/offline/jupiter-transit.browser.mjs';
 
 test('Jupiter transit houses 2, 5, 7, 9 and 11 from natal Moon are favourable',()=>{
   for(const house of [2,5,7,9,11]){
@@ -61,7 +61,34 @@ test('Jupiter retrograde start and end stations are bisected at synthetic speed 
   assert.ok(before?.speed>0&&after?.speed<0,'Jupiter speed must change direct to retrograde');
   globalThis.__SMV_TEST_JUPITER_SPEED__=null;
 });
-test('Jupiter output is a separate layer with independent Dasha colour and cached offline',async()=>{
+test('Jupiter favourable periods are independent of Saturn and return only the current and next window',async()=>{
+  const now=Date.UTC(2027,0,1),day=86400000;
+  globalThis.__SMV_CREATE_SWEPH_WASM__=async()=>({
+    setSiderealLahiri(){},siderealSpeedFlags(){return 0;},ayanamsa(){return 0;},houses(){return {};},housesTropical(){return {};},
+    utcToJd(y,m,d,h,min,s){return {et:Date.UTC(y,m-1,d,h,min,s)/86400000+2440587.5};},async ensureEphemerisFilesForDate(){},
+    calc(jd,body){return {longitude:body===C.JUPITER?45:200,speed:body===C.JUPITER?0.05:0,retFlag:2};}
+  });
+  globalThis.__SMV_TEST_JUPITER_LONGITUDE__=timestamp=>timestamp<now+5*day?45:timestamp<now+10*day?75:timestamp<now+20*day?135:165;
+  const result=await calculateJupiterFavourablePeriods({nowTimestamp:now,janmaRasiIndex:0,lookAheadDays:30});
+  assert.equal(result.current.house,2);
+  assert.ok(result.current.startTimestamp<=now&&result.current.endTimestamp>now);
+  assert.equal(result.next.house,5);
+  assert.ok(result.next.startTimestamp>now);
+  assert.equal(Object.hasOwn(result,'previous'),false,'completed favourable periods are not returned');
+  globalThis.__SMV_TEST_JUPITER_LONGITUDE__=null;
+});
+
+test('when Jupiter has no current favourable period, only the next upcoming favourable period is returned',async()=>{
+  const now=Date.UTC(2028,0,1),day=86400000;
+  globalThis.__SMV_TEST_JUPITER_LONGITUDE__=timestamp=>timestamp<now-5*day?45:timestamp<now+5*day?75:timestamp<now+10*day?135:165;
+  const result=await calculateJupiterFavourablePeriods({nowTimestamp:now,janmaRasiIndex:0,lookAheadDays:30});
+  assert.equal(result.current,null);
+  assert.equal(result.next.house,5);
+  assert.ok(result.next.startTimestamp>now);
+  assert.equal(Object.hasOwn(result,'previous'),false);
+  globalThis.__SMV_TEST_JUPITER_LONGITUDE__=null;
+});
+test('Jupiter output is independent of Saturn, has Dasha colour and cached offline',async()=>{
   const ui=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
   const sw=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   assert.match(ui,/if\(currentPeriod&&Number\.isFinite\(Number\(currentPeriod\.startTimestamp\)\)/);
@@ -75,7 +102,13 @@ test('Jupiter output is a separate layer with independent Dasha colour and cache
   assert.match(css,/\.smv-jupiter-favourable-strong\{color:#075b2a/);
   assert.match(css,/\.smv-jupiter-transit-layer\{[^}]*background:#fbfffb/);
   assert.ok(ui.indexOf("'சனி கோச்சார நிகழ்வு நிலைகள்'") < ui.indexOf("'குரு கோச்சாரச் சிறப்பு நிலைகள்'"));
-  assert.match(ui,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
-  assert.match(sw,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v1/);
-  assert.match(sw,/v356-shani-jupiter-events-20261206/);
+  assert.match(ui,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v2/);
+  assert.ok(ui.includes('calculateJupiterFavourablePeriods'));
+  assert.ok(ui.includes('No favourable Jupiter transit period is active currently.'));
+  assert.ok(ui.includes('Next favourable Jupiter transit'));
+  assert.ok(ui.indexOf('calculateJupiterFavourablePeriods')>ui.indexOf('if(currentPeriod&&Number.isFinite'));
+  assert.ok(ui.includes('jupiterPeriods.current'));
+  assert.ok(ui.includes('jupiterPeriods.next'));
+  assert.match(sw,/jupiter-transit\.browser\.mjs\?v=20261206-jupiter-events-v2/);
+  assert.match(sw,/v357-independent-jupiter-periods-20261206/);
 });
