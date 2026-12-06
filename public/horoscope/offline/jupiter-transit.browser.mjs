@@ -1,7 +1,7 @@
 import { getSwe, C } from './wasm-provider.mjs';
 
 const DAY=86_400_000;
-const STEP=6*60*60*1000;
+const STEP=DAY;
 // Atichara is operationally defined here as direct apparent geocentric speed
 // exceeding Jupiter's mean daily motion; the threshold is explicit and testable.
 const JUPITER_MEAN_DAILY_MOTION=360/(11.862615*365.2422);
