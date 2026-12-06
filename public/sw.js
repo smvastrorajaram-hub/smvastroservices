@@ -157,7 +157,7 @@ async function cacheAppShell(){
     let saved=await target.match(request,{ignoreSearch:true})||await caches.match(request,{ignoreSearch:true});
     if(saved?.ok)await target.put(request,saved.clone());
     try{
-      const response=await fetchWithTimeout(request,1800);
+      const response=await fetchWithTimeout(request,10000);
       if(response?.ok)await target.put(request,response.clone());
       else if(REQUIRED_APP_SHELL.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
     }catch(error){
@@ -169,12 +169,16 @@ async function cacheAppShell(){
   if(failures.length)throw new Error('Required SMV ASTRO offline UI files failed to cache: '+failures.join(', '));
 }
 
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='SMV_ASTRO_PREFETCH_OFFLINE_PLACES')return;
+  event.waitUntil(prefetchIndiaPlaceShards(await caches.open(SMV_LOCATION_CACHE),'./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/india/').catch(error=>{
+    console.warn('SMV ASTRO offline place pack is incomplete; it will retry on a later visit.',error);
+  }));
+});
 self.addEventListener('install',event=>{
-  event.waitUntil((async()=>{
-    await cacheAppShell();
-    await prefetchIndiaPlaceShards(await caches.open(SMV_LOCATION_CACHE),'./horoscope/offline/places/india-manifest.json','./horoscope/offline/places/india/');
-    await self.skipWaiting();
-  })());
+  // Activate the cached app shell without waiting for the large 557,995-record
+  // India place pack. The page requests that pack immediately after SW readiness.
+  event.waitUntil(cacheAppShell().then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
