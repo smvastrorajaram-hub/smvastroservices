@@ -1,4 +1,4 @@
-name: SMV Android 10 Offline Swiss Runtime POC
+name: SMV Offline Swiss Runtime POC
 
 on:
   push:
@@ -29,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test-api29:
-    name: Build POC APK and test on Android 10 emulator
+  build-and-test-api35:
+    name: Build POC APK and execute Swiss Ephemeris on Android 15 emulator
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -74,20 +74,20 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: SMV-ANDROID10-SWISS-RUNTIME-POC-APK
+          name: SMV-ANDROID35-SWISS-RUNTIME-POC-APK
           path: android-runtime-poc/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
           retention-days: 7
 
       - name: Prepare Bash instrumentation runner
         run: |
-          cat > android-runtime-poc/run-api29-instrumentation.sh <<'SMV_BASH'
+          cat > android-runtime-poc/run-api35-instrumentation.sh <<'SMV_BASH'
           #!/usr/bin/env bash
           set +e
           set -o pipefail
           mkdir -p android-runtime-poc/test-results
-          adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api29-webview-provider.txt 2>&1 || true
-          gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api29-instrumentation.log
+          adb shell dumpsys webviewupdate > android-runtime-poc/test-results/api35-webview-provider.txt 2>&1 || true
+          gradle --no-daemon -p android-runtime-poc :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee android-runtime-poc/test-results/api35-instrumentation.log
           test_status=${PIPESTATUS[0]}
 
           # AndroidJUnitRunner can serialize JUnit assumption violations as
@@ -192,19 +192,19 @@ jobs:
                   summary.write("- Unsupported JavaScriptSandbox provider assumptions are reported as skipped, not as calculation failures.\n")
           PY
           normalize_status=$?
-          adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api29-logcat-errors.txt 2>&1 || true
+          adb logcat -d -s SMVRuntimePoc:E AndroidRuntime:E > android-runtime-poc/test-results/api35-logcat-errors.txt 2>&1 || true
           if [ "$normalize_status" -ne 0 ]; then
             exit "$normalize_status"
           fi
           exit "$test_status"
           SMV_BASH
-          chmod +x android-runtime-poc/run-api29-instrumentation.sh
+          chmod +x android-runtime-poc/run-api35-instrumentation.sh
 
-      - name: Run real Swiss Ephemeris instrumentation test on Android 10
-        id: api29_test
+      - name: Run real Swiss Ephemeris WASM calculation on Android 15
+        id: api35_test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -223,13 +223,13 @@ jobs:
             free -h
             df -h "$HOME"
           script: |
-            bash android-runtime-poc/run-api29-instrumentation.sh
+            bash android-runtime-poc/run-api35-instrumentation.sh
 
       - name: Upload Android 10 instrumentation report and logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: SMV-ANDROID10-SWISS-RUNTIME-POC-TEST-REPORT
+          name: SMV-ANDROID35-SWISS-RUNTIME-POC-TEST-REPORT
           path: |
             android-runtime-poc/app/build/reports/androidTests/**
             android-runtime-poc/app/build/outputs/androidTest-results/**
