@@ -1153,6 +1153,12 @@ else initFAQ();
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){
       navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
+        // Activate the app shell first; download the large offline India place
+        // pack after the worker is ready so first launch is not held open.
+        navigator.serviceWorker.ready.then(function(readyReg){
+          var worker=readyReg.active||navigator.serviceWorker.controller;
+          if(worker)worker.postMessage({type:'SMV_ASTRO_PREFETCH_OFFLINE_PLACES'});
+        }).catch(function(){});
         // Check the hosted worker on each app entry so the latest synchronized
         // cache release reaches website and Android WebView sessions promptly.
         reg.update().catch(function(){});
