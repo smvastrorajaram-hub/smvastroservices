@@ -16,12 +16,12 @@
     <article class="smv-content-reader-article" aria-labelledby="smvContentTitle">
       <p class="smv-content-reader-status" id="smvContentStatus" role="status" aria-live="polite">Loading content…</p>
       <div id="smvContentArticle" hidden>
-        <header class="smv-content-reader-heading">
+        <div class="smv-content-reader-heading">
           <p class="smv-content-reader-kind" id="smvContentKind"></p>
           <h1 class="smv-content-reader-title" id="smvContentTitle"></h1>
           <p class="smv-content-reader-date" id="smvContentDate" hidden></p>
           <p class="smv-content-reader-summary" id="smvContentSummary" hidden></p>
-        </header>
+        </div>
         <img class="smv-content-reader-cover" id="smvContentCover" alt="" hidden>
         <div class="smv-content-reader-media" id="smvContentMedia"></div>
         <div class="smv-content-reader-body" id="smvContentBody" hidden></div>
@@ -80,7 +80,8 @@
       if (mime.startsWith('video/')) return 'video';
       if (mime.startsWith('audio/')) return 'music';
       if (mime === 'application/pdf') return 'pdf';
-      const pathname = new URL(mediaUrl).pathname.toLowerCase();
+      let pathname = '';
+      try { pathname = new URL(mediaUrl).pathname.toLowerCase(); } catch (_) {}
       if (/\.pdf$/.test(pathname)) return 'pdf';
       if (/\.(mp3|m4a|aac|wav|ogg|oga|flac)$/.test(pathname)) return 'music';
       if (/\.(mp4|m4v|mov|webm|ogv)$/.test(pathname)) return 'video';
