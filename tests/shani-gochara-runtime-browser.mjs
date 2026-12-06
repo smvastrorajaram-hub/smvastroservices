@@ -30,8 +30,16 @@ const html=[
   'const result=await transit.calculateSaturnTransitWindow({date:"2026-12-06",time:"12:00:00",timezone:"Asia/Kolkata",utcOffsetMinutes:330,janmaRasiIndex:11});',
   'const currentIndex=transit.getSaturnTransitCurrentPeriodIndex(result.periods);',
   'const selected=transit.selectSaturnSpecialTransitPeriods(result.periods,currentIndex);',
+  'const jupiterModule=await import("/horoscope/offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1");',
+  'const jupiter=await jupiterModule.calculateJupiterTransitEvents({startTimestamp:result.periods[currentIndex].startTimestamp,endTimestamp:result.periods[currentIndex].endTimestamp,janmaRasiIndex:11});',
+  'const saturnEventsModule=await import("/horoscope/offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1");',
+  'const saturnEvents=await saturnEventsModule.calculateSaturnTransitEvents({startTimestamp:result.periods[currentIndex].startTimestamp,endTimestamp:result.periods[currentIndex].endTimestamp});',
+  'const stationSwe=provider.getSweSync();stationSwe.setSiderealLahiri();const stationFlags=2|256|65536;',
+  'const stationSpeedAt=(timestamp,body)=>{const d=new Date(timestamp);const jd=stationSwe.utcToJd(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()+d.getUTCMilliseconds()/1000);return Number(stationSwe.calc(jd.et,body,stationFlags).speed);};',
+  'const stationChecks=(events,body)=>{const seen=new Set();return events.filter(e=>String(e.type).includes("ஸ்தம்பனம்")||String(e.type).includes("வக்கிரத் தொடக்கம்")).filter(e=>{if(seen.has(e.timestamp))return false;seen.add(e.timestamp);return true;}).map(e=>{const before=stationSpeedAt(e.timestamp-3600000,body),at=stationSpeedAt(e.timestamp,body),after=stationSpeedAt(e.timestamp+3600000,body);const startsRetrograde=String(e.type).includes("வக்கிரத் தொடக்கம்")||String(e.type).includes("வக்கிர ஸ்தம்பனம்");return {timestamp:e.timestamp,type:e.type,before,at,after,directionValid:startsRetrograde?before>0&&after<0:before<0&&after>0};});};',
+  'const saturnStationChecks=stationChecks(saturnEvents.events,provider.C.SATURN),jupiterStationChecks=stationChecks(jupiter.events,provider.C.JUPITER);',
   'const reference=Date.parse("2026-12-06T06:30:00Z");',
-  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),domTransferPreserved:domTransfer.preserved,domTransferText:domTransfer.text,periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,specialPreviousCount:selected.previous.length,specialCurrentKey:selected.current?.classification?.key||null,specialNextCount:selected.next.length,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
+  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),jupiterAvailable:jupiter.available,jupiterEngine:jupiter.engine,jupiterEventCount:jupiter.events.length,jupiterHouse:jupiter.house,saturnEventsAvailable:saturnEvents.available,saturnEventsEngine:saturnEvents.engine,saturnEventCount:saturnEvents.events.length,saturnStationChecks,jupiterStationChecks,saturnAstaOrbDegrees:saturnEvents.astaOrbDegrees,saturnAticharaThreshold:saturnEvents.aticharaThresholdDegreesPerDay,domTransferPreserved:domTransfer.preserved,domTransferText:domTransfer.text,periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,specialPreviousCount:selected.previous.length,specialCurrentKey:selected.current?.classification?.key||null,specialNextCount:selected.next.length,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
   'window.__smvShaniRuntimeResult=payload;document.getElementById("result").textContent=JSON.stringify(payload,null,2);document.body.dataset.status="ok";',
   '}catch(error){document.getElementById("result").textContent=String(error&&error.stack||error);document.body.dataset.status="error";}})();',
   '</script></body></html>'
@@ -65,6 +73,20 @@ try{
   assert.match(payload.engine,/Swiss Ephemeris SWIEPH.*Lahiri/);
   assert.ok(Number.isFinite(payload.ayanamsaDegrees));
   assert.equal(payload.providerReused,true);
+  assert.equal(payload.jupiterAvailable,true);
+  assert.match(payload.jupiterEngine,/Swiss Ephemeris SWIEPH.*Lahiri/);
+  assert.ok(payload.jupiterEventCount>0);
+  assert.ok(Number.isInteger(payload.jupiterHouse.house));
+  assert.equal(payload.saturnEventsAvailable,true);
+  assert.match(payload.saturnEventsEngine,/Swiss Ephemeris SWIEPH.*Lahiri/);
+  assert.equal(payload.saturnAstaOrbDegrees,15);
+  assert.ok(payload.saturnEventCount>0);
+  assert.ok(payload.saturnStationChecks.length>=2,'real Saturn retrograde stations must be present in the active period');
+  assert.ok(payload.jupiterStationChecks.length>=2,'real Jupiter retrograde stations must be present in the active period');
+  for(const check of [...payload.saturnStationChecks,...payload.jupiterStationChecks]){
+    assert.equal(check.directionValid,true,'station must reverse apparent geocentric longitude speed: '+JSON.stringify(check));
+    assert.ok(Math.abs(check.at)<0.005,'speed at the refined station should be near zero: '+JSON.stringify(check));
+  }
   assert.equal(payload.domTransferPreserved,true);
   assert.equal(payload.domTransferText,'special Saturn periods rendered');
   assert.ok(payload.periodCount<=97);
