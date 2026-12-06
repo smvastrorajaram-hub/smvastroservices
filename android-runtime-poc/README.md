@@ -28,7 +28,7 @@ Run the on-device instrumentation test:
 gradle -p android-runtime-poc :app:connectedDebugAndroidTest
 ```
 
-Use a physical Android 10 device or API 29 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime and reports a clear failure if the installed Android System WebView provider does not support them.
+Use a physical Android 10 device or API 29 emulator first. Then repeat on a current Android version. The POC checks required JavaScriptSandbox features at runtime. The physical Realme Android 10 test has now passed offline using the real packaged WASM and local `.se1` files. The API 29 GitHub emulator image used in CI reports that its installed WebView provider does not support JavaScriptSandbox; the instrumentation test records this environment as **skipped**, not passed. CI also saves `dumpsys webviewupdate` output so the provider can be inspected.
 
 ## Expected manual test
 
@@ -39,7 +39,7 @@ Use a physical Android 10 device or API 29 emulator first. Then repeat on a curr
 5. Record the returned Swiss Ephemeris version, Sun longitude, Moon longitude, Lahiri ayanamsa and return flags.
 6. Compare the same UTC instant/settings against the approved browser calculation baseline.
 
-A green instrumentation test proves only that this isolated calculation path ran. It does not prove all horoscope/calendar calculations, the 600–2999 date range, native UI completeness, numerical parity for every chart, or production readiness. Those remain separate gates.
+A green instrumentation test proves only that this isolated calculation path ran when the test is not skipped. A skipped test means the emulator's WebView provider could not run the sandbox and is not runtime certification. It does not prove all horoscope/calendar calculations, the 600–2999 date range, native UI completeness, numerical parity for every chart, or production readiness. Those remain separate gates.
 
 ## Device compatibility and fallback
 
@@ -67,4 +67,4 @@ Do not uninstall or update the existing SMV ASTRO, SMV HOROSCOPE or SMV CALENDAR
 
 ### What the GitHub emulator test does not prove
 
-A passing API 29 emulator test is a CI compatibility check, not proof that the specific Realme phone passes. The physical-phone Airplane Mode test is still required. After that, compare the exact same UTC date/time, Lahiri mode and ephemeris settings against the browser baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
+The physical Realme Android 10 Airplane Mode run has passed for the 06/12/2026 UTC probe. The current GitHub API 29 emulator's WebView provider does not support JavaScriptSandbox, so its instrumentation test is explicitly skipped and provider diagnostics are uploaded. Numerical parity against an independently captured production/browser baseline is still pending; the device output alone is not an independent baseline. Do not start production Native UI migration until both runtime execution and numerical parity are verified.
