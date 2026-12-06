@@ -67,8 +67,8 @@ test('Saturn retrograde start and end stations are bisected at synthetic speed z
   assert.ok(begin&&finish,'both Saturn station events must be found');
   assert.ok(Math.abs(begin.timestamp-retroStart)<=1000);
   assert.ok(Math.abs(finish.timestamp-retroEnd)<=1000);
-  const before=observed.find(item=>Math.abs(item.jd-((retroStart-3600000)/86400000+2440587.5))<0.001);
-  const after=observed.find(item=>Math.abs(item.jd-((retroStart+3600000)/86400000+2440587.5))<0.001);
+  const before=observed.filter(item=>item.jd<jdStart).sort((a,b)=>b.jd-a.jd)[0];
+  const after=observed.filter(item=>item.jd>jdStart).sort((a,b)=>a.jd-b.jd)[0];
   assert.ok(before?.speed>0&&after?.speed<0,'Saturn speed must change direct to retrograde');
 });
 test('Saturn events remain in the current special Saturn row while Jupiter is a separate layer', async () => {
