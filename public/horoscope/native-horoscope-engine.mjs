@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import {full as calculateFullHoroscope} from './offline/offline-engine.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
+import {offsetMinutesAt} from './offline/places/timezone.mjs';
 
 const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
 let initialization = null;
@@ -45,7 +46,11 @@ export async function calculate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Horoscope input must be a JSON object.');
   }
-  const result = await calculateFullHoroscope(input);
+  const normalized = {...input};
+  if (normalized.timezone) {
+    normalized.utcOffsetMinutes = offsetMinutesAt(normalized.timezone, normalized.date, String(normalized.time || '').slice(0, 5));
+  }
+  const result = await calculateFullHoroscope(normalized);
   if (!result || result.ok !== true || !result.chart) {
     throw new Error('Horoscope engine did not return a complete chart result.');
   }
