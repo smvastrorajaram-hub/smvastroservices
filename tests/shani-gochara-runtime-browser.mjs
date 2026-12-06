@@ -32,8 +32,10 @@ const html=[
   'const selected=transit.selectSaturnSpecialTransitPeriods(result.periods,currentIndex);',
   'const jupiterModule=await import("/horoscope/offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v1");',
   'const jupiter=await jupiterModule.calculateJupiterTransitEvents({startTimestamp:result.periods[currentIndex].startTimestamp,endTimestamp:result.periods[currentIndex].endTimestamp,janmaRasiIndex:11});',
+  'const saturnEventsModule=await import("/horoscope/offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1");',
+  'const saturnEvents=await saturnEventsModule.calculateSaturnTransitEvents({startTimestamp:result.periods[currentIndex].startTimestamp,endTimestamp:result.periods[currentIndex].endTimestamp});',
   'const reference=Date.parse("2026-12-06T06:30:00Z");',
-  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),jupiterAvailable:jupiter.available,jupiterEngine:jupiter.engine,jupiterEventCount:jupiter.events.length,jupiterHouse:jupiter.house,domTransferPreserved:domTransfer.preserved,domTransferText:domTransfer.text,periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,specialPreviousCount:selected.previous.length,specialCurrentKey:selected.current?.classification?.key||null,specialNextCount:selected.next.length,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
+  'const payload={available:result.available,engine:result.engine,ayanamsaDegrees:context.ayanamsaDegrees,providerReused:originalInstance===provider.getSweSync(),jupiterAvailable:jupiter.available,jupiterEngine:jupiter.engine,jupiterEventCount:jupiter.events.length,jupiterHouse:jupiter.house,saturnEventsAvailable:saturnEvents.available,saturnEventsEngine:saturnEvents.engine,saturnEventCount:saturnEvents.events.length,saturnAstaOrbDegrees:saturnEvents.astaOrbDegrees,saturnAticharaThreshold:saturnEvents.aticharaThresholdDegreesPerDay,domTransferPreserved:domTransfer.preserved,domTransferText:domTransfer.text,periodCount:result.periods.length,currentIndex:currentIndex,pastCount:result.periods.slice(0,currentIndex).length,futureCount:result.periods.length-currentIndex-1,specialPreviousCount:selected.previous.length,specialCurrentKey:selected.current?.classification?.key||null,specialNextCount:selected.next.length,transitRasi:result.transitRasiEnglish,houseFromMoon:result.houseFromMoon,longitude:result.longitude,currentPeriod:result.periods[currentIndex],continuous:result.periods.every((p,i)=>i===0||result.periods[i-1].endTimestamp===p.startTimestamp),referenceInside:result.periods[currentIndex].startTimestamp<=reference&&reference<result.periods[currentIndex].endTimestamp};',
   'window.__smvShaniRuntimeResult=payload;document.getElementById("result").textContent=JSON.stringify(payload,null,2);document.body.dataset.status="ok";',
   '}catch(error){document.getElementById("result").textContent=String(error&&error.stack||error);document.body.dataset.status="error";}})();',
   '</script></body></html>'
@@ -71,6 +73,10 @@ try{
   assert.match(payload.jupiterEngine,/Swiss Ephemeris SWIEPH.*Lahiri/);
   assert.ok(payload.jupiterEventCount>0);
   assert.ok(Number.isInteger(payload.jupiterHouse.house));
+  assert.equal(payload.saturnEventsAvailable,true);
+  assert.match(payload.saturnEventsEngine,/Swiss Ephemeris SWIEPH.*Lahiri/);
+  assert.equal(payload.saturnAstaOrbDegrees,15);
+  assert.ok(payload.saturnEventCount>0);
   assert.equal(payload.domTransferPreserved,true);
   assert.equal(payload.domTransferText,'special Saturn periods rendered');
   assert.ok(payload.periodCount<=97);
