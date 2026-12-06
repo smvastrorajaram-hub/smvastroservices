@@ -114,7 +114,7 @@ test('The explicit Login path gates Firebase sign-in behind successful Turnstile
   const loginEnd = source.indexOf('\nlet authReadyResolve;', loginStart);
   assert.ok(loginStart >= 0 && loginEnd > loginStart, 'submitAuth must be present');
   const login = source.slice(loginStart, loginEnd);
-  const gate = login.indexOf('if(!await smvRequireTurnstileVerification(msg))return;');
+  const gate = login.indexOf('if(!await smvRequireTurnstileVerification(msg,mode==="login"?"Login":"Register"))return;');
   const firebaseSignIn = login.indexOf('signInWithEmailAndPassword(auth,email,password)');
   assert.ok(gate >= 0 && firebaseSignIn > gate, 'Firebase sign-in must not run before server-verified Turnstile succeeds');
 });
