@@ -3,41 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#8b1717">
+  <meta name="theme-color" content="#f7f2e8">
   <meta name="description" content="Read published SMV ASTRO blog articles and view media.">
   <link rel="canonical" href="https://smvastroservices.in/content.html" id="smvContentCanonical">
   <link rel="icon" href="./assets/favicon-astro.ico?v=20261110-pwa-icons-v1" sizes="any" type="image/x-icon">
   <link rel="stylesheet" href="./smvastro.css?v=20261114-blog-image-top-full-width-v1">
-  <link rel="stylesheet" href="./smv-ui.css?v=20261206-blog-media-title-links-v1">
+  <link rel="stylesheet" href="./smv-ui.css?v=20261206-content-reader-single-layer-v2">
   <title>SMV ASTRO SERVICES | Blog &amp; Media</title>
 </head>
-<body class="smv-v12-theme">
-  <div class="smv-master-top"><div class="smv-master-topin"><span>Guided by Ancient Wisdom &nbsp; | &nbsp; Empowering Your Future</span></div></div>
-  <header class="smv9-header" id="smvContentHeader">
-    <div class="smv9-nav">
-      <a aria-label="SMV ASTRO SERVICES Home" class="smv9-brand" href="./index.html#home">
-        <img alt="SMV ASTRO SERVICES" src="./assets/smv-home-logo.webp?v=20261105-brand-header-v1" width="72" height="72">
-        <span><strong>SMV ASTRO SERVICES</strong><small>Sri Madurai Veerayah Astro Services</small></span>
-      </a>
-      <nav aria-label="Content navigation" class="smv9-menu">
-        <a href="./index.html#home">Home</a>
-        <a href="./index.html#smv-content-hub">Blog &amp; Media</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="smv-content-detail-wrap" id="main-content">
-    <a class="smv-content-detail-back" href="./index.html#smv-content-hub">← Back to Blog &amp; Media</a>
-    <article class="smv-content-detail-card">
-      <p class="smv-content-detail-status" id="smvContentStatus" role="status" aria-live="polite">Loading content…</p>
+<body class="smv-v12-theme smv-content-reader">
+  <main class="smv-content-reader-wrap" id="main-content">
+    <article class="smv-content-reader-article" aria-labelledby="smvContentTitle">
+      <p class="smv-content-reader-status" id="smvContentStatus" role="status" aria-live="polite">Loading content…</p>
       <div id="smvContentArticle" hidden>
-        <p class="smv-content-detail-kind" id="smvContentKind"></p>
-        <h1 class="smv-content-detail-title" id="smvContentTitle"></h1>
-        <p class="smv-content-detail-date" id="smvContentDate" hidden></p>
-        <p class="smv-content-detail-summary" id="smvContentSummary" hidden></p>
-        <img class="smv-content-detail-cover" id="smvContentCover" alt="" hidden>
-        <div id="smvContentMedia"></div>
-        <div class="smv-content-detail-body" id="smvContentBody" hidden></div>
+        <header class="smv-content-reader-heading">
+          <p class="smv-content-reader-kind" id="smvContentKind"></p>
+          <h1 class="smv-content-reader-title" id="smvContentTitle"></h1>
+          <p class="smv-content-reader-date" id="smvContentDate" hidden></p>
+          <p class="smv-content-reader-summary" id="smvContentSummary" hidden></p>
+        </header>
+        <img class="smv-content-reader-cover" id="smvContentCover" alt="" hidden>
+        <div class="smv-content-reader-media" id="smvContentMedia"></div>
+        <div class="smv-content-reader-body" id="smvContentBody" hidden></div>
       </div>
     </article>
   </main>
@@ -85,6 +72,36 @@
         timeZone: 'Asia/Kolkata'
       }).format(date);
     }
+    function normalizeMediaKind(item, mediaUrl) {
+      const declared = String(item.mediaType || '').toLowerCase();
+      if (['image', 'video', 'music', 'pdf'].includes(declared)) return declared;
+      const mime = String(item.mimeType || '').toLowerCase();
+      if (mime.startsWith('image/')) return 'image';
+      if (mime.startsWith('video/')) return 'video';
+      if (mime.startsWith('audio/')) return 'music';
+      if (mime === 'application/pdf') return 'pdf';
+      const pathname = new URL(mediaUrl).pathname.toLowerCase();
+      if (/\.pdf$/.test(pathname)) return 'pdf';
+      if (/\.(mp3|m4a|aac|wav|ogg|oga|flac)$/.test(pathname)) return 'music';
+      if (/\.(mp4|m4v|mov|webm|ogv)$/.test(pathname)) return 'video';
+      if (/\.(png|jpe?g|webp|gif|avif)$/.test(pathname)) return 'image';
+      return 'file';
+    }
+    function attachmentUrl(value) {
+      const safeUrl = safeHttpsUrl(value);
+      if (!safeUrl) return '';
+      try {
+        const parsed = new URL(safeUrl);
+        if (parsed.hostname === 'res.cloudinary.com' &&
+            /\/(image|raw|video)\/upload\//.test(parsed.pathname) &&
+            !parsed.pathname.includes('/fl_attachment/')) {
+          parsed.pathname = parsed.pathname.replace('/upload/', '/upload/fl_attachment/');
+        }
+        return parsed.href;
+      } catch (_) {
+        return safeUrl;
+      }
+    }
     function showMedia(item) {
       const mediaBox = document.getElementById('smvContentMedia');
       const mediaUrl = safeHttpsUrl(item.url);
@@ -92,43 +109,61 @@
         statusNode.textContent = 'The media file is unavailable.';
         return false;
       }
-      const kind = String(item.mediaType || '').toLowerCase();
+      const kind = normalizeMediaKind(item, mediaUrl);
+      const heading = document.createElement('p');
+      heading.className = 'smv-content-reader-media-label';
       let node;
+
       if (kind === 'image') {
+        heading.textContent = 'IMAGE';
         node = document.createElement('img');
-        node.className = 'smv-content-detail-media-image';
+        node.className = 'smv-content-reader-media-image';
         node.alt = String(item.title || 'SMV ASTRO media');
         node.loading = 'lazy';
         node.decoding = 'async';
+        node.src = mediaUrl;
       } else if (kind === 'video') {
+        heading.textContent = 'WATCH VIDEO';
         node = document.createElement('video');
-        node.className = 'smv-content-detail-video';
+        node.className = 'smv-content-reader-video';
         node.controls = true;
         node.playsInline = true;
         node.preload = 'metadata';
+        node.src = mediaUrl;
       } else if (kind === 'music') {
+        heading.textContent = 'LISTEN TO MUSIC';
         node = document.createElement('audio');
-        node.className = 'smv-content-detail-audio';
+        node.className = 'smv-content-reader-audio';
         node.controls = true;
         node.preload = 'metadata';
+        node.src = mediaUrl;
       } else if (kind === 'pdf') {
-        node = document.createElement('a');
-        node.className = 'smv-content-detail-file-link';
-        node.href = mediaUrl;
-        node.target = '_blank';
-        node.rel = 'noopener noreferrer';
-        node.download = '';
-        node.textContent = 'OPEN / DOWNLOAD PDF';
+        heading.textContent = 'PDF DOCUMENT';
+        const viewer = document.createElement('iframe');
+        viewer.className = 'smv-content-reader-pdf';
+        viewer.title = String(item.title || 'PDF document');
+        viewer.loading = 'lazy';
+        viewer.referrerPolicy = 'no-referrer';
+        viewer.src = mediaUrl;
+
+        const download = document.createElement('a');
+        download.className = 'smv-content-reader-download';
+        download.href = attachmentUrl(mediaUrl);
+        download.download = String(item.fileName || 'document.pdf');
+        download.textContent = 'Download PDF';
+        download.setAttribute('aria-label', 'Download ' + String(item.title || 'PDF document'));
+        mediaBox.replaceChildren(heading, viewer, download);
+        return true;
       } else {
+        heading.textContent = 'ATTACHED FILE';
         node = document.createElement('a');
-        node.className = 'smv-content-detail-file-link';
+        node.className = 'smv-content-reader-download';
         node.href = mediaUrl;
         node.target = '_blank';
         node.rel = 'noopener noreferrer';
-        node.textContent = 'OPEN MEDIA';
+        node.textContent = 'Open media file';
       }
-      if (kind === 'image' || kind === 'video' || kind === 'music') node.src = mediaUrl;
-      mediaBox.replaceChildren(node);
+      mediaBox.replaceChildren(heading, node);
       return true;
     }
     async function loadBlogBody(bodyUrl) {
@@ -171,8 +206,9 @@
       if (!isBlog && item.kind !== 'media') {
         throw new Error('This content type is not available.');
       }
-      const typeLabel = isBlog ? 'BLOG' : 'MEDIA';
-      setText('smvContentKind', typeLabel);
+      const kind = isBlog ? 'BLOG ARTICLE' : normalizeMediaKind(item, safeHttpsUrl(item.url));
+      const labels = { image: 'IMAGE', video: 'VIDEO', music: 'MUSIC', pdf: 'PDF DOCUMENT', file: 'MEDIA' };
+      setText('smvContentKind', isBlog ? 'BLOG ARTICLE' : (labels[kind] || 'MEDIA'));
       setText('smvContentTitle', item.title || 'Untitled');
       const publishedDate = formatDate(item.publishedAt || item.createdAt);
       if (publishedDate) {
@@ -198,8 +234,8 @@
           setVisible(cover, true);
         }
         await loadBlogBody(item.bodyUrl);
-      } else {
-        if (!showMedia(item)) throw new Error('The media file is unavailable.');
+      } else if (!showMedia(item)) {
+        throw new Error('The media file is unavailable.');
       }
     }
     loadContent().catch(error => {
