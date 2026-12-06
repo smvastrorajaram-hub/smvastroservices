@@ -13,7 +13,7 @@ function bundle(entry, name) {
     '--yes', 'esbuild@0.25.5', path.join(root, entry),
     '--bundle', '--platform=browser', '--format=iife', '--target=es2020',
     '--minify', '--external:node:*',
-    '--define:import.meta.url="\\\"file:///smv/native/\\\""',
+    '--define:import.meta.url="file:///smv/native/"',
     '--outfile=' + path.join(nativeDir, name)
   ];
   const result = spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', args, {
