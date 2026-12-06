@@ -16,6 +16,7 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
       module: 'smvhoroscopeproduction',
       packageName: 'in.smvastroservices.horoscope',
       host: 'horoscope.smvastroservices.in',
+      entryPath: '/horoscope/',
       label: 'SMV HOROSCOPE',
       launcherPrefix: 'smv_horoscope'
     },
@@ -23,6 +24,7 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
       module: 'smvcalendarproduction',
       packageName: 'in.smvastroservices.calendar',
       host: 'calendar.smvastroservices.in',
+      entryPath: '/horoscope/calendar/',
       label: 'SMV CALENDAR',
       launcherPrefix: 'smv_calendar'
     }
@@ -48,7 +50,9 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.ok(manifest.includes('android:roundIcon="@mipmap/' + product.launcherPrefix + '_launcher_round"'));
     assert.match(manifest, /android:name=".MainActivity"/);
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
-    assert.ok(activity.includes('https://' + product.host + '/?lang=en&source=android-production'));
+    assert.ok(activity.includes('private static final String APP_ENTRY_PATH = "' + product.entryPath + '";'));
+    assert.ok(activity.includes('https://' + product.host + product.entryPath + '?lang=en&source=android-production'));
+    assert.ok(activity.includes('&& isSmvHost(host)) {\n                    return normalizeOwnHostEntryUrl(candidate);'));
     assert.ok(activity.includes(product.host), 'The production Activity must allow its dedicated product host.');
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
@@ -83,7 +87,6 @@ test('All three production Android apps keep every first-party SMV destination i
     assert.doesNotMatch(handler, /launchSibling|getLaunchIntentForPackage|packageForHost/);
     assert.ok(activity.includes('private void openExternal(Uri uri)'));
     assert.ok(activity.includes('private String resolveStartUrl(Intent intent)'));
-    assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
   }
 });
 
@@ -516,7 +519,6 @@ test('QA/test Android apps also keep every first-party SMV destination inside th
     assert.ok(handler.includes('return false;'),
       'First-party SMV links must stay in the current WebView.');
     assert.doesNotMatch(activity, /launchSibling|getLaunchIntentForPackage|packageForHost|siblingPackage/);
-    assert.ok(activity.includes('&& isSmvHost(host)) return candidate;'));
   }
 });
 
