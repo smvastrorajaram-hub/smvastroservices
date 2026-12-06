@@ -1,0 +1,49 @@
+plugins {
+    id "com.android.library"
+}
+
+def generatedNativeAssets = layout.buildDirectory.dir("generated/nativeAssets")
+
+android {
+    namespace "in.smvastroservices.nativeengine"
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDir(generatedNativeAssets.get().asFile)
+    }
+}
+
+dependencies {
+    api "androidx.javascriptengine:javascriptengine:1.1.1"
+}
+
+tasks.register("prepareNativeEngineAssets", Exec) {
+    inputs.files(fileTree("${rootProject.projectDir}/public/horoscope/offline") {
+        include "vendor/wasm/swisseph.mjs"
+        include "vendor/wasm/swisseph.wasm"
+        include "vendor/smv-swisseph-local.mjs"
+        include "ephe/*.se1"
+    })
+    inputs.files(
+        file("${rootProject.projectDir}/public/horoscope/native-horoscope-engine.mjs"),
+        file("${rootProject.projectDir}/public/horoscope/native-calendar-engine.mjs"),
+        file("${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs")
+    )
+    outputs.dir(generatedNativeAssets)
+    commandLine "node", "${rootProject.projectDir}/scripts/build-native-engine-bundles.mjs",
+        generatedNativeAssets.get().asFile.absolutePath
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareNativeEngineAssets")
+}
