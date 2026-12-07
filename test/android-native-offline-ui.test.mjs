@@ -35,7 +35,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
 
 test('SMV ASTRO native dashboard contains only offline product launch actions', async () => {
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
-  assert.match(dashboard, /Offline Native Dashboard/);
+  assert.match(dashboard, /SMV ASTRO/);
+  assert.match(dashboard, /NativeUi\.addHeader/);
   assert.match(dashboard, /HOROSCOPE_PACKAGE/);
   assert.match(dashboard, /CALENDAR_PACKAGE/);
   assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|Firebase login|Consultation|openExistingSite/);
@@ -83,4 +84,20 @@ test('native Calendar renders compact Panchangam and current Pancha Pakshi activ
   assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
   assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
   assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+});
+
+
+test('native production apps use the shared branded bilingual UI and live Calendar date defaults', async () => {
+  const nativeUi = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeUi.java');
+  assert.match(nativeUi, /addHeader/);
+  assert.match(nativeUi, /styleButton/);
+  assert.match(nativeUi, /styleField/);
+  assert.match(nativeUi, /styleOutput/);
+  const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(calendar, /new SimpleDateFormat\("dd\/MM\/yyyy", Locale\.US\)\.format\(new Date\(\)\)/);
+  assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
+  assert.match(calendar, /தேதி \/ Date/);
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(horoscope, /பெயர் \/ Name/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), "ta"/);
 });
