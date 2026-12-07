@@ -281,6 +281,9 @@ jobs:
           print("PASS: both complete source icons are centered at 275/512 of the 108dp canvas (58.01dp).")
           PY
       
+      - name: Build native Horoscope and Calendar engine bundles
+        run: node scripts/build-native-engine-bundles.mjs smvnative/build/generated/nativeAssets
+
       - name: Execute complete native Horoscope and Calendar calculations offline
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
 
