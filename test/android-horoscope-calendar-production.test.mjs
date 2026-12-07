@@ -18,7 +18,8 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
       host: 'horoscope.smvastroservices.in',
       entryPath: '/horoscope/',
       label: 'SMV HOROSCOPE',
-      launcherPrefix: 'smv_horoscope'
+      launcherPrefix: 'smv_horoscope',
+      nativeLauncher: '.NativeHoroscopeActivity'
     },
     {
       module: 'smvcalendarproduction',
@@ -26,7 +27,8 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
       host: 'calendar.smvastroservices.in',
       entryPath: '/horoscope/calendar/',
       label: 'SMV CALENDAR',
-      launcherPrefix: 'smv_calendar'
+      launcherPrefix: 'smv_calendar',
+      nativeLauncher: '.NativeCalendarActivity'
     }
   ];
 
@@ -48,7 +50,7 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.match(gradle, /versionCode appVersionCode/);
     assert.ok(manifest.includes('android:icon="@mipmap/' + product.launcherPrefix + '_launcher"'));
     assert.ok(manifest.includes('android:roundIcon="@mipmap/' + product.launcherPrefix + '_launcher_round"'));
-    assert.match(manifest, /android:name=".MainActivity"/);
+    assert.ok(manifest.includes('android:name="' + product.nativeLauncher + '"'));
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
     assert.ok(activity.includes('private static final String APP_ENTRY_PATH = "' + product.entryPath + '";'));
     assert.ok(activity.includes('https://' + product.host + product.entryPath + '?lang=en&source=android-production'));
@@ -360,41 +362,20 @@ test('All three production Android WebViews preserve browser-managed Service Wor
 });
 
 
-test('SMV CALENDAR Android alone requests device location and grants WebView geolocation only to its own HTTPS origin', () => {
-  const calendarManifest = read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  const calendarActivity = read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
-  assert.ok(calendarManifest.includes('android.permission.ACCESS_COARSE_LOCATION'));
-  assert.ok(calendarManifest.includes('android.permission.ACCESS_FINE_LOCATION'));
-  assert.ok(calendarActivity.includes('settings.setGeolocationEnabled(true)'));
-  assert.ok(calendarActivity.includes('onGeolocationPermissionsShowPrompt'));
-  assert.ok(calendarActivity.includes('isTrustedCalendarOrigin(origin)'));
-  assert.ok(calendarActivity.includes('"https".equalsIgnoreCase(uri.getScheme())'));
-  assert.ok(calendarActivity.includes('OWN_HOST.equalsIgnoreCase(uri.getHost())'));
-  assert.ok(calendarActivity.includes('requestPermissions(new String[] {'));
-  assert.ok(calendarActivity.includes('Manifest.permission.ACCESS_FINE_LOCATION'));
-  assert.ok(calendarActivity.includes('Manifest.permission.ACCESS_COARSE_LOCATION'));
-  assert.ok(calendarActivity.includes('finishGeolocationPermission(hasLocationPermission())'));
-  assert.ok(calendarActivity.includes('callback.invoke(origin, true, false)'));
-
-  const otherManifests = [
+test('all three static native APKs avoid device-location and WebView geolocation permissions', () => {
+  const manifests = [
     read('smvastroproduction/src/main/AndroidManifest.xml'),
-    read('smvhoroscopeproduction/src/main/AndroidManifest.xml')
+    read('smvhoroscopeproduction/src/main/AndroidManifest.xml'),
+    read('smvcalendarproduction/src/main/AndroidManifest.xml')
   ];
-  for (const manifest of otherManifests) {
-    assert.doesNotMatch(manifest, /android\.permission\.ACCESS_(?:COARSE|FINE)_LOCATION/,
-      'Location permission must be added to SMV CALENDAR only.');
+  for (const manifest of manifests) {
+    assert.doesNotMatch(manifest, /android\.permission\.ACCESS_(?:COARSE|FINE)_LOCATION/);
   }
-  const otherActivities = [
-    read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'),
-    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')
-  ];
-  for (const activity of otherActivities) {
-    assert.doesNotMatch(activity, /setGeolocationEnabled|onGeolocationPermissionsShowPrompt/,
-      'The Calendar geolocation bridge must not change ASTRO or HOROSCOPE.');
-  }
+  const calendarActivity = read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.doesNotMatch(calendarActivity, /android\.webkit|requestPermissions|GeolocationPermissions/);
+  assert.match(calendarActivity, /அட்சரேகை \/ Latitude/);
+  assert.match(calendarActivity, /தீர்க்கரேகை \/ Longitude/);
 });
-
-
 
 
 test('Cloudflare Pages serves each product folder internally without redirecting the browser root', async () => {
