@@ -115,3 +115,21 @@ test('native Calendar entrypoint exposes the website calculation worker operatio
   const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(bridge, /engine == Engine\.HOROSCOPE \? "calculate" : "execute"/);
 });
+
+test('SMV HOROSCOPE Native UI uses the existing Firebase project and server-side role resolver', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const gradle = await read('smvhoroscopeproduction/build.gradle');
+  const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
+  assert.match(activity, /signInWithPassword\\?key=/);
+  assert.match(activity, /signUp\\?key=/);
+  assert.match(activity, /register-customer-profile/);
+  assert.match(activity, /auth\\/send-verification-email/);
+  assert.match(activity, /auth\\/send-password-reset-email/);
+  assert.match(activity, /\\/account\\/role/);
+  assert.match(activity, /emailVerified/);
+  assert.match(activity, /securetoken\\.googleapis\\.com/);
+  assert.match(gradle, /applicationId \\"in\\.smvastroservices\\.horoscope\\"/);
+  assert.match(gradle, /SMV_FIREBASE_PROJECT_ID.*smv-astro/);
+  assert.match(manifest, /android\\.permission\\.INTERNET/);
+  assert.doesNotMatch(activity, /WebView|android\\.webkit/);
+});
