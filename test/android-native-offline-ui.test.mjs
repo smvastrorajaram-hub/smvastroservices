@@ -257,7 +257,7 @@ test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time i
   assert.match(horoscope, /utc\.optString\("utcDateTime"\)/);
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
   assert.match(engine, /export function resolveBirthTime\(input\)/);
-    assert.match(engine, /offsetMinutesAt\\(timezone, date, time\\)/);
+  assert.match(engine, /offsetMinutesAt\(timezone, date, time\)/);
   assert.match(engine, /utcDateTime: new Date\(utcMs\)\.toISOString\(\)/);
   assert.match(engine, /result\.utcContext = utcContext/);
 });
