@@ -24,8 +24,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
     assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
   }
   const astroGradle = await read('smvastroproduction/build.gradle');
-  assert.match(astroGradle, /exclude "\*\*\/NativeWebBridge[.]java"/);
-  assert.match(astroGradle, /exclude "\*\*\/NativeGoogleSignIn[.]java"/);
+  assert.ok(astroGradle.includes('exclude "**/NativeWebBridge.java"'));
+  assert.ok(astroGradle.includes('exclude "**/NativeGoogleSignIn.java"'));
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
