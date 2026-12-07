@@ -236,7 +236,7 @@ test('SMV HOROSCOPE birth location is selected through native text search and re
   const locationIndex = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம்');
   const calculateIndex = horoscope.indexOf('calculate = new Button(this)', locationIndex);
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
-  assert.match(horoscope, /LOCATION_BACKEND \\+ "\/api\/locations\/search\\?q="/);
+  assert.ok(horoscope.includes('LOCATION_BACKEND + "/api/locations/search?q="'));
   assert.match(horoscope, /\/api\/locations\/timezone\\?lat=/);
   assert.match(horoscope, /setItems\(labels/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
