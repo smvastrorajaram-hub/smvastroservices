@@ -1,8 +1,12 @@
 package in.smvastroservices.calendar;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -29,6 +33,7 @@ public final class NativeCalendarActivity extends Activity {
     private EditText date, time, latitude, longitude, timezone;
     private Button calculate;
     private TextView status, output;
+    private LinearLayout results;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -50,21 +55,32 @@ public final class NativeCalendarActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        NativeUi.styleScroll(scroll);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV CALENDAR", "தினசரி பஞ்சாங்கம் • Daily Panchangam  |  முழுமையான Offline கணக்கீடு");
+
+        LinearLayout form = NativeUi.newCard(this);
+        NativeUi.addCardTitle(form, "நாள் & இடம்", "Date, time and place");
         String today = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date());
         String currentTime = new SimpleDateFormat("hh:mm:ss a", Locale.US).format(new Date()).toUpperCase(Locale.US);
-        date = field(page, "தேதி / Date (DD/MM/YYYY)", today);
-        time = field(page, "உள்ளூர் நேரம் / Local time", currentTime);
+        LinearLayout[] when = NativeUi.addColumns(form, this);
+        date = NativeUi.field(this, when[0], "தேதி / Date", today);
+        time = NativeUi.field(this, when[1], "உள்ளூர் நேரம் / Time", currentTime);
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        latitude = field(page, "அட்சரேகை / Latitude", "11.23");
-        longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
-        timezone = field(page, "நேர மண்டலம் / Time zone", TimeZone.getDefault().getID());
+        date.setInputType(InputType.TYPE_CLASS_NUMBER);
+        LinearLayout[] where = NativeUi.addColumns(form, this);
+        latitude = NativeUi.field(this, where[0], "அட்சரேகை / Lat", "11.23");
+        longitude = NativeUi.field(this, where[1], "தீர்க்கரேகை / Long", "78.88");
+        int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
+        latitude.setInputType(decimal);
+        longitude.setInputType(decimal);
+        timezone = NativeUi.field(this, form, "நேர மண்டலம் / Time zone", TimeZone.getDefault().getID());
+        NativeUi.addCard(page, form);
+
         calculate = new Button(this);
         calculate.setText("பஞ்சாங்கம் கணக்கிடு  •  Calculate");
         NativeUi.styleButton(calculate);
@@ -72,12 +88,16 @@ public final class NativeCalendarActivity extends Activity {
         page.addView(calculate, params());
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
         NativeUi.styleStatus(status);
-        NativeUi.addGap(page, this, 12);
+        NativeUi.addGap(page, this, 14);
         page.addView(status);
+        NativeUi.addGap(page, this, 14);
         output = text("கணக்கீடு செய்த பிறகு பஞ்சாங்க விவரங்கள் இங்கே காட்டப்படும்.", 14, false);
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
+        results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        page.addView(results, params());
         calculate.setOnClickListener(view -> calculate());
         setContentView(scroll);
     }
@@ -94,11 +114,19 @@ public final class NativeCalendarActivity extends Activity {
                 calculate.setEnabled(true);
                 if (error != null) {
                     status.setText("கணக்கீடு தோல்வியடைந்தது");
+                    results.removeAllViews();
+                    output.setVisibility(View.VISIBLE);
                     output.setText(rootMessage(error));
                     return;
                 }
                 status.setText("கணக்கீடு முடிந்தது • Offline");
-                output.setText(formatResult(result, input));
+                try {
+                    renderResult(result, input);
+                } catch (RuntimeException renderError) {
+                    results.removeAllViews();
+                    output.setVisibility(View.VISIBLE);
+                    output.setText(rootMessage(renderError));
+                }
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -107,41 +135,85 @@ public final class NativeCalendarActivity extends Activity {
         }
     }
 
-    private String formatResult(JSONObject result, JSONObject input) {
-        JSONObject p = result.optJSONObject("panchang");
-        JSONObject pakshi = result.optJSONObject("panchaPakshi");
-        StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\n");
-        if (p != null) {
-            JSONObject tithi = p.optJSONObject("tithi");
-            JSONObject nakshatra = p.optJSONObject("nakshatra");
-            JSONObject yoga = p.optJSONObject("yoga");
-            JSONObject karana = p.optJSONObject("karana");
-            text.append("வாரம்: ").append(p.optString("vara")).append("\n")
-                    .append("திதி: ").append(tithi == null ? "—" : tithi.optString("name")).append("\n")
-                    .append("நட்சத்திரம்: ").append(nakshatra == null ? "—" : nakshatra.optString("name"))
-                    .append("  பாதம்: ").append(nakshatra == null ? "—" : nakshatra.optString("pada")).append("\n")
-                    .append("யோகம்: ").append(yoga == null ? "—" : yoga.optString("name")).append("\n")
-                    .append("கரணம்: ").append(karana == null ? "—" : karana.optString("name")).append("\n")
-                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
-                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
-        }
+    // ------------------------------------------------------------------
+    // Native card presentation (no WebView, no HTML)
+    // ------------------------------------------------------------------
 
-        text.append("\nபஞ்சபட்சி நிலை\n");
-        if (pakshi == null) {
-            text.append("பஞ்சபட்சி விவரம் கிடைக்கவில்லை.\n");
-            return text.toString();
+    private void renderResult(JSONObject result, JSONObject input) {
+        results.removeAllViews();
+        output.setVisibility(View.GONE);
+        int offset = input.optInt("utcOffsetMinutes", 330);
+        addPanchangCard(result);
+        addPakshiCard(result, input, offset);
+    }
+
+    private void addPanchangCard(JSONObject result) {
+        JSONObject p = result.optJSONObject("panchang");
+        LinearLayout card = NativeUi.newCard(this);
+        NativeUi.addCardTitle(card, "தினசரி பஞ்சாங்கம்",
+                "Daily Panchangam • " + date.getText() + "  " + time.getText());
+        if (p == null) {
+            card.addView(NativeUi.text(this, "பஞ்சாங்க விவரம் கிடைக்கவில்லை.", 14, NativeUi.MUTED, false));
+            NativeUi.addCard(results, card);
+            return;
         }
-        text.append("பக்ஷம்: ").append("valar".equals(pakshi.optString("paksha")) ? "வளர்பிறை" : "தேய்பிறை").append("\n");
+        JSONObject tithi = p.optJSONObject("tithi");
+        JSONObject nakshatra = p.optJSONObject("nakshatra");
+        JSONObject yoga = p.optJSONObject("yoga");
+        JSONObject karana = p.optJSONObject("karana");
+        NativeUi.addTileRow(card,
+                NativeUi.tile(this, "வாரம்", p.optString("vara"), NativeUi.GOLD_SOFT),
+                NativeUi.tile(this, "திதி", tithi == null ? "—" : tithi.optString("name"), NativeUi.GOLD_SOFT));
+        NativeUi.addTileRow(card,
+                NativeUi.tile(this, "நட்சத்திரம்", nakshatra == null ? "—"
+                        : nakshatra.optString("name") + " • பாதம் " + nakshatra.optString("pada"), NativeUi.SLATE_SOFT),
+                NativeUi.tile(this, "யோகம்", yoga == null ? "—" : yoga.optString("name"), NativeUi.SLATE_SOFT));
+        NativeUi.addTileRow(card,
+                NativeUi.tile(this, "கரணம்", karana == null ? "—" : karana.optString("name"), NativeUi.INFO_SOFT),
+                NativeUi.tile(this, "🌅 உதயம்", result.optString("sunrise"), NativeUi.INFO_SOFT),
+                NativeUi.tile(this, "🌇 அஸ்தமனம்", result.optString("sunset"), NativeUi.INFO_SOFT));
+        NativeUi.addCard(results, card);
+    }
+
+    private void addPakshiCard(JSONObject result, JSONObject input, int offset) {
+        JSONObject pakshi = result.optJSONObject("panchaPakshi");
+        LinearLayout card = NativeUi.newCard(this);
+        NativeUi.addCardTitle(card, "பஞ்சபட்சி நிலை", "Pancha Pakshi");
+        if (pakshi == null) {
+            card.addView(NativeUi.text(this, "பஞ்சபட்சி விவரம் கிடைக்கவில்லை.", 14, NativeUi.MUTED, false));
+            NativeUi.addCard(results, card);
+            return;
+        }
         JSONObject model = pakshi.optJSONObject("model");
         if (model == null) {
-            text.append("பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.\n");
-            return text.toString();
+            card.addView(NativeUi.text(this, "பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.", 14, NativeUi.MUTED, false));
+            NativeUi.addCard(results, card);
+            return;
         }
         int padu = model.optInt("paduPakshi", -1);
-        text.append("படுபட்சி: ").append(birdName(padu)).append("\n");
         long selectedTs = selectedTimestamp(input);
-        text.append("தேர்ந்தெடுத்த நேரம்: ").append(formatLocalTime(selectedTs, input.optInt("utcOffsetMinutes", 330))).append("\n");
-        text.append("\nதற்போதைய பறவைத் தொழில்கள்\n");
+
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        boolean waxing = "valar".equals(pakshi.optString("paksha"));
+        TextView paksha = NativeUi.chip(this, "பக்ஷம்: " + (waxing ? "வளர்பிறை" : "தேய்பிறை"),
+                waxing ? NativeUi.GOOD : NativeUi.GOLD_DARK, waxing ? NativeUi.GOOD_SOFT : NativeUi.GOLD_SOFT);
+        TextView paduChip = NativeUi.chip(this, "படுபட்சி: " + birdName(padu), NativeUi.BAD, NativeUi.BAD_SOFT);
+        chips.addView(paksha);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap.leftMargin = dp(8);
+        chips.addView(paduChip, gap);
+        card.addView(chips, params());
+
+        TextView selected = NativeUi.text(this, "தேர்ந்தெடுத்த நேரம்: " + formatLocalTime(selectedTs, offset),
+                12.5f, NativeUi.MUTED, false);
+        selected.setPadding(dp(2), dp(10), 0, dp(4));
+        card.addView(selected);
+        TextView heading = NativeUi.text(this, "தற்போதைய பறவைத் தொழில்கள்", 14.5f, NativeUi.INK, true);
+        heading.setPadding(dp(2), dp(8), 0, dp(8));
+        card.addView(heading);
+
         JSONArray birds = model.optJSONArray("birds");
         if (birds != null) {
             for (int i = 0; i < birds.length(); i++) {
@@ -151,20 +223,59 @@ public final class NativeCalendarActivity extends Activity {
                 JSONObject current = currentPeriod(bird.optJSONArray("periods"), selectedTs);
                 if (current == null) continue;
                 JSONObject sub = currentSub(current.optJSONArray("sub"), selectedTs);
-                text.append(birdName(birdIndex)).append(": ")
-                        .append(activityName(current.optInt("activity", -1)));
-                if (sub != null) {
-                    text.append(" / ").append(activityName(sub.optInt("activity", -1)));
-                }
-                text.append("  (")
-                        .append(formatLocalTime((long) current.optDouble("startTs"), input.optInt("utcOffsetMinutes", 330)))
-                        .append(" – ")
-                        .append(formatLocalTime((long) current.optDouble("endTs"), input.optInt("utcOffsetMinutes", 330)))
-                        .append(")\n");
+                addBirdRow(card, birdIndex, birdIndex == padu, current, sub, offset);
             }
         }
-        text.append("\nகுறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.");
-        return text.toString();
+        TextView note = NativeUi.text(this,
+                "குறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.",
+                11.5f, NativeUi.MUTED, false);
+        note.setPadding(dp(2), dp(6), 0, 0);
+        card.addView(note);
+        NativeUi.addCard(results, card);
+    }
+
+    private void addBirdRow(LinearLayout card, int birdIndex, boolean padu, JSONObject current, JSONObject sub, int offset) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(12), dp(10), dp(12), dp(11));
+        row.setBackground(NativeUi.shape(this, padu ? NativeUi.BAD_SOFT : NativeUi.CREAM, Color.TRANSPARENT, 14));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = NativeUi.text(this, birdName(birdIndex), 15.5f, padu ? NativeUi.BAD : NativeUi.INK, true);
+        top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        int main = current.optInt("activity", -1);
+        top.addView(NativeUi.chip(this, activityName(main), activityColor(main), activityFill(main)));
+        if (sub != null) {
+            int subActivity = sub.optInt("activity", -1);
+            TextView subChip = NativeUi.chip(this, "/ " + activityName(subActivity),
+                    activityColor(subActivity), activityFill(subActivity));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = dp(6);
+            top.addView(subChip, lp);
+        }
+        row.addView(top);
+        TextView range = NativeUi.text(this,
+                formatLocalTime((long) current.optDouble("startTs"), offset) + " – "
+                        + formatLocalTime((long) current.optDouble("endTs"), offset),
+                12, NativeUi.MUTED, false);
+        range.setPadding(0, dp(4), 0, 0);
+        row.addView(range);
+        LinearLayout.LayoutParams rowParams = params();
+        rowParams.bottomMargin = dp(8);
+        card.addView(row, rowParams);
+    }
+
+    private int activityColor(int activity) {
+        int[] colors = {NativeUi.GOOD, NativeUi.ACCENT, NativeUi.GOLD_DARK, Color.rgb(71, 85, 105), NativeUi.BAD};
+        return activity >= 0 && activity < colors.length ? colors[activity] : NativeUi.MUTED;
+    }
+
+    private int activityFill(int activity) {
+        int[] fills = {NativeUi.GOOD_SOFT, NativeUi.INFO_SOFT, NativeUi.GOLD_SOFT, NativeUi.SLATE_SOFT, NativeUi.BAD_SOFT};
+        return activity >= 0 && activity < fills.length ? fills[activity] : NativeUi.SLATE_SOFT;
     }
 
     private JSONObject currentPeriod(JSONArray periods, long timestamp) {
@@ -220,17 +331,6 @@ public final class NativeCalendarActivity extends Activity {
     private String activityName(int activity) {
         String[] names = {"ஊண்", "நடை", "அரசு", "துயில்", "சாவு"};
         return activity >= 0 && activity < names.length ? names[activity] : "—";
-    }
-
-    private EditText field(LinearLayout page, String label, String initial) {
-        TextView caption = text(label, 13, true);
-        NativeUi.styleLabel(caption);
-        page.addView(caption);
-        EditText input = new EditText(this);
-        NativeUi.styleField(input);
-        input.setText(initial);
-        page.addView(input, params());
-        return input;
     }
 
     private TextView text(String value, int size, boolean bold) {
