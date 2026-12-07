@@ -10,8 +10,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import in.smvastroservices.nativeengine.NativeUi;
-
 public final class NativeAstroDashboardActivity extends Activity {
     private static final String HOROSCOPE_PACKAGE = "in.smvastroservices.horoscope";
     private static final String CALENDAR_PACKAGE = "in.smvastroservices.calendar";
