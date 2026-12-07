@@ -16,7 +16,9 @@ test("standalone role APKs have unique package IDs and native launchers", () => 
     assert.ok(gradle.includes('applicationId "'+pkg+'"'));
     assert.ok(manifest.includes(".NativeRoleActivity"));
     assert.ok(activity.includes('"' + role + '"'));
-    assert.ok(activity.includes("/api/auth/authorization"));
+    assert.ok(activity.includes("https://smvastroservices.onrender.com/account/role"));
+    assert.ok(activity.includes('result.optBoolean("success")') || activity.includes('result.optBoolean("success") && !result.optBoolean("ok")') || activity.includes('result.optBoolean("success") || result.optBoolean("ok")'));
+    assert.ok(!activity.includes("/api/auth/authorization"));
     assert.ok(!activity.includes("WebView"));
   }
 });
@@ -34,7 +36,8 @@ test("registration entry points are role-specific and admin home is login-only",
   assert.ok(!home.includes("Registration"));
   assert.ok(!home.includes("showCustomerForm"));
   assert.ok(!home.includes("showAstrologerForm"));
-  assert.ok(admin.includes('boolean admin = result.optBoolean("isAdmin")'));
+  assert.ok(admin.includes('if ("admin".equals(role)) openDashboard("admin"'));
+  assert.ok(!admin.includes('boolean admin = result.optBoolean("isAdmin") && "admin".equals(role)'));
 });
 
 test("each standalone release workflow has dedicated signing secrets and module target", () => {
@@ -83,4 +86,35 @@ test("all four native apps show the complete role dashboard in grouped branded s
     "/admin/private-consultations-data", "/admin/settings-data", "/admin/withdrawals-data",
     "/admin/wallet/transactions", "/admin/reviews-data", "/admin/content", "/admin/android-app"
   ]) assert.ok(admin.includes(endpoint), "Admin dashboard missing " + endpoint);
+});
+
+
+test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed role resolver", () => {
+  const nativePaths = [
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java",
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
+  ];
+  for (const path of nativePaths) {
+    const source = read(path);
+    assert.ok(source.includes("https://smvastroservices.onrender.com/account/role"), path);
+    assert.ok(source.includes('result.optBoolean("success")'), path);
+    assert.ok(!source.includes("astroservices.workers.dev/api/auth/authorization"), path);
+  }
+
+  const horoscopeAuth = read("public/horoscope/horoscope-auth.mjs");
+  assert.ok(horoscopeAuth.includes("state.backend+'/account/role'"));
+  assert.ok(horoscopeAuth.includes("authorization.success!==true"));
+  assert.ok(!horoscopeAuth.includes("getDoc(fsMod.doc(fs,'smv_users',u.uid))"));
+
+  const server = read("server.js");
+  const start = server.indexOf('app.get("/account/role"');
+  const end = server.indexOf('\n});', start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.ok(route.includes('collectionName of ["smv_astrologers", "smv_astrologer"]'));
+  assert.ok(route.includes('astrologerApproved'));
+  assert.ok(route.includes('profile.status || "").trim().toLowerCase() === "active"'));
+  assert.ok(route.includes('astrologerStatus === "approved"'));
 });
