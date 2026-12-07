@@ -6,13 +6,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-
-    <queries>
-        <package android:name="in.smvastroservices.horoscope" />
-        <package android:name="in.smvastroservices.calendar" />
-    </queries>
-    <application
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n<application
         android:name=".SmvAstroApplication"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
