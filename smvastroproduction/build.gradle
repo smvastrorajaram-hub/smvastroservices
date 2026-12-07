@@ -40,6 +40,16 @@ if (calculatedVersionCode < 1L || calculatedVersionCode > 2100000000L) {
 int appVersionCode = (int) calculatedVersionCode
 
 android {
+    sourceSets {
+        main {
+            java {
+                exclude "**/MainActivity.java"
+                exclude "**/NativeWebBridge.java"
+                exclude "**/NativeGoogleSignIn.java"
+            }
+        }
+    }
+
     namespace "in.smvastroservices.smvastro"
     compileSdk 36
 
