@@ -103,7 +103,6 @@ public final class NativeAstroDashboardActivity extends Activity {
         loginPassword = addField(card, "Password / கடவுச்சொல்", "கடவுச்சொல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         Button loginButton = primaryButton("உள்நுழைய / Login");
         card.addView(loginButton, NativeUi.matchWrap(this, 7));
-        loginButton.setOnClickListener(v -> loginButton.setEnabled(false));
         loginButton.setOnClickListener(v -> signIn(loginButton));
         Button registerButton = ghostButton("பதிவு செய்ய / Register");
         card.addView(registerButton, NativeUi.matchWrap(this, 0));
@@ -145,6 +144,7 @@ public final class NativeAstroDashboardActivity extends Activity {
                         String role = fetchAccountRole(tokenTask.getResult().getToken());
                         runOnUiThread(() -> {
                             if (role == null) {
+                                FirebaseAuth.getInstance().signOut();
                                 Toast.makeText(this, "SMV ASTRO Role சரிபார்க்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.", Toast.LENGTH_LONG).show();
                             } else {
                                 Toast.makeText(this, "Firebase Login வெற்றி. Account Role: " + role, Toast.LENGTH_LONG).show();
