@@ -10,7 +10,7 @@ const calendar = read('.github/workflows/build-smv-calendar-production-apk.yml')
 function section(source, name) {
   const start = source.indexOf('  ' + name + ':');
   assert.notEqual(start, -1, 'Missing workflow trigger section: ' + name);
-  const endMarker = name === 'pull_request' ? '\\n  push:' : '\\npermissions:';
+  const endMarker = String.fromCharCode(10) + (name === 'pull_request' ? '  push:' : 'permissions:');
   const end = source.indexOf(endMarker, start + 1);
   assert.notEqual(end, -1, 'Missing end of workflow trigger section: ' + name);
   return source.slice(start, end);
