@@ -346,7 +346,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void resolveBirthLocation(JSONObject place) {
         double lat = place.optDouble("latitude", Double.NaN);
         double lon = place.optDouble("longitude", Double.NaN);
-        if (!Double.isFinite(lat) || !Double.isFinite(lon)) {
+        if (Double.isNaN(lat) || Double.isInfinite(lat) || Double.isNaN(lon) || Double.isInfinite(lon)) {
             locationStatus.setText("தேர்ந்தெடுத்த இடத்தின் coordinates சரியாக இல்லை.");
             return;
         }
