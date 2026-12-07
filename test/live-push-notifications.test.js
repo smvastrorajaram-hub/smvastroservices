@@ -1360,22 +1360,12 @@ test('Live Session route authorization separates Astrologer decisions from parti
 });
 
 
-test('Permanent Android WebView bridges only trusted-origin microphone capture to Android runtime permission', () => {
+test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  const activity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  assert.ok(manifest.includes('android.permission.RECORD_AUDIO'));
-  assert.ok(manifest.includes('android.permission.MODIFY_AUDIO_SETTINGS'));
-  assert.ok(activity.includes('onPermissionRequest(PermissionRequest request)'));
-  assert.ok(activity.includes('onPermissionRequestCanceled(PermissionRequest request)'));
-  assert.ok(activity.includes('REQUEST_RECORD_AUDIO'));
-  assert.ok(activity.includes('requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQUEST_RECORD_AUDIO)'));
-  assert.ok(activity.includes('PermissionRequest.RESOURCE_AUDIO_CAPTURE'));
-  assert.ok(activity.includes('isTrustedAudioOrigin(request.getOrigin())'));
-  assert.ok(activity.includes('requestsAudioCaptureOnly(request.getResources())'));
-  assert.ok(activity.includes('\"smvastroservices.in\".equals(host) || \"www.smvastroservices.in\".equals(host)'));
-  assert.ok(activity.includes('settlePendingAudioPermissionRequests(granted)'));
-  assert.ok(activity.includes('pendingAudioPermissionRequests.clear()'));
-  assert.ok(activity.includes('smvPermanentAndroidAppSection'));
+  const gradle = read('smvastroproduction/build.gradle');
+  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.match(gradle, /exclude "\\*\\*\\/MainActivity[.]java"/);
+  assert.match(gradle, /exclude "\\*\\*\\/NativeWebBridge[.]java"/);
 });
 
 test('Live Call SSE replay cursor advances only after a WebRTC signal is processed', () => {
@@ -1532,23 +1522,24 @@ test('Android push deep-link waits for restored Firebase user before opening the
   assert.ok(frontend.includes('smvLiveHandlePushOpen(payload).catch'));
 });
 
-test('Android notification opens reuse one Recents task and root Back keeps SMV ASTRO in standby', () => {
+test('Android notification opens the static Native ASTRO launcher task', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  const activity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+  const dashboard = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const notifications = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeCallNotifications.java');
-  const mainStart = manifest.indexOf('android:name=".MainActivity"');
+  const mainStart = manifest.indexOf('android:name=".NativeAstroDashboardActivity"');
   const main = manifest.slice(mainStart - 100, manifest.indexOf('</activity>', mainStart));
-  assert.ok(main.includes('android:launchMode="singleTask"'), 'notification opens route into the existing launcher task');
-  assert.ok(main.includes('android:excludeFromRecents="false"'), 'SMV ASTRO remains visible in Android Recents');
+  assert.ok(main.includes('android:exported="true"'));
+  assert.ok(main.includes('android.intent.action.MAIN'));
+  assert.ok(!manifest.includes('android:name=".MainActivity"'));
+  assert.ok(dashboard.includes('Offline Native Dashboard'));
   const incomingStart=manifest.indexOf('android:name=".IncomingCallActivity"');
   const incomingEnd=manifest.indexOf('</activity>',incomingStart);
   const incoming=manifest.slice(incomingStart,incomingEnd);
-  assert.ok(incoming.includes('android:excludeFromRecents="true"'), 'the full-screen ringing screen itself stays out of Recents');
-  assert.ok(incoming.includes('android:taskAffinity="in.smvastroservices.smvastro.incoming"'), 'the ringing screen uses a separate task affinity');
-  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP'), 'the full-screen notification starts only the hidden ringing task');
-  assert.ok(!main.includes('android:taskAffinity='), 'the launcher keeps the package default visible Recents task affinity');
-  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP'), 'notification tap launches or restores the visible app task rather than retaining the hidden ringing task');
-  assert.ok(notifications.includes('new Intent(context,NativeAstroDashboardActivity.class)'), 'notification tap opens the native dashboard only');
+  assert.ok(incoming.includes('android:excludeFromRecents="true"'));
+  assert.ok(incoming.includes('android:taskAffinity="in.smvastroservices.smvastro.incoming"'));
+  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP'));
+  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP'));
+  assert.ok(notifications.includes('new Intent(context,NativeAstroDashboardActivity.class)'));
 });
 
 
