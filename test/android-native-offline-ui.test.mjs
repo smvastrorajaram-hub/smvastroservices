@@ -123,7 +123,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
   const web = await read('smvastro.mjs');
-  const productionConfig = web.match(/apiKey:"(AIza[0-9A-Za-z_-]+)".*?projectId:"smv-astro"/s);
+  const productionConfig = web.match(/:\s*\{apiKey:"(AIza[0-9A-Za-z_-]+)",authDomain:"auth\\.smvastroservices\\.in",projectId:"smv-astro"/);
   assert.ok(productionConfig, 'Existing production Firebase configuration must be present');
   const expectedKey = productionConfig[1];
   const modules = [
