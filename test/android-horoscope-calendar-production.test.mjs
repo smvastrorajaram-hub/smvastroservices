@@ -217,7 +217,8 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
     assert.match(workflow, /7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401/);
     assert.match(workflow, /PERMANENT-RELEASE-APK/);
     assert.match(workflow, /if-no-files-found: error/);
-    assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS|outputs\\/apk\\/debug/);
+    assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS/);
+    assert.ok(!workflow.includes('outputs/apk/debug'), 'Debug APK output paths must not appear in signed-only workflows.');
   }
   assert.doesNotMatch(horoscope, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /:smvhoroscopeproduction:assembleRelease/);
