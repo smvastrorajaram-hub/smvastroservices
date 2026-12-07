@@ -33,21 +33,25 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
-test('SMV ASTRO native home is standalone and presents account entry plus three role dashboards', async () => {
+test('SMV ASTRO native home hides role dashboards and reveals role-specific registration only after Register', async () => {
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const manifest = await read('smvastroproduction/src/main/AndroidManifest.xml');
+  const gradle = await read('smvastroproduction/build.gradle');
   assert.match(dashboard, /SMV ASTRO SERVICES/);
   assert.match(dashboard, /Login/);
+  assert.match(dashboard, /Register/);
+  assert.match(dashboard, /showRegistrationChoices/);
   assert.match(dashboard, /Customer Registration/);
   assert.match(dashboard, /Astrologer Registration/);
-  assert.match(dashboard, /Customer Dashboard/);
-  assert.match(dashboard, /Astrologer Dashboard/);
-  assert.match(dashboard, /Admin Dashboard/);
-  assert.match(dashboard, /Admin approval/);
+  assert.doesNotMatch(dashboard.slice(dashboard.indexOf('private void addAccountSection'), dashboard.indexOf('private void addDashboardSection')), /Customer Dashboard|Astrologer Dashboard|Admin Dashboard/);
+  assert.doesNotMatch(dashboard.slice(0, dashboard.indexOf('private void addDashboardSection')), /addDashboardSection\\(\\);/);
+  assert.match(dashboard, /FirebaseAuth\\.getInstance\\(\\)\\.signInWithEmailAndPassword/);
+  assert.match(dashboard, /register-customer-profile/);
+  assert.match(gradle, /com\\.google\\.firebase:firebase-auth/);
+  assert.match(gradle, /AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs/);
   assert.doesNotMatch(dashboard, /HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|launchNativeProduct|isInstalled/);
   assert.doesNotMatch(manifest, /in\\.smvastroservices\\.(horoscope|calendar)/);
   assert.doesNotMatch(dashboard, /MainActivity/);
-  assert.equal(dashboard.includes('http://') || dashboard.includes('https://'), false);
 });
 
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
