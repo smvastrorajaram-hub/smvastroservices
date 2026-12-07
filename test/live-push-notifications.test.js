@@ -181,10 +181,10 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   const dashboard = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(gradle, /applicationId "in\.smvastroservices\.smvastro"/);
   assert.match(gradle, /firebase-bom:35\.1\.0/);
-  assert.match(gradle, /exclude "\*\*\/MainActivity[.]java"/);
-  assert.match(gradle, /exclude "\*\*\/NativeWebBridge[.]java"/);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+  assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
   assert.doesNotMatch(gradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
-  assert.doesNotMatch(manifest, /android:name="\.MainActivity"/);
+    assert.equal(manifest.includes('android:name=".MainActivity"'), false);
   assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
   assert.match(gradle, /SMV_FIREBASE_ANDROID_APP_ID/);
   assert.match(strings, /<string name="app_name">SMV ASTRO<\/string>/);
@@ -1364,8 +1364,8 @@ test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
   const gradle = read('smvastroproduction/build.gradle');
   assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
-  assert.match(gradle, /exclude "\\*\\*\\/MainActivity[.]java"/);
-  assert.match(gradle, /exclude "\\*\\*\\/NativeWebBridge[.]java"/);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+  assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
 });
 
 test('Live Call SSE replay cursor advances only after a WebRTC signal is processed', () => {
