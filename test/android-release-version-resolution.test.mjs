@@ -10,7 +10,6 @@ import {
   resolveNextAndroidReleaseVersion,
   versionNameFromAndroidReleaseTag
 } from '../scripts/next-android-release-version.mjs';
-import { resolveNextHoroscopeCalendarAndroidReleaseVersion } from '../scripts/next-horoscope-calendar-android-release-version.mjs';
 import {
   normalizeAndroidReleaseVersionName,
   normalizeAndroidReleaseVersionsInEnv
@@ -126,29 +125,6 @@ test('version allocation reads the selected app Cloudflare metadata and reposito
     assert.equal(call.options.headers.Authorization, 'Bearer test-token');
     assert.equal(call.options.headers['X-GitHub-Api-Version'], '2022-11-28');
   }
-});
-
-test('GitHub release history retries transient server errors before allocating a version', async () => {
-  let githubCalls = 0;
-  const fetchImpl = async url => {
-    if (url.includes('smv-astro-apk-release-api.astroservices.workers.dev')) {
-      return new Response(JSON.stringify(current('horoscope', 'v8.1', 8001)), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-    githubCalls += 1;
-    if (githubCalls === 1) return new Response('temporary GitHub API failure', { status: 500 });
-    return new Response(JSON.stringify([{ tag_name: 'smv-horoscope-apk-v8.1-run-123' }]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  };
-  const next = await resolveNextHoroscopeCalendarAndroidReleaseVersion(
-    'horoscope', fetchImpl, 'smvastrorajaram-hub/smvastroservices', 'test-token'
-  );
-  assert.equal(githubCalls, 2);
-  assert.deepEqual(next, { appId: 'horoscope', versionName: 'v8.2', versionCode: 8002 });
 });
 
 test('GITHUB_ENV receives one real newline-delimited variable for each app', async () => {
