@@ -138,3 +138,27 @@ test('all four native account apps use the existing production smv-astro Firebas
     assert.doesNotMatch(gradle, /AIzaSyAMadKqrgdqgF3NrRsS_cLySDiNrRsl6kM/);
   }
 });
+
+test('native registration reuses an existing Firebase Auth account without creating a duplicate', async () => {
+  const modules = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const module of modules) {
+    const source = await read(module);
+    assert.match(source, /registerOrSignInFirebaseUser\(String emailAddress, String passwordValue\)/);
+    assert.match(source, /detail\.contains\("EMAIL_EXISTS"\)/);
+    assert.match(source, /signUp\?key=/);
+    assert.match(source, /signInWithPassword\?key=/);
+  }
+  for (const module of modules.slice(0, 3)) {
+    const source = await read(module);
+    assert.match(source, /registerCustomer\(\)[\s\S]{0,900}registerOrSignInFirebaseUser\(e, p\)/);
+    assert.match(source, /registerAstrologer\(\)[\s\S]{0,1800}registerOrSignInFirebaseUser\(val\(email\), val\(password\)\)/);
+  }
+  const admin = await read(modules[3]);
+  const home = admin.slice(admin.indexOf('private void showHome'), admin.indexOf('private void showCustomerForm'));
+  assert.doesNotMatch(home, /Registration|registerCustomer|registerAstrologer/);
+});
