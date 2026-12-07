@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import in.smvastroservices.nativeengine.NativeInputParser;
+import in.smvastroservices.nativeengine.NativeUi;
 import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
 
 import org.json.JSONArray;
@@ -26,17 +27,17 @@ public final class NativeHoroscopeActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
-        status.setText("Starting local Swiss Ephemeris runtime…");
+        status.setText("Swiss Ephemeris கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.HOROSCOPE)
                 .whenComplete((value, error) -> runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) { if (value != null) value.close(); return; }
                     if (error != null) {
-                        status.setText("Native runtime unavailable: " + rootMessage(error));
+                        status.setText("கணக்கீட்டு இயந்திரம் கிடைக்கவில்லை: " + rootMessage(error));
                         return;
                     }
                     runtime = value;
-                    status.setText("Ready • Offline Swiss Ephemeris • Years 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
                 }));
     }
@@ -45,26 +46,28 @@ public final class NativeHoroscopeActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(20), dp(20), dp(28));
+        NativeUi.stylePage(page);
         scroll.addView(page);
-        TextView title = text("SMV HOROSCOPE", 24, true);
-        page.addView(title);
-        page.addView(text("Native calculation • Local Swiss Ephemeris WASM • Offline", 13, false));
-        name = field(page, "Name", "");
-        date = field(page, "Birth date (DD/MM/YYYY or DD/MM/YYY)", "31/07/1992");
-        time = field(page, "Birth time (hh:mm:ss AM/PM)", "10:05:25 PM");
+        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகக் கணிப்பு • Horoscope calculation  |  முழுமையான Offline Engine");
+        name = field(page, "பெயர் / Name", "");
+        date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
+        time = field(page, "பிறந்த நேரம் / Birth time", "10:05:25 PM");
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        latitude = field(page, "Latitude", "11.23");
-        longitude = field(page, "Longitude", "78.88");
-        timezone = field(page, "IANA timezone", "Asia/Kolkata");
+        latitude = field(page, "அட்சரேகை / Latitude", "11.23");
+        longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
+        timezone = field(page, "நேர மண்டலம் / Time zone", "Asia/Kolkata");
         calculate = new Button(this);
-        calculate.setText("Calculate Horoscope Offline");
+        calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
+        NativeUi.styleButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
-        status = text("Preparing native engine…", 14, false);
+        status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
+        NativeUi.styleStatus(status);
+        NativeUi.addGap(page, this, 12);
         page.addView(status);
-        output = text("Horoscope result will appear here.", 14, false);
+        output = text("ஜாதகக் கணக்கீடு செய்த பிறகு விவரங்கள் இங்கே காட்டப்படும்.", 14, false);
+        NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
         calculate.setOnClickListener(view -> calculate());
@@ -74,26 +77,26 @@ public final class NativeHoroscopeActivity extends Activity {
     private void calculate() {
         if (runtime == null) return;
         calculate.setEnabled(false);
-        status.setText("Calculating complete Horoscope report locally…");
+        status.setText("முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
-                    longitude.getText().toString(), timezone.getText().toString(), "en",
+                    longitude.getText().toString(), timezone.getText().toString(), "ta",
                     name.getText().toString());
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 calculate.setEnabled(true);
                 if (error != null) {
-                    status.setText("Calculation failed");
+                    status.setText("கணக்கீடு தோல்வியடைந்தது");
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText("Calculation complete • " + result.optJSONObject("meta"));
+                status.setText("ஜாதகக் கணக்கீடு முடிந்தது • Offline");
                 output.setText(formatResult(result));
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
             Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-            status.setText("Check the input fields.");
+            status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.");
         }
     }
 
@@ -211,9 +214,11 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
-        page.addView(text(label, 13, true));
+        TextView caption = text(label, 13, true);
+        NativeUi.styleLabel(caption);
+        page.addView(caption);
         EditText input = new EditText(this);
-        input.setSingleLine(true);
+        NativeUi.styleField(input);
         input.setText(initial);
         page.addView(input, params());
         return input;
