@@ -105,7 +105,7 @@ function normalizeInput(input) {
     throw new TypeError('Calendar input must be a JSON object.');
   }
   const date = String(input.date || '');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       Number(date.slice(0, 4)) < 600 || Number(date.slice(0, 4)) > 2999) {
     throw new RangeError('Calendar date must be within 600–2999 and use normalized ISO format.');
   }
