@@ -14,7 +14,8 @@ test('SMV HOROSCOPE native PDF actions are limited to the trusted report-print p
   assert.match(horoscope, /@JavascriptInterface[\s\S]*?public void viewPdf\(\)/);
   assert.match(horoscope, /@JavascriptInterface[\s\S]*?public void downloadPdf\(\)/);
   assert.match(horoscope, /OWN_HOST\.equals\(lower\(uri\.getHost\(\)\)\)/);
-  assert.match(horoscope, /"\/report-print\.html"\.equals\(uri\.getPath\(\)\)/);
+  assert.ok(horoscope.includes('"/report-print.html".equals(path)'));
+  assert.ok(horoscope.includes('"/horoscope/report-print.html".equals(path)'));
   assert.match(horoscope, /!isHoroscopePrintPageUrl\(webView\.getUrl\(\)\)/);
 });
 
