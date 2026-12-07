@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:allowBackup="false" android:hardwareAccelerated="true"
+        android:icon="@drawable/ic_smv_admin"
+        android:roundIcon="@drawable/ic_smv_admin"
         android:label="@string/app_name" android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
