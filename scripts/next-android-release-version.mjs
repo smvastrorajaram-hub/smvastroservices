@@ -113,34 +113,6 @@ export async function appendAndroidReleaseVersionToEnv(appId, next, envPath = pr
   await appendFile(envPath, app.envName + '=' + next.versionName + '\n', { encoding: 'utf8' });
 }
 
-const GITHUB_RELEASE_HISTORY_MAX_ATTEMPTS = 4;
-const GITHUB_RELEASE_HISTORY_RETRY_BASE_MS = 250;
-
-async function fetchGithubReleaseHistoryPage(fetchImpl, url, options) {
-  let lastError;
-  for (let attempt = 0; attempt < GITHUB_RELEASE_HISTORY_MAX_ATTEMPTS; attempt += 1) {
-    try {
-      const response = await fetchImpl(url, options);
-      if (response.ok) return response;
-      const transient = response.status === 429 || response.status >= 500;
-      if (!transient || attempt === GITHUB_RELEASE_HISTORY_MAX_ATTEMPTS - 1) return response;
-      const retryAfter = Number(response.headers?.get?.('retry-after'));
-      const delay = Number.isFinite(retryAfter) && retryAfter > 0
-        ? Math.min(retryAfter * 1000, 5000)
-        : Math.min(GITHUB_RELEASE_HISTORY_RETRY_BASE_MS * (2 ** attempt), 2000);
-      await new Promise(resolve => setTimeout(resolve, delay));
-    } catch (error) {
-      lastError = error;
-      if (attempt === GITHUB_RELEASE_HISTORY_MAX_ATTEMPTS - 1) throw error;
-      await new Promise(resolve => setTimeout(
-        resolve,
-        Math.min(GITHUB_RELEASE_HISTORY_RETRY_BASE_MS * (2 ** attempt), 2000)
-      ));
-    }
-  }
-  throw lastError || new Error('GitHub Android release history request failed after retries.');
-}
-
 async function getPublishedGithubReleaseTags(appId, fetchImpl, repository, token) {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(repository || ''))) {
     throw new Error('GITHUB_REPOSITORY is missing or invalid; refusing to allocate a possibly duplicate Android version.');
@@ -154,7 +126,7 @@ async function getPublishedGithubReleaseTags(appId, fetchImpl, repository, token
       'X-GitHub-Api-Version': '2022-11-28'
     };
     if (token) headers.Authorization = 'Bearer ' + token;
-    const response = await fetchGithubReleaseHistoryPage(fetchImpl, url, {
+    const response = await fetchImpl(url, {
       method: 'GET',
       headers,
       cache: 'no-store',
