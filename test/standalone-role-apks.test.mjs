@@ -48,3 +48,39 @@ test("each standalone release workflow has dedicated signing secrets and module 
   const settings=read("settings.gradle");
   for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) assert.ok(settings.includes(module));
 });
+
+test("all four native apps show the complete role dashboard in grouped branded sections", () => {
+  const modules = [
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java",
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
+  ];
+  for (const module of modules) {
+    const source = read(module);
+    assert.match(source, /dashboardSection\("01"/);
+    assert.match(source, /renderDashboardValue\(title, data, 0\)/);
+    assert.match(source, /NativeUi\.styleOutput\(item\)/);
+    assert.doesNotMatch(source, /String rendered = data\.toString\(2\)/);
+    assert.match(source, /Back to Dashboard/);
+    assert.match(source, /Logout/);
+  }
+  const customer = read(modules[1]);
+  for (const endpoint of [
+    "/customer/appointments", "/customer/consultations", "/customer/private-consultations",
+    "/live/bookings/mine", "/wallet", "/wallet/transactions", "/wallet/recharge-offers",
+    "/customer/reviews"
+  ]) assert.ok(customer.includes(endpoint), "Customer dashboard missing " + endpoint);
+  const astrologer = read(modules[2]);
+  for (const endpoint of [
+    "/astrologer/appointments", "/astrologer/open-questions", "/astrologer/private-consultations",
+    "/astrologer/earnings", "/live/bookings/pending", "/live/bookings/mine",
+    "/astrologer/qualification-config"
+  ]) assert.ok(astrologer.includes(endpoint), "Astrologer dashboard missing " + endpoint);
+  const admin = read(modules[3]);
+  for (const endpoint of [
+    "/admin-data", "/admin/appointments", "/admin/astrologers-data", "/admin/questions-data",
+    "/admin/private-consultations-data", "/admin/settings-data", "/admin/withdrawals-data",
+    "/admin/wallet/transactions", "/admin/reviews-data", "/admin/content", "/admin/android-app"
+  ]) assert.ok(admin.includes(endpoint), "Admin dashboard missing " + endpoint);
+});
