@@ -15,7 +15,7 @@ async function initLocalAuth(){
   state.auth=auth;
   if(auth.currentUser){await refreshLocalUser(auth.currentUser,true)}
   return {auth,authMod};
- })();return state.authReady;
+ })().catch(error=>{state.authReady=null;throw error;});return state.authReady;
 }
 async function refreshLocalUser(u,verifyRole=true){
   if(!u){
@@ -30,6 +30,7 @@ async function refreshLocalUser(u,verifyRole=true){
   if(verifyRole){
    // Share the website's Admin-SDK-backed role decision with every native app.
    // This avoids client-only Firestore role reads and keeps Admin checks server-side.
+   // Reset bootstrap failures so a temporary role-service outage can be retried.
    const response=await fetch(state.backend+'/account/role',{
     method:'GET',
     headers:{Authorization:'Bearer '+token,Accept:'application/json','Cache-Control':'no-cache'},
