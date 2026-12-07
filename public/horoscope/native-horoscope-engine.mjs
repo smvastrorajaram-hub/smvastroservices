@@ -49,7 +49,7 @@ export function resolveBirthTime(input) {
   if (!timezone) throw new RangeError('Select a birth-place IANA timezone before resolving UTC.');
   const date = String(input.date || '');
   const time = String(input.time || '');
-  const offsetMinutes = offsetMinutesAt(timezone, date, time.slice(0, 5));
+  const offsetMinutes = offsetMinutesAt(timezone, date, time);
   const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
   const clock = /^(\\d{2}):(\\d{2}):(\\d{2})$/.exec(time);
   if (!match || !clock) throw new RangeError('Birth date and time are invalid.');
