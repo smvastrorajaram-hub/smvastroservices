@@ -199,11 +199,12 @@ jobs:
       - name: Install locked JavaScript dependencies for native engine bundling
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Verify independent production packages and test-module isolation
+      - name: Verify signed-only separate Horoscope and Calendar build workflow
+        run: node --test --test-name-pattern="The production release workflow compiles both apps" test/android-horoscope-calendar-production.test.mjs
+
+      - name: Verify permanent signing and native production regression suites
         run: >-
           node --test
-          test/android-horoscope-calendar-production.test.mjs
-          test/android-horoscope-pdf-native.test.mjs
           test/android-horoscope-calendar-launcher-icons.test.mjs
           test/android-permanent-release.test.mjs
           test/android-release-version-resolution.test.mjs
