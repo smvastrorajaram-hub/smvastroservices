@@ -164,7 +164,7 @@ public final class NativeRoleActivity extends Activity {
         JSONObject result = get(AUTHZ, token);
         if (!result.optBoolean("ok")) throw new Exception("Server authorization failed.");
         String role = result.optString("role", "unknown").trim().toLowerCase();
-        boolean admin = result.optBoolean("isAdmin") || "admin".equals(role);
+        boolean admin = result.optBoolean("isAdmin") && "admin".equals(role);
         if (admin) openDashboard("admin", token, auth.optString("localId"));
         else throw new Exception("இந்த app Admin account-க்கு மட்டுமே அனுமதிக்கப்பட்டது. Server role: " + role);
     }
