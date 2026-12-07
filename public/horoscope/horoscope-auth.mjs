@@ -18,42 +18,39 @@ async function initLocalAuth(){
  })();return state.authReady;
 }
 async function refreshLocalUser(u,verifyRole=true){
- if(!u){
-  state.token='';state.user=null;renderAuthStatus();
-  window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:false,isAdmin:false,role:null}}));
-  return false;
- }
- await u.reload();
- if(!u.emailVerified){state.token='';state.user=null;state.epoch++;renderAuthStatus(ta()?'மின்னஞ்சல் சரிபார்ப்பு முடிந்த பிறகு Login செய்யவும்.':'Verify your email before logging in.');return false}
- const token=await u.getIdToken(true);
- let role='customer',isAdmin=false;
- if(verifyRole){
-  const app=state.auth.app;
-  const fsMod=await import('https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js');
-  const fs=fsMod.getFirestore(app);
-  const snap=await fsMod.getDoc(fsMod.doc(fs,'smv_users',u.uid));
-  role=String(snap.data()?.role||'customer').toLowerCase();
-  isAdmin=role==='admin';
-  try{
-   // The existing protected Firestore read is the server-enforced Admin test.
-   await fsMod.getDocFromServer(fsMod.doc(fs,'smv_settings','prediction_editor_access'));
-   isAdmin=true;
-  }catch(error){
-   // A denied/unavailable Admin probe must not block ordinary Customer login.
-   if(role!=='customer'&&role!=='admin')throw Error('Customer account is required.');
+  if(!u){
+   state.token='';state.user=null;renderAuthStatus();
+   window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:false,isAdmin:false,role:null}}));
+   return false;
   }
-  if(role!=='customer'&&!isAdmin)throw Error('Customer account is required.');
-  if(isAdmin)role='admin';
- }else if(state.user?.uid===u.uid){
-  role=state.user.role||'customer';isAdmin=state.user.isAdmin===true;
+  await u.reload();
+  if(!u.emailVerified){state.token='';state.user=null;state.epoch++;renderAuthStatus(ta()?'மின்னஞ்சல் சரிபார்ப்பு முடிந்த பிறகு Login செய்யவும்.':'Verify your email before logging in.');return false}
+  const token=await u.getIdToken(true);
+  let role='customer',isAdmin=false;
+  if(verifyRole){
+   // Share the website's Admin-SDK-backed role decision with every native app.
+   // This avoids client-only Firestore role reads and keeps Admin checks server-side.
+   const response=await fetch(state.backend+'/account/role',{
+    method:'GET',
+    headers:{Authorization:'Bearer '+token,Accept:'application/json','Cache-Control':'no-cache'},
+    cache:'no-store'
+   });
+   const authorization=await response.json().catch(()=>({}));
+   if(!response.ok||authorization.success!==true)
+    throw Error(authorization.error||'Unable to verify your SMV account role.');
+   role=String(authorization.role||'unknown').trim().toLowerCase();
+   isAdmin=role==='admin';
+   if(role!=='customer'&&!isAdmin)throw Error('Customer account is required.');
+  }else if(state.user?.uid===u.uid){
+   role=state.user.role||'customer';isAdmin=state.user.isAdmin===true;
+  }
+  if(state.user?.uid!==u.uid)state.epoch++;
+  state.token=token;state.user={uid:u.uid,email:u.email||'',role,isAdmin};
+  try{sessionStorage.setItem('smv-offline-owner',JSON.stringify({uid:u.uid,email:u.email||''}));}catch{}
+  renderAuthStatus();
+  window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:true,uid:u.uid,role,isAdmin}}));
+  return true;
  }
- if(state.user?.uid!==u.uid)state.epoch++;
- state.token=token;state.user={uid:u.uid,email:u.email||'',role,isAdmin};
- try{sessionStorage.setItem('smv-offline-owner',JSON.stringify({uid:u.uid,email:u.email||''}));}catch{}
- renderAuthStatus();
- window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:true,uid:u.uid,role,isAdmin}}));
- return true;
-}
 function renderAuthStatus(message=''){
  const host=document.getElementById('smvHoroscopeAuth');if(!host)return;
  const status=host.querySelector('[data-auth-status]');if(status){status.textContent=message||'';status.hidden=!message;}
