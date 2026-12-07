@@ -39,7 +39,8 @@ test('SMV ASTRO is a standalone native Firebase account app with server-authoriz
   assert.match(dashboard, /signInWithPassword/);
   assert.match(dashboard, /register-customer-profile/);
   assert.match(dashboard, /register-astrologer-profile/);
-  assert.ok(dashboard.includes('/api/auth/authorization'));
+  assert.ok(dashboard.includes('/account/role'));
+  assert.ok(!dashboard.includes('/api/auth/authorization'));
   assert.ok(dashboard.includes('/astrologer/open-questions'));
   assert.match(dashboard, /Customer Dashboard/);
   assert.match(dashboard, /Astrologer Dashboard/);
