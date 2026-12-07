@@ -68,19 +68,15 @@ test('permanent Release signing reads only repository secrets and never commits 
   assert.doesNotMatch(gradle, /password\s*=\s*["'][^"']+["']/i);
 });
 
-test('Debug APK remains a test-only artifact and existing Test APK workflow is separate', () => {
+test('SMV ASTRO workflow builds signed Release only and never builds Debug APK', () => {
   const workflow = read('.github/workflows/build-smv-astro-production-apk.yml');
   const gradle = read('smvastroproduction/build.gradle');
-  const docs = read('docs/android-native-call-ringtone.md');
-
-  assert.match(workflow, /assembleDebug/);
-  assert.match(workflow, /SMV-ASTRO-PRODUCTION-DEBUG-TEST-APK/);
-  assert.match(workflow, /retention-days: 7/);
+  assert.doesNotMatch(workflow, /assembleDebug|SMV-ASTRO-PRODUCTION-DEBUG-TEST-APK/);
+  assert.match(workflow, /github\.event_name == 'pull_request'/);
+  assert.match(workflow, /Build signed SMV ASTRO Permanent Release APK/);
+  assert.match(workflow, /SMV-ASTRO-PERMANENT-RELEASE-APK/);
   assert.match(gradle, /applicationId "in\.smvastroservices\.smvastro"/);
-  assert.ok(docs.includes('Debug APKs are for testing only'));
-  assert.ok(docs.includes('The existing ') && docs.includes('.github/workflows/build-test-apks.yml') && docs.includes('workflow is not changed'));
 });
-
 test('mobile-only one-time keystore generation is explicit, password-protected, and short-lived', () => {
   const workflow = read('.github/workflows/build-smv-astro-production-apk.yml');
   const gradle = read('smvastroproduction/build.gradle');

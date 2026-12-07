@@ -20,6 +20,7 @@ on:
         default: true
   pull_request:
     paths:
+      - ".github/workflows/build-smv-astro-production-apk.yml"
       - "icon/astro_512.png"
       - "public/sw.js"
       - "smvastroproduction/**"
@@ -45,6 +46,7 @@ on:
       - "public/horoscope/offline/places/india-manifest.json"
   push:
     paths:
+      - ".github/workflows/build-smv-astro-production-apk.yml"
       - "icon/astro_512.png"
       - "public/sw.js"
       - "smvastroproduction/**"
@@ -184,7 +186,7 @@ jobs:
     env:
       SMV_FIREBASE_ANDROID_APP_ID: ${{ vars.SMV_FIREBASE_ANDROID_APP_ID || '1:299081899217:android:09e43164cfdd015ba539f0' }}
       SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
-      SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+      SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -246,8 +248,8 @@ jobs:
           retention-days: 7
 
 
-      - name: Allocate the next SMV ASTRO version from the published Cloudflare APK release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Allocate the next SMV ASTRO version from published Cloudflare and GitHub APK releases
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/next-android-release-version.mjs astro
@@ -280,32 +282,6 @@ jobs:
             exit 1
           fi
           echo "SMV ASTRO app version: $SMV_ANDROID_VERSION_NAME; Android versionCode: $version_code"
-
-      - name: Build SMV ASTRO Production Debug APK (test build only)
-        run: gradle --no-daemon :smvastroproduction:assembleDebug
-
-      - name: Upload test-only Debug APK
-        if: ${{ (env.SMV_FIREBASE_ANDROID_APP_ID != '') && github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: SMV-ASTRO-PRODUCTION-DEBUG-TEST-APK
-          path: smvastroproduction/build/outputs/apk/debug/smvastroproduction-debug.apk
-          retention-days: 7
-
-      - name: Upload unconfigured Debug APK (FCM not configured)
-        if: ${{ (env.SMV_FIREBASE_ANDROID_APP_ID == '') && github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: SMV-ASTRO-PRODUCTION-UNCONFIGURED-DEBUG-TEST-APK
-          path: smvastroproduction/build/outputs/apk/debug/smvastroproduction-debug.apk
-          retention-days: 7
-
-      - name: Compile Release variant without signing (PR/push validation only)
-        if: ${{ github.event_name != 'workflow_dispatch' }}
-        run: |
-          gradle --no-daemon \
-            -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" \
-            :smvastroproduction:assembleRelease
 
       - name: Validate permanent Release signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
@@ -368,10 +344,12 @@ jobs:
         run: |
           apk="smvastroproduction/build/outputs/apk/release/smvastroproduction-release.apk"
           test -s "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          cert_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")"
+          printf '%s\n' "$cert_output"
+          grep -Fqi "Signer #1 certificate SHA-256 digest: 7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401" <<< "$cert_output"
 
       - name: Upload permanent signed Release APK
-        if: ${{ (env.SMV_SIGNED_RELEASE == 'true') && github.event_name != 'pull_request' }}
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: SMV-ASTRO-PERMANENT-RELEASE-APK
@@ -379,7 +357,7 @@ jobs:
           retention-days: 30
 
       - name: Prepare versioned signed SMV ASTRO APK release asset
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && github.event_name != 'pull_request' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -388,7 +366,7 @@ jobs:
           cp "$apk" "$RUNNER_TEMP/SMV-ASTRO-$SMV_ANDROID_VERSION_NAME.apk"
 
       - name: Publish raw signed SMV ASTRO APK direct-download release asset
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && github.event_name != 'pull_request' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: smv-astro-apk-${{ env.SMV_ANDROID_VERSION_NAME }}-run-${{ github.run_number }}
