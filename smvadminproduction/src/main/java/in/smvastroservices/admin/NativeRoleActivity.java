@@ -104,6 +104,22 @@ public final class NativeRoleActivity extends Activity {
         button("Back to Home / முகப்புக்குத் திரும்பு", () -> showHome(""));
     }
 
+    private JSONObject registerOrSignInFirebaseUser(String emailAddress, String passwordValue) throws Exception {
+        JSONObject credentials = new JSONObject()
+                .put("email", emailAddress)
+                .put("password", passwordValue)
+                .put("returnSecureToken", true);
+        try {
+            return post(FIREBASE + "signUp?key=" + BuildConfig.SMV_FIREBASE_API_KEY, credentials, null);
+        } catch (Exception createError) {
+            String detail = String.valueOf(createError.getMessage());
+            if (!detail.contains("EMAIL_EXISTS")) throw createError;
+            // Reuse the existing Firebase Auth identity. The existing server profile
+            // endpoints enforce role ownership and return a conflict for another role.
+            return post(FIREBASE + "signInWithPassword?key=" + BuildConfig.SMV_FIREBASE_API_KEY, credentials, null);
+        }
+    }
+
     private void login() {
         String e = val(email), p = val(password);
         if (e.isEmpty() || p.isEmpty()) { setMessage("Email மற்றும் Password உள்ளிடவும்."); return; }
@@ -120,8 +136,7 @@ public final class NativeRoleActivity extends Activity {
             setMessage("பெயர், மொபைல், Email மற்றும் குறைந்தது 6 எழுத்து Password தேவை."); return;
         }
         task("Customer account creation...", () -> {
-            JSONObject auth = post(FIREBASE + "signUp?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
-                    new JSONObject().put("email", e).put("password", p).put("returnSecureToken", true), null);
+            JSONObject auth = registerOrSignInFirebaseUser(e, p);
             String token = auth.getString("idToken");
             JSONObject profile = post(BACKEND + "/register-customer-profile",
                     new JSONObject().put("name", n).put("phone", m).put("language", "ta"), token);
@@ -143,8 +158,7 @@ public final class NativeRoleActivity extends Activity {
             return;
         }
         task("Astrologer registration...", () -> {
-            JSONObject auth = post(FIREBASE + "signUp?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
-                    new JSONObject().put("email", val(email)).put("password", val(password)).put("returnSecureToken", true), null);
+            JSONObject auth = registerOrSignInFirebaseUser(val(email), val(password));
             String token = auth.getString("idToken");
             JSONObject payload = new JSONObject().put("name", val(name)).put("mobile", val(phone))
                     .put("specialization", val(specialization)).put("experience", exp).put("bio", val(bio))

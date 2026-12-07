@@ -21,7 +21,7 @@ android {
         targetSdk 36
         versionCode appVersionCode
         versionName appVersionName
-        buildConfigField "String", "SMV_FIREBASE_API_KEY", '"AIzaSyAMadKqrgdqgF3NrRsS_cLySDiNrRsl6kM"'
+        buildConfigField "String", "SMV_FIREBASE_API_KEY", '"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs"'
     }
     buildFeatures { buildConfig true }
     signingConfigs {

@@ -120,3 +120,45 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(horoscope, /பெயர் \/ Name/);
   assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), "ta"/);
 });
+
+test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
+  const web = await read('smvastro.mjs');
+  const expectedKey = 'AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs';
+  assert.ok(web.includes('apiKey:"' + expectedKey + '"') && web.includes('projectId:"smv-astro"'),
+    'Existing production Firebase configuration must be present');
+  const modules = [
+    'smvastroproduction/build.gradle',
+    'smvcustomerproduction/build.gradle',
+    'smvastrologerproduction/build.gradle',
+    'smvadminproduction/build.gradle'
+  ];
+  for (const module of modules) {
+    const gradle = await read(module);
+    assert.ok(gradle.includes(expectedKey), module + ' must use the existing production Firebase API key');
+    assert.doesNotMatch(gradle, /AIzaSyAMadKqrgdqgF3NrRsS_cLySDiNrRsl6kM/);
+  }
+});
+
+test('native registration reuses an existing Firebase Auth account without creating a duplicate', async () => {
+  const modules = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const module of modules) {
+    const source = await read(module);
+    assert.match(source, /registerOrSignInFirebaseUser\(String emailAddress, String passwordValue\)/);
+    assert.match(source, /detail\.contains\("EMAIL_EXISTS"\)/);
+    assert.match(source, /signUp\?key=/);
+    assert.match(source, /signInWithPassword\?key=/);
+  }
+  for (const module of modules.slice(0, 3)) {
+    const source = await read(module);
+    assert.match(source, /registerCustomer\(\)[\s\S]{0,900}registerOrSignInFirebaseUser\(e, p\)/);
+    assert.match(source, /registerAstrologer\(\)[\s\S]{0,1800}registerOrSignInFirebaseUser\(val\(email\), val\(password\)\)/);
+  }
+  const admin = await read(modules[3]);
+  const home = admin.slice(admin.indexOf('private void showHome'), admin.indexOf('private void showCustomerForm'));
+  assert.doesNotMatch(home, /Registration|registerCustomer|registerAstrologer/);
+});
