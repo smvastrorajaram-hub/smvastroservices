@@ -157,9 +157,9 @@ public final class NativeCalendarActivity extends Activity {
 
     private String formatOperationResult(JSONObject result, JSONObject input) {
         if ("daily".equals(currentOperation)) return formatResult(result, input);
-        StringBuilder text = new StringBuilder(operationLabel(currentOperation)).append("\\n");
-        text.append("தேதி: ").append(input.optString("date")).append("\\n")
-                .append("இடம்: ").append(input.optDouble("lat")).append(", ").append(input.optDouble("lon")).append("\\n\\n");
+        StringBuilder text = new StringBuilder(operationLabel(currentOperation)).append("\n");
+        text.append("தேதி: ").append(input.optString("date")).append("\n")
+                .append("இடம்: ").append(input.optDouble("lat")).append(", ").append(input.optDouble("lon")).append("\n\n");
         Object payload = result.opt("result");
         if (payload == null || payload == JSONObject.NULL) payload = result;
         appendNativeValue(payload, text, 0);
@@ -167,7 +167,9 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private void appendNativeValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 6)]).replace('\\0', ' ');
+        StringBuilder spaces = new StringBuilder();
+        for (int i = 0; i < Math.min(depth, 6); i++) spaces.append(' ');
+        String indent = spaces.toString();
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
             java.util.Iterator<String> keys = object.keys();
@@ -177,10 +179,10 @@ public final class NativeCalendarActivity extends Activity {
                 if (child == null || child == JSONObject.NULL) continue;
                 String label = key.replaceAll("([a-z])([A-Z])", "$1 $2").replace('_', ' ');
                 if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append(label).append("\\n");
+                    out.append(indent).append(label).append("\n");
                     appendNativeValue(child, out, depth + 1);
                 } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\\n");
+                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
                 }
             }
         } else if (value instanceof JSONArray) {
@@ -188,12 +190,12 @@ public final class NativeCalendarActivity extends Activity {
             for (int i = 0; i < array.length(); i++) {
                 Object child = array.opt(i);
                 if (child == null || child == JSONObject.NULL) continue;
-                out.append(indent).append("• ").append(i + 1).append("\\n");
+                out.append(indent).append("• ").append(i + 1).append("\n");
                 appendNativeValue(child, out, depth + 1);
-                out.append("\\n");
+                out.append("\n");
             }
         } else {
-            out.append(indent).append(String.valueOf(value)).append("\\n");
+            out.append(indent).append(String.valueOf(value)).append("\n");
         }
     }
 
