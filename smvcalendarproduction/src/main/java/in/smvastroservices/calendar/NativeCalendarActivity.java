@@ -358,3 +358,5 @@ public final class NativeCalendarActivity extends Activity {
         super.onDestroy();
     }
 }
+
+// Calendar presentation uses native Android views; calculation output remains provided by the offline runtime.
