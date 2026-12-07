@@ -1,0 +1,143 @@
+# Independent signed-only release workflow; regression test checks app isolation and forbids Debug APK outputs.
+name: Build SMV CALENDAR Signed Release APK
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "SMV CALENDAR version (v1.0, v1.1, etc.)"
+        required: true
+        type: string
+        default: "v8.1"
+  pull_request:
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-horoscope-calendar-production.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+  push:
+    branches: [main]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-horoscope-calendar-production.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: smv-calendar-signed-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || 'v8.1' }}
+      SMV_SIGNED_RELEASE: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked JavaScript dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build native engine assets required by the app
+        run: node scripts/build-native-engine-bundles.mjs smvnative/build/generated/nativeAssets
+      - name: Verify native offline calculation runtime
+        run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
+      - name: Run permanent signing and native runtime regression tests
+        run: node --test test/android-permanent-release.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
+      - name: Verify independent signed-only workflow separation
+        run: node --test --test-name-pattern="HOROSCOPE and CALENDAR have two independent signed-only production workflows" test/android-horoscope-calendar-production.test.mjs
+      - name: Normalize manually entered CALENDAR version
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: node scripts/normalize-android-release-version-name.mjs calendar
+      - name: Allocate next published CALENDAR version
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/next-android-release-version.mjs calendar
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - name: Validate existing permanent signing secrets
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        shell: bash
+        env:
+          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret_name in SMV_ANDROID_KEYSTORE_BASE64 SMV_ANDROID_KEYSTORE_PASSWORD SMV_ANDROID_KEY_ALIAS SMV_ANDROID_KEY_PASSWORD; do
+            [[ -n "$(printenv "$secret_name" || true)" ]] || { echo "::error::Missing signing secret: $secret_name"; exit 1; }
+          done
+          [[ "$SMV_ANDROID_KEY_ALIAS" == "smvastro-release" ]] || { echo "::error::Permanent key alias mismatch"; exit 1; }
+      - name: Restore existing permanent PKCS12 keystore
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        shell: bash
+        env:
+          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          keystore_path="$RUNNER_TEMP/smv-astro-release.p12"
+          printf '%s' "$SMV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          test -s "$keystore_path"
+          keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$SMV_ANDROID_KEYSTORE_PASSWORD" -alias "$SMV_ANDROID_KEY_ALIAS" >/dev/null
+          echo "SMV_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
+      - name: Build and sign SMV CALENDAR Release APK only
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        env:
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease
+      - name: Verify signed APK and existing permanent certificate
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="smvcalendarproduction/build/outputs/apk/release/smvcalendarproduction-release.apk"
+          test -s "$apk"
+          report="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")"
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$report"
+          expected="7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401"
+          actual="$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' <<< "$report" | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+          [[ "$actual" == "$expected" ]] || { echo "::error::Permanent certificate fingerprint mismatch"; exit 1; }
+      - name: Upload signed SMV CALENDAR APK artifact
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-CALENDAR-PERMANENT-RELEASE-APK
+          path: smvcalendarproduction/build/outputs/apk/release/smvcalendarproduction-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Prepare versioned signed APK
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        run: cp smvcalendarproduction/build/outputs/apk/release/smvcalendarproduction-release.apk "$RUNNER_TEMP/SMV-CALENDAR-${{ env.SMV_CALENDAR_ANDROID_VERSION_NAME }}.apk"
+      - name: Publish signed SMV CALENDAR APK release asset
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: smv-calendar-${{ env.SMV_CALENDAR_ANDROID_VERSION_NAME }}-run-${{ github.run_number }}
+          name: SMV CALENDAR ${{ env.SMV_CALENDAR_ANDROID_VERSION_NAME }} signed APK
+          files: ${{ runner.temp }}/SMV-CALENDAR-${{ env.SMV_CALENDAR_ANDROID_VERSION_NAME }}.apk
+          draft: false
+          prerelease: false
+      - name: Remove temporary signing keystore
+        if: ${{ always() && env.SMV_SIGNED_RELEASE == 'true' }}
+        run: rm -f "$RUNNER_TEMP/smv-astro-release.p12"
