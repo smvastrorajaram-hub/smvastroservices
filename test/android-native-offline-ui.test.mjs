@@ -34,12 +34,16 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
-test('SMV ASTRO native home hides role dashboards and provides Firebase Login and role-specific Registration', async () => {
+test('SMV ASTRO native home shows only Login form with Register directly below it', async () => {
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(dashboard, /SMV ASTRO/);
   assert.match(dashboard, /NativeUi\.addHeader/);
-  assert.match(dashboard, /HOROSCOPE_PACKAGE/);
-  assert.match(dashboard, /CALENDAR_PACKAGE/);
+  assert.match(dashboard, /private void showHome\(\)\s*\{\s*\/\/ SMV ASTRO home is the Login form; product launch buttons are intentionally absent\.\s*showLogin\(\);/);
+  assert.match(dashboard, /beginPage\("SMV ASTRO"/);
+  assert.match(dashboard, /field\("Email \/ மின்னஞ்சல்"/);
+  assert.match(dashboard, /field\("Password \/ கடவுச்சொல்"/);
+  assert.match(dashboard, /addAction\("Register", "Register \/ பதிவு செய்ய", this::showRegistrationChoices\)/);
+  assert.doesNotMatch(dashboard, /SMV HOROSCOPE|SMV CALENDAR|HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|launchNativeProduct|addCard\(/);
   assert.match(dashboard, /FirebaseAuth\.getInstance\(\)/);
   assert.match(dashboard, /signInWithEmailAndPassword/);
   assert.match(dashboard, /createUserWithEmailAndPassword/);
