@@ -73,8 +73,8 @@ public final class NativeCalendarActivity extends Activity {
         NativeInputParser.attachTimeMask(time);
         date.setInputType(InputType.TYPE_CLASS_NUMBER);
         LinearLayout[] where = NativeUi.addColumns(form, this);
-        latitude = NativeUi.field(this, where[0], "அட்சரேகை / Lat", "11.23");
-        longitude = NativeUi.field(this, where[1], "தீர்க்கரேகை / Long", "78.88");
+        latitude = NativeUi.field(this, where[0], "அட்சரேகை / Latitude", "11.23");
+        longitude = NativeUi.field(this, where[1], "தீர்க்கரேகை / Longitude", "78.88");
         int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
         latitude.setInputType(decimal);
         longitude.setInputType(decimal);
