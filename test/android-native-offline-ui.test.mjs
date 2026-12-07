@@ -44,13 +44,13 @@ test('SMV ASTRO native home hides role dashboards and reveals role-specific regi
   assert.match(dashboard, /Customer Registration/);
   assert.match(dashboard, /Astrologer Registration/);
   assert.doesNotMatch(dashboard.slice(dashboard.indexOf('private void addAccountSection'), dashboard.indexOf('private void addDashboardSection')), /Customer Dashboard|Astrologer Dashboard|Admin Dashboard/);
-  assert.doesNotMatch(dashboard.slice(0, dashboard.indexOf('private void addDashboardSection')), /addDashboardSection\\(\\);/);
-  assert.match(dashboard, /FirebaseAuth\\.getInstance\\(\\)\\.signInWithEmailAndPassword/);
+  assert.doesNotMatch(dashboard.slice(0, dashboard.indexOf('private void addDashboardSection')), /addDashboardSection\(\);/);
+  assert.match(dashboard, /FirebaseAuth\.getInstance\(\)\.signInWithEmailAndPassword/);
   assert.match(dashboard, /register-customer-profile/);
-  assert.match(gradle, /com\\.google\\.firebase:firebase-auth/);
+  assert.match(gradle, /com\.google\.firebase:firebase-auth/);
   assert.match(gradle, /AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs/);
   assert.doesNotMatch(dashboard, /HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|launchNativeProduct|isInstalled/);
-  assert.doesNotMatch(manifest, /in\\.smvastroservices\\.(horoscope|calendar)/);
+  assert.doesNotMatch(manifest, /in\.smvastroservices\.(horoscope|calendar)/);
   assert.doesNotMatch(dashboard, /MainActivity/);
 });
 
