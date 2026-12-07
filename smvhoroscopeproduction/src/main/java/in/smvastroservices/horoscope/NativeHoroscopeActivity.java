@@ -143,7 +143,7 @@ public final class NativeHoroscopeActivity extends Activity {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable value) {
-                if (utcStatus != null && !timezone.getText().toString().trim().isEmpty()) {
+                if (utcStatus != null && timezone != null && !timezone.getText().toString().trim().isEmpty()) {
                     utcStatus.setText("பிறந்த தேதி / நேரம் மாற்றப்பட்டது. புதிய UTC நேரத்தைக் காண Show UTC Time அழுத்தவும்.");
                 }
             }
