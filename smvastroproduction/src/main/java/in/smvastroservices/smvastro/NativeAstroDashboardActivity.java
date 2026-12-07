@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 public final class NativeAstroDashboardActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
     private static final String BACKEND = "https://smvastroservices.onrender.com";
-    private static final String AUTHZ = "https://smvastroservices.astroservices.workers.dev/api/auth/authorization";
+    private static final String AUTHZ = "https://smvastroservices.onrender.com/account/role";
     private static final int PICK_PHOTO = 41;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private LinearLayout page;
@@ -177,17 +177,19 @@ public final class NativeAstroDashboardActivity extends Activity {
 
     private void authorize(JSONObject auth) throws Exception {
         String token = auth.getString("idToken");
+        // Use the same Admin-SDK-backed role resolver as the SMV ASTRO website.
+        // It also recognises existing legacy astrologer profiles without moving accounts.
         JSONObject result = get(AUTHZ, token);
-        if (!result.optBoolean("ok")) throw new Exception("Server authorization failed.");
+        if (!result.optBoolean("success") && !result.optBoolean("ok"))
+            throw new Exception("Server authorization failed.");
         String role = result.optString("role", "unknown").trim().toLowerCase();
-        boolean admin = result.optBoolean("isAdmin") || "admin".equals(role);
-        if (admin) openDashboard("admin", token, auth.optString("localId"));
+        if ("admin".equals(role)) openDashboard("admin", token, auth.optString("localId"));
         else if ("customer".equals(role)) openDashboard("customer", token, auth.optString("localId"));
         else if ("astrologer".equals(role) && result.optBoolean("astrologerApproved"))
             openDashboard("astrologer", token, auth.optString("localId"));
         else if ("astrologer".equals(role))
             ui(() -> showHome("உங்கள் Astrologer பதிவு Admin Approval நிலுவையில் உள்ளது."));
-        else throw new Exception("இந்த Firebase account-க்கு SMV ASTRO role இன்னும் இணைக்கப்படவில்லை. சரியான பதிவு செய்த கணக்கைப் பயன்படுத்தவும்.");
+        else throw new Exception("இந்த Firebase account-ன் role-ஐ server சரிபார்க்க முடியவில்லை. Account profile-ஐச் சரிபார்க்கவும்.");
     }
 
     private void openDashboard(String role, String token, String uid) {
