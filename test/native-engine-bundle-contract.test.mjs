@@ -82,7 +82,8 @@ test('native production manifests launch static Activities with no WebView MainA
   }
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(dashboard, /Offline Native Dashboard/);
-  assert.doesNotMatch(dashboard, /https?:\\/\\/|MainActivity/);
+  assert.equal(dashboard.includes('http://') || dashboard.includes('https://'), false);
+  assert.equal(dashboard.includes('MainActivity'), false);
 });
 
 test('native Android calculation bridge exposes typed JSON input/output and local assets only', async () => {
