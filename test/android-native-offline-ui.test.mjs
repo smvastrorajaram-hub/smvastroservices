@@ -46,7 +46,7 @@ test('SMV ASTRO native home hides role dashboards and provides Firebase Login an
   assert.match(dashboard, /showRegistrationChoices/);
   assert.match(dashboard, /Customer Registration/);
   assert.match(dashboard, /Astrologer Registration/);
-  assert.match(dashboard, /api\\/auth\\/authorization/);
+  assert.match(dashboard, /api\/auth\/authorization/);
   assert.match(dashboard, /register-customer-profile/);
   assert.match(dashboard, /register-astrologer-profile/);
   assert.doesNotMatch(dashboard, /addDashboardSection|Customer Dashboard Card|Astrologer Dashboard Card|Admin Dashboard Card/);
