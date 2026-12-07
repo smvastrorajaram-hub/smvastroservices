@@ -26,9 +26,10 @@ import java.util.TimeZone;
 
 public final class NativeCalendarActivity extends Activity {
     private SmvNativeCalculationRuntime runtime;
-    private EditText date, time, latitude, longitude, timezone;
+    private EditText date, time, latitude, longitude, timezone, janmaRasi;
     private Button calculate;
     private TextView status, output;
+    private String currentOperation = "daily";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,8 +65,17 @@ public final class NativeCalendarActivity extends Activity {
         latitude = field(page, "அட்சரேகை / Latitude", "11.23");
         longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
         timezone = field(page, "நேர மண்டலம் / Time zone", TimeZone.getDefault().getID());
+        janmaRasi = field(page, "ஜென்ம ராசி எண் / Janma Rasi index (0–11; மேஷம்=0)", "0");
+        heading(page, "Native Calendar பகுதிகள் / Calendar sections");
+        operationButton(page, "தினசரி பஞ்சாங்கம் + பஞ்சபட்சி", "daily");
+        operationButton(page, "மாதாந்திர நாட்காட்டி / Monthly Calendar", "monthly");
+        operationButton(page, "முகூர்த்தம் + லக்ன நேரங்கள் / Muhurtham", "muhurtham");
+        operationButton(page, "சந்திராஷ்டம காலங்கள் / Chandrashtama", "chandrashtama");
+        operationButton(page, "சனி கோச்சார காலங்கள் / Shani Transit", "shaniGochara");
+        operationButton(page, "தேர்ந்தெடுத்த நேர பஞ்சாங்கம் / Panchang at time", "panchangAt");
+        operationButton(page, "சூரிய ராசி மானம் / Solar Rasi Mana", "solarSignRasiMana");
         calculate = new Button(this);
-        calculate.setText("பஞ்சாங்கம் கணக்கிடு  •  Calculate");
+        calculate.setText("கணக்கிடு  •  Calculate");
         NativeUi.styleButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
@@ -73,7 +83,7 @@ public final class NativeCalendarActivity extends Activity {
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
         page.addView(status);
-        output = text("கணக்கீடு செய்த பிறகு பஞ்சாங்க விவரங்கள் இங்கே காட்டப்படும்.", 14, false);
+        output = text("ஒரு Calendar பகுதியைத் தேர்ந்தெடுத்து கணக்கிடவும்.", 14, false);
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
@@ -84,11 +94,19 @@ public final class NativeCalendarActivity extends Activity {
     private void calculate() {
         if (runtime == null) return;
         calculate.setEnabled(false);
-        status.setText("பஞ்சாங்கம் மற்றும் பஞ்சபட்சி கணக்கிடப்படுகிறது…");
+        calculate.setEnabled(false);
+        status.setText(operationLabel(currentOperation) + " கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
                     longitude.getText().toString(), timezone.getText().toString(), "ta", "");
+            input.put("operation", currentOperation);
+            if ("chandrashtama".equals(currentOperation) || "shaniGochara".equals(currentOperation)) {
+                int rasi = Integer.parseInt(janmaRasi.getText().toString().trim());
+                if (rasi < 0 || rasi > 11) throw new IllegalArgumentException("ஜென்ம ராசி எண் 0 முதல் 11 வரை இருக்க வேண்டும்.");
+                input.put("janmaRasiIndex", rasi);
+                input.put("horizonDays", 90);
+            }
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 calculate.setEnabled(true);
                 if (error != null) {
@@ -96,13 +114,86 @@ public final class NativeCalendarActivity extends Activity {
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText("கணக்கீடு முடிந்தது • Offline");
-                output.setText(formatResult(result, input));
+                status.setText(operationLabel(currentOperation) + " முடிந்தது • Offline");
+                output.setText(formatOperationResult(result, input));
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
             Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
             status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.");
+        }
+    }
+
+    private void operationButton(LinearLayout page, String title, String operation) {
+        Button button = new Button(this);
+        button.setText(title);
+        NativeUi.styleButton(button);
+        button.setOnClickListener(view -> {
+            currentOperation = operation;
+            calculate.setText("கணக்கிடு • " + title);
+            status.setText("தேர்ந்தெடுக்கப்பட்டது: " + title);
+        });
+        page.addView(button, params());
+    }
+
+    private void heading(LinearLayout page, String value) {
+        TextView heading = text(value, 17, true);
+        NativeUi.styleLabel(heading);
+        NativeUi.addGap(page, this, 8);
+        page.addView(heading);
+    }
+
+    private String operationLabel(String operation) {
+        switch (operation) {
+            case "monthly": return "மாதாந்திர நாட்காட்டி";
+            case "muhurtham": return "முகூர்த்தம்";
+            case "chandrashtama": return "சந்திராஷ்டமம்";
+            case "shaniGochara": return "சனி கோச்சாரம்";
+            case "panchangAt": return "தேர்ந்தெடுத்த நேர பஞ்சாங்கம்";
+            case "solarSignRasiMana": return "சூரிய ராசி மானம்";
+            default: return "தினசரி பஞ்சாங்கம் + பஞ்சபட்சி";
+        }
+    }
+
+    private String formatOperationResult(JSONObject result, JSONObject input) {
+        if ("daily".equals(currentOperation)) return formatResult(result, input);
+        StringBuilder text = new StringBuilder(operationLabel(currentOperation)).append("\\n");
+        text.append("தேதி: ").append(input.optString("date")).append("\\n")
+                .append("இடம்: ").append(input.optDouble("lat")).append(", ").append(input.optDouble("lon")).append("\\n\\n");
+        Object payload = result.opt("result");
+        if (payload == null || payload == JSONObject.NULL) payload = result;
+        appendNativeValue(payload, text, 0);
+        return text.toString();
+    }
+
+    private void appendNativeValue(Object value, StringBuilder out, int depth) {
+        String indent = new String(new char[Math.min(depth, 6)]).replace('\\0', ' ');
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object child = object.opt(key);
+                if (child == null || child == JSONObject.NULL) continue;
+                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2").replace('_', ' ');
+                if (child instanceof JSONObject || child instanceof JSONArray) {
+                    out.append(indent).append(label).append("\\n");
+                    appendNativeValue(child, out, depth + 1);
+                } else {
+                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\\n");
+                }
+            }
+        } else if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = 0; i < array.length(); i++) {
+                Object child = array.opt(i);
+                if (child == null || child == JSONObject.NULL) continue;
+                out.append(indent).append("• ").append(i + 1).append("\\n");
+                appendNativeValue(child, out, depth + 1);
+                out.append("\\n");
+            }
+        } else {
+            out.append(indent).append(String.valueOf(value)).append("\\n");
         }
     }
 
