@@ -41,6 +41,10 @@
             android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements" />
+
         <service
             android:name=".NativePushMessagingService"
             android:exported="false">
