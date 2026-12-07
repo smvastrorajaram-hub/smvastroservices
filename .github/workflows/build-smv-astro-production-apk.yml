@@ -346,7 +346,7 @@ jobs:
           test -s "$apk"
           cert_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")"
           printf '%s\n' "$cert_output"
-          grep -Fq "7A:3B:E1:59:21:8A:38:08:39:86:DE:C1:17:C0:BD:28:1B:3E:F4:2B:DA:65:F2:BB:7B:8C:99:46:B5:29:34:01" <<< "$cert_output"
+          grep -Fqi "Signer #1 certificate SHA-256 digest: 7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401" <<< "$cert_output"
 
       - name: Upload permanent signed Release APK
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
