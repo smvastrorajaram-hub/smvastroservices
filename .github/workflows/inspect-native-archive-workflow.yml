@@ -1,0 +1,24 @@
+name: Inspect remaining native APK workflow from archive
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eb596d2d42b9154d833895fdba09cb21a4bfb59e
+      - name: Extract exact workflow text
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile, base64
+          with zipfile.ZipFile("smv-native-ui-and-icons-update.zip") as z:
+              name = ".github/workflows/build-smv-astro-production-apk.yml"
+              data = z.read(name)
+          print("ARCHIVE_WORKFLOW_BASE64_BEGIN")
+          print(base64.b64encode(data).decode())
+          print("ARCHIVE_WORKFLOW_BASE64_END")
+          PY
