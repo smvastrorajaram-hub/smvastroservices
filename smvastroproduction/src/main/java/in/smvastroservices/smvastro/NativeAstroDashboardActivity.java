@@ -31,8 +31,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class NativeAstroDashboardActivity extends Activity {
-    private static final String HOROSCOPE_PACKAGE = "in.smvastroservices.horoscope";
-    private static final String CALENDAR_PACKAGE = "in.smvastroservices.calendar";
     private static final String BACKEND = "https://smvastroservices.onrender.com";
     private static final int PICK_PROFILE_IMAGE = 4107;
     private final ExecutorService network = Executors.newSingleThreadExecutor();
@@ -64,28 +62,12 @@ public final class NativeAstroDashboardActivity extends Activity {
     }
 
     private void showHome() {
-        beginPage("SMV ASTRO", "உங்கள் ஜோதிடக் கணக்கீடுகள் • Your astrology workspace");
-        addCard(page, "SMV HOROSCOPE",
-                "ஜாதகம், கிரக நிலைகள் மற்றும் சட்பலம்\nBirth chart, planetary positions and strengths",
-                "ஜாதகம் திறக்க / Open Horoscope", () -> launchNativeProduct(HOROSCOPE_PACKAGE,
-                        "in.smvastroservices.horoscope.OPEN_NATIVE_OFFLINE"));
-        addCard(page, "SMV CALENDAR", "தினசரி பஞ்சாங்கம் மற்றும் பஞ்சபட்சி\nDaily Panchangam and Pancha Pakshi",
-                "நாள்காட்டி திறக்க / Open Calendar", () -> launchNativeProduct(CALENDAR_PACKAGE,
-                        "in.smvastroservices.calendar.OPEN_NATIVE_OFFLINE"));
-
-        NativeUi.addGap(page, this, 8);
-        addAction("Login", "உள்நுழைய / Login", this::showLogin);
-        addAction("Register", "பதிவு செய்ய / Register", this::showRegistrationChoices);
-        TextView footer = new TextView(this);
-        footer.setText("Customer, Astrologer மற்றும் Admin Dashboard-கள் முகப்பில் காட்டப்படாது.\nRole அனுமதி சரிபார்க்கப்பட்ட பிறகே கணக்கு அணுகல் வழங்கப்படும்.");
-        footer.setTextSize(12);
-        footer.setTextColor(NativeUi.MUTED);
-        footer.setPadding(dp(4), dp(14), dp(4), dp(8));
-        page.addView(footer, params());
+        // SMV ASTRO home is the Login form; product launch buttons are intentionally absent.
+        showLogin();
     }
 
     private void showLogin() {
-        beginPage("Login / உள்நுழைவு", "Firebase Authentication • Secure account access");
+        beginPage("SMV ASTRO", "Login / உள்நுழைவு • Firebase Authentication");
         EditText email = field("Email / மின்னஞ்சல்", "name@example.com", 33);
         EditText password = field("Password / கடவுச்சொல்", "Password", 129);
         Button login = button("Login / உள்நுழை");
@@ -126,7 +108,7 @@ public final class NativeAstroDashboardActivity extends Activity {
             });
         });
         page.addView(login, paramsWithGap(10));
-        addAction("Back", "முகப்பிற்குத் திரும்ப / Back", this::showHome);
+        addAction("Register", "Register / பதிவு செய்ய", this::showRegistrationChoices);
     }
 
     private void showLoginSuccess(String role, String email) {
@@ -350,26 +332,6 @@ public final class NativeAstroDashboardActivity extends Activity {
 
     private Button button(String text) {
         Button button = new Button(this); button.setText(text); NativeUi.styleButton(button); return button;
-    }
-
-    private void addCard(LinearLayout parent, String heading, String detail, String action, Runnable click) {
-        TextView title = new TextView(this); title.setText(heading); NativeUi.styleCard(title);
-        title.setTextSize(17); title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        LinearLayout.LayoutParams titleParams = params(); titleParams.bottomMargin = dp(7); parent.addView(title, titleParams);
-        TextView description = new TextView(this); description.setText(detail); NativeUi.styleCard(description);
-        description.setTextSize(14); LinearLayout.LayoutParams detailParams = params(); detailParams.bottomMargin = dp(9);
-        parent.addView(description, detailParams);
-        Button button = button(action); button.setOnClickListener(view -> click.run());
-        parent.addView(button, paramsWithGap(18));
-    }
-
-    private void launchNativeProduct(String packageName, String action) {
-        Intent nativeScreen = new Intent(action).setPackage(packageName);
-        if (nativeScreen.resolveActivity(getPackageManager()) != null) {
-            try { startActivity(nativeScreen); return; }
-            catch (RuntimeException launchError) { toast("Native App திறக்க முடியவில்லை."); return; }
-        }
-        toast("தொடர்புடைய SMV App-ஐ முதலில் நிறுவவும்.");
     }
 
     private JSONObject emptyObject() { return new JSONObject(); }
