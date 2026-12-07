@@ -1,6 +1,5 @@
 package in.smvastroservices.nativeengine;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -108,6 +107,7 @@ public final class NativeUi {
         view.setTextSize(15);
         view.setPadding(dp(view, 16), dp(view, 15), dp(view, 16), dp(view, 15));
         view.setBackground(surface(view, Color.WHITE, Color.rgb(226, 232, 240), 16));
+        view.setElevation(dp(view, 1));
     }
 
     public static void addGap(LinearLayout page, Context context, int heightDp) {
