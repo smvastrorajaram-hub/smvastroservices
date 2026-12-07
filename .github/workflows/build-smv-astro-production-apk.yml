@@ -246,8 +246,8 @@ jobs:
           retention-days: 7
 
 
-      - name: Allocate the next SMV ASTRO version from the published Cloudflare APK release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Allocate the next SMV ASTRO version from published Cloudflare and GitHub APK releases
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/next-android-release-version.mjs astro
