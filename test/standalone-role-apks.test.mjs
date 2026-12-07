@@ -12,7 +12,7 @@ test("standalone role APKs have unique package IDs and native launchers", () => 
   for (const [module,pkg,role] of apps) {
     const gradle=read(module+"/build.gradle");
     const manifest=read(module+"/src/main/AndroidManifest.xml");
-    const activity=read(module+"/src/main/java/"+pkg.replace(/\\./g,"/")+"/NativeRoleActivity.java");
+    const activity=read(module+"/src/main/java/"+pkg.replaceAll(".","/")+"/NativeRoleActivity.java");
     assert.ok(gradle.includes('applicationId "'+pkg+'"'));
     assert.ok(manifest.includes(".NativeRoleActivity"));
     assert.ok(activity.includes('"' + role + '"'));
@@ -25,14 +25,16 @@ test("registration entry points are role-specific and admin home is login-only",
   const customer=read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java");
   const astrologer=read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java");
   const admin=read("smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java");
-  assert.match(customer,/showCustomerForm\\(\\)/);
-  assert.doesNotMatch(customer,/card\\("Astrologer Registration"/);
-  assert.match(astrologer,/showAstrologerForm\\(\\)/);
-  assert.match(astrologer,/Choose Photo/);
-  assert.doesNotMatch(astrologer,/card\\("Customer Registration"/);
+  assert.ok(customer.includes("showCustomerForm()"));
+  assert.ok(!customer.includes('card("Astrologer Registration"'));
+  assert.ok(astrologer.includes("showAstrologerForm()"));
+  assert.ok(astrologer.includes("Choose Photo"));
+  assert.ok(!astrologer.includes('card("Customer Registration"'));
   const home=admin.slice(admin.indexOf("private void showHome"),admin.indexOf("private void showCustomerForm"));
-  assert.doesNotMatch(home,/Registration|showCustomerForm|showAstrologerForm/);
-  assert.match(admin,/boolean admin = result.optBoolean\\("isAdmin"\\)/);
+  assert.ok(!home.includes("Registration"));
+  assert.ok(!home.includes("showCustomerForm"));
+  assert.ok(!home.includes("showAstrologerForm"));
+  assert.ok(admin.includes('boolean admin = result.optBoolean("isAdmin")'));
 });
 
 test("each standalone release workflow has dedicated signing secrets and module target", () => {
