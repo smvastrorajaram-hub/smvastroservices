@@ -21,7 +21,7 @@ on:
       - "test/standalone-role-apks.test.mjs"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-and-build:
