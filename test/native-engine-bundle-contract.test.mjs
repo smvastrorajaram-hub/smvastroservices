@@ -103,3 +103,15 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(parser, /year < 600 \\|\\| year > 2999/);
   assert.ok(parser.includes('DD/MM/YYYY or DD/MM/YYY'));
 });
+
+test('native Calendar entrypoint exposes the website calculation worker operation set through Native JSON calls', async () => {
+  const source = await read('public/horoscope/native-calendar-engine.mjs');
+  for (const operation of ['daily', 'monthly', 'muhurtham', 'chandrashtama', 'shaniGochara', 'panchangAt', 'solarSignRasiMana']) {
+    assert.ok(source.includes(operation + ':'), 'Missing Native Calendar operation ' + operation);
+  }
+  assert.match(source, /runCalendarWorker\(kind, workerInput\)/);
+  assert.match(source, /export async function execute\(input\)/);
+  assert.match(source, /globalThis\.SMVNativeCalendar = Object\.freeze\(\{initialize, daily, execute\}\)/);
+  const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  assert.match(bridge, /engine == Engine\.HOROSCOPE \? "calculate" : "execute"/);
+});
