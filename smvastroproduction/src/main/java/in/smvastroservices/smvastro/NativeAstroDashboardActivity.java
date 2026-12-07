@@ -420,7 +420,7 @@ public final class NativeAstroDashboardActivity extends Activity {
         task("Cancelling Live booking...", () -> {
             JSONObject result = post(BACKEND + "/live/bookings/" + Uri.encode(bookingId) + "/cancel",
                     new JSONObject(), sessionToken);
-            if (!result.optBoolean("success", true)) {
+            if (!result.optBoolean("success")) {
                 throw new Exception(result.optString("error", "Unable to cancel this booking."));
             }
             ui(() -> loadDashboardData("Live Bookings / நேரடி முன்பதிவுகள்", "/live/bookings/mine"));
