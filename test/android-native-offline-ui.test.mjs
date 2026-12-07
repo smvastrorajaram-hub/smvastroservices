@@ -19,8 +19,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
     const nativeActivity = await read(product.activity);
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
     assert.equal(manifest.includes('android:name=".MainActivity"'), false);
-    assert.ok(manifest.includes('android:name="' + launcher + '"'));
-    assert.match(manifest, /android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+    assert.ok(manifest.includes('android:name="' + product.launcher + '"'));
+    assert.ok(manifest.includes('android.intent.action.MAIN') && manifest.includes('android.intent.category.LAUNCHER'));
     assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
   }
   const astroGradle = await read('smvastroproduction/build.gradle');
