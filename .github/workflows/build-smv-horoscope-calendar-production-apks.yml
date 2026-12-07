@@ -20,6 +20,7 @@ on:
         default: true
   pull_request:
     paths:
+      - ".github/workflows/build-smv-horoscope-calendar-production-apks.yml"
       - "icon/horoscope_512.png"
       - "icon/calendar_512.png"
       - "public/horoscope/sw.js"
@@ -68,6 +69,7 @@ on:
       - "public/horoscope/offline/places/india-manifest.json"
   push:
     paths:
+      - ".github/workflows/build-smv-horoscope-calendar-production-apks.yml"
       - "icon/horoscope_512.png"
       - "icon/calendar_512.png"
       - "public/horoscope/sw.js"
