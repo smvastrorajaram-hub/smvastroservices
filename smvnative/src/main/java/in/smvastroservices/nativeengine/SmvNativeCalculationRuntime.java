@@ -151,7 +151,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String api = engine == Engine.HOROSCOPE ? "SMVNativeHoroscope" : "SMVNativeCalendar";
-                String method = engine == Engine.HOROSCOPE ? "calculate" : "daily";
+                String method = engine == Engine.HOROSCOPE ? "calculate" : "execute";
                 String expression = "(async()=>JSON.stringify(await globalThis." + api + "." + method +
                         "(JSON.parse(" + JSONObject.quote(input.toString()) + "))))()";
                 String raw = isolate.evaluateJavaScriptAsync(expression)

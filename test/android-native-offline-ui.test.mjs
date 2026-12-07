@@ -29,7 +29,9 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  assert.doesNotMatch(horoscopeManifest, /android[.]permission[.]INTERNET/);
+  // HOROSCOPE has native Firebase login/registration and therefore must retain
+  // Android network permission; this is not a WebView dependency.
+  assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
@@ -162,4 +164,41 @@ test('native registration reuses an existing Firebase Auth account without creat
   const admin = await read(modules[3]);
   const home = admin.slice(admin.indexOf('private void showHome'), admin.indexOf('private void showCustomerForm'));
   assert.doesNotMatch(home, /Registration|registerCustomer|registerAstrologer/);
+});
+
+test('all four standalone account apps expose Firebase-native password reset without WebView or role changes', async () => {
+  const activities = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const path of activities) {
+    const source = await read(path);
+    assert.match(source, /Forgot Password \/ கடவுச்சொல் மறந்துவிட்டதா/);
+    assert.match(source, /private void sendPasswordReset\(\)/);
+    assert.match(source, /sendOobCode\?key=/);
+    assert.match(source, /requestType", "PASSWORD_RESET"/);
+    assert.match(source, /BuildConfig\.SMV_FIREBASE_API_KEY/);
+    assert.doesNotMatch(source, /android[.]webkit|new WebView|WebViewClient/);
+  }
+});
+
+test('native account dashboards wire appointment and astrologer review actions to existing server-authorized routes', async () => {
+  const activities = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const path of activities) {
+    const source = await read(path);
+    assert.match(source, /private void reviewAstrologerApplication\(boolean approve\)/);
+    assert.match(source, /\/admin\/approve-astrologer/);
+    assert.match(source, /\/admin\/reject-astrologer/);
+    assert.match(source, /private void respondToScheduledBooking\(String action\)/);
+    assert.match(source, /\/astrologer\/appointments\//);
+    assert.match(source, /new JSONObject\(\)\.put\("action", action\)/);
+    assert.match(source, /sessionToken/);
+  }
 });

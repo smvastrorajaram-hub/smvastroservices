@@ -32,6 +32,7 @@ public final class NativeRoleActivity extends Activity {
     private TextView message, photoStatus;
     private EditText email, password, name, phone, specialization, experience, bio, languages,
             callRate, chatRate, bank, account, accountNo, ifsc, upi;
+    private EditText adminAstrologerId, adminRejectionReason, astrologerBookingId;
     private String photoData = "", sessionToken = "", sessionUid = "", sessionRole = "";
 
     @Override protected void onCreate(Bundle state) { super.onCreate(state); showHome(""); }
@@ -57,6 +58,7 @@ public final class NativeRoleActivity extends Activity {
         email = field("Email / மின்னஞ்சல்", "name@example.com", false);
         password = field("Password / கடவுச்சொல்", "Password", true);
         button("Login / உள்நுழை", () -> login());
+        button("Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", () -> sendPasswordReset());
         
         heading("புதிய ஜோதிடர் கணக்கு / Astrologer Registration");
         card("Astrologer Registration", "ஜோதிடர் பதிவுப் படிவத்தைத் திறக்க", () -> showAstrologerForm());
@@ -132,6 +134,19 @@ public final class NativeRoleActivity extends Activity {
         });
     }
 
+    private void sendPasswordReset() {
+        String address = val(email).trim();
+        if (address.isEmpty()) {
+            setMessage("Password reset செய்ய Email முகவரியை உள்ளிடவும்.");
+            return;
+        }
+        task("Password reset request...", () -> {
+            post(FIREBASE + "sendOobCode?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
+                    new JSONObject().put("requestType", "PASSWORD_RESET").put("email", address), null);
+            ui(() -> showHome("Password reset link உங்கள் Email முகவரிக்கு அனுப்பப்பட்டுள்ளது. Inbox / Spam சரிபார்க்கவும்."));
+        });
+    }
+
     private void registerCustomer() {
         String e = val(email), p = val(password), n = val(name), m = val(phone);
         if (e.isEmpty() || p.length() < 6 || n.isEmpty() || m.isEmpty()) {
@@ -197,6 +212,41 @@ public final class NativeRoleActivity extends Activity {
         });
     }
 
+    private void reviewAstrologerApplication(boolean approve) {
+        String id = val(adminAstrologerId).trim();
+        String reason = val(adminRejectionReason).trim();
+        if (id.isEmpty()) {
+            setMessage("Astrologer profile ID தேவை.");
+            return;
+        }
+        if (!approve && reason.isEmpty()) {
+            setMessage("நிராகரிப்பதற்கான காரணத்தை உள்ளிடவும்.");
+            return;
+        }
+        task(approve ? "Approving Astrologer..." : "Rejecting Astrologer...", () -> {
+            JSONObject payload = new JSONObject().put("astrologerId", id);
+            if (!approve) payload.put("reason", reason);
+            JSONObject result = post(BACKEND + (approve ? "/admin/approve-astrologer" : "/admin/reject-astrologer"),
+                    payload, sessionToken);
+            if (!result.optBoolean("success")) throw new Exception(result.optString("error", "Astrologer review failed."));
+            ui(() -> showAdminDashboard());
+        });
+    }
+
+    private void respondToScheduledBooking(String action) {
+        String id = val(astrologerBookingId).trim();
+        if (id.isEmpty()) {
+            setMessage("Appointment document ID தேவை.");
+            return;
+        }
+        task(action.equals("accept") ? "Accepting booking..." : "Rejecting booking...", () -> {
+            JSONObject result = post(BACKEND + "/astrologer/appointments/" + Uri.encode(id) + "/respond",
+                    new JSONObject().put("action", action), sessionToken);
+            if (!result.optBoolean("success")) throw new Exception(result.optString("error", "Appointment response failed."));
+            ui(() -> showAstrologerDashboard());
+        });
+    }
+
     private void showCustomerDashboard() {
         base("Customer Dashboard • வாடிக்கையாளர்");
         heading("வணக்கம் • Customer Dashboard");
@@ -226,6 +276,10 @@ public final class NativeRoleActivity extends Activity {
         base("Astrologer Dashboard • ஜோதிடர்");
         heading("வணக்கம் • Astrologer Dashboard");
         note("Firebase account verified • Approved Astrologer role authorized");
+        heading("Scheduled booking response / முன்பதிவு பதில்");
+        astrologerBookingId = field("Appointment document ID", "Appointments பட்டியலில் உள்ள ID", false);
+        button("Accept scheduled booking / ஏற்கவும்", () -> respondToScheduledBooking("accept"));
+        button("Reject scheduled booking / நிராகரிக்கவும்", () -> respondToScheduledBooking("reject"));
 
         dashboardSection("01", "Appointments & Live Bookings / முன்பதிவுகள்",
                 "வாடிக்கையாளர் முன்பதிவுகள், Live Call மற்றும் Live Chat கோரிக்கைகள்.");
@@ -252,6 +306,11 @@ public final class NativeRoleActivity extends Activity {
         base("Admin Dashboard • நிர்வாகம்");
         heading("வணக்கம் • Admin Dashboard");
         note("Firebase server-side Admin authorization verified");
+        heading("Astrologer application review / ஜோதிடர் விண்ணப்ப முடிவு");
+        adminAstrologerId = field("Astrologer profile ID", "Applications பட்டியலில் உள்ள document ID", false);
+        adminRejectionReason = field("Rejection reason / நிராகரிப்பு காரணம்", "காரணத்தை உள்ளிடவும்", false);
+        button("Approve Astrologer / அங்கீகரிக்கவும்", () -> reviewAstrologerApplication(true));
+        button("Reject Astrologer / நிராகரிக்கவும்", () -> reviewAstrologerApplication(false));
 
         dashboardSection("01", "Overview & Astrologer Management / மொத்த நிலை மற்றும் ஜோதிடர் நிர்வாகம்",
                 "Customer எண்ணிக்கை, ஜோதிடர் பதிவுகள், விண்ணப்பங்கள் மற்றும் சுயவிவரங்கள்.");

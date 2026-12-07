@@ -26,6 +26,7 @@ if (calculatedVersionCode < 1000L || calculatedVersionCode > 2100000000L) {
 int appVersionCode = (int) calculatedVersionCode
 
 android {
+    buildFeatures { buildConfig true }
     sourceSets {
         main {
             java {
@@ -44,6 +45,8 @@ android {
 
     defaultConfig {
         applicationId "in.smvastroservices.horoscope"
+        buildConfigField "String", "SMV_FIREBASE_API_KEY", '"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs"'
+        buildConfigField "String", "SMV_FIREBASE_PROJECT_ID", '"smv-astro"'
         minSdk 24
         targetSdk 36
         versionCode appVersionCode
