@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os, re, zipfile, pathlib, subprocess, sys
+          import re, zipfile, pathlib, subprocess, sys
           archive = pathlib.Path("smv-native-ui-and-icons-update.zip")
           if not archive.is_file():
               raise SystemExit("ERROR: source ZIP not found at repository root")
@@ -34,8 +34,8 @@ jobs:
               print(delete_text)
               targets = []
               for raw in delete_text.splitlines():
-                  line = raw.strip().strip("`'\\" ")
-                  line = re.sub(r"^(?:[-*•]+|\d+[.)])\s*", "", line).strip().strip("`'\\" ")
+                  line = raw.strip().strip("`'").strip().strip('"')
+                  line = re.sub(r"^(?:[-*•]+|\d+[.)])\s*", "", line).strip().strip("`'").strip().strip('"')
                   if not line or line.startswith("#"): continue
                   match = re.search(r"(?:^|\s)((?:[A-Za-z0-9_. -]+/)*[A-Za-z0-9_. -]+\.[A-Za-z0-9]+)$", line)
                   if match:
@@ -68,7 +68,6 @@ jobs:
                   else:
                       print(f"NOT PRESENT (already absent): {rel}")
           archive.unlink()
-          # Remove this one-shot workflow after it has applied the requested payload.
           pathlib.Path(".github/workflows/apply-native-ui-icons-update.yml").unlink(missing_ok=True)
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
