@@ -57,6 +57,7 @@ public final class NativeRoleActivity extends Activity {
         email = field("Email / மின்னஞ்சல்", "name@example.com", false);
         password = field("Password / கடவுச்சொல்", "Password", true);
         button("Login / உள்நுழை", () -> login());
+        button("Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", () -> sendPasswordReset());
         
         heading("புதிய ஜோதிடர் கணக்கு / Astrologer Registration");
         card("Astrologer Registration", "ஜோதிடர் பதிவுப் படிவத்தைத் திறக்க", () -> showAstrologerForm());
@@ -129,6 +130,19 @@ public final class NativeRoleActivity extends Activity {
             JSONObject auth = post(FIREBASE + "signInWithPassword?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
                     new JSONObject().put("email", e).put("password", p).put("returnSecureToken", true), null);
             authorize(auth);
+        });
+    }
+
+    private void sendPasswordReset() {
+        String address = val(email).trim();
+        if (address.isEmpty()) {
+            setMessage("Password reset செய்ய Email முகவரியை உள்ளிடவும்.");
+            return;
+        }
+        task("Password reset request...", () -> {
+            post(FIREBASE + "sendOobCode?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
+                    new JSONObject().put("requestType", "PASSWORD_RESET").put("email", address), null);
+            ui(() -> showHome("Password reset link உங்கள் Email முகவரிக்கு அனுப்பப்பட்டுள்ளது. Inbox / Spam சரிபார்க்கவும்."));
         });
     }
 
