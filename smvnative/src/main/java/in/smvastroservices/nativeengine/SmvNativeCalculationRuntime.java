@@ -169,6 +169,32 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /** Resolve the selected birth wall-clock time to its exact IANA UTC offset and UTC instant. */
+    public CompletableFuture<JSONObject> resolveBirthTime(JSONObject input) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException("UTC birth-time preview is available only for the Horoscope engine.");
+        }
+        if (input == null) throw new IllegalArgumentException("Birth-time input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "JSON.stringify(globalThis.SMVNativeHoroscope.resolveBirthTime(JSON.parse(" +
+                        JSONObject.quote(input.toString()) + ")))";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native UTC resolver returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE UTC preview failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     @Override
     public void close() {
         closed = true;

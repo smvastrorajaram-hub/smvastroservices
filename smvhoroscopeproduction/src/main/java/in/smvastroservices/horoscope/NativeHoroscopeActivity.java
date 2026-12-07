@@ -1,9 +1,12 @@
 package in.smvastroservices.horoscope;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -34,12 +37,18 @@ public final class NativeHoroscopeActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
     private static final String SECURE_TOKEN = "https://securetoken.googleapis.com/v1/token";
     private static final String BACKEND = "https://smvastroservices.onrender.com";
+    private static final String LOCATION_BACKEND = "https://smvastroservices.astroservices.workers.dev";
     private static final String AUTH_PREFS = "smv-horoscope-native-auth";
     private final ExecutorService authWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
     private SmvNativeCalculationRuntime runtime;
     private LinearLayout page;
     private EditText name, date, time, latitude, longitude, timezone;
-    private EditText accountName, accountPhone, accountEmail, accountPassword;
+    private EditText accountName, accountPhone, accountEmail, accountPassword, locationSearch;
+    private LinearLayout registrationFields;
+    private Button registerAction, registerSubmit, locationSearchButton;
+    private TextView locationStatus, utcStatus;
+    private Button utcPreviewButton;
     private Button calculate, authLogout;
     private TextView status, output, authStatus;
     private String sessionToken = "", sessionUid = "", sessionRole = "";
@@ -71,8 +80,6 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் • Website Horoscope • Native Offline Engine");
         heading("Firebase கணக்கு / Firebase Account");
-        accountName = field(page, "பெயர் / Name (Registration)", "");
-        accountPhone = field(page, "மொபைல் எண் / Mobile (Registration)", "");
         accountEmail = field(page, "Email / மின்னஞ்சல்", "");
         accountPassword = field(page, "Password / கடவுச்சொல்", "");
         accountPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -80,7 +87,25 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleStatus(authStatus);
         page.addView(authStatus);
         addActionButton(page, "Login / உள்நுழை", this::loginAccount);
-        addActionButton(page, "Customer Registration / புதிய கணக்கு", this::registerAccount);
+        registerAction = new Button(this);
+        registerAction.setText("Register / புதிய கணக்கு");
+        NativeUi.styleButton(registerAction);
+        registerAction.setOnClickListener(view -> {
+            registrationFields.setVisibility(android.view.View.VISIBLE);
+            registerAction.setVisibility(android.view.View.GONE);
+        });
+        page.addView(registerAction, params());
+        registrationFields = new LinearLayout(this);
+        registrationFields.setOrientation(LinearLayout.VERTICAL);
+        registrationFields.setVisibility(android.view.View.GONE);
+        accountName = field(registrationFields, "பெயர் / Name", "");
+        accountPhone = field(registrationFields, "மொபைல் எண் / Mobile", "");
+        registerSubmit = new Button(this);
+        registerSubmit.setText("Submit Registration / பதிவு செய்க");
+        NativeUi.styleButton(registerSubmit);
+        registerSubmit.setOnClickListener(view -> registerAccount());
+        registrationFields.addView(registerSubmit, params());
+        page.addView(registrationFields, params());
         addActionButton(page, "Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", this::requestPasswordReset);
         authLogout = new Button(this);
         authLogout.setText("Logout / வெளியேறு");
@@ -95,9 +120,39 @@ public final class NativeHoroscopeActivity extends Activity {
         time = field(page, "பிறந்த நேரம் / Birth time", "10:05:25 PM");
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        latitude = field(page, "அட்சரேகை / Latitude", "11.23");
-        longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
-        timezone = field(page, "நேர மண்டலம் / Time zone", "Asia/Kolkata");
+        locationSearch = field(page, "பிறந்த இடம் / Search Birth Location", "");
+        locationSearch.setHint("Type city, town or village");
+        locationSearchButton = new Button(this);
+        locationSearchButton.setText("Search Location / இடத்தைத் தேடு");
+        NativeUi.styleButton(locationSearchButton);
+        locationSearchButton.setOnClickListener(view -> searchBirthLocation());
+        page.addView(locationSearchButton, params());
+        locationStatus = text("பிறந்த இடத்தைத் தேடி தேர்வு செய்யவும்.", 13, false);
+        NativeUi.styleStatus(locationStatus);
+        page.addView(locationStatus, params());
+        heading("UTC நேர மாற்றம் / UTC Time");
+        utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
+        NativeUi.styleOutput(utcStatus);
+        page.addView(utcStatus, params());
+        utcPreviewButton = new Button(this);
+        utcPreviewButton.setText("Show UTC Time / UTC நேரத்தைக் காட்டு");
+        NativeUi.styleButton(utcPreviewButton);
+        utcPreviewButton.setOnClickListener(view -> previewUtcBirthTime());
+        page.addView(utcPreviewButton, params());
+        TextWatcher utcInputWatcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                if (utcStatus != null && timezone != null && !timezone.getText().toString().trim().isEmpty()) {
+                    utcStatus.setText("பிறந்த தேதி / நேரம் மாற்றப்பட்டது. புதிய UTC நேரத்தைக் காண Show UTC Time அழுத்தவும்.");
+                }
+            }
+        };
+        date.addTextChangedListener(utcInputWatcher);
+        time.addTextChangedListener(utcInputWatcher);
+        latitude = hiddenValue("");
+        longitude = hiddenValue("");
+        timezone = hiddenValue("");
         calculate = new Button(this);
         calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
         NativeUi.styleButton(calculate);
@@ -115,8 +170,45 @@ public final class NativeHoroscopeActivity extends Activity {
         setContentView(scroll);
     }
 
+    private void previewUtcBirthTime() {
+        if (runtime == null) {
+            utcStatus.setText("UTC கணக்கீட்டு இயந்திரம் தயாராகிறது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.");
+            return;
+        }
+        if (timezone == null || timezone.getText().toString().trim().isEmpty()) {
+            utcStatus.setText("முதலில் Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்.");
+            return;
+        }
+        try {
+            JSONObject input = NativeInputParser.createInput(date.getText().toString(),
+                    time.getText().toString(), latitude.getText().toString(),
+                    longitude.getText().toString(), timezone.getText().toString(), "ta",
+                    name.getText().toString());
+            utcPreviewButton.setEnabled(false);
+            utcStatus.setText("IANA Timezone மற்றும் வரலாற்று DST அடிப்படையில் UTC கணக்கிடப்படுகிறது…");
+            runtime.resolveBirthTime(input).whenComplete((resolved, error) -> runOnUiThread(() -> {
+                utcPreviewButton.setEnabled(true);
+                if (error != null) {
+                    utcStatus.setText("UTC நேரத்தைக் கணக்கிட முடியவில்லை: " + rootMessage(error));
+                    return;
+                }
+                utcStatus.setText("பிறந்த இட Timezone: " + resolved.optString("timezone") +
+                        "\nUTC Offset: " + resolved.optString("utcOffsetLabel") +
+                        "\nUTC Date & Time: " + resolved.optString("utcDateTime"));
+            }));
+        } catch (Exception error) {
+            utcStatus.setText("பிறந்த தேதி / நேரத்தைச் சரிபார்க்கவும்: " + error.getMessage());
+        }
+    }
+
     private void calculate() {
         if (runtime == null) return;
+        if (latitude.getText().toString().trim().isEmpty()
+                || longitude.getText().toString().trim().isEmpty()
+                || timezone.getText().toString().trim().isEmpty()) {
+            status.setText("ஜாதகம் கணக்கிடுவதற்கு முன் Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்.");
+            return;
+        }
         calculate.setEnabled(false);
         status.setText("முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
         try {
@@ -132,6 +224,12 @@ public final class NativeHoroscopeActivity extends Activity {
                     return;
                 }
                 status.setText("ஜாதகக் கணக்கீடு முடிந்தது • Offline");
+                JSONObject utc = result.optJSONObject("utcContext");
+                if (utc != null) {
+                    utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
+                            "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
+                            "\nUTC Date & Time: " + utc.optString("utcDateTime"));
+                }
                 output.setText(formatResult(result));
             }));
         } catch (Exception error) {
@@ -252,6 +350,90 @@ public final class NativeHoroscopeActivity extends Activity {
                 }
             }
         }
+    }
+
+    private EditText hiddenValue(String value) {
+        EditText input = new EditText(this);
+        input.setText(value);
+        input.setVisibility(android.view.View.GONE);
+        page.addView(input, params());
+        return input;
+    }
+
+    private void searchBirthLocation() {
+        String query = locationSearch.getText().toString().trim();
+        if (query.length() < 2) {
+            locationStatus.setText("குறைந்தது 2 எழுத்துகள் உள்ளிடவும்.");
+            return;
+        }
+        locationStatus.setText("இடங்கள் தேடப்படுகின்றன…");
+        locationSearchButton.setEnabled(false);
+        locationWorker.execute(() -> {
+            try {
+                String address = LOCATION_BACKEND + "/api/locations/search?q="
+                        + URLEncoder.encode(query, "UTF-8") + "&limit=30&lang=en";
+                JSONObject response = get(address, null);
+                JSONArray rows = response.optJSONArray("rows");
+                if (!response.optBoolean("ok") || rows == null || rows.length() == 0) {
+                    throw new Exception("இந்த இடத்திற்கு முடிவுகள் இல்லை. வேறு பெயரைத் தேடவும்.");
+                }
+                String[] labels = new String[rows.length()];
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject row = rows.optJSONObject(i);
+                    labels[i] = row == null ? "" : row.optString("place", "");
+                }
+                runOnUiThread(() -> {
+                    locationSearchButton.setEnabled(true);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Select Birth Location / பிறந்த இடத்தைத் தேர்வு செய்க")
+                            .setItems(labels, (dialog, which) -> {
+                                JSONObject selected = rows.optJSONObject(which);
+                                if (selected != null) resolveBirthLocation(selected);
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                    locationStatus.setText("பட்டியலில் சரியான நகரம் / ஊரைத் தேர்வு செய்யவும்.");
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    locationSearchButton.setEnabled(true);
+                    locationStatus.setText(error.getMessage() == null ? "இடத்தைத் தேட முடியவில்லை." : error.getMessage());
+                });
+            }
+        });
+    }
+
+    private void resolveBirthLocation(JSONObject place) {
+        double lat = place.optDouble("latitude", Double.NaN);
+        double lon = place.optDouble("longitude", Double.NaN);
+        if (Double.isNaN(lat) || Double.isInfinite(lat) || Double.isNaN(lon) || Double.isInfinite(lon)) {
+            locationStatus.setText("தேர்ந்தெடுத்த இடத்தின் coordinates சரியாக இல்லை.");
+            return;
+        }
+        locationStatus.setText("இடத்தின் Time Zone உறுதிப்படுத்தப்படுகிறது…");
+        locationWorker.execute(() -> {
+            try {
+                String address = LOCATION_BACKEND + "/api/locations/timezone?lat="
+                        + URLEncoder.encode(String.valueOf(lat), "UTF-8") + "&lng="
+                        + URLEncoder.encode(String.valueOf(lon), "UTF-8");
+                JSONObject zone = get(address, null);
+                String zoneId = zone.optString("timezoneId", zone.optString("timezone", "")).trim();
+                if (!zone.optBoolean("ok") || zoneId.isEmpty()) {
+                    throw new Exception("இந்த இடத்திற்கான Time Zone கிடைக்கவில்லை. மீண்டும் தேடவும்.");
+                }
+                runOnUiThread(() -> {
+                    latitude.setText(String.valueOf(lat));
+                    longitude.setText(String.valueOf(lon));
+                    timezone.setText(zoneId);
+                    locationStatus.setText("தேர்வு செய்த இடம்: " + place.optString("place", "")
+                            + "\\nTime Zone: " + zoneId);
+                    previewUtcBirthTime();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> locationStatus.setText(error.getMessage() == null
+                        ? "Time Zone பெற முடியவில்லை." : error.getMessage()));
+            }
+        });
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
@@ -485,6 +667,7 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onDestroy() {
         authWorker.shutdownNow();
+        locationWorker.shutdownNow();
         if (runtime != null) runtime.close();
         super.onDestroy();
     }
