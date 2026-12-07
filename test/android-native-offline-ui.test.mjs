@@ -165,3 +165,21 @@ test('native registration reuses an existing Firebase Auth account without creat
   const home = admin.slice(admin.indexOf('private void showHome'), admin.indexOf('private void showCustomerForm'));
   assert.doesNotMatch(home, /Registration|registerCustomer|registerAstrologer/);
 });
+
+test('all four standalone account apps expose Firebase-native password reset without WebView or role changes', async () => {
+  const activities = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const path of activities) {
+    const source = await read(path);
+    assert.match(source, /Forgot Password \/ கடவுச்சொல் மறந்துவிட்டதா/);
+    assert.match(source, /private void sendPasswordReset\(\)/);
+    assert.match(source, /sendOobCode\?key=/);
+    assert.match(source, /requestType", "PASSWORD_RESET"/);
+    assert.match(source, /BuildConfig\.SMV_FIREBASE_API_KEY/);
+    assert.doesNotMatch(source, /android[.]webkit|new WebView|WebViewClient/);
+  }
+});
