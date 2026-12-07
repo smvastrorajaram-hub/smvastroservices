@@ -262,7 +262,6 @@ public final class NativeAstroDashboardActivity extends Activity {
         dashboardAction("My Consultations / ஆலோசனைகள்", "Your submitted questions and astrologer answers", "/customer/consultations");
         dashboardAction("Private Consultations / தனிப்பட்ட ஆலோசனைகள்", "Private question and answer status", "/customer/private-consultations");
         dashboardAction("Live Bookings / நேரடி முன்பதிவுகள்", "Your live call and chat booking requests", "/live/bookings/mine");
-        dashboardAction("Pending Live Requests / நிலுவை நேரடி கோரிக்கைகள்", "Requests that still need an update", "/live/bookings/pending");
 
         dashboardSection("02", "Wallet & Payments / பணப்பை மற்றும் பணப்பரிவர்த்தனை",
                 "கிடைக்கும் இருப்பு, பரிவர்த்தனை வரலாறு மற்றும் தற்போதைய Recharge Offers.");
@@ -364,6 +363,12 @@ public final class NativeAstroDashboardActivity extends Activity {
             ui(() -> {
                 base(sessionRole.toUpperCase() + " Dashboard");
                 heading(title);
+                if ("customer".equals(sessionRole) && "/live/bookings/mine".equals(endpoint)) {
+                    renderCustomerLiveBookings(data);
+                    button("Back to Dashboard / திரும்பு", () -> showCustomerDashboard());
+                    button("Logout / வெளியேறு", () -> logout());
+                    return;
+                }
                 dashboardRenderedItems = 0;
                 renderDashboardValue(title, data, 0);
                 if (dashboardRenderedItems >= 45) note("மேலும் பதிவுகள் உள்ளன. முழு விவரங்களுக்கு Refresh செய்யவும்.");
@@ -374,6 +379,51 @@ public final class NativeAstroDashboardActivity extends Activity {
                 });
                 button("Logout / வெளியேறு", () -> logout());
             });
+        });
+    }
+
+    private void renderCustomerLiveBookings(JSONObject data) {
+        JSONArray bookings = data.optJSONArray("bookings");
+        if (bookings == null || bookings.length() == 0) {
+            note("தற்போது Live Booking எதுவும் இல்லை. / No Live bookings found.");
+            return;
+        }
+        note("உங்கள் சமீபத்திய Live Call / Live Chat booking கோரிக்கைகள்.");
+        for (int i = 0; i < bookings.length(); i++) {
+            JSONObject booking = bookings.optJSONObject(i);
+            if (booking == null) continue;
+            String id = booking.optString("id", "").trim();
+            String mode = booking.optString("mode", "Live consultation");
+            String status = booking.optString("status", "unknown");
+            String astrologer = booking.optString("astrologerName", "Astrologer");
+            String created = booking.optString("createdAt", "");
+            String minutes = booking.optString("minutes", "");
+            String details = "Astrologer: " + astrologer + "\nMode: " + mode +
+                    "\nDuration: " + minutes + " minutes\nStatus: " + status +
+                    (created.isEmpty() ? "" : "\nRequested: " + created) +
+                    (id.isEmpty() ? "" : "\nBooking ID: " + id);
+            TextView item = new TextView(this);
+            NativeUi.styleOutput(item);
+            item.setText(details);
+            page.addView(item, params());
+            if ("pending".equalsIgnoreCase(status) && !id.isEmpty()) {
+                button("Cancel Booking / முன்பதிவை ரத்து செய்", () -> cancelCustomerLiveBooking(id));
+            }
+        }
+    }
+
+    private void cancelCustomerLiveBooking(String bookingId) {
+        if (sessionToken.isEmpty() || !"customer".equals(sessionRole)) {
+            showHome("மீண்டும் Customer Login செய்யவும்.");
+            return;
+        }
+        task("Cancelling Live booking...", () -> {
+            JSONObject result = post(BACKEND + "/live/bookings/" + Uri.encode(bookingId) + "/cancel",
+                    new JSONObject(), sessionToken);
+            if (!result.optBoolean("success", true)) {
+                throw new Exception(result.optString("error", "Unable to cancel this booking."));
+            }
+            ui(() -> loadDashboardData("Live Bookings / நேரடி முன்பதிவுகள்", "/live/bookings/mine"));
         });
     }
 
