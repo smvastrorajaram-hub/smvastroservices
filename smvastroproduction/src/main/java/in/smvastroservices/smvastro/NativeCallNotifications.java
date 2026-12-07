@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Build;
 import java.util.Map;
 public final class NativeCallNotifications {
@@ -46,8 +45,8 @@ public final class NativeCallNotifications {
         Intent incoming=new Intent(context,IncomingCallActivity.class).putExtra(EXTRA_TYPE,type).putExtra(EXTRA_MODE,mode)
             .putExtra(EXTRA_SESSION_ID,sessionId).putExtra(EXTRA_BOOKING_ID,bookingId).putExtra(EXTRA_TITLE,title)
             .putExtra(EXTRA_BODY,body).putExtra(EXTRA_TAG,tag).putExtra(EXTRA_NOTIFICATION_ID,id);
-        // Keep the full-screen ringing UI in its own excluded task. Tapping Open launches
-        // MainActivity into the package-default visible task via mainIntent() below.
+        // Keep the full-screen ringing UI in its own excluded task. Tapping Open
+        // launches the static native dashboard; no WebView or web route is opened.
         incoming.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent call=PendingIntent.getActivity(context,id,incoming,PendingIntent.FLAG_UPDATE_CURRENT|immutableFlag());
         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,CHANNEL_INCOMING):new Notification.Builder(context);
@@ -80,10 +79,7 @@ public final class NativeCallNotifications {
         NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE); if(manager!=null)manager.notify(id,notification);
     }
     static Intent mainIntent(Context context,String sessionId,String bookingId) {
-        Uri.Builder uri=Uri.parse("https://smvastroservices.in/").buildUpon().appendQueryParameter("smvLivePush","1");
-        if(!empty(sessionId))uri.appendQueryParameter("smvSessionId",sessionId);
-        if(!empty(bookingId))uri.appendQueryParameter("smvBookingId",bookingId);
-        return new Intent(context,MainActivity.class).putExtra("smv_open_url",uri.build().toString())
+        return new Intent(context,NativeAstroDashboardActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
     static int immutableFlag(){return Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0;}
