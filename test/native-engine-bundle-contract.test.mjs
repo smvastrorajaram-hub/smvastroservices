@@ -114,6 +114,10 @@ test('native Calendar entrypoint exposes the website calculation worker operatio
   assert.match(source, /globalThis\.SMVNativeCalendar = Object\.freeze\(\{initialize, daily, execute\}\)/);
   const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(bridge, /engine == Engine\.HOROSCOPE \? "calculate" : "execute"/);
+  const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  for (const operation of ['daily', 'monthly', 'muhurtham', 'chandrashtama', 'shaniGochara', 'panchangAt', 'solarSignRasiMana']) {
+    assert.ok(nativeUi.includes('"' + operation + '"'), 'Native Calendar UI is missing ' + operation);
+  }
 });
 
 test('SMV HOROSCOPE Native UI uses the existing Firebase project and server-side role resolver', async () => {
