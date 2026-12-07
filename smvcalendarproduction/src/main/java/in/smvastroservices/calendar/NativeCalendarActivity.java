@@ -1,7 +1,6 @@
 package in.smvastroservices.calendar;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -56,15 +55,6 @@ public final class NativeCalendarActivity extends Activity {
         scroll.addView(page);
         page.addView(text("SMV CALENDAR", 24, true));
         page.addView(text("Native Panchangam • Local Swiss Ephemeris • Pancha Pakshi source preserved", 13, false));
-        Button online = new Button(this);
-        online.setText("Open online CALENDAR version");
-        online.setAllCaps(false);
-        online.setOnClickListener(view -> {
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.putExtra("smv_open_url", "https://calendar.smvastroservices.in/?lang=ta&source=android-production");
-            startActivity(intent);
-        });
-        page.addView(online, params());
         date = field(page, "Date (DD/MM/YYYY or DD/MM/YYY)", "06/12/2026");
         time = field(page, "Local time (hh:mm:ss AM/PM)", "11:00:00 AM");
         NativeInputParser.attachDateMask(date);
