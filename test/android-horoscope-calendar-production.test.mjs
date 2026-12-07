@@ -207,7 +207,7 @@ test('The production release workflow compiles both apps, signs with the existin
   assert.match(workflow, /Build and sign SMV CALENDAR Release APK only/);
   assert.match(workflow, /:smvhoroscopeproduction:assembleRelease/);
   assert.match(workflow, /:smvcalendarproduction:assembleRelease/);
-  assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS|outputs\\/apk\\/debug/);
+  assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS|outputs\/apk\/debug/);
   assert.equal((workflow.match(/:smvhoroscopeproduction:assembleRelease/g) || []).length, 1);
   assert.equal((workflow.match(/:smvcalendarproduction:assembleRelease/g) || []).length, 1);
   assert.match(workflow, /SMV_ANDROID_KEYSTORE_BASE64/);
