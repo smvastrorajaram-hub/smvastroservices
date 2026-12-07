@@ -69,7 +69,7 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         buildConfigField "String", "SMV_FIREBASE_ANDROID_APP_ID", '"' + nativeFirebaseAndroidAppId + '"'
-        buildConfigField "String", "SMV_FIREBASE_API_KEY", "\"AIzaSyAMadKqrgdqgF3NrRsS_cLySDiNrRsl6kM\""
+        buildConfigField "String", "SMV_FIREBASE_API_KEY", "\"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs\""
         buildConfigField "String", "SMV_FIREBASE_PROJECT_ID", "\"smv-astro\""
         buildConfigField "String", "SMV_FIREBASE_SENDER_ID", "\"299081899217\""
         buildConfigField "String", "SMV_GOOGLE_WEB_CLIENT_ID", '"' + googleWebClientId + '"'
