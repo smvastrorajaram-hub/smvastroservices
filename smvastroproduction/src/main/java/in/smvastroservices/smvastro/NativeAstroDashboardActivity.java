@@ -30,7 +30,7 @@ public final class NativeAstroDashboardActivity extends Activity {
         page.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Offline Native Dashboard • No WebView • Local calculation apps");
+        subtitle.setText("Offline Native Dashboard • Local calculation apps");
         subtitle.setTextSize(14);
         page.addView(subtitle, params());
 
