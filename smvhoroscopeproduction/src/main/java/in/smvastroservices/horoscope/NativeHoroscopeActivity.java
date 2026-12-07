@@ -193,8 +193,8 @@ public final class NativeHoroscopeActivity extends Activity {
                     return;
                 }
                 utcStatus.setText("பிறந்த இட Timezone: " + resolved.optString("timezone") +
-                        "\\nUTC Offset: " + resolved.optString("utcOffsetLabel") +
-                        "\\nUTC Date & Time: " + resolved.optString("utcDateTime"));
+                        "\nUTC Offset: " + resolved.optString("utcOffsetLabel") +
+                        "\nUTC Date & Time: " + resolved.optString("utcDateTime"));
             }));
         } catch (Exception error) {
             utcStatus.setText("பிறந்த தேதி / நேரத்தைச் சரிபார்க்கவும்: " + error.getMessage());
@@ -227,8 +227,8 @@ public final class NativeHoroscopeActivity extends Activity {
                 JSONObject utc = result.optJSONObject("utcContext");
                 if (utc != null) {
                     utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
-                            "\\nUTC Offset: " + utc.optString("utcOffsetLabel") +
-                            "\\nUTC Date & Time: " + utc.optString("utcDateTime"));
+                            "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
+                            "\nUTC Date & Time: " + utc.optString("utcDateTime"));
                 }
                 output.setText(formatResult(result));
             }));
