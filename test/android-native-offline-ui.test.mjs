@@ -24,6 +24,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
     assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
   }
   const astroGradle = await read('smvastroproduction/build.gradle');
+  assert.ok(astroGradle.includes('com.google.firebase:firebase-auth'));
   assert.ok(astroGradle.includes('exclude "**/NativeWebBridge.java"'));
   assert.ok(astroGradle.includes('exclude "**/NativeGoogleSignIn.java"'));
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
@@ -39,7 +40,16 @@ test('SMV ASTRO native home hides role dashboards and provides Firebase Login an
   assert.match(dashboard, /NativeUi\.addHeader/);
   assert.match(dashboard, /HOROSCOPE_PACKAGE/);
   assert.match(dashboard, /CALENDAR_PACKAGE/);
-  assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|Firebase login|Consultation|openExistingSite/);
+  assert.match(dashboard, /FirebaseAuth\.getInstance\(\)/);
+  assert.match(dashboard, /signInWithEmailAndPassword/);
+  assert.match(dashboard, /createUserWithEmailAndPassword/);
+  assert.match(dashboard, /showRegistrationChoices/);
+  assert.match(dashboard, /Customer Registration/);
+  assert.match(dashboard, /Astrologer Registration/);
+  assert.match(dashboard, /api\\/auth\\/authorization/);
+  assert.match(dashboard, /register-customer-profile/);
+  assert.match(dashboard, /register-astrologer-profile/);
+  assert.doesNotMatch(dashboard, /addDashboardSection|Customer Dashboard Card|Astrologer Dashboard Card|Admin Dashboard Card/);
 });
 
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
