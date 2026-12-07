@@ -94,14 +94,14 @@ public final class NativeCalendarActivity extends Activity {
     private void calculate() {
         if (runtime == null) return;
         calculate.setEnabled(false);
-        calculate.setEnabled(false);
-        status.setText(operationLabel(currentOperation) + " கணக்கிடப்படுகிறது…");
+        String selectedOperation = currentOperation;
+        status.setText(operationLabel(selectedOperation) + " கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
                     longitude.getText().toString(), timezone.getText().toString(), "ta", "");
-            input.put("operation", currentOperation);
-            if ("chandrashtama".equals(currentOperation) || "shaniGochara".equals(currentOperation)) {
+            input.put("operation", selectedOperation);
+            if ("chandrashtama".equals(selectedOperation) || "shaniGochara".equals(selectedOperation)) {
                 int rasi = Integer.parseInt(janmaRasi.getText().toString().trim());
                 if (rasi < 0 || rasi > 11) throw new IllegalArgumentException("ஜென்ம ராசி எண் 0 முதல் 11 வரை இருக்க வேண்டும்.");
                 input.put("janmaRasiIndex", rasi);
@@ -114,8 +114,8 @@ public final class NativeCalendarActivity extends Activity {
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText(operationLabel(currentOperation) + " முடிந்தது • Offline");
-                output.setText(formatOperationResult(result, input));
+                status.setText(operationLabel(selectedOperation) + " முடிந்தது • Offline");
+                output.setText(formatOperationResult(result, input, selectedOperation));
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -155,9 +155,9 @@ public final class NativeCalendarActivity extends Activity {
         }
     }
 
-    private String formatOperationResult(JSONObject result, JSONObject input) {
-        if ("daily".equals(currentOperation)) return formatResult(result, input);
-        StringBuilder text = new StringBuilder(operationLabel(currentOperation)).append("\n");
+    private String formatOperationResult(JSONObject result, JSONObject input, String operation) {
+        if ("daily".equals(operation)) return formatResult(result, input);
+        StringBuilder text = new StringBuilder(operationLabel(operation)).append("\n");
         text.append("தேதி: ").append(input.optString("date")).append("\n")
                 .append("இடம்: ").append(input.optDouble("lat")).append(", ").append(input.optDouble("lon")).append("\n\n");
         Object payload = result.opt("result");
