@@ -3,6 +3,7 @@ package in.smvastroservices.smvastro;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
@@ -59,9 +60,8 @@ public final class NativeAstroDashboardActivity extends Activity {
         password = field("Password / கடவுச்சொல்", "Password", true);
         button("Login / உள்நுழை", () -> login());
         button("Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", () -> sendPasswordReset());
-        heading("புதிய கணக்கு / Create an account");
-        card("Customer Registration", "வாடிக்கையாளர் பதிவுப் படிவத்தைத் திறக்க", () -> showCustomerForm());
-        card("Astrologer Registration", "ஜோதிடர் பதிவுப் படிவத்தைத் திறக்க", () -> showAstrologerForm());
+        registrationCard("Customer Registration", 0xFF1769AA, () -> showCustomerForm());
+        registrationCard("Astrologer Registration", 0xFF8E244D, () -> showAstrologerForm());
         note("Secure sign-in • Firebase Authentication • smv-astro");
         if (status != null && !status.isEmpty()) setMessage(status);
     }
@@ -538,6 +538,28 @@ public final class NativeAstroDashboardActivity extends Activity {
         TextView view = new TextView(this); NativeUi.styleOutput(view); view.setText(text);
         LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp);
     }
+    private void registrationCard(String title, int fillColor, Runnable action) {
+        Button view = new Button(this);
+        view.setAllCaps(false);
+        view.setText(title);
+        view.setTextColor(Color.WHITE);
+        view.setTextSize(16);
+        view.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        view.setGravity(android.view.Gravity.CENTER);
+        view.setMinHeight(dp(66));
+        view.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(fillColor);
+        background.setCornerRadius(dp(14));
+        background.setStroke(dp(2), 0xFFE7D7C4);
+        view.setBackground(background);
+        view.setElevation(dp(3));
+        view.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = params();
+        lp.topMargin = dp(10);
+        page.addView(view, lp);
+    }
+
     private void card(String title, String detail, Runnable action) {
         Button view = new Button(this); view.setAllCaps(false); view.setText(title + "\n" + detail);
         NativeUi.styleCard((TextView) view); view.setGravity(android.view.Gravity.CENTER_VERTICAL);
