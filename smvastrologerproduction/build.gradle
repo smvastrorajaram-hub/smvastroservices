@@ -6,7 +6,7 @@ def releaseKeyAlias = providers.environmentVariable("SMV_ASTROLOGER_ANDROID_KEY_
 def releaseKeyPassword = providers.environmentVariable("SMV_ASTROLOGER_ANDROID_KEY_PASSWORD").orNull
 def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].every { value -> value != null && !value.trim().isEmpty() }
 def appVersionName = providers.gradleProperty("smvVersionName").orElse(providers.environmentVariable("SMV_ANDROID_VERSION_NAME")).orElse("v1.0").get()
-def versionMatcher = appVersionName =~ /^v([1-9][0-9]*)\\.([0-9]{1,3})$/
+def versionMatcher = appVersionName =~ /^v([1-9][0-9]*)\.([0-9]{1,3})$/
 if (!versionMatcher.matches()) throw new GradleException("Version must use vMAJOR.MINOR format.")
 long versionCodeLong = versionMatcher.group(1).toLong() * 1000L + versionMatcher.group(2).toLong()
 if (versionCodeLong < 1000L || versionCodeLong > 2100000000L) throw new GradleException("Invalid Android versionCode.")
