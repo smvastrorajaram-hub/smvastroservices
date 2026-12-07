@@ -68,32 +68,21 @@ test('all Swiss Ephemeris year groups required by the 600–2999 range are prese
 });
 
 
-test('native calculation screens are registered and reachable without replacing existing launchers', async () => {
-  const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
-  const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  const astroManifest = await read('smvastroproduction/src/main/AndroidManifest.xml');
-  const horoscopeMain = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
-  const calendarMain = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java');
-  const astroMain = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  const astroDashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
-
-  assert.match(horoscopeManifest, /\.NativeHoroscopeActivity/);
-  assert.match(calendarManifest, /\.NativeCalendarActivity/);
-  assert.match(astroManifest, /\.NativeAstroDashboardActivity/);
-  assert.match(horoscopeManifest, /<activity[^>]*android:name=".NativeHoroscopeActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-  assert.match(calendarManifest, /<activity[^>]*android:name=".NativeCalendarActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-  assert.match(astroManifest, /<activity[\s\S]*?android:name=".NativeAstroDashboardActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-  for (const [manifest, activity] of [[horoscopeManifest, "MainActivity"], [calendarManifest, "MainActivity"], [astroManifest, "MainActivity"]]) {
-    const activityStart = manifest.indexOf('android:name=".MainActivity"');
-    assert.ok(activityStart >= 0, activity + " must remain registered for online routes");
-    const activityEnd = manifest.indexOf("</activity>", activityStart);
-    assert.ok(activityEnd > activityStart, activity + " activity block must be complete");
-    const block = manifest.slice(activityStart, activityEnd);
-    assert.doesNotMatch(block, /android.intent.action.MAIN/, activity + " must not replace the native launcher");
+test('native production manifests launch static Activities with no WebView MainActivity component', async () => {
+  const products = [
+    ['smvastroproduction/src/main/AndroidManifest.xml', '.NativeAstroDashboardActivity'],
+    ['smvhoroscopeproduction/src/main/AndroidManifest.xml', '.NativeHoroscopeActivity'],
+    ['smvcalendarproduction/src/main/AndroidManifest.xml', '.NativeCalendarActivity']
+  ];
+  for (const [path, launcher] of products) {
+    const manifest = await read(path);
+    assert.match(manifest, new RegExp('android:name="' + launcher.replaceAll('.', '\\\\.') + '"'));
+    assert.match(manifest, /android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
+    assert.doesNotMatch(manifest, /android:name="\\.MainActivity"/);
   }
-  assert.match(astroDashboard, /in[.]smvastroservices[.]horoscope/);
-  assert.match(astroDashboard, /in[.]smvastroservices[.]calendar/);
-  assert.match(astroDashboard, /MainActivity[.]class/);
+  const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+  assert.match(dashboard, /Offline Native Dashboard/);
+  assert.doesNotMatch(dashboard, /https?:\\/\\/|MainActivity/);
 });
 
 test('native Android calculation bridge exposes typed JSON input/output and local assets only', async () => {
@@ -104,6 +93,6 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
   assert.match(bridge, /provideNamedData/);
   assert.match(bridge, /forceOffline:true/);
-  assert.match(parser, /year < 600 \|\| year > 2999/);
+  assert.match(parser, /year < 600 \\|\\| year > 2999/);
   assert.ok(parser.includes('DD/MM/YYYY or DD/MM/YYY'));
 });
