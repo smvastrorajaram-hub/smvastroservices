@@ -246,6 +246,22 @@ test('SMV HOROSCOPE birth location is selected through native text search and re
   assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
 });
 
+test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time in native UI', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  const engine = await read('public/horoscope/native-horoscope-engine.mjs');
+  assert.match(horoscope, /UTC நேர மாற்றம் \/ UTC Time/);
+  assert.match(horoscope, /Show UTC Time \/ UTC நேரத்தைக் காட்டு/);
+  assert.match(horoscope, /runtime\.resolveBirthTime\(input\)/);
+  assert.match(horoscope, /utc\.optString\("utcOffsetLabel"\)/);
+  assert.match(horoscope, /utc\.optString\("utcDateTime"\)/);
+  assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
+  assert.match(engine, /export function resolveBirthTime\(input\)/);
+  assert.match(engine, /offsetMinutesAt\(timezone, date, time\.slice\(0, 5\)\)/);
+  assert.match(engine, /utcDateTime: new Date\(utcMs\)\.toISOString\(\)/);
+  assert.match(engine, /result\.utcContext = utcContext/);
+});
+
 test('SMV CUSTOMER home shows one colored Register box instead of the Create Account section', async () => {
   const customer = await read('smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java');
   const home = customer.slice(customer.indexOf('private void showHome'), customer.indexOf('private void showCustomerForm'));
