@@ -34,10 +34,10 @@ public final class IncomingCallActivity extends Activity {
         TextView brand=new TextView(this);brand.setText("SMV ASTRO");brand.setTextColor(Color.rgb(240,224,190));brand.setTextSize(15f);brand.setGravity(Gravity.CENTER);root.addView(brand,fullWidth());
         TextView headline=new TextView(this);headline.setText(title.isEmpty()?incomingLabel():title);headline.setTextColor(Color.WHITE);headline.setTextSize(28f);
         headline.setGravity(Gravity.CENTER);headline.setPadding(0,dp(36),0,dp(14));root.addView(headline,fullWidth());
-        TextView description=new TextView(this);description.setText((body.isEmpty()?"A Customer is waiting. Open SMV ASTRO to respond.":body)+
-            "\n\nOpen SMV ASTRO and tap ACCEPT to respond to this request.");
+        TextView description=new TextView(this);description.setText((body.isEmpty()?"SMV ASTRO notification":body)+
+            "\n\nThis offline app opens its native dashboard. Consultation controls are not part of this static build.");
         description.setTextColor(Color.rgb(235,229,242));description.setTextSize(16f);description.setGravity(Gravity.CENTER);root.addView(description,fullWidth());
-        Button open=new Button(this);open.setText("OPEN SMV ASTRO");open.setOnClickListener(v->openAstro());
+        Button open=new Button(this);open.setText("OPEN SMV ASTRO APP");open.setOnClickListener(v->openAstro());
         LinearLayout.LayoutParams p=fullWidth();p.topMargin=dp(34);root.addView(open,p);
         Button silence=new Button(this);silence.setText("SILENCE RING");silence.setOnClickListener(v->silenceOnly());
         LinearLayout.LayoutParams sp=fullWidth();sp.topMargin=dp(12);root.addView(silence,sp);
