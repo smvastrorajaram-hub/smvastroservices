@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 public final class NativeRoleActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
     private static final String BACKEND = "https://smvastroservices.onrender.com";
-    private static final String AUTHZ = "https://smvastroservices.astroservices.workers.dev/api/auth/authorization";
+    private static final String AUTHZ = "https://smvastroservices.onrender.com/account/role";
     private static final int PICK_PHOTO = 41;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private LinearLayout page;
@@ -177,10 +177,11 @@ public final class NativeRoleActivity extends Activity {
     private void authorize(JSONObject auth) throws Exception {
         String token = auth.getString("idToken");
         JSONObject result = get(AUTHZ, token);
-        if (!result.optBoolean("ok")) throw new Exception("Server authorization failed.");
+        if (!result.optBoolean("success") && !result.optBoolean("ok"))
+            throw new Exception("Server authorization failed.");
         String role = result.optString("role", "unknown").trim().toLowerCase();
-        boolean admin = result.optBoolean("isAdmin") && "admin".equals(role);
-        if (admin) openDashboard("admin", token, auth.optString("localId"));
+        // /account/role returns "admin" only after the server's protected Admin checks pass.
+        if ("admin".equals(role)) openDashboard("admin", token, auth.optString("localId"));
         else throw new Exception("இந்த app Admin account-க்கு மட்டுமே அனுமதிக்கப்பட்டது. Server role: " + role);
     }
 

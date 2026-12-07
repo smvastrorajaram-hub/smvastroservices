@@ -552,12 +552,17 @@ app.get("/account/role", async (req, res) => {
       }
     }
 
-    const storedRole = String(profile.role || "").toLowerCase();
+    const storedRole = String(profile.role || "").trim().toLowerCase();
     const role = astroProfile || storedRole === "astrologer" ? "astrologer" : "customer";
+    const astrologerStatus = String(astroProfile?.status || "").trim().toLowerCase();
+    const astrologerApproved = role === "astrologer" &&
+      String(profile.status || "").trim().toLowerCase() === "active" &&
+      astrologerStatus === "approved";
     res.set("Cache-Control", "no-store");
     return res.json({
       success: true,
       role,
+      astrologerApproved,
       profileFound: userSnap.exists,
       astrologerProfileFound: !!astroProfile,
       astrologerProfileCollection: astroCollection || null
