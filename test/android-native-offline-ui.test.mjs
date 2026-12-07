@@ -59,8 +59,9 @@ test('SMV ASTRO is a standalone native Firebase account app with server-authoriz
   assert.doesNotMatch(dashboard, /HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|WebView/);
   const home = dashboard.slice(dashboard.indexOf('private void showHome'), dashboard.indexOf('private void showCustomerForm'));
   assert.doesNotMatch(home, /name = field|phone = field|registerCustomer/);
-  assert.ok(home.includes('card("Customer Registration"'));
-  assert.ok(home.includes('card("Astrologer Registration"'));
+  assert.ok(home.includes('registrationCard("Customer Registration"'));
+  assert.ok(home.includes('registrationCard("Astrologer Registration"'));
+  assert.doesNotMatch(home, /புதிய கணக்கு|பதிவுப் படிவத்தைத் திறக்க/);
   assert.equal(manifest.includes('in.smvastroservices.horoscope'), false);
   assert.equal(manifest.includes('in.smvastroservices.calendar'), false);
 });
@@ -201,4 +202,55 @@ test('native account dashboards wire appointment and astrologer review actions t
     assert.match(source, /new JSONObject\(\)\.put\("action", action\)/);
     assert.match(source, /sessionToken/);
   }
+});
+
+
+test('SMV ASTRO registration choices are colored native cards without form-opening helper text', async () => {
+  const astro = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+  const home = astro.slice(astro.indexOf('private void showHome'), astro.indexOf('private void showCustomerForm'));
+  assert.match(home, /registrationCard\("Customer Registration", 0xFF1769AA/);
+  assert.match(home, /registrationCard\("Astrologer Registration", 0xFF8E244D/);
+  assert.doesNotMatch(home, /புதிய கணக்கு|பதிவுப் படிவத்தைத் திறக்க/);
+  assert.match(astro, /private void registrationCard\(String title, int fillColor, Runnable action\)/);
+  assert.match(astro, /background\.setColor\(fillColor\)/);
+});
+
+test('SMV HOROSCOPE login initially shows only Email and Password; registration fields are opened separately', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const start = horoscope.indexOf('heading("Firebase கணக்கு / Firebase Account")');
+  const end = horoscope.indexOf('NativeUi.addGap(page, this, 16)', start);
+  const authUi = horoscope.slice(start, end);
+  const visibleLogin = authUi.slice(0, authUi.indexOf('registrationFields = new LinearLayout(this)'));
+  assert.match(visibleLogin, /accountEmail = field\(page, "Email/);
+  assert.match(visibleLogin, /accountPassword = field\(page, "Password/);
+  assert.doesNotMatch(visibleLogin, /accountName|accountPhone|Registration/);
+  assert.match(authUi, /registrationFields\.setVisibility\(android[.]view[.]View\.VISIBLE\)/);
+  assert.match(authUi, /accountName = field\(registrationFields/);
+  assert.match(authUi, /accountPhone = field\(registrationFields/);
+  assert.match(authUi, /registerSubmit\.setOnClickListener/);
+});
+
+test('SMV HOROSCOPE birth location is selected through native text search and resolves coordinates plus IANA timezone', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const timeIndex = horoscope.indexOf('time = field(page, "பிறந்த நேரம்');
+  const locationIndex = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம்');
+  const calculateIndex = horoscope.indexOf('calculate = new Button(this)', locationIndex);
+  assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
+  assert.match(horoscope, /LOCATION_BACKEND \\+ "\/api\/locations\/search\\?q="/);
+  assert.match(horoscope, /\/api\/locations\/timezone\\?lat=/);
+  assert.match(horoscope, /setItems\(labels/);
+  assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
+  assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
+  assert.match(horoscope, /timezone\.setText\(zoneId\)/);
+  assert.match(horoscope, /Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்/);
+  assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
+});
+
+test('SMV CUSTOMER home shows one colored Register box instead of the Create Account section', async () => {
+  const customer = await read('smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java');
+  const home = customer.slice(customer.indexOf('private void showHome'), customer.indexOf('private void showCustomerForm'));
+  assert.match(home, /registrationCard\("Register"/);
+  assert.doesNotMatch(home, /புதிய கணக்கு|Create an account|Customer Registration|பதிவுப் படிவத்தைத் திறக்க/);
+  assert.match(customer, /private void registrationCard\(String title, Runnable action\)/);
+  assert.match(customer, /background\.setColor\(0xFF1769AA\)/);
 });
