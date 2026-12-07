@@ -20,6 +20,7 @@ on:
         default: true
   pull_request:
     paths:
+      - ".github/workflows/build-smv-astro-production-apk.yml"
       - "icon/astro_512.png"
       - "public/sw.js"
       - "smvastroproduction/**"
@@ -45,6 +46,7 @@ on:
       - "public/horoscope/offline/places/india-manifest.json"
   push:
     paths:
+      - ".github/workflows/build-smv-astro-production-apk.yml"
       - "icon/astro_512.png"
       - "public/sw.js"
       - "smvastroproduction/**"
