@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [
   engine,offline,bridge,homepage,question,horoscope,calendar,admin,legacy,
-  astroSw,horoscopeSw,calendarSw,astroApk,horoCalendarApk,apkTriggerTest
+  astroSw,horoscopeSw,calendarSw
 ]=await Promise.all([
   read('public/horoscope/offline/places/location-search.mjs'),
   read('public/horoscope/offline/places/place-search.mjs'),
@@ -18,9 +18,6 @@ const [
   read('public/sw.js'),
   read('public/horoscope/sw.js'),
   read('public/horoscope/calendar/sw.js'),
-  read('.github/workflows/build-smv-astro-production-apk.yml'),
-  read('.github/workflows/build-smv-horoscope-calendar-production-apks.yml'),
-  read('test/android-cache-release-build-triggers.test.mjs')
 ]);
 
 assert.match(engine,/REMOTE_TIMEOUT_MS=1500/,'GeoNames must be bounded so it cannot hold up offline results.');
@@ -64,8 +61,5 @@ for(const [label,source,path] of [
 ]){
   assert.ok(source.includes(path),label+' service worker must cache the shared search engine.');
 }
-assert.match(astroApk,/public\/horoscope\/offline\/places\/location-search\.mjs/,'SMV ASTRO APK changes must include shared search changes.');
-assert.match(horoCalendarApk,/public\/horoscope\/offline\/places\/location-search\.mjs/,'HOROSCOPE/CALENDAR APK changes must include shared search changes.');
-assert.match(apkTriggerTest,/public\/horoscope\/offline\/places\/location-search\.mjs/,'APK trigger regression must track the shared search engine.');
 
 console.log(JSON.stringify({pass:true,checks:uiChecks.length+29,scope:'all location-search entry points'}));

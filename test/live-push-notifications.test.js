@@ -198,7 +198,7 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   assert.match(ring, /setLooping\(true\)/);
   assert.match(ring, /ACTION_STOP_RINGING/);
   assert.match(incomingUi, /OPEN SMV ASTRO APP/);
-  assert.match(dashboard, /Offline Native Dashboard/);
+  assert.match(dashboard, /NativeUi\.addHeader\(page,\s*this,\s*"SMV ASTRO"/);
   assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|openExistingSite/);
 
 });
@@ -1499,7 +1499,7 @@ test('Cloudflare native Live notifications open the static native dashboard with
   assert.match(frontend, /window\.SMVNativeCalls&&typeof window\.SMVNativeCalls\.isNativeApp==='function'/);
   assert.match(notifications, /new Intent\(context,NativeAstroDashboardActivity[.]class\)/);
   assert.doesNotMatch(notifications, /smvLivePush|MainActivity|https?:\/\//);
-  assert.match(dashboard, /Offline Native Dashboard/);
+  assert.match(dashboard, /NativeUi\.addHeader\(page,\s*this,\s*"SMV ASTRO"/);
   assert.match(frontend, /params\.get\('smvLivePush'\)==='1'/);
   assert.match(frontend, /smvLiveHandlePushOpen\(payload\)/);
 });
@@ -1531,7 +1531,7 @@ test('Android notification opens the static Native ASTRO launcher task', () => {
   assert.ok(main.includes('android:exported="true"'));
   assert.ok(main.includes('android.intent.action.MAIN'));
   assert.ok(!manifest.includes('android:name=".MainActivity"'));
-  assert.ok(dashboard.includes('Offline Native Dashboard'));
+  assert.ok(dashboard.includes('NativeUi.addHeader(page, this, "SMV ASTRO"'));
   const incomingStart=manifest.indexOf('android:name=".IncomingCallActivity"');
   const incomingEnd=manifest.indexOf('</activity>',incomingStart);
   const incoming=manifest.slice(incomingStart,incomingEnd);
@@ -1546,7 +1546,7 @@ test('Android notification opens the static Native ASTRO launcher task', () => {
 test('Static Android ASTRO dashboard has no WebView resume or authenticated web route', () => {
   const dashboard=read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const manifest=read('smvastroproduction/src/main/AndroidManifest.xml');
-  assert.ok(dashboard.includes('Offline Native Dashboard'));
+  assert.ok(dashboard.includes('NativeUi.addHeader(page, this, "SMV ASTRO"'));
   assert.doesNotMatch(dashboard,/MainActivity|https?:\/\//);
   assert.doesNotMatch(manifest,/android:name="\.MainActivity"/);
 });
