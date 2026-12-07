@@ -10,6 +10,7 @@ import {
   resolveNextAndroidReleaseVersion,
   versionNameFromAndroidReleaseTag
 } from '../scripts/next-android-release-version.mjs';
+import { resolveNextHoroscopeCalendarAndroidReleaseVersion } from '../scripts/next-horoscope-calendar-android-release-version.mjs';
 import {
   normalizeAndroidReleaseVersionName,
   normalizeAndroidReleaseVersionsInEnv
@@ -143,7 +144,7 @@ test('GitHub release history retries transient server errors before allocating a
       headers: { 'Content-Type': 'application/json' }
     });
   };
-  const next = await resolveNextAndroidReleaseVersion(
+  const next = await resolveNextHoroscopeCalendarAndroidReleaseVersion(
     'horoscope', fetchImpl, 'smvastrorajaram-hub/smvastroservices', 'test-token'
   );
   assert.equal(githubCalls, 2);
