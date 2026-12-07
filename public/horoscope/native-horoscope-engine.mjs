@@ -41,20 +41,51 @@ export async function initialize() {
   return initialization;
 }
 
+export function resolveBirthTime(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new TypeError('Horoscope input must be a JSON object.');
+  }
+  const timezone = String(input.timezone || input.timeZone || '').trim();
+  if (!timezone) throw new RangeError('Select a birth-place IANA timezone before resolving UTC.');
+  const date = String(input.date || '');
+  const time = String(input.time || '');
+  const offsetMinutes = offsetMinutesAt(timezone, date, time.slice(0, 5));
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
+  const clock = /^(\\d{2}):(\\d{2}):(\\d{2})$/.exec(time);
+  if (!match || !clock) throw new RangeError('Birth date and time are invalid.');
+  const localWallMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]),
+    Number(clock[1]), Number(clock[2]), Number(clock[3]));
+  const utcMs = localWallMs - offsetMinutes * 60000;
+  const sign = offsetMinutes < 0 ? '-' : '+';
+  const absolute = Math.abs(offsetMinutes);
+  const hours = Math.floor(absolute / 60);
+  const minutes = Math.floor(absolute % 60);
+  const seconds = Math.round((absolute - Math.floor(absolute)) * 60);
+  const offsetLabel = sign + String(hours).padStart(2, '0') + ':' +
+    String(minutes).padStart(2, '0') + (seconds ? ':' + String(seconds).padStart(2, '0') : '');
+  return {
+    timezone,
+    utcOffsetMinutes: offsetMinutes,
+    utcOffsetLabel: offsetLabel,
+    localDateTime: date + ' ' + time,
+    utcDateTime: new Date(utcMs).toISOString()
+  };
+}
+
 export async function calculate(input) {
   await initialize();
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Horoscope input must be a JSON object.');
   }
   const normalized = {...input};
-  if (normalized.timezone) {
-    normalized.utcOffsetMinutes = offsetMinutesAt(normalized.timezone, normalized.date, String(normalized.time || '').slice(0, 5));
-  }
+  const utcContext = resolveBirthTime(normalized);
+  normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
   const result = await calculateFullHoroscope(normalized);
   if (!result || result.ok !== true || !result.chart) {
     throw new Error('Horoscope engine did not return a complete chart result.');
   }
+  result.utcContext = utcContext;
   return result;
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate});
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime});
