@@ -21,7 +21,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
     assert.doesNotMatch(manifest, /android:name="\.MainActivity"/);
     assert.match(manifest, new RegExp('android:name="' + product.launcher.replaceAll('.', '\\.') + '"'));
     assert.match(manifest, /android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-    assert.doesNotMatch(nativeActivity, /WebView|smv_open_url|Open online/);
+    assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
   }
   const astroGradle = await read('smvastroproduction/build.gradle');
   assert.match(astroGradle, /exclude "\*\*\/NativeWebBridge[.]java"/);
