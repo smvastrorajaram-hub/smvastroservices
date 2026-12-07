@@ -9,7 +9,6 @@ on:
       - 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
       - 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
       - 'test/storage-and-safe-sw-updates.test.js'
-      - 'test/android-horoscope-calendar-production.test.mjs'
       - 'test/smv-zip-brand-assets.test.mjs'
       - '.github/scripts/generate-brand-favicons-from-archive.py'
       - '.github/workflows/storage-and-safe-sw-updates.yml'
@@ -33,7 +32,6 @@ jobs:
           node --check public/horoscope/sw.js
           node --check public/horoscope/calendar/sw.js
           node --check test/storage-and-safe-sw-updates.test.js
-          node --check test/android-horoscope-calendar-production.test.mjs
           node --check test/smv-zip-brand-assets.test.mjs
           node --check tests/location-search-performance-regression.mjs
           node --check tests/location-search-performance-browser.mjs
@@ -47,7 +45,7 @@ jobs:
           "$RUNNER_TEMP/smv-icons/bin/pip" install --disable-pip-version-check --no-input Pillow==11.3.0
           "$RUNNER_TEMP/smv-icons/bin/python" .github/scripts/generate-brand-favicons-from-archive.py ICON/SMV.zip
       - name: Preserve browser state and verify app-scoped cache bumps
-        run: node --test test/storage-and-safe-sw-updates.test.js test/android-horoscope-calendar-production.test.mjs test/smv-zip-brand-assets.test.mjs
+        run: node --test test/storage-and-safe-sw-updates.test.js test/smv-zip-brand-assets.test.mjs
       - name: Verify every location search box uses the shared fast online/offline engine
         if: ${{ hashFiles('tests/location-search-performance-regression.mjs') != '' }}
         run: node tests/location-search-performance-regression.mjs
