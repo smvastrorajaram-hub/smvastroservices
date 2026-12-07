@@ -75,8 +75,8 @@ jobs:
           set -euo pipefail
           apk="smvadminproduction/build/outputs/apk/release/smvadminproduction-release.apk"
           test -s "$apk"
-          apksigner verify --verbose --print-certs "$apk"
-          aapt dump badging "$apk" | grep -F "package: name='in.smvastroservices.admin'"
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs "$apk"
+          $ANDROID_HOME/build-tools/36.0.0/aapt dump badging "$apk" | grep -F "package: name='in.smvastroservices.admin'"
 
       - name: Publish versioned signed APK
         uses: softprops/action-gh-release@v2
