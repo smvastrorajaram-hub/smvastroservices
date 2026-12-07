@@ -53,7 +53,7 @@ public final class RasiChartView extends View {
         planetPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         centrePaint.setColor(NativeUi.GOLD);
         centrePaint.setTextAlign(Paint.Align.CENTER);
-        centrePaint.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        centrePaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         centreSubPaint.setColor(Color.rgb(214, 222, 240));
         centreSubPaint.setTextAlign(Paint.Align.CENTER);
     }
