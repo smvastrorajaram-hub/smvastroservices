@@ -1,0 +1,105 @@
+name: Build SMV CUSTOMER Production Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Release version in vMAJOR.MINOR format"
+        required: true
+        type: string
+        default: "v1.0"
+      build_signed_release:
+        description: "Build permanent signed Release APK (requires this app's dedicated signing secrets)"
+        required: true
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - ".github/workflows/build-smv-customer-production-apk.yml"
+      - "smvcustomerproduction/**"
+      - "settings.gradle"
+      - "test/standalone-role-apks.test.mjs"
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || 'v1.0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify standalone app role boundaries
+        run: node --test test/standalone-role-apks.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - name: Build native debug APK for pull-request verification
+        if: ${{ github.event_name == 'pull_request' }}
+        run: gradle --no-daemon :smvcustomerproduction:assembleDebug
+      - name: Validate dedicated signing secrets
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
+        shell: bash
+        env:
+          SMV_KEYSTORE_BASE64: ${{ secrets.SMV_CUSTOMER_ANDROID_KEYSTORE_BASE64 }}
+          SMV_KEYSTORE_PASSWORD: ${{ secrets.SMV_CUSTOMER_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_KEY_ALIAS: ${{ secrets.SMV_CUSTOMER_ANDROID_KEY_ALIAS }}
+          SMV_KEY_PASSWORD: ${{ secrets.SMV_CUSTOMER_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SMV_KEYSTORE_BASE64 SMV_KEYSTORE_PASSWORD SMV_KEY_ALIAS SMV_KEY_PASSWORD; do
+            if [[ -z "$(printenv "$name" || true)" ]]; then
+              echo "::error::Missing dedicated CUSTOMER signing secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$SMV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/customer-release.p12"
+          test -s "$RUNNER_TEMP/customer-release.p12"
+          keytool -list -keystore "$RUNNER_TEMP/customer-release.p12" -storetype PKCS12 -storepass "$SMV_KEYSTORE_PASSWORD" -alias "$SMV_KEY_ALIAS" >/dev/null
+          echo "SMV_CUSTOMER_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/customer-release.p12" >> "$GITHUB_ENV"
+      - name: Build signed permanent Release APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
+        env:
+          SMV_CUSTOMER_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/customer-release.p12
+          SMV_CUSTOMER_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_CUSTOMER_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_CUSTOMER_ANDROID_KEY_ALIAS: ${{ secrets.SMV_CUSTOMER_ANDROID_KEY_ALIAS }}
+          SMV_CUSTOMER_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_CUSTOMER_ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" :smvcustomerproduction:assembleRelease
+      - name: Verify signed APK certificate and signature
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
+        run: |
+          set -euo pipefail
+          apk="smvcustomerproduction/build/outputs/apk/release/smvcustomerproduction-release.apk"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+      - name: Upload signed APK artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-CUSTOMER-PERMANENT-RELEASE-APK
+          path: smvcustomerproduction/build/outputs/apk/release/smvcustomerproduction-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish signed APK release asset
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: smv-customer-apk-${{ env.SMV_ANDROID_VERSION_NAME }}-run-${{ github.run_number }}
+          name: SMV CUSTOMER ${{ env.SMV_ANDROID_VERSION_NAME }} signed Android APK
+          files: smvcustomerproduction/build/outputs/apk/release/smvcustomerproduction-release.apk
+          draft: false
+          prerelease: false
