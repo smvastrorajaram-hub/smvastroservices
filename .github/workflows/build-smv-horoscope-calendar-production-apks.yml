@@ -13,11 +13,6 @@ on:
         required: true
         type: string
         default: "v8.1"
-      build_signed_release:
-        description: "Build both permanent signed Release APKs with the existing SMV Android signing key"
-        required: true
-        type: boolean
-        default: true
   pull_request:
     paths:
       - "icon/horoscope_512.png"
@@ -130,7 +125,7 @@ jobs:
     env:
       SMV_HOROSCOPE_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.horoscope_version_name || 'v8.1' }}
       SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.calendar_version_name || 'v8.1' }}
-      SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+      SMV_SIGNED_RELEASE: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -205,8 +200,18 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify independent production packages and test-module isolation
-        run: node --test test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
-        run: node --test test/android-horoscope-calendar-production.test.mjs test/android-horoscope-pdf-native.test.mjs test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/android-webview-offline-first.test.mjs
+        run: >-
+          node --test
+          test/android-horoscope-calendar-production.test.mjs
+          test/android-horoscope-pdf-native.test.mjs
+          test/android-horoscope-calendar-launcher-icons.test.mjs
+          test/android-permanent-release.test.mjs
+          test/android-release-version-resolution.test.mjs
+          test/android-cache-release-build-triggers.test.mjs
+          test/android-webview-offline-first.test.mjs
+          test/native-engine-bundle-contract.test.mjs
+          test/native-offline-runtime-selector.test.mjs
+          test/android-native-offline-ui.test.mjs
 
       - name: Normalize manually entered HOROSCOPE and CALENDAR Android versions
         if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -275,35 +280,8 @@ jobs:
           print("PASS: both complete source icons are centered at 275/512 of the 108dp canvas (58.01dp).")
           PY
       
-      - name: Build Horoscope and Calendar Debug APKs (test builds only)
-        run: |
-          gradle --no-daemon \
-            :smvhoroscopeproduction:assembleDebug \
-            :smvcalendarproduction:assembleDebug
-
       - name: Execute complete native Horoscope and Calendar calculations offline
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
-
-      - name: Upload debug test APKs
-        if: ${{ (github.event_name != 'workflow_dispatch') && github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: SMV-HOROSCOPE-CALENDAR-DEBUG-TEST-APKS
-          path: |
-            smvhoroscopeproduction/build/outputs/apk/debug/
-            smvcalendarproduction/build/outputs/apk/debug/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile both Release variants without signing (PR/push validation only)
-        if: ${{ env.SMV_SIGNED_RELEASE != 'true' }}
-        run: |
-          # Do not let a cached/previous unsigned Release APK be reused for the signed publication.
-          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" \
-            :smvhoroscopeproduction:clean \
-            :smvcalendarproduction:clean \
-            :smvhoroscopeproduction:assembleRelease \
-            :smvcalendarproduction:assembleRelease
 
       # Shared signed-release gate is if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}; app-target outputs narrow publication to changed products.
       - name: Validate shared permanent Android Release signing secrets
@@ -349,24 +327,31 @@ jobs:
           keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$SMV_ANDROID_KEYSTORE_PASSWORD" -alias "$SMV_ANDROID_KEY_ALIAS" >/dev/null
           echo "SMV_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Build selected permanently signed production Release APKs
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.modules != '' }}
+      - name: Build and sign SMV HOROSCOPE Release APK only
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.horoscope == 'true' }}
         env:
           SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
           SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
           SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
-          SMV_BUILD_HOROSCOPE: ${{ steps.app_targets.outputs.horoscope }}
-          SMV_BUILD_CALENDAR: ${{ steps.app_targets.outputs.calendar }}
         run: |
           set -euo pipefail
-          tasks=()
-          if [[ "$SMV_BUILD_HOROSCOPE" == "true" ]]; then
-            tasks+=( :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease )
-          fi
-          if [[ "$SMV_BUILD_CALENDAR" == "true" ]]; then
-            tasks+=( :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease )
-          fi
-          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" "${tasks[@]}"
+          gradle --no-daemon --no-build-cache \
+            -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" \
+            :smvhoroscopeproduction:clean \
+            :smvhoroscopeproduction:assembleRelease
+
+      - name: Build and sign SMV CALENDAR Release APK only
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.calendar == 'true' }}
+        env:
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache \
+            -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" \
+            :smvcalendarproduction:clean \
+            :smvcalendarproduction:assembleRelease
 
       - name: Verify v2 signature and permanent certificate on selected production APKs
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' && steps.app_targets.outputs.modules != '' }}
