@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import in.smvastroservices.nativeengine.NativeInputParser;
+import in.smvastroservices.nativeengine.NativeUi;
 import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
 
 import org.json.JSONArray;
@@ -32,17 +33,17 @@ public final class NativeCalendarActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
-        status.setText("Starting local Panchangam runtime…");
+        status.setText("பஞ்சாங்கக் கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.CALENDAR)
                 .whenComplete((value, error) -> runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) { if (value != null) value.close(); return; }
                     if (error != null) {
-                        status.setText("Native runtime unavailable: " + rootMessage(error));
+                        status.setText("கணக்கீட்டு இயந்திரம் கிடைக்கவில்லை: " + rootMessage(error));
                         return;
                     }
                     runtime = value;
-                    status.setText("Ready • Offline Swiss Ephemeris • Years 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
                 }));
     }
@@ -51,24 +52,29 @@ public final class NativeCalendarActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(20), dp(20), dp(28));
+        NativeUi.stylePage(page);
         scroll.addView(page);
-        page.addView(text("SMV CALENDAR", 24, true));
-        page.addView(text("Native Panchangam • Local Swiss Ephemeris • Pancha Pakshi source preserved", 13, false));
-        date = field(page, "Date (DD/MM/YYYY or DD/MM/YYY)", "06/12/2026");
-        time = field(page, "Local time (hh:mm:ss AM/PM)", "11:00:00 AM");
+        NativeUi.addHeader(page, this, "SMV CALENDAR", "தினசரி பஞ்சாங்கம் • Daily Panchangam  |  முழுமையான Offline கணக்கீடு");
+        String today = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date());
+        String currentTime = new SimpleDateFormat("hh:mm:ss a", Locale.US).format(new Date()).toUpperCase(Locale.US);
+        date = field(page, "தேதி / Date (DD/MM/YYYY)", today);
+        time = field(page, "உள்ளூர் நேரம் / Local time", currentTime);
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        latitude = field(page, "Latitude", "11.23");
-        longitude = field(page, "Longitude", "78.88");
-        timezone = field(page, "IANA timezone", "Asia/Kolkata");
+        latitude = field(page, "அட்சரேகை / Latitude", "11.23");
+        longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
+        timezone = field(page, "நேர மண்டலம் / Time zone", TimeZone.getDefault().getID());
         calculate = new Button(this);
-        calculate.setText("Calculate Panchangam Offline");
+        calculate.setText("பஞ்சாங்கம் கணக்கிடு  •  Calculate");
+        NativeUi.styleButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
-        status = text("Preparing native engine…", 14, false);
+        status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
+        NativeUi.styleStatus(status);
+        NativeUi.addGap(page, this, 12);
         page.addView(status);
-        output = text("Daily Panchangam will appear here.", 14, false);
+        output = text("கணக்கீடு செய்த பிறகு பஞ்சாங்க விவரங்கள் இங்கே காட்டப்படும்.", 14, false);
+        NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
         calculate.setOnClickListener(view -> calculate());
@@ -78,7 +84,7 @@ public final class NativeCalendarActivity extends Activity {
     private void calculate() {
         if (runtime == null) return;
         calculate.setEnabled(false);
-        status.setText("Calculating Panchangam and Pancha Pakshi locally…");
+        status.setText("பஞ்சாங்கம் மற்றும் பஞ்சபட்சி கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
@@ -86,17 +92,17 @@ public final class NativeCalendarActivity extends Activity {
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 calculate.setEnabled(true);
                 if (error != null) {
-                    status.setText("Calculation failed");
+                    status.setText("கணக்கீடு தோல்வியடைந்தது");
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText("Calculation complete • " + result.optString("engine"));
+                status.setText("கணக்கீடு முடிந்தது • Offline");
                 output.setText(formatResult(result, input));
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
             Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-            status.setText("Check the input fields.");
+            status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.");
         }
     }
 
@@ -216,9 +222,11 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
-        page.addView(text(label, 13, true));
+        TextView caption = text(label, 13, true);
+        NativeUi.styleLabel(caption);
+        page.addView(caption);
         EditText input = new EditText(this);
-        input.setSingleLine(true);
+        NativeUi.styleField(input);
         input.setText(initial);
         page.addView(input, params());
         return input;
