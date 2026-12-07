@@ -183,3 +183,22 @@ test('all four standalone account apps expose Firebase-native password reset wit
     assert.doesNotMatch(source, /android[.]webkit|new WebView|WebViewClient/);
   }
 });
+
+test('native account dashboards wire appointment and astrologer review actions to existing server-authorized routes', async () => {
+  const activities = [
+    'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java',
+    'smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java',
+    'smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java',
+    'smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java'
+  ];
+  for (const path of activities) {
+    const source = await read(path);
+    assert.match(source, /private void reviewAstrologerApplication\(boolean approve\)/);
+    assert.match(source, /\/admin\/approve-astrologer/);
+    assert.match(source, /\/admin\/reject-astrologer/);
+    assert.match(source, /private void respondToScheduledBooking\(String action\)/);
+    assert.match(source, /\/astrologer\/appointments\//);
+    assert.match(source, /new JSONObject\(\)\.put\("action", action\)/);
+    assert.match(source, /sessionToken/);
+  }
+});
