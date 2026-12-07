@@ -17,8 +17,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
     const gradle = await read(product.gradle);
     const manifest = await read(product.manifest);
     const nativeActivity = await read(product.activity);
-    assert.match(gradle, /exclude "\*\*\/MainActivity[.]java"/);
-    assert.doesNotMatch(manifest, /android:name="\.MainActivity"/);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+    assert.equal(manifest.includes('android:name=".MainActivity"'), false);
     assert.match(manifest, new RegExp('android:name="' + product.launcher.replaceAll('.', '\\.') + '"'));
     assert.match(manifest, /android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
     assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
