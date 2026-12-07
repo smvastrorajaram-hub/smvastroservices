@@ -7,12 +7,12 @@ on:
         description: "SMV HOROSCOPE version (v1.0, v1.1, etc.; v2 is accepted as v2.0)"
         required: true
         type: string
-        default: "v1.0"
+        default: "v8.1"
       calendar_version_name:
         description: "SMV CALENDAR version (independent sequence; v2 is accepted as v2.0)"
         required: true
         type: string
-        default: "v1.0"
+        default: "v8.1"
       build_signed_release:
         description: "Build both permanent signed Release APKs with the existing SMV Android signing key"
         required: true
@@ -25,6 +25,16 @@ on:
       - "public/horoscope/sw.js"
       - "public/horoscope/calendar/sw.js"
       - "settings.gradle"
+      - "smvnative/**"
+      - "public/horoscope/native-*-engine.mjs"
+      - "scripts/build-native-engine-bundles.mjs"
+      - "scripts/verify-native-engine-runtime.mjs"
+      - "test/native-engine-bundle-contract.test.mjs"
+      - "test/native-offline-runtime-selector.test.mjs"
+      - "test/android-native-offline-ui.test.mjs"
+      - "test/android-permanent-release.test.mjs"
+      - "public/horoscope/offline/vendor/smv-swisseph-local.mjs"
+      - "public/horoscope/offline/vendor/wasm/**"
       - "prepare-smv-horoscope-calendar-production-icons.sh"
       - "tools/prepare_android_launcher_icons.py"
       - "test/android-horoscope-calendar-launcher-icons.test.mjs"
@@ -63,6 +73,15 @@ on:
       - "public/horoscope/sw.js"
       - "public/horoscope/calendar/sw.js"
       - "settings.gradle"
+      - "smvnative/**"
+      - "public/horoscope/native-*-engine.mjs"
+      - "scripts/build-native-engine-bundles.mjs"
+      - "test/native-engine-bundle-contract.test.mjs"
+      - "test/native-offline-runtime-selector.test.mjs"
+      - "test/android-native-offline-ui.test.mjs"
+      - "test/android-permanent-release.test.mjs"
+      - "public/horoscope/offline/vendor/smv-swisseph-local.mjs"
+      - "public/horoscope/offline/vendor/wasm/**"
       - "prepare-smv-horoscope-calendar-production-icons.sh"
       - "tools/prepare_android_launcher_icons.py"
       - "test/android-horoscope-calendar-launcher-icons.test.mjs"
@@ -109,8 +128,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      SMV_HOROSCOPE_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.horoscope_version_name || 'v1.0' }}
-      SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.calendar_version_name || 'v1.0' }}
+      SMV_HOROSCOPE_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.horoscope_version_name || 'v8.1' }}
+      SMV_CALENDAR_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.calendar_version_name || 'v8.1' }}
       SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - name: Checkout
@@ -182,7 +201,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install locked JavaScript dependencies for native engine bundling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Verify independent production packages and test-module isolation
+        run: node --test test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
         run: node --test test/android-horoscope-calendar-production.test.mjs test/android-horoscope-pdf-native.test.mjs test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/android-webview-offline-first.test.mjs
 
       - name: Normalize manually entered HOROSCOPE and CALENDAR Android versions
@@ -257,6 +280,9 @@ jobs:
           gradle --no-daemon \
             :smvhoroscopeproduction:assembleDebug \
             :smvcalendarproduction:assembleDebug
+
+      - name: Execute complete native Horoscope and Calendar calculations offline
+        run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
 
       - name: Upload debug test APKs
         if: ${{ (github.event_name != 'workflow_dispatch') && github.event_name != 'pull_request' }}

@@ -9,7 +9,7 @@ def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, re
 
 def appVersionName = providers.gradleProperty("smvCalendarVersionName")
         .orElse(providers.environmentVariable("SMV_CALENDAR_ANDROID_VERSION_NAME"))
-        .orElse("v1.0")
+        .orElse("v8.1")
         .get()
 def versionMatcher = appVersionName =~ /^v([1-9][0-9]*)\.([0-9]{1,3})$/
 if (!versionMatcher.matches()) {
@@ -24,6 +24,14 @@ if (calculatedVersionCode < 1000L || calculatedVersionCode > 2100000000L) {
 int appVersionCode = (int) calculatedVersionCode
 
 android {
+    sourceSets {
+        main {
+            java {
+                exclude "**/MainActivity.java"
+            }
+        }
+    }
+
     namespace "in.smvastroservices.calendar"
     compileSdk 36
 
@@ -63,4 +71,8 @@ android {
             }
         }
     }
+}
+
+dependencies {
+    implementation project(":smvnative")
 }

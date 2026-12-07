@@ -17,6 +17,9 @@
     "postinstall": "node scripts/fix-cloudflare-iconv-lite.mjs",
     "test:shani-gochara": "node --test test/saturn-transit-classification.test.mjs test/saturn-transit-events.test.mjs",
     "test:jupiter-transit": "node --test test/jupiter-transit-conditions.test.mjs",
+    "test:native-offline-runtime-selector": "node --test test/native-offline-runtime-selector.test.mjs",
+    "test:native-engine-bundle-contract": "node --test test/native-engine-bundle-contract.test.mjs",
+    "test:android-native-offline-ui": "node --test test/android-native-offline-ui.test.mjs",
     "test:public-content-detail": "node --test tests/public-content-detail-page-regression.mjs",
     "test:auth-turnstile": "node --test tests/public-auth-turnstile-regression.mjs tests/public-auth-registration-regression.mjs"
   },

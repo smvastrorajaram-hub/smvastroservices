@@ -1,0 +1,138 @@
+import * as Astronomy from 'astronomy-engine';
+import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {buildPakshiDay, pakshaKey} from './calendar-pancha-pakshi.mjs';
+import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
+
+const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
+let initialization = null;
+let calendarWorkerReady = null;
+let requestSequence = 0;
+
+async function consume(name) {
+  if (!globalThis.android || typeof globalThis.android.consumeNamedDataAsArrayBuffer !== 'function') {
+    throw new Error('Android native data bridge is not available.');
+  }
+  return new Uint8Array(await globalThis.android.consumeNamedDataAsArrayBuffer(name));
+}
+
+export async function initialize() {
+  if (initialization) return initialization;
+  initialization = (async () => {
+    const wasmBinary = await consume('smv-swiss-wasm');
+    const ephemeris = new Map();
+    for (const suffix of EPHEMERIS_SUFFIXES) {
+      ephemeris.set('sepl_' + suffix + '.se1', await consume('smv-sepl-' + suffix));
+      ephemeris.set('semo_' + suffix + '.se1', await consume('smv-semo-' + suffix));
+    }
+    globalThis.Astronomy = Astronomy;
+    globalThis.__SMV_RUNTIME_CONFIG__ = {forceOffline: true};
+    globalThis.__SMV_CREATE_SWEPH_WASM__ = async () => createSMVSwissEph({
+      wasmBinary,
+      readEphemerisFile: async filename => ephemeris.get(filename)
+    });
+    // The existing Calendar worker is reused as the calculation authority.
+    // A tiny worker-message adapter lets the same source run without a DOM or WebView.
+    globalThis.self = globalThis;
+    globalThis.postMessage = () => {};
+    calendarWorkerReady = import('./calendar-worker.mjs');
+    await calendarWorkerReady;
+    if (typeof globalThis.onmessage !== 'function') {
+      throw new Error('The existing SMV Calendar worker did not install its calculation handler.');
+    }
+    return {
+      runtime: 'androidx-javascriptengine',
+      mode: 'LOCAL-SWIEPH-WASM',
+      supportedYears: [600, 2999],
+      ephemerisFiles: Array.from(ephemeris.keys()),
+      calendarEngine: 'existing-calendar-worker'
+    };
+  })().catch(error => {
+    initialization = null;
+    calendarWorkerReady = null;
+    throw error;
+  });
+  return initialization;
+}
+
+function runCalendarWorker(input) {
+  const id = 'smv-native-calendar-' + (++requestSequence);
+  return new Promise((resolve, reject) => {
+    globalThis.postMessage = message => {
+      if (!message || message.id !== id) return;
+      if (message.error) {
+        reject(new Error(String(message.error)));
+      } else if (Object.prototype.hasOwnProperty.call(message, 'result')) {
+        resolve(message.result);
+      }
+    };
+    try {
+      const handler = globalThis.onmessage;
+      if (typeof handler !== 'function') throw new Error('SMV Calendar worker handler is unavailable.');
+      Promise.resolve(handler({data: {id, kind: 'daily', input}})).catch(reject);
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+function nextDate(date) {
+  const [year, month, day] = String(date).split('-').map(Number);
+  const value = new Date(0);
+  value.setUTCFullYear(year, month - 1, day + 1);
+  return value.toISOString().slice(0, 10);
+}
+
+function localClockToUtc(date, clock, offsetMinutes) {
+  const match = String(clock || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+  if (!match) throw new RangeError('Swiss solar event returned an invalid local clock value.');
+  const [year, month, day] = String(date).split('-').map(Number);
+  return Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]), Number(match[3] || 0))
+    - Number(offsetMinutes) * 60000;
+}
+
+export async function daily(input) {
+  await initialize();
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new TypeError('Calendar input must be a JSON object.');
+  }
+  const date = String(input.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0, 4)) < 600 || Number(date.slice(0, 4)) > 2999) {
+    throw new RangeError('Calendar date must be within 600–2999 and use normalized ISO format.');
+  }
+  const timezone = String(input.timezone || input.timeZone || '');
+  const localTime = String(input.time || '');
+  const offset = timezone
+    ? offsetMinutesAt(timezone, date, localTime.slice(0, 5))
+    : Number(input.utcOffsetMinutes ?? 330);
+  if (!Number.isFinite(offset) || Math.abs(offset) > 840) throw new RangeError('Calendar UTC offset is invalid.');
+  const normalized = {...input, timezone, timeZone: timezone, utcOffsetMinutes: offset};
+  const result = await runCalendarWorker(normalized);
+  const panchang = result?.ta?.p;
+  if (!panchang || !panchang.tithi || !panchang.nakshatra) {
+    throw new Error('Existing SMV Calendar worker did not return complete Panchangam data.');
+  }
+  const followingDate = nextDate(date);
+  const nextOffset = timezone ? offsetMinutesAt(timezone, followingDate, '12:00') : offset;
+  const sunrise = String(panchang.sunrise || '');
+  const sunset = String(panchang.sunset || '');
+  const nextSunrise = String(result.nextSunrise || '');
+  const sunriseTs = localClockToUtc(date, sunrise, offset);
+  const sunsetTs = localClockToUtc(date, sunset, offset);
+  const nextSunriseTs = localClockToUtc(followingDate, nextSunrise, nextOffset);
+  const weekday = new Date(date + 'T12:00:00Z').getUTCDay();
+  const paksha = pakshaKey(panchang.tithi.number);
+  const pakshiDay = buildPakshiDay({weekday, paksha, sunriseTs, sunsetTs, nextSunriseTs, mode: 'book'});
+  return {
+    ok: true,
+    engine: 'SMV_NATIVE_CALENDAR_SWIEPH',
+    calculationSource: 'existing-calendar-worker',
+    calendar: result,
+    panchang,
+    sunrise,
+    sunset,
+    nextSunrise,
+    panchaPakshi: {paksha, weekday, model: pakshiDay}
+  };
+}
+
+globalThis.SMVNativeCalendar = Object.freeze({initialize, daily});

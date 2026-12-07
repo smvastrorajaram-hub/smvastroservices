@@ -1,0 +1,49 @@
+plugins {
+    id "com.android.library"
+}
+
+def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
+def generatedNativeAssets = layout.buildDirectory.dir("generated/nativeAssets")
+
+android {
+    namespace "in.smvastroservices.nativeengine"
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDir(generatedNativeAssets.get().asFile)
+    }
+}
+
+dependencies {
+    api "androidx.javascriptengine:javascriptengine:1.1.1"
+}
+
+tasks.register("prepareNativeEngineAssets", Exec) {
+    inputs.files(fileTree("${repoRoot}/public/horoscope") {
+        include "**/*.mjs"
+        include "offline/vendor/wasm/swisseph.wasm"
+        include "offline/ephe/*.se1"
+    })
+    inputs.files(
+        file("${repoRoot}/scripts/build-native-engine-bundles.mjs"),
+        file("${repoRoot}/package.json"),
+        file("${repoRoot}/package-lock.json")
+    )
+    outputs.dir(generatedNativeAssets)
+    commandLine "node", "${repoRoot}/scripts/build-native-engine-bundles.mjs",
+        generatedNativeAssets.get().asFile.absolutePath
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareNativeEngineAssets")
+}

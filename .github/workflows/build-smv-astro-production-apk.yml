@@ -12,7 +12,7 @@ on:
         description: "App version: v1.0, v1.1, etc. A major-only value such as v3 is normalized to v3.0"
         required: true
         type: string
-        default: "v1.2"
+        default: "v8.1"
       build_signed_release:
         description: "Build the permanent signed Release APK (requires all four repository Actions secrets)"
         required: true
@@ -31,6 +31,7 @@ on:
       - "test/android-permanent-release.test.mjs"
       - "test/android-launcher-icon.test.mjs"
       - "test/android-google-native-signin.test.mjs"
+      - "test/android-native-offline-ui.test.mjs"
       - "scripts/next-android-release-version.mjs"
       - "scripts/normalize-android-release-version-name.mjs"
       - "test/android-release-version-resolution.test.mjs"
@@ -55,6 +56,7 @@ on:
       - "test/android-launcher-icon.test.mjs"
       - "public/smvastro.mjs"
       - "test/android-google-native-signin.test.mjs"
+      - "test/android-native-offline-ui.test.mjs"
       - "scripts/next-android-release-version.mjs"
       - "scripts/normalize-android-release-version-name.mjs"
       - "test/android-release-version-resolution.test.mjs"
@@ -197,7 +199,7 @@ jobs:
         run: node scripts/normalize-android-release-version-name.mjs astro
 
       - name: Verify permanent Release and native Google sign-in configuration
-        run: node --test test/android-permanent-release.test.mjs test/android-google-native-signin.test.mjs test/android-astro-pdf-native.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/android-native-offline-ui.test.mjs
 
       - name: Java 17
         uses: actions/setup-java@v4

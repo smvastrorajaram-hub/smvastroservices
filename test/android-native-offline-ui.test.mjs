@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => readFile(path.join(root, relative), 'utf8');
+
+test('all three production APKs exclude WebView Activities and compile only native launch screens', async () => {
+  const products = [
+    { gradle: 'smvastroproduction/build.gradle', manifest: 'smvastroproduction/src/main/AndroidManifest.xml', activity: 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java', launcher: '.NativeAstroDashboardActivity' },
+    { gradle: 'smvhoroscopeproduction/build.gradle', manifest: 'smvhoroscopeproduction/src/main/AndroidManifest.xml', activity: 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java', launcher: '.NativeHoroscopeActivity' },
+    { gradle: 'smvcalendarproduction/build.gradle', manifest: 'smvcalendarproduction/src/main/AndroidManifest.xml', activity: 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java', launcher: '.NativeCalendarActivity' }
+  ];
+  for (const product of products) {
+    const gradle = await read(product.gradle);
+    const manifest = await read(product.manifest);
+    const nativeActivity = await read(product.activity);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+    assert.equal(manifest.includes('android:name=".MainActivity"'), false);
+    assert.ok(manifest.includes('android:name="' + product.launcher + '"'));
+    assert.ok(manifest.includes('android.intent.action.MAIN') && manifest.includes('android.intent.category.LAUNCHER'));
+    assert.doesNotMatch(nativeActivity, /import android[.]webkit|new WebView|WebViewClient|smv_open_url|Open online/);
+  }
+  const astroGradle = await read('smvastroproduction/build.gradle');
+  assert.ok(astroGradle.includes('exclude "**/NativeWebBridge.java"'));
+  assert.ok(astroGradle.includes('exclude "**/NativeGoogleSignIn.java"'));
+  assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
+  const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
+  const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
+  assert.doesNotMatch(horoscopeManifest, /android[.]permission[.]INTERNET/);
+  assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
+});
+
+test('SMV ASTRO native dashboard contains only offline product launch actions', async () => {
+  const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+  assert.match(dashboard, /SMV ASTRO/);
+  assert.match(dashboard, /NativeUi\.addHeader/);
+  assert.match(dashboard, /HOROSCOPE_PACKAGE/);
+  assert.match(dashboard, /CALENDAR_PACKAGE/);
+  assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|Firebase login|Consultation|openExistingSite/);
+});
+
+test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
+  const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
+  assert.match(parser, /year < 600 \|\| year > 2999/);
+  assert.match(parser, /DD\/MM\/YYYY or DD\/MM\/YYY/);
+  assert.match(parser, /Asia\/Kolkata/);
+  assert.match(parser, /getOffset\(wallAsUtc\)/);
+  assert.match(parser, /setGregorianChange\(new Date\(Long\.MIN_VALUE\)\)/);
+  assert.match(parser, /attachDateMask\(EditText field\)/);
+  assert.match(parser, /attachTimeMask\(EditText field\)/);
+  assert.match(parser, /formatted\.append\(':'\)/);
+  assert.match(await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'), /NativeInputParser\.attachDateMask\(date\)/);
+  assert.match(await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
+  assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachDateMask\(date\)/);
+  assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
+});
+
+test('native Horoscope presents structured chart and Shadbala summaries', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(horoscope, /SMV HOROSCOPE REPORT/);
+  assert.match(horoscope, /லக்னம்/);
+  assert.match(horoscope, /கிரக நிலைகள்/);
+  assert.match(horoscope, /சட்பலம்/);
+  assert.match(horoscope, /strength6/);
+  assert.match(horoscope, /totalVirupa/);
+  assert.match(horoscope, /components/);
+  assert.match(horoscope, /பாவ பலம்/);
+  assert.match(horoscope, /விம்சோத்தரி தசை விவரங்கள்/);
+  assert.match(horoscope, /appendJsonValue\(result, text, 0\)/);
+});
+
+test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
+  const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
+  assert.match(calendar, /பஞ்சபட்சி நிலை/);
+  assert.match(calendar, /படுபட்சி/);
+  assert.match(calendar, /தற்போதைய பறவைத் தொழில்கள்/);
+  assert.match(calendar, /currentPeriod\(JSONArray periods, long timestamp\)/);
+  assert.match(calendar, /currentSub\(JSONArray subs, long timestamp\)/);
+  assert.match(calendar, /selectedTimestamp\(JSONObject input\)/);
+  assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
+  assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
+  assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+});
+
+
+test('native production apps use the shared branded bilingual UI and live Calendar date defaults', async () => {
+  const nativeUi = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeUi.java');
+  assert.match(nativeUi, /addHeader/);
+  assert.match(nativeUi, /styleButton/);
+  assert.match(nativeUi, /styleField/);
+  assert.match(nativeUi, /styleOutput/);
+  const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(calendar, /new SimpleDateFormat\("dd\/MM\/yyyy", Locale\.US\)\.format\(new Date\(\)\)/);
+  assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
+  assert.match(calendar, /தேதி \/ Date/);
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(horoscope, /பெயர் \/ Name/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), "ta"/);
+});

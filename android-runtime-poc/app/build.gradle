@@ -1,0 +1,132 @@
+plugins {
+    id "com.android.application"
+}
+
+def repoRoot = rootProject.projectDir.parentFile
+def generatedSwissAssets = layout.buildDirectory.dir("generated/swissRuntimeAssets")
+
+android {
+    namespace "in.smvastroservices.runtimepoc"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "in.smvastroservices.runtimepoc"
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName "0.1-poc"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    sourceSets {
+        main.assets.srcDir(generatedSwissAssets.get().asFile)
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/DEPENDENCIES"
+            ]
+        }
+    }
+}
+
+dependencies {
+    implementation project(":smvnative")
+    implementation "androidx.javascriptengine:javascriptengine:1.1.1"
+
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+    androidTestImplementation "androidx.test:core:1.6.1"
+    androidTestImplementation "junit:junit:4.13.2"
+}
+
+def swissSourceFiles = [
+    file("${repoRoot}/public/horoscope/offline/vendor/wasm/swisseph.mjs"),
+    file("${repoRoot}/public/horoscope/offline/vendor/wasm/swisseph.wasm"),
+    file("${repoRoot}/public/horoscope/offline/ephe/sepl_18.se1"),
+    file("${repoRoot}/public/horoscope/offline/ephe/semo_18.se1")
+]
+
+tasks.register("prepareSwissRuntimeAssets") {
+    inputs.files(swissSourceFiles)
+    outputs.dir(generatedSwissAssets)
+
+    doLast {
+        swissSourceFiles.each { source ->
+            if (!source.isFile()) {
+                throw new GradleException("Required SMV Swiss Ephemeris source asset is missing: ${source}")
+            }
+        }
+
+        File outputDir = generatedSwissAssets.get().asFile
+        outputDir.mkdirs()
+
+        File moduleSource = swissSourceFiles[0]
+        String js = moduleSource.getText("UTF-8")
+
+        // Adapt only the Emscripten module boundary for the isolated Android
+        // JavaScriptEngine. The production source remains byte-for-byte untouched.
+        // WASM bytes are injected explicitly; no browser fetch or network is used.
+        js = js.replace("import.meta.url", "'file:///smv/offline/vendor/wasm/swisseph.mjs'")
+
+        String originalInstantiate =
+            'var instantiateWasm=Module["instantiateWasm"];if(instantiateWasm){return new Promise(resolve=>{instantiateWasm(info,inst=>resolve(receiveInstance(inst)))})}'
+        String injectedInstantiate =
+            'var instantiateWasm=Module["instantiateWasm"];if(instantiateWasm){var injected=await instantiateWasm(info);return receiveInstance(injected.instance||injected)}'
+        if (!js.contains(originalInstantiate)) {
+            throw new GradleException("SMV Swiss Ephemeris Emscripten instantiateWasm hook changed; review the POC adapter before proceeding.")
+        }
+        js = js.replace(originalInstantiate, injectedInstantiate)
+
+        String moduleExport = "export default Swisseph;"
+        if (!js.contains(moduleExport)) {
+            throw new GradleException("SMV Swiss Ephemeris factory export changed; review the POC adapter before proceeding.")
+        }
+        js = js.replace(moduleExport, "globalThis.SmvSwissephFactory = Swisseph;")
+
+        if (js.contains("import.meta.url") || js.contains("export default Swisseph;")) {
+            throw new GradleException("POC wrapper still contains module-only syntax.")
+        }
+
+        new File(outputDir, "swisseph-runtime.js").setText(js, "UTF-8")
+        copy {
+            from swissSourceFiles[1]
+            into outputDir
+            rename { "swisseph.wasm" }
+        }
+        copy {
+            from swissSourceFiles[2]
+            into outputDir
+            rename { "sepl_18.se1" }
+        }
+        copy {
+            from swissSourceFiles[3]
+            into outputDir
+            rename { "semo_18.se1" }
+        }
+
+        logger.lifecycle("Prepared the actual SMV Swiss Ephemeris runtime and local 1800–2399 planetary/Moon data for the Android JavaScriptEngine POC.")
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareSwissRuntimeAssets")
+}

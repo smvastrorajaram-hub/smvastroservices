@@ -170,7 +170,7 @@ test('service worker displays background pushes, ignores ring-stop control messa
   assert.match(worker, /projectId: 'smv-astro'/);
 });
 
-test('SMV ASTRO Production Android app has a native FCM receiver, secure bridge, and looped incoming-call ringtone service', () => {
+test('SMV ASTRO static Android app has no WebView and retains native FCM notification support', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
   const gradle = read('smvastroproduction/build.gradle');
   const strings = read('smvastroproduction/src/main/res/values/strings.xml');
@@ -178,11 +178,14 @@ test('SMV ASTRO Production Android app has a native FCM receiver, secure bridge,
   const fcm = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativePushMessagingService.java');
   const ring = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/IncomingCallRingtoneService.java');
   const incomingUi = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/IncomingCallActivity.java');
-  const mainActivity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  const bridge = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java');
+  const dashboard = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(gradle, /applicationId "in\.smvastroservices\.smvastro"/);
   assert.match(gradle, /firebase-bom:35\.1\.0/);
-  assert.match(gradle, /androidx\.webkit:webkit:1\.18\.0/);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+  assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
+  assert.doesNotMatch(gradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
+    assert.equal(manifest.includes('android:name=".MainActivity"'), false);
+  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
   assert.match(gradle, /SMV_FIREBASE_ANDROID_APP_ID/);
   assert.match(strings, /<string name="app_name">SMV ASTRO<\/string>/);
   assert.match(manifest, /android\.permission\.USE_FULL_SCREEN_INTENT/);
@@ -194,13 +197,10 @@ test('SMV ASTRO Production Android app has a native FCM receiver, secure bridge,
   assert.match(ring, /RING_TIMEOUT_MILLIS\s*=\s*120_000L/);
   assert.match(ring, /setLooping\(true\)/);
   assert.match(ring, /ACTION_STOP_RINGING/);
-  assert.match(incomingUi, /OPEN SMV ASTRO/);
-  assert.match(mainActivity, /NativeWebBridge\.install\(this, webView\)/);
-  assert.match(mainActivity, /public static boolean isAppVisible\(\)/);
-  assert.match(bridge, /addWebMessageListener/);
-  assert.match(bridge, /addDocumentStartJavaScript/);
-  assert.match(bridge, /isMainFrame/);
-  assert.match(bridge, /TRUSTED_ORIGINS/);
+  assert.match(incomingUi, /OPEN SMV ASTRO APP/);
+  assert.match(dashboard, /Offline Native Dashboard/);
+  assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|openExistingSite/);
+
 });
 
 test('SMV ASTRO Production app package and native ringing stay separate from the existing Test APK module', () => {
@@ -1360,22 +1360,12 @@ test('Live Session route authorization separates Astrologer decisions from parti
 });
 
 
-test('Permanent Android WebView bridges only trusted-origin microphone capture to Android runtime permission', () => {
+test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  const activity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  assert.ok(manifest.includes('android.permission.RECORD_AUDIO'));
-  assert.ok(manifest.includes('android.permission.MODIFY_AUDIO_SETTINGS'));
-  assert.ok(activity.includes('onPermissionRequest(PermissionRequest request)'));
-  assert.ok(activity.includes('onPermissionRequestCanceled(PermissionRequest request)'));
-  assert.ok(activity.includes('REQUEST_RECORD_AUDIO'));
-  assert.ok(activity.includes('requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQUEST_RECORD_AUDIO)'));
-  assert.ok(activity.includes('PermissionRequest.RESOURCE_AUDIO_CAPTURE'));
-  assert.ok(activity.includes('isTrustedAudioOrigin(request.getOrigin())'));
-  assert.ok(activity.includes('requestsAudioCaptureOnly(request.getResources())'));
-  assert.ok(activity.includes('\"smvastroservices.in\".equals(host) || \"www.smvastroservices.in\".equals(host)'));
-  assert.ok(activity.includes('settlePendingAudioPermissionRequests(granted)'));
-  assert.ok(activity.includes('pendingAudioPermissionRequests.clear()'));
-  assert.ok(activity.includes('smvPermanentAndroidAppSection'));
+  const gradle = read('smvastroproduction/build.gradle');
+  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+  assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
 });
 
 test('Live Call SSE replay cursor advances only after a WebRTC signal is processed', () => {
@@ -1478,11 +1468,11 @@ test('Customer Wallet reuses the in-flight request and paints the current Dashbo
   assert.ok(frontend.includes("refresh.onclick=()=>smvLoadCustomerWallet({force:true});"));
 });
 
-test('Cloudflare native Live notifications use Android tray payloads and open the existing Live dashboard route', () => {
+test('Cloudflare native Live notifications open the static native dashboard without WebView routes', () => {
   const liveRoutes = read('cloudflare/backend-api/src/live-session-routes.mjs');
   const fcmRoutes = read('cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs');
   const index = read('cloudflare/backend-api/src/index.mjs');
-  const mainActivity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+  const dashboard = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const nativePush = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativePushMessagingService.java');
   const notifications = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeCallNotifications.java');
   const frontend = read('public/smvastro.mjs');
@@ -1507,10 +1497,9 @@ test('Cloudflare native Live notifications use Android tray payloads and open th
   assert.equal(nativePush.includes('MainActivity.isAppVisible()'),false,
     'native call ringtone must start while the app is foregrounded as well as backgrounded');
   assert.match(frontend, /window\.SMVNativeCalls&&typeof window\.SMVNativeCalls\.isNativeApp==='function'/);
-  assert.match(mainActivity, /isIncomingLivePushIntent\(getIntent\(\)\)/);
-  assert.match(mainActivity, /appendQueryParameter\("smvLivePush", "1"\)/);
-  assert.match(mainActivity, /intentString\(intent, "sessionId"\)/);
-  assert.match(mainActivity, /intentString\(intent, "bookingId"\)/);
+  assert.match(notifications, /new Intent\(context,NativeAstroDashboardActivity[.]class\)/);
+  assert.doesNotMatch(notifications, /smvLivePush|MainActivity|https?:\/\//);
+  assert.match(dashboard, /Offline Native Dashboard/);
   assert.match(frontend, /params\.get\('smvLivePush'\)==='1'/);
   assert.match(frontend, /smvLiveHandlePushOpen\(payload\)/);
 });
@@ -1533,38 +1522,33 @@ test('Android push deep-link waits for restored Firebase user before opening the
   assert.ok(frontend.includes('smvLiveHandlePushOpen(payload).catch'));
 });
 
-test('Android notification opens reuse one Recents task and root Back keeps SMV ASTRO in standby', () => {
+test('Android notification opens the static Native ASTRO launcher task', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
-  const activity = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+  const dashboard = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const notifications = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeCallNotifications.java');
-  const mainStart = manifest.indexOf('android:name=".MainActivity"');
+  const mainStart = manifest.indexOf('android:name=".NativeAstroDashboardActivity"');
   const main = manifest.slice(mainStart - 100, manifest.indexOf('</activity>', mainStart));
-  assert.ok(main.includes('android:launchMode="singleTask"'), 'notification opens route into the existing launcher task');
-  assert.ok(main.includes('android:excludeFromRecents="false"'), 'SMV ASTRO remains visible in Android Recents');
+  assert.ok(main.includes('android:exported="true"'));
+  assert.ok(main.includes('android.intent.action.MAIN'));
+  assert.ok(!manifest.includes('android:name=".MainActivity"'));
+  assert.ok(dashboard.includes('Offline Native Dashboard'));
   const incomingStart=manifest.indexOf('android:name=".IncomingCallActivity"');
   const incomingEnd=manifest.indexOf('</activity>',incomingStart);
   const incoming=manifest.slice(incomingStart,incomingEnd);
-  assert.ok(incoming.includes('android:excludeFromRecents="true"'), 'the full-screen ringing screen itself stays out of Recents');
-  assert.ok(incoming.includes('android:taskAffinity="in.smvastroservices.smvastro.incoming"'), 'the ringing screen uses a separate task affinity');
-  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP'), 'the full-screen notification starts only the hidden ringing task');
-  assert.ok(!main.includes('android:taskAffinity='), 'the launcher keeps the package default visible Recents task affinity');
-  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP'), 'notification tap launches or restores the visible app task rather than retaining the hidden ringing task');
-  const backStart = activity.indexOf('public void onBackPressed()');
-  const back = activity.slice(backStart, activity.indexOf('@Override', backStart + 10));
-  assert.ok(back.includes('moveTaskToBack(true)'), 'root Back backgrounds the task instead of finishing MainActivity');
-  assert.ok(activity.includes('webView.loadUrl(resolveStartUrl(intent))'), 'notification intent still routes the exact live session into the WebView');
+  assert.ok(incoming.includes('android:excludeFromRecents="true"'));
+  assert.ok(incoming.includes('android:taskAffinity="in.smvastroservices.smvastro.incoming"'));
+  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP'));
+  assert.ok(notifications.includes('Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP'));
+  assert.ok(notifications.includes('new Intent(context,NativeAstroDashboardActivity.class)'));
 });
 
 
-test('Android app resume refreshes authenticated dashboards and restores missing Live panels', () => {
-  const activity=read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
-  const frontend=read('public/smvastro.mjs');
-  assert.ok(activity.includes('window.__smvAndroidAppResumed && window.__smvAndroidAppResumed()'));
-  assert.ok(frontend.includes("if(['customer','astrologer'].includes(cachedRole)&&!$('smvLiveDashboardCard'))"));
-  assert.ok(frontend.includes('window.__smvAndroidAppResumed=()=>'));
-  assert.ok(frontend.includes('smvLiveStopEventStream();'));
-  assert.ok(frontend.includes('smvLiveStartEventStream();'));
-  assert.ok(frontend.includes('loadDashboard(role,true,true).then(()=>smvLivePollSessions())'));
+test('Static Android ASTRO dashboard has no WebView resume or authenticated web route', () => {
+  const dashboard=read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
+  const manifest=read('smvastroproduction/src/main/AndroidManifest.xml');
+  assert.ok(dashboard.includes('Offline Native Dashboard'));
+  assert.doesNotMatch(dashboard,/MainActivity|https?:\/\//);
+  assert.doesNotMatch(manifest,/android:name="\.MainActivity"/);
 });
 
 test('Scheduled booking and Preferred-Time pushes use the same Android looping device ringtone as Live requests', () => {

@@ -19,7 +19,9 @@ export function swissEphemerisFilesForDate(date){
   return ['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
 }
 export async function createSMVSwissEph(options={}){
-  const M=await Swisseph({locateFile:(path)=>{const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}});
+  const moduleOptions={locateFile:(path)=>{if(options.wasmBinary)return path;const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}};
+  if(options.wasmBinary)moduleOptions.wasmBinary=options.wasmBinary;
+  const M=await Swisseph(moduleOptions);
   const EPHE_FILES=Object.freeze(SWISS_EPHEMERIS_GROUPS.flatMap(group=>[
     'sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'
   ]));
@@ -63,10 +65,16 @@ export async function createSMVSwissEph(options={}){
     if(loadedEphemerisFiles.has(filename))return;
     if(fileLoads.has(filename))return fileLoads.get(filename);
     const task=(async()=>{
-      const url=new URL('../ephe/'+filename,import.meta.url);
+      const url=typeof options.readEphemerisFile==='function'
+        ?{href:'native:///'+filename}
+        :new URL('../ephe/'+filename,import.meta.url);
       let bytes;
       try{
-        if(nodeFs)bytes=new Uint8Array(await nodeFs.readFile(url));
+        if(typeof options.readEphemerisFile==='function'){
+          const supplied=await options.readEphemerisFile(filename);
+          if(!supplied)throw new Error('Native runtime did not provide required local ephemeris file '+filename);
+          bytes=supplied instanceof Uint8Array?supplied:new Uint8Array(supplied);
+        }else if(nodeFs)bytes=new Uint8Array(await nodeFs.readFile(url));
         else{
           const response=await fetch(url,{cache:'force-cache'});
           if(!response.ok){
@@ -77,7 +85,9 @@ export async function createSMVSwissEph(options={}){
           bytes=new Uint8Array(await response.arrayBuffer());
         }
       }catch(error){throw fsDiagnostic('read-ephemeris-source',url.href,filename,error);}
-      const header=new TextDecoder().decode(bytes.subarray(0,80));
+      const header=typeof TextDecoder==='function'
+        ?new TextDecoder().decode(bytes.subarray(0,80))
+        :Array.from(bytes.subarray(0,80),value=>String.fromCharCode(value)).join('');
       if(bytes.length<1024||!header.startsWith('SWISSEPH')||!header.includes(filename)){
         const error=new Error('Swiss Ephemeris data file has an invalid .se1 header or size.');
         error.name='SwissEphemerisDataValidationError';

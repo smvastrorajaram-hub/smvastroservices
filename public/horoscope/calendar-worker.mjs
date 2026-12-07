@@ -26,7 +26,7 @@ function localWallAt(input,ts){
   return {date:wall.getUTCFullYear()+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes())+':'+pad(wall.getUTCSeconds()),offset};
  }
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
- const date=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute+':'+parts.second;
+ const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day),time=parts.hour+':'+parts.minute+':'+parts.second;
  return {date,time,offset:offsetMinutesAt(timezone,date,time.slice(0,5))};
 }
 function lagnaAtPlace(place,ts){

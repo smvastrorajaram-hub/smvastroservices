@@ -21,7 +21,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.widget.ProgressBar;
+import android.widget.Button;
 import android.widget.TextView;
 
 import java.util.Locale;
@@ -35,7 +35,6 @@ public class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION_REQUEST = 6002;
 
     private WebView webView;
-    private ProgressBar progress;
     private ValueCallback<Uri[]> fileChooserCallback;
     private GeolocationPermissions.Callback pendingGeolocationCallback;
     private String pendingGeolocationOrigin;
@@ -61,19 +60,11 @@ public class MainActivity extends Activity {
     private void buildWebView() {
         FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
 
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(3));
-        progressParams.gravity = Gravity.TOP;
-
         root.addView(webView, webParams);
-        root.addView(progress, progressParams);
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -155,11 +146,6 @@ public class MainActivity extends Activity {
                 }
             }
 
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progress.setProgress(newProgress);
-                progress.setVisibility(newProgress >= 100 ? android.view.View.GONE : android.view.View.VISIBLE);
-            }
 
             @Override
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback,
