@@ -124,16 +124,13 @@ test('SMV HOROSCOPE Native UI uses the existing Firebase project and server-side
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
   const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
-  assert.match(activity, /signInWithPassword\\?key=/);
-  assert.match(activity, /signUp\\?key=/);
-  assert.match(activity, /register-customer-profile/);
-  assert.match(activity, /auth\\/send-verification-email/);
-  assert.match(activity, /auth\\/send-password-reset-email/);
-  assert.match(activity, /\\/account\\/role/);
-  assert.match(activity, /emailVerified/);
-  assert.match(activity, /securetoken\\.googleapis\\.com/);
-  assert.match(gradle, /applicationId \\"in\\.smvastroservices\\.horoscope\\"/);
-  assert.match(gradle, /SMV_FIREBASE_PROJECT_ID.*smv-astro/);
-  assert.match(manifest, /android\\.permission\\.INTERNET/);
-  assert.doesNotMatch(activity, /WebView|android\\.webkit/);
+  for (const endpoint of ['signInWithPassword?key=', 'signUp?key=', 'register-customer-profile',
+    '/auth/send-verification-email', '/auth/send-password-reset-email', '/account/role',
+    'emailVerified', 'securetoken.googleapis.com']) {
+    assert.ok(activity.includes(endpoint), 'Native HOROSCOPE auth is missing ' + endpoint);
+  }
+  assert.ok(gradle.includes('applicationId "in.smvastroservices.horoscope"'));
+  assert.ok(gradle.includes('SMV_FIREBASE_PROJECT_ID') && gradle.includes('"smv-astro"'));
+  assert.ok(manifest.includes('android.permission.INTERNET'));
+  assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
 });
