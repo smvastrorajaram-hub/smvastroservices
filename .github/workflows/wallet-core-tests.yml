@@ -6,6 +6,7 @@ on:
     paths:
       - 'wallet-service.js'
       - 'test/wallet-service.test.js'
+      - 'test/live-push-notifications.test.js'
       - 'multi-project-firestore.js'
       - 'test/multi-project-firestore.test.js'
       - 'firestore-quota-routing.js'
