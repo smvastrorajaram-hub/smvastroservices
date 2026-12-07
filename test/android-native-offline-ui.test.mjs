@@ -122,7 +122,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.match(horoscope, /பெயர் \/ Name/);
-  assert.ok(horoscope.includes("/api/locations/timezone?lat="));
+  assert.match(await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'), /timezone\\.getText\\(\\)\\.toString\\(\\), "ta"/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
@@ -241,7 +241,7 @@ test('SMV HOROSCOPE birth location is selected through native text search and re
   assert.match(horoscope, /setItems\(labels/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.ok(horoscope.includes("/api/locations/timezone?lat="));
+  assert.match(horoscope, /timezone\\.setText\\(zoneId\\)/);
   assert.match(horoscope, /Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்/);
   assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
 });
