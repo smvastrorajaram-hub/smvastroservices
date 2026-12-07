@@ -49,7 +49,7 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         TextView title = text("SMV HOROSCOPE", 24, true);
         page.addView(title);
-        page.addView(text("Native calculation • Local Swiss Ephemeris WASM • No WebView screen", 13, false));
+        page.addView(text("Native calculation • Local Swiss Ephemeris WASM • Offline", 13, false));
         name = field(page, "Name", "");
         date = field(page, "Birth date (DD/MM/YYYY or DD/MM/YYY)", "31/07/1992");
         time = field(page, "Birth time (hh:mm:ss AM/PM)", "10:05:25 PM");
