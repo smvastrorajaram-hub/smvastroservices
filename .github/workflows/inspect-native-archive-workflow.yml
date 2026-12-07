@@ -1,5 +1,8 @@
 name: Inspect remaining native APK workflow from archive
 on:
+  push:
+    paths:
+      - .github/workflows/inspect-native-archive-workflow.yml
   workflow_dispatch:
 permissions:
   contents: read
