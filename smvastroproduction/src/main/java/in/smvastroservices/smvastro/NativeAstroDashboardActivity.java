@@ -16,6 +16,16 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 /**
  * SMV ASTRO standalone native home and account UI.
@@ -25,6 +35,10 @@ import android.widget.Toast;
 public final class NativeAstroDashboardActivity extends Activity {
     private static final int WHITE = Color.WHITE;
     private LinearLayout page;
+    private EditText loginEmail;
+    private EditText loginPassword;
+    private LinearLayout registrationHost;
+    private static final String BACKEND = "https://smvastroservices.onrender.com";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,7 +55,6 @@ public final class NativeAstroDashboardActivity extends Activity {
 
         addHero();
         addAccountSection();
-        addDashboardSection();
         addFooter();
         setContentView(scroll);
     }
@@ -84,47 +97,206 @@ public final class NativeAstroDashboardActivity extends Activity {
 
     private void addAccountSection() {
         addSectionHeading("கணக்கு அணுகல்", "Account access");
-        LinearLayout login = newCard();
-        NativeUi.addCardTitle(login, "Login", "ஏற்கெனவே கணக்கு உள்ளவர்கள் / Existing members");
-        EditText email = addField(login, "Email address / மின்னஞ்சல்", "உங்கள் மின்னஞ்சல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        EditText password = addField(login, "Password / கடவுச்சொல்", "கடவுச்சொல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        LinearLayout card = newCard();
+        NativeUi.addCardTitle(card, "Login", "ஏற்கெனவே கணக்கு உள்ளவர்கள் / Existing members");
+        loginEmail = addField(card, "Email address / மின்னஞ்சல்", "உங்கள் மின்னஞ்சல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        loginPassword = addField(card, "Password / கடவுச்சொல்", "கடவுச்சொல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         Button loginButton = primaryButton("உள்நுழைய / Login");
-        login.addView(loginButton, NativeUi.matchWrap(this, 7));
-        loginButton.setOnClickListener(v -> showBackendNotice("Login"));
-        Button googleButton = ghostButton("Continue with Google");
-        login.addView(googleButton, NativeUi.matchWrap(this, 0));
-        googleButton.setOnClickListener(v -> showBackendNotice("Google Sign-In"));
-        NativeUi.addCard(page, login);
+        card.addView(loginButton, NativeUi.matchWrap(this, 7));
+        loginButton.setOnClickListener(v -> loginButton.setEnabled(false));
+        loginButton.setOnClickListener(v -> signIn(loginButton));
+        Button registerButton = ghostButton("பதிவு செய்ய / Register");
+        card.addView(registerButton, NativeUi.matchWrap(this, 0));
+        registerButton.setOnClickListener(v -> showRegistrationChoices());
+        NativeUi.addCard(page, card);
+        registrationHost = new LinearLayout(this);
+        registrationHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(registrationHost, NativeUi.matchWrap(this, 0));
+    }
 
-        LinearLayout customer = newCard();
-        NativeUi.addCardTitle(customer, "Customer Registration", "புதிய வாடிக்கையாளர் கணக்கு");
-        addField(customer, "Full name / முழுப் பெயர்", "உங்கள் பெயர்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        addField(customer, "Email address / மின்னஞ்சல்", "உங்கள் மின்னஞ்சல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        addField(customer, "Mobile number / கைபேசி எண்", "10 இலக்க கைபேசி எண்", InputType.TYPE_CLASS_PHONE);
-        addField(customer, "Create password / கடவுச்சொல்", "புதிய கடவுச்சொல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        Button customerButton = primaryButton("Customer கணக்கை உருவாக்கு / Register");
-        customer.addView(customerButton, NativeUi.matchWrap(this, 0));
-        customerButton.setOnClickListener(v -> showBackendNotice("Customer Registration"));
-        NativeUi.addCard(page, customer);
+    private void signIn(Button button) {
+        String email = loginEmail.getText().toString().trim();
+        String password = loginPassword.getText().toString();
+        if (email.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "Email மற்றும் Password உள்ளிடவும்.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        button.setEnabled(false);
+        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this, task -> {
+                button.setEnabled(true);
+                if (!task.isSuccessful() || task.getResult() == null) {
+                    Toast.makeText(this, "Login தோல்வியடைந்தது: " +
+                        (task.getException() == null ? "மீண்டும் முயற்சிக்கவும்." : task.getException().getLocalizedMessage()),
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                FirebaseUser user = task.getResult().getUser();
+                if (user == null) {
+                    Toast.makeText(this, "Firebase account கிடைக்கவில்லை.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                user.getIdToken(false).addOnCompleteListener(tokenTask -> {
+                    if (!tokenTask.isSuccessful() || tokenTask.getResult() == null) {
+                        Toast.makeText(this, "Account token சரிபார்க்க முடியவில்லை.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    new Thread(() -> {
+                        String role = fetchAccountRole(tokenTask.getResult().getToken());
+                        runOnUiThread(() -> {
+                            if (role == null) {
+                                Toast.makeText(this, "SMV ASTRO Role சரிபார்க்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.", Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(this, "Firebase Login வெற்றி. Account Role: " + role, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }).start();
+                });
+            });
+    }
 
-        LinearLayout astrologer = newCard();
-        NativeUi.addCardTitle(astrologer, "Astrologer Registration", "ஜோதிடராகப் பதிவு செய்யுங்கள்");
-        addField(astrologer, "Full name / முழுப் பெயர்", "ஜோதிடரின் பெயர்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        addField(astrologer, "Email address / மின்னஞ்சல்", "மின்னஞ்சல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        addField(astrologer, "Mobile number / கைபேசி எண்", "கைபேசி எண்", InputType.TYPE_CLASS_PHONE);
-        addField(astrologer, "Specialization / ஜோதிடப் பிரிவு", "எ.கா. ஜாதகம், பிரசன்னம்", InputType.TYPE_CLASS_TEXT);
-        addField(astrologer, "Experience / அனுபவம்", "அனுபவ ஆண்டுகள்", InputType.TYPE_CLASS_NUMBER);
-        addField(astrologer, "Languages / மொழிகள்", "தமிழ், English...", InputType.TYPE_CLASS_TEXT);
-        addField(astrologer, "Create password / கடவுச்சொல்", "புதிய கடவுச்சொல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextView approval = NativeUi.text(this,
-                "குறிப்பு: Astrologer கணக்கு, Admin ஒப்புதல் கிடைத்த பிறகே செயல்படும்.\nAstrologer access is enabled only after Admin approval.",
-                12.5f, NativeUi.GOLD_DARK, true);
-        approval.setPadding(dp(2), dp(10), dp(2), dp(12));
-        astrologer.addView(approval);
-        Button astrologerButton = primaryButton("Astrologer ஆகப் பதிவு செய் / Apply");
-        astrologer.addView(astrologerButton, NativeUi.matchWrap(this, 0));
-        astrologerButton.setOnClickListener(v -> showBackendNotice("Astrologer Registration"));
-        NativeUi.addCard(page, astrologer);
+    private String fetchAccountRole(String token) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(BACKEND + "/account/role").openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            connection.setRequestProperty("Accept", "application/json");
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+            if (status < 200 || status >= 300) return null;
+            JSONObject result = new JSONObject(body.toString());
+            if (!result.optBoolean("success", false)) return null;
+            String role = result.optString("role", "");
+            return ("customer".equals(role) || "astrologer".equals(role) || "admin".equals(role)) ? role : null;
+        } catch (Exception error) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void showRegistrationChoices() {
+        new AlertDialog.Builder(this)
+            .setTitle("Register / பதிவு செய்ய")
+            .setItems(new String[]{"Customer Registration", "Astrologer Registration"}, (dialog, which) ->
+                showRegistrationForm(which == 0))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void showRegistrationForm(boolean customer) {
+        registrationHost.removeAllViews();
+        LinearLayout form = newCard();
+        NativeUi.addCardTitle(form, customer ? "Customer Registration" : "Astrologer Registration",
+            customer ? "புதிய வாடிக்கையாளர் கணக்கு" : "ஜோதிடராகப் பதிவு செய்யுங்கள்");
+        EditText name = addField(form, "Full name / முழுப் பெயர்", "உங்கள் பெயர்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        EditText email = addField(form, "Email address / மின்னஞ்சல்", "மின்னஞ்சல்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText phone = addField(form, "Mobile number / கைபேசி எண்", "கைபேசி எண்", InputType.TYPE_CLASS_PHONE);
+        EditText specialization = null;
+        EditText experience = null;
+        if (!customer) {
+            specialization = addField(form, "Specialization / ஜோதிடப் பிரிவு", "ஜாதகம், பிரசன்னம்...", InputType.TYPE_CLASS_TEXT);
+            experience = addField(form, "Experience / அனுபவம்", "அனுபவ ஆண்டுகள்", InputType.TYPE_CLASS_NUMBER);
+            addField(form, "Professional details / தொழில்முறை விவரம்", "உங்கள் ஜோதிட அனுபவம் மற்றும் சேவைகள்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            TextView approval = NativeUi.text(this, "Astrologer பதிவு Admin ஒப்புதலுக்குப் பிறகே செயல்படுத்தப்படும்.", 12.5f, NativeUi.GOLD_DARK, true);
+            approval.setPadding(0, dp(8), 0, dp(8));
+            form.addView(approval);
+        }
+        EditText password = addField(form, "Create password / கடவுச்சொல்", "குறைந்தது 6 எழுத்துகள்", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        Button submit = primaryButton(customer ? "Customer Register" : "Astrologer Register");
+        form.addView(submit, NativeUi.matchWrap(this, 8));
+        Button back = ghostButton("Back");
+        form.addView(back, NativeUi.matchWrap(this, 0));
+        back.setOnClickListener(v -> registrationHost.removeAllViews());
+        submit.setOnClickListener(v -> {
+            String n = name.getText().toString().trim();
+            String e = email.getText().toString().trim();
+            String p = phone.getText().toString().trim();
+            String pw = password.getText().toString();
+            if (n.isEmpty() || e.isEmpty() || p.isEmpty() || pw.length() < 6) {
+                Toast.makeText(this, "அனைத்து விவரங்களையும் சரியாக உள்ளிடவும். Password குறைந்தது 6 எழுத்துகள்.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (!customer) {
+                Toast.makeText(this, "Astrologer profile-க்கு கூடுதல் ஆவணங்கள் மற்றும் payout விவரங்கள் backend விதிப்படி தேவை. இந்தப் படிவத்தின் Firebase profile submission அடுத்த கட்டத்தில் இணைக்கப்படும்.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            submit.setEnabled(false);
+            FirebaseAuth.getInstance().createUserWithEmailAndPassword(e, pw)
+                .addOnCompleteListener(this, task -> {
+                    if (!task.isSuccessful() || task.getResult() == null || task.getResult().getUser() == null) {
+                        submit.setEnabled(true);
+                        Toast.makeText(this, "Firebase Registration தோல்வியடைந்தது: " +
+                            (task.getException() == null ? "மீண்டும் முயற்சிக்கவும்." : task.getException().getLocalizedMessage()),
+                            Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    FirebaseUser created = task.getResult().getUser();
+                    created.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(n).build())
+                        .addOnCompleteListener(profileTask -> created.getIdToken(true).addOnCompleteListener(tokenTask -> {
+                            if (!tokenTask.isSuccessful() || tokenTask.getResult() == null) {
+                                submit.setEnabled(true);
+                                Toast.makeText(this, "Firebase token பெற முடியவில்லை.", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            new Thread(() -> {
+                                boolean saved = createCustomerProfile(tokenTask.getResult().getToken(), n, p);
+                                runOnUiThread(() -> {
+                                    if (!saved) {
+                                        created.delete();
+                                        submit.setEnabled(true);
+                                        Toast.makeText(this, "Customer profile சேமிக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும்.", Toast.LENGTH_LONG).show();
+                                        return;
+                                    }
+                                    created.sendEmailVerification().addOnCompleteListener(verifyTask -> {
+                                        FirebaseAuth.getInstance().signOut();
+                                        submit.setEnabled(true);
+                                        registrationHost.removeAllViews();
+                                        Toast.makeText(this, "Customer பதிவு முடிந்தது. Email verification செய்து Login செய்யவும்.", Toast.LENGTH_LONG).show();
+                                    });
+                                });
+                            }).start();
+                        }));
+                });
+        });
+        registrationHost.addView(form);
+        form.setFocusableInTouchMode(true);
+        form.requestFocus();
+    }
+
+    private boolean createCustomerProfile(String token, String name, String phone) {
+        HttpURLConnection connection = null;
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("name", name);
+            payload.put("phone", phone);
+            payload.put("language", "en");
+            connection = (HttpURLConnection) new URL(BACKEND + "/register-customer-profile").openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(20000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setRequestProperty("Accept", "application/json");
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            return status >= 200 && status < 300;
+        } catch (Exception error) {
+            return false;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private void addDashboardSection() {
