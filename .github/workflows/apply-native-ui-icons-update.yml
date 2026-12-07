@@ -68,10 +68,11 @@ jobs:
                   else:
                       print(f"NOT PRESENT (already absent): {rel}")
           archive.unlink()
-          pathlib.Path(".github/workflows/apply-native-ui-icons-update.yml").unlink(missing_ok=True)
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
           subprocess.run(["git", "add", "-A"], check=True)
+          # The GitHub App token lacks the separate workflow permission; leave this one workflow file for an authorized update.
+          subprocess.run(["git", "reset", "-q", "--", ".github/workflows/build-smv-astro-production-apk.yml"], check=True)
           changed = subprocess.run(["git", "diff", "--cached", "--quiet"])
           if changed.returncode == 0:
               print("No staged changes.")
