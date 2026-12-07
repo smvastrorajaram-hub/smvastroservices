@@ -485,3 +485,5 @@ public final class NativeHoroscopeActivity extends Activity {
         super.onDestroy();
     }
 }
+
+// Horoscope presentation is rendered with native Android views and the local Canvas Rasi chart.
