@@ -24,8 +24,8 @@ test('native engine entrypoints parse without browser UI dependencies', async ()
     'public/horoscope/native-calendar-engine.mjs'
   ]) {
     const source = await read(relative);
-    assert.doesNotMatch(source, /\b(?:window|document|navigator)\b/);
-    assert.match(source, /forceOffline:\s*true/);
+    assert.doesNotMatch(source, /\\b(?:window|document|navigator)\\b/);
+    assert.match(source, /forceOffline:\\s*true/);
     assert.match(source, /readEphemerisFile:/);
     assert.match(source, /wasmBinary/);
   }
@@ -40,9 +40,9 @@ test('native Horoscope entrypoint invokes the complete existing offline report e
   assert.match(source, /result[.]ok !== true/);
   assert.match(source, /offsetMinutesAt/);
   assert.match(swissFactory, /moduleOptions[.]wasmBinary=options[.]wasmBinary/);
-  assert.match(swissFactory, /if\(options[.]wasmBinary\)return path/);
-  assert.match(emscriptenModule, /var wasmBinary=Module\["wasmBinary"\]/);
-  assert.match(emscriptenModule, /if\(wasmBinary\)return wasmBinary/);
+  assert.match(swissFactory, /if\\(options[.]wasmBinary\\)return path/);
+  assert.match(emscriptenModule, /var wasmBinary=Module\\["wasmBinary"\\]/);
+  assert.match(emscriptenModule, /if\\(wasmBinary\\)return wasmBinary/);
 });
 
 test('native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source', async () => {
@@ -82,8 +82,10 @@ test('native production manifests launch static Activities with no WebView MainA
   }
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(dashboard, /SMV ASTRO/);
-  assert.match(dashboard, /NativeUi\.addHeader/);
-  assert.equal(dashboard.includes('http://') || dashboard.includes('https://'), false);
+  assert.match(dashboard, /NativeUi\\.addHeader/);
+  // HTTPS is required for native Firebase/backend networking; it does not imply WebView use.
+  assert.match(dashboard, /https:\\/\\//);
+  assert.doesNotMatch(dashboard, /android\\.webkit\\.WebView|\\bWebView\\b|setWebViewClient|loadUrl\\s*\\(/);
   assert.equal(dashboard.includes('MainActivity'), false);
 });
 
