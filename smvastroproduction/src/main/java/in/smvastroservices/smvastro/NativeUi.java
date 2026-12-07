@@ -374,3 +374,5 @@ public final class NativeUi {
         return dp(view.getContext(), value);
     }
 }
+
+// UI design tokens and native component styling are shared by the SMV ASTRO screens.
