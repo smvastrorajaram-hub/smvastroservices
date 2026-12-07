@@ -120,3 +120,21 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(horoscope, /பெயர் \/ Name/);
   assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), "ta"/);
 });
+
+test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
+  const web = await read('smvastro.mjs');
+  const productionConfig = web.match(/apiKey:"(AIza[0-9A-Za-z_-]+)".*?projectId:"smv-astro"/s);
+  assert.ok(productionConfig, 'Existing production Firebase configuration must be present');
+  const expectedKey = productionConfig[1];
+  const modules = [
+    'smvastroproduction/build.gradle',
+    'smvcustomerproduction/build.gradle',
+    'smvastrologerproduction/build.gradle',
+    'smvadminproduction/build.gradle'
+  ];
+  for (const module of modules) {
+    const gradle = await read(module);
+    assert.ok(gradle.includes(expectedKey), module + ' must use the existing production Firebase API key');
+    assert.doesNotMatch(gradle, /AIzaSyAMadKqrgdqgF3NrRsS_cLySDiNrRsl6kM/);
+  }
+});
