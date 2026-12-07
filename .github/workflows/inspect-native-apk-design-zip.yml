@@ -1,28 +1,52 @@
-name: Inspect Native APK Design ZIP
+name: Import Native APK Design ZIP
 on:
   push:
     branches:
       - feature/native-offline-android-route-b-20261206
     paths:
       - .github/workflows/inspect-native-apk-design-zip.yml
-  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  inspect:
+  import:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Download and inspect design ZIP
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/native-offline-android-route-b-20261206
+      - name: Extract files into their repository paths
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \
-            "https://raw.githubusercontent.com/smvastrorajaram-hub/smvastroservices/main/my%20native%20apk%20design/smv-native-ui-redesign.zip" \
-            -o /tmp/smv-native-ui-redesign.zip
-          echo "ZIP_SIZE_BYTES=$(stat -c%s /tmp/smv-native-ui-redesign.zip)"
-          echo "----- ZIP FILE MANIFEST -----"
-          unzip -Z1 /tmp/smv-native-ui-redesign.zip
-          echo "----- ZIP VALIDATION -----"
-          unzip -t /tmp/smv-native-ui-redesign.zip
+          archive=/tmp/smv-native-ui-redesign.zip
+          extract=/tmp/smv-native-ui-redesign
+          curl -fL --retry 3 "https://raw.githubusercontent.com/smvastrorajaram-hub/smvastroservices/main/my%20native%20apk%20design/smv-native-ui-redesign.zip" -o "$archive"
+          unzip -t "$archive"
+          mkdir -p "$extract"
+          unzip -oq "$archive" -d "$extract"
+          files=(
+            "smvnative/src/main/java/in/smvastroservices/nativeengine/NativeUi.java"
+            "smvnative/src/main/java/in/smvastroservices/nativeengine/RasiChartView.java"
+            "smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java"
+            "smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java"
+            "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java"
+            "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java"
+          )
+          for file in "${files[@]}"; do
+            test -s "$extract/$file"
+            mkdir -p "$(dirname "$file")"
+            cp "$extract/$file" "$file"
+            echo "Imported: $file"
+          done
+          mkdir -p "my native apk design"
+          cp "$extract/CHANGES.md" "my native apk design/CHANGES.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${files[@]}" "my native apk design/CHANGES.md"
+          if git diff --cached --quiet; then
+            echo "No source differences; nothing to commit."
+          else
+            git diff --cached --stat
+            git commit -m "Import native APK UI redesign source files"
+            git push origin HEAD:feature/native-offline-android-route-b-20261206
+          fi
