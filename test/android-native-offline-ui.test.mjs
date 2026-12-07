@@ -46,7 +46,8 @@ test('SMV ASTRO native home is standalone and presents account entry plus three 
   assert.match(dashboard, /Admin approval/);
   assert.doesNotMatch(dashboard, /HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|launchNativeProduct|isInstalled/);
   assert.doesNotMatch(manifest, /in\\.smvastroservices\\.(horoscope|calendar)/);
-  assert.doesNotMatch(dashboard, /MainActivity|https?:\\/\\//);
+  assert.doesNotMatch(dashboard, /MainActivity/);
+  assert.equal(dashboard.includes('http://') || dashboard.includes('https://'), false);
 });
 
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
