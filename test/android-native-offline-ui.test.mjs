@@ -33,13 +33,20 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
-test('SMV ASTRO native dashboard contains only offline product launch actions', async () => {
+test('SMV ASTRO native home is standalone and presents account entry plus three role dashboards', async () => {
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
-  assert.match(dashboard, /SMV ASTRO/);
-  assert.match(dashboard, /NativeUi\.addHeader/);
-  assert.match(dashboard, /HOROSCOPE_PACKAGE/);
-  assert.match(dashboard, /CALENDAR_PACKAGE/);
-  assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|Firebase login|Consultation|openExistingSite/);
+  const manifest = await read('smvastroproduction/src/main/AndroidManifest.xml');
+  assert.match(dashboard, /SMV ASTRO SERVICES/);
+  assert.match(dashboard, /Login/);
+  assert.match(dashboard, /Customer Registration/);
+  assert.match(dashboard, /Astrologer Registration/);
+  assert.match(dashboard, /Customer Dashboard/);
+  assert.match(dashboard, /Astrologer Dashboard/);
+  assert.match(dashboard, /Admin Dashboard/);
+  assert.match(dashboard, /Admin approval/);
+  assert.doesNotMatch(dashboard, /HOROSCOPE_PACKAGE|CALENDAR_PACKAGE|launchNativeProduct|isInstalled/);
+  assert.doesNotMatch(manifest, /in\\.smvastroservices\\.(horoscope|calendar)/);
+  assert.doesNotMatch(dashboard, /MainActivity|https?:\\/\\//);
 });
 
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
