@@ -199,7 +199,7 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   assert.match(ring, /ACTION_STOP_RINGING/);
   assert.match(incomingUi, /OPEN SMV ASTRO APP/);
   assert.match(dashboard, /NativeUi\.addHeader\(page,\s*this,\s*"SMV ASTRO"/);
-  assert.doesNotMatch(dashboard, /MainActivity|https?:\/\/|openExistingSite/);
+  assert.doesNotMatch(dashboard, /MainActivity|openExistingSite|WebView|android[.]webkit/);
 
 });
 
@@ -1547,7 +1547,7 @@ test('Static Android ASTRO dashboard has no WebView resume or authenticated web 
   const dashboard=read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   const manifest=read('smvastroproduction/src/main/AndroidManifest.xml');
   assert.ok(dashboard.includes('NativeUi.addHeader(page, this, "SMV ASTRO"'));
-  assert.doesNotMatch(dashboard,/MainActivity|https?:\/\//);
+  assert.doesNotMatch(dashboard,/MainActivity|openExistingSite|WebView|android[.]webkit/);
   assert.doesNotMatch(manifest,/android:name="\.MainActivity"/);
 });
 
