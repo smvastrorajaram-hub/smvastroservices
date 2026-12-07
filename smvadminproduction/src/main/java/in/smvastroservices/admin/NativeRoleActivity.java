@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -196,11 +197,24 @@ public final class NativeRoleActivity extends Activity {
         base("Customer Dashboard • வாடிக்கையாளர்");
         heading("வணக்கம் • Customer Dashboard");
         note("Firebase account verified • Customer role authorized");
-        dashboardAction("My Appointments / முன்பதிவுகள்", "/customer/appointments");
-        dashboardAction("My Consultations / ஆலோசனைகள்", "/customer/consultations");
-        dashboardAction("Private Consultations", "/customer/private-consultations");
-        dashboardAction("My Wallet / பணப்பை", "/wallet");
-        dashboardAction("My Reviews / மதிப்புரைகள்", "/customer/reviews");
+
+        dashboardSection("01", "Bookings & Consultations / முன்பதிவுகள் மற்றும் ஆலோசனைகள்",
+                "உங்கள் முன்பதிவுகள், ஜோதிட ஆலோசனைகள் மற்றும் தனிப்பட்ட கேள்விகளைக் காண்க.");
+        dashboardAction("My Appointments / முன்பதிவுகள்", "Scheduled and completed appointments", "/customer/appointments");
+        dashboardAction("My Consultations / ஆலோசனைகள்", "Your submitted questions and astrologer answers", "/customer/consultations");
+        dashboardAction("Private Consultations / தனிப்பட்ட ஆலோசனைகள்", "Private question and answer status", "/customer/private-consultations");
+        dashboardAction("Live Bookings / நேரடி முன்பதிவுகள்", "Your live call and chat booking requests", "/live/bookings/mine");
+        dashboardAction("Pending Live Requests / நிலுவை நேரடி கோரிக்கைகள்", "Requests that still need an update", "/live/bookings/pending");
+
+        dashboardSection("02", "Wallet & Payments / பணப்பை மற்றும் பணப்பரிவர்த்தனை",
+                "கிடைக்கும் இருப்பு, பரிவர்த்தனை வரலாறு மற்றும் தற்போதைய Recharge Offers.");
+        dashboardAction("My Wallet / பணப்பை", "Current wallet balance and account summary", "/wallet");
+        dashboardAction("Wallet Transactions / பரிவர்த்தனை வரலாறு", "Credits, debits, reservations and refunds", "/wallet/transactions");
+        dashboardAction("Recharge Offers / Recharge சலுகைகள்", "Available wallet recharge offers", "/wallet/recharge-offers");
+
+        dashboardSection("03", "Reviews & Feedback / மதிப்புரைகள்",
+                "நீங்கள் அளித்த மதிப்புரைகளையும் கருத்துகளையும் பார்வையிடவும்.");
+        dashboardAction("My Reviews / மதிப்புரைகள்", "Your submitted customer reviews", "/customer/reviews");
         dashboardFooter();
     }
 
@@ -208,11 +222,25 @@ public final class NativeRoleActivity extends Activity {
         base("Astrologer Dashboard • ஜோதிடர்");
         heading("வணக்கம் • Astrologer Dashboard");
         note("Firebase account verified • Approved Astrologer role authorized");
-        dashboardAction("Appointments / முன்பதிவுகள்", "/astrologer/appointments");
-        dashboardAction("Open Questions / கேள்விகள்", "/astrologer/open-questions");
-        dashboardAction("Private Consultations", "/astrologer/private-consultations");
-        dashboardAction("Earnings / வருமானம்", "/astrologer/earnings");
-        dashboardAction("Live Bookings", "/live/bookings/mine");
+
+        dashboardSection("01", "Appointments & Live Bookings / முன்பதிவுகள்",
+                "வாடிக்கையாளர் முன்பதிவுகள், Live Call மற்றும் Live Chat கோரிக்கைகள்.");
+        dashboardAction("Appointments / முன்பதிவுகள்", "Scheduled appointments and responses", "/astrologer/appointments");
+        dashboardAction("Pending Live Requests / நிலுவை நேரடி கோரிக்கைகள்", "Live booking requests awaiting your response", "/live/bookings/pending");
+        dashboardAction("My Live Bookings / எனது நேரடி முன்பதிவுகள்", "Accepted and current live bookings", "/live/bookings/mine");
+
+        dashboardSection("02", "Questions & Consultations / கேள்விகள் மற்றும் ஆலோசனைகள்",
+                "பொது கேள்விகள், தனிப்பட்ட ஆலோசனைகள் மற்றும் உங்கள் பதில்கள்.");
+        dashboardAction("Open Questions / திறந்த கேள்விகள்", "Questions available for astrologer response", "/astrologer/open-questions");
+        dashboardAction("Private Consultations / தனிப்பட்ட ஆலோசனைகள்", "Paid private questions assigned to you", "/astrologer/private-consultations");
+
+        dashboardSection("03", "Earnings & Payouts / வருமானம் மற்றும் பணம் பெறுதல்",
+                "வருமான விவரங்கள், கிடைக்கும் தொகை மற்றும் Withdrawals.");
+        dashboardAction("Earnings / வருமானம்", "Earnings history and available payout details", "/astrologer/earnings");
+
+        dashboardSection("04", "Profile & Qualification / சுயவிவரம் மற்றும் தகுதி",
+                "உங்கள் ஜோதிடர் கணக்கின் தகுதி மற்றும் approval நிலையைச் சரிபார்க்கவும்.");
+        dashboardAction("Qualification & Approval Status / தகுதி நிலை", "Current astrologer qualification and approval status", "/astrologer/qualification-config");
         dashboardFooter();
     }
 
@@ -220,30 +248,58 @@ public final class NativeRoleActivity extends Activity {
         base("Admin Dashboard • நிர்வாகம்");
         heading("வணக்கம் • Admin Dashboard");
         note("Firebase server-side Admin authorization verified");
-        dashboardAction("Admin Overview / மொத்த விவரங்கள்", "/admin-data");
-        dashboardAction("Appointments / முன்பதிவுகள்", "/admin/appointments");
-        dashboardAction("Astrologers / ஜோதிடர்கள்", "/admin/astrologers-data");
-        dashboardAction("Questions / கேள்விகள்", "/admin/questions-data");
-        dashboardAction("Settings / அமைப்புகள்", "/admin/settings-data");
-        dashboardAction("Withdrawals / பணம் பெறுதல்", "/admin/withdrawals-data");
+
+        dashboardSection("01", "Overview & Astrologer Management / மொத்த நிலை மற்றும் ஜோதிடர் நிர்வாகம்",
+                "Customer எண்ணிக்கை, ஜோதிடர் பதிவுகள், விண்ணப்பங்கள் மற்றும் சுயவிவரங்கள்.");
+        dashboardAction("Admin Overview / மொத்த விவரங்கள்", "Platform summary, customers, astrologers and activity", "/admin-data");
+        dashboardAction("Astrologers & Applications / ஜோதிடர்கள் மற்றும் விண்ணப்பங்கள்", "Astrologer profiles, approval and registration status", "/admin/astrologers-data");
+
+        dashboardSection("02", "Appointments & Question Management / முன்பதிவுகள் மற்றும் கேள்விகள்",
+                "முன்பதிவுகள், பொது கேள்விகள் மற்றும் தனிப்பட்ட ஆலோசனைப் பணிச்சூழல்.");
+        dashboardAction("Appointments / முன்பதிவுகள்", "Customer and astrologer appointment records", "/admin/appointments");
+        dashboardAction("Questions / கேள்விகள்", "Question queues, review and workflow status", "/admin/questions-data");
+        dashboardAction("Private Consultations / தனிப்பட்ட ஆலோசனைகள்", "Private questions, answers and approval workflow", "/admin/private-consultations-data");
+
+        dashboardSection("03", "Service Settings & Pricing / சேவை அமைப்புகள் மற்றும் கட்டணம்",
+                "சேவை அணுகல், commission, approval மற்றும் தற்போதைய platform அமைப்புகள்.");
+        dashboardAction("Settings & Commission / அமைப்புகள் மற்றும் கமிஷன்", "Current platform settings and commission rules", "/admin/settings-data");
+
+        dashboardSection("04", "Payments & Payouts / பணப்பரிவர்த்தனை மற்றும் பணம் வழங்குதல்",
+                "Withdrawals மற்றும் Wallet transaction audit விவரங்கள்.");
+        dashboardAction("Withdrawals / பணம் பெறுதல்", "Astrologer withdrawal requests and payout status", "/admin/withdrawals-data");
+        dashboardAction("Wallet Transaction Audit / Wallet பரிவர்த்தனை ஆய்வு", "Platform wallet credits, debits and refunds", "/admin/wallet/transactions");
+
+        dashboardSection("05", "Reviews, Content & App Releases / மதிப்புரைகள், உள்ளடக்கம் மற்றும் App வெளியீடுகள்",
+                "Customer feedback, website content மற்றும் Android app release management.");
+        dashboardAction("Customer Reviews / வாடிக்கையாளர் மதிப்புரைகள்", "Review moderation and customer feedback", "/admin/reviews-data");
+        dashboardAction("Website Content & Media / இணையதள உள்ளடக்கம்", "Published content, blogs and downloadable media", "/admin/content");
+        dashboardAction("Android App Release Management / Android App நிர்வாகம்", "Current Android app release and upload status", "/admin/android-app");
         dashboardFooter();
     }
 
+    private void dashboardSection(String number, String title, String description) {
+        heading(number + " · " + title);
+        note(description);
+    }
+
     private void dashboardAction(String title, String endpoint) {
-        card(title, "Firebase பாதுகாப்புடன் தரவைப் பார்க்க / Load account data", () -> loadDashboardData(title, endpoint));
+        dashboardAction(title, "Firebase பாதுகாப்புடன் தரவைப் பார்க்க / Load account data", endpoint);
+    }
+
+    private void dashboardAction(String title, String description, String endpoint) {
+        card(title, description, () -> loadDashboardData(title, endpoint));
     }
 
     private void loadDashboardData(String title, String endpoint) {
         if (sessionToken.isEmpty()) { showHome("மீண்டும் Login செய்யவும்."); return; }
         task(title + " loading...", () -> {
             JSONObject data = get(BACKEND + endpoint, sessionToken);
-            String rendered = data.toString(2);
-            if (rendered.length() > 9000) rendered = rendered.substring(0, 9000) + "\n…";
-            final String output = rendered;
             ui(() -> {
                 base(sessionRole.toUpperCase() + " Dashboard");
                 heading(title);
-                note(output);
+                dashboardRenderedItems = 0;
+                renderDashboardValue(title, data, 0);
+                if (dashboardRenderedItems >= 45) note("மேலும் பதிவுகள் உள்ளன. முழு விவரங்களுக்கு Refresh செய்யவும்.");
                 button("Back to Dashboard / திரும்பு", () -> {
                     if ("admin".equals(sessionRole)) showAdminDashboard();
                     else if ("customer".equals(sessionRole)) showCustomerDashboard();
@@ -252,6 +308,74 @@ public final class NativeRoleActivity extends Activity {
                 button("Logout / வெளியேறு", () -> logout());
             });
         });
+    }
+
+    private int dashboardRenderedItems = 0;
+
+    private void renderDashboardValue(String label, Object value, int depth) {
+        if (dashboardRenderedItems >= 45 || value == null || value == JSONObject.NULL) return;
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> keys = object.keys();
+            boolean found = false;
+            while (keys.hasNext() && dashboardRenderedItems < 45) {
+                String key = keys.next();
+                Object child = object.opt(key);
+                if (child == null || child == JSONObject.NULL) continue;
+                found = true;
+                String readable = dashboardReadableLabel(key);
+                if (child instanceof JSONObject || child instanceof org.json.JSONArray) {
+                    if (depth >= 2) {
+                        dashboardDataItem(readable, child.toString());
+                    } else {
+                        heading(readable);
+                        renderDashboardValue(readable, child, depth + 1);
+                    }
+                } else {
+                    dashboardDataItem(readable, String.valueOf(child));
+                }
+            }
+            if (!found && dashboardRenderedItems == 0) note("தற்போது பதிவுகள் எதுவும் இல்லை. / No records found.");
+            return;
+        }
+        if (value instanceof org.json.JSONArray) {
+            org.json.JSONArray array = (org.json.JSONArray) value;
+            if (array.length() == 0) {
+                note("தற்போது பதிவுகள் எதுவும் இல்லை. / No records found.");
+                return;
+            }
+            int limit = Math.min(array.length(), 20);
+            for (int i = 0; i < limit && dashboardRenderedItems < 45; i++) {
+                Object item = array.opt(i);
+                if (item instanceof JSONObject || item instanceof org.json.JSONArray) {
+                    heading(label + " · " + (i + 1));
+                    renderDashboardValue(label, item, depth + 1);
+                } else {
+                    dashboardDataItem(label + " · " + (i + 1), String.valueOf(item));
+                }
+            }
+            if (array.length() > limit) note((array.length() - limit) + " கூடுதல் பதிவுகள் உள்ளன.");
+            return;
+        }
+        dashboardDataItem(label, String.valueOf(value));
+    }
+
+    private String dashboardReadableLabel(String value) {
+        String text = String.valueOf(value == null ? "" : value).replace('_', ' ').replace('-', ' ');
+        text = text.replaceAll("([a-z0-9])([A-Z])", "$1 $2").trim();
+        if (text.isEmpty()) return "Details";
+        return text.substring(0, 1).toUpperCase() + text.substring(1);
+    }
+
+    private void dashboardDataItem(String label, String value) {
+        if (dashboardRenderedItems >= 45) return;
+        String display = value == null ? "" : value;
+        if (display.length() > 700) display = display.substring(0, 700) + "…";
+        TextView item = new TextView(this);
+        NativeUi.styleOutput(item);
+        item.setText(dashboardReadableLabel(label) + "\n" + display);
+        page.addView(item, params());
+        dashboardRenderedItems++;
     }
 
     private void dashboardFooter() {
