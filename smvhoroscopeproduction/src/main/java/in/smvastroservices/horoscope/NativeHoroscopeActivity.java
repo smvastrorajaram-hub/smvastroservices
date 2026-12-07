@@ -487,3 +487,4 @@ public final class NativeHoroscopeActivity extends Activity {
 }
 
 // Horoscope presentation is rendered with native Android views and the local Canvas Rasi chart.
+// Horoscope result cards include the Rasi chart and expandable detailed analysis.
