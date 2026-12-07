@@ -29,7 +29,9 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  assert.doesNotMatch(horoscopeManifest, /android[.]permission[.]INTERNET/);
+  // HOROSCOPE has native Firebase login/registration and therefore must retain
+  // Android network permission; this is not a WebView dependency.
+  assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
