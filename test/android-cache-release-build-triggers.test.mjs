@@ -20,7 +20,6 @@ test('SMV ASTRO production APK rebuilds when its root UI cache or location searc
   for (const trigger of ['pull_request', 'push']) {
     const block = section(astro, trigger);
     for (const file of [
-      'icon/astro_512.png',
       'public/sw.js',
       'public/main-location-search.js',
       'public/question-place-search.mjs',

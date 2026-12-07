@@ -12,7 +12,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import in.smvastroservices.nativeengine.NativeInputParser;
-import in.smvastroservices.nativeengine.NativeUi;
 import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
 
 import org.json.JSONArray;
