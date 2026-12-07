@@ -1,0 +1,28 @@
+name: Inspect Native APK Design ZIP
+on:
+  push:
+    branches:
+      - feature/native-offline-android-route-b-20261206
+    paths:
+      - .github/workflows/inspect-native-apk-design-zip.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download and inspect design ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://raw.githubusercontent.com/smvastrorajaram-hub/smvastroservices/main/my%20native%20apk%20design/smv-native-ui-redesign.zip" \
+            -o /tmp/smv-native-ui-redesign.zip
+          echo "ZIP_SIZE_BYTES=$(stat -c%s /tmp/smv-native-ui-redesign.zip)"
+          echo "----- ZIP FILE MANIFEST -----"
+          unzip -Z1 /tmp/smv-native-ui-redesign.zip
+          echo "----- ZIP VALIDATION -----"
+          unzip -t /tmp/smv-native-ui-redesign.zip
