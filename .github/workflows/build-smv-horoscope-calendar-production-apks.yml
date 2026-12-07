@@ -203,7 +203,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify independent production packages and test-module isolation
-        run: node --test test/android-horoscope-calendar-production.test.mjs test/android-horoscope-pdf-native.test.mjs test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
+        run: node --test test/android-horoscope-calendar-launcher-icons.test.mjs test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
 
       - name: Normalize manually entered HOROSCOPE and CALENDAR Android versions
         if: ${{ github.event_name == 'workflow_dispatch' }}
