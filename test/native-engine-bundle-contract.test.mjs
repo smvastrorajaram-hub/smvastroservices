@@ -78,7 +78,7 @@ test('native production manifests launch static Activities with no WebView MainA
     const manifest = await read(path);
     assert.match(manifest, new RegExp('android:name="' + launcher.replaceAll('.', '\\\\.') + '"'));
     assert.match(manifest, /android.intent.action.MAIN[\\s\\S]*?android.intent.category.LAUNCHER/);
-    assert.doesNotMatch(manifest, /android:name="\\.MainActivity"/);
+    assert.equal(manifest.includes('android:name=".MainActivity"'), false);
   }
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(dashboard, /Offline Native Dashboard/);
