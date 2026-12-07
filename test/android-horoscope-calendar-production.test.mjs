@@ -201,27 +201,28 @@ test('Public Horoscope and Calendar APK cards point to the verified Cloudflare r
   assert.ok(calendarHtml.includes('calendar-pwa.mjs'));
 });
 
-test('The production release workflow compiles both apps, signs with the existing certificate and publishes separate artifacts', () => {
-  const workflow = read('.github/workflows/build-smv-horoscope-calendar-production-apks.yml');
-  assert.match(workflow, /Build and sign SMV HOROSCOPE Release APK only/);
-  assert.match(workflow, /Build and sign SMV CALENDAR Release APK only/);
-  assert.match(workflow, /:smvhoroscopeproduction:assembleRelease/);
-  assert.match(workflow, /:smvcalendarproduction:assembleRelease/);
-  assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS|outputs\/apk\/debug/);
-  assert.equal((workflow.match(/:smvhoroscopeproduction:assembleRelease/g) || []).length, 1);
-  assert.equal((workflow.match(/:smvcalendarproduction:assembleRelease/g) || []).length, 1);
-  assert.match(workflow, /SMV_ANDROID_KEYSTORE_BASE64/);
-  assert.match(workflow, /smvastro-release/);
-  assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
-  assert.match(workflow, /SMV_HOROSCOPE_ANDROID_VERSION_NAME/);
-  assert.match(workflow, /SMV_CALENDAR_ANDROID_VERSION_NAME/);
-  assert.ok(workflow.includes('inputs.horoscope_version_name'));
-  assert.ok(workflow.includes('inputs.calendar_version_name'));
-  assert.match(workflow, /APK Signature Scheme v2/);
-  assert.match(workflow, /7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401/);
-  assert.match(workflow, /SMV-HOROSCOPE-PERMANENT-RELEASE-APK/);
-  assert.match(workflow, /SMV-CALENDAR-PERMANENT-RELEASE-APK/);
-  assert.match(workflow, /if-no-files-found: error/);
+test('HOROSCOPE and CALENDAR have two independent signed-only production workflows', () => {
+  const horoscope = read('.github/workflows/build-smv-horoscope-production-apk.yml');
+  const calendar = read('.github/workflows/build-smv-calendar-production-apk.yml');
+  assert.match(horoscope, /Build and sign SMV HOROSCOPE Release APK only/);
+  assert.match(calendar, /Build and sign SMV CALENDAR Release APK only/);
+  assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
+  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug|unsigned/i);
+  assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
+  assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
+  for (const workflow of [horoscope, calendar]) {
+    assert.match(workflow, /SMV_ANDROID_KEYSTORE_BASE64/);
+    assert.match(workflow, /smvastro-release/);
+    assert.match(workflow, /APK Signature Scheme v2/);
+    assert.match(workflow, /7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401/);
+    assert.match(workflow, /PERMANENT-RELEASE-APK/);
+    assert.match(workflow, /if-no-files-found: error/);
+    assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS|outputs\\/apk\\/debug/);
+  }
+  assert.doesNotMatch(horoscope, /:smvcalendarproduction:assembleRelease/);
+  assert.doesNotMatch(calendar, /:smvhoroscopeproduction:assembleRelease/);
+  assert.ok(!fs.existsSync(path.join(root, '.github/workflows/build-smv-horoscope-calendar-production-apks.yml')),
+    'The previous combined workflow must be removed.');
 });
 
 test('Admin Dashboard exposes separate upload, version history, refresh and delete managers for all three signed apps', () => {
