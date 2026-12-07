@@ -33,7 +33,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
-test('SMV ASTRO native dashboard contains only offline product launch actions', async () => {
+test('SMV ASTRO native home hides role dashboards and provides Firebase Login and role-specific Registration', async () => {
   const dashboard = await read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java');
   assert.match(dashboard, /SMV ASTRO/);
   assert.match(dashboard, /NativeUi\.addHeader/);
