@@ -1,3 +1,4 @@
+# Independent signed-only release workflow; regression test checks app isolation and forbids Debug APK outputs.
 name: Build SMV HOROSCOPE Signed Release APK
 on:
   workflow_dispatch:
