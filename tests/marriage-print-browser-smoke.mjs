@@ -284,10 +284,15 @@ try{
  },{html:horoscopeRender.html,selection:horoscopeSelection,birth:horoscopeChart.birth||{}});
  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
  await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
+ await page.emulateMediaType('print');
  const horoscopePrint=await page.evaluate(async()=>{
   await document.fonts.ready;
   const root=document.getElementById('printReport'),table=root.querySelector('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable)'),section=table?.closest('.smv-shadbala-section');
+  const rootWidth=root.getBoundingClientRect().width,tables=[...root.querySelectorAll('table')];
   return {
+   rootWidth,tableCount:tables.length,
+   overflowTables:tables.filter(t=>t.getBoundingClientRect().width>rootWidth+1||t.scrollWidth>t.clientWidth+1)
+    .map(t=>({className:t.className,width:t.getBoundingClientRect().width,clientWidth:t.clientWidth,scrollWidth:t.scrollWidth,minWidth:getComputedStyle(t).minWidth})),
    rows:[...table.querySelectorAll('tbody tr')].map(tr=>({name:tr.cells[0]?.innerText.trim(),total:tr.cells[7]?.innerText.trim()})),
    headers:[...table.querySelectorAll('thead th')].map(th=>th.innerText.trim()),
    shadbalaBreakInside:section?getComputedStyle(section).breakInside:'missing',
@@ -298,6 +303,8 @@ try{
   };
  });
  assert.equal(horoscopePrint.rows.length,7,'Saved Horoscope print DOM preserves all seven Shadbala rows');
+ assert.ok(horoscopePrint.tableCount>0,'Tamil Horoscope print contains calculation tables');
+ assert.equal(horoscopePrint.overflowTables.length,0,'Tamil Horoscope tables fit the printable report width without horizontal overflow: '+JSON.stringify(horoscopePrint.overflowTables));
  assert.equal(horoscopePrint.shadbalaBreakInside,'avoid','Horoscope Shadbala title and table are kept together during pagination');
  assert.equal(horoscopePrint.headingInsideSameSection,true,'Horoscope Shadbala heading and table share a pagination wrapper');
  assert.equal(horoscopePrint.tableRowsInSection,7,'Pagination wrapper contains all seven final Shadbala rows');
@@ -314,6 +321,57 @@ try{
  const horoscopePdfPages=assertNoSparsePrintPages(fileURLToPath(horoscopePdf),'Standalone Horoscope');
  assert.ok(horoscopePdfPages>=2,'Standalone Horoscope should paginate to multiple pages');
  await page.screenshot({path:fileURLToPath(new URL('horoscope-print-strength6.png',output)),fullPage:false});
+
+ // English Saved Horoscope PDF uses the same report-print route. Assert that
+ // no calculation table exceeds the printable report column in either language.
+ await page.goto(new URL('__horoscope_pdf_smoke_temp.html',origin).href,{waitUntil:'domcontentloaded',timeout:30000});
+ await page.waitForFunction(()=>typeof window.__smvRenderCachedCore==='function',{timeout:15000});
+ const englishHoroscopeHtml=await page.evaluate(data=>{
+  document.documentElement.lang='en';
+  try{localStorage.setItem('smvLanguage','en');}catch{}
+  window.__smvRenderCachedCore(data);
+  return document.getElementById('tamilHoroscopeResult').innerHTML;
+ },horoscopeChart);
+ const englishSelection={...horoscopeSelection,key:'smv-strength6-horoscope-pdf-smoke-en',language:'en'};
+ await page.evaluate(async({html,selection,birth})=>{
+  const db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open('smv-reports-v2',3);
+   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+  });
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('reports','readwrite');
+   tx.objectStore('reports').put({
+    key:selection.key,owner:selection.owner,feature:'advanced_analysis',name:'B.V. Raman Horoscope PDF QA',
+    language:'en',html,views:{en:html},identity:{date:birth?.date||'1992-07-31',time:birth?.time||'22:05',birthPlace:'Perambalur'},
+    calculation:{birth:birth||{},birthPlace:'Perambalur'},cover:{person:{name:'B.V. Raman Horoscope PDF QA',place:'Perambalur'}},
+    createdAt:Date.now(),updatedAt:Date.now(),deleted:false
+   });
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  db.close();
+  sessionStorage.setItem('smv-print-report',JSON.stringify(selection));
+ },{html:englishHoroscopeHtml,selection:englishSelection,birth:horoscopeChart.birth||{}});
+ await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
+ await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
+ await page.emulateMediaType('print');
+ const englishFit=await page.evaluate(()=>{
+  const root=document.getElementById('printReport'),rootWidth=root.getBoundingClientRect().width;
+  const tables=[...root.querySelectorAll('table')];
+  return {
+   rootWidth,tables:tables.length,
+   overflow:tables.filter(table=>table.getBoundingClientRect().width>rootWidth+1||table.scrollWidth>table.clientWidth+1)
+    .map(table=>({className:table.className,width:table.getBoundingClientRect().width,clientWidth:table.clientWidth,scrollWidth:table.scrollWidth,minWidth:getComputedStyle(table).minWidth})),
+   language:document.documentElement.lang
+  };
+ });
+ assert.equal(englishFit.language,'en','English print language is selected');
+ assert.ok(englishFit.tables>0,'English Horoscope print contains calculation tables');
+ assert.equal(englishFit.overflow.length,0,'English Horoscope tables fit the printable report width without horizontal overflow: '+JSON.stringify(englishFit.overflow));
+ const englishPdf=new URL('horoscope-print-strength6-en.pdf',output);
+ await page.pdf({path:fileURLToPath(englishPdf),format:'A4',printBackground:true,preferCSSPageSize:true});
+ assert.ok((await stat(englishPdf)).size>25000,'English Horoscope PDF is generated');
+ assert.ok(assertNoSparsePrintPages(fileURLToPath(englishPdf),'Standalone English Horoscope')>=2,'English Horoscope report paginates across A4 pages');
+ console.log('HOROSCOPE_PRINT_FIT',JSON.stringify({tamil:'generated',english:englishFit}));
 
  // V1: English Special Dasa must not leak Tamil source values into late-rendered or expanded rows.
  const englishDasaFixture=new URL('__horoscope_english_dasa_language_temp.html',root);

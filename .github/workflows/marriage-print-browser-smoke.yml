@@ -1,5 +1,10 @@
 name: Marriage Matching Native Print Smoke
 on:
+  pull_request:
+    paths:
+      - 'public/horoscope/report-print.css'
+      - 'tests/marriage-print-browser-smoke.mjs'
+      - '.github/workflows/marriage-print-browser-smoke.yml'
   push:
     branches: [main]
     paths:
