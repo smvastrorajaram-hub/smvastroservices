@@ -1,5 +1,6 @@
 name: Prediction Engine V2 Regression Tests
 # Branch-only CI: keep all V2 checks away from the production main branch.
+# This main-synced workflow runs calculation, interpretation, event and adapter regression tests.
 
 on:
   pull_request:
