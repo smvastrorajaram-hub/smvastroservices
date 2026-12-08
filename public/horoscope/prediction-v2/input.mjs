@@ -5,6 +5,12 @@ const arr = value => Array.isArray(value) ? value : [];
 const str = value => typeof value === 'string' && value.trim() ? value.trim() : null;
 const num = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
 const date = value => { const s=str(value); if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const d=new Date(`${s}T00:00:00Z`); return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s?s:null; };
+const instant = value => {
+  const s=str(value);
+  if(!s||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,3})?Z$/.test(s)) return null;
+  const stamp=Date.parse(s);
+  return Number.isFinite(stamp)?new Date(stamp).toISOString():null;
+};
 export const canonicalPlanet = value => { const s=str(value); return s ? (PLANETS.get(s.toLocaleLowerCase()) || s) : null; };
 export function canonicalPolarity(value) {
   const s=str(value)?.toLocaleLowerCase();
@@ -51,19 +57,19 @@ function period(raw,inherited={}) {
   if(!raw||typeof raw!=='object') return [];
   const lord=canonicalPlanet(raw.lord??raw.planet??raw.dasaLord??raw.dashaLord),rawLevel=str(raw.level??raw.type??raw.periodType)?.toUpperCase();
   const level=['MD','MAHADASHA','MAHA DASHA'].includes(rawLevel)?'MD':['MD/AD','MD+AD','MD_AD'].includes(rawLevel)?'MD/AD':['AD','BHUKTI','ANTARDASHA','ANTAR DASHA'].includes(rawLevel)?'AD':['PD','ANTARA','PRATYANTAR','PRATYANTARDASHA'].includes(rawLevel)?'PD':inherited.level||'MD';
-  const start=date(raw.start??raw.from??raw.startDate),end=date(raw.end??raw.to??raw.endDate),out=[];
-  if(lord&&start&&end&&start<=end) out.push({level,lord,relatedLords:[...new Set(arr(raw.relatedLords).map(canonicalPlanet).filter(Boolean))],start,end,mdLord:canonicalPlanet(raw.mdLord??inherited.mdLord??(level==='MD'?lord:null)),adLord:canonicalPlanet(raw.adLord??inherited.adLord??(level==='AD'?lord:null)),pdLord:canonicalPlanet(raw.pdLord??(level==='PD'?lord:null)),polarity:canonicalPolarity(raw.polarity??raw.signal??raw.quality),source:str(raw.source)||'calculated-dasha-period'});
+  const start=date(raw.start??raw.from??raw.startDate),end=date(raw.end??raw.to??raw.endDate),startUtc=instant(raw.startUtc),endUtc=instant(raw.endUtc),out=[];
+  if(lord&&start&&end&&start<=end) out.push({level,lord,relatedLords:[...new Set(arr(raw.relatedLords).map(canonicalPlanet).filter(Boolean))],start,end,startUtc,endUtc,mdLord:canonicalPlanet(raw.mdLord??inherited.mdLord??(level==='MD'?lord:null)),adLord:canonicalPlanet(raw.adLord??inherited.adLord??(level==='AD'?lord:null)),pdLord:canonicalPlanet(raw.pdLord??(level==='PD'?lord:null)),polarity:canonicalPolarity(raw.polarity??raw.signal??raw.quality),source:str(raw.source)||'calculated-dasha-period'});
   for(const child of arr(raw.children??raw.subPeriods??raw.periods??raw.antardashas??raw.pratyantardashas)) { const childLevel=level==='MD'?'AD':'PD'; out.push(...period(child,{level:childLevel,mdLord:level==='MD'?lord:inherited.mdLord,adLord:childLevel==='AD'?canonicalPlanet(child?.lord??child?.planet):(level==='AD'?lord:inherited.adLord)})); }
   return out;
 }
 function transit(raw) {
   if(!raw||typeof raw!=='object') return null;
-  const planet=canonicalPlanet(raw.planet??raw.name??raw.graha),start=date(raw.start??raw.from??raw.date),end=date(raw.end??raw.to??raw.date),house=num(raw.house??raw.transitHouse??raw.houseNumber);
+  const planet=canonicalPlanet(raw.planet??raw.name??raw.graha),start=date(raw.start??raw.from??raw.date),end=date(raw.end??raw.to??raw.date),startUtc=instant(raw.startUtc),endUtc=instant(raw.endUtc),house=num(raw.house??raw.transitHouse??raw.houseNumber);
   const rawAshtaka=raw.ashtakavarga&&typeof raw.ashtakavarga==='object'?raw.ashtakavarga:{};
   const bhinnaBindus=num(rawAshtaka.bhinnaBindus);
   const sarvaBindus=num(rawAshtaka.sarvaBindus);
   return planet&&start&&end&&start<=end?{
-    planet,start,end,
+    planet,start,end,startUtc,endUtc,
     house:Number.isInteger(house)&&house>=1&&house<=12?house:null,
     sign:str(raw.sign??raw.rasi),
     polarity:canonicalPolarity(raw.polarity??raw.signal??raw.quality),
