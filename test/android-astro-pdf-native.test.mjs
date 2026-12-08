@@ -7,12 +7,26 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const astro = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
+const nativeBridge = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java');
 const astroWorkflow = read('.github/workflows/build-smv-astro-production-apk.yml');
 const horoscope = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
 const horoscopeIndex = read('public/horoscope/index.html');
 const reportPage = read('public/horoscope/report-print.html');
 const reportScript = read('public/horoscope/report-print.js');
 const reportStore = read('public/horoscope/report-store.mjs');
+
+test('SMV ASTRO Blog detail links open in the external browser only for validated public content URLs', () => {
+  assert.match(astro, /target\.pathname===\'\/content\.html\'/);
+  assert.match(astro, /target\.searchParams\.has\(\'id\'\)/);
+  assert.match(astro, /SMVNativeCalls\.openPublicContent\(target\.href\)/);
+  assert.match(nativeBridge, /openPublicContent: function \(url\) \{ send\(\'openPublicContent\', \'\', url\); \}/);
+  assert.match(nativeBridge, /if \("openPublicContent"\.equals\(action\)\)/);
+  assert.match(nativeBridge, /new Intent\(Intent\.ACTION_VIEW, uri\)/);
+  assert.match(nativeBridge, /"\/content\.html"\.equals\(uri\.getPath\(\)\)/);
+  assert.match(nativeBridge, /uri\.getQueryParameter\("id"\)/);
+  assert.match(nativeBridge, /isTrustedOrigin\(uri\)/);
+  assert.match(nativeBridge, /id\.matches\("\[A-Za-z0-9_-\]\{1,128\}"\)/);
+});
 
 test('SMV ASTRO PDF route guard matches the real redirected report URL and preserves the legacy route', () => {
   assert.ok(astro.includes("webView.addJavascriptInterface(new NativePdfBridge(), \"SMVAstroNativePdf\")"), "ASTRO native PDF bridge is installed");
