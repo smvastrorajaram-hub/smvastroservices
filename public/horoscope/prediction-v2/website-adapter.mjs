@@ -302,6 +302,17 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
     chart.dashas?.mahadashas ??
     chart.dashas ??
     [];
+  // The website's 12-domain/15-year judgement report is assembled by the
+  // separate SMVD1IntegratedV303 + d1-15-year-reading path after full().
+  // Accept that already-computed report independently; never rebuild it here.
+  const supplemental = options.supplementalEvidence ??
+    full.supplementalEvidence ?? {};
+  const lifeReport = options.lifeReport ?? full.lifeReport ??
+    supplemental.lifeReport ?? null;
+  const lifeTimeline = options.lifeTimeline ?? full.lifeTimeline ??
+    supplemental.lifeTimeline ?? null;
+  const specialistResults = options.specialistResults ??
+    full.specialistResults ?? supplemental.specialistResults ?? null;
   const input = {
     referenceDate,
     birthDate,
@@ -370,7 +381,14 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
         tajaka: advanced.tajaka ?? null,
         returnChart: chart.tajakaAnnual ?? null
       },
+      // Keep the complete Advanced output as well as named projections above.
+      advancedResult: advanced,
       dashaSystems: full.phase4 ?? null,
+      // These are produced by the website's separate, already-calculated
+      // judgement/timeline pipeline and are passed through without mutation.
+      lifeReport,
+      lifeTimeline,
+      specialistResults,
       transitSnapshot: full.transit ?? null,
       birthPanchang: full.birthPanchang ?? null,
       dailyPanchang: full.dailyPanchang ?? null,
@@ -392,7 +410,10 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
       hasAshtakavarga: true,
       hasJaimini: Boolean(jaiminiAudit),
       hasTajaka: Boolean(advanced.tajaka),
-      hasAlternateDashaSystems: Boolean(full.phase4)
+      hasAlternateDashaSystems: Boolean(full.phase4),
+      hasLifeReport: Boolean(lifeReport),
+      hasLifeTimeline: Boolean(lifeTimeline),
+      hasSpecialistResults: Boolean(specialistResults)
     }
   };
 }
