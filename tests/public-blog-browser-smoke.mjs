@@ -175,16 +175,66 @@ try {
     });
     await page.click(blogSelector);
     const popup = await popupPromise;
-    popup.setDefaultTimeout(90000);
-    popup.setDefaultNavigationTimeout(90000);
+    popup.setDefaultTimeout(60000);
+    popup.setDefaultNavigationTimeout(60000);
 
-    await popup.waitForFunction(() => {
-      const title = document.getElementById('smvContentTitle');
-      const body = document.getElementById('smvContentBody');
-      const article = document.getElementById('smvContentArticle');
-      return !!article && !article.hidden && !!title && !!body && !body.hidden &&
-        body.textContent.includes('Transit Period:');
-    }, { timeout: 90000 });
+    const popupConsoleErrors = [];
+    const popupPageErrors = [];
+    const popupResponses = [];
+    popup.on('console', message => {
+      if (message.type() === 'error') popupConsoleErrors.push(message.text());
+    });
+    popup.on('pageerror', error => {
+      popupPageErrors.push(error?.message || String(error || 'Unknown popup page error.'));
+    });
+    popup.on('response', async response => {
+      const url = response.url();
+      if (url.includes('/public/content') || url.includes('blog-Fiip2LKJ1DkacwNyCmjV')) {
+        let headers = {};
+        try { headers = await response.allHeaders(); } catch (_) {}
+        popupResponses.push({
+          status: response.status(),
+          url,
+          accessControlAllowOrigin: headers['access-control-allow-origin'] || '',
+          contentType: headers['content-type'] || ''
+        });
+      }
+    });
+
+    try {
+      await popup.waitForFunction(() => {
+        const title = document.getElementById('smvContentTitle');
+        const body = document.getElementById('smvContentBody');
+        const article = document.getElementById('smvContentArticle');
+        return !!article && !article.hidden && !!title && !!body && !body.hidden &&
+          body.textContent.includes('Transit Period:');
+      }, { timeout: 45000 });
+    } catch (waitError) {
+      let detailState = null;
+      try {
+        detailState = await popup.evaluate(() => ({
+          url: location.href,
+          readyState: document.readyState,
+          title: document.title,
+          status: document.getElementById('smvContentStatus')?.textContent || '',
+          statusHidden: !!document.getElementById('smvContentStatus')?.hidden,
+          articleHidden: !!document.getElementById('smvContentArticle')?.hidden,
+          kind: document.getElementById('smvContentKind')?.textContent || '',
+          contentTitle: document.getElementById('smvContentTitle')?.textContent || '',
+          bodyHidden: !!document.getElementById('smvContentBody')?.hidden,
+          bodyText: document.getElementById('smvContentBody')?.textContent || '',
+          cover: document.getElementById('smvContentCover')?.getAttribute('src') || ''
+        }));
+      } catch (stateError) {
+        detailState = { stateError: stateError?.message || String(stateError), url: popup.url() };
+      }
+      throw new Error(origin + ' Blog detail did not render. DOM state: ' +
+        JSON.stringify(detailState) +
+        '; popup API/body responses: ' + JSON.stringify(popupResponses) +
+        '; popup page errors: ' + JSON.stringify(popupPageErrors) +
+        '; popup console errors: ' + JSON.stringify(popupConsoleErrors) +
+        '; wait error: ' + (waitError?.message || String(waitError)));
+    }
 
     const article = await popup.evaluate(() => ({
       title: document.getElementById('smvContentTitle')?.textContent?.trim() || '',
