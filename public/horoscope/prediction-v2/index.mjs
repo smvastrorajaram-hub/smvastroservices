@@ -12,23 +12,28 @@ import { calculatePredictionV2Input } from './calculation.mjs';
 import { applyJyotishaInterpretation, JYOTISHA_INTERPRETATION_VERSION, JYOTISHA_RULE_REGISTRY, EVENT_INTERPRETATION_REGISTRY } from './jyotisha-interpretation.mjs';
 import { buildAshtakavarga } from './ashtakavarga.mjs';
 import { buildJaiminiSupplementaryAnalysis } from './jaimini.mjs';
+import { adaptSMVWebsiteFullResultForPredictionV2 } from './website-adapter.mjs';
 
 /** Read-only V2 shadow evaluator; never calls or changes V1 or production state. */
 export function buildPredictionV2(rawInput) {
   const input = normalizePredictionInput(rawInput);
-  let ashtakavarga = null;
-  try {
-    ashtakavarga = buildAshtakavarga(input.chart);
-  } catch (error) {
-    input.warnings.push('Ashtakavarga was not calculated: ' + error.message);
+  let ashtakavarga = input.ashtakavarga || null;
+  if (!ashtakavarga) {
+    try {
+      ashtakavarga = buildAshtakavarga(input.chart);
+    } catch (error) {
+      input.warnings.push('Ashtakavarga was not calculated: ' + error.message);
+    }
   }
   input.ashtakavarga = ashtakavarga;
   const interpretationAudit = applyJyotishaInterpretation(input);
-  let jaiminiAudit = null;
-  try {
-    jaiminiAudit = buildJaiminiSupplementaryAnalysis(input.chart);
-  } catch (error) {
-    input.warnings.push('Jaimini supplementary audit was not calculated: ' + error.message);
+  let jaiminiAudit = input.jaiminiAudit || null;
+  if (!jaiminiAudit) {
+    try {
+      jaiminiAudit = buildJaiminiSupplementaryAnalysis(input.chart);
+    } catch (error) {
+      input.warnings.push('Jaimini supplementary audit was not calculated: ' + error.message);
+    }
   }
   const evidence = buildDomainEvidence(input);
   const dasha = buildDashaWindows(input);
@@ -75,6 +80,10 @@ export function buildPredictionV2(rawInput) {
     narrative,
     domainNarrativeAudit: domainNarrativeBuild.audit,
     jaiminiAudit,
+    ...(input.websiteEvidence ? {
+      sourceMode: 'website-calculation-reuse',
+      websiteEvidence: input.websiteEvidence
+    } : {}),
     interpretationAudit: {
       ...interpretationAudit,
       eventCatalogVersion: EVENT_CATALOG_VERSION,
@@ -105,7 +114,17 @@ export function buildPredictionV2(rawInput) {
       noMissingVargaInference: true,
       noDashaOrTransitExtrapolation: true,
       confidenceIsEvidenceCoverageOnly: true,
-      customerOutputNotConnected: true
+      customerOutputNotConnected: true,
+      ...(input.websiteEvidence ? {
+        websiteCalculationReused: true,
+        websiteShadbalaRecalculated: false,
+        websiteBhavaBalaRecalculated: false,
+        websiteAshtakavargaRecalculated: false,
+        websiteVargasRecalculated: false,
+        websiteJaiminiRecalculated: false,
+        websiteDashaSystemsRecalculated: false,
+        websiteTajakaRecalculated: false
+      } : {})
     }
   };
 }
@@ -136,6 +155,30 @@ export async function buildPredictionV2FromBirthData(rawInput) {
   };
 }
 
+export function buildPredictionV2FromWebsiteFullResult(fullResult, options = {}) {
+  const adapted = adaptSMVWebsiteFullResultForPredictionV2(fullResult, options);
+  const result = buildPredictionV2(adapted.input);
+  return {
+    ...result,
+    mode: 'shadow-only',
+    sourceMode: 'website-calculation-reuse',
+    productionActivated: false,
+    websiteSourceCoverage: adapted.coverage,
+    policy: {
+      ...result.policy,
+      websiteCalculationReused: true,
+      websiteShadbalaRecalculated: false,
+      websiteBhavaBalaRecalculated: false,
+      websiteAshtakavargaRecalculated: false,
+      websiteVargasRecalculated: false,
+      websiteJaiminiRecalculated: false,
+      websiteDashaSystemsRecalculated: false,
+      websiteTajakaRecalculated: false,
+      customerReportApproved: false
+    }
+  };
+}
+
 export function buildPredictionV2FromV1Evidence(v1Evidence) {
   return buildPredictionV2(adaptV1EvidenceForPredictionV2(v1Evidence));
 }
@@ -155,4 +198,5 @@ export { VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS, vargaSign, vargaLongitude 
 export { buildVimshottariPeriods } from './dasha.mjs';
 export { buildSwissTransitWindows } from './transit.mjs';
 export { adaptV1EvidenceForPredictionV2 } from './adapter.mjs';
+export { adaptSMVWebsiteFullResultForPredictionV2 } from './website-adapter.mjs';
 export { applyJyotishaInterpretation, classifyFunctionalLordship, classifyPlanetaryDignity, classifyPlanetaryInfluence, buildGrahaDrishti, JYOTISHA_INTERPRETATION_VERSION, JYOTISHA_RULE_REGISTRY, EVENT_INTERPRETATION_REGISTRY, PLANETARY_FACT_REGISTRY, COMBUSTION_ORBS_DEGREES } from './jyotisha-interpretation.mjs';
