@@ -9,6 +9,7 @@ import { offsetMinutesAt } from '../offline/places/timezone.mjs';
 import { buildVargaChart, VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS } from './varga.mjs';
 import { buildVimshottariPeriods } from './dasha.mjs';
 import { buildSwissTransitWindows } from './transit.mjs';
+import { buildAshtakavarga } from './ashtakavarga.mjs';
 
 const SIGN_NAMES = Object.freeze([
   'Aries','Taurus','Gemini','Cancer','Leo','Virgo',
@@ -192,6 +193,7 @@ export async function calculatePredictionV2Input(raw = {}) {
     houses:d1Houses,
     aspects:[]
   };
+  const ashtakavarga = buildAshtakavarga(d1);
 
   const vargas = Object.create(null);
   for (const division of VARGA_DIVISIONS) {
@@ -208,6 +210,7 @@ export async function calculatePredictionV2Input(raw = {}) {
     swiss,
     referenceDate,
     natalAscendantLongitude:ascendantLongitude,
+    ashtakavarga,
     horizonDays
   });
   const ayanamsaDegrees = swiss.ayanamsa(birthJd.ut);
@@ -224,6 +227,7 @@ export async function calculatePredictionV2Input(raw = {}) {
     context,
     chart:d1,
     vargas,
+    ashtakavarga,
     dashas:dasha.periods,
     transits:transit.windows
   };
@@ -245,6 +249,12 @@ export async function calculatePredictionV2Input(raw = {}) {
     vargaMethods:VARGA_METHODS,
     dasha:dasha.metadata,
     transit:transit.metadata,
+    ashtakavarga:{
+      method:ashtakavarga.method,
+      planetTotals:ashtakavarga.planetTotals,
+      totalBindus:ashtakavarga.totalBindus,
+      sarvashtakavarga:ashtakavarga.sarvashtakavarga
+    },
     independentlyCalculatedByV2:true,
     usesV1CalculationOrNarrative:false
   };
