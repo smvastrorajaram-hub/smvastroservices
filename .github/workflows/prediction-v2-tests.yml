@@ -20,6 +20,7 @@ on:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
       - 'tests/prediction-v2-*.test.mjs'
+      - 'scripts/build-prediction-v2-1992-quality-pdf.py'
       - '.github/workflows/prediction-v2-tests.yml'
 
 permissions:
