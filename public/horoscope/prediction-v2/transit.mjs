@@ -203,8 +203,13 @@ export async function buildSwissTransitWindows({
       rahuWindow.start,
       rahuWindow.end,
       ascSign,
-      'v2-swiss-ephemeris-daily-sampled-opposite-node',
-      ashtakavarga
+      'v2-swiss-ephemeris-opposite-node',
+      ashtakavarga,
+      {
+        startUtc:rahuWindow.startUtc,
+        endUtc:rahuWindow.endUtc,
+        endIsHorizonCutoff:rahuWindow.endIsHorizonCutoff
+      }
     ));
   }
 
