@@ -106,6 +106,9 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   const horoscopeAuth = read("public/horoscope/horoscope-auth.mjs");
   assert.ok(horoscopeAuth.includes("state.backend+'/account/role'"));
   assert.ok(horoscopeAuth.includes("authorization.success!==true"));
+  const horoscopeRoleRequest = horoscopeAuth.split("fetch(state.backend+'/account/role'")[1]?.split("});")[0] || "";
+  assert.ok(horoscopeRoleRequest.includes("cache:'no-store'"), "Horoscope role lookup must bypass caches");
+  assert.ok(!horoscopeRoleRequest.includes("'Cache-Control':'no-cache'"), "Do not trigger a CORS preflight with a non-allowlisted Cache-Control request header");
   assert.ok(!horoscopeAuth.includes("getDoc(fsMod.doc(fs,'smv_users',u.uid))"));
   assert.ok(horoscopeAuth.includes("authMod.browserSessionPersistence"), "Horoscope login must survive refresh but remain tab-scoped");
   assert.ok(!horoscopeAuth.includes("browserLocalPersistence"), "Horoscope login must not persist across browser sessions");
