@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig, responseHeaders] = await Promise.all([
+const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig, responseHeaders, staticDeployWorkflow] = await Promise.all([
   read('../public/smvastro.mjs'),
   read('../public/index.html'),
   read('../public/content.html'),
   read('../public/sw.js'),
   read('../public/smv-ui.css'),
   read('../cloudflare/backend-api/wrangler.production.jsonc'),
-  read('../public/_headers')
+  read('../public/_headers'),
+  read('../.github/workflows/static.yml')
 ]);
 
 const renderStart = homeModule.indexOf('function smvRenderPublicContent(items){');
@@ -158,6 +159,18 @@ test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () =
   assert.match(detailHtml, /document\.createElement\('video'\)/);
   assert.match(detailHtml, /document\.createElement\('audio'\)/);
   assert.match(detailHtml, /document\.createElement\('iframe'\)/);
+});
+
+test('Production static website deployment targets only the Cloudflare Pages site and verifies both website hosts', () => {
+  assert.match(staticDeployWorkflow, /name: Deploy SMV ASTRO website to Cloudflare Pages/);
+  assert.match(staticDeployWorkflow, /wrangler@4\.158\.0 pages deploy public/);
+  assert.match(staticDeployWorkflow, /--project-name smvastroservices/);
+  assert.match(staticDeployWorkflow, /--branch main/);
+  assert.match(staticDeployWorkflow, /verify_host "smvastroservices\.in"/);
+  assert.match(staticDeployWorkflow, /verify_host "smvastroservices\.pages\.dev"/);
+  assert.match(staticDeployWorkflow, /CLOUDFLARE_PAGES_API_TOKEN/);
+  assert.doesNotMatch(staticDeployWorkflow, /actions\/configure-pages@v5|actions\/deploy-pages@v5/);
+  assert.doesNotMatch(staticDeployWorkflow, /smv-horoscope-pwa|smv-calendar-pwa/);
 });
 
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {

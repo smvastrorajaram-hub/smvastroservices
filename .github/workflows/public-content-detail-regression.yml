@@ -13,6 +13,7 @@ on:
       - "package.json"
       - "tests/public-content-detail-page-regression.mjs"
       - ".github/workflows/public-content-detail-regression.yml"
+      - ".github/workflows/static.yml"
   push:
     branches: [main]
     paths:

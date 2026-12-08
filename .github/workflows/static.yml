@@ -1,109 +1,101 @@
-# Simple workflow for deploying static content to Pages
-name: Deploy static content to Pages
+name: Deploy SMV ASTRO website to Cloudflare Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
-    branches: ["main"]
+    branches: [main]
     paths:
-      - 'public/**'
-
-  # Allows you to run this workflow manually from the Actions tab
+      - "public/**"
+      - ".github/workflows/static.yml"
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: cloudflare-pages-smvastroservices-production
   cancel-in-progress: false
 
 jobs:
-  # Main SMV ASTRO GitHub Pages deployment
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  deploy-cloudflare-pages:
+    name: Deploy .in and Pages.dev website
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Checkout
+      - name: Checkout exact production source
         uses: actions/checkout@v4
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          # Give every rerun attempt its own artifact name. Artifacts from
-          # previous attempts remain attached to the same workflow run.
-          name: github-pages-${{ github.run_attempt }}
-          # Upload entire public site
-          path: './public'
+          node-version: "22"
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-        with:
-          # Deploy only the artifact uploaded by this exact run attempt.
-          artifact_name: github-pages-${{ github.run_attempt }}
-
-  # After the main site is live, immediately tell the two independent
-  # satellite PWA repositories to rebuild from the latest main source.
-  sync-independent-pwas:
-    name: Sync Horoscope + Calendar PWAs
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger satellite PWA deployments
-        env:
-          GH_TOKEN: ${{ secrets.SMV_PWA_SYNC_TOKEN }}
+      - name: Verify Cloudflare Pages deployment credentials
         shell: bash
         run: |
-          set -u
+          set -euo pipefail
+          test -n "${CLOUDFLARE_API_TOKEN:-}" || {
+            echo "::error::Configure CLOUDFLARE_PAGES_API_TOKEN (Cloudflare Pages: Edit) or a Pages-enabled CLOUDFLARE_API_TOKEN in the GitHub production environment."
+            exit 1
+          }
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || {
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing from the GitHub production environment."
+            exit 1
+          }
+          echo "Cloudflare Pages deployment credentials are present; secret values remain hidden."
 
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::warning::SMV_PWA_SYNC_TOKEN is not configured. Main Pages deploy succeeded; satellite instant-sync was skipped."
-            exit 0
-          fi
+      - name: Run public Blog and Media detail regression tests
+        run: node --test tests/public-content-detail-page-regression.mjs
 
-          failed=0
+      - name: Deploy the public website to the existing Cloudflare Pages project
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.158.0 pages deploy public \
+            --project-name smvastroservices \
+            --branch main \
+            --commit-hash "$GITHUB_SHA" \
+            --commit-message "SMV ASTRO website $GITHUB_SHA"
 
-          trigger() {
-            repo="$1"
-            workflow="$2"
+      - name: Verify the new Blog reader is live on both production hosts
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_pages="smv-20261208-blog-detail-astro-v3"
+          expected_prod="smv-20261208-blog-detail-astro-prod-v3"
 
-            response_file="$(mktemp)"
-            status="$(
-              curl -sS \
-                -o "$response_file" \
-                -w "%{http_code}" \
-                -X POST \
-                -H "Accept: application/vnd.github+json" \
-                -H "Authorization: Bearer ${GH_TOKEN}" \
-                -H "X-GitHub-Api-Version: 2022-11-28" \
-                "https://api.github.com/repos/smvastrorajaram-hub/${repo}/actions/workflows/${workflow}/dispatches" \
-                -d '{"ref":"main"}'
-            )"
+          verify_host() {
+            host="$1"
+            expected="$2"
+            echo "Verifying https://${host}/"
 
-            if [ "$status" = "204" ]; then
-              echo "Triggered ${repo} successfully."
-            else
-              echo "::error::Could not trigger ${repo}. GitHub HTTP ${status}."
-              cat "$response_file" || true
-              echo
-              failed=1
-            fi
+            for attempt in $(seq 1 12); do
+              sw_file="$(mktemp)"
+              html_file="$(mktemp)"
+              sw_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$sw_file" --write-out '%{http_code}' "https://${host}/sw.js?deploy=${GITHUB_SHA}" || true)"
+              html_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$html_file" --write-out '%{http_code}' "https://${host}/content.html?id=Fiip2LKJ1DkacwNyCmjV&deploy=${GITHUB_SHA}" || true)"
 
-            rm -f "$response_file"
+              if [ "$sw_code" = "200" ] &&
+                 [ "$html_code" = "200" ] &&
+                 grep -Fq "$expected" "$sw_file" &&
+                 grep -Fq "hasFreshSnapshot" "$html_file" &&
+                 grep -Fq "smv-public-content-last-good-v1" "$html_file"; then
+                echo "PASS: ${host} serves the new Blog reader and cache release."
+                rm -f "$sw_file" "$html_file"
+                return 0
+              fi
+
+              echo "${host}: attempt ${attempt}/12, sw=${sw_code}, content=${html_code}; waiting for the Pages edge to update."
+              rm -f "$sw_file" "$html_file"
+              sleep 5
+            done
+
+            echo "::error::${host} did not serve the new Blog reader after deployment."
+            return 1
           }
 
-          trigger "smv-horoscope-pwa" "deploy-pages.yml"
-          trigger "smv-calendar-pwa" "deploy-pages.yml"
-
-          exit "$failed"
+          verify_host "smvastroservices.in" "$expected_prod"
+          verify_host "smvastroservices.pages.dev" "$expected_pages"
