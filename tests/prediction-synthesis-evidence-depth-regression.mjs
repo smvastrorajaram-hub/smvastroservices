@@ -78,7 +78,7 @@ for(const fragment of ['House 2','Mars','house 3','House 6','Sun','house 5','Hou
 }
 assert.ok(enText.includes('Shadbala ratio 0.95'),'below-threshold 10th lord strength is disclosed');
 assert.ok(enText.includes('Shadbala ratio 1.32'),'supporting 11th lord strength is disclosed');
-assert.ok(enText.includes('D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
+assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
 assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
 assert.ok(enText.includes('Career depth: responsibility and skill'),'domain-specific authored depth is included');
@@ -97,7 +97,7 @@ const sparseCareer=sparse.en.life.find(x=>x.id==='career');
 const sparseText=sparseCareer.sections.flatMap(s=>s.paragraphs).join(' ');
 assert.ok(!sparseText.includes('Connected-house evidence chain'),'missing cross-house data is not fabricated');
 assert.ok(!sparseText.includes('Shadbala ratio'),'missing Shadbala data is not fabricated');
-assert.ok(!sparseText.includes('D10 divisional-chart planetary cross-check'),'missing D10 data is not fabricated');
+assert.ok(!sparseCareer.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'missing D10 data is not fabricated');
 assert.ok(!sparseText.includes('undefined'),'missing values never leak into prose');
 
 console.log(JSON.stringify({
