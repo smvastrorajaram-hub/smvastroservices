@@ -173,7 +173,7 @@
     function readLastGoodPublicContent() {
       try {
         const cached = JSON.parse(localStorage.getItem(PUBLIC_CONTENT_CACHE_KEY) || 'null');
-        return cached?.version === 1 && Array.isArray(cached.items) ? cached.items : null;
+        return cached?.version === 1 && Array.isArray(cached.items) ? cached : null;
       } catch (_) {
         return null;
       }
@@ -265,17 +265,35 @@
       if (!contentId) throw new Error('This content link is incomplete.');
       canonicalNode.href = location.origin + location.pathname + location.search;
 
+      const lastGoodSnapshot = readLastGoodPublicContent();
+      const snapshotAge = lastGoodSnapshot ? Date.now() - Number(lastGoodSnapshot.savedAt || 0) : Infinity;
+      const hasFreshSnapshot = Number.isFinite(snapshotAge) && snapshotAge >= 0 && snapshotAge <= 2 * 60 * 1000;
       let items;
-      try {
-        const payload = await fetchJsonWithRetry(CONTENT_API, 'Published content', 'no-store');
-        if (payload.success !== true || !Array.isArray(payload.items)) {
-          throw new Error('Published content returned an invalid response.');
+
+      if (hasFreshSnapshot) {
+        // The homepage just fetched and saved this exact published-only list.
+        // Render it immediately so a temporary Worker read cannot leave the new
+        // Blog tab on "Loading content…" while retry attempts are still running.
+        items = lastGoodSnapshot.items;
+        fetchJsonWithRetry(CONTENT_API, 'Published content', 'no-store')
+          .then(payload => {
+            if (payload.success === true && Array.isArray(payload.items)) {
+              saveLastGoodPublicContent(payload.items);
+            }
+          })
+          .catch(() => {});
+      } else {
+        try {
+          const payload = await fetchJsonWithRetry(CONTENT_API, 'Published content', 'no-store');
+          if (payload.success !== true || !Array.isArray(payload.items)) {
+            throw new Error('Published content returned an invalid response.');
+          }
+          items = payload.items;
+          saveLastGoodPublicContent(items);
+        } catch (error) {
+          items = lastGoodSnapshot?.items || null;
+          if (!items) throw error;
         }
-        items = payload.items;
-        saveLastGoodPublicContent(items);
-      } catch (error) {
-        items = readLastGoodPublicContent();
-        if (!items) throw error;
       }
 
       const item = items.find(entry =>
