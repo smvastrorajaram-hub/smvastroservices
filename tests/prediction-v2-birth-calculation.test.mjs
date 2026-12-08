@@ -190,6 +190,10 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(result.interpretationAudit.generatedDomainCount, result.domains.filter(domain => domain.eventPredictions.length > 0).length);
   assert.ok(result.interpretationAudit.generatedEventCount > 0, 'the real chart should exercise at least one complete D1 + Varga event path');
   assert.ok(result.narrative.length > 0);
+  assert.equal(result.domainNarrativeAudit.length,19,'every life domain must be audited');
+  assert.ok(result.domainNarrative.length>0,'the real chart should exercise the separate domain-summary path');
+  assert.ok(result.domainNarrative.every(item=>item.prediction.ta&&item.prediction.en));
+  assert.ok(result.domainNarrative.every(item=>!/அழுத்தம்|மனஅழுத்தம்|this domain|this sector|\\bpressure\\b|\\bconfidence\\b/i.test(JSON.stringify(item))));
   assert.ok(result.narrative.every(item => item.timeWindows.every(window => window.start >= birthInput.referenceDate)), 'rendered event windows must not begin before the report reference date');
   assert.ok(result.narrative.every(item => !/At the same time, [A-Z]/.test(item.prediction.en)), 'mixed English narratives must remain grammatical');
   assert.ok(result.domains.flatMap(domain => domain.eventPredictions).every(event => event.readyForReport === true));
@@ -226,6 +230,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
       generatedEvents: result.interpretationAudit.generatedEventCount,
       generatedDomains: result.interpretationAudit.generatedDomainCount,
       renderedNarratives: result.narrative.length,
+      generatedDomainNarratives:result.domainNarrative.length,
       generatedEventIds: result.domains.flatMap(domain => domain.eventPredictions.map(event => event.eventId)),
       outcome: 'Draft source-tagged V2 interpretation rules generated shadow-only event candidates. These are not expert-reviewed or outcome-validated predictions.',
       reportConnected: false,
@@ -233,6 +238,8 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     },
     ashtakavarga: result.ashtakavarga,
     jaiminiAudit:result.jaiminiAudit,
+    domainNarratives:result.domainNarrative,
+    domainNarrativeAudit:result.domainNarrativeAudit,
     interpretationAudit: result.interpretationAudit,
     shadowCandidateNarratives: result.narrative,
     eventInternalAudits: result.domains.flatMap(domain => domain.eventPredictions.map(event => ({
@@ -268,6 +275,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     uniqueTransitWindows: allTransit.length,
     activeTransitCount: activeTransit.length,
     ashtakavargaTotalBindus: result.ashtakavarga.totalBindus,
+    generatedDomainNarratives: result.domainNarrative.length,
     generatedEvents: artifact.predictionAudit.generatedEvents
   }));
 });
