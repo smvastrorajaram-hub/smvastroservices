@@ -73,15 +73,20 @@ A 337 checksum validates a table's row totals; it does not prove every bindu is 
 
 Jaimini is not a replacement for the Parashari result and must not share its aspect or lordship calculations.
 
-- **Chara Karakas:** calculate the 7- and 8-karaka alternatives as separately labelled variants; the 8-karaka scheme includes Rahu counted in reverse from 30 degrees. Tie cases must be preserved and resolved according to the selected text's fixed-karaka rule.
-- **Rashi Drishti:** movable, fixed and dual signs have sign-based aspects. These are not Parashari graha-drishti.
-- **Arudha Padas / Arudha Lagna:** compute from house-to-lord sign counting and apply the selected classical exception set. BPHS and Jaimini commentarial traditions can differ in the exceptions; do not silently blend variants.
+**Implemented on this feature branch (supplementary audit only):**
+- **8-Chara Karakas:** rank Sun–Saturn and Rahu by degrees traversed within the sign; Rahu is counted in reverse from 30 degrees. Exact ties are preserved and flagged for fixed-karaka resolution instead of being silently ordered.
+- **Rashi Drishti:** all 12 signs receive their movable/fixed/dual sign-aspect map. Each chart records 36 sign-to-sign relationships and the planets occupying target signs.
+- These facts are exposed under `jaiminiAudit`, separately from the Parashari `interpretationAudit`. They do not create event candidates or customer text.
+
+**Not yet implemented:**
+- **7-Karaka alternative:** the role mapping differs among classical/commentarial readings; no silent default is selected.
+- **Arudha Padas / Arudha Lagna:** compute from house-to-lord sign counting and apply a named classical exception set. BPHS and Jaimini commentarial traditions can differ in the exceptions; do not silently blend variants.
 - **Upapada Lagna:** derive from the 12th-house Arudha rule and interpret for relationship/marriage only alongside D1, D9 and the relevant Dasha.
 - **Argala and Virodhargala:** calculate intervening sign influences and obstruction separately from ordinary aspects.
 - **Karakamsha:** calculate from the selected Atmakaraka scheme and Navamsa position.
 - **Chara Dasha:** implement as a dedicated sign-Dasha module with explicit direction, year-count and antardasha conventions; it must not be merged into Vimshottari periods.
 
-The Jaimini layer should contribute its own evidence trace and a supplementary narrative check. A disagreement with Parashari should be surfaced internally, not averaged into an unexplained score.
+The Jaimini layer should contribute its own evidence trace and supplementary narrative check. A disagreement with Parashari should be surfaced internally, not averaged into an unexplained score.
 
 ## 6. Tajika annual method — separate Varshaphala module
 
@@ -119,6 +124,7 @@ Implemented in this branch:
 - V2 Vimshottari hierarchy,
 - daily-bracketed transit ingress refinement to one-second UTC,
 - draft Parashari sign-based Drishti, functional lordship, dignity, conjunction and combustion facts,
+- separate Jaimini 8-Chara-Karaka and 36-link Rashi Drishti audit (no narrative activation),
 - raw BAV/SAV and BAV/SAV bindu lookup per transit,
 - separate authored domain-level copy for 19 life domains,
 - distinct authored mixed-event copy for 38 event classes,
@@ -131,10 +137,10 @@ Still incomplete / not approved:
 - complete functional lordship including maraka/badhaka and all source variants,
 - full yoga registry and cancellation engine,
 - Ashtakavarga reductions, Pinda, Kakshya and Vedha,
-- Jaimini implementation and Chara Dasha,
+- Jaimini 7-Karaka alternative, Arudha/Upapada, Argala/Virodhargala, Karakamsha interpretation and Chara Dasha,
 - Tajika Varshaphala,
 - event-specific timing calibration and outcome-labelled blind backtests.
 
-**Latest branch CI:** run [48100367382](https://github.com/smvastrorajaram-hub/smvastroservices/actions/runs/48100367382) — 47 tests passed, 0 failed. CI validates software behaviour only, not astrological correctness.
+**Latest branch CI:** run [48100367382](https://github.com/smvastrorajaram-hub/smvastroservices/actions/runs/48100367382) — 47 tests passed, 0 failed (pre-Jaimini integration). A new CI run validates the Jaimini additions. CI validates software behaviour only, not astrological correctness.
 
 **Release boundary:** branch-only shadow work. V2 is not connected to the V1 production report/UI/Firebase path. PR #765 merged the isolated calculation milestone; this humanized narrative / expanded-method feature branch needs its own review PR. No KP functionality is present or planned.
