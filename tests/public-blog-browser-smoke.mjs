@@ -74,15 +74,31 @@ try {
     // Use the website's own public Blog navigation route. This reveals the
     // content section and invokes its lazy public-content loader exactly as
     // the Blog navigation control does.
-    const navigationResult = await page.evaluate(async () => {
+    const navigationStarted = await page.evaluate(() => {
       const hub = document.getElementById('smv-content-hub');
       if (!hub) throw new Error('Public content section is missing.');
       const opened = window.__smvNavigatePublic('publicBlogs', { historyMode: 'none' });
       if (opened !== true) throw new Error('The website Blog navigation route did not open.');
-      // The navigation route starts the loader. Do not await the app promise here;
-      // let Puppeteer own the timeout while it observes the real DOM/API result.
+      // Start the site's own loader. Let Puppeteer wait on the resulting DOM
+      // instead of awaiting the app-owned promise inside page.evaluate().
       void window.__smvEnsurePublicContent().catch(() => {});
+      return !hub.classList.contains('hidden');
+    });
+    assert.equal(navigationStarted, true,
+      origin + ' Blog navigation must reveal the content section');
 
+    let listWaitError = '';
+    try {
+      await page.waitForSelector('#publicBlogs a.smv-content-title-link', {
+        visible: true,
+        timeout: 30000
+      });
+    } catch (error) {
+      listWaitError = error?.message || String(error);
+    }
+    await new Promise(resolve => setTimeout(resolve, 150));
+
+    const navigationResult = await page.evaluate(() => {
       let snapshot = null;
       let storageError = '';
       try {
@@ -91,17 +107,17 @@ try {
         storageError = error?.message || String(error);
       }
       const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
+      const links = Array.from(document.querySelectorAll('#publicBlogs a.smv-content-title-link')).map(link => ({
+        title: link.textContent.trim(),
+        href: link.href,
+        id: (() => { try { return new URL(link.href).searchParams.get('id') || ''; } catch (_) { return ''; } })(),
+        target: link.getAttribute('target') || ''
+      }));
       return {
-        hubVisible: !hub.classList.contains('hidden'),
-        linkCount: document.querySelectorAll('#publicBlogs a.smv-content-title-link').length,
-        targetLinkPresent: !!document.querySelector('#publicBlogs a.smv-content-title-link[href*="Fiip2LKJ1DkacwNyCmjV"]'),
+        hubVisible: !document.getElementById('smv-content-hub')?.classList.contains('hidden'),
+        linkCount: links.length,
         blogText: document.getElementById('publicBlogs')?.textContent || '',
-        links: Array.from(document.querySelectorAll('#publicBlogs a.smv-content-title-link')).map(link => ({
-          title: link.textContent.trim(),
-          href: link.href,
-          id: (() => { try { return new URL(link.href).searchParams.get('id') || ''; } catch (_) { return ''; } })(),
-          target: link.getAttribute('target') || ''
-        })),
+        links,
         snapshot: {
           available: snapshot?.version === 1 && items.length > 0,
           itemCount: items.length,
@@ -117,13 +133,15 @@ try {
       };
     });
 
-    assert.equal(navigationResult.hubVisible, true,
-      origin + ' Blog navigation must reveal the content section');
-    assert.ok(navigationResult.linkCount > 0,
-      origin + ' Blog list did not render. API responses: ' + JSON.stringify(apiResponses) +
-      '; visible text: ' + navigationResult.blogText +
-      '; page errors: ' + JSON.stringify(pageErrors) +
-      '; console errors: ' + JSON.stringify(consoleErrors));
+    if (navigationResult.linkCount === 0) {
+      throw new Error(origin + ' Blog list did not render within 30 seconds. ' +
+        'DOM wait: ' + listWaitError +
+        '; API responses: ' + JSON.stringify(apiResponses) +
+        '; visible text: ' + navigationResult.blogText +
+        '; snapshot: ' + JSON.stringify(navigationResult.snapshot) +
+        '; page errors: ' + JSON.stringify(pageErrors) +
+        '; console errors: ' + JSON.stringify(consoleErrors));
+    }
 
     const expectedBlogTitle = 'Rahu–Ketu Transit Details (2026–2028)';
     const targetBlog = navigationResult.links.find(link => link.title === expectedBlogTitle);
