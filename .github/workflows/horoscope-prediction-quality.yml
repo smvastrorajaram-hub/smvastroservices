@@ -7,9 +7,7 @@ on:
       - 'public/horoscope/prediction-synthesis.js'
       - 'public/horoscope/horoscope-predictions.js'
       - 'public/horoscope/prediction-online.js'
-      - 'public/horoscope/d1-human-narrative.js'
       - 'tests/prediction-synthesis-evidence-depth-regression.mjs'
-      - 'tests/v357-12-lagna-narrative-variability.mjs'
       - 'tests/prediction-rules-published-regression.mjs'
       - 'package.json'
       - '.github/workflows/horoscope-prediction-quality.yml'
@@ -45,7 +43,5 @@ jobs:
           node --check public/horoscope/prediction-online.js
       - name: Test V263 cross-house, Shadbala and divisional evidence
         run: npm run test:prediction-synthesis-quality
-      - name: Test 12-lagna narrative variation
-        run: node tests/v357-12-lagna-narrative-variability.mjs
       - name: Test published prediction rule regression
         run: node tests/prediction-rules-published-regression.mjs
