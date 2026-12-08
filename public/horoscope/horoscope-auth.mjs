@@ -43,7 +43,7 @@ async function refreshLocalUser(u,verifyRole=true){
     throw Error(authorization.error||'Unable to verify your SMV account role.');
    role=String(authorization.role||'unknown').trim().toLowerCase();
    isAdmin=role==='admin';
-   if(role!=='customer'&&!isAdmin)throw Error('Customer account is required.');
+   if(!['customer','astrologer','admin'].includes(role))throw Error('This SMV account role is not permitted to sign in here.');
   }else if(state.user?.uid===u.uid){
    role=state.user.role||'customer';isAdmin=state.user.isAdmin===true;
   }
