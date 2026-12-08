@@ -30,12 +30,12 @@ function chart(raw) {
   const houses=arr(raw.houses??raw.bhavas).map((h,i)=>{
     if(!h||typeof h!=='object') return null;
     const n=num(h.number??h.house??h.houseNumber??i+1),lh=num(h.lordHouse??h.lordPlacementHouse);
-    return Number.isInteger(n)&&n>=1&&n<=12?{number:n,sign:str(h.sign??h.rasi??h.zodiac),lord:canonicalPlanet(h.lord??h.lordPlanet??h.houseLord),lordHouse:Number.isInteger(lh)&&lh>=1&&lh<=12?lh:null,occupants:[...new Set(arr(h.occupants??h.planets??h.grahas).map(canonicalPlanet).filter(Boolean))],polarity:canonicalPolarity(h.polarity??h.signal??h.quality??h.state)}:null;
+    return Number.isInteger(n)&&n>=1&&n<=12?{number:n,sign:str(h.sign??h.rasi??h.zodiac),lord:canonicalPlanet(h.lord??h.lordPlanet??h.houseLord),lordHouse:Number.isInteger(lh)&&lh>=1&&lh<=12?lh:null,occupants:[...new Set(arr(h.occupants??h.planets??h.grahas).map(canonicalPlanet).filter(Boolean))],polarity:canonicalPolarity(h.polarity??h.signal??h.quality??h.state),source:str(h.source)}:null;
   }).filter(Boolean);
   const aspects=arr(raw.aspects??raw.drishti).map(a=>{
     if(!a||typeof a!=='object') return null;
     const from=canonicalPlanet(a.from??a.source??a.planet??a.fromPlanet),toPlanet=canonicalPlanet(a.toPlanet??a.targetPlanet??(typeof a.to==='string'?a.to:null)),h=num(a.targetHouse??a.toHouse??(typeof a.to==='number'?a.to:null));
-    return from&&(toPlanet||(Number.isInteger(h)&&h>=1&&h<=12))?{from,toPlanet,targetHouse:Number.isInteger(h)&&h>=1&&h<=12?h:null,type:str(a.type??a.aspect??a.kind),polarity:canonicalPolarity(a.polarity??a.signal??a.quality??a.state),orb:num(a.orb)}:null;
+    return from&&(toPlanet||(Number.isInteger(h)&&h>=1&&h<=12))?{from,toPlanet,targetHouse:Number.isInteger(h)&&h>=1&&h<=12?h:null,type:str(a.type??a.aspect??a.kind),polarity:canonicalPolarity(a.polarity??a.signal??a.quality??a.state),orb:num(a.orb),sourceRuleId:str(a.sourceRuleId)}:null;
   }).filter(Boolean);
   const lagnaRaw=raw.lagna&&typeof raw.lagna==='object'?raw.lagna:{};
   const lagnaLongitude=num(lagnaRaw.longitude??raw.ascendantLongitude);
@@ -49,7 +49,7 @@ function chart(raw) {
 }
 function vargas(raw,d1) {
   const out=Object.create(null); out.D1=d1;
-  const entries=Array.isArray(raw)?raw.map(x=>[str(x?.key??x?.name??x?.varga)?.toUpperCase(),x?.chart??x]):Object.entries(raw&&typeof raw==='object'?raw:{}).map(([k,v])=>[k.toUpperCase(),v?.chart??v]);
+  const entries=Array.isArray(raw)?raw.map(x=>[str(x?.key??x?.name??x?.varga??x?.division)?.toUpperCase(),x?.chart??x]):Object.entries(raw&&typeof raw==='object'?raw:{}).map(([k,v])=>[k.toUpperCase(),v?.chart??v]);
   for(const [key,value] of entries){ if(!/^D(?:[1-9]|[12][0-9]|30|40|45|60)$/.test(key||'')||key==='D1') continue; const c=chart(value); if(c.planets.length||c.houses.length) out[key]=c; }
   return out;
 }
@@ -106,9 +106,12 @@ export function normalizePredictionInput(raw) {
   const referenceDate=date(raw.referenceDate??raw.reportDate??raw.context?.referenceDate),birthDate=date(raw.birthDate??raw.birth?.date??raw.context?.birthDate??raw.chart?.birthDate);
   if((raw.referenceDate||raw.reportDate||raw.context?.referenceDate)&&!referenceDate) warnings.push('Reference date is invalid; current-period labelling is omitted.');
   if((raw.birthDate||raw.birth?.date||raw.context?.birthDate||raw.chart?.birthDate)&&!birthDate) warnings.push('Birth date is invalid; age-based context is omitted.');
+  const ashtakavarga=raw.ashtakavarga&&typeof raw.ashtakavarga==='object'?raw.ashtakavarga:null;
+  const jaiminiAudit=raw.jaiminiAudit&&typeof raw.jaiminiAudit==='object'?raw.jaiminiAudit:null;
+  const websiteEvidence=raw.websiteEvidence&&typeof raw.websiteEvidence==='object'?raw.websiteEvidence:null;
   const suppliedVargas=Object.keys(vs).filter(k=>k!=='D1');
   if(!suppliedVargas.length) warnings.push('No divisional chart was supplied; V2 will not infer missing varga placements.');
   if(!dashas.length) warnings.push('No validated MD/AD/PD date windows were supplied; dasha timing is unavailable.');
   if(!transits.length) warnings.push('No dated transit windows were supplied; transit confirmation is unavailable.');
-  return {version:PREDICTION_V2_VERSION,referenceDate,birthDate,context:raw.context&&typeof raw.context==='object'?{age:num(raw.context.age),language:str(raw.context.language)||'ta',birthPlace:str(raw.context.birthPlace??raw.context.place),currentResidence:str(raw.context.currentResidence)}:{},chart:d1,vargas:vs,dashas,transits,domainEvidence,domainWindows,legacyDomains,warnings,coverage:{natalPlanets:d1.planets.length,natalHouses:d1.houses.length,vargas:suppliedVargas,dashaPeriods:dashas.length,transitWindows:transits.length,explicitDomainEvidence:domainEvidence.length,domainTimingWindows:domainWindows.length,legacyDomainAssessments:legacyDomains.length}};
+  return {version:PREDICTION_V2_VERSION,referenceDate,birthDate,context:raw.context&&typeof raw.context==='object'?{age:num(raw.context.age),language:str(raw.context.language)||'ta',birthPlace:str(raw.context.birthPlace??raw.context.place),currentResidence:str(raw.context.currentResidence)}:{},chart:d1,vargas:vs,dashas,transits,domainEvidence,domainWindows,legacyDomains,ashtakavarga,jaiminiAudit,websiteEvidence,warnings,coverage:{natalPlanets:d1.planets.length,natalHouses:d1.houses.length,vargas:suppliedVargas,dashaPeriods:dashas.length,transitWindows:transits.length,explicitDomainEvidence:domainEvidence.length,domainTimingWindows:domainWindows.length,legacyDomainAssessments:legacyDomains.length,websiteAshtakavarga:Boolean(ashtakavarga),websiteJaiminiAudit:Boolean(jaiminiAudit),websiteEvidence:Boolean(websiteEvidence)}};
 }
