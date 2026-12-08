@@ -27,6 +27,7 @@ on:
       - "cloudflare/backend-api/wrangler.production.jsonc"
       - "package.json"
       - "tests/public-content-detail-page-regression.mjs"
+      - "tests/public-blog-browser-smoke.mjs"
       - ".github/workflows/public-content-detail-regression.yml"
 
 permissions:
