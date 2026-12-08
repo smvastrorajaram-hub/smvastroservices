@@ -19,6 +19,7 @@ const TRANSIT_BODIES = Object.freeze([
 ]);
 const mod360 = value => ((value % 360) + 360) % 360;
 const mod12 = value => ((value % 12) + 12) % 12;
+import { getAshtakavargaTransitStrength } from './ashtakavarga.mjs';
 
 function parseDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new RangeError('Transit date must be YYYY-MM-DD.');
@@ -34,15 +35,17 @@ function dateString(stamp) {
 function signOf(longitude) {
   return Math.floor(mod360(longitude) / 30);
 }
-function signWindow(planet, signIndex, start, end, natalAscSignIndex, source) {
+function signWindow(planet, signIndex, start, end, natalAscSignIndex, source, ashtakavarga) {
+  const sign = SIGN_NAMES[signIndex];
   return {
     planet,
-    sign: SIGN_NAMES[signIndex],
+    sign,
     house: mod12(signIndex - natalAscSignIndex) + 1,
     start,
     end,
     source,
-    precision: 'daily-sampled-date'
+    precision: 'daily-sampled-date',
+    ashtakavarga: getAshtakavargaTransitStrength(ashtakavarga, planet, signIndex)
   };
 }
 
@@ -50,6 +53,7 @@ export async function buildSwissTransitWindows({
   swiss,
   referenceDate,
   natalAscendantLongitude,
+  ashtakavarga = null,
   horizonDays = 365
 }) {
   if (!swiss || typeof swiss.calc !== 'function') throw new TypeError('Initialized Swiss Ephemeris provider is required.');
@@ -91,7 +95,8 @@ export async function buildSwissTransitWindows({
         const priorEnd = dateString(startMs + (offset - 1) * 86400000);
         windows.push(signWindow(
           track.name, track.currentSign, track.windowStart, priorEnd, ascSign,
-          'v2-swiss-ephemeris-daily-sampled'
+          'v2-swiss-ephemeris-daily-sampled',
+          ashtakavarga
         ));
         track.currentSign = nextSign;
         track.windowStart = date;
@@ -102,7 +107,8 @@ export async function buildSwissTransitWindows({
   for (const track of tracks) {
     windows.push(signWindow(
       track.name, track.currentSign, track.windowStart, endDate, ascSign,
-      'v2-swiss-ephemeris-daily-sampled'
+      'v2-swiss-ephemeris-daily-sampled',
+      ashtakavarga
     ));
   }
 
@@ -115,7 +121,8 @@ export async function buildSwissTransitWindows({
       rahuWindow.start,
       rahuWindow.end,
       ascSign,
-      'v2-swiss-ephemeris-daily-sampled-opposite-node'
+      'v2-swiss-ephemeris-daily-sampled-opposite-node',
+      ashtakavarga
     ));
   }
 
