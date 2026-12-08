@@ -177,6 +177,12 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.ok(result.interpretationAudit.planetaryConditionAudit.combustionByPlanet.Mercury);
   assert.equal(result.interpretationAudit.planetaryConditionAudit.combustionIsFactOnlyNotAnEventVote,true);
   assert.equal(result.interpretationAudit.charts.length, 17);
+  assert.equal(result.jaiminiAudit.system,'Jaimini');
+  assert.equal(result.jaiminiAudit.separateFromParashari,true);
+  assert.equal(result.jaiminiAudit.charaKarakas.rows.length,8);
+  assert.equal(result.jaiminiAudit.rashiDrishti.length,12);
+  assert.equal(result.jaiminiAudit.rashiDrishtiCount,36);
+  assert.equal(result.jaiminiAudit.customerNarrativeApproved,false);
   assert.ok(result.interpretationAudit.charts.every(item => item.status === 'interpreted-draft'));
   assert.ok(result.interpretationAudit.charts.every(item => item.aspects === 49));
   assert.equal(result.interpretationAudit.domainEventAudit.length, 19);
@@ -226,6 +232,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
       customerReportApproved: result.interpretationAudit.customerReportApproved
     },
     ashtakavarga: result.ashtakavarga,
+    jaiminiAudit:result.jaiminiAudit,
     interpretationAudit: result.interpretationAudit,
     shadowCandidateNarratives: result.narrative,
     eventInternalAudits: result.domains.flatMap(domain => domain.eventPredictions.map(event => ({
