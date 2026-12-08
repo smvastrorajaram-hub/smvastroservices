@@ -60,13 +60,13 @@ const career={
   {planet:'Mercury',house:5,shadbalaRatio:0.93,signDignity:'other',retrograde:true,combustion:true}
  ],
  vargaPlanets:[
-  {planet:'Jupiter',sign:'Pisces',signIndex:11,dignity:2},
-  {planet:'Moon',sign:'Scorpio',signIndex:7,dignity:-2},
-  {planet:'Rahu',sign:'Capricorn',signIndex:9,dignity:0},
-  {planet:'Sun',sign:'Cancer',signIndex:3,dignity:0},
-  {planet:'Saturn',sign:'Aries',signIndex:0,dignity:-2},
-  {planet:'Mercury',sign:'Virgo',signIndex:5,dignity:2},
-  {planet:'Mars',sign:'Aries',signIndex:0,dignity:2}
+  {planet:'Jupiter',signTa:'மீனம்',sign:'Pisces',signIndex:11,dignity:2},
+  {planet:'Moon',signTa:'விருச்சிகம்',sign:'Scorpio',signIndex:7,dignity:-2},
+  {planet:'Rahu',signTa:'மகரம்',sign:'Capricorn',signIndex:9,dignity:0},
+  {planet:'Sun',signTa:'கடகம்',sign:'Cancer',signIndex:3,dignity:0},
+  {planet:'Saturn',signTa:'மேஷம்',sign:'Aries',signIndex:0,dignity:-2},
+  {planet:'Mercury',signTa:'கன்னி',sign:'Virgo',signIndex:5,dignity:2},
+  {planet:'Mars',signTa:'மேஷம்',sign:'Aries',signIndex:0,dignity:2}
  ]
 };
 const evidence={
@@ -101,7 +101,8 @@ assert.ok(enText.includes('Career depth: responsibility and skill'),'domain-spec
 assert.ok(enText.includes('Career consequence: build durable skill'),'domain-specific consequence is included');
 assert.ok(taText.includes('2-ஆம் பாவ'),'Tamil related-house chain is present');
 assert.ok(taText.includes('Shadbala விகிதம் 0.95'),'Tamil Shadbala evidence is present');
-assert.ok(taText.includes('D10-இல்'),'Tamil D10 evidence is present');
+assert.ok(taText.includes('D10-இல் குரு மீனம் ராசியில் உள்ளது'),'Tamil D10 sign names are localized');
+assert.ok(!taText.includes('Pisces'),'English sign names do not leak into Tamil D10 prose');
 
 // Missing evidence must stay missing: no invented related houses, Shadbala or divisional claims.
 const sparse=engine.synthesize('horoscope',{
