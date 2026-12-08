@@ -246,23 +246,30 @@ test('V2 active Dasha boundary matches V1: end is exclusive and next sub-period 
 });
 
 
-test('KNOWN GAP characterization: V1 house.state is not yet mapped into V2 polarity', () => {
-  const v2 = buildPredictionV2FromV1Evidence({
+test('V1 house.state is preserved as V2 directional house evidence', () => {
+  const makeResult = state => buildPredictionV2FromV1Evidence({
     referenceDate: '2026-12-08',
     positions: [{ planet: 'Sun', house: 10 }],
-    houses: [{ house: 10, lord: 'Sun', lordHouse: 10, occupants: ['Sun'], state: 'support' }]
+    houses: [{ house: 10, lord: 'Sun', lordHouse: 10, occupants: ['Sun'], state }]
   });
-  const career = v2.domains.find(item => item.domain === 'career');
-  const houseSignals = v2.evidence.filter(item =>
+  const signals = result => result.evidence.filter(item =>
     item.domain === 'career' &&
     item.chart === 'D1' &&
     ['house-lord', 'house-occupant'].includes(item.source)
   );
 
-  assert.ok(houseSignals.length > 0);
-  // Characterizes the current adapter gap, not the desired future behaviour:
-  // adapter.mjs reads polarity/signal/quality but currently omits house.state.
-  assert.ok(houseSignals.every(item => item.polarity === 'neutral'));
-  assert.equal(career.supportScore, 0);
-  assert.equal(career.pressureScore, 0);
+  const supportive = makeResult('support');
+  assert.ok(signals(supportive).length > 0);
+  assert.ok(signals(supportive).every(item => item.polarity === 'support'));
+  assert.ok(supportive.domains.find(item => item.domain === 'career').supportScore > 0);
+
+  const challenging = makeResult('pressure');
+  assert.ok(signals(challenging).every(item => item.polarity === 'pressure'));
+  assert.ok(challenging.domains.find(item => item.domain === 'career').pressureScore > 0);
+
+  const mixed = makeResult('mixed');
+  assert.ok(signals(mixed).every(item => item.polarity === 'mixed'));
+
+  const unspecified = makeResult(undefined);
+  assert.ok(signals(unspecified).every(item => item.polarity === 'neutral'));
 });
