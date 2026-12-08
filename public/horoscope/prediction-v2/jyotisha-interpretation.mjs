@@ -64,6 +64,25 @@ export const JYOTISHA_RULE_REGISTRY = Object.freeze([
   }
 ]);
 
+export const PLANETARY_FACT_REGISTRY = Object.freeze([
+  {
+    id:'BPHS-92-SOLAR-COMBUSTION',
+    version:'1.0.0-draft',
+    status:JYOTISHA_INTERPRETATION_STATUS,
+    source:'Brihat Parashara Hora Shastra, Chapter 92, verses 1-3',
+    url:'https://learning.astro-fusion.com/en/books/brihat-parashara-hora-shastra/chapter/92',
+    summary:'Stores planet-specific natal Sun-separation and combustion facts. A combustion fact alone never creates a favourable/adverse event vote.'
+  },
+  {
+    id:'SARAVALI-31-RASI-YUTI',
+    version:'1.0.0-draft',
+    status:JYOTISHA_INTERPRETATION_STATUS,
+    source:'Saravali, Chapter 31; Phaladeepika, Chapter 15',
+    url:'https://indike.org/pramana/in.astro.hora.yavana.saravali.31',
+    summary:'Records same-sign planetary conjunctions and exact longitude separation as chart facts. No universal conjunction orb is assumed by this draft.'
+  }
+]);
+
 export const EVENT_INTERPRETATION_REGISTRY = Object.freeze(EVENT_RULES.map(rule => Object.freeze({
   eventRuleId: rule.id,
   domain: rule.domain,
@@ -440,6 +459,7 @@ export function applyJyotishaInterpretation(input) {
       d1ConjunctionCount:natalConditions.conjunctions.length,
       d1Conjunctions:natalConditions.conjunctions,
       combustionByPlanet:natalConditions.planetConditions,
+      sourceRuleRegistry:PLANETARY_FACT_REGISTRY,
       conjunctionsAreRasiAssociations:true,
       conjunctionOrbIsDescriptiveOnly:true,
       combustionIsFactOnlyNotAnEventVote:true
