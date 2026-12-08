@@ -42,7 +42,9 @@ function planetSummary(chart, names) {
       functionalNature: planet.functionalNature || null,
       naturalNature: planet.naturalNature || null,
       retrograde: typeof planet.retrograde === 'boolean' ? planet.retrograde : null,
-      combust: typeof planet.combust === 'boolean' ? planet.combust : null
+      combust: typeof planet.combust === 'boolean' ? planet.combust : null,
+      solarSeparationDegrees: planet.solarSeparationDegrees ?? null,
+      combustionOrbDegrees: planet.combustionOrbDegrees ?? null
     }));
 }
 
@@ -94,6 +96,7 @@ function chartContext(input, domain, relevantHouses, vargaNames, d1Signals, varg
     dominantD1House: dominantHouse?.number ?? null,
     natalHouses: houseFactors(input.chart, relevantHouses),
     natalPlanets: planetSummary(input.chart, relevantPlanets),
+    natalConjunctions:(input.chart.conjunctions || []).filter(item=>item.planets.some(name=>relevantPlanets.has(name))),
     vargas: vargaContexts,
     directionalD1Houses: d1Signals.map(item => item.number),
     directionalVargaHouses: vargaSignals.map(item => item.number),
