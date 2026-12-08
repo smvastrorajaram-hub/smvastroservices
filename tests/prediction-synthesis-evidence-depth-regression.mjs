@@ -58,7 +58,7 @@ const career={
   {planet:'Mercury',house:5,shadbalaRatio:0.93,signDignity:'other',retrograde:true,combustion:true}
  ],
  vargaPlanets:[
-  {planet:'Jupiter',sign:'Aries',signIndex:0,dignity:0},
+  {planet:'Jupiter',sign:'Pisces',signIndex:11,dignity:2},
   {planet:'Sun',sign:'Cancer',signIndex:3,dignity:0},
   {planet:'Saturn',sign:'Aries',signIndex:0,dignity:-2},
   {planet:'Mercury',sign:'Virgo',signIndex:5,dignity:2},
@@ -88,6 +88,7 @@ assert.ok(enText.includes('Shadbala ratio 1.47'),'related 2nd-house lord strengt
 assert.ok(enText.includes('recorded condition: own sign and retrograde'),'D1 own-sign and retrograde qualifiers are disclosed');
 assert.ok(enText.includes('recorded condition: retrograde and combust'),'combustion and retrograde qualifiers are disclosed');
 assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
+assert.ok(enText.includes('Jupiter is in Pisces; own/exalted sign support'),'D10 Jupiter own-sign support is disclosed');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
 assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
 assert.ok(enText.includes('Career depth: responsibility and skill'),'domain-specific authored depth is included');
