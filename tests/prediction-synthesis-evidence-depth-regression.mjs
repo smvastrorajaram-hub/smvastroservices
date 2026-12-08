@@ -161,6 +161,6 @@ console.log('V263 CAREER TAMIL SAMPLE\n'+taText);
 console.log(JSON.stringify({
  pass:true,
  engine:engine.VERSION,
- regressions:8,
- coverage:['2/6/10/11 career chain','related-house lord placements','planet Shadbala thresholds','D10 planet-sign dignity','domain-specific depth/consequences','Tamil and English','missing-evidence fail-closed','browser/backend source parity']
+ regressions:9,
+ coverage:['2/6/10/11 career chain','related-house lord placements','planet Shadbala thresholds','D10 planet-sign dignity','domain-specific depth/consequences','Tamil and English','missing-evidence fail-closed','browser/backend source parity','marriage/children/education/business pathways']
 },null,2));
