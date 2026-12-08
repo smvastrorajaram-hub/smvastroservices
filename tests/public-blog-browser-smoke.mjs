@@ -154,6 +154,7 @@ try {
     }
     const targetId = targetBlog.id;
     assert.ok(targetId, origin + ' expected Blog link has no content ID: ' + JSON.stringify(targetBlog));
+    assert.ok(targetBlog.href.includes('/content?id=' + encodeURIComponent(targetId)), origin + ' Blog title must use the canonical extensionless Pages route: ' + targetBlog.href);
     const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + targetId + '"]';
     console.log(origin + ' Blog link diagnostic: ' + JSON.stringify(targetBlog));
     console.log(origin + ' API Blog diagnostic: ' + JSON.stringify(apiResponses));
@@ -202,46 +203,6 @@ try {
       failedRequests: directFailures
     }));
     await directPage.close();
-
-    const extensionlessPage = await browser.newPage();
-    const extensionlessFailures = [];
-    extensionlessPage.on('requestfailed', request => extensionlessFailures.push({
-      url: request.url(),
-      error: request.failure()?.errorText || ''
-    }));
-    let extensionlessResponse = null;
-    let extensionlessNavigationError = '';
-    const extensionlessUrl = origin + '/content?id=' + encodeURIComponent(targetId);
-    try {
-      extensionlessResponse = await extensionlessPage.goto(extensionlessUrl, {
-        waitUntil: 'domcontentloaded',
-        timeout: 30000
-      });
-      await extensionlessPage.waitForSelector('#smvContentStatus', { timeout: 10000 }).catch(() => {});
-    } catch (error) {
-      extensionlessNavigationError = error?.message || String(error);
-    }
-    let extensionlessState = null;
-    try {
-      extensionlessState = await extensionlessPage.evaluate(() => ({
-        url: location.href,
-        readyState: document.readyState,
-        status: document.getElementById('smvContentStatus')?.textContent || '',
-        title: document.getElementById('smvContentTitle')?.textContent || '',
-        bodyText: document.getElementById('smvContentBody')?.textContent || ''
-      }));
-    } catch (error) {
-      extensionlessState = { url: extensionlessPage.url(), error: error?.message || String(error) };
-    }
-    console.log(origin + ' extensionless detail navigation diagnostic: ' + JSON.stringify({
-      url: extensionlessUrl,
-      status: extensionlessResponse?.status() || 0,
-      finalUrl: extensionlessPage.url(),
-      navigationError: extensionlessNavigationError,
-      state: extensionlessState,
-      failedRequests: extensionlessFailures
-    }));
-    await extensionlessPage.close();
 
     const popupPromise = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(

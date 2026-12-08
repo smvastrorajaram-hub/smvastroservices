@@ -67,7 +67,7 @@ jobs:
               sw_file="$(mktemp)"
               html_file="$(mktemp)"
               sw_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$sw_file" --write-out '%{http_code}' "https://${host}/sw.js?deploy=${GITHUB_SHA}" || true)"
-              html_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$html_file" --write-out '%{http_code}' "https://${host}/content.html?id=Fiip2LKJ1DkacwNyCmjV&deploy=${GITHUB_SHA}" || true)"
+              html_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$html_file" --write-out '%{http_code}' "https://${host}/content?id=Fiip2LKJ1DkacwNyCmjV&deploy=${GITHUB_SHA}" || true)"
 
               if [ "$sw_code" = "200" ] &&
                  [ "$html_code" = "200" ] &&

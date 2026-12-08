@@ -3074,7 +3074,7 @@ function smvRenderPublicContent(items){
     return '<ul class="smv-public-title-list" aria-label="'+label+'">'+entries.map(item=>{
       const id=encodeURIComponent(String(item.id));
       const title=escapeHtml(item.title||fallbackTitle);
-      return '<li><a class="smv-content-title-link" href="./content.html?id='+id+'" target="_blank" rel="noopener noreferrer">'+title+'</a></li>';
+      return '<li><a class="smv-content-title-link" href="./content?id='+id+'" target="_blank" rel="noopener noreferrer">'+title+'</a></li>';
     }).join('')+'</ul>';
   };
   if(blogBox){
