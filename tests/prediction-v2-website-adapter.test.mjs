@@ -160,5 +160,5 @@ test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4
   assert.equal(result.websiteEvidence.dashaSystems.charaDasa.sequence[0].rasi,'மேஷம்');
   assert.equal(result.websiteEvidence.natal.v5.sodhyaPinda.planetPindas[0].sodyaPinda,123);
   assert.equal(result.websiteEvidence.rawResult,full);
-  assert.deepEqual(full,JSON.parse(before),'adapter must not mutate the website's completed calculation result');
+  assert.deepEqual(full,JSON.parse(before),"adapter must not mutate the website completed calculation result");
 });
