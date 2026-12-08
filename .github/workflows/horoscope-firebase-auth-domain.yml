@@ -1,0 +1,20 @@
+name: Horoscope Firebase Auth Domain Regression
+on:
+  pull_request:
+    paths:
+      - 'public/horoscope/horoscope-auth.mjs'
+      - 'tests/horoscope-firebase-auth-domain.test.mjs'
+      - '.github/workflows/horoscope-firebase-auth-domain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth-domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Horoscope Firebase Auth configuration
+        run: node --test tests/horoscope-firebase-auth-domain.test.mjs
