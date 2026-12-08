@@ -36,7 +36,7 @@ try {
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push(error?.message || String(error || 'Unknown browser page error.')));
     page.on('response', response => {
       if (response.url().includes('/public/content')) {
         apiResponses.push({ status: response.status(), url: response.url() });
