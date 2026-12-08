@@ -492,7 +492,7 @@ function v262Domain(d,c,e,lang){
    support.length?(support.length===1?`a supportive aspect from ${support[0]}`:`supportive aspects from ${support.join(' and ')}`):'',
    pressure.length?(pressure.length===1?`a demanding aspect from ${pressure[0]}`:`demanding aspects from ${pressure.join(' and ')}`):''
   ].filter(Boolean).join('; ');
-  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state}.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
+  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} உள்ளது.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
   sections.push({title:ta?'ஜாதகத்தில் காணப்படும் கிரகத் தொடர்பு':'The natal planetary link',paragraphs:[first]});
  }else sections.push({title:ta?'ஆதாரம் முழுமையாகவில்லை':'Missing natal basis',paragraphs:[ta?`${title} குறித்த பாவ–அதிபதி இருப்பிடம் முழுவதும் கிடைக்கவில்லை. தனிப்பட்ட வாழ்க்கை முடிவை இங்கு ஊகிக்கவில்லை.`:`The required house/ruler placement for ${title} is incomplete; an individual conclusion is not invented.`]});
  const related=v263RelatedHouseSection(d,lang);if(related)sections.push(related);
