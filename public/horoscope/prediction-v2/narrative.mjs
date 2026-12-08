@@ -1,7 +1,7 @@
 import { DOMAIN_DEFINITIONS } from './domains.mjs';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const INTERNAL_META_RE = /(?:ஆதாரம்|ஆதாரங்கள்|ஆதார விளக்கம்|சான்று|கிடைத்த ஆதார|வழங்கப்பட்ட ஆதார|தகவல் போதவில்லை|தகவல் இல்லை|ஆதரவு சுட்டிகள்|சவால் சுட்டிகள்|கலப்பு அமைப்பு|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்|ராசி|லக்னம்|நட்சத்திரம்|evidence|confidence|supportive signals|pressure signals|rule\s*id|score formula|provenance|v1 domain|no validated|not supplied|not available|insufficient evidence|insufficient data|missing data|no data|data unavailable|not enough (?:data|information)|planetary justification|house justification|\b(?:sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|planet|house|bhava|rasi|lagna|nakshatra|dasha|antardasha|pratyantardasha|mahadasha|transit|varga|navamsa|dasamsa|shadbala|ashtakavarga)\b|\bD(?:1|2|3|4|7|9|10|12|20|24|30)\b)/i;
+const INTERNAL_META_RE = /(?:அழுத்தம்|மனஅழுத்தம்|இந்தத்? துறை|இந்தத்? பகுதியில்|இந்தத்? துறையில்|ஆதாரம்|ஆதாரங்கள்|ஆதார விளக்கம்|சான்று|கிடைத்த ஆதார|வழங்கப்பட்ட ஆதார|தகவல் போதவில்லை|தகவல் இல்லை|ஆதரவு சுட்டிகள்|சவால் சுட்டிகள்|கலப்பு அமைப்பு|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்|ராசி|லக்னம்|நட்சத்திரம்|evidence|confidence|supportive signals|pressure signals|rule\s*id|score formula|provenance|v1 domain|no validated|not supplied|not available|insufficient evidence|insufficient data|missing data|no data|data unavailable|not enough (?:data|information)|planetary justification|house justification|\b(?:pressure|this domain|this sector|this field|sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|planet|house|bhava|rasi|lagna|nakshatra|dasha|antardasha|pratyantardasha|mahadasha|transit|varga|navamsa|dasamsa|shadbala|ashtakavarga)\b|\bD(?:1|2|3|4|7|9|10|12|20|24|30)\b)/i;
 
 function cleanText(value) {
   if (typeof value !== 'string') return null;
@@ -32,6 +32,36 @@ function publicTimeWindows(windows) {
     if (label) result.label = label;
     return [result];
   });
+}
+
+/**
+ * Render parent-level domain summaries separately from individual events.
+ * Domain summaries are also gated and allow-listed; internal chart analysis
+ * and evidence are never copied into this customer-facing object.
+ */
+export function buildBilingualDomainNarrative(items = []) {
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of items) {
+    const domain = DOMAIN_DEFINITIONS.find(value=>value.id===item?.domain);
+    if (!domain) continue;
+    const prediction = localizedPair(item.prediction);
+    if (!prediction) continue;
+    const practicalGuidance = localizedPair(item.practicalGuidance);
+    const signature = [domain.id,prediction.ta,prediction.en].join('|').toLocaleLowerCase();
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    const entry = {
+      domain:domain.id,
+      domainTitle:{ta:domain.ta,en:domain.en},
+      title:{ta:domain.ta,en:domain.en},
+      prediction
+    };
+    if (practicalGuidance) entry.practicalGuidance = practicalGuidance;
+    out.push(entry);
+  }
+  return out;
 }
 
 /**

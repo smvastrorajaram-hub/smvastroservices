@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPredictionV2, DOMAIN_DEFINITIONS, EVENT_RULES } from '../public/horoscope/prediction-v2/index.mjs';
 import { buildBilingualNarrative } from '../public/horoscope/prediction-v2/narrative.mjs';
+import { MIXED_EVENT_NARRATIVES } from '../public/horoscope/prediction-v2/event-narrative-copy.mjs';
 
 const PLANETS = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
 const VARGAS = [...new Set(EVENT_RULES.map(rule => rule.varga))];
@@ -69,7 +70,7 @@ test('independent D1 plus required varga confirmation generates detailed bilingu
   const result=buildPredictionV2(makeInput());
   assert.equal(result.mode,'shadow-only');
   assert.equal(result.productionActivated,false);
-  assert.equal(result.eventCatalog,'smv-life-events-v2.0.0');
+  assert.equal(result.eventCatalog,'smv-life-events-v2.1.0');
   assert.equal(result.domains.length,19);
   const internalEvents=result.domains.flatMap(domain=>domain.eventPredictions);
   assert.equal(internalEvents.length,38);
@@ -127,9 +128,9 @@ test('pressure-only event and mixed event retain their internal polarity but use
     .find(event=>event.eventId==='career_advancement');
   assert.ok(mixedCareer);
   assert.equal(mixedCareer.direction,'mixed');
-  assert.match(mixedCareer.prediction.ta,/அதே நேரத்தில்/);
-  assert.match(mixedCareer.prediction.en,/At the same time/);
-  assert.doesNotMatch(mixedCareer.prediction.en,/At the same time, [A-Z]/);
+  assert.equal(mixedCareer.prediction.ta,MIXED_EVENT_NARRATIVES.career_advancement.ta);
+  assert.equal(mixedCareer.prediction.en,MIXED_EVENT_NARRATIVES.career_advancement.en);
+  assert.doesNotMatch(JSON.stringify(mixedCareer.prediction),/அதே நேரத்தில்|At the same time|அழுத்தம்|\\bpressure\\b/i);
 });
 
 test('event forecast windows clamp active dashas to the reference date',()=>{
@@ -168,4 +169,27 @@ test('duplicate bilingual event claims are rendered only once',()=>{
   ]);
   assert.equal(report.length,1);
   assert.doesNotMatch(JSON.stringify(report),/Saturn|internal|trace/);
+});
+
+test('all 38 event classes have distinct event-authored mixed narratives without stock connectors',()=>{
+  assert.equal(Object.keys(MIXED_EVENT_NARRATIVES).length,EVENT_RULES.length);
+  const tamil=new Set();
+  const english=new Set();
+  for(const rule of EVENT_RULES){
+    const copy=MIXED_EVENT_NARRATIVES[rule.id];
+    assert.ok(copy?.ta&&copy?.en,rule.id+' needs bilingual mixed copy');
+    assert.doesNotMatch(copy.ta,/அதே நேரத்தில்|அழுத்தம்|இந்தத்? துறை/);
+    assert.doesNotMatch(copy.en,/At the same time|\\bpressure\\b|this domain|this sector/i);
+    tamil.add(copy.ta);
+    english.add(copy.en);
+  }
+  assert.equal(tamil.size,38);
+  assert.equal(english.size,38);
+});
+
+test('event catalogue impact wording avoids internal pressure labels',()=>{
+  for(const rule of EVENT_RULES){
+    assert.doesNotMatch(rule.pressure.ta,/அழுத்தம்|மனஅழுத்தம்/ ,rule.id);
+    assert.doesNotMatch(rule.pressure.en,/\\bpressure\\b/i,rule.id);
+  }
 });

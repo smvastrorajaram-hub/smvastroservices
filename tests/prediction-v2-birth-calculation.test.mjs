@@ -92,6 +92,12 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(d1.houses.length, 12);
   assert.ok(Number.isFinite(d1.lagna.longitude));
   assert.ok(Number.isFinite(result.calculation.ayanamsaDegrees));
+  assert.equal(result.ashtakavarga.totalBindus,337);
+  assert.deepEqual(result.ashtakavarga.planetTotals,{
+    Sun:48,Moon:49,Mars:39,Mercury:54,Jupiter:56,Venus:52,Saturn:39
+  });
+  assert.equal(result.calculation.ashtakavarga.totalBindus,337);
+  assert.equal(result.calculation.ashtakavarga.sarvashtakavarga.reduce((sum,value)=>sum+value,0),337);
   assert.equal(Object.keys(vargas).length, VARGA_DIVISIONS.length);
   assert.deepEqual(
     Object.keys(vargas).sort(),
@@ -147,17 +153,36 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     ), 'Ketu must remain exactly opposite Rahu for every dated sign window');
   }
   assert.ok(rahuWindows.length > 0 && ketuWindows.length > 0);
+  for(const window of allTransit){
+    assert.ok(window.ashtakavarga,window.planet+' transit should include BAV/SAV audit');
+    assert.ok(Number.isInteger(window.ashtakavarga.sarvaBindus));
+    if(['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'].includes(window.planet)){
+      assert.ok(Number.isInteger(window.ashtakavarga.bhinnaBindus));
+    }else{
+      assert.equal(window.ashtakavarga.bhinnaBindus,null);
+    }
+  }
 
   // V2 interpretation is now applied, but remains a draft ruleset requiring expert review.
   assert.equal(DOMAIN_DEFINITIONS.length, 19);
   assert.equal(EVENT_RULES.length, 38);
   assert.equal(result.interpretationAudit.applied, true);
-  assert.equal(result.interpretationAudit.version, 'smv-jyotisha-interpretation-v2.2.0-draft.1');
+  assert.equal(result.interpretationAudit.version, 'smv-jyotisha-interpretation-v2.3.0-draft.1');
   assert.equal(result.interpretationAudit.ruleCount, 5);
   assert.equal(result.interpretationAudit.eventRuleCount, 38);
   assert.equal(result.interpretationAudit.eventRulesReviewed, false);
   assert.equal(result.interpretationAudit.customerReportApproved, false);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.d1ConjunctionCount,result.interpretedChart.D1.conjunctions.length);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.sourceRuleRegistry.length,2);
+  assert.ok(result.interpretationAudit.planetaryConditionAudit.combustionByPlanet.Mercury);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.combustionIsFactOnlyNotAnEventVote,true);
   assert.equal(result.interpretationAudit.charts.length, 17);
+  assert.equal(result.jaiminiAudit.system,'Jaimini');
+  assert.equal(result.jaiminiAudit.separateFromParashari,true);
+  assert.equal(result.jaiminiAudit.charaKarakas.rows.length,8);
+  assert.equal(result.jaiminiAudit.rashiDrishti.length,12);
+  assert.equal(result.jaiminiAudit.rashiDrishtiCount,36);
+  assert.equal(result.jaiminiAudit.customerNarrativeApproved,false);
   assert.ok(result.interpretationAudit.charts.every(item => item.status === 'interpreted-draft'));
   assert.ok(result.interpretationAudit.charts.every(item => item.aspects === 49));
   assert.equal(result.interpretationAudit.domainEventAudit.length, 19);
@@ -165,6 +190,10 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(result.interpretationAudit.generatedDomainCount, result.domains.filter(domain => domain.eventPredictions.length > 0).length);
   assert.ok(result.interpretationAudit.generatedEventCount > 0, 'the real chart should exercise at least one complete D1 + Varga event path');
   assert.ok(result.narrative.length > 0);
+  assert.equal(result.domainNarrativeAudit.length,19,'every life domain must be audited');
+  assert.ok(result.domainNarrative.length>0,'the real chart should exercise the separate domain-summary path');
+  assert.ok(result.domainNarrative.every(item=>item.prediction.ta&&item.prediction.en));
+  assert.ok(result.domainNarrative.every(item=>!/அழுத்தம்|மனஅழுத்தம்|this domain|this sector|\\bpressure\\b|\\bconfidence\\b/i.test(JSON.stringify(item))));
   assert.ok(result.narrative.every(item => item.timeWindows.every(window => window.start >= birthInput.referenceDate)), 'rendered event windows must not begin before the report reference date');
   assert.ok(result.narrative.every(item => !/At the same time, [A-Z]/.test(item.prediction.en)), 'mixed English narratives must remain grammatical');
   assert.ok(result.domains.flatMap(domain => domain.eventPredictions).every(event => event.readyForReport === true));
@@ -201,11 +230,16 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
       generatedEvents: result.interpretationAudit.generatedEventCount,
       generatedDomains: result.interpretationAudit.generatedDomainCount,
       renderedNarratives: result.narrative.length,
+      generatedDomainNarratives:result.domainNarrative.length,
       generatedEventIds: result.domains.flatMap(domain => domain.eventPredictions.map(event => event.eventId)),
       outcome: 'Draft source-tagged V2 interpretation rules generated shadow-only event candidates. These are not expert-reviewed or outcome-validated predictions.',
       reportConnected: false,
       customerReportApproved: result.interpretationAudit.customerReportApproved
     },
+    ashtakavarga: result.ashtakavarga,
+    jaiminiAudit:result.jaiminiAudit,
+    domainNarratives:result.domainNarrative,
+    domainNarrativeAudit:result.domainNarrativeAudit,
     interpretationAudit: result.interpretationAudit,
     shadowCandidateNarratives: result.narrative,
     eventInternalAudits: result.domains.flatMap(domain => domain.eventPredictions.map(event => ({
@@ -240,6 +274,8 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     activeDasha: activeDasha.map(({level,lord,start,end}) => ({level,lord,start,end})),
     uniqueTransitWindows: allTransit.length,
     activeTransitCount: activeTransit.length,
+    ashtakavargaTotalBindus: result.ashtakavarga.totalBindus,
+    generatedDomainNarratives: result.domainNarrative.length,
     generatedEvents: artifact.predictionAudit.generatedEvents
   }));
 });

@@ -1,5 +1,6 @@
 import { DOMAIN_BY_ID } from './domains.mjs';
 import { EVENT_RULES, EVENT_CATALOG_VERSION } from './event-catalog.mjs';
+import { MIXED_EVENT_NARRATIVES } from './event-narrative-copy.mjs';
 
 const DIRECTIONAL = new Set(['support', 'pressure']);
 const STRUCTURAL_SOURCES = new Set(['house-lord', 'house-occupant', 'varga-house-lord', 'varga-occupant']);
@@ -65,6 +66,91 @@ function collectEventTimeWindows(input, rule, domain) {
     .map(({start, end}) => ({start, end}));
 }
 
+function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals) {
+  const houseNumbers = new Set(rule.houses);
+  const planetNames = new Set(domain.karakas);
+  for (const house of input.chart.houses) {
+    if (!houseNumbers.has(house.number)) continue;
+    if (house.lord) planetNames.add(house.lord);
+    for (const occupant of house.occupants || []) planetNames.add(occupant);
+  }
+  const buildChartFacts = chart => {
+    if (!chart) return {houses:[],planets:[],aspects:[]};
+    const houses = chart.houses.filter(house=>houseNumbers.has(house.number)).map(house=>({
+      number:house.number,
+      sign:house.sign,
+      lord:house.lord,
+      lordHouse:house.lordHouse ?? null,
+      polarity:house.polarity,
+      occupants:[...(house.occupants || [])],
+      conjunctionCount:(house.occupants || []).length,
+      disposition:house.interpretation?.disposition || null,
+      supportScore:house.interpretation?.supportScore ?? null,
+      pressureScore:house.interpretation?.pressureScore ?? null,
+      aspects:(chart.aspects || []).filter(aspect=>aspect.targetHouse===house.number).map(aspect=>({
+        from:aspect.from,type:aspect.type,fraction:aspect.fraction,polarity:aspect.polarity
+      }))
+    }));
+    const planets = chart.planets.filter(planet=>planetNames.has(planet.name)).map(planet=>({
+      name:planet.name,sign:planet.sign,longitude:planet.longitude,house:planet.house,
+      dignity:planet.dignity || null,functionalNature:planet.functionalNature || null,
+      naturalNature:planet.naturalNature || null,retrograde:planet.retrograde ?? null,
+      combust:planet.combust ?? null,
+      solarSeparationDegrees:planet.solarSeparationDegrees ?? null,
+      combustionOrbDegrees:planet.combustionOrbDegrees ?? null
+    }));
+    const aspects = (chart.aspects || []).filter(aspect=>houseNumbers.has(aspect.targetHouse)).map(aspect=>({
+      from:aspect.from,targetHouse:aspect.targetHouse,targetSign:aspect.targetSign,
+      type:aspect.type,fraction:aspect.fraction,polarity:aspect.polarity,
+      sourceRuleId:aspect.sourceRuleId || null
+    }));
+    const conjunctions=(chart.conjunctions || []).filter(item=>
+      item.planets.some(name=>planetNames.has(name))
+    );
+    return {houses,planets,aspects,conjunctions};
+  };
+  const relevantD1Signs = [...new Set((input.chart.houses || [])
+    .filter(house=>houseNumbers.has(house.number))
+    .map(house=>house.sign)
+    .filter(Boolean))];
+  const ashtakavarga = input.ashtakavarga ? {
+    planetTotals:input.ashtakavarga.planetTotals,
+    relevantSigns:relevantD1Signs.map(sign=>({
+      sign,
+      sarvashtakavargaBindus:input.ashtakavarga.sarvashtakavarga?.[input.ashtakavarga.signNames.indexOf(sign)] ?? null,
+      bhinna: Object.fromEntries([...planetNames].filter(name=>input.ashtakavarga.bhinna?.[name])
+        .map(name=>[name,input.ashtakavarga.bhinna[name][input.ashtakavarga.signNames.indexOf(sign)]]))
+    }))
+  } : null;
+  const timingEvidence = {
+    relatedDashaPeriods:(input.dashas || []).filter(period=>
+      planetNames.has(period.lord) ||
+      (period.relatedLords || []).some(lord=>planetNames.has(lord))
+    ).map(period=>({
+      level:period.level,lord:period.lord,start:period.start,end:period.end,
+      mdLord:period.mdLord,adLord:period.adLord,pdLord:period.pdLord
+    })),
+    relatedTransits:(input.transits || []).filter(transit=>
+      planetNames.has(transit.planet) ||
+      (transit.house !== null && rule.houses.includes(transit.house))
+    ).map(transit=>({
+      planet:transit.planet,sign:transit.sign,house:transit.house,
+      start:transit.start,end:transit.end,
+      ashtakavarga:transit.ashtakavarga || null
+    }))
+  };
+  return {
+    D1:buildChartFacts(input.chart),
+    [rule.varga]:buildChartFacts(input.vargas[rule.varga]),
+    signalHouses:{
+      D1:d1Signals.map(item=>item.house),
+      [rule.varga]:vargaSignals.map(item=>item.house)
+    },
+    ashtakavarga,
+    timingEvidence
+  };
+}
+
 function buildOneEvent(input, evidence, rule) {
   const domain = DOMAIN_BY_ID.get(rule.domain);
   if (!domain || !input.vargas[rule.varga]) return null;
@@ -90,10 +176,10 @@ function buildOneEvent(input, evidence, rule) {
     ? rule.positive
     : direction === 'pressure'
       ? rule.pressure
-      : {
-          ta: rule.positive.ta + ' அதே நேரத்தில், ' + rule.pressure.ta,
-          en: rule.positive.en + ' At the same time, ' + rule.pressure.en.charAt(0).toLocaleLowerCase('en-US') + rule.pressure.en.slice(1)
-        };
+      : MIXED_EVENT_NARRATIVES[rule.id];
+  // A mixed result must have its own event-authored wording. Never stitch
+  // two generic paragraphs together with a repeated stock connector.
+  if (!prediction) return null;
 
   const trace = [...d1Support, ...d1Pressure, ...vargaSupport, ...vargaPressure].map(item => ({
     chart: item.chart,
@@ -126,6 +212,11 @@ function buildOneEvent(input, evidence, rule) {
         vargaHouseCount: vargaPressure.length,
         score: [...d1Pressure, ...vargaPressure].reduce((sum, item) => sum + item.weight, 0)
       },
+      chartAnalysis: buildEventChartAnalysis(
+        input, domain, rule,
+        [...d1Support,...d1Pressure],
+        [...vargaSupport,...vargaPressure]
+      ),
       trace
     }
   };

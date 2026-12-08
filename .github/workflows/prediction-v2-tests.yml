@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - feature/prediction-engine-v2
+      - feature/prediction-v2-humanized-reports
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
@@ -47,4 +48,12 @@ jobs:
           path: |
             artifacts/prediction-v2-real-chart/
             artifacts/prediction-v2-birth-calculation/
+          if-no-files-found: error
+
+      - name: Upload isolated 1992 V1 vs V2 domain comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prediction-v2-v1-comparison-1992
+          path: artifacts/prediction-v2-v1-comparison-1992/
           if-no-files-found: error
