@@ -1,9 +1,7 @@
 // SMV HOROSCOPE authentication only. Horoscope calculations and location search are browser-local.
 const DEFAULT_BACKEND='https://smvastroservices.onrender.com';
 const state={backend:DEFAULT_BACKEND,token:'',user:null,auth:null,authReady:null,epoch:0};
-// Use the Firebase project-hosted Auth helper on every SMV Horoscope origin.
-// The previous custom helper host does not serve Firebase Hosting init/iframe helpers.
-const FIREBASE_CONFIG={apiKey:"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs",authDomain:"smv-astro.firebaseapp.com",projectId:"smv-astro",storageBucket:"smv-astro.firebasestorage.app",messagingSenderId:"299081899217",appId:"1:299081899217:web:8d558df08e86037ea539f0"};
+const FIREBASE_CONFIG={apiKey:"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs",authDomain:(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev')?'smv-astro.firebaseapp.com':'auth.smvastroservices.in'),projectId:"smv-astro",storageBucket:"smv-astro.firebasestorage.app",messagingSenderId:"299081899217",appId:"1:299081899217:web:8d558df08e86037ea539f0"};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ta=()=>document.documentElement.lang==='ta'||document.body.classList.contains('tamil-mode');
 async function initLocalAuth(){
@@ -43,7 +41,7 @@ async function refreshLocalUser(u,verifyRole=true){
     throw Error(authorization.error||'Unable to verify your SMV account role.');
    role=String(authorization.role||'unknown').trim().toLowerCase();
    isAdmin=role==='admin';
-   if(!['customer','astrologer','admin'].includes(role))throw Error('This SMV account role is not permitted to sign in here.');
+   if(role!=='customer'&&!isAdmin)throw Error('Customer account is required.');
   }else if(state.user?.uid===u.uid){
    role=state.user.role||'customer';isAdmin=state.user.isAdmin===true;
   }
