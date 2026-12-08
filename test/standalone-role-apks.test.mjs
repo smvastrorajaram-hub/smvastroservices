@@ -107,6 +107,10 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   assert.ok(horoscopeAuth.includes("state.backend+'/account/role'"));
   assert.ok(horoscopeAuth.includes("authorization.success!==true"));
   assert.ok(!horoscopeAuth.includes("getDoc(fsMod.doc(fs,'smv_users',u.uid))"));
+  assert.ok(horoscopeAuth.includes("authMod.browserSessionPersistence"), "Horoscope login must survive refresh but remain tab-scoped");
+  assert.ok(!horoscopeAuth.includes("browserLocalPersistence"), "Horoscope login must not persist across browser sessions");
+  assert.ok(horoscopeAuth.includes("!['customer','astrologer','admin'].includes(role)"), "Customer, Astrologer and Admin roles must all be allowed");
+  assert.ok(!horoscopeAuth.includes("detail:{loggedIn:true,offline:true}"), "Offline cached identity must never restore an authenticated session");
 
   const server = read("server.js");
   const start = server.indexOf('app.get("/account/role"');
