@@ -144,7 +144,7 @@ const makeDomain=(id,house,lord,lordHouse,varga,relatedHouses)=>({
 const otherDomains=[
  makeDomain('marriage',7,'Mercury',5,9,[2,7,8,11]),
  makeDomain('children',5,'Moon',6,7,[2,5,9,11]),
- makeDomain('education',5,'Moon',6,9,[2,4,5,9]),
+ {...makeDomain('education',5,'Moon',6,9,[2,4,5,9]),vargaStrength:-2},
  makeDomain('business',7,'Mercury',5,10,[2,3,7,10,11])
 ];
 const otherReport=engine.synthesize('horoscope',{...evidence,domains:otherDomains});
