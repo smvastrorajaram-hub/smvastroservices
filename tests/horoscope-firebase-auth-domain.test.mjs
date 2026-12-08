@@ -9,3 +9,9 @@ test('Horoscope uses the configured Firebase project Auth helper on every suppor
   assert.match(source, /signInWithEmailAndPassword\(auth,email,password\)/);
   assert.match(source, /fetch\(state\.backend\+'\/account\/role'/);
 });
+
+test('Horoscope accepts all three existing SMV account roles after server verification', async () => {
+  const source = await readFile(new URL('../public/horoscope/horoscope-auth.mjs', import.meta.url), 'utf8');
+  assert.match(source, /\['customer','astrologer','admin'\]\.includes\(role\)/);
+  assert.match(source, /isAdmin=role==='admin'/);
+});
