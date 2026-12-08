@@ -16,6 +16,9 @@ const DAY_MS = 86400000;
 function isoDate(milliseconds) {
   return new Date(milliseconds).toISOString().slice(0,10);
 }
+function isoDateTime(milliseconds) {
+  return new Date(milliseconds).toISOString();
+}
 function sequenceFrom(lord) {
   const index = VIMSHOTTARI_ORDER.indexOf(lord);
   if (index < 0) throw new RangeError('Unknown Vimshottari Dasha lord: ' + lord);
@@ -34,6 +37,8 @@ function subPeriods(parentLord, startMs, endMs, level, inherited) {
       lord,
       start: isoDate(cursor),
       end: isoDate(end),
+      startUtc:isoDateTime(cursor),
+      endUtc:isoDateTime(end),
       source: 'v2-swiss-moon-vimshottari',
       mdLord: inherited.mdLord,
       adLord: level === 'AD' ? lord : inherited.adLord
@@ -75,6 +80,8 @@ export function buildVimshottariPeriods({moonLongitude, birthUtcMilliseconds}) {
       lord,
       start: isoDate(cursor),
       end: isoDate(end),
+      startUtc:isoDateTime(cursor),
+      endUtc:isoDateTime(end),
       source: 'v2-swiss-moon-vimshottari',
       durationYears,
       children
