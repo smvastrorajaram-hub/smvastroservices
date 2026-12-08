@@ -30,6 +30,19 @@ try {
     page.setDefaultTimeout(90000);
     page.setDefaultNavigationTimeout(90000);
 
+    const consoleErrors = [];
+    const pageErrors = [];
+    const apiResponses = [];
+    page.on('console', message => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+      if (response.url().includes('/public/content')) {
+        apiResponses.push({ status: response.status(), url: response.url() });
+      }
+    });
+
     const response = await page.goto(origin + '/', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
@@ -37,27 +50,49 @@ try {
     assert.equal(response?.status(), 200, origin + ' homepage must return HTTP 200');
 
     await page.waitForSelector('#smv-content-hub', { timeout: 60000 });
-    await page.evaluate(() => {
-      document.getElementById('smv-content-hub')?.scrollIntoView({
-        block: 'center',
-        behavior: 'instant'
-      });
+    await page.waitForFunction(() =>
+      typeof window.__smvNavigatePublic === 'function' &&
+      typeof window.__smvEnsurePublicContent === 'function',
+      { timeout: 60000 }
+    );
+
+    // Use the website's own public Blog navigation route. This reveals the
+    // content section and invokes its lazy public-content loader exactly as
+    // the Blog navigation control does.
+    const navigationResult = await page.evaluate(async () => {
+      const hub = document.getElementById('smv-content-hub');
+      if (!hub) throw new Error('Public content section is missing.');
+      const opened = window.__smvNavigatePublic('publicBlogs', { historyMode: 'none' });
+      if (opened !== true) throw new Error('The website Blog navigation route did not open.');
+      await window.__smvEnsurePublicContent();
+      return {
+        hubVisible: !hub.classList.contains('hidden'),
+        linkCount: document.querySelectorAll('#publicBlogs a.smv-content-title-link').length,
+        blogText: document.getElementById('publicBlogs')?.textContent || '',
+        savedSnapshot: (() => {
+          try {
+            const value = JSON.parse(localStorage.getItem('smv-public-content-last-good-v1') || 'null');
+            return value?.version === 1 && Array.isArray(value.items) &&
+              value.items.some(item => item.id === 'Fiip2LKJ1DkacwNyCmjV' && item.kind === 'blog');
+          } catch (_) {
+            return false;
+          }
+        })()
+      };
     });
+
+    assert.equal(navigationResult.hubVisible, true,
+      origin + ' Blog navigation must reveal the content section');
+    assert.equal(navigationResult.savedSnapshot, true,
+      origin + ' homepage must save its published Blog snapshot');
+    assert.ok(navigationResult.linkCount > 0,
+      origin + ' Blog list did not render. API responses: ' + JSON.stringify(apiResponses) +
+      '; visible text: ' + navigationResult.blogText +
+      '; page errors: ' + JSON.stringify(pageErrors) +
+      '; console errors: ' + JSON.stringify(consoleErrors));
 
     const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + blogId + '"]';
-    await page.waitForSelector(blogSelector, { visible: true, timeout: 90000 });
-
-    const cachedSnapshot = await page.evaluate(() => {
-      try {
-        const value = JSON.parse(localStorage.getItem('smv-public-content-last-good-v1') || 'null');
-        return value?.version === 1 && Array.isArray(value.items) &&
-          value.items.some(item => item.id === 'Fiip2LKJ1DkacwNyCmjV' && item.kind === 'blog');
-      } catch (_) {
-        return false;
-      }
-    });
-    assert.equal(cachedSnapshot, true,
-      origin + ' homepage must save the published Blog list before opening its new tab');
+    await page.waitForSelector(blogSelector, { visible: true, timeout: 30000 });
 
     const targetBlank = await page.$eval(blogSelector, link =>
       String(link.getAttribute('target') || '').toLowerCase() === '_blank');
@@ -88,7 +123,8 @@ try {
     const article = await popup.evaluate(() => ({
       title: document.getElementById('smvContentTitle')?.textContent?.trim() || '',
       body: document.getElementById('smvContentBody')?.textContent || '',
-      url: location.href
+      url: location.href,
+      status: document.getElementById('smvContentStatus')?.textContent || ''
     }));
 
     assert.equal(article.title, expectedTitle, origin + ' must show the expected Blog title');
