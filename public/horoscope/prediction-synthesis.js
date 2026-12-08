@@ -440,7 +440,10 @@ function v263PlanetStrengthSection(d,lang){
  const paragraphs=[ta?'கீழுள்ள Shadbala விகிதங்கள் சம்பந்தப்பட்ட கிரகங்களின் செயல்திறன் அளவை ஒப்பிடுகின்றன; அவை தனியாக ஒரு நிகழ்வை உறுதி செய்யாது.':'The following Shadbala ratios compare the capacity of the relevant planets; they do not guarantee an event on their own.'];
  paragraphs.push(rows.map(x=>{
   const ratio=Number(x.shadbalaRatio),name=v251Planet(x.planet,lang),status=ratio>=1?(ta?'தேவையான அளவை எட்டுகிறது':'meets its required threshold'):(ta?'தேவையான அளவிற்குக் கீழே உள்ளது':'is below its required threshold');
-  return ta?`${name} — Shadbala விகிதம் ${ratio.toFixed(2)}; ${status}.`:`${name} — Shadbala ratio ${ratio.toFixed(2)}; ${status}.`;
+  const dignity=({exalted:ta?'உச்ச நிலை':'exalted',moolatrikona:ta?'மூலத்திரிகோண நிலை':'Moolatrikona', 'own-sign':ta?'சொந்த ராசி':'own sign',debilitated:ta?'நீச நிலை':'debilitated'})[x.signDignity]||'';
+  const qualifiers=[x.retrograde===true?(ta?'வக்கிரம்':'retrograde'):'',x.combustion===true?(ta?'அஸ்தம்':'combust'):''].filter(Boolean);
+  const notes=[dignity,...qualifiers].filter(Boolean).join(ta?' மற்றும் ':' and ');
+  return ta?`${name} — Shadbala விகிதம் ${ratio.toFixed(2)}; ${status}${notes?`; பதிவு செய்யப்பட்ட நிலை: ${notes}`:''}.`:`${name} — Shadbala ratio ${ratio.toFixed(2)}; ${status}${notes?`; recorded condition: ${notes}`:''}.`;
  }).join(' '));
  return {title:ta?'கிரகங்களின் Shadbala ஆதாரம்':'Planetary Shadbala evidence',paragraphs};
 }
