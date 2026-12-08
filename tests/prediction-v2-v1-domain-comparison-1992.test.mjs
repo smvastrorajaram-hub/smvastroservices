@@ -367,7 +367,12 @@ test('1992 V1 twelve-domain baseline is compared with independently calculated V
         readyForReport: event.readyForReport,
         requiredVarga: event.internalAssessment?.requiredVarga ?? null,
         support: event.internalAssessment?.support ?? null,
-        pressure: event.internalAssessment?.pressure ?? null
+        pressure: event.internalAssessment?.pressure ?? null,
+        selectedTimeWindows: event.timeWindows || [],
+        timingEvidence: event.internalAssessment?.chartAnalysis?.timingEvidence ?? {
+          relatedDashaPeriods: [],
+          relatedTransits: []
+        }
       }))
     ),
     releaseBoundary: {
