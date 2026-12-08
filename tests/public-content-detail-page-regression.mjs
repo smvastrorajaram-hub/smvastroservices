@@ -37,7 +37,7 @@ test('Homepage opens Blog details in a new window and restores the original Medi
   assert.match(renderer, /<video controls preload="none" playsinline/);
   assert.match(renderer, /<audio controls preload="none"/);
   assert.match(renderer, /DOWNLOAD PDF/);
-  assert.match(renderer, /href="${escapeHtml\(x\.url\)}" target="_blank" rel="noopener" download/);
+  assert.match(renderer, /href="\$\{escapeHtml\(x\.url\)\}" target="_blank" rel="noopener" download/);
   assert.doesNotMatch(renderer, /renderBlogTitleList\(orderedMedia/);
   assert.doesNotMatch(renderer, /orderedMedia\.map\(item=>/);
 });
