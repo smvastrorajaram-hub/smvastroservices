@@ -10,6 +10,7 @@ const onlineClient=fs.readFileSync(new URL('../public/horoscope/prediction-onlin
 assert.equal(engine.VERSION,'smv-deterministic-synthesis-v263');
 assert.equal(browserEngine.VERSION,engine.VERSION);
 assert.ok(evidenceBuilder.includes('relatedHouseEvidence.map(x=>x.lord)'),'all connected-house lords enter the strength/varga evidence set');
+assert.ok(evidenceBuilder.includes('relatedHouseEvidence.flatMap(x=>x.occupants||[])'),'all connected-house occupants enter the divisional evidence set');
 assert.ok(evidenceBuilder.includes('planetEvidence=testedPlanets.map'),'the evidence builder passes Shadbala ratios');
 assert.ok(evidenceBuilder.includes('vargaPlanets=vargaNumber?testedPlanets.map'),'the evidence builder passes divisional planet signs');
 assert.ok(onlineClient.includes("HOROSCOPE_VERSION='v263-non-ai'")&&onlineClient.includes('smv-deterministic-synthesis-v263'),'online cache and engine contract is V263');
@@ -52,6 +53,7 @@ const career={
  relatedHouseEvidence:related.map(h=>({...h})),
  planetEvidence:[
   {planet:'Jupiter',house:6,shadbalaRatio:0.95,signDignity:'other'},
+  {planet:'Moon',house:6,shadbalaRatio:1.28,signDignity:'other'},
   {planet:'Mars',house:3,shadbalaRatio:1.47,signDignity:'other'},
   {planet:'Sun',house:5,shadbalaRatio:1.47,signDignity:'other'},
   {planet:'Saturn',house:11,shadbalaRatio:1.32,signDignity:'own-sign',retrograde:true},
@@ -59,6 +61,8 @@ const career={
  ],
  vargaPlanets:[
   {planet:'Jupiter',sign:'Pisces',signIndex:11,dignity:2},
+  {planet:'Moon',sign:'Scorpio',signIndex:7,dignity:-2},
+  {planet:'Rahu',sign:'Capricorn',signIndex:9,dignity:0},
   {planet:'Sun',sign:'Cancer',signIndex:3,dignity:0},
   {planet:'Saturn',sign:'Aries',signIndex:0,dignity:-2},
   {planet:'Mercury',sign:'Virgo',signIndex:5,dignity:2},
@@ -89,6 +93,8 @@ assert.ok(enText.includes('recorded condition: own sign and retrograde'),'D1 own
 assert.ok(enText.includes('recorded condition: retrograde and combust'),'combustion and retrograde qualifiers are disclosed');
 assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
 assert.ok(enText.includes('Jupiter is in Pisces; own/exalted sign support'),'D10 Jupiter own-sign support is disclosed');
+assert.ok(enText.includes('Moon is in Scorpio; debilitated sign'),'D10 Moon dignity is disclosed');
+assert.ok(enText.includes('Rahu is in Capricorn; no special exaltation/own-sign/debilitation status is recorded'),'D10 node position is disclosed without inventing dignity');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
 assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
 assert.ok(enText.includes('Career depth: responsibility and skill'),'domain-specific authored depth is included');
