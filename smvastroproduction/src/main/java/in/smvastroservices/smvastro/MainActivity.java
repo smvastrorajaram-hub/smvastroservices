@@ -417,7 +417,7 @@ public class MainActivity extends Activity {
                 "if(window.__smvAndroidProductNavigationInstalled)return;" +
                 "window.__smvAndroidProductNavigationInstalled=true;" +
                 "var hosts=Object.create(null);" +
-                "['smvastroservices.in','www.smvastroservices.in','horoscope.smvastroservices.in','calendar.smvastroservices.in'].forEach(function(host){hosts[host]=true;});" +
+                "['smvastroservices.in','www.smvastroservices.in','smvastroservices.pages.dev','horoscope.smvastroservices.in','calendar.smvastroservices.in'].forEach(function(host){hosts[host]=true;});" +
                 "document.addEventListener('click',function(event){" +
                 "var node=event.target;if(node&&node.nodeType!==1)node=node.parentElement;" +
                 "var link=node&&node.closest?node.closest('a[href]'):null;if(!link)return;" +
@@ -426,7 +426,10 @@ public class MainActivity extends Activity {
                 "if(target.protocol!=='https:'||!hosts[host])return;" +
                 "var newContext=(link.getAttribute('target')||'').toLowerCase()==='_blank';" +
                 "if(host===window.location.hostname.toLowerCase()&&target.pathname==='/content.html'&&target.searchParams.has('id')&&newContext){" +
-                "if(window.SMVNativeCalls&&typeof window.SMVNativeCalls.openPublicContent==='function'){event.preventDefault();window.SMVNativeCalls.openPublicContent(target.href);}return;" +
+                "event.preventDefault();" +
+                "if(window.SMVNativePublicContent&&typeof window.SMVNativePublicContent.openBlog==='function'){window.SMVNativePublicContent.openBlog(target.href);return;}" +
+                "if(window.SMVNativeCalls&&typeof window.SMVNativeCalls.openPublicContent==='function'){window.SMVNativeCalls.openPublicContent(target.href);return;}" +
+                "window.location.assign(target.href);return;" +
                 "}" +
                 "if(host===window.location.hostname.toLowerCase()&&!newContext)return;" +
                 "event.preventDefault();link.removeAttribute('target');window.location.assign(target.href);" +
