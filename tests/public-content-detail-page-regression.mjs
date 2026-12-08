@@ -127,8 +127,19 @@ test('Blog detail reader retries transient metadata failures and shares the home
   assert.match(detailHtml, /credentials: 'omit'/);
   assert.match(detailHtml, /status >= 500 \|\| status === 408 \|\| status === 429/);
   assert.match(detailHtml, /saveLastGoodPublicContent\(items\)/);
-  assert.match(detailHtml, /items = readLastGoodPublicContent\(\)/);
+  assert.match(detailHtml, /const lastGoodSnapshot = readLastGoodPublicContent\(\)/);
+  assert.match(detailHtml, /snapshotAge <= 2 \* 60 \* 1000/);
+  assert.match(detailHtml, /items = lastGoodSnapshot\.items/);
+  assert.match(detailHtml, /items = lastGoodSnapshot\?\.items \|\| null/);
   assert.match(detailHtml, /fetchJsonWithRetry\(CONTENT_API, 'Published content', 'no-store'\)/);
+});
+
+test('A fresh homepage snapshot renders the Blog detail immediately and refreshes the public list in the background', () => {
+  assert.match(detailHtml, /const snapshotAge = lastGoodSnapshot \? Date\.now\(\) - Number\(lastGoodSnapshot\.savedAt \|\| 0\) : Infinity/);
+  assert.match(detailHtml, /if \(hasFreshSnapshot\)/);
+  assert.match(detailHtml, /items = lastGoodSnapshot\.items/);
+  assert.match(detailHtml, /fetchJsonWithRetry\(CONTENT_API, 'Published content', 'no-store'\)[\s\S]*?\.then\(payload/);
+  assert.match(detailHtml, /\.catch\(\(\) => \{\}\)/);
 });
 
 test('Blog body JSON is retried and the last successful article text is kept per Blog ID', () => {
@@ -141,8 +152,8 @@ test('Blog body JSON is retried and the last successful article text is kept per
 });
 
 test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () => {
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v2/);
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v2/);
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v3/);
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v3/);
   assert.match(detailHtml, /smv-content-reader-wrap/);
   assert.match(detailHtml, /document\.createElement\('video'\)/);
   assert.match(detailHtml, /document\.createElement\('audio'\)/);
