@@ -11,6 +11,7 @@ import { adaptV1EvidenceForPredictionV2 } from './adapter.mjs';
 import { calculatePredictionV2Input } from './calculation.mjs';
 import { applyJyotishaInterpretation, JYOTISHA_INTERPRETATION_VERSION, JYOTISHA_RULE_REGISTRY, EVENT_INTERPRETATION_REGISTRY } from './jyotisha-interpretation.mjs';
 import { buildAshtakavarga } from './ashtakavarga.mjs';
+import { buildJaiminiSupplementaryAnalysis } from './jaimini.mjs';
 
 /** Read-only V2 shadow evaluator; never calls or changes V1 or production state. */
 export function buildPredictionV2(rawInput) {
@@ -23,6 +24,12 @@ export function buildPredictionV2(rawInput) {
   }
   input.ashtakavarga = ashtakavarga;
   const interpretationAudit = applyJyotishaInterpretation(input);
+  let jaiminiAudit = null;
+  try {
+    jaiminiAudit = buildJaiminiSupplementaryAnalysis(input.chart);
+  } catch (error) {
+    input.warnings.push('Jaimini supplementary audit was not calculated: ' + error.message);
+  }
   const evidence = buildDomainEvidence(input);
   const dasha = buildDashaWindows(input);
   const transit = buildTransitWindows(input);
@@ -67,6 +74,7 @@ export function buildPredictionV2(rawInput) {
     domainNarrative,
     narrative,
     domainNarrativeAudit: domainNarrativeBuild.audit,
+    jaiminiAudit,
     interpretationAudit: {
       ...interpretationAudit,
       eventCatalogVersion: EVENT_CATALOG_VERSION,
@@ -140,6 +148,7 @@ export { DOMAIN_DEFINITIONS, PREDICTION_V2_VERSION, EVENT_CATALOG_VERSION, EVENT
 export { buildDomainNarratives } from './domain-narrative.mjs';
 export { buildBilingualNarrative, buildBilingualDomainNarrative } from './narrative.mjs';
 export { buildAshtakavarga, getAshtakavargaTransitStrength, ASHTAKAVARGA_CONTRIBUTORS, ASHTAKAVARGA_SIGN_NAMES } from './ashtakavarga.mjs';
+export { buildJaiminiCharaKarakas, buildJaiminiRashiDrishti, buildJaiminiSupplementaryAnalysis } from './jaimini.mjs';
 export { normalizePredictionInput } from './input.mjs';
 export { calculatePredictionV2Input } from './calculation.mjs';
 export { VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS, vargaSign, vargaLongitude } from './varga.mjs';
