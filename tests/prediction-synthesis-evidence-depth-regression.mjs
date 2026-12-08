@@ -110,6 +110,22 @@ assert.ok(!sparseText.includes('Shadbala ratio'),'missing Shadbala data is not f
 assert.ok(!sparseCareer.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'missing D10 data is not fabricated');
 assert.ok(!sparseText.includes('undefined'),'missing values never leak into prose');
 
+// Repeated full sentences across separate domains must appear once, while distinct chart facts remain.
+const repeatedEn='A repeated generic sentence should be shown only once in the complete reading.';
+const repeatedTa='ஒரே பொதுவான வாக்கியம் முழுப் பலனிலும் ஒருமுறை மட்டுமே வர வேண்டும்.';
+const duplicateDomain={...career,id:'finance',house:2,lord:'Mars',lordHouse:3,occupants:[],varga:9,vargaAvailable:true,
+ depth:{en:[repeatedEn],ta:[repeatedTa]},events:{en:[],ta:[]},relatedHouseEvidence:related.map(h=>({...h})),
+ planetEvidence:career.planetEvidence,vargaPlanets:career.vargaPlanets};
+const deduped=engine.synthesize('horoscope',{...evidence,domains:[
+ {...career,depth:{en:[repeatedEn],ta:[repeatedTa]}},duplicateDomain
+]});
+const dedupedEn=deduped.en.life.flatMap(x=>x.paragraphs||[]).join(' ');
+const dedupedTa=deduped.ta.life.flatMap(x=>x.paragraphs||[]).join(' ');
+assert.equal(dedupedEn.split(repeatedEn).length-1,1,'repeated English sentence is kept once across domains');
+assert.equal(dedupedTa.split(repeatedTa).length-1,1,'repeated Tamil sentence is kept once across domains');
+assert.ok(dedupedEn.includes('Jupiter is in the 6th house')&&dedupedEn.includes('Saturn is in the 11th house'),
+ 'distinct planet/house evidence is retained while repeated prose is removed');
+
 console.log(JSON.stringify({
  pass:true,
  engine:engine.VERSION,
