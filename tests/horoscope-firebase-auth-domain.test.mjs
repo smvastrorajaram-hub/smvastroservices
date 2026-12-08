@@ -15,3 +15,10 @@ test('Horoscope accepts all three existing SMV account roles after server verifi
   assert.match(source, /\['customer','astrologer','admin'\]\.includes\(role\)/);
   assert.match(source, /isAdmin=role==='admin'/);
 });
+
+test('Horoscope Firebase initialization is independent from the role API', async () => {
+  const source = await readFile(new URL('../public/horoscope/horoscope-auth.mjs', import.meta.url), 'utf8');
+  const init = source.slice(source.indexOf('async function initLocalAuth()'), source.indexOf('async function refreshLocalUser('));
+  assert.doesNotMatch(init, /refreshLocalUser\(/);
+  assert.match(source, /initLocalAuth\(\)\.then\(async\(\{auth\}\)=>\{if\(auth\.currentUser\)\{try\{await refreshLocalUser\(auth\.currentUser,true\)/);
+});
