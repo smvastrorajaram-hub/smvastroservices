@@ -5,7 +5,7 @@
  * Rule mappings are provisional Jyotisha hypotheses and require expert
  * review and outcome validation before production use.
  */
-export const EVENT_CATALOG_VERSION = 'smv-life-events-v2.0.0';
+export const EVENT_CATALOG_VERSION = 'smv-life-events-v2.1.0';
 
 export const EVENT_RULES = Object.freeze([
   {
@@ -172,8 +172,8 @@ export const EVENT_RULES = Object.freeze([
       "en": "Writing, speaking, teaching or technical communication may provide ways to demonstrate your abilities. Your contribution to team projects may receive attention."
     },
     "pressure": {
-      "ta": "கருத்துப் பரிமாற்றத்தில் தவறான புரிதல் அல்லது பணிகளை முடிக்கும் காலக்கெடு அழுத்தம் ஏற்படலாம். தகவலைத் தெளிவாகப் பகிர்வது அவசியமாகும்.",
-      "en": "Misunderstandings or deadline pressure may affect communication and project delivery. Clear, timely updates will matter."
+      "ta": "கருத்துப் பரிமாற்றத்தில் தவறான புரிதல் அல்லது கடைசி நேரப் பணிமாற்றம் நிகழலாம். முக்கிய முடிவுகளை முன்கூட்டியே எழுத்தில் உறுதிப்படுத்தினால் திட்டத்தின் ஓட்டத்தைப் பாதுகாக்கலாம்.",
+      "en": "Last-minute changes or misunderstandings may interrupt project delivery. Confirm key decisions in writing and keep updates timely."
     },
     "guidance": {
       "ta": "முக்கிய முடிவுகள் மற்றும் ஒப்பந்தங்களை எழுத்தில் உறுதிப்படுத்தி, பணிநிலையைத் தொடர்ந்து பகிருங்கள்.",
@@ -608,8 +608,8 @@ export const EVENT_RULES = Object.freeze([
       "en": "There may be an opportunity to organize debt obligations and reduce installments steadily. Negotiation or planned expense control may help."
     },
     "pressure": {
-      "ta": "கடன் சுமை அல்லது கட்டண அழுத்தம் சில காலம் நீடிக்கலாம். புதிய பொறுப்புகளை ஏற்கும் முன் தற்போதைய செலுத்தும் திறனை மதிப்பிட வேண்டும்.",
-      "en": "Debt pressure or payment demands may continue for a time. Assess current repayment capacity before taking on new obligations."
+      "ta": "நிலுவைத் தொகைகள் சில காலம் தொடரக்கூடும். புதிய பொறுப்புகளை ஏற்கும் முன் மாதாந்திர செலுத்தும் திறனை மதிப்பிட்டு, கட்டண வரிசையைத் திட்டமிடுங்கள்.",
+      "en": "Outstanding balances or payment demands may continue for a time. Assess monthly repayment capacity and set a clear payment order before taking on new obligations."
     },
     "guidance": {
       "ta": "அனைத்து கடன்களையும் வட்டி மற்றும் காலக்கெடுவுடன் பட்டியலிட்டு, நடைமுறை திருப்பிச் செலுத்தும் திட்டத்தை அமைக்குங்கள்.",
@@ -753,8 +753,8 @@ export const EVENT_RULES = Object.freeze([
       "en": "Opportunities may arise to improve communication with relatives or coordinate shared family responsibilities."
     },
     "pressure": {
-      "ta": "பொறுப்புகள் அல்லது கருத்து வேறுபாடுகள் காரணமாக நேரமும் மனஅழுத்தமும் அதிகரிக்கலாம். எல்லைகளைத் தெளிவாக வைத்திருப்பது உதவும்.",
-      "en": "Responsibilities or disagreements may consume time and create stress. Clear boundaries may help."
+      "ta": "பொறுப்புகள் அல்லது கருத்து வேறுபாடுகள் காரணமாக உங்கள் நேரம் அதிகம் செலவாகலாம். உதவக்கூடிய பணிகளைப் பகிர்ந்து, உங்களால் ஏற்கக்கூடிய வரம்பைத் தெளிவாகச் சொல்லுங்கள்.",
+      "en": "Responsibilities or differences of opinion may take more of your time. Share tasks where possible and be clear about what you can reasonably take on."
     },
     "guidance": {
       "ta": "உதவி செய்யும் வரம்பையும் உங்கள் நேரத்தையும் முன்கூட்டியே தெளிவுபடுத்துங்கள்.",
@@ -985,8 +985,8 @@ export const EVENT_RULES = Object.freeze([
       "en": "A leadership role may become available within a team, organization or community. New connections may broaden your influence."
     },
     "pressure": {
-      "ta": "பிறரின் எதிர்பார்ப்புகளைச் சமாளிப்பதில் அழுத்தம் உருவாகலாம். முடிவுகளைத் தெளிவாக விளக்கி ஒத்துழைப்பைப் பெற வேண்டியிருக்கும்.",
-      "en": "Managing others' expectations may create pressure. Decisions may need clear explanation to secure cooperation."
+      "ta": "பிறரின் எதிர்பார்ப்புகள் ஒன்றுக்கொன்று மாறுபடலாம். முடிவுகளை விளக்கி, பொறுப்புகளைப் பகிர்ந்து ஒத்துழைப்பை உருவாக்க வேண்டியிருக்கும்.",
+      "en": "Others may have differing expectations. Explain decisions and share responsibilities clearly to build cooperation."
     },
     "guidance": {
       "ta": "பொறுப்புகளைப் பகிர்ந்து, முடிவெடுக்கும் முறையில் வெளிப்படைத்தன்மையைப் பேணுங்கள்.",
