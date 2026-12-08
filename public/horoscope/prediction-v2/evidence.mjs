@@ -110,7 +110,9 @@ export function buildDomainEvidence(input) {
     for (const transit of input.transits) {
       if ((transit.house !== null && evidenceDomain.houses.includes(transit.house)) || relevantPlanets.has(transit.planet)) {
         all.push(makeItem(domain.id, 'transit-window', transit.planet, transit.polarity, undefined, {
-          start: transit.start, end: transit.end, house: transit.house, sign: transit.sign
+          start: transit.start, end: transit.end, house: transit.house, sign: transit.sign,
+          bhinnaBindus:transit.ashtakavarga?.bhinnaBindus ?? null,
+          sarvaBindus:transit.ashtakavarga?.sarvaBindus ?? null
         }));
       }
     }
