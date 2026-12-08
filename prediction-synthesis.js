@@ -53,7 +53,7 @@ function statePhrase(state,title,lang){
 function contextHintForDomain(id,ctx,lang){
  const w=text(ctx?.work).toLowerCase(),m=text(ctx?.marital).toLowerCase(),r=text(ctx?.residence),moved=!!ctx?.moved;
  if(lang==='ta'){
-  if(id==='career'||id==='jobchange'||id==='business'||id==='finance') return w&&w!=='—'?`${(H_DOMAINS[id]?.ta||id)} பலனை தற்போதைய தொழில் நிலை “${text(ctx.work)}” என்பதற்கேற்ற நடைமுறை வடிவத்தில் வாசிக்க வேண்டும்.`:'';
+  if(id==='career'||id==='jobchange'||id==='business'||id==='finance') return w&&w!=='—'&&!['other','unknown','not specified'].includes(w)?`${(H_DOMAINS[id]?.ta||id)} பலனை தற்போதைய தொழில் சூழலுக்கு ஏற்ற நடைமுறை வடிவத்தில் வாசிக்க வேண்டும்.`:'';
   if(id==='marriage') return m&&m!=='—'?`திருமண நிலை “${text(ctx.marital)}” என்பதால் 7-ஆம் பாவ activation-ஐ புதிய திருமணம் என்று திணிக்காமல், தற்போதைய உறவு/துணைவர்/உறுதி சூழலுடன் இணைக்கப்படுகிறது.`:'';
   if(id==='travel'&&r&&r!=='—') return moved?`தற்போதைய வசிப்பிடம் ${r}; பிறந்த இடத்திலிருந்து ஏற்கனவே நகர்வு நடந்திருந்தால் இந்த சுட்டி further relocation, travel network அல்லது settlement refinement ஆக வாசிக்கப்படுகிறது.`:`தற்போதைய வசிப்பிடம் ${r}; பயணம்/இடமாற்ற சுட்டி நிரந்தர குடியேற்றம் என்று தானாகப் பொருள் கொள்ளப்படாது.`;
  } else {
@@ -421,6 +421,11 @@ const V263_HOUSE_THEME={
  11:{en:'gains, networks and fulfilment of aims',ta:'ஆதாயம், தொடர்பு வட்டம் மற்றும் இலக்கு நிறைவேற்றம்'},
  12:{en:'expenditure, rest and distant connections',ta:'செலவு, ஓய்வு மற்றும் தொலைதூரத் தொடர்புகள்'}
 };
+function v263PlanetGenitive(planet,lang){
+ if(lang!=='ta')return `${text(planet)}'s`;
+ const names={Sun:'சூரியனின்',Moon:'சந்திரனின்',Mars:'செவ்வாயின்',Mercury:'புதனின்',Jupiter:'குருவின்',Venus:'சுக்கிரனின்',Saturn:'சனியின்',Rahu:'ராகுவின்',Ketu:'கேதுவின்'};
+ return names[text(planet)]||`${v251Planet(planet,lang)}-இன்`;
+}
 function v263RelatedHouseSection(d,lang){
  const ta=lang==='ta',rows=arr(d.relatedHouseEvidence).filter(x=>Number.isInteger(Number(x?.house))&&Number(x.house)>=1&&Number(x.house)<=12&&Number(x.house)!==Number(d.house)).sort((a,b)=>Number(a.house)-Number(b.house));
  if(!rows.length)return null;
@@ -429,7 +434,10 @@ function v263RelatedHouseSection(d,lang){
   const path=lordName?(ta?`${n}-ஆம் பாவ அதிபதி ${lordName}${dest?` ${dest}-ஆம் பாவத்தில் உள்ளது`:''}`:`House ${n} is ruled by ${lordName}${dest?` in house ${dest}`:''}`):'';
   const state=row.state==='support'?(ta?'ஆதரவு நிலை':'supportive'):row.state==='pressure'?(ta?'அழுத்த நிலை':'under pressure'):(ta?'கலப்பு நிலை':'mixed');
   const occ=arr(row.occupants).filter(Boolean),sup=arr(row.supportAspects).filter(Boolean),prs=arr(row.pressureAspects).filter(Boolean);
-  const contacts=[occ.length?(ta?`அங்கு ${occ.map(p=>v251Planet(p,lang)).join(', ')} உள்ளன`:`${occ.join(', ')} occupy it`):'',sup.length?(ta?`${sup.map(p=>v251Planet(p,lang)).join(', ')} ஆதரவு பார்வை உள்ளது`:`${sup.join(', ')} provide supportive aspects`):'',prs.length?(ta?`${prs.map(p=>v251Planet(p,lang)).join(', ')} அழுத்தப் பார்வை உள்ளது`:`${prs.join(', ')} add demanding aspects`):''].filter(Boolean).join(ta?'；':'; ');
+  const occNames=occ.map(p=>v251Planet(p,lang)).join(ta?', ':' and '),supNames=sup.map(p=>v251Planet(p,lang)).join(ta?', ':' and '),prsNames=prs.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
+  const supPhrase=sup.length?(ta?(sup.length===1?`${v263PlanetGenitive(sup[0],lang)} ஆதரவு பார்வை`:`${supNames} ஆகியவற்றின் ஆதரவு பார்வைகள்`):(sup.length===1?`supportive aspect from ${supNames}`:`supportive aspects from ${supNames}`)):'';
+  const prsPhrase=prs.length?(ta?(prs.length===1?`${v263PlanetGenitive(prs[0],lang)} அழுத்தப் பார்வை`:`${prsNames} ஆகியவற்றின் அழுத்தப் பார்வைகள்`):(prs.length===1?`demanding aspect from ${prsNames}`:`demanding aspects from ${prsNames}`)):'';
+  const contacts=[occ.length?(ta?`அங்கு ${occNames} உள்ளன`:`${occNames} ${occ.length===1?'occupies':'occupy'} it`):'',supPhrase,prsPhrase].filter(Boolean).join(ta?'；':'; ');
   return ta?`${theme}: ${path||'அதிபதி விவரம் முழுமையாக இல்லை'}; மதிப்பீடு ${state}${contacts?`; ${contacts}`:''}.`:`${theme}: ${path||'the ruler placement is incomplete'}; the assessment is ${state}${contacts?`; ${contacts}`:''}.`;
  });
  return {title:ta?'தொடர்புடைய பாவங்களின் ஆதாரச் சங்கிலி':'Connected-house evidence chain',paragraphs};
@@ -477,12 +485,12 @@ function v262Domain(d,c,e,lang){
   const pressureNames=pressure.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
   const modifiers=ta?[
    occ.length?`${occupantNames} ${occ.length===1?'அந்தப் பாவத்தில் உள்ளது':'அந்தப் பாவத்தில் உள்ளன'}`:'',
-   support.length?`${supportNames}-இன் ஆதரவு பார்வை உள்ளது`:'',
-   pressure.length?`${pressureNames}-இன் அழுத்தப் பார்வை உள்ளது`:''
+   support.length?(support.length===1?`${v263PlanetGenitive(support[0],lang)} ஆதரவு பார்வை உள்ளது`:`${supportNames} ஆகியவற்றின் ஆதரவு பார்வைகள் உள்ளன`):'',
+   pressure.length?(pressure.length===1?`${v263PlanetGenitive(pressure[0],lang)} அழுத்தப் பார்வை உள்ளது`:`${pressureNames} ஆகியவற்றின் அழுத்தப் பார்வைகள் உள்ளன`):''
   ].filter(Boolean).join('；'):[
    occ.length?`${occ.join(' and ')} ${occ.length===1?'occupies':'occupy'} the house`:'',
-   support.length?`supportive aspect from ${support.join(' and ')}`:'',
-   pressure.length?`demanding aspect from ${pressure.join(' and ')}`:''
+   support.length?(support.length===1?`a supportive aspect from ${support[0]}`:`supportive aspects from ${support.join(' and ')}`):'',
+   pressure.length?(pressure.length===1?`a demanding aspect from ${pressure[0]}`:`demanding aspects from ${pressure.join(' and ')}`):''
   ].filter(Boolean).join('; ');
   const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state}.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
   sections.push({title:ta?'ஜாதகத்தில் காணப்படும் கிரகத் தொடர்பு':'The natal planetary link',paragraphs:[first]});
