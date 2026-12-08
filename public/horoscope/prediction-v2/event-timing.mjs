@@ -123,6 +123,22 @@ function activationPriority(pair) {
 export function buildEventSpecificTiming(input, rule, domain) {
   const referenceDate = input.referenceDate;
   const relevantPlanets = relevantPlanetsForEvent(input, rule, domain);
+  if (!validDate(referenceDate)) {
+    return {
+      timeWindows:[],
+      audit:{
+        status:'reference-date-unavailable',
+        relatedPlanetNames:[...relevantPlanets].sort(),
+        relatedDashaPeriodCount:0,
+        relatedTransitWindowCount:0,
+        candidateIntersectionCount:0,
+        distinctIntersectionWindowCount:0,
+        selectedWindowCount:0,
+        precision:'not-available',
+        selectedWindows:[]
+      }
+    };
+  }
   const relatedDashas = (input.dashas || []).flatMap(period => {
     const matchedDashaLords = dashaMatches(period, relevantPlanets);
     return matchedDashaLords ? [{period, matchedDashaLords}] : [];
