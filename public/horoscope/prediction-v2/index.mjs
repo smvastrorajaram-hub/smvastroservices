@@ -146,4 +146,4 @@ export { VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS, vargaSign, vargaLongitude 
 export { buildVimshottariPeriods } from './dasha.mjs';
 export { buildSwissTransitWindows } from './transit.mjs';
 export { adaptV1EvidenceForPredictionV2 } from './adapter.mjs';
-export { applyJyotishaInterpretation, classifyFunctionalLordship, classifyPlanetaryDignity, buildGrahaDrishti, JYOTISHA_INTERPRETATION_VERSION, JYOTISHA_RULE_REGISTRY, EVENT_INTERPRETATION_REGISTRY } from './jyotisha-interpretation.mjs';
+export { applyJyotishaInterpretation, classifyFunctionalLordship, classifyPlanetaryDignity, classifyPlanetaryInfluence, buildGrahaDrishti, JYOTISHA_INTERPRETATION_VERSION, JYOTISHA_RULE_REGISTRY, EVENT_INTERPRETATION_REGISTRY, PLANETARY_FACT_REGISTRY, COMBUSTION_ORBS_DEGREES } from './jyotisha-interpretation.mjs';
