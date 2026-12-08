@@ -57,7 +57,7 @@ function contextHintForDomain(id,ctx,lang){
   if(id==='marriage') return m&&m!=='—'?`திருமண நிலை “${text(ctx.marital)}” என்பதால் 7-ஆம் பாவ activation-ஐ புதிய திருமணம் என்று திணிக்காமல், தற்போதைய உறவு/துணைவர்/உறுதி சூழலுடன் இணைக்கப்படுகிறது.`:'';
   if(id==='travel'&&r&&r!=='—') return moved?`தற்போதைய வசிப்பிடம் ${r}; பிறந்த இடத்திலிருந்து ஏற்கனவே நகர்வு நடந்திருந்தால் இந்த சுட்டி further relocation, travel network அல்லது settlement refinement ஆக வாசிக்கப்படுகிறது.`:`தற்போதைய வசிப்பிடம் ${r}; பயணம்/இடமாற்ற சுட்டி நிரந்தர குடியேற்றம் என்று தானாகப் பொருள் கொள்ளப்படாது.`;
  } else {
-  if(id==='career'||id==='jobchange'||id==='business'||id==='finance') return w&&w!=='—'?`${(H_DOMAINS[id]?.en||id)} is translated into a practical form that fits the current work status “${text(ctx.work)}”.`:'';
+  if(id==='career'||id==='jobchange'||id==='business'||id==='finance') return w&&w!=='—'&&!['other','unknown','not specified'].includes(String(w).toLowerCase())?`${(H_DOMAINS[id]?.en||id)} is translated into a practical form that fits the current work context “${text(ctx.work)}”.`:'';
   if(id==='marriage') return m&&m!=='—'?`Because marital status is “${text(ctx.marital)}”, seventh-house activation is read through the existing relationship/commitment context rather than forced into a new-marriage event.`:'';
   if(id==='travel'&&r&&r!=='—') return moved?`Current residence is ${r}; if relocation has already occurred, the same symbolism is read as further travel, network expansion or settlement refinement.`:`Current residence is ${r}; a travel indication is not treated as automatic permanent relocation.`;
  }
@@ -451,8 +451,8 @@ function v263VargaSection(d,lang){
  const ta=lang==='ta',n=Number(d.varga),rows=arr(d.vargaPlanets).filter(x=>x?.planet&&text(x.sign));
  if(!n||!d.vargaAvailable||!rows.length)return null;
  const paragraphs=rows.map(x=>{
-  const name=v251Planet(x.planet,lang),dignity=Number(x.dignity)>0?(ta?'உச்சம்/ஆட்சி ஆதரவு':'own/exalted sign support'):Number(x.dignity)<0?(ta?'நீச ராசி நிலை':'debilitated sign'): (ta?'சிறப்பு உச்சம்/ஆட்சி/நீச நிலை பதிவு செய்யப்படவில்லை':'no special exaltation/own-sign/debilitation status is recorded');
-  return ta?`D${n}-இல் ${name} ${x.sign} ராசியில் உள்ளது; ${dignity}.`:`In D${n}, ${name} is in ${x.sign}; ${dignity}.`;
+  const name=v251Planet(x.planet,lang),sign=ta?(text(x.signTa)||text(x.sign)):text(x.sign),dignity=Number(x.dignity)>0?(ta?'உச்சம்/ஆட்சி ஆதரவு':'own/exalted sign support'):Number(x.dignity)<0?(ta?'நீச ராசி நிலை':'debilitated sign'): (ta?'சிறப்பு உச்சம்/ஆட்சி/நீச நிலை பதிவு செய்யப்படவில்லை':'no special exaltation/own-sign/debilitation status is recorded');
+  return ta?`D${n}-இல் ${name} ${sign} ராசியில் உள்ளது; ${dignity}.`:`In D${n}, ${name} is in ${sign}; ${dignity}.`;
  });
  return {title:ta?`D${n} துணை ஜாதகத்தின் கிரகச் சரிபார்ப்பு`:`D${n} divisional-chart planetary cross-check`,paragraphs};
 }
@@ -471,8 +471,20 @@ function v262Domain(d,c,e,lang){
  const sections=[];
  if(ruler&&dest){
   const connector=V253_ROUTE[dest]?.[ta?1:0]|| (ta?'அந்தப் பாவத்தின் வாழ்க்கைச் சூழல்':'the ruler’s life area');
-  const aspects=[...arr(house?.supportAspects).map(p=>ta?`${v251Planet(p,lang)} உதவி பார்வை`:`${p} supportive aspect`),...arr(house?.pressureAspects).map(p=>ta?`${v251Planet(p,lang)} அழுத்த பார்வை`:`${p} demanding aspect`)];
-  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} இருப்பதற்கு${occ.length?' '+occ.map(p=>v251Planet(p,lang)).join(', ')+' இருப்பும்':''}${aspects.length?' '+aspects.join(', ')+' தொடர்பும்':''} கூடுதல் காரணமாகின்றன.`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}${occ.length?', with '+occ.join(', ')+' occupying the house':''}${aspects.length?', and '+aspects.join(', ')+' in aspect':''}.`;
+  const support=arr(house?.supportAspects).filter(Boolean),pressure=arr(house?.pressureAspects).filter(Boolean);
+  const occupantNames=occ.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
+  const supportNames=support.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
+  const pressureNames=pressure.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
+  const modifiers=ta?[
+   occ.length?`${occupantNames} ${occ.length===1?'அந்தப் பாவத்தில் உள்ளது':'அந்தப் பாவத்தில் உள்ளன'}`:'',
+   support.length?`${supportNames}-இன் ஆதரவு பார்வை உள்ளது`:'',
+   pressure.length?`${pressureNames}-இன் அழுத்தப் பார்வை உள்ளது`:''
+  ].filter(Boolean).join('；'):[
+   occ.length?`${occ.join(' and ')} ${occ.length===1?'occupies':'occupy'} the house`:'',
+   support.length?`supportive aspect from ${support.join(' and ')}`:'',
+   pressure.length?`demanding aspect from ${pressure.join(' and ')}`:''
+  ].filter(Boolean).join('; ');
+  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state}.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
   sections.push({title:ta?'ஜாதகத்தில் காணப்படும் கிரகத் தொடர்பு':'The natal planetary link',paragraphs:[first]});
  }else sections.push({title:ta?'ஆதாரம் முழுமையாகவில்லை':'Missing natal basis',paragraphs:[ta?`${title} குறித்த பாவ–அதிபதி இருப்பிடம் முழுவதும் கிடைக்கவில்லை. தனிப்பட்ட வாழ்க்கை முடிவை இங்கு ஊகிக்கவில்லை.`:`The required house/ruler placement for ${title} is incomplete; an individual conclusion is not invented.`]});
  const related=v263RelatedHouseSection(d,lang);if(related)sections.push(related);
@@ -483,7 +495,7 @@ function v262Domain(d,c,e,lang){
  }
  const varga=d.vargaAvailable===true&&Number(d.varga)>1;
  if(varga){
-  const line=ta?(Number(d.vargaStrength)>0?`D${d.varga} மதிப்பீடு இந்தத் துறையின் அதிபதிக்கு ஆதரவாக உள்ளது; இது D1 வாக்குறுதியைத் துணை ஆதாரமாக உறுதிப்படுத்துகிறது.`:Number(d.vargaStrength)<0?`D${d.varga} மதிப்பீடு முழு ஆதரவு தரவில்லை; D1 வாய்ப்பு இருந்தாலும் பலனை நிலைப்படுத்தத் தேர்வு மற்றும் நடைமுறைத் தயாரிப்பு முக்கியம்.`:`D${d.varga} மதிப்பீடு கலப்பாக உள்ளது; D1 முடிவை மாற்றாமல் அதன் நிலைத்தன்மையை மறுஆய்வு செய்ய வேண்டும்.`):(Number(d.vargaStrength)>0?`D${d.varga} assessment supports the domain lord and adds confirmation to the D1 promise.`:Number(d.vargaStrength)<0?`D${d.varga} does not provide full support; selection and practical preparation matter even when D1 shows an opening.`:`D${d.varga} is mixed and qualifies the durability of the D1 promise without replacing it.`);
+  const line=ta?(Number(d.vargaStrength)>0?`D${d.varga}-இல் இந்தத் துறையின் முதன்மை அதிபதிக்கு ராசி dignity ஆதரவு உள்ளது; கீழுள்ள கிரக வாரியான சரிபார்ப்பு இதற்கு கூடுதல் தகுதிகளைச் சேர்க்கலாம்.`:Number(d.vargaStrength)<0?`D${d.varga}-இல் இந்தத் துறையின் முதன்மை அதிபதிக்கு ராசி dignity ஆதரவு குறைவாக உள்ளது; D1 ஆதாரத்தையும் மற்ற துணை கிரகங்களையும் இணைத்தே வாசிக்க வேண்டும்.`:`D${d.varga}-இல் முதன்மை அதிபதிக்கு உச்சம்/ஆட்சி/நீசம் என்ற சிறப்பு ராசி dignity பதிவு செய்யப்படவில்லை; மற்ற கிரகங்களின் நிலையும் தனியாகப் பார்க்கப்பட வேண்டும்.`):(Number(d.vargaStrength)>0?`D${d.varga} gives sign-dignity support to the main domain lord; the planet-by-planet check below may add further qualifications.`:Number(d.vargaStrength)<0?`D${d.varga} gives limited sign-dignity support to the main domain lord; read it with the D1 evidence and the other divisional planets.`:`No special exaltation/own-sign/debilitation dignity is recorded for the main domain lord in D${d.varga}; the other divisional planets must be reviewed separately.`);
   sections.push({title:`D${d.varga}`,paragraphs:[line]});
   const vg=v263VargaSection(d,lang);if(vg)sections.push(vg);
  }
