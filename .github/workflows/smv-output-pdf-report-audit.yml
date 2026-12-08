@@ -23,20 +23,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check whether checked-in Horoscope and Matching PDF fixtures are present
+      - name: Check for Horoscope and Matching PDF fixtures in all supported locations
         id: pdf_fixtures
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
           pdfs=(SMVHS-*.pdf SMVMM-*.pdf certificates/SMVHS-*.pdf certificates/SMVMM-*.pdf screenshot/SMVHS-*.pdf screenshot/SMVMM-*.pdf)
-          if (( ${#pdfs[@]} < 2 )); then
+          horoscope_count=0
+          matching_count=0
+          for pdf in "${pdfs[@]}"; do
+            case "$(basename "$pdf")" in
+              SMVHS-*.pdf) ((horoscope_count+=1)) ;;
+              SMVMM-*.pdf) ((matching_count+=1)) ;;
+            esac
+          done
+          if (( horoscope_count < 1 || matching_count < 1 )); then
             echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping stored-PDF text audit: fewer than two PDF fixtures are present under `certificates/` and `screenshot/`. This does not certify PDF output; browser/HTML regression tests still run separately."
-          else
-            echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "Found ${#pdfs[@]} PDF(s) across repository root, certificates/, and screenshot/."
+            echo "::error::Expected at least one SMVHS-*.pdf Horoscope fixture and one SMVMM-*.pdf Matching fixture across repository root, certificates/, and screenshot/. Found Horoscope=$horoscope_count Matching=$matching_count."
+            exit 1
           fi
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "Found $horoscope_count Horoscope PDF(s) and $matching_count Matching PDF(s) across all supported locations."
+          printf '%s\n' "${pdfs[@]}"
       - name: Install PDF text extraction utility
         if: steps.pdf_fixtures.outputs.found == 'true'
         run: |
@@ -49,14 +58,24 @@ jobs:
           set -euo pipefail
           mkdir -p smv-output-pdf-audit/renders smv-output-pdf-audit/thumbs
           shopt -s nullglob
-          pdfs=(certificates/SMVHS-*.pdf certificates/SMVMM-*.pdf screenshot/SMVHS-*.pdf screenshot/SMVMM-*.pdf)
-          if (( ${#pdfs[@]} < 2 )); then
-            echo "::error::PDF fixtures disappeared after the fixture check."
-            exit 1
-          fi
+          pdfs=(SMVHS-*.pdf SMVMM-*.pdf certificates/SMVHS-*.pdf certificates/SMVMM-*.pdf screenshot/SMVHS-*.pdf screenshot/SMVMM-*.pdf)
+          horoscope_count=0
+          matching_count=0
+          : > smv-output-pdf-audit/pdf-manifest.tsv
           : > smv-output-pdf-audit/metadata.log
           for pdf in "${pdfs[@]}"; do
-            name="$(basename "${pdf%.pdf}")"
+            base="$(basename "$pdf")"
+            case "$base" in
+              SMVHS-*.pdf) ((horoscope_count+=1)) ;;
+              SMVMM-*.pdf) ((matching_count+=1)) ;;
+              *) continue ;;
+            esac
+            # Include the source directory in generated names to avoid collisions
+            # when identically named fixtures exist in multiple locations.
+            key="${pdf%.pdf}"
+            key="${key//\//__}"
+            name="$(basename "$key")"
+            printf '%s\t%s\n' "$pdf" "$key" >> smv-output-pdf-audit/pdf-manifest.tsv
             {
               echo "===== $pdf ====="
               pdfinfo "$pdf" | grep -E '^(Pages|Page size|File size|PDF version|Encrypted):' || true
@@ -64,23 +83,31 @@ jobs:
               pdffonts "$pdf" | head -n 35 || true
               echo
             } >> smv-output-pdf-audit/metadata.log
-            pdftotext -layout "$pdf" "smv-output-pdf-audit/$name.txt"
+            pdftotext -layout "$pdf" "smv-output-pdf-audit/$key.txt"
             # High-resolution first four pages show cover + opening content.
             pdftoppm -f 1 -l 4 -scale-to 1400 -png "$pdf" "smv-output-pdf-audit/renders/$name-page" >/dev/null 2>&1
             # Every-page thumbnails provide a whole-report pagination/blank-page overview.
             pdftoppm -scale-to 350 -png "$pdf" "smv-output-pdf-audit/thumbs/$name-page" >/dev/null 2>&1
           done
+          if (( horoscope_count < 1 || matching_count < 1 )); then
+            echo "::error::Both Horoscope and Matching fixtures must still be present during extraction."
+            exit 1
+          fi
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageDraw
           import math
+
           root = Path("smv-output-pdf-audit")
           thumb_dir = root / "thumbs"
           out_dir = root / "renders"
-          for pdf in sorted(Path(".").glob("SMVHS-*.pdf")) + sorted(Path(".").glob("SMVMM-*.pdf")) + sorted(Path("certificates").glob("SMVHS-*.pdf")) + sorted(Path("certificates").glob("SMVMM-*.pdf")) + sorted(Path("screenshot").glob("SMVHS-*.pdf")) + sorted(Path("screenshot").glob("SMVMM-*.pdf")):
-              files = sorted(thumb_dir.glob(pdf.stem + "-page-*.png"), key=lambda p: int(p.stem.rsplit('-', 1)[-1]))
-              if not files:
-                  continue
+          manifest = root / "pdf-manifest.tsv"
+          for line in manifest.read_text(encoding="utf-8").splitlines():
+              source, key = line.split("\t", 1)
+              files = sorted(
+                  thumb_dir.glob(Path(key).name + "-page-*.png"),
+                  key=lambda p: int(p.stem.rsplit("-", 1)[-1])
+              )
               for sheet_no, start in enumerate(range(0, len(files), 24), 1):
                   batch = files[start:start + 24]
                   cell_w, cell_h, cols = 270, 390, 4
@@ -92,7 +119,7 @@ jobs:
                       x, y = (idx % cols) * cell_w, (idx // cols) * cell_h
                       sheet.paste(im, (x + (cell_w - im.width) // 2, y + 4))
                       draw.text((x + 6, y + cell_h - 24), f"Page {start + idx + 1}", fill="black")
-                  sheet.save(out_dir / f"{pdf.stem}-contact-{sheet_no:02d}.jpg", quality=82)
+                  sheet.save(out_dir / f"{Path(key).name}-contact-{sheet_no:02d}.jpg", quality=82)
           PY
       - name: Summarize Horoscope, Ayurdaya, Shadbala, and Matching output
         if: steps.pdf_fixtures.outputs.found == 'true'
@@ -103,5 +130,5 @@ jobs:
         with:
           name: SMV-OUTPUT-PDF-TEXT-AUDIT
           path: smv-output-pdf-audit/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
