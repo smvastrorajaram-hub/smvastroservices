@@ -154,6 +154,7 @@ try {
     }
     const targetId = targetBlog.id;
     assert.ok(targetId, origin + ' expected Blog link has no content ID: ' + JSON.stringify(targetBlog));
+    assert.ok(targetBlog.href.includes('/content?id=' + encodeURIComponent(targetId)), origin + ' Blog title must use the canonical extensionless Pages route: ' + targetBlog.href);
     const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + targetId + '"]';
     console.log(origin + ' Blog link diagnostic: ' + JSON.stringify(targetBlog));
     console.log(origin + ' API Blog diagnostic: ' + JSON.stringify(apiResponses));
