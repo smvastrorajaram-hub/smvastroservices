@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 25
     environment: production
     env:
-      CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout exact production source
         uses: actions/checkout@v4
@@ -37,11 +37,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "\${CLOUDFLARE_API_TOKEN:-}" || {
+          test -n "${CLOUDFLARE_API_TOKEN:-}" || {
             echo "::error::Configure CLOUDFLARE_PAGES_API_TOKEN (Cloudflare Pages: Edit) or a Pages-enabled CLOUDFLARE_API_TOKEN in the GitHub production environment."
             exit 1
           }
-          test -n "\${CLOUDFLARE_ACCOUNT_ID:-}" || {
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || {
             echo "::error::CLOUDFLARE_ACCOUNT_ID is missing from the GitHub production environment."
             exit 1
           }
@@ -70,30 +70,30 @@ jobs:
           verify_host() {
             host="$1"
             expected="$2"
-            echo "Verifying https://\${host}/"
+            echo "Verifying https://${host}/"
 
             for attempt in $(seq 1 12); do
               sw_file="$(mktemp)"
               html_file="$(mktemp)"
-              sw_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$sw_file" --write-out '%{http_code}' "https://\${host}/sw.js?deploy=\${GITHUB_SHA}" || true)"
-              html_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$html_file" --write-out '%{http_code}' "https://\${host}/content.html?id=Fiip2LKJ1DkacwNyCmjV&deploy=\${GITHUB_SHA}" || true)"
+              sw_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$sw_file" --write-out '%{http_code}' "https://${host}/sw.js?deploy=${GITHUB_SHA}" || true)"
+              html_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$html_file" --write-out '%{http_code}' "https://${host}/content.html?id=Fiip2LKJ1DkacwNyCmjV&deploy=${GITHUB_SHA}" || true)"
 
               if [ "$sw_code" = "200" ] &&
                  [ "$html_code" = "200" ] &&
                  grep -Fq "$expected" "$sw_file" &&
                  grep -Fq "hasFreshSnapshot" "$html_file" &&
                  grep -Fq "smv-public-content-last-good-v1" "$html_file"; then
-                echo "PASS: \${host} serves the new Blog reader and cache release."
+                echo "PASS: ${host} serves the new Blog reader and cache release."
                 rm -f "$sw_file" "$html_file"
                 return 0
               fi
 
-              echo "\${host}: attempt \${attempt}/12, sw=\${sw_code}, content=\${html_code}; waiting for the Pages edge to update."
+              echo "${host}: attempt ${attempt}/12, sw=${sw_code}, content=${html_code}; waiting for the Pages edge to update."
               rm -f "$sw_file" "$html_file"
               sleep 5
             done
 
-            echo "::error::\${host} did not serve the new Blog reader after deployment."
+            echo "::error::${host} did not serve the new Blog reader after deployment."
             return 1
           }
 
