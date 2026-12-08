@@ -123,7 +123,7 @@ const dedupedEn=deduped.en.life.flatMap(x=>x.paragraphs||[]).join(' ');
 const dedupedTa=deduped.ta.life.flatMap(x=>x.paragraphs||[]).join(' ');
 assert.equal(dedupedEn.split(repeatedEn).length-1,1,'repeated English sentence is kept once across domains');
 assert.equal(dedupedTa.split(repeatedTa).length-1,1,'repeated Tamil sentence is kept once across domains');
-assert.ok(dedupedEn.includes('Jupiter is in the 6th house')&&dedupedEn.includes('Saturn is in the 11th house'),
+assert.ok(dedupedEn.includes('Jupiter in house 6')&&dedupedEn.includes('Saturn in house 11'),
  'distinct planet/house evidence is retained while repeated prose is removed');
 
 console.log(JSON.stringify({
