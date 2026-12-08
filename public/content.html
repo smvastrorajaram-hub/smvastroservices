@@ -167,36 +167,118 @@
       mediaBox.replaceChildren(heading, node);
       return true;
     }
+    const PUBLIC_CONTENT_CACHE_KEY = 'smv-public-content-last-good-v1';
+    const BLOG_BODY_CACHE_PREFIX = 'smv-public-blog-body-v1:';
+
+    function readLastGoodPublicContent() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(PUBLIC_CONTENT_CACHE_KEY) || 'null');
+        return cached?.version === 1 && Array.isArray(cached.items) ? cached.items : null;
+      } catch (_) {
+        return null;
+      }
+    }
+    function saveLastGoodPublicContent(items) {
+      try {
+        const snapshot = JSON.stringify({ version: 1, savedAt: Date.now(), items });
+        if (snapshot.length <= 1500000) localStorage.setItem(PUBLIC_CONTENT_CACHE_KEY, snapshot);
+      } catch (_) {}
+    }
+    function readLastGoodBlogBody(id) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(BLOG_BODY_CACHE_PREFIX + id) || 'null');
+        return cached?.version === 1 && cached.id === id && typeof cached.body === 'string'
+          ? cached.body
+          : '';
+      } catch (_) {
+        return '';
+      }
+    }
+    function saveLastGoodBlogBody(id, body) {
+      try {
+        if (typeof body !== 'string' || !body.trim() || body.length > 250000) return;
+        localStorage.setItem(BLOG_BODY_CACHE_PREFIX + id, JSON.stringify({
+          version: 1, id, savedAt: Date.now(), body
+        }));
+      } catch (_) {}
+    }
+    async function fetchJsonWithRetry(url, label, cacheMode = 'no-store') {
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch(url, {
+            method: 'GET',
+            cache: cacheMode,
+            credentials: 'omit',
+            headers: { Accept: 'application/json' },
+            signal: controller.signal
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) {
+            const error = new Error(payload?.error || (label + ' request failed (' + response.status + ').'));
+            error.status = response.status;
+            throw error;
+          }
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            const error = new Error(label + ' returned an invalid response.');
+            error.status = 502;
+            throw error;
+          }
+          return payload;
+        } catch (error) {
+          lastError = error;
+          const status = Number(error?.status) || 0;
+          const retryable = !status || status >= 500 || status === 408 || status === 429;
+          if (!retryable || attempt === 2) break;
+        } finally {
+          clearTimeout(timeout);
+        }
+        await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 350 : 800));
+      }
+      throw lastError || new Error(label + ' is temporarily unavailable.');
+    }
     async function loadBlogBody(bodyUrl) {
       const url = safeHttpsUrl(bodyUrl);
       if (!url) throw new Error('Article text is unavailable.');
-      const response = await fetch(url, {
-        method: 'GET',
-        cache: 'default',
-        credentials: 'omit',
-        headers: { Accept: 'application/json' }
-      });
-      if (!response.ok) throw new Error('Article text is temporarily unavailable.');
-      const payload = await response.json();
-      if (typeof payload.body !== 'string') throw new Error('Article text is unavailable.');
-      const body = document.getElementById('smvContentBody');
-      body.textContent = payload.body;
-      setVisible(body, true);
+      try {
+        const payload = await fetchJsonWithRetry(url, 'Article text', 'default');
+        if (typeof payload.body !== 'string' || !payload.body.trim() ||
+            (payload.id && String(payload.id) !== contentId)) {
+          throw new Error('Article text returned an invalid response.');
+        }
+        saveLastGoodBlogBody(contentId, payload.body);
+        const body = document.getElementById('smvContentBody');
+        body.textContent = payload.body;
+        setVisible(body, true);
+        return;
+      } catch (error) {
+        const cachedBody = readLastGoodBlogBody(contentId);
+        if (!cachedBody) throw error;
+        const body = document.getElementById('smvContentBody');
+        body.textContent = cachedBody;
+        setVisible(body, true);
+      }
     }
     async function loadContent() {
       if (!contentId) throw new Error('This content link is incomplete.');
       canonicalNode.href = location.origin + location.pathname + location.search;
-      const response = await fetch(CONTENT_API, {
-        method: 'GET',
-        cache: 'no-store',
-        credentials: 'omit',
-        headers: { Accept: 'application/json' }
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload.success !== true || !Array.isArray(payload.items)) {
-        throw new Error('Published content is temporarily unavailable. Please try again.');
+
+      let items;
+      try {
+        const payload = await fetchJsonWithRetry(CONTENT_API, 'Published content', 'no-store');
+        if (payload.success !== true || !Array.isArray(payload.items)) {
+          throw new Error('Published content returned an invalid response.');
+        }
+        items = payload.items;
+        saveLastGoodPublicContent(items);
+      } catch (error) {
+        items = readLastGoodPublicContent();
+        if (!items) throw error;
       }
-      const item = payload.items.find(entry =>
+
+      const item = items.find(entry =>
         String(entry.id || '') === contentId &&
         entry.published === true &&
         entry.language === 'en'

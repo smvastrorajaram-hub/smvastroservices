@@ -1,6 +1,18 @@
 name: Public content detail regression
 
 on:
+  pull_request:
+    paths:
+      - "public/smvastro.mjs"
+      - "public/index.html"
+      - "public/content.html"
+      - "public/smv-ui.css"
+      - "public/sw.js"
+      - "public/_headers"
+      - "cloudflare/backend-api/wrangler.production.jsonc"
+      - "package.json"
+      - "tests/public-content-detail-page-regression.mjs"
+      - ".github/workflows/public-content-detail-regression.yml"
   push:
     branches: [main]
     paths:
