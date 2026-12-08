@@ -92,6 +92,12 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(d1.houses.length, 12);
   assert.ok(Number.isFinite(d1.lagna.longitude));
   assert.ok(Number.isFinite(result.calculation.ayanamsaDegrees));
+  assert.equal(result.ashtakavarga.totalBindus,337);
+  assert.deepEqual(result.ashtakavarga.planetTotals,{
+    Sun:48,Moon:49,Mars:39,Mercury:54,Jupiter:56,Venus:52,Saturn:39
+  });
+  assert.equal(result.calculation.ashtakavarga.totalBindus,337);
+  assert.equal(result.calculation.ashtakavarga.sarvashtakavarga.reduce((sum,value)=>sum+value,0),337);
   assert.equal(Object.keys(vargas).length, VARGA_DIVISIONS.length);
   assert.deepEqual(
     Object.keys(vargas).sort(),
@@ -147,16 +153,29 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     ), 'Ketu must remain exactly opposite Rahu for every dated sign window');
   }
   assert.ok(rahuWindows.length > 0 && ketuWindows.length > 0);
+  for(const window of allTransit){
+    assert.ok(window.ashtakavarga,window.planet+' transit should include BAV/SAV audit');
+    assert.ok(Number.isInteger(window.ashtakavarga.sarvaBindus));
+    if(['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'].includes(window.planet)){
+      assert.ok(Number.isInteger(window.ashtakavarga.bhinnaBindus));
+    }else{
+      assert.equal(window.ashtakavarga.bhinnaBindus,null);
+    }
+  }
 
   // V2 interpretation is now applied, but remains a draft ruleset requiring expert review.
   assert.equal(DOMAIN_DEFINITIONS.length, 19);
   assert.equal(EVENT_RULES.length, 38);
   assert.equal(result.interpretationAudit.applied, true);
-  assert.equal(result.interpretationAudit.version, 'smv-jyotisha-interpretation-v2.2.0-draft.1');
+  assert.equal(result.interpretationAudit.version, 'smv-jyotisha-interpretation-v2.3.0-draft.1');
   assert.equal(result.interpretationAudit.ruleCount, 5);
   assert.equal(result.interpretationAudit.eventRuleCount, 38);
   assert.equal(result.interpretationAudit.eventRulesReviewed, false);
   assert.equal(result.interpretationAudit.customerReportApproved, false);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.d1ConjunctionCount,d1.conjunctions.length);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.sourceRuleRegistry.length,2);
+  assert.ok(result.interpretationAudit.planetaryConditionAudit.combustionByPlanet.Mercury);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.combustionIsFactOnlyNotAnEventVote,true);
   assert.equal(result.interpretationAudit.charts.length, 17);
   assert.ok(result.interpretationAudit.charts.every(item => item.status === 'interpreted-draft'));
   assert.ok(result.interpretationAudit.charts.every(item => item.aspects === 49));
@@ -206,6 +225,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
       reportConnected: false,
       customerReportApproved: result.interpretationAudit.customerReportApproved
     },
+    ashtakavarga: result.ashtakavarga,
     interpretationAudit: result.interpretationAudit,
     shadowCandidateNarratives: result.narrative,
     eventInternalAudits: result.domains.flatMap(domain => domain.eventPredictions.map(event => ({
@@ -240,6 +260,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
     activeDasha: activeDasha.map(({level,lord,start,end}) => ({level,lord,start,end})),
     uniqueTransitWindows: allTransit.length,
     activeTransitCount: activeTransit.length,
+    ashtakavargaTotalBindus: result.ashtakavarga.totalBindus,
     generatedEvents: artifact.predictionAudit.generatedEvents
   }));
 });
