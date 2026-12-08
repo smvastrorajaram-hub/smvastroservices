@@ -802,9 +802,31 @@ function v253MatchingTopic(t,lang,e){
  return {...old,title:topic,paragraphs:v253Unique([pair,...b,...g,reading,advice,guidance])};
 }
 function v253CleanReport(report){
- // Remove exact repeated paragraphs within a narrative, never calculation tables.
- for(const lang of ['en','ta']){const r=report[lang];if(!r)continue;const seen=new Set();const clean=a=>{if(!a?.paragraphs)return;const unique=ps=>v253Unique(ps).filter(p=>{const k=text(p).toLowerCase();if(seen.has(k))return false;seen.add(k);return true});if(a.sections){a.sections=a.sections.map(s=>({...s,paragraphs:unique(s.paragraphs)})).filter(s=>s.paragraphs.length);a.paragraphs=a.sections.flatMap(s=>s.paragraphs)}else a.paragraphs=unique(a.paragraphs)};
- for(const a of [...arr(r.life),...arr(r.timing?.phases),...arr(r.timing?.areas),...arr(r.topics)])clean(a);
+ // Remove repeated paragraphs and repeated complete sentences from narrative
+ // sections only. Calculation tables and placement data are never rewritten.
+ for(const lang of ['en','ta']){
+  const r=report[lang];if(!r)continue;
+  const seenParagraphs=new Set(),seenSentences=new Set();
+  const sentenceKey=value=>text(value).toLowerCase().replace(/[\\s.,;:!?“”"'—–-]+/g,' ').trim();
+  const cleanParagraph=value=>{
+   const parts=text(value).split(/(?<=[.!?।])\\s+(?=[A-Z\\u0B80-\\u0BFF])/u);
+   const kept=parts.filter(part=>{
+    const key=sentenceKey(part);
+    if(!key||seenSentences.has(key))return false;
+    seenSentences.add(key);return true;
+   });
+   return kept.join(' ').trim();
+  };
+  const unique=ps=>v253Unique(ps).map(cleanParagraph).filter(p=>{
+   const key=sentenceKey(p);if(!key||seenParagraphs.has(key))return false;
+   seenParagraphs.add(key);return true;
+  });
+  const clean=a=>{
+   if(!a?.paragraphs)return;
+   if(a.sections){a.sections=a.sections.map(s=>({...s,paragraphs:unique(s.paragraphs)})).filter(s=>s.paragraphs.length);a.paragraphs=a.sections.flatMap(s=>s.paragraphs)}
+   else a.paragraphs=unique(a.paragraphs);
+  };
+  for(const a of [...arr(r.life),...arr(r.timing?.phases),...arr(r.timing?.areas),...arr(r.topics)])clean(a);
  }
  return report;
 }
