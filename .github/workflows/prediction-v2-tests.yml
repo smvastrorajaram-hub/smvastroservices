@@ -36,5 +36,14 @@ jobs:
           for file in public/horoscope/prediction-v2/*.mjs tests/prediction-v2-*.test.mjs; do
             node --check "$file"
           done
-      - name: Run V2 tests including actual V1 v262 adapter/comparison
+      - name: Run V2 tests including real-chart QA and actual V1 v262 adapter/comparison
         run: node --test tests/prediction-v2-*.test.mjs
+      - name: Upload generated real-chart QA artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prediction-v2-real-chart-qa
+          path: |
+            artifacts/prediction-v2-real-chart/
+            artifacts/prediction-v2-birth-calculation/
+          if-no-files-found: error
