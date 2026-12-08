@@ -18,7 +18,7 @@
 import { DOMAIN_DEFINITIONS } from './domains.mjs';
 import { EVENT_CATALOG_VERSION, EVENT_RULES } from './event-catalog.mjs';
 
-export const JYOTISHA_INTERPRETATION_VERSION = 'smv-jyotisha-interpretation-v2.2.0-draft.1';
+export const JYOTISHA_INTERPRETATION_VERSION = 'smv-jyotisha-interpretation-v2.3.0-draft.1';
 export const JYOTISHA_INTERPRETATION_STATUS = 'draft-needs-qualified-jyotisha-review';
 
 export const JYOTISHA_RULE_REGISTRY = Object.freeze([
