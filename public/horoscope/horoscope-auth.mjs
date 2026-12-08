@@ -10,7 +10,7 @@ async function initLocalAuth(){
   const appMod=await import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js');
   const authMod=await import('https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js');
   const app=appMod.getApps().find(a=>a.name==='smv-horoscope-local')||appMod.initializeApp(FIREBASE_CONFIG,'smv-horoscope-local');
-  const auth=authMod.getAuth(app);await authMod.setPersistence(auth,authMod.browserLocalPersistence);
+  const auth=authMod.getAuth(app);await authMod.setPersistence(auth,authMod.browserSessionPersistence);
   if(auth.authStateReady)await auth.authStateReady();
   state.auth=auth;
   if(auth.currentUser){await refreshLocalUser(auth.currentUser,true)}
@@ -33,7 +33,7 @@ async function refreshLocalUser(u,verifyRole=true){
    // Reset bootstrap failures so a temporary role-service outage can be retried.
    const response=await fetch(state.backend+'/account/role',{
     method:'GET',
-    headers:{Authorization:'Bearer '+token,Accept:'application/json','Cache-Control':'no-cache'},
+    headers:{Authorization:'Bearer '+token,Accept:'application/json'},
     cache:'no-store'
    });
    const authorization=await response.json().catch(()=>({}));
@@ -41,7 +41,7 @@ async function refreshLocalUser(u,verifyRole=true){
     throw Error(authorization.error||'Unable to verify your SMV account role.');
    role=String(authorization.role||'unknown').trim().toLowerCase();
    isAdmin=role==='admin';
-   if(role!=='customer'&&!isAdmin)throw Error('Customer account is required.');
+   if(!['customer','astrologer','admin'].includes(role))throw Error('This SMV account role is not permitted to sign in here.');
   }else if(state.user?.uid===u.uid){
    role=state.user.role||'customer';isAdmin=state.user.isAdmin===true;
   }
@@ -87,7 +87,7 @@ function bindPasswordToggle(host){
  button.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';update();});
  window.addEventListener('smv-language',update);update();
 }
-function bindAuthUI(){const host=document.getElementById('smvHoroscopeAuth');if(!host||host.dataset.bound==='1')return;host.dataset.bound='1';bindPasswordToggle(host);host.querySelector('[data-login]')?.addEventListener('click',()=>showAuthForm('login'));host.querySelector('[data-register]')?.addEventListener('click',()=>showAuthForm('register'));host.querySelector('[data-logout]')?.addEventListener('click',()=>logoutLocal().catch(e=>renderAuthStatus(authErrorMessage(e))));host.querySelector('[data-auth-submit]')?.addEventListener('click',async()=>{const b=host.querySelector('[data-auth-submit]');b.disabled=true;try{host.dataset.mode==='register'?await registerLocal():await loginLocal()}catch(e){renderAuthStatus(authErrorMessage(e))}finally{b.disabled=false}});initLocalAuth().then(()=>renderAuthStatus()).catch(e=>{if(!navigator.onLine){try{state.user=JSON.parse(sessionStorage.getItem('smv-offline-owner')||'null');if(state.user)window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:true,offline:true}}));}catch{}}renderAuthStatus(authErrorMessage(e));});}
+function bindAuthUI(){const host=document.getElementById('smvHoroscopeAuth');if(!host||host.dataset.bound==='1')return;host.dataset.bound='1';bindPasswordToggle(host);host.querySelector('[data-login]')?.addEventListener('click',()=>showAuthForm('login'));host.querySelector('[data-register]')?.addEventListener('click',()=>showAuthForm('register'));host.querySelector('[data-logout]')?.addEventListener('click',()=>logoutLocal().catch(e=>renderAuthStatus(authErrorMessage(e))));host.querySelector('[data-auth-submit]')?.addEventListener('click',async()=>{const b=host.querySelector('[data-auth-submit]');b.disabled=true;try{host.dataset.mode==='register'?await registerLocal():await loginLocal()}catch(e){renderAuthStatus(authErrorMessage(e))}finally{b.disabled=false}});initLocalAuth().then(()=>renderAuthStatus()).catch(e=>{renderAuthStatus(authErrorMessage(e));});}
 
 const contexts=new Map();
 window.__smvSetReportContext=(feature,value)=>{contexts.set(feature,JSON.parse(JSON.stringify(value||{})));};
