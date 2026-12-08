@@ -102,6 +102,8 @@ assert.ok(enText.includes('Career consequence: build durable skill'),'domain-spe
 assert.ok(taText.includes('2-ஆம் பாவ'),'Tamil related-house chain is present');
 assert.ok(taText.includes('Shadbala விகிதம் 0.95'),'Tamil Shadbala evidence is present');
 assert.ok(taText.includes('D10-இல் குரு மீனம் ராசியில் உள்ளது'),'Tamil D10 sign names are localized');
+assert.ok(taText.includes('ராசி பலநிலை ஆதரவு'),'Tamil divisional terminology is localized');
+assert.ok(!taText.includes('dignity'),'English dignity terminology does not leak into Tamil prose');
 assert.ok(!taText.includes('Pisces'),'English sign names do not leak into Tamil D10 prose');
 
 // Missing evidence must stay missing: no invented related houses, Shadbala or divisional claims.
