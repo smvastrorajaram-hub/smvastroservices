@@ -42,7 +42,7 @@ const houses=[
 const related=[2,6,10,11].map(h=>houses[h-1]);
 const career={
  id:'career',house:10,lord:'Jupiter',lordHouse:6,occupants:['Rahu'],state:'mixed',
- varga:10,vargaStrength:0,vargaAvailable:true,
+ varga:10,vargaStrength:2,vargaAvailable:true,
  events:{en:['career stability and professional responsibility'],ta:['தொழில் நிலைத்தன்மை மற்றும் தொழில்முறை பொறுப்பு']},
  context:{en:'Career context fixture',ta:'தொழில் சூழல் சோதனை'},
  timing:null,
