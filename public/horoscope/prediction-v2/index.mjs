@@ -3,7 +3,8 @@ import { DOMAIN_DEFINITIONS } from './domains.mjs';
 import { buildDomainEvidence } from './evidence.mjs';
 import { buildDashaWindows, buildTransitWindows, buildDomainWindows, findCurrentWindows, findCurrentDashaWindows } from './timing.mjs';
 import { scoreDomainEvidence, summarizeAssessment } from './scoring.mjs';
-import { buildBilingualNarrative } from './narrative.mjs';
+import { buildBilingualNarrative, buildBilingualDomainNarrative } from './narrative.mjs';
+import { buildDomainNarratives } from './domain-narrative.mjs';
 import { buildEventPredictions, EVENT_CATALOG_VERSION, EVENT_RULES } from './events.mjs';
 import { comparePredictionVersions } from './compare.mjs';
 import { adaptV1EvidenceForPredictionV2 } from './adapter.mjs';
@@ -43,6 +44,8 @@ export function buildPredictionV2(rawInput) {
     }
   }));
   const narrative = buildBilingualNarrative(domains);
+  const domainNarrativeBuild = buildDomainNarratives(input, domains);
+  const domainNarrative = buildBilingualDomainNarrative(domainNarrativeBuild.narratives);
   return {
     ok: true,
     engine: PREDICTION_V2_VERSION,
@@ -53,7 +56,9 @@ export function buildPredictionV2(rawInput) {
     referenceDate: input.referenceDate,
     birthDate: input.birthDate,
     domains,
+    domainNarrative,
     narrative,
+    domainNarrativeAudit: domainNarrativeBuild.audit,
     interpretationAudit: {
       ...interpretationAudit,
       eventCatalogVersion: EVENT_CATALOG_VERSION,
@@ -123,6 +128,8 @@ export function comparePredictionV1V2(v1Result, v2Result, v1Evidence = null) {
 }
 
 export { DOMAIN_DEFINITIONS, PREDICTION_V2_VERSION, EVENT_CATALOG_VERSION, EVENT_RULES };
+export { buildDomainNarratives } from './domain-narrative.mjs';
+export { buildBilingualNarrative, buildBilingualDomainNarrative } from './narrative.mjs';
 export { normalizePredictionInput } from './input.mjs';
 export { calculatePredictionV2Input } from './calculation.mjs';
 export { VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS, vargaSign, vargaLongitude } from './varga.mjs';
