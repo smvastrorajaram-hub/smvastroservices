@@ -172,7 +172,7 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(result.interpretationAudit.eventRuleCount, 38);
   assert.equal(result.interpretationAudit.eventRulesReviewed, false);
   assert.equal(result.interpretationAudit.customerReportApproved, false);
-  assert.equal(result.interpretationAudit.planetaryConditionAudit.d1ConjunctionCount,d1.conjunctions.length);
+  assert.equal(result.interpretationAudit.planetaryConditionAudit.d1ConjunctionCount,result.interpretedChart.D1.conjunctions.length);
   assert.equal(result.interpretationAudit.planetaryConditionAudit.sourceRuleRegistry.length,2);
   assert.ok(result.interpretationAudit.planetaryConditionAudit.combustionByPlanet.Mercury);
   assert.equal(result.interpretationAudit.planetaryConditionAudit.combustionIsFactOnlyNotAnEventVote,true);
