@@ -5,7 +5,7 @@
    IMPORTANT: This module does not call any AI/LLM/model or external prediction API.
    It converts already-calculated astrology evidence into stable, rule-based prose. */
 
-const VERSION='smv-deterministic-synthesis-v262';
+const VERSION='smv-deterministic-synthesis-v263';
 const HOROSCOPE_VERSION=VERSION;
 
 const H_DOMAINS={
@@ -407,6 +407,60 @@ function v262LinkSentence(d,z,e,lang){
  const transit=trans.length?(ta?` அதே காலத்தில் ${trans.map(t=>`${v251Planet(t.planet,lang)} ${t.house}-ஆம் பாவக் கோச்சாரம் (${t.start}–${t.end})`).join(' மற்றும் ')} பொருந்துகிறது; இது கால ஒத்திசைவு மட்டுமே, சம்பவம் நிகழும் உறுதி அல்ல.`:` A matching house transit overlaps: ${trans.map(t=>`${v251Planet(t.planet,lang)} through house ${t.house} (${t.start}–${t.end})`).join('; ')}; this is convergence, not certainty.`):(ta?' குறிப்பிட்ட பாவத்துக்கான நேரடி கோச்சார ஒத்திசைவு இக்காலத்தில் பதிவாகவில்லை; எனவே நிகழ்வுக் காலத்தை மேலும் சுருக்க முடியாது.':' No direct transit of that house is recorded in this interval, so timing is not narrowed further.');
  return {qualified:true,transit:!!trans.length,paragraph:ta?`${title} குறிக்கும் ${d.house}-ஆம் பாவத்தின் அதிபதி ${planet}${dest?' '+dest+'-ஆம் பாவத்தில் இருக்கிறது':''}. ${z.start} முதல் ${z.end} வரை தசை–புக்தி நேரடி ஆதாரம்: ${tiesTxt}. பிறப்பு நிலை கூறும் வாய்ப்பை இந்தக் கால ஆதாரத்துடன் இணைத்தே வாசிக்கிறோம்; சம்பவத்தை உறுதி செய்யவில்லை.${varga}${transit}`:`For ${title}, house ${d.house} is ruled by ${planet}${dest?' placed in house '+dest:''}. During this period ${tiesTxt} connects the Dasha/Bhukti sequence to the natal topic.${varga}${transit}`};
 }
+const V263_HOUSE_THEME={
+ 1:{en:'identity and personal direction',ta:'தனித்தன்மை மற்றும் வாழ்க்கை அணுகுமுறை'},
+ 2:{en:'family resources and accumulated income',ta:'குடும்ப வளம் மற்றும் சேரும் வருமானம்'},
+ 3:{en:'initiative, practical skills and communication',ta:'முயற்சி, நடைமுறைத் திறன் மற்றும் தொடர்பு'},
+ 4:{en:'home, education and emotional support',ta:'வீடு, கல்வி மற்றும் மன ஆதரவு'},
+ 5:{en:'learning, judgement and creativity',ta:'கற்றல், சிந்தனை மற்றும் படைப்பாற்றல்'},
+ 6:{en:'service, work routines and competition',ta:'சேவை, வேலை ஒழுங்கு மற்றும் போட்டி'},
+ 7:{en:'partnerships, clients and agreements',ta:'கூட்டாண்மை, வாடிக்கையாளர் மற்றும் ஒப்பந்தங்கள்'},
+ 8:{en:'shared obligations, change and risk management',ta:'கூட்டுப் பொறுப்பு, மாற்றம் மற்றும் அபாய மேலாண்மை'},
+ 9:{en:'mentors, higher learning and long-range opportunity',ta:'வழிகாட்டிகள், உயர்கல்வி மற்றும் நீண்டகால வாய்ப்பு'},
+ 10:{en:'profession, authority and public responsibility',ta:'தொழில், அதிகாரம் மற்றும் சமூகப் பொறுப்பு'},
+ 11:{en:'gains, networks and fulfilment of aims',ta:'ஆதாயம், தொடர்பு வட்டம் மற்றும் இலக்கு நிறைவேற்றம்'},
+ 12:{en:'expenditure, rest and distant connections',ta:'செலவு, ஓய்வு மற்றும் தொலைதூரத் தொடர்புகள்'}
+};
+function v263RelatedHouseSection(d,lang){
+ const ta=lang==='ta',rows=arr(d.relatedHouseEvidence).filter(x=>Number.isInteger(Number(x?.house))&&Number(x.house)>=1&&Number(x.house)<=12&&Number(x.house)!==Number(d.house)).sort((a,b)=>Number(a.house)-Number(b.house));
+ if(!rows.length)return null;
+ const paragraphs=rows.map(row=>{
+  const n=Number(row.house),theme=(V263_HOUSE_THEME[n]||{})[lang]|| (ta?`${n}-ஆம் பாவம்`:`house ${n}`),lord=text(row.lord),lordName=lord?v251Planet(lord,lang):'',dest=v259ValidHouse(row.lordHouse)?Number(row.lordHouse):null;
+  const path=lordName?(ta?`${n}-ஆம் பாவ அதிபதி ${lordName}${dest?` ${dest}-ஆம் பாவத்தில் உள்ளது`:''}`:`House ${n} is ruled by ${lordName}${dest?` in house ${dest}`:''}`):'';
+  const state=row.state==='support'?(ta?'ஆதரவு நிலை':'supportive'):row.state==='pressure'?(ta?'அழுத்த நிலை':'under pressure'):(ta?'கலப்பு நிலை':'mixed');
+  const occ=arr(row.occupants).filter(Boolean),sup=arr(row.supportAspects).filter(Boolean),prs=arr(row.pressureAspects).filter(Boolean);
+  const contacts=[occ.length?(ta?`அங்கு ${occ.map(p=>v251Planet(p,lang)).join(', ')} உள்ளன`:`${occ.join(', ')} occupy it`):'',sup.length?(ta?`${sup.map(p=>v251Planet(p,lang)).join(', ')} ஆதரவு பார்வை உள்ளது`:`${sup.join(', ')} provide supportive aspects`):'',prs.length?(ta?`${prs.map(p=>v251Planet(p,lang)).join(', ')} அழுத்தப் பார்வை உள்ளது`:`${prs.join(', ')} add demanding aspects`):''].filter(Boolean).join(ta?'；':'; ');
+  return ta?`${theme}: ${path||'அதிபதி விவரம் முழுமையாக இல்லை'}; மதிப்பீடு ${state}${contacts?`; ${contacts}`:''}.`:`${theme}: ${path||'the ruler placement is incomplete'}; the assessment is ${state}${contacts?`; ${contacts}`:''}.`;
+ });
+ return {title:ta?'தொடர்புடைய பாவங்களின் ஆதாரச் சங்கிலி':'Connected-house evidence chain',paragraphs};
+}
+function v263PlanetStrengthSection(d,lang){
+ const ta=lang==='ta',rows=arr(d.planetEvidence).filter(x=>x?.planet&&Number.isFinite(Number(x.shadbalaRatio))&&Number(x.shadbalaRatio)>0);
+ if(!rows.length)return null;
+ const paragraphs=[ta?'கீழுள்ள Shadbala விகிதங்கள் சம்பந்தப்பட்ட கிரகங்களின் செயல்திறன் அளவை ஒப்பிடுகின்றன; அவை தனியாக ஒரு நிகழ்வை உறுதி செய்யாது.':'The following Shadbala ratios compare the capacity of the relevant planets; they do not guarantee an event on their own.'];
+ paragraphs.push(rows.map(x=>{
+  const ratio=Number(x.shadbalaRatio),name=v251Planet(x.planet,lang),status=ratio>=1?(ta?'தேவையான அளவை எட்டுகிறது':'meets its required threshold'):(ta?'தேவையான அளவிற்குக் கீழே உள்ளது':'is below its required threshold');
+  return ta?`${name} — Shadbala விகிதம் ${ratio.toFixed(2)}; ${status}.`:`${name} — Shadbala ratio ${ratio.toFixed(2)}; ${status}.`;
+ }).join(ta?' ':' ')];
+ return {title:ta?'கிரகங்களின் Shadbala ஆதாரம்':'Planetary Shadbala evidence',paragraphs};
+}
+function v263VargaSection(d,lang){
+ const ta=lang==='ta',n=Number(d.varga),rows=arr(d.vargaPlanets).filter(x=>x?.planet&&text(x.sign));
+ if(!n||!d.vargaAvailable||!rows.length)return null;
+ const paragraphs=rows.map(x=>{
+  const name=v251Planet(x.planet,lang),dignity=Number(x.dignity)>0?(ta?'உச்சம்/ஆட்சி ஆதரவு':'own/exalted sign support'):Number(x.dignity)<0?(ta?'நீச ராசி நிலை':'debilitated sign'): (ta?'சிறப்பு உச்சம்/ஆட்சி/நீச நிலை பதிவு செய்யப்படவில்லை':'no special exaltation/own-sign/debilitation status is recorded');
+  return ta?`D${n}-இல் ${name} ${x.sign} ராசியில் உள்ளது; ${dignity}.`:`In D${n}, ${name} is in ${x.sign}; ${dignity}.`;
+ });
+ return {title:ta?`D${n} துணை ஜாதகத்தின் கிரகச் சரிபார்ப்பு`:`D${n} divisional-chart planetary cross-check`,paragraphs};
+}
+function v263DomainDepthSection(d,lang){
+ const ta=lang==='ta',all=arr(d.depth?.[lang]).filter(Boolean);
+ if(!all.length)return null;
+ // The first two paragraphs explain the domain's structure; the last paragraph
+ // supplies a distinct practical consequence without flooding every topic.
+ const paragraphs=[...all.slice(0,2),...all.slice(-1)];
+ return {title:ta?'இந்த வாழ்க்கைத் துறையின் ஆழமான விளக்கம்':'Deeper interpretation of this life area',paragraphs};
+}
 function v262Domain(d,c,e,lang){
  const ta=lang==='ta',title=(H_DOMAINS[d.id]||{})[lang]||d.id,n=Number(d.house),ruler=text(d.lord),dest=v259ValidHouse(d.lordHouse)?Number(d.lordHouse):null;
  const house=arr(e.houses).find(h=>Number(h.house)===n),occ=arr(d.occupants).filter(Boolean),events=v253Unique(arr(d.events?.[lang]).map(v=>cleanEvent(v,lang))).slice(0,2);
@@ -415,14 +469,22 @@ function v262Domain(d,c,e,lang){
  if(ruler&&dest){
   const connector=V253_ROUTE[dest]?.[ta?1:0]|| (ta?'அந்தப் பாவத்தின் வாழ்க்கைச் சூழல்':'the ruler’s life area');
   const aspects=[...arr(house?.supportAspects).map(p=>ta?`${v251Planet(p,lang)} உதவி பார்வை`:`${p} supportive aspect`),...arr(house?.pressureAspects).map(p=>ta?`${v251Planet(p,lang)} அழுத்த பார்வை`:`${p} demanding aspect`)];
-  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} இருப்பதற்கு${occ.length?' '+occ.map(p=>v251Planet(p,lang)).join(', ')+' இருப்பும்':''}${aspects.length?' '+aspects.join(', ')+' தொடர்பும்':''} கூடுதல் காரணமாகின்றன.`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}${occ.length?', with '+occ.join(', ')+' occupying the house':''}${aspects.length?', and '+aspects.join(', ')+ ' in aspect':''}.`;
+  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} இருப்பதற்கு${occ.length?' '+occ.map(p=>v251Planet(p,lang)).join(', ')+' இருப்பும்':''}${aspects.length?' '+aspects.join(', ')+' தொடர்பும்':''} கூடுதல் காரணமாகின்றன.`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}${occ.length?', with '+occ.join(', ')+' occupying the house':''}${aspects.length?', and '+aspects.join(', ')+' in aspect':''}.`;
   sections.push({title:ta?'ஜாதகத்தில் காணப்படும் கிரகத் தொடர்பு':'The natal planetary link',paragraphs:[first]});
  }else sections.push({title:ta?'ஆதாரம் முழுமையாகவில்லை':'Missing natal basis',paragraphs:[ta?`${title} குறித்த பாவ–அதிபதி இருப்பிடம் முழுவதும் கிடைக்கவில்லை. தனிப்பட்ட வாழ்க்கை முடிவை இங்கு ஊகிக்கவில்லை.`:`The required house/ruler placement for ${title} is incomplete; an individual conclusion is not invented.`]});
+ const related=v263RelatedHouseSection(d,lang);if(related)sections.push(related);
+ const strength=v263PlanetStrengthSection(d,lang);if(strength)sections.push(strength);
  if(events.length&&ruler&&dest){
   let contrast=ta?(d.state==='support'?'செயலாக்க உதவும் வாய்ப்பு இருக்கலாம்':d.state==='pressure'?'முதலில் சிரமத்தைச் சரிசெய்த பிறகே முன்னேற்றம் தெளிவாகலாம்':'வாய்ப்பும் பொறுப்பும் ஒன்றாக வரலாம்'):(d.state==='support'?'there may be usable support':d.state==='pressure'?'a constraint may need resolving first':'opportunity may come with extra responsibility');
   sections.push({title:ta?'வாழ்க்கையில் இது வெளிப்படும் விதம்':'Possible lived expression',paragraphs:[ta?`${events.join(' மற்றும் ')} போன்ற நிகழ்வு வகைகளில் ${contrast}. இது கிரகக் கணக்கிலிருந்து பெறப்படும் சாத்திய விளக்கம்; எல்லோருக்கும் அதே சம்பவம் வரும் என்று பொருளல்ல.`:`For situations such as ${events.join(' and ')}, ${contrast}. These are conditional interpretations of the recorded placements, not fixed outcomes.`]});
  }
- if(d.vargaAvailable===true&&Number(d.varga)>1)sections.push({title:`D${d.varga}`,paragraphs:[ta?`D1-இன் இந்த வாசிப்புடன் D${d.varga} மதிப்பீட்டை ஒப்பிட்டால் ${Number(d.vargaStrength)>0?'கூடுதல் ஆதரவு':Number(d.vargaStrength)<0?'மீளாய்வு தேவைப்படும் குறை':'ஒரேபோல முடிவு தராத கலப்பு நிலை'} தெரிகிறது. இது துணை ஆதாரம்; D1-ஐ மாற்றும் தனித் தீர்ப்பு அல்ல.`:`D${d.varga} ${Number(d.vargaStrength)>0?'adds support':Number(d.vargaStrength)<0?'flags a constraint':'is mixed'} against D1. It qualifies rather than replaces the natal finding.`]});
+ const varga=d.vargaAvailable===true&&Number(d.varga)>1;
+ if(varga){
+  const line=ta?(Number(d.vargaStrength)>0?`D${d.varga} மதிப்பீடு இந்தத் துறையின் அதிபதிக்கு ஆதரவாக உள்ளது; இது D1 வாக்குறுதியைத் துணை ஆதாரமாக உறுதிப்படுத்துகிறது.`:Number(d.vargaStrength)<0?`D${d.varga} மதிப்பீடு முழு ஆதரவு தரவில்லை; D1 வாய்ப்பு இருந்தாலும் பலனை நிலைப்படுத்தத் தேர்வு மற்றும் நடைமுறைத் தயாரிப்பு முக்கியம்.`:`D${d.varga} மதிப்பீடு கலப்பாக உள்ளது; D1 முடிவை மாற்றாமல் அதன் நிலைத்தன்மையை மறுஆய்வு செய்ய வேண்டும்.`):(Number(d.vargaStrength)>0?`D${d.varga} assessment supports the domain lord and adds confirmation to the D1 promise.`:Number(d.vargaStrength)<0?`D${d.varga} does not provide full support; selection and practical preparation matter even when D1 shows an opening.`:`D${d.varga} is mixed and qualifies the durability of the D1 promise without replacing it.`);
+  sections.push({title:`D${d.varga}`,paragraphs:[line]});
+  const vg=v263VargaSection(d,lang);if(vg)sections.push(vg);
+ }
+ const depth=v263DomainDepthSection(d,lang);if(depth)sections.push(depth);
  const best=d?.timing?.best;
  if(best?.start&&best?.end){const z=arr(e.dashas).find(q=>v262PeriodOverlaps(q.start,q.end,best.start,best.end)&&v262NativeLink(d,q,e).length);
   if(z){const link=v262LinkSentence(d,z,e,lang);sections.push({title:ta?'தசை–புக்தியின் கால ஆதாரம்':'Dasha–Bhukti timing evidence',paragraphs:[link.paragraph],provenance:`dasha:${z.md}/${z.ad};domain:${d.id}`});}
