@@ -95,14 +95,19 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals) {
       name:planet.name,sign:planet.sign,longitude:planet.longitude,house:planet.house,
       dignity:planet.dignity || null,functionalNature:planet.functionalNature || null,
       naturalNature:planet.naturalNature || null,retrograde:planet.retrograde ?? null,
-      combust:planet.combust ?? null
+      combust:planet.combust ?? null,
+      solarSeparationDegrees:planet.solarSeparationDegrees ?? null,
+      combustionOrbDegrees:planet.combustionOrbDegrees ?? null
     }));
     const aspects = (chart.aspects || []).filter(aspect=>houseNumbers.has(aspect.targetHouse)).map(aspect=>({
       from:aspect.from,targetHouse:aspect.targetHouse,targetSign:aspect.targetSign,
       type:aspect.type,fraction:aspect.fraction,polarity:aspect.polarity,
       sourceRuleId:aspect.sourceRuleId || null
     }));
-    return {houses,planets,aspects};
+    const conjunctions=(chart.conjunctions || []).filter(item=>
+      item.planets.some(name=>planetNames.has(name))
+    );
+    return {houses,planets,aspects,conjunctions};
   };
   const relevantD1Signs = [...new Set((input.chart.houses || [])
     .filter(house=>houseNumbers.has(house.number))
