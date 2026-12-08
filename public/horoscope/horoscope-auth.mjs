@@ -14,8 +14,10 @@ async function initLocalAuth(){
   const app=appMod.getApps().find(a=>a.name==='smv-horoscope-local')||appMod.initializeApp(FIREBASE_CONFIG,'smv-horoscope-local');
   const auth=authMod.getAuth(app);await authMod.setPersistence(auth,authMod.browserLocalPersistence);
   if(auth.authStateReady)await auth.authStateReady();
+  // Firebase initialization must not depend on the separate SMV role API.
+  // A temporary /account/role network/CORS failure must never poison authReady
+  // and prevent a later explicit Firebase sign-in attempt.
   state.auth=auth;
-  if(auth.currentUser){await refreshLocalUser(auth.currentUser,true)}
   return {auth,authMod};
  })().catch(error=>{state.authReady=null;throw error;});return state.authReady;
 }
@@ -89,7 +91,7 @@ function bindPasswordToggle(host){
  button.addEventListener('click',()=>{input.type=input.type==='password'?'text':'password';update();});
  window.addEventListener('smv-language',update);update();
 }
-function bindAuthUI(){const host=document.getElementById('smvHoroscopeAuth');if(!host||host.dataset.bound==='1')return;host.dataset.bound='1';bindPasswordToggle(host);host.querySelector('[data-login]')?.addEventListener('click',()=>showAuthForm('login'));host.querySelector('[data-register]')?.addEventListener('click',()=>showAuthForm('register'));host.querySelector('[data-logout]')?.addEventListener('click',()=>logoutLocal().catch(e=>renderAuthStatus(authErrorMessage(e))));host.querySelector('[data-auth-submit]')?.addEventListener('click',async()=>{const b=host.querySelector('[data-auth-submit]');b.disabled=true;try{host.dataset.mode==='register'?await registerLocal():await loginLocal()}catch(e){renderAuthStatus(authErrorMessage(e))}finally{b.disabled=false}});initLocalAuth().then(()=>renderAuthStatus()).catch(e=>{if(!navigator.onLine){try{state.user=JSON.parse(sessionStorage.getItem('smv-offline-owner')||'null');if(state.user)window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:true,offline:true}}));}catch{}}renderAuthStatus(authErrorMessage(e));});}
+function bindAuthUI(){const host=document.getElementById('smvHoroscopeAuth');if(!host||host.dataset.bound==='1')return;host.dataset.bound='1';bindPasswordToggle(host);host.querySelector('[data-login]')?.addEventListener('click',()=>showAuthForm('login'));host.querySelector('[data-register]')?.addEventListener('click',()=>showAuthForm('register'));host.querySelector('[data-logout]')?.addEventListener('click',()=>logoutLocal().catch(e=>renderAuthStatus(authErrorMessage(e))));host.querySelector('[data-auth-submit]')?.addEventListener('click',async()=>{const b=host.querySelector('[data-auth-submit]');b.disabled=true;try{host.dataset.mode==='register'?await registerLocal():await loginLocal()}catch(e){renderAuthStatus(authErrorMessage(e))}finally{b.disabled=false}});initLocalAuth().then(async({auth})=>{if(auth.currentUser){try{await refreshLocalUser(auth.currentUser,true)}catch(e){renderAuthStatus(authErrorMessage(e));}}else renderAuthStatus();}).catch(e=>{if(!navigator.onLine){try{state.user=JSON.parse(sessionStorage.getItem('smv-offline-owner')||'null');if(state.user)window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:true,offline:true}}));}catch{}}renderAuthStatus(authErrorMessage(e));});}
 
 const contexts=new Map();
 window.__smvSetReportContext=(feature,value)=>{contexts.set(feature,JSON.parse(JSON.stringify(value||{})));};
