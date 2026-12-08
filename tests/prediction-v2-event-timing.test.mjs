@@ -82,6 +82,17 @@ test('unrelated or non-overlapping timing inputs never become an event date wind
   assert.deepEqual(result.timeWindows,[]);
 });
 
+test('missing reference date suppresses event timing rather than emitting historical windows',()=>{
+  const input={
+    chart,
+    dashas:[{level:'AD',lord:'Mercury',start:'2020-01-01',end:'2021-01-01'}],
+    transits:[{planet:'Mercury',house:10,start:'2020-04-01',end:'2020-05-01'}]
+  };
+  const result=buildEventSpecificTiming(input,rule,domain);
+  assert.equal(result.audit.status,'reference-date-unavailable');
+  assert.deepEqual(result.timeWindows,[]);
+});
+
 test('the V2 input normalizer preserves millisecond UTC boundaries',()=>{
   const normalized=normalizePredictionInput({
     referenceDate:'2027-02-01',
