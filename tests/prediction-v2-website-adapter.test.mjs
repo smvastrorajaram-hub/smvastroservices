@@ -121,8 +121,13 @@ function makeWebsiteFullResult(){
 
 test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4 outputs',()=>{
   const full=makeWebsiteFullResult();
+  const lifeReport={engine:'SMV website integrated judgement',topics:[{number:8,paragraphs:['Existing risk and cancellation evidence']}],v311:{judgements:[{house:8,maraka:true,badhaka:true,neechaBhanga:{confirmed:true}}]}};
+  const lifeTimeline={engine:'SMV website 15-year timeline',dasha:[{md:'சனி',ad:'குரு',from:'2026-01-01',to:'2027-01-01'}]};
+  const specialistResults={maraka:{available:true},badhaka:{available:true},charaDasa:{sequence:[{rasi:'மேஷம்'}]},neechaBhanga:{confirmed:true},tajikaPanchaVargiyaBala:{planet:'குரு',total:17.5}};
   const before=JSON.stringify(full);
-  const result=buildPredictionV2FromWebsiteFullResult(full,{referenceDate:'2026-12-08',language:'ta'});
+  const result=buildPredictionV2FromWebsiteFullResult(full,{
+    referenceDate:'2026-12-08',language:'ta',lifeReport,lifeTimeline,specialistResults
+  });
 
   assert.equal(result.ok,true);
   assert.equal(result.mode,'shadow-only');
@@ -160,5 +165,12 @@ test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4
   assert.equal(result.websiteEvidence.dashaSystems.charaDasa.sequence[0].rasi,'மேஷம்');
   assert.equal(result.websiteEvidence.natal.v5.sodhyaPinda.planetPindas[0].sodyaPinda,123);
   assert.equal(result.websiteEvidence.rawResult,full);
+  assert.equal(result.websiteEvidence.advancedResult,full.advanced);
+  assert.equal(result.websiteEvidence.lifeReport,lifeReport);
+  assert.equal(result.websiteEvidence.lifeTimeline,lifeTimeline);
+  assert.equal(result.websiteEvidence.specialistResults,specialistResults);
+  assert.equal(result.websiteSourceCoverage.hasLifeReport,true);
+  assert.equal(result.websiteSourceCoverage.hasLifeTimeline,true);
+  assert.equal(result.websiteSourceCoverage.hasSpecialistResults,true);
   assert.deepEqual(full,JSON.parse(before),"adapter must not mutate the website completed calculation result");
 });
