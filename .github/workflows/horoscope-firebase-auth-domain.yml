@@ -1,5 +1,11 @@
 name: Horoscope Firebase Auth Domain Regression
 on:
+  push:
+    branches: [fix/horoscope-firebase-auth-domain]
+    paths:
+      - 'public/horoscope/horoscope-auth.mjs'
+      - 'tests/horoscope-firebase-auth-domain.test.mjs'
+      - '.github/workflows/horoscope-firebase-auth-domain.yml'
   pull_request:
     paths:
       - 'public/horoscope/horoscope-auth.mjs'
