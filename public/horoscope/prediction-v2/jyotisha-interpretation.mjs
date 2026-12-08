@@ -116,6 +116,15 @@ const NATURAL_ENEMIES = Object.freeze({
   Venus:['Sun','Moon'],
   Saturn:['Sun','Moon','Mars']
 });
+export const COMBUSTION_ORBS_DEGREES = Object.freeze({
+  Moon:{direct:12,retrograde:12},
+  Mars:{direct:17,retrograde:17},
+  Mercury:{direct:14,retrograde:12},
+  Venus:{direct:10,retrograde:8},
+  Jupiter:{direct:11,retrograde:11},
+  Saturn:{direct:15,retrograde:15}
+});
+
 const VISIBLE_GRAHAS = new Set(['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn']);
 const mod12 = n => ((n % 12) + 12) % 12;
 const direction = value => value === 'support' || value === 'pressure' ? value : 'neutral';
@@ -126,6 +135,52 @@ function signIndexOf(planet) {
     return Math.floor(planet.longitude / 30);
   }
   return null;
+}
+
+function angularSeparation(a,b) {
+  const delta = Math.abs((((Number(a)-Number(b)) % 360) + 540) % 360 - 180);
+  return Number(delta.toFixed(8));
+}
+
+function deriveNatalPlanetConditions(chart) {
+  const sun = chart.planets.find(planet=>planet.name==='Sun');
+  const conjunctions = [];
+  for(let i=0;i<chart.planets.length;i++){
+    for(let j=i+1;j<chart.planets.length;j++){
+      const left=chart.planets[i],right=chart.planets[j];
+      if(signIndexOf(left)===null || signIndexOf(right)===null) continue;
+      if(signIndexOf(left)!==signIndexOf(right)) continue;
+      conjunctions.push({
+        planets:[left.name,right.name],
+        sign:left.sign || SIGN_NAMES[signIndexOf(left)],
+        sameRasi:true,
+        orbDegrees:angularSeparation(left.longitude,right.longitude),
+        sourceRuleId:'BPHS-PLANETARY-CONJUNCTION-FACT'
+      });
+    }
+  }
+  const planetConditions={};
+  for(const planet of chart.planets){
+    const orbTable=COMBUSTION_ORBS_DEGREES[planet.name] || null;
+    const separation=sun && planet.name!=='Sun' && Number.isFinite(sun.longitude) && Number.isFinite(planet.longitude)
+      ? angularSeparation(sun.longitude,planet.longitude)
+      : null;
+    const motion=planet.retrograde===true?'retrograde':'direct';
+    const combustionOrb=orbTable ? orbTable[motion] : null;
+    const combust=combustionOrb!==null && separation!==null ? separation<=combustionOrb : null;
+    planet.solarSeparationDegrees=separation;
+    planet.combustionOrbDegrees=combustionOrb;
+    planet.combust=combust;
+    planetConditions[planet.name]={
+      combust,
+      solarSeparationDegrees:separation,
+      combustionOrbDegrees:combustionOrb,
+      retrograde:planet.retrograde===true,
+      dignity:classifyPlanetaryDignity(planet.name,planet.sign)
+    };
+  }
+  chart.conjunctions=conjunctions;
+  return {planetConditions,conjunctions};
 }
 
 function naturalNature(chart, planetName, natalMoonNature = null) {
@@ -310,7 +365,7 @@ function scoreHouseDisposition(chart, house, planetsByName, functional, aspects,
   };
 }
 
-function interpretChart(chart, chartName, natalMoonNature) {
+function interpretChart(chart, chartName, natalMoonNature, natalConditions = {}) {
   if (!chart || !Number.isInteger(chart.lagna?.signIndex) ||
       !Array.isArray(chart.planets) || chart.planets.length < 7 ||
       !Array.isArray(chart.houses) || chart.houses.length !== 12) {
@@ -320,9 +375,17 @@ function interpretChart(chart, chartName, natalMoonNature) {
   const planetsByName = new Map(chart.planets.map(planet => [planet.name,planet]));
   for (const planet of chart.planets) {
     const dignity = classifyPlanetaryDignity(planet.name, planet.sign);
+    const natalCondition = natalConditions.planetConditions?.[planet.name] || null;
     planet.dignity = dignity;
     planet.functionalNature = functional[planet.name]?.nature || 'neutral';
     planet.naturalNature = naturalNature(chart, planet.name, natalMoonNature);
+    // Combustion is calculated once from the actual D1 birth longitudes and
+    // inherited by the corresponding planet in every divisional chart.
+    if(natalCondition){
+      planet.combust = natalCondition.combust;
+      planet.solarSeparationDegrees = natalCondition.solarSeparationDegrees;
+      planet.combustionOrbDegrees = natalCondition.combustionOrbDegrees;
+    }
     planet.polarity = classifyPlanetaryInfluence(chart, planet.name, functional, natalMoonNature);
   }
   const aspects = buildGrahaDrishti(chart, functional, natalMoonNature);
@@ -355,10 +418,11 @@ function interpretChart(chart, chartName, natalMoonNature) {
 export function applyJyotishaInterpretation(input) {
   const charts = [];
   const natalMoonNature = naturalNature(input.chart, 'Moon');
-  charts.push(interpretChart(input.chart, 'D1', natalMoonNature));
+  const natalConditions = deriveNatalPlanetConditions(input.chart);
+  charts.push(interpretChart(input.chart, 'D1', natalMoonNature, natalConditions));
   for (const [name, chart] of Object.entries(input.vargas || {})) {
     if (name === 'D1') continue;
-    charts.push(interpretChart(chart, name, natalMoonNature));
+    charts.push(interpretChart(chart, name, natalMoonNature, natalConditions));
   }
   const interpreted = charts.filter(item => item.status === 'interpreted-draft').length;
   const skipped = charts.length - interpreted;
@@ -371,6 +435,15 @@ export function applyJyotishaInterpretation(input) {
     ruleCount:JYOTISHA_RULE_REGISTRY.length,
     ruleRegistry:JYOTISHA_RULE_REGISTRY,
     eventRuleCount:EVENT_INTERPRETATION_REGISTRY.length,
+    planetaryConditionAudit:{
+      combustionOrbsDegrees:COMBUSTION_ORBS_DEGREES,
+      d1ConjunctionCount:natalConditions.conjunctions.length,
+      d1Conjunctions:natalConditions.conjunctions,
+      combustionByPlanet:natalConditions.planetConditions,
+      conjunctionsAreRasiAssociations:true,
+      conjunctionOrbIsDescriptiveOnly:true,
+      combustionIsFactOnlyNotAnEventVote:true
+    },
     eventRulesReviewed:false,
     customerReportApproved:false,
     limitations:[
