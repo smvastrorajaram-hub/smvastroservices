@@ -8,7 +8,8 @@ import {
   applyJyotishaInterpretation,
   JYOTISHA_INTERPRETATION_VERSION,
   JYOTISHA_RULE_REGISTRY,
-  EVENT_INTERPRETATION_REGISTRY
+  EVENT_INTERPRETATION_REGISTRY,
+  COMBUSTION_ORBS_DEGREES
 } from '../public/horoscope/prediction-v2/jyotisha-interpretation.mjs';
 import { DOMAIN_DEFINITIONS } from '../public/horoscope/prediction-v2/domains.mjs';
 
@@ -168,4 +169,65 @@ test('all 38 event classes across 19 domains have explicit draft interpretation 
     assert.ok(mapped.every(item=>item.interpretationRuleIds.length===JYOTISHA_RULE_REGISTRY.length));
   }
   assert.match(JYOTISHA_INTERPRETATION_VERSION,/draft/);
+});
+
+test('D1 combustion uses planet-specific BPHS solar-distance orbs and is inherited by Vargas',()=>{
+  const d1={
+    lagna:{sign:'Aries',signIndex:0,longitude:0},
+    houses:makeHouses(),
+    aspects:[],
+    planets:[
+      makePlanet('Sun','Aries',5),
+      makePlanet('Moon','Taurus',18),
+      makePlanet('Mars','Aries',20),
+      makePlanet('Mercury','Aries',18),
+      makePlanet('Jupiter','Aries',20),
+      makePlanet('Venus','Aries',20),
+      makePlanet('Saturn','Aries',22),
+      makePlanet('Rahu','Scorpio',5),
+      makePlanet('Ketu','Taurus',5)
+    ]
+  };
+  const d9={
+    lagna:{sign:'Aries',signIndex:0,longitude:0},
+    houses:makeHouses(),
+    aspects:[],
+    planets:d1.planets.map(planet=>({...planet,longitude:(planet.longitude+150)%360,sign:SIGNS[Math.floor(((planet.longitude+150)%360)/30)]}))
+  };
+  const result=applyJyotishaInterpretation({chart:d1,vargas:{D9:d9},dashas:[],transits:[]});
+  const d1Planets=new Map(d1.planets.map(item=>[item.name,item]));
+  const d9Planets=new Map(d9.planets.map(item=>[item.name,item]));
+  assert.equal(d1Planets.get('Mars').combust,true);
+  assert.equal(d1Planets.get('Mercury').combust,true);
+  assert.equal(d1Planets.get('Jupiter').combust,false);
+  assert.equal(d1Planets.get('Venus').combust,false);
+  assert.equal(d1Planets.get('Saturn').combust,false);
+  assert.equal(d9Planets.get('Mercury').combust,true,'Varga inherits natal D1 combustion');
+  assert.equal(result.planetaryConditionAudit.d1ConjunctionCount>0,true);
+  assert.equal(result.planetaryConditionAudit.combustionByPlanet.Mercury.combust,true);
+  assert.equal(COMBUSTION_ORBS_DEGREES.Mercury.direct,14);
+  assert.equal(COMBUSTION_ORBS_DEGREES.Mercury.retrograde,12);
+  assert.equal(COMBUSTION_ORBS_DEGREES.Venus.direct,10);
+  assert.equal(COMBUSTION_ORBS_DEGREES.Venus.retrograde,8);
+});
+
+test('same-sign conjunctions are stored as chart facts with exact degree separation',()=>{
+  const chart={
+    lagna:{sign:'Aries',signIndex:0,longitude:0},
+    houses:makeHouses(),
+    aspects:[],
+    planets:[
+      makePlanet('Sun','Aries',5),makePlanet('Mercury','Aries',13),
+      makePlanet('Moon','Taurus',12),makePlanet('Venus','Cancer',10),
+      makePlanet('Mars','Leo',10),makePlanet('Jupiter','Virgo',10),
+      makePlanet('Saturn','Libra',10),makePlanet('Rahu','Scorpio',10),
+      makePlanet('Ketu','Sagittarius',10)
+    ]
+  };
+  const result=applyJyotishaInterpretation({chart,vargas:{},dashas:[],transits:[]});
+  const sunMercury=chart.conjunctions.find(item=>item.planets.includes('Sun')&&item.planets.includes('Mercury'));
+  assert.ok(sunMercury);
+  assert.equal(sunMercury.sameRasi,true);
+  assert.equal(sunMercury.orbDegrees,8);
+  assert.equal(result.planetaryConditionAudit.conjunctionOrbIsDescriptiveOnly,true);
 });
