@@ -164,6 +164,45 @@ try {
       String(link.getAttribute('target') || '').toLowerCase() === '_blank');
     assert.equal(targetBlank, true, origin + ' Blog title must request a new browser tab');
 
+    // Compare ordinary same-tab navigation against target=_blank popup navigation.
+    const directPage = await browser.newPage();
+    const directFailures = [];
+    directPage.on('requestfailed', request => directFailures.push({
+      url: request.url(),
+      error: request.failure()?.errorText || ''
+    }));
+    let directResponse = null;
+    let directNavigationError = '';
+    try {
+      directResponse = await directPage.goto(targetBlog.href, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30000
+      });
+      await directPage.waitForSelector('#smvContentStatus', { timeout: 15000 }).catch(() => {});
+    } catch (error) {
+      directNavigationError = error?.message || String(error);
+    }
+    let directState = null;
+    try {
+      directState = await directPage.evaluate(() => ({
+        url: location.href,
+        readyState: document.readyState,
+        status: document.getElementById('smvContentStatus')?.textContent || '',
+        title: document.getElementById('smvContentTitle')?.textContent || '',
+        bodyText: document.getElementById('smvContentBody')?.textContent || ''
+      }));
+    } catch (error) {
+      directState = { url: directPage.url(), error: error?.message || String(error) };
+    }
+    console.log(origin + ' direct detail navigation diagnostic: ' + JSON.stringify({
+      status: directResponse?.status() || 0,
+      finalUrl: directPage.url(),
+      navigationError: directNavigationError,
+      state: directState,
+      failedRequests: directFailures
+    }));
+    await directPage.close();
+
     const popupPromise = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(
         new Error(origin + ' Blog title did not open a new browser tab.')
@@ -181,6 +220,11 @@ try {
     const popupConsoleErrors = [];
     const popupPageErrors = [];
     const popupResponses = [];
+    const popupFailedRequests = [];
+    popup.on('requestfailed', request => popupFailedRequests.push({
+      url: request.url(),
+      error: request.failure()?.errorText || ''
+    }));
     popup.on('console', message => {
       if (message.type() === 'error') popupConsoleErrors.push(message.text());
     });
@@ -233,6 +277,7 @@ try {
         '; popup API/body responses: ' + JSON.stringify(popupResponses) +
         '; popup page errors: ' + JSON.stringify(popupPageErrors) +
         '; popup console errors: ' + JSON.stringify(popupConsoleErrors) +
+        '; popup failed requests: ' + JSON.stringify(popupFailedRequests) +
         '; wait error: ' + (waitError?.message || String(waitError)));
     }
 
