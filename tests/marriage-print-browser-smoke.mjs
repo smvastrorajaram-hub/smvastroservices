@@ -284,6 +284,7 @@ try{
  },{html:horoscopeRender.html,selection:horoscopeSelection,birth:horoscopeChart.birth||{}});
  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
  await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
+ await page.emulateMediaType('print');
  const horoscopePrint=await page.evaluate(async()=>{
   await document.fonts.ready;
   const root=document.getElementById('printReport'),table=root.querySelector('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable)'),section=table?.closest('.smv-shadbala-section');
@@ -352,6 +353,7 @@ try{
  },{html:englishHoroscopeHtml,selection:englishSelection,birth:horoscopeChart.birth||{}});
  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
  await page.waitForFunction(()=>document.querySelectorAll('#printReport .phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable) tbody tr').length===7,{timeout:30000});
+ await page.emulateMediaType('print');
  const englishFit=await page.evaluate(()=>{
   const root=document.getElementById('printReport'),rootWidth=root.getBoundingClientRect().width;
   const tables=[...root.querySelectorAll('table')];
