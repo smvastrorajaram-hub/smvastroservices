@@ -48,4 +48,5 @@ jobs:
           path: |
             artifacts/prediction-v2-real-chart/
             artifacts/prediction-v2-birth-calculation/
+            artifacts/prediction-v2-v1-comparison-1992/
           if-no-files-found: error
