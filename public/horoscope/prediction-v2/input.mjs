@@ -59,7 +59,21 @@ function period(raw,inherited={}) {
 function transit(raw) {
   if(!raw||typeof raw!=='object') return null;
   const planet=canonicalPlanet(raw.planet??raw.name??raw.graha),start=date(raw.start??raw.from??raw.date),end=date(raw.end??raw.to??raw.date),house=num(raw.house??raw.transitHouse??raw.houseNumber);
-  return planet&&start&&end&&start<=end?{planet,start,end,house:Number.isInteger(house)&&house>=1&&house<=12?house:null,sign:str(raw.sign??raw.rasi),polarity:canonicalPolarity(raw.polarity??raw.signal??raw.quality),source:str(raw.source)||'calculated-transit-window'}:null;
+  const rawAshtaka=raw.ashtakavarga&&typeof raw.ashtakavarga==='object'?raw.ashtakavarga:{};
+  const bhinnaBindus=num(rawAshtaka.bhinnaBindus);
+  const sarvaBindus=num(rawAshtaka.sarvaBindus);
+  return planet&&start&&end&&start<=end?{
+    planet,start,end,
+    house:Number.isInteger(house)&&house>=1&&house<=12?house:null,
+    sign:str(raw.sign??raw.rasi),
+    polarity:canonicalPolarity(raw.polarity??raw.signal??raw.quality),
+    ashtakavarga:{
+      bhinnaBindus:Number.isInteger(bhinnaBindus)&&bhinnaBindus>=0&&bhinnaBindus<=8?bhinnaBindus:null,
+      sarvaBindus:Number.isInteger(sarvaBindus)&&sarvaBindus>=0&&sarvaBindus<=56?sarvaBindus:null,
+      source:str(rawAshtaka.source)
+    },
+    source:str(raw.source)||'calculated-transit-window'
+  }:null;
 }
 export function normalizePredictionInput(raw) {
   if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new TypeError('Prediction V2 input must be an object containing calculated chart evidence.');
