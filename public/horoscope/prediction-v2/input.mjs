@@ -7,7 +7,7 @@ const num = value => value !== null && value !== undefined && value !== '' && Nu
 const date = value => { const s=str(value); if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const d=new Date(`${s}T00:00:00Z`); return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s?s:null; };
 const instant = value => {
   const s=str(value);
-  if(!s||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,3})?Z$/.test(s)) return null;
+  if(!s||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,3})?Z$/.test(s)) return null;
   const stamp=Date.parse(s);
   return Number.isFinite(stamp)?new Date(stamp).toISOString():null;
 };
