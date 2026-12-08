@@ -91,7 +91,8 @@ function buildD1Houses(chart, planets) {
   return arr(source).map((bhava, index) => {
     const number = intHouse(bhava?.house ?? bhava?.number ?? bhava?.houseNumber ?? index + 1);
     if (!number) return null;
-    const si = Number.isInteger(Number(bhava?.rasiIndex)) &&
+    const si = finite(bhava?.rasiIndex) &&
+      Number.isInteger(Number(bhava.rasiIndex)) &&
       Number(bhava.rasiIndex) >= 0 && Number(bhava.rasiIndex) < 12
       ? Number(bhava.rasiIndex)
       : signIndex(bhava?.rasi ?? bhava?.sign, bhava?.madhyaLongitude ?? bhava?.longitude);
