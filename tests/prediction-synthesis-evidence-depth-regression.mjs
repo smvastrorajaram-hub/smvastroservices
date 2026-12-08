@@ -92,11 +92,11 @@ assert.ok(enText.includes('Shadbala ratio 1.47'),'related 2nd-house lord strengt
 assert.ok(enText.includes('recorded condition: own sign and retrograde'),'D1 own-sign and retrograde qualifiers are disclosed');
 assert.ok(enText.includes('recorded condition: retrograde and combust'),'combustion and retrograde qualifiers are disclosed');
 assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
-assert.ok(enText.includes('Jupiter is in Pisces; own/exalted sign support'),'D10 Jupiter own-sign support is disclosed');
+assert.ok(enText.includes('Jupiter is in Pisces; own or exalted sign support'),'D10 Jupiter own-sign support is disclosed');
 assert.ok(enText.includes('Moon is in Scorpio; debilitated sign'),'D10 Moon dignity is disclosed');
 assert.ok(enText.includes('Rahu is in Capricorn; no special exaltation/own-sign/debilitation status is recorded'),'D10 node position is disclosed without inventing dignity');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
-assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
+assert.ok(enText.includes('Mercury is in Virgo; own or exalted sign support'),'D10 Mercury dignity is disclosed');
 assert.ok(enText.includes('Career depth: responsibility and skill'),'domain-specific authored depth is included');
 assert.ok(enText.includes('Career consequence: build durable skill'),'domain-specific consequence is included');
 assert.ok(taText.includes('2-ஆம் பாவ'),'Tamil related-house chain is present');
