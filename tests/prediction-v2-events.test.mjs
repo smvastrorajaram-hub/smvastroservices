@@ -78,7 +78,9 @@ test('independent D1 plus required varga confirmation generates detailed bilingu
   assert.ok(result.domains.every(domain=>domain.eventPredictions.length===2));
   assert.ok(internalEvents.every(event=>event.readyForReport===true));
   assert.ok(internalEvents.every(event=>event.internalAssessment.trace.length>=3));
-  assert.ok(internalEvents.some(event=>event.timeWindows.some(window=>window.start==='2027-01-01')));
+  const careerEvent=internalEvents.find(event=>event.eventId==='career_advancement');
+  assert.ok(careerEvent.timeWindows.some(window=>window.start==='2027-02-01'));
+  assert.equal(careerEvent.internalAssessment.eventTiming.status,'convergent-dasha-transit');
 });
 
 test('event prose adds a domain focus sentence selected from the strongest matching D1 topic house',()=>{
@@ -96,10 +98,9 @@ test('customer narrative is a strict allow-list and never exposes internal trace
   const result=buildPredictionV2(makeInput());
   assert.ok(result.narrative.length>0);
   for(const item of result.narrative){
-    assert.deepEqual(
-      Object.keys(item).sort(),
-      ['domain','domainTitle','title','prediction','timeWindows','practicalGuidance'].sort()
-    );
+    const allowedKeys=['domain','domainTitle','title','prediction','practicalGuidance'];
+    if(item.timeWindows) allowedKeys.push('timeWindows');
+    assert.deepEqual(Object.keys(item).sort(),allowedKeys.sort());
     for(const window of item.timeWindows||[]){
       assert.deepEqual(Object.keys(window).sort(),['end','start']);
     }
@@ -139,13 +140,16 @@ test('pressure-only event and mixed event retain their internal polarity but use
     .find(event=>event.eventId==='career_advancement');
   assert.ok(mixedCareer);
   assert.equal(mixedCareer.direction,'mixed');
-  assert.equal(mixedCareer.prediction.ta,MIXED_EVENT_NARRATIVES.career_advancement.ta);
-  assert.equal(mixedCareer.prediction.en,MIXED_EVENT_NARRATIVES.career_advancement.en);
+  assert.ok(mixedCareer.prediction.ta.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.ta));
+  assert.ok(mixedCareer.prediction.en.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.en));
+  assert.match(mixedCareer.prediction.ta,/பதவி, அதிகாரம்/);
+  assert.match(mixedCareer.prediction.en,/Role, authority/);
   assert.doesNotMatch(JSON.stringify(mixedCareer.prediction),/அதே நேரத்தில்|At the same time|அழுத்தம்|\\bpressure\\b/i);
 });
 
-test('event forecast windows clamp active dashas to the reference date',()=>{
+test('event forecast windows require overlap between a related Dasha and topic transit',()=>{
   const input=makeInput();
+  input.referenceDate='2026-12-08';
   input.dashas=PLANETS.map(lord=>({
     level:'MD',lord,start:'2025-01-01',end:'2027-06-30'
   }));
@@ -154,7 +158,8 @@ test('event forecast windows clamp active dashas to the reference date',()=>{
   assert.ok(event);
   assert.ok(event.timeWindows.length>0);
   assert.ok(event.timeWindows.every(window=>window.start>=input.referenceDate));
-  assert.ok(event.timeWindows.some(window=>window.start==='2026-12-08'));
+  assert.ok(event.timeWindows.some(window=>window.start==='2027-02-01'&&window.end==='2027-05-31'));
+  assert.equal(event.internalAssessment.eventTiming.status,'convergent-dasha-transit');
 });
 
 test('V1 legacy domain states and windows cannot create V2 event predictions by themselves',()=>{
