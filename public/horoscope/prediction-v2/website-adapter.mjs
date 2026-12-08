@@ -228,6 +228,7 @@ function normalizeWebsiteAshtakavarga(raw) {
     bhinna,
     planetTotals,
     sarvashtakavarga: [...sav],
+    signNames: [...SIGNS_EN],
     totalBindus: num(raw.sarvaTotal ?? raw.totalBindus),
     kakshya: raw.kakshya ?? null,
     validation: raw.validation ?? null,
