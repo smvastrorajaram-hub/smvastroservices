@@ -28,6 +28,20 @@ test('SMV ASTRO Blog detail links open in the external browser only for validate
   assert.match(nativeBridge, /id\.matches\("\[A-Za-z0-9_-\]\{1,128\}"\)/);
 });
 
+test('SMV ASTRO Blog new-window taps always avoid unsupported WebView popup windows', () => {
+  assert.ok(astro.includes("'smvastroservices.pages.dev'"), 'Pages.dev is recognized by the native navigation guard');
+  assert.match(astro, /SMVNativePublicContent&&typeof window\.SMVNativePublicContent\.openBlog==='function'/);
+  assert.match(astro, /event\.preventDefault\(\);/);
+  assert.match(astro, /window\.location\.assign\(target\.href\);return;/);
+  assert.ok(nativeBridge.includes('webView.addJavascriptInterface(new PublicContentBridge(context), "SMVNativePublicContent")'),
+    'A direct JavaScript bridge is installed before checking optional WebMessageListener support');
+  assert.match(nativeBridge, /@JavascriptInterface\s+public void openBlog\(String rawUrl\)/);
+  assert.ok(nativeBridge.includes('"https://smvastroservices.pages.dev"'),
+    'The exact Pages.dev host is trusted for this public content operation');
+  assert.match(nativeBridge, /"smvastroservices\.pages\.dev"\.equalsIgnoreCase\(host\)/);
+  assert.match(nativeBridge, /id\.matches\("\[A-Za-z0-9_-\]\{1,128\}"\)/);
+});
+
 test('SMV ASTRO PDF route guard matches the real redirected report URL and preserves the legacy route', () => {
   assert.ok(astro.includes("webView.addJavascriptInterface(new NativePdfBridge(), \"SMVAstroNativePdf\")"), "ASTRO native PDF bridge is installed");
   assert.ok(astro.includes("@JavascriptInterface\n        public void viewPdf()"), "View PDF native action remains");
