@@ -187,7 +187,9 @@ export function buildDomainNarratives(input, assessments = []) {
     const dominantHouse = [...d1Signals].sort((a,b)=>b.margin-a.margin || a.number-b.number)[0] || null;
     const focus = dominantHouse ? profile.focus?.[dominantHouse.number] : null;
 
-    let prediction = profile[direction];
+    const copyKey = direction === 'pressure' ? 'impact' : direction;
+    let prediction = profile[copyKey];
+    if (!prediction) throw new Error('Missing domain narrative copy for ' + domain.id + ' (' + copyKey + ').');
     if (focus) {
       prediction = {
         ta: prediction.ta + ' ' + focus.ta,
