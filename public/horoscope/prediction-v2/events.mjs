@@ -104,13 +104,45 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals) {
     }));
     return {houses,planets,aspects};
   };
+  const relevantD1Signs = [...new Set((input.chart.houses || [])
+    .filter(house=>houseNumbers.has(house.number))
+    .map(house=>house.sign)
+    .filter(Boolean))];
+  const ashtakavarga = input.ashtakavarga ? {
+    planetTotals:input.ashtakavarga.planetTotals,
+    relevantSigns:relevantD1Signs.map(sign=>({
+      sign,
+      sarvashtakavargaBindus:input.ashtakavarga.sarvashtakavarga?.[input.ashtakavarga.signNames.indexOf(sign)] ?? null,
+      bhinna: Object.fromEntries([...planetNames].filter(name=>input.ashtakavarga.bhinna?.[name])
+        .map(name=>[name,input.ashtakavarga.bhinna[name][input.ashtakavarga.signNames.indexOf(sign)]]))
+    }))
+  } : null;
+  const timingEvidence = {
+    relatedDashaPeriods:(input.dashas || []).filter(period=>
+      planetNames.has(period.lord) ||
+      (period.relatedLords || []).some(lord=>planetNames.has(lord))
+    ).map(period=>({
+      level:period.level,lord:period.lord,start:period.start,end:period.end,
+      mdLord:period.mdLord,adLord:period.adLord,pdLord:period.pdLord
+    })),
+    relatedTransits:(input.transits || []).filter(transit=>
+      planetNames.has(transit.planet) ||
+      (transit.house !== null && rule.houses.includes(transit.house))
+    ).map(transit=>({
+      planet:transit.planet,sign:transit.sign,house:transit.house,
+      start:transit.start,end:transit.end,
+      ashtakavarga:transit.ashtakavarga || null
+    }))
+  };
   return {
     D1:buildChartFacts(input.chart),
     [rule.varga]:buildChartFacts(input.vargas[rule.varga]),
     signalHouses:{
       D1:d1Signals.map(item=>item.house),
       [rule.varga]:vargaSignals.map(item=>item.house)
-    }
+    },
+    ashtakavarga,
+    timingEvidence
   };
 }
 
