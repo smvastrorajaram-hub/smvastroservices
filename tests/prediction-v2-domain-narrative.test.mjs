@@ -45,10 +45,10 @@ test('each of 19 domains has a distinct human-authored support, impact and mixed
     assert.ok(copy?.mixed?.ta&&copy?.mixed?.en,domain.id+' mixed copy');
     assert.ok(copy.guidance?.ta&&copy.guidance?.en,domain.id+' guidance');
     for(const value of [copy.support.ta,copy.impact.ta,copy.mixed.ta]){
-      assert.doesNotMatch(value,/அழுத்தம்|மனஅழுத்தம்|இந்தத்? துறை/);
+      assert.doesNotMatch(value,/அழுத்தம்|மனஅழுத்தம்|இந்தத்? துறை|அதே நேரத்தில்/);
     }
     for(const value of [copy.support.en,copy.impact.en,copy.mixed.en]){
-      assert.doesNotMatch(value,/\bpressure\b|this domain|this sector/i);
+      assert.doesNotMatch(value,/\bpressure\b|this domain|this sector|at the same time/i);
     }
     support.add(copy.support.ta);impact.add(copy.impact.ta);mixed.add(copy.mixed.ta);
   }
