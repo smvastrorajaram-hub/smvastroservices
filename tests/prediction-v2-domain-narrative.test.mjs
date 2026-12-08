@@ -8,7 +8,7 @@ import {
 import { DOMAIN_NARRATIVE_COPY } from '../public/horoscope/prediction-v2/domain-narrative-copy.mjs';
 
 const PLANETS=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
-const VARGAS=[...new Set(EVENT_RULES.map(rule=>rule.varga))];
+const VARGAS=[...new Set([...EVENT_RULES.map(rule=>rule.varga),...DOMAIN_DEFINITIONS.flatMap(domain=>domain.vargas)])];
 
 function makeChart(polarityForHouse=()=> 'support'){
   return {
