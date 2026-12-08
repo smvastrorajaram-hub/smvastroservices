@@ -19,7 +19,7 @@ const birthInput = Object.freeze({
   birthPlace: 'Perambalur, Tamil Nadu, India',
   referenceDate: '2026-12-08',
   language: 'ta',
-  transitHorizonDays: 90
+  transitHorizonDays: 365
 });
 
 // Source-derived V1 headings and topic anchors from the supplied report,
