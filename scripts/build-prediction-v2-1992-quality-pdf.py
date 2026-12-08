@@ -45,12 +45,16 @@ def main():
     for x in events: by_domain[x["domain"]].append(x)
     summary_ids={x["domain"] for x in summaries}
     audit={x["domain"]:x for x in d["domainGenerationAudit"]}
+    event_audit={x["eventId"]:x for x in d.get("internalEventAudit",[])}
     windows=[(ev,w) for ev in events for w in ev.get("timeWindows",[])]
     starts=collections.Counter(w.get("start") for _,w in windows)
     sets=collections.Counter(tuple((w.get("start"),w.get("end")) for w in ev.get("timeWindows",[])) for ev in events)
     repeated=[(k,v) for k,v in sets.items() if v>1]
+    unique_intervals={(w.get("start"),w.get("end")) for _,w in windows}
     nref=starts.get(b["referenceDate"],0)
     pct=100*nref/len(windows) if windows else 0
+    dasha_refs=sum(len((event_audit.get(ev["eventId"],{}).get("timingEvidence") or {}).get("relatedDashaPeriods",[])) for ev in events)
+    transit_refs=sum(len((event_audit.get(ev["eventId"],{}).get("timingEvidence") or {}).get("relatedTransits",[])) for ev in events)
     direction=collections.Counter(x.get("direction") for x in events)
     ta_unique=len({x.get("prediction",{}).get("ta") for x in events})
     en_unique=len({x.get("prediction",{}).get("en") for x in events})
@@ -85,7 +89,7 @@ def main():
     <table><tr><th>சோதனை</th><th>முடிவு</th><th>விளக்கம்</th></tr>
     <tr><td>Independent V2 calculation</td><td class="pass">PASS</td><td>V2 birth-data path; V1 calculation / narrative input இல்லை.</td></tr>
     <tr><td>V1 full-text comparison</td><td class="warn">NOT RUN</td><td>12 titles, topic lists and short keyThemes only; full V1 paragraphs absent from current payload.</td></tr>
-    <tr><td>Event-specific timing</td><td class="fail">FAIL / REWORK</td><td>{nref}/{len(windows)} windows ({pct:.1f}%) start on {esc(b['referenceDate'])}.</td></tr>
+    <tr><td>Event-specific timing</td><td class="warn">NOT VALIDATED</td><td>Reference-date clipping is visible in {nref}/{len(windows)} windows ({pct:.1f}%); this is not by itself an error. Event-specific Dasha-Transit activation is not yet demonstrated.</td></tr>
     <tr><td>Prediction accuracy</td><td class="warn">NOT VALIDATED</td><td>No blind outcome-labelled backtest.</td></tr>
     <tr><td>Production replacement</td><td class="fail">BLOCKED</td><td>Keep V1 production unchanged pending PDF review, rule review and explicit approval.</td></tr></table>"""
     
@@ -139,10 +143,17 @@ def main():
 
     start_rows=''.join(f'<tr><td>{esc(k)}</td><td>{v}</td></tr>' for k,v in starts.most_common())
     repeated_html=''.join('<li>'+str(v)+' events share: '+esc('; '.join(a+' to '+z for a,z in sig))+'</li>' for sig,v in repeated) or '<li>No repeated pattern</li>'
-    timing=f'<div class="notice bad"><b>TIMING QUALITY GATE: FAIL - NOT EVENT-SPECIFIC</b><br>{nref}/{len(windows)} ({pct:.1f}%) of all emitted windows start on the same reference date {esc(b["referenceDate"])}.</div>'
-    timing+=f'<div class="metrics">'+''.join(f'<div class="metric"><b>{v}</b><span>{esc(k)}</span></div>' for v,k in [(len(events),"Events"),(len(windows),"Windows"),(len(starts),"Distinct start dates")])+'</div>'
+    per_event_rows=[]
+    for ev in events:
+        ia=event_audit.get(ev["eventId"],{})
+        te=ia.get("timingEvidence") or {}
+        per_event_rows.append(f'<tr><td>{esc(ev["eventId"])}</td><td>{len(ev.get("timeWindows",[]))}</td><td>{len(te.get("relatedDashaPeriods",[]))}</td><td>{len(te.get("relatedTransits",[]))}</td></tr>')
+    timing=f'<div class="notice warn"><b>TIMING QUALITY GATE: NOT VALIDATED - EVENT-SPECIFIC ACTIVATION NOT PROVEN</b><br>{nref}/{len(windows)} ({pct:.1f}%) emitted windows start on {esc(b["referenceDate"])}. Ongoing Dasha periods are clipped to the reference date by design; that observation alone is not a failure.</div>'
+    timing+=f'<div class="metrics">'+''.join(f'<div class="metric"><b>{v}</b><span>{esc(k)}</span></div>' for k,v in [(len(events),"Events"),(len(windows),"Selected windows"),(len(unique_intervals),"Distinct date intervals"),(len(repeated),"Repeated window sets"),(dasha_refs,"Related Dasha references"),(transit_refs,"Related transit references")])+'</div>'
     timing+='<table><tr><th>Window start</th><th>Count</th></tr>'+start_rows+'</table><h2>Repeated window sets</h2><ul>'+repeated_html+'</ul>'
-    timing+='<p>Current code collects related Dasha and transit windows, clips ongoing windows to the reference date, sorts them and returns at most four. This does not yet demonstrate calibrated event-specific Dasha–Transit intersections. Dates are shown for audit only; they must not be presented as reliable event predictions.</p>'
+    timing+='<h2>Per-event timing evidence counts</h2><table class="small"><tr><th>Event</th><th>Selected</th><th>Related Dasha</th><th>Related transit</th></tr>'+''.join(per_event_rows)+'</table>'
+    timing+='<p><b>What this code currently does:</b> it collects each event rule’s related Dasha periods and related transit windows separately, clips ongoing Dasha periods to the reference date, sorts the combined list, de-duplicates only identical start/end pairs and returns at most four date windows. It does not yet calculate and score event-specific intersections of Dasha activation with transit triggers, nor demonstrate that the selected windows are calibrated against observed events.</p>'
+    timing+='<p><b>Correct interpretation:</b> repeated windows and common reference-date starts may naturally occur when one running Dasha or transit is relevant to multiple topics. The count is descriptive, not a standalone failure metric. The release blocker is that the current method does not prove a distinct, event-specific timing trigger or empirical reliability for each forecast.</p>'
 
     narrative=f'<table><tr><th>Check</th><th>Observed</th><th>Assessment</th></tr>'
     narrative+=f'<tr><td>Event Tamil + English complete</td><td>{sum(1 for x in events if x.get("prediction",{}).get("ta") and x.get("prediction",{}).get("en"))}/{len(events)}</td><td class="{"pass" if all_ta and all_en else "fail"}">{"PASS" if all_ta and all_en else "FAIL"}</td></tr>'
@@ -157,7 +168,7 @@ def main():
       ("V1 full output stored as benchmark","PARTIAL","Only headings, topics and keyThemes are recorded; full prediction prose is absent."),
       ("Broader V2 catalogue","PASS - STRUCTURAL","19 domains and 38 event types exist; this chart emitted 14 summaries and 15 event candidates."),
       ("Better depth / specificity than V1","NOT PROVEN","No full-paragraph semantic scoring has been performed."),
-      ("Event-specific timing","FAIL",f"{pct:.1f}% of emitted windows start on the reference date."),
+      ("Event-specific timing","NOT VALIDATED","Ongoing periods are clipped to the reference date; current collector lists related Dasha and transit windows separately and does not yet validate event-specific intersections."),
       ("Qualified Jyotisha rule review","PENDING","Current interpretation rules are marked draft and need expert review."),
       ("Blind outcome validation","NOT RUN","No blinded real-life outcome dataset was evaluated."),
       ("Production replacement","BLOCKED","Keep V1 unchanged; do not activate V2 customer output.")]
@@ -174,7 +185,7 @@ def main():
       page("V2 event predictions · Part 2",''.join(event_cards[5:10]),"All generated events with guidance and emitted windows."),
       page("V2 event predictions · Part 3",''.join(event_cards[10:]),"All generated events with guidance and emitted windows."),
       page("38 event classes and abstentions",catalogue_html,"15 emitted for this chart; 23 withheld by rule thresholds."),
-      page("Timing diagnostics",timing,"The current timing implementation is a release-blocking weakness."),
+      page("Timing diagnostics",timing,"Timing evidence is displayed, but event-specific timing accuracy is not yet validated."),
       page("Narrative quality audit",narrative,"Distinct strings are not equivalent to fully personalised or accurate predictions."),
       page("V2 release decision gate",gate,"Evidence-based decision from this current 1992 CI artifact.")]
     
@@ -208,6 +219,6 @@ def main():
     """
     OUT.mkdir(parents=True,exist_ok=True)
     HTML(string='<!doctype html><html lang="ta"><meta charset="utf-8"><style>'+css+'</style><body>'+cover+''.join(pages[1:])+'</body></html>',base_url=str(ROOT)).write_pdf(str(TARGET),presentational_hints=True)
-    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":19,"eventClasses":38,"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
+    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":19,"eventClasses":38,"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"distinctDateIntervals":len(unique_intervals),"relatedDashaReferences":dasha_refs,"relatedTransitReferences":transit_refs,"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
 
 if __name__=="__main__": main()
