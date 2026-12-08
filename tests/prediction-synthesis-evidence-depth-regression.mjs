@@ -81,6 +81,7 @@ assert.ok(en,'English career chapter exists');
 assert.ok(ta,'Tamil career chapter exists');
 const enText=en.sections.flatMap(s=>s.paragraphs).join(' ');
 const taText=ta.sections.flatMap(s=>s.paragraphs).join(' ');
+assert.ok(enText.includes('For career & professional direction, house 10 is ruled by Jupiter, placed in house 6.'),'English primary-house reading is grammatically structured');
 
 // The career result must explain the actual 2/6/10/11 house chain, not only the 10th house.
 for(const fragment of ['House 2','Mars','house 3','House 6','Sun','house 5','House 11','Saturn']) {
