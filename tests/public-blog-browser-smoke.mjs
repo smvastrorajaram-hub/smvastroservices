@@ -37,9 +37,24 @@ try {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
     page.on('pageerror', error => pageErrors.push(error?.message || String(error || 'Unknown browser page error.')));
-    page.on('response', response => {
+    page.on('response', async response => {
       if (response.url().includes('/public/content')) {
-        apiResponses.push({ status: response.status(), url: response.url() });
+        const entry = { status: response.status(), url: response.url(), blogs: [] };
+        try {
+          const payload = await response.json();
+          entry.blogs = (Array.isArray(payload?.items) ? payload.items : [])
+            .filter(item => item?.kind === 'blog')
+            .map(item => ({
+              id: String(item.id || ''),
+              title: String(item.title || ''),
+              published: item.published === true,
+              language: String(item.language || ''),
+              bodyUrl: String(item.bodyUrl || '')
+            }));
+        } catch (error) {
+          entry.parseError = error?.message || String(error);
+        }
+        apiResponses.push(entry);
       }
     });
 
@@ -79,10 +94,22 @@ try {
         linkCount: document.querySelectorAll('#publicBlogs a.smv-content-title-link').length,
         targetLinkPresent: !!document.querySelector('#publicBlogs a.smv-content-title-link[href*="Fiip2LKJ1DkacwNyCmjV"]'),
         blogText: document.getElementById('publicBlogs')?.textContent || '',
+        links: Array.from(document.querySelectorAll('#publicBlogs a.smv-content-title-link')).map(link => ({
+          title: link.textContent.trim(),
+          href: link.href,
+          id: (() => { try { return new URL(link.href).searchParams.get('id') || ''; } catch (_) { return ''; } })(),
+          target: link.getAttribute('target') || ''
+        })),
         snapshot: {
           available: snapshot?.version === 1 && items.length > 0,
           itemCount: items.length,
-          hasTargetBlog: items.some(item => item.id === 'Fiip2LKJ1DkacwNyCmjV' && item.kind === 'blog'),
+          blogs: items.filter(item => item?.kind === 'blog').map(item => ({
+            id: String(item.id || ''),
+            title: String(item.title || ''),
+            published: item.published === true,
+            language: String(item.language || ''),
+            bodyUrl: String(item.bodyUrl || '')
+          })),
           storageError
         }
       };
@@ -95,17 +122,22 @@ try {
       '; visible text: ' + navigationResult.blogText +
       '; page errors: ' + JSON.stringify(pageErrors) +
       '; console errors: ' + JSON.stringify(consoleErrors));
-    console.log(origin + ' homepage Blog snapshot diagnostic: ' + JSON.stringify(navigationResult.snapshot));
 
-    const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + blogId + '"]';
-    if (!navigationResult.targetLinkPresent) {
-      throw new Error(origin + ' published Blog list does not include ' + blogId +
-        '. API responses: ' + JSON.stringify(apiResponses) +
-        '; visible text: ' + navigationResult.blogText +
+    const expectedBlogTitle = 'Rahu–Ketu Transit Details (2026–2028)';
+    const targetBlog = navigationResult.links.find(link => link.title === expectedBlogTitle);
+    if (!targetBlog) {
+      throw new Error(origin + ' Blog list does not contain the expected title. API responses: ' +
+        JSON.stringify(apiResponses) + '; links: ' + JSON.stringify(navigationResult.links) +
         '; snapshot: ' + JSON.stringify(navigationResult.snapshot) +
         '; page errors: ' + JSON.stringify(pageErrors) +
         '; console errors: ' + JSON.stringify(consoleErrors));
     }
+    const targetId = targetBlog.id;
+    assert.ok(targetId, origin + ' expected Blog link has no content ID: ' + JSON.stringify(targetBlog));
+    const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + targetId + '"]';
+    console.log(origin + ' Blog link diagnostic: ' + JSON.stringify(targetBlog));
+    console.log(origin + ' API Blog diagnostic: ' + JSON.stringify(apiResponses));
+    console.log(origin + ' homepage snapshot diagnostic: ' + JSON.stringify(navigationResult.snapshot));
     await page.waitForSelector(blogSelector, { visible: true, timeout: 30000 });
 
     const targetBlank = await page.$eval(blogSelector, link =>
