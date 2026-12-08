@@ -430,14 +430,14 @@ function v263RelatedHouseSection(d,lang){
  const ta=lang==='ta',rows=arr(d.relatedHouseEvidence).filter(x=>Number.isInteger(Number(x?.house))&&Number(x.house)>=1&&Number(x.house)<=12&&Number(x.house)!==Number(d.house)).sort((a,b)=>Number(a.house)-Number(b.house));
  if(!rows.length)return null;
  const paragraphs=rows.map(row=>{
-  const n=Number(row.house),theme=(V263_HOUSE_THEME[n]||{})[lang]|| (ta?`${n}-ஆம் பாவம்`:`house ${n}`),lord=text(row.lord),lordName=lord?v251Planet(lord,lang):'',dest=v259ValidHouse(row.lordHouse)?Number(row.lordHouse):null;
+  const n=Number(row.house),themeRaw=(V263_HOUSE_THEME[n]||{})[lang]|| (ta?`${n}-ஆம் பாவம்`:`house ${n}`),theme=ta?themeRaw:themeRaw.charAt(0).toUpperCase()+themeRaw.slice(1),lord=text(row.lord),lordName=lord?v251Planet(lord,lang):'',dest=v259ValidHouse(row.lordHouse)?Number(row.lordHouse):null;
   const path=lordName?(ta?`${n}-ஆம் பாவ அதிபதி ${lordName}${dest?` ${dest}-ஆம் பாவத்தில் உள்ளது`:''}`:`House ${n} is ruled by ${lordName}${dest?` in house ${dest}`:''}`):'';
   const state=row.state==='support'?(ta?'ஆதரவு நிலை':'supportive'):row.state==='pressure'?(ta?'அழுத்த நிலை':'under pressure'):(ta?'கலப்பு நிலை':'mixed');
   const occ=arr(row.occupants).filter(Boolean),sup=arr(row.supportAspects).filter(Boolean),prs=arr(row.pressureAspects).filter(Boolean);
   const occNames=occ.map(p=>v251Planet(p,lang)).join(ta?', ':' and '),supNames=sup.map(p=>v251Planet(p,lang)).join(ta?', ':' and '),prsNames=prs.map(p=>v251Planet(p,lang)).join(ta?', ':' and ');
   const supPhrase=sup.length?(ta?(sup.length===1?`${v263PlanetGenitive(sup[0],lang)} ஆதரவு பார்வை`:`${supNames} ஆகியவற்றின் ஆதரவு பார்வைகள்`):(sup.length===1?`supportive aspect from ${supNames}`:`supportive aspects from ${supNames}`)):'';
   const prsPhrase=prs.length?(ta?(prs.length===1?`${v263PlanetGenitive(prs[0],lang)} அழுத்தப் பார்வை`:`${prsNames} ஆகியவற்றின் அழுத்தப் பார்வைகள்`):(prs.length===1?`demanding aspect from ${prsNames}`:`demanding aspects from ${prsNames}`)):'';
-  const contacts=[occ.length?(ta?`அங்கு ${occNames} உள்ளன`:`${occNames} ${occ.length===1?'occupies':'occupy'} it`):'',supPhrase,prsPhrase].filter(Boolean).join(ta?'；':'; ');
+  const contacts=[occ.length?(ta?`அங்கு ${occNames} ${occ.length===1?'கிரகம் உள்ளது':'கிரகங்கள் உள்ளன'}`:`${occNames} ${occ.length===1?'occupies':'occupy'} it`):'',supPhrase,prsPhrase].filter(Boolean).join(ta?'；':'; ');
   return ta?`${theme}: ${path||'அதிபதி விவரம் முழுமையாக இல்லை'}; மதிப்பீடு ${state}${contacts?`; ${contacts}`:''}.`:`${theme}: ${path||'the ruler placement is incomplete'}; the assessment is ${state}${contacts?`; ${contacts}`:''}.`;
  });
  return {title:ta?'தொடர்புடைய பாவங்களின் ஆதாரச் சங்கிலி':'Connected-house evidence chain',paragraphs};
@@ -459,7 +459,7 @@ function v263VargaSection(d,lang){
  const ta=lang==='ta',n=Number(d.varga),rows=arr(d.vargaPlanets).filter(x=>x?.planet&&text(x.sign));
  if(!n||!d.vargaAvailable||!rows.length)return null;
  const paragraphs=rows.map(x=>{
-  const name=v251Planet(x.planet,lang),sign=ta?(text(x.signTa)||text(x.sign)):text(x.sign),dignity=Number(x.dignity)>0?(ta?'உச்சம்/ஆட்சி ஆதரவு':'own/exalted sign support'):Number(x.dignity)<0?(ta?'நீச ராசி நிலை':'debilitated sign'): (ta?'சிறப்பு உச்சம்/ஆட்சி/நீச நிலை பதிவு செய்யப்படவில்லை':'no special exaltation/own-sign/debilitation status is recorded');
+  const name=v251Planet(x.planet,lang),sign=ta?(text(x.signTa)||text(x.sign)):text(x.sign),dignity=Number(x.dignity)>0?(ta?'உச்சம் அல்லது ஆட்சி ஆதரவு':'own or exalted sign support'):Number(x.dignity)<0?(ta?'நீச ராசி நிலை':'debilitated sign'): (ta?'சிறப்பு உச்சம்/ஆட்சி/நீச நிலை பதிவு செய்யப்படவில்லை':'no special exaltation/own-sign/debilitation status is recorded');
   return ta?`D${n}-இல் ${name} ${sign} ராசியில் உள்ளது; ${dignity}.`:`In D${n}, ${name} is in ${sign}; ${dignity}.`;
  });
  return {title:ta?`D${n} துணை ஜாதகத்தின் கிரகச் சரிபார்ப்பு`:`D${n} divisional-chart planetary cross-check`,paragraphs};
@@ -492,7 +492,7 @@ function v262Domain(d,c,e,lang){
    support.length?(support.length===1?`a supportive aspect from ${support[0]}`:`supportive aspects from ${support.join(' and ')}`):'',
    pressure.length?(pressure.length===1?`a demanding aspect from ${pressure[0]}`:`demanding aspects from ${pressure.join(' and ')}`):''
   ].filter(Boolean).join('; ');
-  const first=ta?`${title} தொடர்பான ${n}-ஆம் பாவத்தை ${v251Planet(ruler,lang)} நடத்தி ${dest}-ஆம் பாவத்தில் நிற்கிறது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} உள்ளது.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
+  const first=ta?`${n}-ஆம் பாவத்தின் அதிபதியாக உள்ள ${v251Planet(ruler,lang)} ${dest}-ஆம் பாவத்தில் அமர்ந்துள்ளது. இதனால் ${title} சார்ந்த அனுபவம் ${connector} வழியாக வரலாம். மதிப்பீடு ${state} உள்ளது.${modifiers?' '+modifiers+'.':''}`:`House ${n} of ${title} is ruled by ${ruler} in house ${dest}, linking this subject to ${connector}. The balance is ${state}.${modifiers?' '+modifiers+'.':''}`;
   sections.push({title:ta?'ஜாதகத்தில் காணப்படும் கிரகத் தொடர்பு':'The natal planetary link',paragraphs:[first]});
  }else sections.push({title:ta?'ஆதாரம் முழுமையாகவில்லை':'Missing natal basis',paragraphs:[ta?`${title} குறித்த பாவ–அதிபதி இருப்பிடம் முழுவதும் கிடைக்கவில்லை. தனிப்பட்ட வாழ்க்கை முடிவை இங்கு ஊகிக்கவில்லை.`:`The required house/ruler placement for ${title} is incomplete; an individual conclusion is not invented.`]});
  const related=v263RelatedHouseSection(d,lang);if(related)sections.push(related);
