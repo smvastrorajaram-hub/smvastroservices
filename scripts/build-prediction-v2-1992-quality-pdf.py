@@ -55,6 +55,11 @@ def main():
     pct=100*nref/len(windows) if windows else 0
     dasha_refs=sum(len((event_audit.get(ev["eventId"],{}).get("timingEvidence") or {}).get("relatedDashaPeriods",[])) for ev in events)
     transit_refs=sum(len((event_audit.get(ev["eventId"],{}).get("timingEvidence") or {}).get("relatedTransits",[])) for ev in events)
+    timing_audits={ev["eventId"]:((event_audit.get(ev["eventId"],{}).get("timingEvidence") or {}).get("eventSpecific") or {}) for ev in events}
+    timing_statuses=collections.Counter(a.get("status","not-audited") for a in timing_audits.values())
+    events_with_overlap=sum(1 for a in timing_audits.values() if a.get("selectedWindowCount",0)>0)
+    timing_candidates=sum(a.get("candidateIntersectionCount",0) for a in timing_audits.values())
+    timing_selected=sum(a.get("selectedWindowCount",0) for a in timing_audits.values())
     direction=collections.Counter(x.get("direction") for x in events)
     ta_unique=len({x.get("prediction",{}).get("ta") for x in events})
     en_unique=len({x.get("prediction",{}).get("en") for x in events})
@@ -89,7 +94,7 @@ def main():
     <table><tr><th>சோதனை</th><th>முடிவு</th><th>விளக்கம்</th></tr>
     <tr><td>Independent V2 calculation</td><td class="pass">PASS</td><td>V2 birth-data path; V1 calculation / narrative input இல்லை.</td></tr>
     <tr><td>V1 full-text comparison</td><td class="warn">NOT RUN</td><td>12 titles, topic lists and short keyThemes only; full V1 paragraphs absent from current payload.</td></tr>
-    <tr><td>Event-specific timing</td><td class="warn">NOT VALIDATED</td><td>Reference-date clipping is visible in {nref}/{len(windows)} windows ({pct:.1f}%); this is not by itself an error. Event-specific Dasha-Transit activation is not yet demonstrated.</td></tr>
+    <tr><td>Event-specific timing</td><td class="warn">EXPERIMENTAL</td><td>{events_with_overlap}/{len(events)} generated event forecasts have a related Dasha–Transit overlap; {timing_candidates} candidate intersections, {timing_selected} selected windows. Accuracy is not backtested.</td></tr>
     <tr><td>Prediction accuracy</td><td class="warn">NOT VALIDATED</td><td>No blind outcome-labelled backtest.</td></tr>
     <tr><td>Production replacement</td><td class="fail">BLOCKED</td><td>Keep V1 production unchanged pending PDF review, rule review and explicit approval.</td></tr></table>"""
     
@@ -147,13 +152,15 @@ def main():
     for ev in events:
         ia=event_audit.get(ev["eventId"],{})
         te=ia.get("timingEvidence") or {}
-        per_event_rows.append(f'<tr><td>{esc(ev["eventId"])}</td><td>{len(ev.get("timeWindows",[]))}</td><td>{len(te.get("relatedDashaPeriods",[]))}</td><td>{len(te.get("relatedTransits",[]))}</td></tr>')
-    timing=f'<div class="notice warn"><b>TIMING QUALITY GATE: NOT VALIDATED - EVENT-SPECIFIC ACTIVATION NOT PROVEN</b><br>{nref}/{len(windows)} ({pct:.1f}%) emitted windows start on {esc(b["referenceDate"])}. Ongoing Dasha periods are clipped to the reference date by design; that observation alone is not a failure.</div>'
-    timing+=f'<div class="metrics">'+''.join(f'<div class="metric"><b>{v}</b><span>{esc(k)}</span></div>' for v,k in [(len(events),"Events"),(len(windows),"Selected windows"),(len(unique_intervals),"Distinct date intervals"),(len(repeated),"Repeated window sets"),(dasha_refs,"Related Dasha candidates"),(transit_refs,"Related transit candidates")])+'</div>'
-    timing+='<table><tr><th>Window start</th><th>Count</th></tr>'+start_rows+'</table><h2>Repeated window sets</h2><ul>'+repeated_html+'</ul>'
-    timing+='<h2>Per-event timing evidence counts</h2><table class="small"><tr><th>Event</th><th>Selected</th><th>Related Dasha</th><th>Related transit</th></tr>'+''.join(per_event_rows)+'</table>'
-    timing+='<p><b>What this code currently does:</b> it collects each event rule’s related Dasha periods and related transit windows separately, clips ongoing Dasha periods to the reference date, sorts the combined list, de-duplicates only identical start/end pairs and returns at most four date windows. It does not yet calculate and score event-specific intersections of Dasha activation with transit triggers, nor demonstrate that the selected windows are calibrated against observed events.</p>'
-    timing+='<p><b>Correct interpretation:</b> repeated windows and common reference-date starts may naturally occur when one running Dasha or transit is relevant to multiple topics. The count is descriptive, not a standalone failure metric. The release blocker is that the current method does not prove a distinct, event-specific timing trigger or empirical reliability for each forecast.</p>'
+        ea=te.get("eventSpecific") or {}
+        per_event_rows.append(f'<tr><td>{esc(ev["eventId"])}</td><td>{esc(ea.get("status","not-audited"))}</td><td>{len(ev.get("timeWindows",[]))}</td><td>{ea.get("relatedDashaPeriodCount",len(te.get("relatedDashaPeriods",[])))}</td><td>{ea.get("relatedTransitWindowCount",len(te.get("relatedTransits",[])))}</td><td>{ea.get("candidateIntersectionCount",0)}</td><td>{esc(ea.get("precision","not-available"))}</td></tr>')
+    timing=f'<div class="notice warn"><b>TIMING STATUS: EXPERIMENTAL - Dasha/Transit convergence is now required</b><br>{events_with_overlap}/{len(events)} generated events have at least one topic-related Dasha/Transit overlap. The system now intersects both time windows per event and outputs only overlapping windows. This is a stronger timing gate, not proof that an event will occur.</div>'
+    timing+=f'<div class="metrics">'+''.join(f'<div class="metric"><b>{v}</b><span>{esc(k)}</span></div>' for v,k in [(len(events),"Generated events"),(timing_candidates,"Candidate intersections"),(timing_selected,"Selected overlap windows"),(events_with_overlap,"Events with an overlap"),(dasha_refs,"Related Dasha candidates"),(transit_refs,"Related transit candidates")])+'</div>'
+    timing+='<p class="muted">Start-date note: '+str(nref)+'/'+str(len(windows))+' selected windows ('+f'{pct:.1f}%'+') begin on the reference date. Active Dasha intervals are clipped to the report reference date; this is descriptive and is not classified as a timing defect.</p>'
+    timing+='<table><tr><th>Window start</th><th>Count</th></tr>'+start_rows+'</table><h2>Repeated visible date sets</h2><ul>'+repeated_html+'</ul>'
+    timing+='<h2>Per-event timing audit</h2><table class="small"><tr><th>Event</th><th>Status</th><th>Selected</th><th>Dasha candidates</th><th>Transit candidates</th><th>Intersections</th><th>Precision</th></tr>'+''.join(per_event_rows)+'</table>'
+    timing+='<p><b>Current method:</b> for each event, V2 derives topic-related planets from the event karakas and relevant D1 houses. It finds Dasha periods linked to those planets and transit windows linked to those planets or the event houses. A time window is published only where a related Dasha and relevant transit overlap. Exact UTC bounds are intersected as half-open intervals; when exact boundaries are absent, a conservative date-only fallback is used. A maximum of four ranked overlap windows is retained per event.</p>'
+    timing+='<p><b>Remaining limitation:</b> the overlap is an experimental activation candidate, not an empirically calibrated event date. The selected Dasha/transit relationships and their weights still need qualified Jyotisha review and outcome-labelled blind backtesting across multiple charts. No event probability or accuracy percentage is claimed.</p>'
 
     narrative=f'<table><tr><th>Check</th><th>Observed</th><th>Assessment</th></tr>'
     narrative+=f'<tr><td>Event Tamil + English complete</td><td>{sum(1 for x in events if x.get("prediction",{}).get("ta") and x.get("prediction",{}).get("en"))}/{len(events)}</td><td class="{"pass" if all_ta and all_en else "fail"}">{"PASS" if all_ta and all_en else "FAIL"}</td></tr>'
@@ -162,13 +169,13 @@ def main():
     narrative+='<tr><td>Chart-specific prose generation</td><td>Direction-selected domain/event templates with dominant-house focus additions</td><td class="warn">PARTIAL</td></tr>'
     narrative+='<tr><td>Full V1 paragraph comparison</td><td>Original V1 prose is not in this benchmark JSON</td><td class="warn">NOT RUN</td></tr>'
     narrative+='<tr><td>Blind outcome backtest</td><td>No actual outcome labels in this test</td><td class="warn">NOT RUN</td></tr></table>'
-    narrative+='<p>Exact non-duplicate text does not prove bespoke personalisation or astrological correctness. Domain copy is authored per domain and direction, with an optional focus sentence selected by dominant house. Event copy is authored per event type. This is a first humanized layer, not fully bespoke prose for all chart combinations.</p>'
+    narrative+='<p>Exact non-duplicate text does not prove bespoke personalisation or astrological correctness. Domain copy is authored per domain and direction. Event copy is authored per event type and receives an evidence-selected focus sentence from the strongest relevant D1 house using that domain\'s bilingual focus bank. This is more chart-responsive than a fixed paragraph alone, but it is not fully bespoke reasoning for every chart combination.</p>'
 
     gates=[("Independent V2 calculation","PASS","Confirmed by the V2 birth-data assertions."),
       ("V1 full output stored as benchmark","PARTIAL","Only headings, topics and keyThemes are recorded; full prediction prose is absent."),
       ("Broader V2 catalogue","PASS - STRUCTURAL","19 domains and 38 event types exist; this chart emitted 14 summaries and 15 event candidates."),
       ("Better depth / specificity than V1","NOT PROVEN","No full-paragraph semantic scoring has been performed."),
-      ("Event-specific timing","NOT VALIDATED","Ongoing periods are clipped to the reference date; current collector lists related Dasha and transit windows separately and does not yet validate event-specific intersections."),
+      ("Event-specific timing","EXPERIMENTAL","Per-event topic-related Dasha and transit windows are intersected; exact UTC overlap is used when available. This is not yet calibrated against observed life events."),
       ("Qualified Jyotisha rule review","PENDING","Current interpretation rules are marked draft and need expert review."),
       ("Blind outcome validation","NOT RUN","No blinded real-life outcome dataset was evaluated."),
       ("Production replacement","BLOCKED","Keep V1 unchanged; do not activate V2 customer output.")]
@@ -185,7 +192,7 @@ def main():
       page("V2 event predictions · Part 2",''.join(event_cards[5:10]),"All generated events with guidance and emitted windows."),
       page("V2 event predictions · Part 3",''.join(event_cards[10:]),"All generated events with guidance and emitted windows."),
       page("38 event classes and abstentions",catalogue_html,"15 emitted for this chart; 23 withheld by rule thresholds."),
-      page("Timing diagnostics",timing,"Timing evidence is displayed, but event-specific timing accuracy is not yet validated."),
+      page("Timing diagnostics",timing,"Event-specific Dasha–Transit overlap candidates; experimental and not outcome-calibrated."),
       page("Narrative quality audit",narrative,"Distinct strings are not equivalent to fully personalised or accurate predictions."),
       page("V2 release decision gate",gate,"Evidence-based decision from this current 1992 CI artifact.")]
     
@@ -219,6 +226,6 @@ def main():
     """
     OUT.mkdir(parents=True,exist_ok=True)
     HTML(string='<!doctype html><html lang="ta"><meta charset="utf-8"><style>'+css+'</style><body>'+cover+''.join(pages[1:])+'</body></html>',base_url=str(ROOT)).write_pdf(str(TARGET),presentational_hints=True)
-    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":19,"eventClasses":38,"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"distinctDateIntervals":len(unique_intervals),"relatedDashaReferences":dasha_refs,"relatedTransitReferences":transit_refs,"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
+    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":19,"eventClasses":38,"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"distinctDateIntervals":len(unique_intervals),"relatedDashaReferences":dasha_refs,"relatedTransitReferences":transit_refs,"eventsWithDashaTransitOverlap":events_with_overlap,"timingCandidateIntersections":timing_candidates,"selectedTimingWindows":timing_selected,"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
 
 if __name__=="__main__": main()
