@@ -287,7 +287,11 @@ try{
  const horoscopePrint=await page.evaluate(async()=>{
   await document.fonts.ready;
   const root=document.getElementById('printReport'),table=root.querySelector('.phase3-shadbala-table.smv-shadbala-table:not(.smv-shadbala-subtable)'),section=table?.closest('.smv-shadbala-section');
+  const rootWidth=root.getBoundingClientRect().width,tables=[...root.querySelectorAll('table')];
   return {
+   rootWidth,tableCount:tables.length,
+   overflowTables:tables.filter(t=>t.getBoundingClientRect().width>rootWidth+1||t.scrollWidth>t.clientWidth+1)
+    .map(t=>({className:t.className,width:t.getBoundingClientRect().width,clientWidth:t.clientWidth,scrollWidth:t.scrollWidth,minWidth:getComputedStyle(t).minWidth})),
    rows:[...table.querySelectorAll('tbody tr')].map(tr=>({name:tr.cells[0]?.innerText.trim(),total:tr.cells[7]?.innerText.trim()})),
    headers:[...table.querySelectorAll('thead th')].map(th=>th.innerText.trim()),
    shadbalaBreakInside:section?getComputedStyle(section).breakInside:'missing',
@@ -298,6 +302,8 @@ try{
   };
  });
  assert.equal(horoscopePrint.rows.length,7,'Saved Horoscope print DOM preserves all seven Shadbala rows');
+ assert.ok(horoscopePrint.tableCount>0,'Tamil Horoscope print contains calculation tables');
+ assert.equal(horoscopePrint.overflowTables.length,0,'Tamil Horoscope tables fit the printable report width without horizontal overflow: '+JSON.stringify(horoscopePrint.overflowTables));
  assert.equal(horoscopePrint.shadbalaBreakInside,'avoid','Horoscope Shadbala title and table are kept together during pagination');
  assert.equal(horoscopePrint.headingInsideSameSection,true,'Horoscope Shadbala heading and table share a pagination wrapper');
  assert.equal(horoscopePrint.tableRowsInSection,7,'Pagination wrapper contains all seven final Shadbala rows');
