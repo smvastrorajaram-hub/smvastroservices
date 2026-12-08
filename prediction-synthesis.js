@@ -458,7 +458,7 @@ function v263DomainDepthSection(d,lang){
  if(!all.length)return null;
  // The first two paragraphs explain the domain's structure; the last paragraph
  // supplies a distinct practical consequence without flooding every topic.
- const paragraphs=[...all.slice(0,2),...all.slice(-1)];
+ const paragraphs=[...all.slice(0,2),...all.slice(3,4)];
  return {title:ta?'இந்த வாழ்க்கைத் துறையின் ஆழமான விளக்கம்':'Deeper interpretation of this life area',paragraphs};
 }
 function v262Domain(d,c,e,lang){
