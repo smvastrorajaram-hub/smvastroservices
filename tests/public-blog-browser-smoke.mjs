@@ -290,8 +290,11 @@ try {
     }));
 
     assert.equal(article.title, expectedTitle, origin + ' must show the expected Blog title');
-    assert.ok(article.url.includes('/content') && article.url.includes('id=' + blogId),
-      origin + ' new tab must open the requested Blog detail URL');
+    const articleUrl = new URL(article.url);
+    assert.ok(['/content', '/content.html'].includes(articleUrl.pathname),
+      origin + ' new tab must use the Blog detail route: ' + article.url);
+    assert.equal(articleUrl.searchParams.get('id'), targetId,
+      origin + ' new tab must retain the exact Blog ID from its rendered homepage link: ' + article.url);
     for (const fragment of expectedBodyFragments) {
       assert.ok(article.body.includes(fragment), origin + ' article is missing: ' + fragment);
     }
