@@ -20,6 +20,8 @@ export function buildDashaWindows(input) {
       relatedLords: period.relatedLords || [],
       start: period.start,
       end: period.end,
+      startUtc:period.startUtc ?? null,
+      endUtc:period.endUtc ?? null,
       mdLord: period.mdLord,
       adLord: period.adLord,
       pdLord: period.pdLord,
@@ -40,9 +42,13 @@ export function buildTransitWindows(input) {
       planet: event.planet,
       start: event.start,
       end: event.end,
+      startUtc:event.startUtc ?? null,
+      endUtc:event.endUtc ?? null,
+      endIsHorizonCutoff:event.endIsHorizonCutoff === true,
       house: event.house,
       sign: event.sign,
       polarity: event.polarity,
+      ashtakavarga:event.ashtakavarga || null,
       source: event.source
     }));
     return { domain: domain.id, windows };
