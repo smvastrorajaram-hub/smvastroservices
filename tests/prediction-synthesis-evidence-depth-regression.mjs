@@ -133,6 +133,29 @@ assert.equal(dedupedTa.split(repeatedTa).length-1,1,'repeated Tamil sentence is 
 assert.ok(dedupedEn.includes('Jupiter in house 6')&&dedupedEn.includes('Saturn in house 11'),
  'distinct planet/house evidence is retained while repeated prose is removed');
 
+// The same evidence architecture must serve other life domains with their own house groups and vargas.
+const makeDomain=(id,house,lord,lordHouse,varga,relatedHouses)=>({
+ id,house,lord,lordHouse,occupants:houses[house-1].occupants,state:'mixed',
+ varga,vargaStrength:0,vargaAvailable:true,events:{en:[],ta:[]},timing:null,
+ depth:{en:[`${id} structure paragraph.`,`${id} context paragraph.`,`unused middle paragraph.`,`${id} consequence paragraph.`],
+       ta:[`${id} கட்டமைப்பு விளக்கம்.`,`${id} சூழல் விளக்கம்.`,`பயன்படுத்தாத இடை விளக்கம்.`,`${id} நடைமுறை விளைவு.`]},
+ relatedHouseEvidence:relatedHouses.map(h=>({...houses[h-1]})),planetEvidence:[],vargaPlanets:[]
+});
+const otherDomains=[
+ makeDomain('marriage',7,'Mercury',5,9,[2,7,8,11]),
+ makeDomain('children',5,'Moon',6,7,[2,5,9,11]),
+ makeDomain('education',5,'Moon',6,9,[2,4,5,9]),
+ makeDomain('business',7,'Mercury',5,10,[2,3,7,10,11])
+];
+const otherReport=engine.synthesize('horoscope',{...evidence,domains:otherDomains});
+for(const d of otherDomains){
+ const chapter=otherReport.en.life.find(x=>x.id===d.id);
+ assert.ok(chapter,`${d.id} chapter exists`);
+ assert.ok(chapter.sections.some(s=>s.title==='Connected-house evidence chain'),`${d.id} uses its connected-house evidence`);
+ assert.ok(chapter.sections.some(s=>s.title===`D${d.varga}`),`${d.id} uses its relevant D${d.varga} cross-check`);
+ assert.ok(chapter.sections.some(s=>s.title==='Deeper interpretation of this life area'),`${d.id} includes authored depth`);
+ assert.ok(!chapter.sections.some(s=>s.title==='Planetary Shadbala evidence'),`${d.id} does not invent missing Shadbala evidence`);
+}
 console.log('V263 CAREER ENGLISH SAMPLE\n'+enText);
 console.log('V263 CAREER TAMIL SAMPLE\n'+taText);
 console.log(JSON.stringify({
