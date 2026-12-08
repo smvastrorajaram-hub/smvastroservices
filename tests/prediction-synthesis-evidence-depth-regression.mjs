@@ -132,7 +132,7 @@ assert.equal(dedupedTa.split(repeatedTa).length-1,1,'repeated Tamil sentence is 
 assert.ok(dedupedEn.includes('Jupiter in house 6')&&dedupedEn.includes('Saturn in house 11'),
  'distinct planet/house evidence is retained while repeated prose is removed');
 
-console.log(JSON.stringify({
+console.log('V263 CAREER ENGLISH SAMPLE\\n'+enText);\nconsole.log('V263 CAREER TAMIL SAMPLE\\n'+taText);\nconsole.log(JSON.stringify({
  pass:true,
  engine:engine.VERSION,
  regressions:8,
