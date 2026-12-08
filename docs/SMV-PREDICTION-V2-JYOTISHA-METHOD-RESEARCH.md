@@ -117,7 +117,24 @@ KP (Krishnamurti Paddhati) is explicitly outside this project scope: no KP cuspa
 - Store all evidence, exact chart factors, Dasha/Gochara windows and method provenance privately for audit; publish only the clean bilingual narrative.
 - Health output stays non-diagnostic and should direct a person with symptoms to a qualified clinician.
 
-## 9. Current code status on this feature branch
+## 9. Source material consulted
+
+Classical text and research references used to define the method boundaries (chapter numbering can differ between editions/translations):
+
+- **Bṛhat Parāśara Horā Śāstra (BPHS):** chapters on houses and house-lord placement; ch. 26 graha aspects; ch. 27 Shadbala/Bhava Bala, motion and planetary war; ch. 28 Ishta/Kashta; ch. 32 Chara Karakas; ch. 34 functional lordship/Yogakarakas; ch. 45 Avasthas; ch. 46 and following Dasha systems; Ashtakavarga sections (chapter numbering differs in some editions).
+- **BPHS ch. 34 translated text:** [Sanskrit Documents](https://sanskritdocuments.org/doc_z_misc_sociology_astrology/horaashaastraEng34-45.html) — Kendra/Trikona ownership, natural nature and mixed lordships.
+- **BPHS ch. 27:** [VedicPupil Shadbala chapter](https://vedicpupil.in/library/books/brihat-parashara-hora-shastra/chapter-27) — six Bala components, motional strength, planetary war and Bhava Bala.
+- **BPHS ch. 45 Avasthas:** [Lumin reference to five Avastha families and their source verses](https://docs.lumin.guru/build/reference/tools/get-avasthas) — used as a research index only; rules still require independent implementation review.
+- **Phaladeepika, ch. 23 and ch. 26:** [Wisdomlib ch. 23 Ashtakavarga](https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621595.html) — BAV construction and transit interpretation; [Phaladeepika ch. 23 text and translation](https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621595.html).
+- **Ashtakavarga tables:** [BPHS ch. 18](https://learning.astro-fusion.com/en/books/brihat-parashara-hora-shastra/chapter/18), [published BAV table cross-reference](https://witchcraftdaily.com/vedic/library/ashtakavarga/), and [Jatakaveda Ashtakavarga explanation](https://jatakaveda.com/library/study/ashtakavarga/). The fixed BAV row totals and 337 total are checksums, not substitutes for a worked-chart regression.
+- **Ashtakavarga reductions:** [BPHS Samudaya reductions](https://learning.astro-fusion.com/hi/books/brihat-parashara-hora-shastra/chapter/20) and [Jatakaveda Shodhana explanation](https://jatakaveda.com/library/study/ashtakavarga/).
+- **Jaimini:** [Sanskrit edition of Jaimini Sutras (Chowkhamba Vidya Bhavan)](https://sanskrit.nic.in/DigitalBook/J/Jaiminisutram.pdf); [BPHS ch. 32 Chara Karakas](https://vedicpupil.in/library/books/brihat-parashara-hora-shastra/chapter-32); [Jaimini source map for Karakas, Rashi Drishti, Arudha and Argala](https://gokkubbe.org/ogren/jaimini?lang=en). Seven/eight Karaka and Arudha exception variants must remain named.
+- **Tajika:** [Jatakaveda annual-chart/Varshaphala research](https://jatakaveda.com/library/study/annual-charts/), [Tajika Nilakanthi overview](https://astravya.co.in/library/text/tajika-neelakanthi), and the historical paper *Origins of the Tājika System of Astrological Aspects and Dignities*, History of Science in South Asia 6 (2018), pp. 162–199.
+- **Swiss Ephemeris:** [Official Programmer's Manual](https://www.astro.com/swisseph/swephprg.htm) for ephemeris, speed, time conversion and house calculations. It states the dual AGPL/professional licensing model; the appropriate licence must be chosen before distributing software or activating a public service. This is a release gate, not solved by passing tests.
+
+These references represent different textual editions and interpretive traditions. Before a rule is promoted beyond draft, its exact Sanskrit passage, translation, edition, alternative readings and regression fixtures must be recorded. KP material is deliberately not part of this source list or implementation.
+
+## 10. Current code status on this feature branch
 
 Implemented in this branch:
 - independent Swiss Ephemeris D1 and 16 configured Vargas,
@@ -141,6 +158,6 @@ Still incomplete / not approved:
 - Tajika Varshaphala,
 - event-specific timing calibration and outcome-labelled blind backtests.
 
-**Latest branch CI:** run [48100367382](https://github.com/smvastrorajaram-hub/smvastroservices/actions/runs/48100367382) — 47 tests passed, 0 failed (pre-Jaimini integration). A new CI run validates the Jaimini additions. CI validates software behaviour only, not astrological correctness.
+**Latest branch CI:** run [48102181323](https://github.com/smvastrorajaram-hub/smvastroservices/actions/runs/48102181323) — 51 tests passed, 0 failed. On the de-identified real-chart fixture, 7 domain summaries and 4 specific event narratives were generated; all 19 domains were audited, BAV/SAV checksum = 337, and the supplementary Jaimini audit contains eight Chara Karakas plus 36 Rashi Drishti links. CI validates software behaviour only, not astrological correctness.
 
 **Release boundary:** branch-only shadow work. V2 is not connected to the V1 production report/UI/Firebase path. PR #765 merged the isolated calculation milestone; this humanized narrative / expanded-method feature branch needs its own review PR. No KP functionality is present or planned.
