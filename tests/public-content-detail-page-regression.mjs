@@ -119,6 +119,36 @@ test('Cloudinary PDF iframe is permitted by the production Content Security Poli
   assert.match(csp, /media-src[^;]*https:/);
 });
 
+test('Blog detail reader retries transient metadata failures and shares the homepage last-good public-content snapshot', () => {
+  assert.match(detailHtml, /const PUBLIC_CONTENT_CACHE_KEY = 'smv-public-content-last-good-v1'/);
+  assert.match(detailHtml, /async function fetchJsonWithRetry\(url, label, cacheMode = 'no-store'\)/);
+  assert.match(detailHtml, /attempt < 3/);
+  assert.match(detailHtml, /setTimeout\(\(\) => controller\.abort\(\), 12000\)/);
+  assert.match(detailHtml, /credentials: 'omit'/);
+  assert.match(detailHtml, /status >= 500 \|\| status === 408 \|\| status === 429/);
+  assert.match(detailHtml, /saveLastGoodPublicContent\(items\)/);
+  assert.match(detailHtml, /items = readLastGoodPublicContent\(\)/);
+  assert.match(detailHtml, /fetchJsonWithRetry\(CONTENT_API, 'Published content', 'no-store'\)/);
+});
+
+test('Blog body JSON is retried and the last successful article text is kept per Blog ID', () => {
+  assert.match(detailHtml, /const BLOG_BODY_CACHE_PREFIX = 'smv-public-blog-body-v1:'/);
+  assert.match(detailHtml, /fetchJsonWithRetry\(url, 'Article text', 'default'\)/);
+  assert.match(detailHtml, /saveLastGoodBlogBody\(contentId, payload\.body\)/);
+  assert.match(detailHtml, /readLastGoodBlogBody\(contentId\)/);
+  assert.match(detailHtml, /body\.textContent = cachedBody/);
+  assert.match(detailHtml, /payload\.id && String\(payload\.id\) !== contentId/);
+});
+
+test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () => {
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v2/);
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v2/);
+  assert.match(detailHtml, /smv-content-reader-wrap/);
+  assert.match(detailHtml, /document\.createElement\('video'\)/);
+  assert.match(detailHtml, /document\.createElement\('audio'\)/);
+  assert.match(detailHtml, /document\.createElement\('iframe'\)/);
+});
+
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {
   assert.match(serviceWorker, /'\.\/content\.html'/);
   assert.match(serviceWorker, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
