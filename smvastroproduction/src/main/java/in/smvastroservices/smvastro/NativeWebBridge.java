@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import androidx.webkit.JavaScriptReplyProxy;
@@ -19,12 +20,14 @@ import org.json.JSONObject;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.lang.ref.WeakReference;
 
 public final class NativeWebBridge {
     private static final String LOG_TAG = "SMVNativeBridge";
     private static final Set<String> TRUSTED_ORIGINS = new HashSet<>(Arrays.asList(
         "https://smvastroservices.in",
-        "https://www.smvastroservices.in"
+        "https://www.smvastroservices.in",
+        "https://smvastroservices.pages.dev"
     ));
 
     private static final String BOOTSTRAP_SCRIPT = """
@@ -78,6 +81,9 @@ public final class NativeWebBridge {
     private NativeWebBridge() {}
 
     public static void install(Context context, WebView webView) {
+        // Keep Blog new-window routing available even on Android System WebView
+        // versions that do not support WEB_MESSAGE_LISTENER.
+        webView.addJavascriptInterface(new PublicContentBridge(context), "SMVNativePublicContent");
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             Log.w(LOG_TAG, "Native bridge unavailable; update Android System WebView to enable it.");
             return;
@@ -104,7 +110,22 @@ public final class NativeWebBridge {
         if (origin == null || !"https".equalsIgnoreCase(origin.getScheme())) return false;
         String host = origin.getHost();
         return "smvastroservices.in".equalsIgnoreCase(host)
-            || "www.smvastroservices.in".equalsIgnoreCase(host);
+            || "www.smvastroservices.in".equalsIgnoreCase(host)
+            || "smvastroservices.pages.dev".equalsIgnoreCase(host);
+    }
+
+    public static final class PublicContentBridge {
+        private final WeakReference<Context> contextReference;
+
+        PublicContentBridge(Context context) {
+            contextReference = new WeakReference<>(context);
+        }
+
+        @JavascriptInterface
+        public void openBlog(String rawUrl) {
+            Context context = contextReference.get();
+            if (context != null) openPublicContentInBrowser(context, rawUrl);
+        }
     }
 
     private static void handleMessage(Context context, WebMessageCompat message, JavaScriptReplyProxy replyProxy) {
