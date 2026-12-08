@@ -154,8 +154,8 @@ test('Blog body JSON is retried and the last successful article text is kept per
 });
 
 test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () => {
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v3/);
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v3/);
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v4/);
+  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v4/);
   assert.match(detailHtml, /smv-content-reader-wrap/);
   assert.match(detailHtml, /document\.createElement\('video'\)/);
   assert.match(detailHtml, /document\.createElement\('audio'\)/);
