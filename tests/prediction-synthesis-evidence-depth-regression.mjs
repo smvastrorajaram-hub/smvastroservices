@@ -73,7 +73,7 @@ const enText=en.sections.flatMap(s=>s.paragraphs).join(' ');
 const taText=ta.sections.flatMap(s=>s.paragraphs).join(' ');
 
 // The career result must explain the actual 2/6/10/11 house chain, not only the 10th house.
-for(const fragment of ['house 2','Mars','house 3','house 6','Sun','house 5','house 11','Saturn']) {
+for(const fragment of ['House 2','Mars','house 3','House 6','Sun','house 5','House 11','Saturn']) {
   assert.ok(enText.includes(fragment),`English career reading includes linked evidence: ${fragment}`);
 }
 assert.ok(enText.includes('Shadbala ratio 0.95'),'below-threshold 10th lord strength is disclosed');
@@ -103,6 +103,6 @@ assert.ok(!sparseText.includes('undefined'),'missing values never leak into pros
 console.log(JSON.stringify({
  pass:true,
  engine:engine.VERSION,
- checks:22,
+ regressions:8,
  coverage:['2/6/10/11 career chain','related-house lord placements','planet Shadbala thresholds','D10 planet-sign dignity','domain-specific depth/consequences','Tamil and English','missing-evidence fail-closed','browser/backend source parity']
 },null,2));
