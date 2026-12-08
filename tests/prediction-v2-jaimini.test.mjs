@@ -59,7 +59,7 @@ test('equal Chara Karaka degrees are preserved for fixed-karaka resolution',()=>
   const sun=chart.planets.find(item=>item.name==='Sun');
   const saturn=chart.planets.find(item=>item.name==='Saturn');
   sun.longitude=10;
-  saturn.longitude=280; // 10° Libra = 10° within sign; tied with Sun at 10° Aries.
+  saturn.longitude=190; // 10° Libra; tied with Sun at 10° Aries.
   const result=buildJaiminiCharaKarakas(chart);
   assert.equal(result.tieResolutionRequired,true);
   assert.equal(result.tieGroups.length,1);
