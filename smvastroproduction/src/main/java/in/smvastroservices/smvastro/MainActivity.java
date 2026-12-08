@@ -425,6 +425,9 @@ public class MainActivity extends Activity {
                 "var host=target.hostname.toLowerCase();" +
                 "if(target.protocol!=='https:'||!hosts[host])return;" +
                 "var newContext=(link.getAttribute('target')||'').toLowerCase()==='_blank';" +
+                "if(host===window.location.hostname.toLowerCase()&&target.pathname==='/content.html'&&target.searchParams.has('id')&&newContext){" +
+                "if(window.SMVNativeCalls&&typeof window.SMVNativeCalls.openPublicContent==='function'){event.preventDefault();window.SMVNativeCalls.openPublicContent(target.href);}return;" +
+                "}" +
                 "if(host===window.location.hostname.toLowerCase()&&!newContext)return;" +
                 "event.preventDefault();link.removeAttribute('target');window.location.assign(target.href);" +
                 "},true);" +

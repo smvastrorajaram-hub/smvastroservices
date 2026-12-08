@@ -2,6 +2,7 @@ package in.smvastroservices.smvastro;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
 import android.webkit.WebView;
@@ -32,10 +33,11 @@ public final class NativeWebBridge {
           var nativeBridge = window.SMVNativeBridge;
           if (!nativeBridge || typeof nativeBridge.postMessage !== 'function') return;
           var token = '';
-          function send(action, requestId) {
+          function send(action, requestId, url) {
             try {
               var request = { action: action };
               if (requestId) request.requestId = String(requestId);
+              if (url) request.url = String(url).slice(0, 2048);
               nativeBridge.postMessage(JSON.stringify(request));
             } catch (_) {}
           }
@@ -43,7 +45,8 @@ public final class NativeWebBridge {
             isNativeApp: function () { return true; },
             getFcmToken: function () { return token; },
             requestTokenRefresh: function () { send('refreshToken'); },
-            signInWithGoogle: function (requestId) { send('googleSignIn', requestId); }
+            signInWithGoogle: function (requestId) { send('googleSignIn', requestId); },
+            openPublicContent: function (url) { send('openPublicContent', '', url); }
           };
           nativeBridge.onmessage = function (event) {
             try {
@@ -118,6 +121,10 @@ public final class NativeWebBridge {
                         replyProxy, requestId);
                 return;
             }
+            if ("openPublicContent".equals(action)) {
+                openPublicContentInBrowser(context, request.optString("url", ""));
+                return;
+            }
             if (!"getToken".equals(action) && !"refreshToken".equals(action)) return;
 
             String saved = context.getSharedPreferences(SmvAstroApplication.PUSH_PREFS, Context.MODE_PRIVATE)
@@ -130,6 +137,28 @@ public final class NativeWebBridge {
             NativePushMessagingService.refreshToken(context, token -> postToken(replyProxy, token));
         } catch (Exception error) {
             Log.w(LOG_TAG, "Rejected invalid native bridge message.", error);
+        }
+    }
+
+    private static void openPublicContentInBrowser(Context context, String rawUrl) {
+        try {
+            if (rawUrl == null || rawUrl.length() > 2048) return;
+            Uri uri = Uri.parse(rawUrl);
+            String id = uri.getQueryParameter("id");
+            int port = uri.getPort();
+            if (!isTrustedOrigin(uri) || (port != -1 && port != 443)
+                    || !"/content.html".equals(uri.getPath())
+                    || uri.getUserInfo() != null
+                    || id == null || !id.matches("[A-Za-z0-9_-]{1,128}")) {
+                Log.w(LOG_TAG, "Rejected an untrusted public content URL.");
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Exception error) {
+            Log.w(LOG_TAG, "Could not open the public Blog page in the browser.", error);
         }
     }
 

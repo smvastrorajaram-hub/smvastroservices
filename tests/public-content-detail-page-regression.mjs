@@ -19,23 +19,34 @@ const renderer = renderStart >= 0 && renderEnd > renderStart
   ? homeModule.slice(renderStart, renderEnd)
   : '';
 
-test('Homepage renders only published Blog and Media titles as detail-page links', () => {
+test('Homepage opens Blog details in a new window and restores the original Media players and downloads', () => {
   assert.ok(renderer, 'public content renderer must exist');
   assert.match(renderer, /smv-public-title-list/);
+  assert.match(renderer, /renderBlogTitleList/);
   assert.match(renderer, /content\.html\?id=/);
+  assert.match(renderer, /target="_blank" rel="noopener noreferrer"/);
   assert.match(renderer, /encodeURIComponent\(String\(item\.id\)\)/);
   assert.match(renderer, /escapeHtml\(item\.title/);
   assert.match(renderer, /kind==="blog"/);
   assert.match(renderer, /kind==="media"/);
-  assert.doesNotMatch(renderer, /smvArmLazyBlogBodies|data-smv-blog-body|content-thumb|media-card|DOWNLOAD PDF|<video|<audio/);
-  assert.doesNotMatch(renderer, /item\.summary|item\.description|item\.url/);
+  assert.match(renderer, /mediaTypeRank/);
+  assert.match(renderer, /media-video/);
+  assert.match(renderer, /media-music/);
+  assert.match(renderer, /media-pdf/);
+  assert.match(renderer, /media-image/);
+  assert.match(renderer, /<video controls preload="none" playsinline/);
+  assert.match(renderer, /<audio controls preload="none"/);
+  assert.match(renderer, /DOWNLOAD PDF/);
+  assert.match(renderer, /href="${escapeHtml\(x\.url\)}" target="_blank" rel="noopener" download/);
+  assert.doesNotMatch(renderer, /renderBlogTitleList\(orderedMedia/);
+  assert.doesNotMatch(renderer, /orderedMedia\.map\(item=>/);
 });
 
 test('Homepage retains both content sections and uses the updated module and stylesheet', () => {
   assert.match(homeHtml, /id="publicBlogs"/);
   assert.match(homeHtml, /id="publicMedia"/);
   assert.match(homeHtml, /smv-ui\.css\?v=20261206-blog-media-title-links-v1/);
-  assert.match(homeHtml, /smvastro\.mjs\?v=20261206-blog-media-detail-pages-v1/);
+  assert.match(homeHtml, /smvastro\.mjs\?v=20261208-blog-new-window-media-restore-v1/);
 });
 
 test('Dedicated reader is a single content layer without site header or navigation buttons', () => {
