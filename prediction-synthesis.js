@@ -441,7 +441,7 @@ function v263PlanetStrengthSection(d,lang){
  paragraphs.push(rows.map(x=>{
   const ratio=Number(x.shadbalaRatio),name=v251Planet(x.planet,lang),status=ratio>=1?(ta?'தேவையான அளவை எட்டுகிறது':'meets its required threshold'):(ta?'தேவையான அளவிற்குக் கீழே உள்ளது':'is below its required threshold');
   return ta?`${name} — Shadbala விகிதம் ${ratio.toFixed(2)}; ${status}.`:`${name} — Shadbala ratio ${ratio.toFixed(2)}; ${status}.`;
- }).join(ta?' ':' ')];
+ }).join(' '));
  return {title:ta?'கிரகங்களின் Shadbala ஆதாரம்':'Planetary Shadbala evidence',paragraphs};
 }
 function v263VargaSection(d,lang){
@@ -456,8 +456,8 @@ function v263VargaSection(d,lang){
 function v263DomainDepthSection(d,lang){
  const ta=lang==='ta',all=arr(d.depth?.[lang]).filter(Boolean);
  if(!all.length)return null;
- // The first two paragraphs explain the domain's structure; the last paragraph
- // supplies a distinct practical consequence without flooding every topic.
+ // The first two paragraphs explain the domain's structure; the first consequence
+ // paragraph adds a distinct practical implication without flooding every topic.
  const paragraphs=[...all.slice(0,2),...all.slice(3,4)];
  return {title:ta?'இந்த வாழ்க்கைத் துறையின் ஆழமான விளக்கம்':'Deeper interpretation of this life area',paragraphs};
 }
