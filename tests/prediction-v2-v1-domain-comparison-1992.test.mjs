@@ -319,6 +319,21 @@ test('1992 V1 twelve-domain baseline is compared with independently calculated V
       originalPdfCommitted: false,
       v1PredictionsUsedAsV2Input: false
     },
+    v2DomainCatalogue: DOMAIN_DEFINITIONS.map(domain => ({
+      id: domain.id,
+      ta: domain.ta,
+      en: domain.en,
+      houses: [...domain.houses],
+      vargas: [...domain.vargas],
+      karakas: [...domain.karakas]
+    })),
+    eventCatalogue: EVENT_RULES.map(rule => ({
+      eventId: rule.id,
+      domain: rule.domain,
+      subdomain: rule.subdomain,
+      title: rule.title,
+      varga: rule.varga
+    })),
     calculation: result.calculation,
     comparisonMethod: {
       description: 'Coverage crosswalk from each V1 life-domain section to relevant V2 domain IDs. It checks whether V2 actually emitted a domain summary or event for the mapped area.',
