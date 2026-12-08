@@ -79,7 +79,9 @@ try {
       if (!hub) throw new Error('Public content section is missing.');
       const opened = window.__smvNavigatePublic('publicBlogs', { historyMode: 'none' });
       if (opened !== true) throw new Error('The website Blog navigation route did not open.');
-      await window.__smvEnsurePublicContent();
+      // The navigation route starts the loader. Do not await the app promise here;
+      // let Puppeteer own the timeout while it observes the real DOM/API result.
+      void window.__smvEnsurePublicContent().catch(() => {});
 
       let snapshot = null;
       let storageError = '';
