@@ -1,0 +1,482 @@
+{
+  "_provenance": {
+    "classification": "PDF-derived reconstructed chart table; not original machine-readable horoscope payload",
+    "source": "Existing repository test fixture tests/prediction-v2-pdf-reconstructed-chart.test.mjs",
+    "referenceDate": "2026-12-08",
+    "identityAndBirthDetailsOmitted": true,
+    "limitations": [
+      "Only D1, D9 and D20 chart tables are available in this reconstruction.",
+      "No validated supportive/adverse polarity labels are present in the supplied chart tables.",
+      "Dasha and transit dates are copied from the reconstruction; they are not recalculated by this artifact.",
+      "The original PDF itself was not available in the current file session."
+    ]
+  },
+  "input": {
+    "referenceDate": "2026-12-08",
+    "context": {
+      "language": "ta"
+    },
+    "chart": {
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Cancer",
+          "house": 5,
+          "longitude": 104.94805556,
+          "dignity": "Friend",
+          "strength": 572.3,
+          "retrograde": false,
+          "combust": false
+        },
+        {
+          "name": "Moon",
+          "sign": "Leo",
+          "house": 6,
+          "longitude": 131.64944444,
+          "dignity": "Friend",
+          "strength": 461.4,
+          "retrograde": false,
+          "combust": false
+        },
+        {
+          "name": "Mars",
+          "sign": "Taurus",
+          "house": 3,
+          "longitude": 39.56694444,
+          "dignity": "Neutral",
+          "strength": 439.8,
+          "retrograde": false,
+          "combust": false
+        },
+        {
+          "name": "Mercury",
+          "sign": "Cancer",
+          "house": 5,
+          "longitude": 108.66,
+          "dignity": "Enemy",
+          "strength": 390.5,
+          "retrograde": true,
+          "combust": true
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Leo",
+          "house": 6,
+          "longitude": 141.32694444,
+          "dignity": "Friend",
+          "strength": 371.5,
+          "retrograde": false,
+          "combust": false
+        },
+        {
+          "name": "Venus",
+          "sign": "Cancer",
+          "house": 5,
+          "longitude": 118.1625,
+          "dignity": "Enemy",
+          "strength": 393.4,
+          "retrograde": false,
+          "combust": false
+        },
+        {
+          "name": "Saturn",
+          "sign": "Capricorn",
+          "house": 11,
+          "longitude": 291.87555556,
+          "dignity": "Own Sign",
+          "strength": 397.2,
+          "retrograde": true,
+          "combust": false
+        },
+        {
+          "name": "Rahu",
+          "sign": "Sagittarius",
+          "house": 10,
+          "longitude": 244.78555556,
+          "dignity": "Neutral",
+          "retrograde": true,
+          "combust": false
+        },
+        {
+          "name": "Ketu",
+          "sign": "Gemini",
+          "house": 4,
+          "longitude": 64.78555556,
+          "dignity": "Neutral",
+          "retrograde": true,
+          "combust": false
+        }
+      ],
+      "houses": [
+        {
+          "number": 1,
+          "sign": "Pisces",
+          "lord": "Jupiter",
+          "lordHouse": 6,
+          "occupants": []
+        },
+        {
+          "number": 2,
+          "sign": "Aries",
+          "lord": "Mars",
+          "lordHouse": 3,
+          "occupants": []
+        },
+        {
+          "number": 3,
+          "sign": "Taurus",
+          "lord": "Venus",
+          "lordHouse": 5,
+          "occupants": [
+            "Mars"
+          ]
+        },
+        {
+          "number": 4,
+          "sign": "Gemini",
+          "lord": "Mercury",
+          "lordHouse": 5,
+          "occupants": [
+            "Ketu"
+          ]
+        },
+        {
+          "number": 5,
+          "sign": "Cancer",
+          "lord": "Moon",
+          "lordHouse": 6,
+          "occupants": [
+            "Sun",
+            "Mercury",
+            "Venus"
+          ]
+        },
+        {
+          "number": 6,
+          "sign": "Leo",
+          "lord": "Sun",
+          "lordHouse": 5,
+          "occupants": [
+            "Moon",
+            "Jupiter"
+          ]
+        },
+        {
+          "number": 7,
+          "sign": "Virgo",
+          "lord": "Mercury",
+          "lordHouse": 5,
+          "occupants": []
+        },
+        {
+          "number": 8,
+          "sign": "Libra",
+          "lord": "Venus",
+          "lordHouse": 5,
+          "occupants": []
+        },
+        {
+          "number": 9,
+          "sign": "Scorpio",
+          "lord": "Mars",
+          "lordHouse": 3,
+          "occupants": []
+        },
+        {
+          "number": 10,
+          "sign": "Sagittarius",
+          "lord": "Jupiter",
+          "lordHouse": 6,
+          "occupants": [
+            "Rahu"
+          ]
+        },
+        {
+          "number": 11,
+          "sign": "Capricorn",
+          "lord": "Saturn",
+          "lordHouse": 11,
+          "occupants": [
+            "Saturn"
+          ]
+        },
+        {
+          "number": 12,
+          "sign": "Aquarius",
+          "lord": "Saturn",
+          "lordHouse": 11,
+          "occupants": []
+        }
+      ],
+      "aspects": []
+    },
+    "vargas": {
+      "D9": {
+        "planets": [
+          {
+            "name": "Sun",
+            "sign": "Aries",
+            "house": 1
+          },
+          {
+            "name": "Ketu",
+            "sign": "Aries",
+            "house": 1
+          },
+          {
+            "name": "Mercury",
+            "sign": "Taurus",
+            "house": 2
+          },
+          {
+            "name": "Mars",
+            "sign": "Leo",
+            "house": 5
+          },
+          {
+            "name": "Venus",
+            "sign": "Leo",
+            "house": 5
+          },
+          {
+            "name": "Rahu",
+            "sign": "Libra",
+            "house": 7
+          },
+          {
+            "name": "Moon",
+            "sign": "Sagittarius",
+            "house": 9
+          },
+          {
+            "name": "Saturn",
+            "sign": "Sagittarius",
+            "house": 9
+          },
+          {
+            "name": "Jupiter",
+            "sign": "Pisces",
+            "house": 12
+          }
+        ],
+        "houses": [
+          {
+            "number": 1,
+            "lord": "Mars",
+            "lordHouse": 5,
+            "occupants": [
+              "Sun",
+              "Ketu"
+            ]
+          },
+          {
+            "number": 2,
+            "lord": "Venus",
+            "lordHouse": 5,
+            "occupants": [
+              "Mercury"
+            ]
+          },
+          {
+            "number": 3,
+            "lord": "Mercury",
+            "lordHouse": 2,
+            "occupants": []
+          },
+          {
+            "number": 4,
+            "lord": "Moon",
+            "lordHouse": 9,
+            "occupants": []
+          },
+          {
+            "number": 5,
+            "lord": "Sun",
+            "lordHouse": 1,
+            "occupants": [
+              "Mars",
+              "Venus"
+            ]
+          },
+          {
+            "number": 6,
+            "lord": "Mercury",
+            "lordHouse": 2,
+            "occupants": []
+          },
+          {
+            "number": 7,
+            "lord": "Venus",
+            "lordHouse": 5,
+            "occupants": [
+              "Rahu"
+            ]
+          },
+          {
+            "number": 8,
+            "lord": "Mars",
+            "lordHouse": 5,
+            "occupants": []
+          },
+          {
+            "number": 9,
+            "lord": "Jupiter",
+            "lordHouse": 12,
+            "occupants": [
+              "Moon",
+              "Saturn"
+            ]
+          },
+          {
+            "number": 10,
+            "lord": "Saturn",
+            "lordHouse": 9,
+            "occupants": []
+          },
+          {
+            "number": 11,
+            "lord": "Saturn",
+            "lordHouse": 9,
+            "occupants": []
+          },
+          {
+            "number": 12,
+            "lord": "Jupiter",
+            "lordHouse": 12,
+            "occupants": [
+              "Jupiter"
+            ]
+          }
+        ]
+      },
+      "D20": {
+        "planets": [
+          {
+            "name": "Mars",
+            "sign": "Gemini",
+            "house": 2
+          },
+          {
+            "name": "Saturn",
+            "sign": "Gemini",
+            "house": 2
+          }
+        ],
+        "houses": [
+          {
+            "number": 2,
+            "lord": "Mercury",
+            "occupants": [
+              "Mars",
+              "Saturn"
+            ]
+          },
+          {
+            "number": 4,
+            "lord": "Sun",
+            "occupants": []
+          },
+          {
+            "number": 5,
+            "lord": "Mercury",
+            "occupants": []
+          }
+        ]
+      }
+    },
+    "dashas": [
+      {
+        "level": "MD",
+        "lord": "Moon",
+        "start": "2019-06-19",
+        "end": "2029-06-19"
+      },
+      {
+        "level": "AD",
+        "lord": "Ketu",
+        "start": "2026-09-18",
+        "end": "2027-04-19",
+        "mdLord": "Moon",
+        "adLord": "Ketu"
+      },
+      {
+        "level": "PD",
+        "lord": "Mars",
+        "start": "2026-12-04",
+        "end": "2026-12-16",
+        "mdLord": "Moon",
+        "adLord": "Ketu",
+        "pdLord": "Mars"
+      }
+    ],
+    "transits": [
+      {
+        "planet": "Sun",
+        "sign": "Scorpio",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Moon",
+        "sign": "Scorpio",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Mars",
+        "sign": "Leo",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Mercury",
+        "sign": "Scorpio",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Jupiter",
+        "sign": "Leo",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Venus",
+        "sign": "Libra",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Saturn",
+        "sign": "Pisces",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Rahu",
+        "sign": "Capricorn",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Ketu",
+        "sign": "Cancer",
+        "start": "2026-12-08",
+        "end": "2026-12-08"
+      },
+      {
+        "planet": "Saturn",
+        "sign": "Pisces",
+        "start": "2025-03-29",
+        "end": "2027-06-03",
+        "source": "pdf-Ashtama-Shani-from-natal-Moon"
+      },
+      {
+        "planet": "Jupiter",
+        "start": "2027-11-26",
+        "end": "2028-02-28",
+        "source": "pdf-favourable-transit-house-2-from-natal-Moon"
+      }
+    ]
+  }
+}

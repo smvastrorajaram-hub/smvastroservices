@@ -1,0 +1,171 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildPredictionV2, DOMAIN_DEFINITIONS, EVENT_RULES } from '../public/horoscope/prediction-v2/index.mjs';
+import { buildBilingualNarrative } from '../public/horoscope/prediction-v2/narrative.mjs';
+
+const PLANETS = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+const VARGAS = [...new Set(EVENT_RULES.map(rule => rule.varga))];
+
+function makeChart(polarityForHouse = () => 'support') {
+  return {
+    planets: PLANETS.map((name, index) => ({name,house:index+1})),
+    houses: Array.from({length:12}, (_, index) => ({
+      number:index+1,
+      lord:PLANETS[index % PLANETS.length],
+      occupants:[PLANETS[(index+3) % PLANETS.length]],
+      state:polarityForHouse(index+1)
+    })),
+    aspects:[]
+  };
+}
+
+function makeInput({d1Polarity=()=>'support',vargaPolarity=()=>'support',missingVargas=[]}={}) {
+  const vargas = Object.fromEntries(VARGAS
+    .filter(name => !missingVargas.includes(name))
+    .map(name => [name, makeChart(vargaPolarity)]));
+  return {
+    referenceDate:'2026-12-08',
+    birthDate:'1994-06-15',
+    chart:makeChart(d1Polarity),
+    vargas,
+    dashas:PLANETS.map(lord=>({
+      level:'MD',lord,start:'2027-01-01',end:'2027-06-30'
+    })),
+    transits:[{
+      planet:'Jupiter',house:10,start:'2027-02-01',end:'2027-05-31',polarity:'support'
+    }]
+  };
+}
+
+test('event catalogue covers all 19 life domains with two distinct event types each',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,19);
+  assert.equal(EVENT_RULES.length,38);
+  const uniqueTamilPredictions=new Set();
+  const uniqueEnglishPredictions=new Set();
+  const internalLanguage=/(?:ஆதாரம்|சான்று|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்|evidence|confidence|rule\\s*id|score formula|provenance|\\bD(?:1|2|3|4|7|9|10|12|20|24|30)\\b|\\b(?:sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|planet|house|bhava|lagna|dasha|transit)\\b)/i;
+  for(const domain of DOMAIN_DEFINITIONS){
+    const rules=EVENT_RULES.filter(rule=>rule.domain===domain.id);
+    assert.equal(rules.length,2,domain.id);
+    assert.equal(new Set(rules.map(rule=>rule.id)).size,2);
+    for(const rule of rules){
+      assert.ok(rule.houses.length>=3,rule.id);
+      assert.match(rule.varga,/^D(?:[1-9]|[12][0-9]|30)$/);
+      for(const field of ['title','positive','pressure','guidance']){
+        assert.ok(rule[field].ta&&rule[field].en,rule.id+' '+field);
+        assert.doesNotMatch(rule[field].ta,internalLanguage,rule.id+' '+field+' Tamil text');
+        assert.doesNotMatch(rule[field].en,internalLanguage,rule.id+' '+field+' English text');
+      }
+      assert.match(rule.positive.ta,/[அ-ஹ]/,rule.id+' Tamil copy');
+      assert.match(rule.positive.en,/[A-Za-z]/,rule.id+' English copy');
+      uniqueTamilPredictions.add(rule.positive.ta);
+      uniqueEnglishPredictions.add(rule.positive.en);
+    }
+  }
+  assert.equal(uniqueTamilPredictions.size,EVENT_RULES.length,'event predictions must be distinct in Tamil');
+  assert.equal(uniqueEnglishPredictions.size,EVENT_RULES.length,'event predictions must be distinct in English');
+});
+
+test('independent D1 plus required varga confirmation generates detailed bilingual events across all 19 domains',()=>{
+  const result=buildPredictionV2(makeInput());
+  assert.equal(result.mode,'shadow-only');
+  assert.equal(result.productionActivated,false);
+  assert.equal(result.eventCatalog,'smv-life-events-v2.0.0');
+  assert.equal(result.domains.length,19);
+  const internalEvents=result.domains.flatMap(domain=>domain.eventPredictions);
+  assert.equal(internalEvents.length,38);
+  assert.equal(result.narrative.length,38);
+  assert.ok(result.domains.every(domain=>domain.eventPredictions.length===2));
+  assert.ok(internalEvents.every(event=>event.readyForReport===true));
+  assert.ok(internalEvents.every(event=>event.internalAssessment.trace.length>=3));
+  assert.ok(internalEvents.some(event=>event.timeWindows.some(window=>window.start==='2027-01-01')));
+});
+
+test('customer narrative is a strict allow-list and never exposes internal trace, rule, score or planet details',()=>{
+  const result=buildPredictionV2(makeInput());
+  assert.ok(result.narrative.length>0);
+  for(const item of result.narrative){
+    assert.deepEqual(
+      Object.keys(item).sort(),
+      ['domain','domainTitle','title','prediction','timeWindows','practicalGuidance'].sort()
+    );
+    for(const window of item.timeWindows||[]){
+      assert.deepEqual(Object.keys(window).sort(),['end','start']);
+    }
+  }
+  const output=JSON.stringify(result.narrative);
+  assert.doesNotMatch(output,/evidence|confidence|ruleId|eventId|internalAssessment|trace|supportScore|pressureScore|Saturn|Jupiter|D10|D24|V1/i);
+  assert.doesNotMatch(output,/ஆதாரம்|சான்று|தகவல் போதவில்லை|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்/);
+});
+
+test('event is silently omitted when its required divisional chart is absent',()=>{
+  const result=buildPredictionV2(makeInput({missingVargas:['D10']}));
+  const career=result.domains.find(domain=>domain.domain==='career');
+  assert.deepEqual(career.eventPredictions,[]);
+  assert.equal(result.narrative.some(item=>item.domain==='career'),false);
+});
+
+test('neutral or one-sided unconfirmed facts do not produce an event forecast',()=>{
+  const neutral=buildPredictionV2(makeInput({d1Polarity:()=>'neutral',vargaPolarity:()=>'neutral'}));
+  assert.ok(neutral.domains.every(domain=>domain.eventPredictions.length===0));
+  assert.deepEqual(neutral.narrative,[]);
+  const oneHouseOnly=buildPredictionV2(makeInput({d1Polarity:house=>house===10?'support':'neutral'}));
+  assert.ok(oneHouseOnly.domains.every(domain=>domain.eventPredictions.length===0));
+});
+
+test('pressure-only event and mixed event retain their internal polarity but use prediction-only wording',()=>{
+  const pressure=buildPredictionV2(makeInput({d1Polarity:()=>'pressure',vargaPolarity:()=>'pressure'}));
+  const pressuredCareer=pressure.domains.find(domain=>domain.domain==='career').eventPredictions;
+  assert.equal(pressuredCareer.length,2);
+  assert.ok(pressuredCareer.every(event=>event.direction==='pressure'));
+  assert.ok(pressure.narrative.every(item=>!JSON.stringify(item).match(/evidence|Saturn|D10|ஆதாரம்|தசா/i)));
+
+  const mixed=buildPredictionV2(makeInput({
+    d1Polarity:house=>[10,11].includes(house)?'support':house===9?'pressure':'neutral',
+    vargaPolarity:()=>'support'
+  }));
+  const mixedCareer=mixed.domains.find(domain=>domain.domain==='career').eventPredictions
+    .find(event=>event.eventId==='career_advancement');
+  assert.ok(mixedCareer);
+  assert.equal(mixedCareer.direction,'mixed');
+  assert.match(mixedCareer.prediction.ta,/அதே நேரத்தில்/);
+  assert.match(mixedCareer.prediction.en,/At the same time/);
+  assert.doesNotMatch(mixedCareer.prediction.en,/At the same time, [A-Z]/);
+});
+
+test('event forecast windows clamp active dashas to the reference date',()=>{
+  const input=makeInput();
+  input.dashas=PLANETS.map(lord=>({
+    level:'MD',lord,start:'2025-01-01',end:'2027-06-30'
+  }));
+  const result=buildPredictionV2(input);
+  const event=result.domains.find(domain=>domain.domain==='career').eventPredictions[0];
+  assert.ok(event);
+  assert.ok(event.timeWindows.length>0);
+  assert.ok(event.timeWindows.every(window=>window.start>=input.referenceDate));
+  assert.ok(event.timeWindows.some(window=>window.start==='2026-12-08'));
+});
+
+test('V1 legacy domain states and windows cannot create V2 event predictions by themselves',()=>{
+  const raw=makeInput({d1Polarity:()=>'neutral',vargaPolarity:()=>'neutral'});
+  raw.legacyDomains=DOMAIN_DEFINITIONS.map(domain=>({id:domain.id,state:'support'}));
+  raw.domainWindows=DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id,start:'2027-01-01',end:'2027-06-30',source:'v1-domain-dasha-window'}));
+  const result=buildPredictionV2(raw);
+  assert.ok(result.domains.every(domain=>domain.eventPredictions.length===0));
+  assert.deepEqual(result.narrative,[]);
+});
+
+test('duplicate bilingual event claims are rendered only once',()=>{
+  const event={
+    readyForReport:true,
+    title:{ta:'வேலை முன்னேற்றம்',en:'Work advancement'},
+    prediction:{ta:'பணியில் புதிய பொறுப்புகள் கிடைக்கலாம்.',en:'New responsibilities may emerge at work.'},
+    timeWindows:[{start:'2027-01-01',end:'2027-03-31'}],
+    practicalGuidance:{ta:'திட்டமிட்டு செயல்படுங்கள்.',en:'Plan your work carefully.'},
+    internalAssessment:{trace:[{reference:'Saturn'}],ruleId:'internal'}
+  };
+  const report=buildBilingualNarrative([
+    {domain:'career',eventPredictions:[event,event]}
+  ]);
+  assert.equal(report.length,1);
+  assert.doesNotMatch(JSON.stringify(report),/Saturn|internal|trace/);
+});
