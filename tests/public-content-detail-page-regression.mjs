@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig, responseHeaders, staticDeployWorkflow] = await Promise.all([
+const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWorkerConfig, responseHeaders, staticDeployWorkflow, browserSmoke] = await Promise.all([
   read('../public/smvastro.mjs'),
   read('../public/index.html'),
   read('../public/content.html'),
@@ -11,7 +11,8 @@ const [homeModule, homeHtml, detailHtml, serviceWorker, readerCss, productionWor
   read('../public/smv-ui.css'),
   read('../cloudflare/backend-api/wrangler.production.jsonc'),
   read('../public/_headers'),
-  read('../.github/workflows/static.yml')
+  read('../.github/workflows/static.yml'),
+  read('../tests/public-blog-browser-smoke.mjs')
 ]);
 
 const renderStart = homeModule.indexOf('function smvRenderPublicContent(items){');
@@ -161,16 +162,27 @@ test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () =
   assert.match(detailHtml, /document\.createElement\('iframe'\)/);
 });
 
-test('Production static website deployment targets only the Cloudflare Pages site and verifies both website hosts', () => {
-  assert.match(staticDeployWorkflow, /name: Deploy SMV ASTRO website to Cloudflare Pages/);
-  assert.match(staticDeployWorkflow, /wrangler@4\.158\.0 pages deploy public/);
-  assert.match(staticDeployWorkflow, /--project-name smvastroservices/);
-  assert.match(staticDeployWorkflow, /--branch main/);
+test('Cloudflare Pages Git deployment is verified on both production website aliases', () => {
+  assert.match(staticDeployWorkflow, /name: Verify SMV ASTRO Cloudflare Pages deployment/);
   assert.match(staticDeployWorkflow, /verify_host "smvastroservices\.in"/);
   assert.match(staticDeployWorkflow, /verify_host "smvastroservices\.pages\.dev"/);
-  assert.match(staticDeployWorkflow, /CLOUDFLARE_PAGES_API_TOKEN/);
+  assert.match(staticDeployWorkflow, /EXPECTED_PAGES_SW_RELEASE/);
+  assert.match(staticDeployWorkflow, /EXPECTED_PROD_SW_RELEASE/);
+  assert.match(staticDeployWorkflow, /node tests\/public-blog-browser-smoke\.mjs/);
+  assert.doesNotMatch(staticDeployWorkflow, /wrangler pages deploy|CLOUDFLARE_API_TOKEN|CLOUDFLARE_PAGES_API_TOKEN/);
   assert.doesNotMatch(staticDeployWorkflow, /actions\/configure-pages@v5|actions\/deploy-pages@v5/);
   assert.doesNotMatch(staticDeployWorkflow, /smv-horoscope-pwa|smv-calendar-pwa/);
+});
+
+test('Live Chromium smoke uses the homepage cache, opens a real Blog popup and checks the full article body', () => {
+  assert.match(browserSmoke, /https:\/\/smvastroservices\.in/);
+  assert.match(browserSmoke, /https:\/\/smvastroservices\.pages\.dev/);
+  assert.match(browserSmoke, /smv-public-content-last-good-v1/);
+  assert.match(browserSmoke, /page\.once\('popup'/);
+  assert.match(browserSmoke, /Transit Period: 5 December 2026/);
+  assert.match(browserSmoke, /Rahu Transit: Capricorn/);
+  assert.match(browserSmoke, /Ketu Transit: Cancer/);
+  assert.match(browserSmoke, /article\.body\.includes\(fragment\)/);
 });
 
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {

@@ -1,10 +1,11 @@
-name: Deploy SMV ASTRO website to Cloudflare Pages
+name: Verify SMV ASTRO Cloudflare Pages deployment
 
 on:
   push:
     branches: [main]
     paths:
       - "public/**"
+      - "tests/public-blog-browser-smoke.mjs"
       - ".github/workflows/static.yml"
   workflow_dispatch:
 
@@ -12,18 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-pages-smvastroservices-production
+  group: verify-cloudflare-pages-smvastroservices
   cancel-in-progress: false
 
 jobs:
-  deploy-cloudflare-pages:
-    name: Deploy .in and Pages.dev website
+  verify-production-website:
+    name: Verify .in and Pages.dev Blog browser flow
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment: production
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    timeout-minutes: 20
     steps:
       - name: Checkout exact production source
         uses: actions/checkout@v4
@@ -32,47 +29,41 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Verify Cloudflare Pages deployment credentials
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${CLOUDFLARE_API_TOKEN:-}" || {
-            echo "::error::Configure CLOUDFLARE_PAGES_API_TOKEN (Cloudflare Pages: Edit) or a Pages-enabled CLOUDFLARE_API_TOKEN in the GitHub production environment."
-            exit 1
-          }
-          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || {
-            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing from the GitHub production environment."
-            exit 1
-          }
-          echo "Cloudflare Pages deployment credentials are present; secret values remain hidden."
+      - name: Install website browser-test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Run public Blog and Media detail regression tests
+      - name: Run public Blog and Media source regression tests
         run: node --test tests/public-content-detail-page-regression.mjs
 
-      - name: Deploy the public website to the existing Cloudflare Pages project
+      - name: Resolve expected production website cache releases
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes wrangler@4.158.0 pages deploy public \
-            --project-name smvastroservices \
-            --branch main \
-            --commit-hash "$GITHUB_SHA" \
-            --commit-message "SMV ASTRO website $GITHUB_SHA"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('public/sw.js', 'utf8');
+          const match = /const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source);
+          if (!match) throw new Error('Cannot resolve expected SMV ASTRO website cache releases.');
+          fs.appendFileSync(process.env.GITHUB_ENV,
+            'EXPECTED_PAGES_SW_RELEASE=' + match[1] + '\n' +
+            'EXPECTED_PROD_SW_RELEASE=' + match[2] + '\n');
+          console.log('Expected Pages.dev cache: ' + match[1]);
+          console.log('Expected .in cache: ' + match[2]);
+          NODE
 
-      - name: Verify the new Blog reader is live on both production hosts
+      - name: Wait for Cloudflare Pages Git deployment on both production aliases
         shell: bash
         run: |
           set -euo pipefail
-          expected_pages="smv-20261208-blog-detail-astro-v3"
-          expected_prod="smv-20261208-blog-detail-astro-prod-v3"
 
           verify_host() {
             host="$1"
             expected="$2"
-            echo "Verifying https://${host}/"
+            echo "Waiting for https://${host}/ to serve ${expected}"
 
-            for attempt in $(seq 1 12); do
+            for attempt in $(seq 1 36); do
               sw_file="$(mktemp)"
               html_file="$(mktemp)"
               sw_code="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output "$sw_file" --write-out '%{http_code}' "https://${host}/sw.js?deploy=${GITHUB_SHA}" || true)"
@@ -83,19 +74,22 @@ jobs:
                  grep -Fq "$expected" "$sw_file" &&
                  grep -Fq "hasFreshSnapshot" "$html_file" &&
                  grep -Fq "smv-public-content-last-good-v1" "$html_file"; then
-                echo "PASS: ${host} serves the new Blog reader and cache release."
+                echo "PASS: ${host} serves the expected Blog reader release."
                 rm -f "$sw_file" "$html_file"
                 return 0
               fi
 
-              echo "${host}: attempt ${attempt}/12, sw=${sw_code}, content=${html_code}; waiting for the Pages edge to update."
+              echo "${host}: attempt ${attempt}/36, sw=${sw_code}, content=${html_code}; waiting for Cloudflare Pages Git deployment."
               rm -f "$sw_file" "$html_file"
-              sleep 5
+              sleep 10
             done
 
-            echo "::error::${host} did not serve the new Blog reader after deployment."
+            echo "::error::${host} did not serve the expected Blog reader release."
             return 1
           }
 
-          verify_host "smvastroservices.in" "$expected_prod"
-          verify_host "smvastroservices.pages.dev" "$expected_pages"
+          verify_host "smvastroservices.in" "$EXPECTED_PROD_SW_RELEASE"
+          verify_host "smvastroservices.pages.dev" "$EXPECTED_PAGES_SW_RELEASE"
+
+      - name: Open Blog title in a new browser tab and verify the full article on both hosts
+        run: node tests/public-blog-browser-smoke.mjs
