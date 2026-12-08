@@ -1779,7 +1779,7 @@ function v251OnlineHoroscopeEvidence(c,data,rows,payload){
    const row=houses[Number(h)-1];
    return row?{house:Number(h),lord:row.lord,lordHouse:row.lordHouse,state:row.state,occupants:[...row.occupants],supportAspects:[...row.supportAspects],pressureAspects:[...row.pressureAspects],neutralAspects:[...row.neutralAspects],rulerCondition:row.rulerCondition}:null;
   }).filter(Boolean);
-  const testedPlanets=[...new Set([en.lord,...relatedHouseEvidence.map(x=>x.lord),...(q.kar||[])])].filter(Boolean);
+  const testedPlanets=[...new Set([en.lord,...relatedHouseEvidence.map(x=>x.lord),...relatedHouseEvidence.flatMap(x=>x.occupants||[]),...(en.occupants||[]),...(q.kar||[])])].filter(Boolean);
   const planetEvidence=testedPlanets.map(planet=>{
    const p=P[planet];if(!p)return null;
    const ratio=Number(p.strength3?.ratio),st=p.strength||{};
