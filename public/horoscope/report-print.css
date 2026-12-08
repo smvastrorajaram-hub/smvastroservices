@@ -587,3 +587,19 @@ body{position:relative}
     padding: .65mm .45mm !important;
   }
 }
+
+
+/* V362 — final intrinsic-width correction for dense seven-graha Shadbala tables.
+   Chromium's fixed-layout table still measured a 3px intrinsic overflow in the
+   Tamil Saved Horoscope print fixture. Reduce only the print glyph/padding
+   footprint; retain every column and every value in Tamil and English. */
+@media print {
+  #printReport :is(table.smv-shadbala-table,table.smv-shadbala-subtable) th,
+  #printReport :is(table.smv-shadbala-table,table.smv-shadbala-subtable) td {
+    font-size: 5.2pt !important;
+    line-height: 1.12 !important;
+    padding: .35mm .2mm !important;
+    letter-spacing: -.04pt !important;
+    overflow-wrap: anywhere !important;
+  }
+}
