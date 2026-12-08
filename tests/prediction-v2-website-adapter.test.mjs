@@ -140,7 +140,7 @@ test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4
   assert.equal(result.interpretedChart.D1.planets.length,9);
   assert.equal(result.interpretedChart.D1.houses.length,12);
   assert.ok(result.interpretedChart.D1.planets.every(p=>['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'].includes(p.name)));
-  assert.ok(result.interpretedChart.D1.aspects.some(a=>a.from==='Jupiter'&&a.targetHouse===5));
+  assert.ok(result.websiteEvidence.natal.phase1.grahaDrishti.items.some(row=>row.planet==='குரு'&&row.aspects.some(aspect=>aspect.rasi==='சிம்மம்')));
   assert.ok(result.inputCoverage.vargas.includes('D9'));
 
   // This unusual BAV value proves the website table was reused rather than
