@@ -178,6 +178,8 @@ test('Live Chromium smoke uses the homepage cache, opens a real Blog popup and c
   assert.match(browserSmoke, /https:\/\/smvastroservices\.in/);
   assert.match(browserSmoke, /https:\/\/smvastroservices\.pages\.dev/);
   assert.match(browserSmoke, /smv-public-content-last-good-v1/);
+  assert.match(browserSmoke, /window\.__smvNavigatePublic\('publicBlogs'/);
+  assert.match(browserSmoke, /await window\.__smvEnsurePublicContent\(\)/);
   assert.match(browserSmoke, /page\.once\('popup'/);
   assert.match(browserSmoke, /Transit Period: 5 December 2026/);
   assert.match(browserSmoke, /Rahu Transit: Capricorn/);
