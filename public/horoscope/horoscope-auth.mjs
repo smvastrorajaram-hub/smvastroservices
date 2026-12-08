@@ -2,7 +2,7 @@
 const DEFAULT_BACKEND='https://smvastroservices.onrender.com';
 const state={backend:DEFAULT_BACKEND,token:'',user:null,auth:null,authReady:null,epoch:0};
 // Use the Firebase project-hosted Auth helper on every SMV Horoscope origin.
-// auth.smvastroservices.in currently does not serve Firebase Hosting init/iframe helpers.
+// The previous custom helper host does not serve Firebase Hosting init/iframe helpers.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs",authDomain:"smv-astro.firebaseapp.com",projectId:"smv-astro",storageBucket:"smv-astro.firebasestorage.app",messagingSenderId:"299081899217",appId:"1:299081899217:web:8d558df08e86037ea539f0"};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ta=()=>document.documentElement.lang==='ta'||document.body.classList.contains('tamil-mode');
