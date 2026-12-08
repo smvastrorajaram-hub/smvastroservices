@@ -16,6 +16,7 @@ on:
       - feature/prediction-engine-v2
       - feature/prediction-v2-humanized-reports
       - feature/prediction-v2-1992-quality-pdf
+      - feature/prediction-v2-quality-improvements
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
