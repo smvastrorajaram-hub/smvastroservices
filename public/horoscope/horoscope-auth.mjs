@@ -33,7 +33,7 @@ async function refreshLocalUser(u,verifyRole=true){
    // Reset bootstrap failures so a temporary role-service outage can be retried.
    const response=await fetch(state.backend+'/account/role',{
     method:'GET',
-    headers:{Authorization:'Bearer '+token,Accept:'application/json','Cache-Control':'no-cache'},
+    headers:{Authorization:'Bearer '+token,Accept:'application/json'},
     cache:'no-store'
    });
    const authorization=await response.json().catch(()=>({}));
