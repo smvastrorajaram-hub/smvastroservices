@@ -11,6 +11,17 @@ on:
       - 'SMVMM-*.pdf'
       - 'tests/smv-output-result-pdf-audit.mjs'
       - '.github/workflows/smv-output-pdf-report-audit.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'screenshot/SMVHS-*.pdf'
+      - 'screenshot/SMVMM-*.pdf'
+      - 'certificates/SMVHS-*.pdf'
+      - 'certificates/SMVMM-*.pdf'
+      - 'SMVHS-*.pdf'
+      - 'SMVMM-*.pdf'
+      - 'tests/smv-output-result-pdf-audit.mjs'
+      - '.github/workflows/smv-output-pdf-report-audit.yml'
   workflow_dispatch:
 permissions:
   contents: read
