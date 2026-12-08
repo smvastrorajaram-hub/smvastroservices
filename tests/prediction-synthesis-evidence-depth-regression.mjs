@@ -54,8 +54,8 @@ const career={
   {planet:'Jupiter',house:6,shadbalaRatio:0.95,signDignity:'other'},
   {planet:'Mars',house:3,shadbalaRatio:1.47,signDignity:'other'},
   {planet:'Sun',house:5,shadbalaRatio:1.47,signDignity:'other'},
-  {planet:'Saturn',house:11,shadbalaRatio:1.32,signDignity:'own-sign'},
-  {planet:'Mercury',house:5,shadbalaRatio:0.93,signDignity:'debilitated'}
+  {planet:'Saturn',house:11,shadbalaRatio:1.32,signDignity:'own-sign',retrograde:true},
+  {planet:'Mercury',house:5,shadbalaRatio:0.93,signDignity:'other',retrograde:true,combustion:true}
  ],
  vargaPlanets:[
   {planet:'Jupiter',sign:'Aries',signIndex:0,dignity:0},
@@ -85,6 +85,8 @@ for(const fragment of ['House 2','Mars','house 3','House 6','Sun','house 5','Hou
 assert.ok(enText.includes('Shadbala ratio 0.95'),'below-threshold 10th lord strength is disclosed');
 assert.ok(enText.includes('Shadbala ratio 1.32'),'supporting 11th lord strength is disclosed');
 assert.ok(enText.includes('Shadbala ratio 1.47'),'related 2nd-house lord strength is disclosed');
+assert.ok(enText.includes('recorded condition: own sign and retrograde'),'D1 own-sign and retrograde qualifiers are disclosed');
+assert.ok(enText.includes('recorded condition: retrograde and combust'),'combustion and retrograde qualifiers are disclosed');
 assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
 assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
