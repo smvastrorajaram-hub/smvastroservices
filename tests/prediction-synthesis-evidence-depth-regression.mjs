@@ -5,8 +5,14 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const engine=require('../prediction-synthesis.js');
 const browserEngine=require('../public/horoscope/prediction-synthesis.js');
+const evidenceBuilder=fs.readFileSync(new URL('../public/horoscope/horoscope-predictions.js',import.meta.url),'utf8');
+const onlineClient=fs.readFileSync(new URL('../public/horoscope/prediction-online.js',import.meta.url),'utf8');
 assert.equal(engine.VERSION,'smv-deterministic-synthesis-v263');
 assert.equal(browserEngine.VERSION,engine.VERSION);
+assert.ok(evidenceBuilder.includes('relatedHouseEvidence.map(x=>x.lord)'),'all connected-house lords enter the strength/varga evidence set');
+assert.ok(evidenceBuilder.includes('planetEvidence=testedPlanets.map'),'the evidence builder passes Shadbala ratios');
+assert.ok(evidenceBuilder.includes('vargaPlanets=vargaNumber?testedPlanets.map'),'the evidence builder passes divisional planet signs');
+assert.ok(onlineClient.includes("HOROSCOPE_VERSION='v263-non-ai'")&&onlineClient.includes('smv-deterministic-synthesis-v263'),'online cache and engine contract is V263');
 assert.equal(
   fs.readFileSync(new URL('../prediction-synthesis.js',import.meta.url),'utf8'),
   fs.readFileSync(new URL('../public/horoscope/prediction-synthesis.js',import.meta.url),'utf8'),
@@ -78,6 +84,7 @@ for(const fragment of ['House 2','Mars','house 3','House 6','Sun','house 5','Hou
 }
 assert.ok(enText.includes('Shadbala ratio 0.95'),'below-threshold 10th lord strength is disclosed');
 assert.ok(enText.includes('Shadbala ratio 1.32'),'supporting 11th lord strength is disclosed');
+assert.ok(enText.includes('Shadbala ratio 1.47'),'related 2nd-house lord strength is disclosed');
 assert.ok(en.sections.some(s=>s.title==='D10 divisional-chart planetary cross-check'),'D10 cross-check section is present');
 assert.ok(enText.includes('Saturn is in Aries; debilitated sign'),'D10 Saturn dignity is disclosed');
 assert.ok(enText.includes('Mercury is in Virgo; own/exalted sign support'),'D10 Mercury dignity is disclosed');
