@@ -15,3 +15,11 @@ test('Horoscope accepts all three existing SMV account roles after server verifi
   assert.match(source, /\['customer','astrologer','admin'\]\.includes\(role\)/);
   assert.match(source, /isAdmin=role==='admin'/);
 });
+
+test('Horoscope login is not restored after refresh or closing the page', async () => {
+  const source = await readFile(new URL('../public/horoscope/horoscope-auth.mjs', import.meta.url), 'utf8');
+  assert.match(source, /setPersistence\(auth,authMod\.inMemoryPersistence\)/);
+  assert.doesNotMatch(source, /browserLocalPersistence|browserSessionPersistence/);
+  assert.doesNotMatch(source, /smv-offline-owner/);
+  assert.match(source, /initLocalAuth\(\)\.then\(\(\)=>renderAuthStatus\(\)\)/);
+});
