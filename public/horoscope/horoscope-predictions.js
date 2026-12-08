@@ -1790,7 +1790,7 @@ function v251OnlineHoroscopeEvidence(c,data,rows,payload){
   const vargaNumber=Number(en.q?.v||q.v||0);
   const vargaPlanets=vargaNumber?testedPlanets.map(planet=>{
    const row=v215VargaPlanet(data,vargaNumber,planet),signIndex=v215SignIndex(row?.rasi??row?.sign??row?.rasiIndex);
-   return row&&signIndex!=null?{planet,signIndex,sign:V215_SIGNS_EN[signIndex],dignity:v215VargaDignity(data,vargaNumber,planet)}:null;
+   return row&&signIndex!=null?{planet,signIndex,sign:V215_SIGNS_EN[signIndex],signTa:V215_SIGNS_TA[signIndex],dignity:v215VargaDignity(data,vargaNumber,planet)}:null;
   }).filter(Boolean):[];
   return {id:d,house:en.q?.h||null,lord:en.lord||'',lordHouse:en.lordHouse||null,occupants:en.occupants||[],state:en.state||'mixed',varga:en.q?.v||null,vargaStrength:en.varga||0,vargaAvailable:!!(en.q?.v&&division(data,en.q.v)&&v215VargaPlanet(data,en.q.v,en.lord)&&v215SignIndex(v215VargaPlanet(data,en.q.v,en.lord)?.rasi??v215VargaPlanet(data,en.q.v,en.lord)?.sign??v215VargaPlanet(data,en.q.v,en.lord)?.rasiIndex)!=null),depth:{en:[...(V244_DOMAIN_DEPTH[d]?.en||[]),...(V245_DOMAIN_CONSEQUENCE[d]?.en||[])],ta:[...(V244_DOMAIN_DEPTH[d]?.ta||[]),...(V245_DOMAIN_CONSEQUENCE[d]?.ta||[])]},eventIds:(en.events||[]).map(x=>x.id),events:{en:(en.events||[]).map(x=>x.text),ta:(ta.events||[]).map(x=>x.text)},context:v249Bi(en.ctx,ta.ctx),timing:rec?{support:rec.support,pressure:rec.pressure,mixed:rec.mixed,best:{start:rec.best?.w?.start||'',end:rec.best?.w?.end||'',event:v249Bi(rec.best?.pick?v246AdaptPick(rec.best.pick,d,'en',payload,mid):'',rec.best?.pick?v246AdaptPick(rec.best.pick,d,'ta',payload,mid):'')}}:null,relatedHouseEvidence,planetEvidence,vargaPlanets};
  });
