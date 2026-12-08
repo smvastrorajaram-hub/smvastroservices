@@ -81,6 +81,17 @@ test('independent D1 plus required varga confirmation generates detailed bilingu
   assert.ok(internalEvents.some(event=>event.timeWindows.some(window=>window.start==='2027-01-01')));
 });
 
+test('event prose adds a domain focus sentence selected from the strongest matching D1 topic house',()=>{
+  const result=buildPredictionV2(makeInput());
+  const career=result.domains.find(domain=>domain.domain==='career');
+  const event=career.eventPredictions.find(item=>item.eventId==='career_advancement');
+  assert.ok(event);
+  assert.equal(event.internalAssessment.personalization.mode,'evidence-selected-domain-focus');
+  assert.equal(event.internalAssessment.personalization.focusHouse,10);
+  assert.match(event.prediction.ta,/பதவி, அதிகாரம்/);
+  assert.match(event.prediction.en,/Role, authority/);
+});
+
 test('customer narrative is a strict allow-list and never exposes internal trace, rule, score or planet details',()=>{
   const result=buildPredictionV2(makeInput());
   assert.ok(result.narrative.length>0);
