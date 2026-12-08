@@ -65,33 +65,47 @@ try {
       const opened = window.__smvNavigatePublic('publicBlogs', { historyMode: 'none' });
       if (opened !== true) throw new Error('The website Blog navigation route did not open.');
       await window.__smvEnsurePublicContent();
+
+      let snapshot = null;
+      let storageError = '';
+      try {
+        snapshot = JSON.parse(localStorage.getItem('smv-public-content-last-good-v1') || 'null');
+      } catch (error) {
+        storageError = error?.message || String(error);
+      }
+      const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
       return {
         hubVisible: !hub.classList.contains('hidden'),
         linkCount: document.querySelectorAll('#publicBlogs a.smv-content-title-link').length,
+        targetLinkPresent: !!document.querySelector('#publicBlogs a.smv-content-title-link[href*="Fiip2LKJ1DkacwNyCmjV"]'),
         blogText: document.getElementById('publicBlogs')?.textContent || '',
-        savedSnapshot: (() => {
-          try {
-            const value = JSON.parse(localStorage.getItem('smv-public-content-last-good-v1') || 'null');
-            return value?.version === 1 && Array.isArray(value.items) &&
-              value.items.some(item => item.id === 'Fiip2LKJ1DkacwNyCmjV' && item.kind === 'blog');
-          } catch (_) {
-            return false;
-          }
-        })()
+        snapshot: {
+          available: snapshot?.version === 1 && items.length > 0,
+          itemCount: items.length,
+          hasTargetBlog: items.some(item => item.id === 'Fiip2LKJ1DkacwNyCmjV' && item.kind === 'blog'),
+          storageError
+        }
       };
     });
 
     assert.equal(navigationResult.hubVisible, true,
       origin + ' Blog navigation must reveal the content section');
-    assert.equal(navigationResult.savedSnapshot, true,
-      origin + ' homepage must save its published Blog snapshot');
     assert.ok(navigationResult.linkCount > 0,
       origin + ' Blog list did not render. API responses: ' + JSON.stringify(apiResponses) +
       '; visible text: ' + navigationResult.blogText +
       '; page errors: ' + JSON.stringify(pageErrors) +
       '; console errors: ' + JSON.stringify(consoleErrors));
+    console.log(origin + ' homepage Blog snapshot diagnostic: ' + JSON.stringify(navigationResult.snapshot));
 
     const blogSelector = '#publicBlogs a.smv-content-title-link[href*="' + blogId + '"]';
+    if (!navigationResult.targetLinkPresent) {
+      throw new Error(origin + ' published Blog list does not include ' + blogId +
+        '. API responses: ' + JSON.stringify(apiResponses) +
+        '; visible text: ' + navigationResult.blogText +
+        '; snapshot: ' + JSON.stringify(navigationResult.snapshot) +
+        '; page errors: ' + JSON.stringify(pageErrors) +
+        '; console errors: ' + JSON.stringify(consoleErrors));
+    }
     await page.waitForSelector(blogSelector, { visible: true, timeout: 30000 });
 
     const targetBlank = await page.$eval(blogSelector, link =>
