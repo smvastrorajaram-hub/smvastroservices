@@ -1,26 +1,34 @@
-# Prediction Engine V2 — V1 separation and future handoff
+# Prediction Engine V2 — PR #765 / #766 with V1-only Preview checkpoint
 
-## Current release boundary
+**Source baseline:** V2 code as merged through PR #766 (`7ea2b788265f98f2c7ffaf52e1e37b85d2c847b3`)
+**Catalogue:** 19 life domains / 38 event classes
+**Status:** Cloudflare Preview only; this PR must remain unmerged until owner approval.
 
-- Prediction Engine V2 is maintained as a standalone, shadow-only engine with **41 life domains and 62 event classes**.
-- The existing customer-facing Horoscope report continues to use the current V1 calculation and V1 Section X report.
-- V1's `horoscope.js`, `d1-15-year-reading.mjs`, `horoscope.css`, and `sw.js` are intentionally unchanged in this branch.
-- The V2 website adapter can accept a completed website calculation as a future integration interface, but no current website code calls it.
-- The V2 bilingual report renderer is available as a standalone module; it is not mounted into the customer-facing report.
-- No V2 report is shown to a customer, and no production activation occurs through this branch.
+## Current Preview behaviour
 
-## What is included in the isolated V2 engine
+- Section X currently displays only the complete existing SMV ASTRO V1 reading, including its computed 15-year Dasha/transit timeline.
+- The V1/V2 comparison panel is not shown.
+- The V2 engine and report renderer remain in the branch for the later review stage, but the Horoscope Section-X path does not invoke V2 or render V2 output at this checkpoint.
+- Existing V1 chart calculation, V1 divisional charts, Ashtakavarga/Jaimini results and the V1 15-year Swiss transit calculation remain the source of the displayed V1 reading.
+- Save/Print continues to wait for the completed V1 12-house report and 15-year timeline.
 
-- 41 V2 life-domain definitions and 62 event rules.
-- Bilingual domain narratives, event-specific narratives, event timing and report rendering.
-- Standalone birth-data calculation and an optional website-calculation adapter.
-- Evidence/Varga gates, abstention behavior and internal audit.
-- Regression tests, a 1992 comparison/quality-assessment build and CI checks.
+## Deferred V2 review items
 
-## Future integration — separate approval required
+After the owner has reviewed the V1-only result, a separate preview-only pass can address:
+1. Avoiding repeated meaning between parent/domain summaries and event-specific predictions.
+2. Showing only event-specific, validated date windows rather than repeated broad periods.
+3. Omitting unsupported event classes instead of inserting generic filler.
 
-A later V1-to-V2 rollout would be a distinct change. It would require a reviewed update to the Section X call path, the V1 transit-timeline handoff, report styling, Save/Print readiness and service-worker precaching. That work must be kept out of this isolated engine branch until explicitly approved.
+These are not part of the current V1-only checkpoint.
 
-## Review boundary
+## Preserved release boundary
 
-The 41/62 catalogue and its Varga choices remain provisional Jyotisha hypotheses. Passing software tests does not demonstrate astrological correctness or predictive accuracy. Qualified Jyotisha review and outcome-labelled validation are required before customer-facing use.
+No Firebase, authentication, payment, quota, profile, booking or admin flow is changed. No other Horoscope section is routed through V2. Internal chart evidence, planet/house traces, scores, rule IDs and interpretation audit are not rendered as customer prose.
+
+The V1 source files at the PR #766 merge baseline were byte-identical to the corresponding main-branch files before this preview integration. This PR changes only the Section-X presentation handoff, the V1 date-only transit bridge, preview styling, service-worker precaching and regression tests. The current Section-X presentation is gated to V1-only output.
+
+## Verification
+
+The original PR #765 Actions run passed 34/34 test cases. The PR #766 merge-candidate Actions run passed 53/53 test cases. This PR reruns the restored 19/38 suite with V1 integration, transit-validation, rendering, fallback and V1-only presentation checks.
+
+Passing software tests validates code behaviour only. The interpretation rules remain provisional and are not claims of calibrated predictive accuracy. This preview is not a production release. Merge and customer activation require separate explicit owner approval.

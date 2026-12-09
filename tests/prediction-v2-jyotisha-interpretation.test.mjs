@@ -157,14 +157,13 @@ test('a debilitated lord without sufficient corroboration is not converted into 
   assert.ok(['below-directional-threshold','conflicting-or-unresolved'].includes(house2.disposition));
 });
 
-test('all 62 event classes across 41 domains have explicit draft interpretation provenance',()=>{
-  assert.equal(DOMAIN_DEFINITIONS.length,41);
+test('all 38 event classes across 19 domains have explicit draft interpretation provenance',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,19);
   assert.equal(JYOTISHA_RULE_REGISTRY.length,5);
-  assert.equal(EVENT_INTERPRETATION_REGISTRY.length,62);
+  assert.equal(EVENT_INTERPRETATION_REGISTRY.length,38);
   for(const domain of DOMAIN_DEFINITIONS){
     const mapped=EVENT_INTERPRETATION_REGISTRY.filter(item=>item.domain===domain.id);
-    const expected=domain.id==='career'?4:(['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'].includes(domain.id)?1:2);
-    assert.equal(mapped.length,expected,domain.id);
+    assert.equal(mapped.length,2,domain.id);
     assert.ok(mapped.every(item=>item.reviewRequired===true));
     assert.ok(mapped.every(item=>item.status==='draft-needs-qualified-jyotisha-review'));
     assert.ok(mapped.every(item=>item.interpretationRuleIds.length===JYOTISHA_RULE_REGISTRY.length));

@@ -53,7 +53,7 @@ function makeV1Evidence(){
 }
 const input={referenceDate:'2026-12-08',chart:{planets:[{name:'Sun',house:10},{name:'Jupiter',house:9,polarity:'support'},{name:'Saturn',house:8,polarity:'pressure'}],houses:[{number:9,lord:'Jupiter',occupants:['Jupiter'],polarity:'support'},{number:10,lord:'Saturn',occupants:['Sun'],polarity:'pressure'}],aspects:[{from:'Jupiter',targetHouse:10,polarity:'support'},{from:'Saturn',targetHouse:10,polarity:'pressure'}]},vargas:{D10:{planets:[{name:'Sun',house:10}],houses:[{number:10,lord:'Sun',occupants:['Sun'],polarity:'support'}]}},dashas:[{level:'MD',lord:'Saturn',start:'2024-01-01',end:'2043-01-01'},{level:'AD',lord:'Mercury',start:'2026-01-01',end:'2027-01-01'},{level:'PD',lord:'Sun',start:'2026-12-01',end:'2027-01-01'}],transits:[{planet:'Jupiter',house:10,start:'2026-06-01',end:'2027-06-01',polarity:'support'}]};
 
-test('41 domains and independent shadow-only output',()=>{const r=buildPredictionV2(input);assert.equal(DOMAIN_DEFINITIONS.length,41);assert.equal(r.domains.length,41);assert.equal(r.mode,'shadow-only');assert.equal(r.productionActivated,false);});
+test('19 domains and independent shadow-only output',()=>{const r=buildPredictionV2(input);assert.equal(DOMAIN_DEFINITIONS.length,19);assert.equal(r.domains.length,19);assert.equal(r.mode,'shadow-only');assert.equal(r.productionActivated,false);});
 test('support and pressure evidence remain separate',()=>{const d=buildPredictionV2(input).domains.find(x=>x.domain==='career');assert.ok(d.supportScore>0);assert.ok(d.pressureScore>0);assert.equal(d.direction,'mixed-signals');});
 test('missing divisional chart is not fabricated',()=>{const r=buildPredictionV2({chart:{planets:[{name:'Sun'}]}});assert.deepEqual(r.inputCoverage.vargas,[]);assert.ok(r.warnings.some(x=>x.includes('No divisional chart')));});
 test('MD AD PD timing only uses provided windows',()=>{const r=buildPredictionV2(input);const d=r.timing.dasha.find(x=>x.domain==='career');assert.ok(d.windows.some(x=>x.level==='MD'));assert.ok(d.windows.some(x=>x.level==='AD'));assert.ok(d.windows.some(x=>x.level==='PD'));});
@@ -80,14 +80,14 @@ test('actual V1 v262 synthesis output and V1 evidence are compared domain-by-dom
  assert.equal(v1.ok,true);
  assert.equal(v1.engine,'smv-deterministic-synthesis-v262');
  assert.ok(Array.isArray(v1.ta.life)&&Array.isArray(v1.en.life));
- assert.equal(v2.domains.length,41);
+ assert.equal(v2.domains.length,19);
  assert.equal(v2.inputCoverage.legacyDomainAssessments,19);
  assert.equal(v2.inputCoverage.domainTimingWindows,19);
  assert.equal(comparison.comparableDomains,19);
  assert.equal(comparison.domainsWithStateComparison,19);
- assert.ok(comparison.comparisons.filter(x=>x.comparable).every(x=>x.v1State&&x.v2Direction));
+ assert.ok(comparison.comparisons.every(x=>x.v1State&&x.v2Direction));
  assert.ok(v2.timing.domain.some(x=>x.windows.some(w=>w.source==='v1-domain-dasha-window')));
  assert.deepEqual(v2.narrative,[],'legacy domain timing and broad evidence states must never be rendered as customer predictions');
  assert.equal(v2.productionActivated,false);
 });
-test('100 synthetic inputs retain stable safe output',()=>{for(let i=0;i<100;i++){const polarity=i%2?'support':'pressure';const r=buildPredictionV2({chart:{planets:[{name:'Jupiter',house:9,polarity}],houses:[{number:9,lord:'Jupiter',polarity}]}});assert.equal(r.domains.length,41);assert.equal(r.productionActivated,false);}});
+test('100 synthetic inputs retain stable safe output',()=>{for(let i=0;i<100;i++){const polarity=i%2?'support':'pressure';const r=buildPredictionV2({chart:{planets:[{name:'Jupiter',house:9,polarity}],houses:[{number:9,lord:'Jupiter',polarity}]}});assert.equal(r.domains.length,19);assert.equal(r.productionActivated,false);}});

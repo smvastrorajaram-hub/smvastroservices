@@ -2364,6 +2364,9 @@ try{
         // observations IN each house; do not append legacy separate II/III/80y.
         const v302=window.SMVD1IntegratedV303;
         if(!v302?.build||!v302?.html)throw new Error('Missing d1-integrated-reading.js and strength dependency');
+        delete lifeSlot.dataset.smvPredictionV2;
+        delete root.dataset.smvPredictionV2;
+        delete root.__smvPredictionV2Result;
         const context={currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,birthPlace:contextBirthPlace};
         const natalOnly=v302.build(fullChart,lang,context,null);
         lifeSlot.innerHTML=v302.html(natalOnly);
@@ -2392,8 +2395,14 @@ try{
           const report=base.language===lang?base:mod.translate15Year(full,base,lang);
           // No recalculation on Tamil/English toggle: cached Swiss dates and
           // same original natal chart are reused; only narrative translation runs.
-          const next=v302.build(fullChart,lang,context,report);
-          lifeSlot.innerHTML=v302.html(next);
+          const legacyNext=v302.build(fullChart,lang,context,report);
+          // Temporary review checkpoint: show the complete V1 result only.
+          // V2 rendering and V1/V2 comparison remain paused until the V1
+          // baseline has been reviewed separately.
+          lifeSlot.innerHTML=v302.html(legacyNext);
+          delete lifeSlot.dataset.smvPredictionV2;
+          delete root.dataset.smvPredictionV2;
+          delete root.__smvPredictionV2Result;
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
         }).catch(error=>{
           if(!stillCurrent())return;
@@ -2422,6 +2431,8 @@ try{
             if(!advancedRoot)return;
             const readiness=()=>{
               const section=advancedRoot.querySelector('.smv-advanced-part.life-predictions');
+              const v2Report=section?.querySelector('.smv-prediction-v2-report[data-smv-prediction-v2-ready="1"]');
+              if(v2Report)return {ready:true,failure:''};
               const integrated=section?.querySelector('.smv-v303-integrated[data-smv-integrated="12"]');
               const topics=integrated?.querySelectorAll('.smv-v303-house[data-d1-topic]')||[];
               const ids=new Set(Array.from(topics,t=>Number(t.getAttribute('data-d1-topic'))));
