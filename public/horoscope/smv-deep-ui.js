@@ -36,7 +36,17 @@ function mount(){const box=document.getElementById('tamilHoroscopeResult');if(!b
  cp.addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(window.SMVDeep.engine.renderMarkdown(last));cp.textContent='நகலெடுக்கப்பட்டது'}catch(_e){cp.textContent='நகலெடுக்க இயலவில்லை'}setTimeout(()=>{cp.textContent='நகலெடு'},2000)});
  const anchor=document.getElementById('tamilAdvancedAstrology');(anchor&&anchor.parentNode?anchor.parentNode:box).insertBefore(sec,anchor&&anchor.parentNode?anchor.nextSibling:null);box.classList.add('smv-deep-standalone-mode');}
 function tryMount(){try{mount()}catch(e){console.warn('[SMV deep] mount skipped',e)}}
+let resultObserver=null;
+function watchResult(){
+ const box=document.getElementById('tamilHoroscopeResult');
+ if(!box||resultObserver||typeof MutationObserver!=='function')return;
+ resultObserver=new MutationObserver(()=>{
+  if(!box.classList.contains('hidden')&&box.getAttribute('aria-busy')!=='true'&&getChart())tryMount();
+ });
+ resultObserver.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-busy']});
+}
+watchResult();
 window.addEventListener('smv:horoscope-full-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv:report-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv-language',()=>setTimeout(tryMount,0));
-if(document.readyState!=='loading')setTimeout(tryMount,500);else document.addEventListener('DOMContentLoaded',()=>setTimeout(tryMount,500));
+if(document.readyState!=='loading'){watchResult();setTimeout(tryMount,500)}else document.addEventListener('DOMContentLoaded',()=>{watchResult();setTimeout(tryMount,500)});
 window.SMVDeepUI={mount:tryMount,ensure};
 })();

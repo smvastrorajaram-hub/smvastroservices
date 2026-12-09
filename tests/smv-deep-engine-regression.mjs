@@ -11,6 +11,9 @@ const NS = globalThis.SMVDeep;
 const chart = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-perambalur.json', import.meta.url), 'utf8'));
 const REF = Date.UTC(2026, 11, 8);
 const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
+const deepUiSource = readFileSync(new URL('../public/horoscope/smv-deep-ui.js', import.meta.url), 'utf8');
+const horoscopeSource = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+const pwaSource = readFileSync(new URL('../public/horoscope/pwa.js', import.meta.url), 'utf8');
 
 test('43 life areas are registered, including the original 19', () => {
   assert.equal(NS.domains.list.length, 43);
@@ -76,4 +79,12 @@ test('double transit and dasha convergence are computed from the sign-ingress ta
 
 test('band thresholds are calibrated per area and bands are spread over the four levels', () => {
   for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
+});
+
+test('Deep 43-area panel mounts on fresh Tamil chart release, including basic-only paths', () => {
+  assert.match(deepUiSource, /new MutationObserver/);
+  assert.match(deepUiSource, /aria-busy/);
+  assert.match(horoscopeSource, /delete resultBox\.__smvBirthChart/);
+  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(\)/);
+  assert.match(pwaSource, /getRegistration\(\)\.then/);
 });

@@ -3288,6 +3288,9 @@ if(lat===''||lon===''){
     // button shows the loading state. Nothing is revealed until every calculation
     // in the advanced batch has completed.
     if(resultBox){
+      // Clear the previous chart before starting a new birth calculation so
+      // the Deep Prediction UI can never mount against stale birth data.
+      delete resultBox.__smvBirthChart;
       resultBox.classList.add('hidden');
       resultBox.setAttribute('aria-busy','true');
       resultBox.innerHTML='';
@@ -3361,6 +3364,9 @@ if(lat===''||lon===''){
         resultBox.setAttribute('aria-busy','false');
         requestAnimationFrame(()=>resultBox.scrollIntoView({behavior:'auto',block:'start'}));
       }
+      // Mount the standalone 43-area prediction panel when the fresh chart is
+      // released, including basic-only and access-gated horoscope paths.
+      window.SMVDeepUI?.mount?.();
       return d;
     }catch(e){
       if(e?.name==='AbortError') alert('Horoscope calculation timed out after 120 seconds. Please check the Render server and try again.');
