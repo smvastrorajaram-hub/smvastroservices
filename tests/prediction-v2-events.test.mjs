@@ -38,18 +38,16 @@ function makeInput({d1Polarity=()=>'support',vargaPolarity=()=>'support',missing
   };
 }
 
-test('expanded event catalogue covers 41 life domains with 62 distinct event classes',()=>{
-  assert.equal(DOMAIN_DEFINITIONS.length,41);
-  assert.equal(EVENT_RULES.length,62);
-  assert.equal(new Set(EVENT_RULES.map(rule=>rule.id)).size,62);
+test('event catalogue covers all 19 life domains with two distinct event types each',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,19);
+  assert.equal(EVENT_RULES.length,38);
   const uniqueTamilPredictions=new Set();
   const uniqueEnglishPredictions=new Set();
   const internalLanguage=/(?:ஆதாரம்|சான்று|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்|evidence|confidence|rule\\s*id|score formula|provenance|\\bD(?:1|2|3|4|7|9|10|12|20|24|30)\\b|\\b(?:sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|planet|house|bhava|lagna|dasha|transit)\\b)/i;
   for(const domain of DOMAIN_DEFINITIONS){
     const rules=EVENT_RULES.filter(rule=>rule.domain===domain.id);
-    const expectedCount=domain.id==='career'?4:(['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'].includes(domain.id)?1:2);
-    assert.equal(rules.length,expectedCount,domain.id);
-    assert.equal(new Set(rules.map(rule=>rule.id)).size,expectedCount);
+    assert.equal(rules.length,2,domain.id);
+    assert.equal(new Set(rules.map(rule=>rule.id)).size,2);
     for(const rule of rules){
       assert.ok(rule.houses.length>=3,rule.id);
       assert.match(rule.varga,/^D(?:[1-9]|[12][0-9]|30)$/);
@@ -68,90 +66,29 @@ test('expanded event catalogue covers 41 life domains with 62 distinct event cla
   assert.equal(uniqueEnglishPredictions.size,EVENT_RULES.length,'event predictions must be distinct in English');
 });
 
-test('the 22 imported domains preserve primary/secondary houses, karakas and an explicit V2 event Varga',()=>{
-  const importedIds=['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'];
-  for(const id of importedIds){
-    const domain=DOMAIN_DEFINITIONS.find(item=>item.id===id);
-    assert.ok(domain,id+' domain exists');
-    assert.ok(domain.primaryHouses?.length,id+' primary house mapping');
-    assert.ok(domain.secondaryHouses?.length,id+' secondary house mapping');
-    assert.ok(domain.karakas?.length,id+' karaka mapping');
-    assert.deepEqual(domain.houses,[...new Set([...domain.primaryHouses,...domain.secondaryHouses])],id+' merged relevance houses');
-    const rules=EVENT_RULES.filter(rule=>rule.domain===id);
-    assert.equal(rules.length,1,id+' one focused event');
-    assert.deepEqual(rules[0].houses,domain.houses,id+' event houses match the source mapping');
-    assert.ok(domain.vargas.includes(rules[0].varga),id+' required event Varga is documented');
-  }
-});
-
-test('independent D1 plus required varga confirmation generates detailed bilingual events across all 41 domains',()=>{
+test('independent D1 plus required varga confirmation generates detailed bilingual events across all 19 domains',()=>{
   const result=buildPredictionV2(makeInput());
   assert.equal(result.mode,'shadow-only');
   assert.equal(result.productionActivated,false);
-  assert.equal(result.eventCatalog,'smv-life-events-v2.2.0');
-  assert.equal(result.domains.length,41);
+  assert.equal(result.eventCatalog,'smv-life-events-v2.1.0');
+  assert.equal(result.domains.length,19);
   const internalEvents=result.domains.flatMap(domain=>domain.eventPredictions);
-  assert.equal(internalEvents.length,62);
-  assert.equal(result.narrative.length,62);
-  assert.ok(result.domains.every(domain=>domain.eventPredictions.length=== (domain.domain==='career'?4: (['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'].includes(domain.domain)?1:2))));
+  assert.equal(internalEvents.length,38);
+  assert.equal(result.narrative.length,38);
+  assert.ok(result.domains.every(domain=>domain.eventPredictions.length===2));
   assert.ok(internalEvents.every(event=>event.readyForReport===true));
   assert.ok(internalEvents.every(event=>event.internalAssessment.trace.length>=3));
-  const careerEvent=internalEvents.find(event=>event.eventId==='career_advancement');
-  assert.ok(careerEvent.timeWindows.some(window=>window.start==='2027-02-01'));
-  assert.equal(careerEvent.internalAssessment.eventTiming.status,'convergent-dasha-transit');
-});
-
-test('event prose adds a domain focus sentence selected from the strongest matching D1 topic house',()=>{
-  const result=buildPredictionV2(makeInput());
-  const career=result.domains.find(domain=>domain.domain==='career');
-  const event=career.eventPredictions.find(item=>item.eventId==='career_advancement');
-  assert.ok(event);
-  assert.equal(event.internalAssessment.personalization.mode,'evidence-selected-domain-focus');
-  assert.equal(event.internalAssessment.personalization.focusHouse,10);
-  assert.match(event.prediction.ta,/பதவி, அதிகாரம்/);
-  assert.match(event.prediction.en,/Role, authority/);
-});
-
-test('aligned V2 Shadbala and Bhava Bala enrich internal audit only and never change event direction',()=>{
-  const raw=makeInput();
-  const without=buildPredictionV2(raw);
-  const baseline=without.domains.flatMap(domain=>domain.eventPredictions)
-    .map(event=>[event.eventId,event.direction]);
-  raw.strengths={
-    available:true,
-    method:'BPHS_I_CH27_SHADBALA_AND_SEPARATE_BHAVA_BALA',
-    chartAlignment:{aligned:true,toleranceDegrees:0.01,maxDifferenceDegrees:0.002},
-    shadbala:{
-      Sun:{available:true,totalVirupa:572.3,totalRupa:9.538,requiredVirupa:390,ratio:1.47,rank:1,rankDenominator:7,components:{sthana:198.4}},
-      Saturn:{available:true,totalVirupa:397.2,totalRupa:6.62,requiredVirupa:300,ratio:1.32,rank:3,rankDenominator:7,components:{sthana:162.4}}
-    },
-    bhavaBala:{available:true,method:'BPHS_I_CH27_BHAVA_BALA',birthPeriod:'night',rows:[
-      {house:10,available:true,lord:'Jupiter',totalVirupa:371.8,totalRupa:6.197,digBalaVirupa:29.34},
-      {house:11,available:true,lord:'Saturn',totalVirupa:357.9,totalRupa:5.965,digBalaVirupa:49.78}
-    ]}
-  };
-  const withStrength=buildPredictionV2(raw);
-  const after=withStrength.domains.flatMap(domain=>domain.eventPredictions)
-    .map(event=>[event.eventId,event.direction]);
-  assert.deepEqual(after,baseline,'strength values must not alter event generation or polarity');
-  const career=withStrength.domains.find(domain=>domain.domain==='career');
-  const event=career.eventPredictions.find(item=>item.eventId==='career_advancement');
-  const context=event.internalAssessment.chartAnalysis.strengthContext;
-  assert.equal(context.status,'aligned-context-only');
-  assert.equal(context.shadbala.Saturn.totalVirupa,397.2);
-  assert.ok(context.bhavaBala.houses.some(row=>row.house===10));
-  assert.equal(context.policy.strengthDoesNotCreateEventVote,true);
-  const publicText=JSON.stringify(withStrength.narrative);
-  assert.doesNotMatch(publicText,/Shadbala|397\.2|totalVirupa|strengthContext/i);
+  assert.ok(internalEvents.some(event=>event.timeWindows.some(window=>window.start==='2027-01-01')));
 });
 
 test('customer narrative is a strict allow-list and never exposes internal trace, rule, score or planet details',()=>{
   const result=buildPredictionV2(makeInput());
   assert.ok(result.narrative.length>0);
   for(const item of result.narrative){
-    const allowedKeys=['domain','domainTitle','title','prediction','practicalGuidance'];
-    if(item.timeWindows) allowedKeys.push('timeWindows');
-    assert.deepEqual(Object.keys(item).sort(),allowedKeys.sort());
+    assert.deepEqual(
+      Object.keys(item).sort(),
+      ['domain','domainTitle','title','prediction','timeWindows','practicalGuidance'].sort()
+    );
     for(const window of item.timeWindows||[]){
       assert.deepEqual(Object.keys(window).sort(),['end','start']);
     }
@@ -179,7 +116,7 @@ test('neutral or one-sided unconfirmed facts do not produce an event forecast',(
 test('pressure-only event and mixed event retain their internal polarity but use prediction-only wording',()=>{
   const pressure=buildPredictionV2(makeInput({d1Polarity:()=>'pressure',vargaPolarity:()=>'pressure'}));
   const pressuredCareer=pressure.domains.find(domain=>domain.domain==='career').eventPredictions;
-  assert.equal(pressuredCareer.length,4);
+  assert.equal(pressuredCareer.length,2);
   assert.ok(pressuredCareer.every(event=>event.direction==='pressure'));
   assert.ok(pressure.narrative.every(item=>!JSON.stringify(item).match(/evidence|Saturn|D10|ஆதாரம்|தசா/i)));
 
@@ -191,16 +128,13 @@ test('pressure-only event and mixed event retain their internal polarity but use
     .find(event=>event.eventId==='career_advancement');
   assert.ok(mixedCareer);
   assert.equal(mixedCareer.direction,'mixed');
-  assert.ok(mixedCareer.prediction.ta.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.ta));
-  assert.ok(mixedCareer.prediction.en.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.en));
-  assert.match(mixedCareer.prediction.ta,/பதவி, அதிகாரம்/);
-  assert.match(mixedCareer.prediction.en,/Role, authority/);
+  assert.equal(mixedCareer.prediction.ta,MIXED_EVENT_NARRATIVES.career_advancement.ta);
+  assert.equal(mixedCareer.prediction.en,MIXED_EVENT_NARRATIVES.career_advancement.en);
   assert.doesNotMatch(JSON.stringify(mixedCareer.prediction),/அதே நேரத்தில்|At the same time|அழுத்தம்|\\bpressure\\b/i);
 });
 
-test('event forecast windows require overlap between a related Dasha and topic transit',()=>{
+test('event forecast windows clamp active dashas to the reference date',()=>{
   const input=makeInput();
-  input.referenceDate='2026-12-08';
   input.dashas=PLANETS.map(lord=>({
     level:'MD',lord,start:'2025-01-01',end:'2027-06-30'
   }));
@@ -209,8 +143,7 @@ test('event forecast windows require overlap between a related Dasha and topic t
   assert.ok(event);
   assert.ok(event.timeWindows.length>0);
   assert.ok(event.timeWindows.every(window=>window.start>=input.referenceDate));
-  assert.ok(event.timeWindows.some(window=>window.start==='2027-02-01'&&window.end==='2027-05-31'));
-  assert.equal(event.internalAssessment.eventTiming.status,'convergent-dasha-transit');
+  assert.ok(event.timeWindows.some(window=>window.start==='2026-12-08'));
 });
 
 test('V1 legacy domain states and windows cannot create V2 event predictions by themselves',()=>{
@@ -238,7 +171,7 @@ test('duplicate bilingual event claims are rendered only once',()=>{
   assert.doesNotMatch(JSON.stringify(report),/Saturn|internal|trace/);
 });
 
-test('all 62 event classes have distinct event-authored mixed narratives without stock connectors',()=>{
+test('all 38 event classes have distinct event-authored mixed narratives without stock connectors',()=>{
   assert.equal(Object.keys(MIXED_EVENT_NARRATIVES).length,EVENT_RULES.length);
   const tamil=new Set();
   const english=new Set();
@@ -250,8 +183,8 @@ test('all 62 event classes have distinct event-authored mixed narratives without
     tamil.add(copy.ta);
     english.add(copy.en);
   }
-  assert.equal(tamil.size,62);
-  assert.equal(english.size,62);
+  assert.equal(tamil.size,38);
+  assert.equal(english.size,38);
 });
 
 test('event catalogue impact wording avoids internal pressure labels',()=>{

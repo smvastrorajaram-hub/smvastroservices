@@ -258,34 +258,5 @@ export async function calculatePredictionV2Input(raw = {}) {
     independentlyCalculatedByV2:true,
     usesV1CalculationOrNarrative:false
   };
-  let strengths = null;
-  try {
-    // Separate raw-birth BPHS strength calculation; only aligned results are
-    // exposed as chart context. They never create polarity or event votes.
-    strengths = await calculatePredictionV2Strength({
-      birthDate,
-      birthTime:time.text,
-      latitude,
-      longitude,
-      timezone,
-      utcOffsetMinutes:birthInstant.offsetMinutes
-    }, d1);
-    input.strengths = strengths;
-  } catch (error) {
-    input.warnings = [
-      ...(input.warnings || []),
-      'V2 BPHS strength sidecar unavailable: ' + error.message
-    ];
-  }
-  metadata.strengthSidecar = {
-    attempted:true,
-    available:Boolean(strengths?.available),
-    chartAligned:Boolean(strengths?.chartAlignment?.aligned),
-    maxDifferenceDegrees:strengths?.chartAlignment?.maxDifferenceDegrees ?? null,
-    method:strengths?.method || null,
-    createsEventPolarity:false,
-    changesEventPublicationGate:false,
-    expertReviewRequired:true
-  };
-  return {input, metadata, swiss, strengths, warnings:input.warnings || []};
+  return {input, metadata, swiss};
 }

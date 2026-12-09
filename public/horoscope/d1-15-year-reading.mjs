@@ -329,7 +329,7 @@ async function computeTransitTimeline(full,payload,{onProgress,signal}={}){
  const dateData=t=>{const key=stamp(t);if(store.has(key))return store.get(key);const data=four(transit({...input,date:key}));store.set(key,data);return data;};
  // Initialize the same local Swiss WASM used by the existing horoscope engine.
  await calculateSwiss({...input,date:dates.referenceDate});
- let last=born,lastPos=dateData(born),events=[],samples=[],step=7*ONE_DAY,iterations=0;
+ let last=born,lastPos=dateData(born),initialPos=lastPos,events=[],samples=[],step=7*ONE_DAY,iterations=0;
  const pushEvent=(planet,a,b,oldSign,newSign)=>{let lo=a,hi=b;while(hi-lo>ONE_DAY){const mid=lo+Math.floor((hi-lo)/(2*ONE_DAY))*ONE_DAY;const snap=dateData(mid);if(snap[planet].sign===oldSign)lo=mid;else hi=mid;}events.push({date:stamp(hi),planet,from:oldSign,to:newSign,positions:dateData(hi)});};
  for(let cursor=Math.min(born+step,end);;cursor=Math.min(cursor+step,end)){
   if(signal?.aborted)throw new Error('Transit generation across the coming 15 years was cancelled.');
@@ -352,7 +352,7 @@ async function computeTransitTimeline(full,payload,{onProgress,signal}={}){
   const mid=stamp(day(from)+Math.floor((day(to)-day(from))/(2*ONE_DAY))*ONE_DAY);
   samples.push({age:yearsAge(dates.birth,from),forecastYear:y+1,from,to,date:mid,pos:dateData(day(mid)),events:events.filter(e=>e.date>=from&&e.date<to)});
  }
- return {birth:dates.birth,referenceDate:dates.referenceDate,end:dates.end,years:samples,events,stepDays:7,precision:'sign-change date refined to a daily boundary after seven-day sampling; very short reversals between samples cannot be ruled out',samplesChecked:store.size};
+ return {birth:dates.birth,referenceDate:dates.referenceDate,end:dates.end,initialPositions:Object.fromEntries(KEY.map(planet=>[planet,{sign:initialPos[planet].sign,retrograde:initialPos[planet].retrograde}])),years:samples,events,stepDays:7,precision:'sign-change date refined to a daily boundary after seven-day sampling; very short reversals between samples cannot be ruled out',samplesChecked:store.size};
 }
 /* V299 transit reading: house-specific actions vary by planet and by age.
    Only a newly changed/activated link is narrated; the full ingress log remains factual. */

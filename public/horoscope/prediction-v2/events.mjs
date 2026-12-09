@@ -1,8 +1,6 @@
 import { DOMAIN_BY_ID } from './domains.mjs';
 import { EVENT_RULES, EVENT_CATALOG_VERSION } from './event-catalog.mjs';
 import { MIXED_EVENT_NARRATIVES } from './event-narrative-copy.mjs';
-import { DOMAIN_NARRATIVE_COPY } from './domain-narrative-copy.mjs';
-import { buildEventSpecificTiming } from './event-timing.mjs';
 
 const DIRECTIONAL = new Set(['support', 'pressure']);
 const STRUCTURAL_SOURCES = new Set(['house-lord', 'house-occupant', 'varga-house-lord', 'varga-occupant']);
@@ -18,33 +16,57 @@ function houseSignals(evidence, chartName, rule, polarity) {
   return [...byHouse.values()].sort((a, b) => a.house - b.house);
 }
 
-function selectContextFocus(domain, rule, d1Support, d1Pressure, direction) {
-  const profile = DOMAIN_NARRATIVE_COPY[domain.id];
-  if (!profile?.focus) return null;
-  const directionalSignals = direction === 'support'
-    ? d1Support
-    : direction === 'pressure'
-      ? d1Pressure
-      : [...d1Support, ...d1Pressure];
-  const ordered = [...directionalSignals]
-    .filter(item => (rule.houses || []).includes(item.house))
-    .sort((a,b) => (b.weight ?? 0) - (a.weight ?? 0) || a.house - b.house);
-  for (const item of ordered) {
-    const copy = profile.focus[item.house];
-    if (copy?.ta && copy?.en) return {house:item.house,copy};
+function dateWindowIsUsable(window, referenceDate) {
+  return window && typeof window.start === 'string' && typeof window.end === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(window.start) && /^\d{4}-\d{2}-\d{2}$/.test(window.end) &&
+    window.start <= window.end && (!referenceDate || window.end >= referenceDate);
+}
+
+function collectEventTimeWindows(input, rule, domain) {
+  const relevantPlanets = new Set(domain.karakas);
+  for (const house of input.chart.houses) {
+    if (!rule.houses.includes(house.number)) continue;
+    if (house.lord) relevantPlanets.add(house.lord);
+    for (const occupant of house.occupants) relevantPlanets.add(occupant);
   }
-  return null;
+  for (const planet of input.chart.planets) {
+    if (planet.house && rule.houses.includes(planet.house)) relevantPlanets.add(planet.name);
+  }
+
+  const windows = [];
+  for (const period of input.dashas) {
+    const related = relevantPlanets.has(period.lord) ||
+      (period.relatedLords || []).some(lord => relevantPlanets.has(lord));
+    if (related && dateWindowIsUsable(period, input.referenceDate)) {
+      windows.push({
+        start: input.referenceDate && period.start < input.referenceDate ? input.referenceDate : period.start,
+        end: period.end,
+        level: period.level
+      });
+    }
+  }
+  for (const transit of input.transits) {
+    const related = relevantPlanets.has(transit.planet) ||
+      (transit.house !== null && rule.houses.includes(transit.house));
+    if (related && dateWindowIsUsable(transit, input.referenceDate)) {
+      windows.push({start: transit.start, end: transit.end, level: 'TRANSIT'});
+    }
+  }
+
+  const unique = new Map();
+  for (const window of windows) {
+    const key = window.start + '|' + window.end;
+    const rank = ({PD: 0, AD: 1, 'MD/AD': 2, MD: 3, TRANSIT: 4})[window.level] ?? 5;
+    const old = unique.get(key);
+    if (!old || rank < old.rank) unique.set(key, {...window, rank});
+  }
+  return [...unique.values()]
+    .sort((a, b) => a.start.localeCompare(b.start) || a.rank - b.rank || a.end.localeCompare(b.end))
+    .slice(0, 4)
+    .map(({start, end}) => ({start, end}));
 }
 
-function appendContextFocus(prediction, focus) {
-  if (!focus) return prediction;
-  return {
-    ta: prediction.ta + ' ' + focus.copy.ta,
-    en: prediction.en + ' ' + focus.copy.en
-  };
-}
-
-function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, eventTimingAudit) {
+function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals) {
   const houseNumbers = new Set(rule.houses);
   const planetNames = new Set(domain.karakas);
   for (const house of input.chart.houses) {
@@ -100,64 +122,6 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
         .map(name=>[name,input.ashtakavarga.bhinna[name][input.ashtakavarga.signNames.indexOf(sign)]]))
     }))
   } : null;
-  // Aligned raw-birth Shadbala/Bhava Bala are retained as audit context only.
-  // They must never create polarity, add an evidence vote or bypass D1+Varga gates.
-  const strengthAligned = input.strengths?.available === true &&
-    input.strengths?.chartAlignment?.aligned === true;
-  const strengthContext = strengthAligned ? {
-    status:'aligned-context-only',
-    method:input.strengths.method || null,
-    chartAlignment:{
-      toleranceDegrees:input.strengths.chartAlignment.toleranceDegrees ?? null,
-      maxDifferenceDegrees:input.strengths.chartAlignment.maxDifferenceDegrees ?? null
-    },
-    shadbala:Object.fromEntries([...planetNames]
-      .filter(name=>input.strengths.shadbala?.[name])
-      .map(name=>{
-        const row=input.strengths.shadbala[name];
-        return [name,{
-          available:row.available === true,
-          totalVirupa:row.totalVirupa ?? null,
-          totalRupa:row.totalRupa ?? null,
-          requiredVirupa:row.requiredVirupa ?? null,
-          ratio:row.ratio ?? null,
-          rank:row.rank ?? null,
-          rankDenominator:row.rankDenominator ?? null,
-          components:row.components || null
-        }];
-      })),
-    bhavaBala:{
-      available:input.strengths.bhavaBala?.available === true,
-      method:input.strengths.bhavaBala?.method || null,
-      birthPeriod:input.strengths.bhavaBala?.birthPeriod || null,
-      houses:(input.strengths.bhavaBala?.rows || [])
-        .filter(row=>houseNumbers.has(row.house))
-        .map(row=>({
-          house:row.house,available:row.available === true,
-          lord:row.lord || null,totalVirupa:row.totalVirupa ?? null,
-          totalRupa:row.totalRupa ?? null,
-          digBalaVirupa:row.digBalaVirupa ?? null,
-          aspectQuarterAdjustmentVirupa:row.aspectQuarterAdjustmentVirupa ?? null,
-          occupantAdjustmentVirupa:row.occupantAdjustmentVirupa ?? null,
-          timeBonusVirupa:row.timeBonusVirupa ?? null
-        }))
-    },
-    policy:{
-      strengthIsNotPolarity:true,
-      strengthDoesNotCreateEventVote:true,
-      strengthDoesNotChangePublicationGate:true
-    }
-  } : {
-    status:'not-available-or-not-chart-aligned',
-    available:Boolean(input.strengths?.available),
-    chartAligned:Boolean(input.strengths?.chartAlignment?.aligned),
-    reason:'Strength values are withheld from event context unless the independent strength chart matches the V2 D1 chart within the defined tolerance.',
-    policy:{
-      strengthIsNotPolarity:true,
-      strengthDoesNotCreateEventVote:true,
-      strengthDoesNotChangePublicationGate:true
-    }
-  };
   const timingEvidence = {
     relatedDashaPeriods:(input.dashas || []).filter(period=>
       planetNames.has(period.lord) ||
@@ -172,18 +136,10 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
     ).map(transit=>({
       planet:transit.planet,sign:transit.sign,house:transit.house,
       start:transit.start,end:transit.end,
-      startUtc:transit.startUtc ?? null,endUtc:transit.endUtc ?? null,
       ashtakavarga:transit.ashtakavarga || null
-    })),
-    eventSpecific:eventTimingAudit
+    }))
   };
   return {
-    domainRuleMap:{
-      primaryHouses:[...(domain.primaryHouses || domain.houses || [])],
-      secondaryHouses:[...(domain.secondaryHouses || [])],
-      eventHouses:[...rule.houses],
-      karakas:[...domain.karakas]
-    },
     D1:buildChartFacts(input.chart),
     [rule.varga]:buildChartFacts(input.vargas[rule.varga]),
     signalHouses:{
@@ -191,7 +147,6 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
       [rule.varga]:vargaSignals.map(item=>item.house)
     },
     ashtakavarga,
-    strengthContext,
     timingEvidence
   };
 }
@@ -217,20 +172,14 @@ function buildOneEvent(input, evidence, rule) {
   else if (pressureReady) direction = 'pressure';
   if (!direction) return null;
 
-  const basePrediction = direction === 'support'
+  const prediction = direction === 'support'
     ? rule.positive
     : direction === 'pressure'
       ? rule.pressure
       : MIXED_EVENT_NARRATIVES[rule.id];
   // A mixed result must have its own event-authored wording. Never stitch
   // two generic paragraphs together with a repeated stock connector.
-  if (!basePrediction) return null;
-
-  // Add one evidence-selected topic focus sentence. This remains authored
-  // human-readable copy; the selected house is retained only in the private audit.
-  const contextFocus = selectContextFocus(domain, rule, d1Support, d1Pressure, direction);
-  const prediction = appendContextFocus(basePrediction, contextFocus);
-  const eventTiming = buildEventSpecificTiming(input, rule, domain);
+  if (!prediction) return null;
 
   const trace = [...d1Support, ...d1Pressure, ...vargaSupport, ...vargaPressure].map(item => ({
     chart: item.chart,
@@ -249,15 +198,10 @@ function buildOneEvent(input, evidence, rule) {
     readyForReport: true,
     title: rule.title,
     prediction,
-    timeWindows: eventTiming.timeWindows,
+    timeWindows: collectEventTimeWindows(input, rule, domain),
     practicalGuidance: rule.guidance,
     internalAssessment: {
       requiredVarga: rule.varga,
-      personalization: {
-        mode: contextFocus ? 'evidence-selected-domain-focus' : 'event-catalogue-copy-only',
-        focusHouse: contextFocus?.house ?? null
-      },
-      eventTiming: eventTiming.audit,
       support: {
         d1HouseCount: d1Support.length,
         vargaHouseCount: vargaSupport.length,
@@ -271,8 +215,7 @@ function buildOneEvent(input, evidence, rule) {
       chartAnalysis: buildEventChartAnalysis(
         input, domain, rule,
         [...d1Support,...d1Pressure],
-        [...vargaSupport,...vargaPressure],
-        eventTiming.audit
+        [...vargaSupport,...vargaPressure]
       ),
       trace
     }

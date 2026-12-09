@@ -7,7 +7,7 @@ const num = value => value !== null && value !== undefined && value !== '' && Nu
 const date = value => { const s=str(value); if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const d=new Date(`${s}T00:00:00Z`); return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s?s:null; };
 const instant = value => {
   const s=str(value);
-  if(!s||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,3})?Z$/.test(s)) return null;
+  if(!s||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,3})?Z$/.test(s)) return null;
   const stamp=Date.parse(s);
   return Number.isFinite(stamp)?new Date(stamp).toISOString():null;
 };
@@ -83,7 +83,7 @@ function transit(raw) {
 }
 export function normalizePredictionInput(raw) {
   if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new TypeError('Prediction V2 input must be an object containing calculated chart evidence.');
-  const d1=chart(raw.chart&&typeof raw.chart==='object'?raw.chart:raw),warnings=arr(raw.warnings).map(str).filter(Boolean);
+  const d1=chart(raw.chart&&typeof raw.chart==='object'?raw.chart:raw),warnings=[];
   if(!d1.planets.length) warnings.push('Natal planet placements are missing or were not recognized.');
   if(!d1.houses.length) warnings.push('Natal house data is missing or was not recognized.');
   const rawD=raw.dashas?.periods??raw.chart?.dashas?.periods??raw.dashas??raw.periods;
@@ -109,10 +109,9 @@ export function normalizePredictionInput(raw) {
   const ashtakavarga=raw.ashtakavarga&&typeof raw.ashtakavarga==='object'?raw.ashtakavarga:null;
   const jaiminiAudit=raw.jaiminiAudit&&typeof raw.jaiminiAudit==='object'?raw.jaiminiAudit:null;
   const websiteEvidence=raw.websiteEvidence&&typeof raw.websiteEvidence==='object'?raw.websiteEvidence:null;
-  const strengths=raw.strengths&&typeof raw.strengths==='object'?raw.strengths:null;
   const suppliedVargas=Object.keys(vs).filter(k=>k!=='D1');
   if(!suppliedVargas.length) warnings.push('No divisional chart was supplied; V2 will not infer missing varga placements.');
   if(!dashas.length) warnings.push('No validated MD/AD/PD date windows were supplied; dasha timing is unavailable.');
   if(!transits.length) warnings.push('No dated transit windows were supplied; transit confirmation is unavailable.');
-  return {version:PREDICTION_V2_VERSION,referenceDate,birthDate,context:raw.context&&typeof raw.context==='object'?{age:num(raw.context.age),language:str(raw.context.language)||'ta',birthPlace:str(raw.context.birthPlace??raw.context.place),currentResidence:str(raw.context.currentResidence)}:{},chart:d1,vargas:vs,dashas,transits,domainEvidence,domainWindows,legacyDomains,ashtakavarga,jaiminiAudit,websiteEvidence,strengths,warnings,coverage:{natalPlanets:d1.planets.length,natalHouses:d1.houses.length,vargas:suppliedVargas,dashaPeriods:dashas.length,transitWindows:transits.length,explicitDomainEvidence:domainEvidence.length,domainTimingWindows:domainWindows.length,legacyDomainAssessments:legacyDomains.length,websiteAshtakavarga:Boolean(ashtakavarga),websiteJaiminiAudit:Boolean(jaiminiAudit),websiteEvidence:Boolean(websiteEvidence),strengthsAvailable:Boolean(strengths?.available),strengthChartAligned:Boolean(strengths?.chartAlignment?.aligned)}};
+  return {version:PREDICTION_V2_VERSION,referenceDate,birthDate,context:raw.context&&typeof raw.context==='object'?{age:num(raw.context.age),language:str(raw.context.language)||'ta',birthPlace:str(raw.context.birthPlace??raw.context.place),currentResidence:str(raw.context.currentResidence)}:{},chart:d1,vargas:vs,dashas,transits,domainEvidence,domainWindows,legacyDomains,ashtakavarga,jaiminiAudit,websiteEvidence,warnings,coverage:{natalPlanets:d1.planets.length,natalHouses:d1.houses.length,vargas:suppliedVargas,dashaPeriods:dashas.length,transitWindows:transits.length,explicitDomainEvidence:domainEvidence.length,domainTimingWindows:domainWindows.length,legacyDomainAssessments:legacyDomains.length,websiteAshtakavarga:Boolean(ashtakavarga),websiteJaiminiAudit:Boolean(jaiminiAudit),websiteEvidence:Boolean(websiteEvidence)}};
 }

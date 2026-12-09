@@ -1,26 +1,27 @@
-# Prediction Engine V2 — V1 separation and future handoff
+# Prediction Engine V2 — PR #765 / #766 with V1 Section X Preview
 
-## Current release boundary
+**Source baseline:** V2 code as merged through PR #766 (`7ea2b788265f98f2c7ffaf52e1e37b85d2c847b3`)
+**Catalogue:** 19 life domains / 38 event classes
+**Status:** Cloudflare Preview only; this PR must remain unmerged until owner approval.
 
-- Prediction Engine V2 is maintained as a standalone, shadow-only engine with **41 life domains and 62 event classes**.
-- The existing customer-facing Horoscope report continues to use the current V1 calculation and V1 Section X report.
-- V1's `horoscope.js`, `d1-15-year-reading.mjs`, `horoscope.css`, and `sw.js` are intentionally unchanged in this branch.
-- The V2 website adapter can accept a completed website calculation as a future integration interface, but no current website code calls it.
-- The V2 bilingual report renderer is available as a standalone module; it is not mounted into the customer-facing report.
-- No V2 report is shown to a customer, and no production activation occurs through this branch.
+## Preview behaviour
 
-## What is included in the isolated V2 engine
+- Section X runs the existing SMV ASTRO V1 Horoscope calculation first.
+- The original V1 result remains available in a collapsed comparison panel.
+- The V2 report uses the already-completed V1 chart, V1 divisional charts, existing Ashtakavarga/Jaimini results, Dasha data and the exact V1 15-year transit timeline.
+- The V2 path does not call its independent birth-data calculator and does not recalculate the natal chart.
+- The transit adapter requires the report date to match the V1 timeline, uses its actual initial planetary signs, validates ingress continuity and withholds invalid planetary windows.
+- If V2 cannot complete or validated transit data is unavailable, the full V1 Section-X report is restored.
+- Save/Print readiness recognises a completed V2 preview while retaining the existing V1 readiness path.
 
-- 41 V2 life-domain definitions and 62 event rules.
-- Bilingual domain narratives, event-specific narratives, event timing and report rendering.
-- Standalone birth-data calculation and an optional website-calculation adapter.
-- Evidence/Varga gates, abstention behavior and internal audit.
-- Regression tests, a 1992 comparison/quality-assessment build and CI checks.
+## Preserved release boundary
 
-## Future integration — separate approval required
+No Firebase, authentication, payment, quota, profile, booking or admin flow is changed. No other Horoscope section is routed through V2. Internal chart evidence, planet/house traces, scores, rule IDs and interpretation audit are not rendered as customer prose.
 
-A later V1-to-V2 rollout would be a distinct change. It would require a reviewed update to the Section X call path, the V1 transit-timeline handoff, report styling, Save/Print readiness and service-worker precaching. That work must be kept out of this isolated engine branch until explicitly approved.
+The V1 source files at the PR #766 merge baseline were byte-identical to the corresponding main-branch files before this preview integration. This PR changes only the Section-X presentation handoff, the V1 date-only transit bridge, preview styling, service-worker precaching and regression tests.
 
-## Review boundary
+## Verification
 
-The 41/62 catalogue and its Varga choices remain provisional Jyotisha hypotheses. Passing software tests does not demonstrate astrological correctness or predictive accuracy. Qualified Jyotisha review and outcome-labelled validation are required before customer-facing use.
+The original PR #765 Actions run passed 34/34 test cases. The PR #766 merge-candidate Actions run passed 53/53 test cases. This PR reruns the restored 19/38 suite with additional V1 integration, transit-validation, rendering and fallback tests.
+
+Passing software tests validates code behaviour only. The interpretation rules remain provisional and are not claims of calibrated predictive accuracy. This preview is not a production release. Merge and customer activation require separate explicit owner approval.

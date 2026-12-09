@@ -20,7 +20,7 @@ export function adaptV1EvidenceForPredictionV2(e) {
   x.lord=h.lord??h.lordPlanet??x.lord;x.lordHouse=h.lordHouse??x.lordHouse;
   x.occupants.push(...arr(h.occupants),...arr(h.planets));
   x.supportAspects.push(...arr(h.supportAspects));x.pressureAspects.push(...arr(h.pressureAspects));
-  x.polarity=h.polarity??h.signal??h.quality??h.state??x.polarity;
+  x.polarity=h.polarity??h.signal??h.quality??x.polarity;
  }
  const legacyDomains=arr(e.domains).map(d=>{
   const id=canonicalId(d?.id??d?.domain??d?.domainId);if(!id)return null;
