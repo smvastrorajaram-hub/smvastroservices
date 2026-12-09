@@ -498,49 +498,27 @@ app.get("/admin/access", async (req, res) => {
 // authoritative for Phase 1 dashboard routing and avoids depending on client
 // Firestore rules or a legacy smv_users.role value that may be stale.
 app.get("/account/role", async (req, res) => {
-  const requestStartedAt = Date.now();
-  const timings = {};
-  const measure = async (name, operation) => {
-    const startedAt = Date.now();
-    try {
-      return await operation();
-    } finally {
-      timings[name] = Date.now() - startedAt;
-    }
-  };
-  const finishTiming = () => {
-    timings.total = Date.now() - requestStartedAt;
-    res.set("Server-Timing", Object.entries(timings)
-      .map(([name, duration]) => name + ";dur=" + duration)
-      .join(", "));
-    // Exposes timing metadata only, not the authenticated response body.
-    res.set("Timing-Allow-Origin", "*");
-  };
-
-  const user = await measure("firebase-verify", () => requireUser(req, res));
+  const user = await requireUser(req, res);
   if (!user) return;
   const uid = String(user.uid || "").trim();
   if (!uid) {
-    finishTiming();
     return res.status(401).json({ success: false, error: "Authentication required." });
   }
 
   try {
     // These independent reads used to run one after another. Run them in one
     // Firestore round-trip while preserving the server-controlled Admin check.
-    const [adminResult, profileResult, canonicalResult] = await measure("identity-profile-direct-batch", () =>
-      Promise.allSettled([
+    const [adminResult, profileResult, canonicalResult] = await Promise.allSettled([
+
         isAdminUser(user),
         db.collection("smv_users").doc(uid).get(),
         db.collection("smv_astrologers").doc(uid).get()
-      ])
-    );
+      ]);
     // A user already authorized by the server Admin allowlist must not lose
     // Admin access merely because the parallel, non-Admin profile reads fail.
     if (adminResult.status === "rejected") throw adminResult.reason;
     if (adminResult.value === true) {
-      finishTiming();
-      res.set("Cache-Control", "no-store");
+        res.set("Cache-Control", "no-store");
       return res.json({ success: true, role: "admin" });
     }
     if (profileResult.status === "rejected") throw profileResult.reason;
@@ -573,8 +551,8 @@ app.get("/account/role", async (req, res) => {
       // canonical and legacy astrologer collections. Do the independent
       // membership checks in one batch instead of two serial Firestore waves.
       const [canonicalByUid, canonicalByPublicId, legacyDirect, legacyByUid, legacyByPublicId] =
-        await measure("customer-role-resolution-batch", () =>
-          Promise.all([
+        await Promise.all([
+
             db.collection("smv_astrologers").where("uid", "==", uid).limit(1).get(),
             publicId
               ? db.collection("smv_astrologers").where("publicId", "==", publicId).limit(1).get()
@@ -584,8 +562,7 @@ app.get("/account/role", async (req, res) => {
             publicId
               ? db.collection("smv_astrologer").where("publicId", "==", publicId).limit(1).get()
               : Promise.resolve(null)
-          ])
-        );
+          ]);
       const canonicalUidCandidate = queryCandidate(canonicalByUid);
       const canonicalPublicIdCandidate = queryCandidate(canonicalByPublicId);
       const legacyDirectCandidate = legacyDirect.exists ? (legacyDirect.data() || {}) : null;
@@ -617,15 +594,14 @@ app.get("/account/role", async (req, res) => {
     // Keep the existing Astrologer-profile fallback path unchanged; this
     // Customer-only batching must not alter the already-fast role flow.
     if (!astroProfile && storedRole === "astrologer") {
-      const [canonicalByUid, canonicalByPublicId, legacyDirect] = await measure("canonical-and-legacy-direct-batch", () =>
-        Promise.all([
+      const [canonicalByUid, canonicalByPublicId, legacyDirect] = await Promise.all([
+
           db.collection("smv_astrologers").where("uid", "==", uid).limit(1).get(),
           publicId
             ? db.collection("smv_astrologers").where("publicId", "==", publicId).limit(1).get()
             : Promise.resolve(null),
           db.collection("smv_astrologer").doc(uid).get()
-        ])
-      );
+        ]);
       const canonicalUidCandidate = queryCandidate(canonicalByUid);
       const canonicalPublicIdCandidate = queryCandidate(canonicalByPublicId);
       const legacyDirectCandidate = legacyDirect.exists ? (legacyDirect.data() || {}) : null;
@@ -644,14 +620,13 @@ app.get("/account/role", async (req, res) => {
     }
 
     if (!astroProfile && storedRole === "astrologer") {
-      const [legacyByUid, legacyByPublicId] = await measure("legacy-query-batch", () =>
-        Promise.all([
+      const [legacyByUid, legacyByPublicId] = await Promise.all([
+
           db.collection("smv_astrologer").where("uid", "==", uid).limit(1).get(),
           publicId
             ? db.collection("smv_astrologer").where("publicId", "==", publicId).limit(1).get()
             : Promise.resolve(null)
-        ])
-      );
+        ]);
       const legacyUidCandidate = queryCandidate(legacyByUid);
       const legacyPublicIdCandidate = queryCandidate(legacyByPublicId);
       if (matchesUid(legacyUidCandidate)) {
@@ -670,7 +645,6 @@ app.get("/account/role", async (req, res) => {
     const astrologerApproved = role === "astrologer" &&
       String(profile.status || "").trim().toLowerCase() === "active" &&
       astrologerStatus === "approved";
-    finishTiming();
     res.set("Cache-Control", "no-store");
     return res.json({
       success: true,
@@ -681,7 +655,6 @@ app.get("/account/role", async (req, res) => {
       astrologerProfileCollection: astroCollection || null
     });
   } catch (e) {
-    finishTiming();
     console.error("Authenticated role lookup failed:", e?.message || e);
     return res.status(500).json({ success: false, error: "Unable to verify account role." });
   }
