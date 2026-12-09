@@ -83,6 +83,24 @@ test('double transit and dasha convergence are computed from the sign-ingress ta
   assert.ok(dt.runs && dt.runs.length > 0);
 });
 
+test('predictAll returns all 43 reports and renders unique English-labelled sections', () => {
+  const all = NS.engine.predictAll(chart, { refMs: REF, name: 'T' });
+  assert.equal(all.order.length, 43);
+  assert.equal(Object.keys(all.areas).length, 43);
+  const html = NS.engine.renderHTML(all.areas.career, {
+    title: 'Career & Employment',
+    metaText: 'Pisces Lagna · Leo Moon sign · Magha Nakshatra',
+    bandLabel: 'Support level:',
+    bandText: 'Moderate',
+    evidenceTitle: 'Calculation Evidence',
+    sectionTitles: { primary: 'Primary House Analysis' },
+    idPrefix: 'career-'
+  });
+  assert.match(html, /<h3>Career &amp; Employment<\/h3>/);
+  assert.match(html, /<summary>Primary House Analysis<\/summary>/);
+  assert.match(html, /id="smv-deep-career-primary"/);
+});
+
 test('band thresholds are calibrated per area and bands are spread over the four levels', () => {
   for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
 });
@@ -108,6 +126,7 @@ test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X o
   assert.match(deepUiSource, /currently authored in Tamil/);
   assert.match(deepUiSource, /renderOptions\(rep,isEnglish/);
   assert.match(reportStoreSource, /createFullPredictionSnapshot\(detail\.root,lang\)/);
+  assert.match(reportStoreSource, /!e\.detail\?\.basicOnly&&!e\.detail\?\.noSavePrint\)attach\(e\.detail\)/);
   assert.match(reportStoreSource, /detail\?\.noSavePrint/);
   assert.match(deepPredictSource, /idPrefix/);
   assert.match(deepPredictSource, /o\.title\|\|rep\.title/);
