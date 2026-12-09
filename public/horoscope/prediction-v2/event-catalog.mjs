@@ -1180,14 +1180,14 @@ export const EVENT_RULES = Object.freeze([
     houses: [6,8,7,12], varga: "D6",
     positive: { ta: "ஒப்பந்தம், நிலுவைத் தீர்வு அல்லது கருத்து வேறுபாட்டை நடைமுறைப்படுத்தும் பேச்சுவார்த்தை முன்னேறலாம். பதிவுகள் மற்றும் காலக்கெடு தெளிவாக இருந்தால் முடிவு செயல்முறை சீராகலாம்.", en: "Negotiations around a contract, outstanding matter or disagreement may progress. Clear records and deadlines can help the process move in an orderly way." },
     pressure: { ta: "சட்ட நடைமுறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆவணங்கள் தேவைப்படலாம். முடிவு எப்படியாகும் என்பதை இந்தக் கணிப்பு உறுதி செய்யாது.", en: "Legal procedures may take time or require additional documents. This forecast cannot determine the outcome of a case." },
-    guidance: { ta: "ஆதார ஆவணங்களைப் பாதுகாத்து, வழக்கின் விவரங்களைத் தகுதியான வழக்கறிஞருடன் பரிசீலியுங்கள்.", en: "Preserve supporting documents and review the matter with a qualified lawyer." },
+    guidance: { ta: "முக்கிய ஆவணங்களைப் பாதுகாத்து, வழக்கின் விவரங்களைத் தகுதியான வழக்கறிஞருடன் பரிசீலியுங்கள்.", en: "Preserve supporting documents and review the matter with a qualified lawyer." },
     minD1Signals: 2, minVargaSignals: 1
   },
   {
     id: "competition_and_opposition_management", domain: "rivals", subdomain: "competition_and_opposition_management",
     title: { ta: "போட்டி மற்றும் எதிர்ப்பை கையாளுதல்", en: "Competition and opposition management" },
     houses: [6,7,8,12], varga: "D6",
-    positive: { ta: "போட்டி சூழலில் உங்கள் திறன், ஒழுங்கு மற்றும் ஆவண ஆதாரம் வெளிப்படும் வாய்ப்பு இருக்கலாம். பிரச்சினையைப் பிரித்து அணுகினால் தீர்வு காண உதவும்.", en: "Your skills, consistency and documented work may become more visible in a competitive setting. Breaking a problem into manageable parts may help." },
+    positive: { ta: "போட்டி சூழலில் உங்கள் திறன், ஒழுங்கு மற்றும் ஒழுங்கான ஆவணங்கள் வெளிப்படும் வாய்ப்பு இருக்கலாம். பிரச்சினையைப் பிரித்து அணுகினால் தீர்வு காண உதவும்.", en: "Your skills, consistency and documented work may become more visible in a competitive setting. Breaking a problem into manageable parts may help." },
     pressure: { ta: "எதிர்பார்ப்புகள் மோதலாம் அல்லது செயல்முறை நீளலாம். மற்றவர்களின் நோக்கத்தை ஆதாரமின்றி ஊகிப்பதைத் தவிர்க்க வேண்டும்.", en: "Expectations may conflict or the process may take longer. Avoid assuming other people's motives without evidence." },
     guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து, தேவையான இடத்தில் நடுநிலைமையான ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where appropriate." },
     minD1Signals: 2, minVargaSignals: 1
