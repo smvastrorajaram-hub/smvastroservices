@@ -19,7 +19,32 @@ export const DOMAIN_DEFINITIONS = Object.freeze([
   { id: 'foreigntravel', ta: 'வெளிநாடு, பயணம் மற்றும் இடமாற்றம்', en: 'Foreign travel and relocation', houses: [9, 12, 7, 4], vargas: ['D4', 'D9'], karakas: ['Rahu', 'Moon', 'Jupiter'] },
   { id: 'status', ta: 'புகழ், அங்கீகாரம் மற்றும் சமூக நிலை', en: 'Recognition, reputation and standing', houses: [10, 11, 1], vargas: ['D10'], karakas: ['Sun', 'Jupiter', 'Saturn'] },
   { id: 'fortune', ta: 'பாக்கியம் மற்றும் வாழ்க்கை வாய்ப்புகள்', en: 'Fortune and opportunity', houses: [9, 5, 1], vargas: ['D9'], karakas: ['Jupiter', 'Sun'] },
-  { id: 'spirituality', ta: 'ஆன்மிகம் மற்றும் உள்நோக்கு', en: 'Spirituality and inner development', houses: [9, 12, 5, 8], vargas: ['D20'], karakas: ['Jupiter', 'Ketu', 'Saturn'] }
+  { id: 'spirituality', ta: 'ஆன்மிகம் மற்றும் உள்நோக்கு', en: 'Spirituality and inner development', houses: [9, 12, 5, 8], vargas: ['D20'], karakas: ['Jupiter', 'Ketu', 'Saturn'] },
+
+  // Detailed life-area expansion adapted from the user-supplied Deep Prediction package.
+  // These are V2-owned topic definitions: all polarity/evidence is recalculated by V2.
+  { id: 'govjob', ta: 'அரசு வேலை மற்றும் பொதுத்துறை வாய்ப்பு', en: 'Government and public-sector career', houses: [10, 6, 1, 9, 11], vargas: ['D10', 'D24'], karakas: ['Sun', 'Saturn', 'Jupiter'] },
+  { id: 'foreign', ta: 'வெளிநாட்டு வாய்ப்பு மற்றும் குடியேற்றம்', en: 'Overseas opportunity and settlement', houses: [12, 9, 3, 7, 10], vargas: ['D4', 'D10'], karakas: ['Rahu', 'Saturn', 'Moon'] },
+  { id: 'income', ta: 'ஊதிய உயர்வு மற்றும் வருமானப் பெருக்கம்', en: 'Pay growth and additional income', houses: [11, 2, 10, 9], vargas: ['D2', 'D10'], karakas: ['Jupiter', 'Mercury', 'Venus'] },
+  { id: 'investment', ta: 'முதலீட்டு ஒழுங்கு மற்றும் அபாய மேலாண்மை', en: 'Investment discipline and risk management', houses: [2, 5, 8, 11, 9], vargas: ['D2'], karakas: ['Jupiter', 'Mercury', 'Rahu'] },
+  { id: 'inheritance', ta: 'பரம்பரைச் சொத்து மற்றும் வாரிசுரிமை', en: 'Inheritance and estate matters', houses: [2, 4, 8, 9, 11], vargas: ['D2', 'D4'], karakas: ['Saturn', 'Ketu', 'Jupiter'] },
+  { id: 'legal', ta: 'சட்ட விவகாரங்கள் மற்றும் தீர்வு முயற்சிகள்', en: 'Legal matters and dispute resolution', houses: [6, 7, 8, 12], vargas: ['D6', 'D9'], karakas: ['Saturn', 'Mars', 'Mercury'] },
+  { id: 'rivals', ta: 'போட்டியாளர்கள் மற்றும் எதிர்ப்பை கையாளுதல்', en: 'Competition and opposition management', houses: [6, 7, 8, 11, 12], vargas: ['D6'], karakas: ['Mars', 'Rahu', 'Saturn'] },
+  { id: 'vehicles', ta: 'வாகனம் மற்றும் வசதிப் பொருட்கள்', en: 'Vehicles and material comforts', houses: [4, 11, 2, 7], vargas: ['D4'], karakas: ['Venus', 'Moon', 'Mars'] },
+  { id: 'love', ta: 'காதல் மற்றும் மனம் சார்ந்த உறவு', en: 'Romantic relationships', houses: [5, 7, 11, 12], vargas: ['D9'], karakas: ['Venus', 'Moon'] },
+  { id: 'spouse', ta: 'வாழ்க்கைத் துணையின் இயல்பு மற்றும் பின்னணி', en: 'Spouse and shared-life context', houses: [7, 2, 1, 4], vargas: ['D9'], karakas: ['Venus', 'Jupiter'] },
+  { id: 'harmony', ta: 'திருமண வாழ்வின் இணக்கம் மற்றும் சவால்கள்', en: 'Marital harmony and shared responsibilities', houses: [7, 2, 4, 8, 12], vargas: ['D9'], karakas: ['Venus', 'Jupiter', 'Moon'] },
+  { id: 'mind', ta: 'மன அமைதி மற்றும் உணர்வு சமநிலை', en: 'Emotional balance and mental wellbeing', houses: [1, 4, 5, 12], vargas: ['D30'], karakas: ['Moon', 'Mercury'] },
+  { id: 'intellect', ta: 'அறிவுக்கூர்மை மற்றும் பகுப்பாய்வு திறன்', en: 'Intellect, memory and analytical ability', houses: [2, 3, 4, 5], vargas: ['D24'], karakas: ['Mercury', 'Jupiter'] },
+  { id: 'creativity', ta: 'கலை மற்றும் படைப்பாற்றல் வெளிப்பாடு', en: 'Creativity and artistic expression', houses: [2, 3, 5, 11], vargas: ['D24', 'D7'], karakas: ['Venus', 'Mercury', 'Moon'] },
+  { id: 'research', ta: 'ஆராய்ச்சி மற்றும் ஆழ்ந்த நிபுணத்துவம்', en: 'Research and specialist expertise', houses: [5, 8, 9, 12], vargas: ['D24', 'D20'], karakas: ['Ketu', 'Saturn', 'Mercury'] },
+  { id: 'friends', ta: 'நண்பர்கள் மற்றும் ஆதரவு வலையமைப்பு', en: 'Friendships and support networks', houses: [3, 5, 7, 11], vargas: ['D3'], karakas: ['Mercury', 'Jupiter'] },
+  { id: 'fame', ta: 'புகழ் மற்றும் பொது அடையாளம்', en: 'Public reputation and visibility', houses: [1, 5, 10, 11], vargas: ['D10'], karakas: ['Sun', 'Rahu', 'Jupiter'] },
+  { id: 'leadership', ta: 'தலைமை மற்றும் நிர்வாக ஆற்றல்', en: 'Leadership and management', houses: [1, 3, 9, 10], vargas: ['D10'], karakas: ['Sun', 'Mars', 'Saturn'] },
+  { id: 'stamina', ta: 'துணிவு மற்றும் செயல் தாங்குதிறன்', en: 'Initiative and physical resilience', houses: [1, 3, 6, 10], vargas: ['D6', 'D30'], karakas: ['Mars', 'Sun', 'Saturn'] },
+  { id: 'dharma', ta: 'தர்மம் மற்றும் ஆன்மிகச் சேவை', en: 'Dharma, pilgrimage and service', houses: [1, 5, 9, 12], vargas: ['D20'], karakas: ['Jupiter', 'Ketu', 'Sun'] },
+  { id: 'tech', ta: 'தொழில்நுட்பம் மற்றும் புதுமை முயற்சி', en: 'Technology and innovation', houses: [3, 5, 8, 10, 11], vargas: ['D10', 'D24'], karakas: ['Mercury', 'Rahu', 'Saturn'] },
+  { id: 'laterlife', ta: 'மூப்புக் காலம் மற்றும் ஓய்வு வாழ்க்கை', en: 'Later life and retirement planning', houses: [4, 9, 10, 12], vargas: ['D9', 'D12'], karakas: ['Saturn', 'Jupiter', 'Ketu'] }
 ]);
 
 export const DOMAIN_BY_ID = new Map(DOMAIN_DEFINITIONS.map(domain => [domain.id, domain]));
