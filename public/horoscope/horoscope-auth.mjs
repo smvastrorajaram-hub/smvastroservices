@@ -1,68 +1,21 @@
 // SMV HOROSCOPE authentication only. Horoscope calculations and location search are browser-local.
 const DEFAULT_BACKEND='https://smvastroservices.onrender.com';
 const state={backend:DEFAULT_BACKEND,token:'',user:null,auth:null,authReady:null,epoch:0};
-function renderAuthTimingPanel(){
- if(new URLSearchParams(location.search).get('smv-auth-timing')!=='1')return;
- const host=document.getElementById('smvHoroscopeControls')||document.body;
- if(!host)return;
- let panel=host.querySelector('#smvAuthTimingPanel');
- if(!panel){
-  panel=document.createElement('details');
-  panel.id='smvAuthTimingPanel';
-  panel.open=true;
-  panel.style.cssText='display:block;box-sizing:border-box;width:calc(100% - 20px);max-width:780px;min-width:0;margin:10px auto;padding:9px;border:1px dashed #b88935;border-radius:8px;background:#fffaf0;color:#30251f';
-  const summary=document.createElement('summary');
-  summary.textContent='Performance diagnostics (debug)';
-  summary.style.cursor='pointer';
-  const output=document.createElement('pre');
-  output.dataset.smvAuthTimingOutput='1';
-  output.style.cssText='display:block;box-sizing:border-box;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto;font:12px/1.5 ui-monospace,monospace;margin:8px 0 0';
-  panel.append(summary,output);
-  host.append(panel);
- }
- const history=window.__SMV_HOROSCOPE_AUTH_TIMINGS__||[];
- const authLines=history.map(x=>x.stage+': '+x.durationMs+' ms'+(x.httpStatus?' (HTTP '+x.httpStatus+')':'')+(x.success===false?' (failed)':''));
- const assets=performance.getEntriesByType('resource').filter(x=>/horoscope\.css|smv-ui\.css|v359-symmetric-gutters\.css|smv-horoscope-header-logo|smv-brand-logo|\/sw\.js(?:\?|$)|\/account\/role(?:\?|$)/i.test(x.name));
- const assetLines=assets.map(x=>{
-  const name=new URL(x.name,location.href).pathname.split('/').pop();
-  const transfer=x.transferSize>0?x.transferSize+' B':'cached / transfer size unavailable';
-  const serverStages=(x.serverTiming||[]).map(item=>item.name+' '+Math.round(item.duration)+' ms').join(', ');
-  return name+': '+Math.round(x.duration)+' ms; '+transfer+(serverStages?'; server: '+serverStages:'');
- });
- const output=panel.querySelector('[data-smv-auth-timing-output]');
- if(output)output.textContent='AUTH FLOW\n'+(authLines.join('\n')||'Waiting for authentication timings...')+'\n\nPAGE ASSETS\n'+(assetLines.join('\n')||'Resource timing is not available yet.')+'\n\nOnly timings/status are shown; no credentials or account identifiers are collected.';
-}
-function recordAuthTiming(stage,startedAt,details={}){
- const durationMs=Math.round((performance.now()-startedAt)*10)/10;
- const entry={stage,durationMs,...details};
- const history=window.__SMV_HOROSCOPE_AUTH_TIMINGS__||(window.__SMV_HOROSCOPE_AUTH_TIMINGS__=[]);
- history.push(entry);
- if(history.length>30)history.splice(0,history.length-30);
- console.info('[SMV HOROSCOPE auth timing]',entry);
- renderAuthTimingPanel();
- return durationMs;
-}
 const FIREBASE_CONFIG={apiKey:"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs",authDomain:(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev')?'smv-astro.firebaseapp.com':'auth.smvastroservices.in'),projectId:"smv-astro",storageBucket:"smv-astro.firebasestorage.app",messagingSenderId:"299081899217",appId:"1:299081899217:web:8d558df08e86037ea539f0"};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ta=()=>document.documentElement.lang==='ta'||document.body.classList.contains('tamil-mode');
 async function initLocalAuth(){
  if(state.authReady)return state.authReady;
  state.authReady=(async()=>{
-  const sdkImportStarted=performance.now();
   const [appMod,authMod]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js'),
    import('https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js')
   ]);
-  recordAuthTiming('firebase-sdk-import',sdkImportStarted);
   const app=appMod.getApps().find(a=>a.name==='smv-horoscope-local')||appMod.initializeApp(FIREBASE_CONFIG,'smv-horoscope-local');
   const auth=authMod.getAuth(app);
-  const persistenceStarted=performance.now();
   await authMod.setPersistence(auth,authMod.browserSessionPersistence);
-  recordAuthTiming('firebase-session-persistence',persistenceStarted);
   if(auth.authStateReady){
-   const stateReadyStarted=performance.now();
    await auth.authStateReady();
-   recordAuthTiming('firebase-auth-state-ready',stateReadyStarted,{hasCurrentUser:!!auth.currentUser});
   }
   state.auth=auth;
   if(auth.currentUser){await refreshLocalUser(auth.currentUser,true)}
@@ -76,40 +29,23 @@ async function refreshLocalUser(u,verifyRole=true,options={}){
    return false;
   }
   if(options.reload!==false){
-   const reloadStarted=performance.now();
    await u.reload();
-   if(options.flow)recordAuthTiming(options.flow+':firebase-user-reload',reloadStarted);
   }
   if(!u.emailVerified){state.token='';state.user=null;state.epoch++;renderAuthStatus(ta()?'மின்னஞ்சல் சரிபார்ப்பு முடிந்த பிறகு Login செய்யவும்.':'Verify your email before logging in.');return false}
-  const tokenStarted=performance.now();
   const forceRefresh=options.forceRefresh!==false;
-  let token;
-  try{token=await u.getIdToken(forceRefresh);}
-  catch(error){
-   if(options.flow)recordAuthTiming(options.flow+':firebase-token',tokenStarted,{forcedRefresh:forceRefresh,success:false,errorCode:String(error?.code||'')});
-   throw error;
-  }
-  if(options.flow)recordAuthTiming(options.flow+':firebase-token',tokenStarted,{forcedRefresh:forceRefresh,success:true});
-  let role='customer',isAdmin=false;
+   const token=await u.getIdToken(forceRefresh);
+   let role='customer',isAdmin=false;
   if(verifyRole){
    // Share the website's Admin-SDK-backed role decision with every native app.
    // This avoids client-only Firestore role reads and keeps Admin checks server-side.
    // Reset bootstrap failures so a temporary role-service outage can be retried.
-   const roleStarted=performance.now();
-   let response,authorization;
-   try{
-    response=await fetch(state.backend+'/account/role',{
+   const response=await fetch(state.backend+'/account/role',{
      method:'GET',
      headers:{Authorization:'Bearer '+token,Accept:'application/json'},
      cache:'no-store'
     });
-    authorization=await response.json().catch(()=>({}));
-   }catch(error){
-    if(options.flow)recordAuthTiming(options.flow+':render-account-role',roleStarted,{networkError:true});
-    throw error;
-   }
-   if(options.flow)recordAuthTiming(options.flow+':render-account-role',roleStarted,{httpStatus:response.status,authorized:response.ok&&authorization.success===true});
-   if(!response.ok||authorization.success!==true)
+    const authorization=await response.json().catch(()=>({}));
+    if(!response.ok||authorization.success!==true)
     throw Error(authorization.error||'Unable to verify your SMV account role.');
    role=String(authorization.role||'unknown').trim().toLowerCase();
    isAdmin=role==='admin';
@@ -134,30 +70,16 @@ function renderAuthStatus(message=''){
 }
 function showAuthForm(mode='login'){const host=document.getElementById('smvHoroscopeAuth');if(!host)return;host.dataset.mode=mode;host.querySelector('[data-auth-form]')?.removeAttribute('hidden');host.querySelector('[data-name-row]')?.toggleAttribute('hidden',mode==='login');host.querySelector('[data-phone-row]')?.toggleAttribute('hidden',mode==='login');const submit=host.querySelector('[data-auth-submit]');if(submit)submit.textContent=mode==='login'?(ta()?'LOGIN':'LOGIN'):(ta()?'REGISTER':'REGISTER');host.scrollIntoView({behavior:'auto',block:'center'});}
 async function loginLocal(){
- const totalStarted=performance.now();
- try{
-  const host=document.getElementById('smvHoroscopeAuth'),email=host.querySelector('[data-email]')?.value.trim(),password=host.querySelector('[data-password]')?.value||'';
-  if(!email||!password)throw Error(ta()?'Email மற்றும் Password தேவை.':'Email and password are required.');
-  const authReadyStarted=performance.now();
-  const {auth,authMod}=await initLocalAuth();
-  recordAuthTiming('login:firebase-ready-wait',authReadyStarted);
-  const signInStarted=performance.now();
-  let c;
-  try{c=await authMod.signInWithEmailAndPassword(auth,email,password);}
-  catch(error){
-   recordAuthTiming('login:firebase-sign-in',signInStarted,{success:false,errorCode:String(error?.code||'')});
-   throw error;
-  }
-  recordAuthTiming('login:firebase-sign-in',signInStarted,{success:true});
-  // Firebase sign-in already returns fresh user/emailVerified state and a valid
-  // ID token. Avoid a redundant accounts:lookup (reload) and forced token refresh.
-  const accepted=await refreshLocalUser(c.user,true,{reload:false,forceRefresh:false,flow:'login'});
-  host.querySelector('[data-auth-form]')?.setAttribute('hidden','');
-  recordAuthTiming('login:total',totalStarted,{success:accepted});
- }catch(error){
-  recordAuthTiming('login:total',totalStarted,{success:false,errorCode:String(error?.code||'')});
-  throw error;
- }
+ const host=document.getElementById('smvHoroscopeAuth'),
+  email=host.querySelector('[data-email]')?.value.trim(),
+  password=host.querySelector('[data-password]')?.value||'';
+ if(!email||!password)throw Error(ta()?'Email மற்றும் Password தேவை.':'Email and password are required.');
+ const {auth,authMod}=await initLocalAuth();
+ const credential=await authMod.signInWithEmailAndPassword(auth,email,password);
+ // Firebase sign-in already returns fresh verification state and a valid token.
+ // Avoid the redundant user reload and immediate forced token refresh.
+ await refreshLocalUser(credential.user,true,{reload:false,forceRefresh:false});
+ host.querySelector('[data-auth-form]')?.setAttribute('hidden','');
 }
 async function registerLocal(){const host=document.getElementById('smvHoroscopeAuth'),name=host.querySelector('[data-name]')?.value.trim(),phone=host.querySelector('[data-phone]')?.value.trim(),email=host.querySelector('[data-email]')?.value.trim(),password=host.querySelector('[data-password]')?.value||'';if(!name||!phone||!email||password.length<6)throw Error(ta()?'பெயர், செல்லுபடியாகும் மொபைல், Email மற்றும் குறைந்தது 6 எழுத்து Password தேவை.':'Name, valid mobile, email and a password of at least 6 characters are required.');const {auth,authMod}=await initLocalAuth();const c=await authMod.createUserWithEmailAndPassword(auth,email,password);try{const token=await c.user.getIdToken();const r=await fetch(state.backend+'/register-customer-profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({name,phone,language:ta()?'ta':'en'})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Customer profile registration failed.');await authMod.sendEmailVerification(c.user);await authMod.signOut(auth);state.token='';state.user=null;renderAuthStatus(ta()?'Verification email அனுப்பப்பட்டது. Verify செய்த பிறகு Login செய்யவும்.':'Verification email sent. Verify it, then login here.');}catch(e){try{await c.user.delete()}catch(_){}throw e}}
 async function logoutLocal(){try{sessionStorage.removeItem('smv-offline-owner')}catch{}const {auth,authMod}=await initLocalAuth();await authMod.signOut(auth);state.token='';state.user=null;state.epoch++;contexts.clear();window.__smvSwitchHoroscopeLanguage=null;window.__smvLastFullReport=null;for(const id of ['englishHoroscopeResult','tamilHoroscopeResult','mmResult']){const el=document.getElementById(id);if(el){el.replaceChildren();el.classList.add('hidden');}}renderAuthStatus();window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:false}}));}
