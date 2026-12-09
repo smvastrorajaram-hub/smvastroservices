@@ -59,18 +59,20 @@ test('renderer escapes authored text before placing it in the Horoscope page',()
   assert.match(html,/&lt;img/);
 });
 
-test('V1 Section X keeps the original report for comparison and uses V2 only in this preview path',async()=>{
+test('V1 Section X shows only the complete V1 result at the review checkpoint',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
-  assert.ok(source.includes("import('./prediction-v2/index.mjs')"));
-  assert.ok(source.includes('buildPredictionV2FromWebsiteFullResult(full'));
-  assert.ok(source.includes('lifeTimeline:base'));
-  assert.ok(source.includes("document.createElement('details')"));
-  assert.ok(source.includes('v1Baseline.append(v1Summary,v1Content)'));
-  assert.ok(source.includes('lifeSlot.insertAdjacentHTML'));
-  assert.ok(source.includes("lifeSlot.dataset.smvPredictionV2='v1-fallback'"));
+  assert.ok(source.includes('const legacyNext=v302.build(fullChart,lang,context,report)'));
+  assert.ok(source.includes('lifeSlot.innerHTML=v302.html(legacyNext)'));
+  assert.ok(source.includes('delete lifeSlot.dataset.smvPredictionV2'));
+  assert.ok(source.includes('delete root.dataset.smvPredictionV2'));
+  assert.ok(source.includes('delete root.__smvPredictionV2Result'));
+  assert.equal(source.includes("import('./prediction-v2/index.mjs')"),false);
+  assert.equal(source.includes("import('./prediction-v2/report.mjs')"),false);
+  assert.equal(source.includes('buildPredictionV2FromWebsiteFullResult(full'),false);
+  assert.equal(source.includes('v1Baseline.append(v1Summary,v1Content)'),false);
+  assert.equal(source.includes('lifeSlot.insertAdjacentHTML'),false);
   assert.equal(source.includes('buildPredictionV2FromBirthData'),false);
 });
-
 test('V1 15-year Swiss timeline passes its actual initial sign snapshot to V2',async()=>{
   const source=await readFile(new URL('../public/horoscope/d1-15-year-reading.mjs',import.meta.url),'utf8');
   assert.ok(source.includes('initialPos=lastPos'));
