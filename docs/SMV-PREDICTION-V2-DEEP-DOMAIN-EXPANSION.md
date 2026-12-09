@@ -1,10 +1,11 @@
 # SMV ASTRO Prediction Engine V2 — Deep domain expansion
 
-**Branch:** `feature/prediction-v2-deep-domain-expansion`  
+**Branch:** `feature/prediction-v2-41-62-v1-preserved`  
 **Status:** draft / shadow-only / qualified Jyotisha review required  
 **Catalogue:** `smv-life-events-v2.2.0`  
 **Scope:** 41 life domains and 62 event classes  
-**Production:** not activated; V1 remains unchanged
+**Production:** not activated; current users remain on V1  
+**Website integration:** deliberately not connected; this branch contains standalone V2 engine/report modules only
 
 ## 1. Source package and adaptation boundary
 
