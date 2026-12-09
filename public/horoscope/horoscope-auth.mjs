@@ -7,37 +7,45 @@ const ta=()=>document.documentElement.lang==='ta'||document.body.classList.conta
 async function initLocalAuth(){
  if(state.authReady)return state.authReady;
  state.authReady=(async()=>{
-  const appMod=await import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js');
-  const authMod=await import('https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js');
+  const [appMod,authMod]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js')
+  ]);
   const app=appMod.getApps().find(a=>a.name==='smv-horoscope-local')||appMod.initializeApp(FIREBASE_CONFIG,'smv-horoscope-local');
-  const auth=authMod.getAuth(app);await authMod.setPersistence(auth,authMod.browserSessionPersistence);
-  if(auth.authStateReady)await auth.authStateReady();
+  const auth=authMod.getAuth(app);
+  await authMod.setPersistence(auth,authMod.browserSessionPersistence);
+  if(auth.authStateReady){
+   await auth.authStateReady();
+  }
   state.auth=auth;
   if(auth.currentUser){await refreshLocalUser(auth.currentUser,true)}
   return {auth,authMod};
  })().catch(error=>{state.authReady=null;throw error;});return state.authReady;
 }
-async function refreshLocalUser(u,verifyRole=true){
+async function refreshLocalUser(u,verifyRole=true,options={}){
   if(!u){
    state.token='';state.user=null;renderAuthStatus();
    window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:false,isAdmin:false,role:null}}));
    return false;
   }
-  await u.reload();
+  if(options.reload!==false){
+   await u.reload();
+  }
   if(!u.emailVerified){state.token='';state.user=null;state.epoch++;renderAuthStatus(ta()?'மின்னஞ்சல் சரிபார்ப்பு முடிந்த பிறகு Login செய்யவும்.':'Verify your email before logging in.');return false}
-  const token=await u.getIdToken(true);
-  let role='customer',isAdmin=false;
+  const forceRefresh=options.forceRefresh!==false;
+   const token=await u.getIdToken(forceRefresh);
+   let role='customer',isAdmin=false;
   if(verifyRole){
    // Share the website's Admin-SDK-backed role decision with every native app.
    // This avoids client-only Firestore role reads and keeps Admin checks server-side.
    // Reset bootstrap failures so a temporary role-service outage can be retried.
    const response=await fetch(state.backend+'/account/role',{
-    method:'GET',
-    headers:{Authorization:'Bearer '+token,Accept:'application/json'},
-    cache:'no-store'
-   });
-   const authorization=await response.json().catch(()=>({}));
-   if(!response.ok||authorization.success!==true)
+     method:'GET',
+     headers:{Authorization:'Bearer '+token,Accept:'application/json'},
+     cache:'no-store'
+    });
+    const authorization=await response.json().catch(()=>({}));
+    if(!response.ok||authorization.success!==true)
     throw Error(authorization.error||'Unable to verify your SMV account role.');
    role=String(authorization.role||'unknown').trim().toLowerCase();
    isAdmin=role==='admin';
@@ -61,7 +69,18 @@ function renderAuthStatus(message=''){
  if(adminEntry)adminEntry.hidden=!(state.user?.isAdmin===true&&state.auth?.currentUser?.uid===state.user.uid);
 }
 function showAuthForm(mode='login'){const host=document.getElementById('smvHoroscopeAuth');if(!host)return;host.dataset.mode=mode;host.querySelector('[data-auth-form]')?.removeAttribute('hidden');host.querySelector('[data-name-row]')?.toggleAttribute('hidden',mode==='login');host.querySelector('[data-phone-row]')?.toggleAttribute('hidden',mode==='login');const submit=host.querySelector('[data-auth-submit]');if(submit)submit.textContent=mode==='login'?(ta()?'LOGIN':'LOGIN'):(ta()?'REGISTER':'REGISTER');host.scrollIntoView({behavior:'auto',block:'center'});}
-async function loginLocal(){const host=document.getElementById('smvHoroscopeAuth'),email=host.querySelector('[data-email]')?.value.trim(),password=host.querySelector('[data-password]')?.value||'';if(!email||!password)throw Error(ta()?'Email மற்றும் Password தேவை.':'Email and password are required.');const {auth,authMod}=await initLocalAuth();const c=await authMod.signInWithEmailAndPassword(auth,email,password);await refreshLocalUser(c.user,true);host.querySelector('[data-auth-form]')?.setAttribute('hidden','');}
+async function loginLocal(){
+ const host=document.getElementById('smvHoroscopeAuth'),
+  email=host.querySelector('[data-email]')?.value.trim(),
+  password=host.querySelector('[data-password]')?.value||'';
+ if(!email||!password)throw Error(ta()?'Email மற்றும் Password தேவை.':'Email and password are required.');
+ const {auth,authMod}=await initLocalAuth();
+ const credential=await authMod.signInWithEmailAndPassword(auth,email,password);
+ // Firebase sign-in already returns fresh verification state and a valid token.
+ // Avoid the redundant user reload and immediate forced token refresh.
+ await refreshLocalUser(credential.user,true,{reload:false,forceRefresh:false});
+ host.querySelector('[data-auth-form]')?.setAttribute('hidden','');
+}
 async function registerLocal(){const host=document.getElementById('smvHoroscopeAuth'),name=host.querySelector('[data-name]')?.value.trim(),phone=host.querySelector('[data-phone]')?.value.trim(),email=host.querySelector('[data-email]')?.value.trim(),password=host.querySelector('[data-password]')?.value||'';if(!name||!phone||!email||password.length<6)throw Error(ta()?'பெயர், செல்லுபடியாகும் மொபைல், Email மற்றும் குறைந்தது 6 எழுத்து Password தேவை.':'Name, valid mobile, email and a password of at least 6 characters are required.');const {auth,authMod}=await initLocalAuth();const c=await authMod.createUserWithEmailAndPassword(auth,email,password);try{const token=await c.user.getIdToken();const r=await fetch(state.backend+'/register-customer-profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({name,phone,language:ta()?'ta':'en'})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Customer profile registration failed.');await authMod.sendEmailVerification(c.user);await authMod.signOut(auth);state.token='';state.user=null;renderAuthStatus(ta()?'Verification email அனுப்பப்பட்டது. Verify செய்த பிறகு Login செய்யவும்.':'Verification email sent. Verify it, then login here.');}catch(e){try{await c.user.delete()}catch(_){}throw e}}
 async function logoutLocal(){try{sessionStorage.removeItem('smv-offline-owner')}catch{}const {auth,authMod}=await initLocalAuth();await authMod.signOut(auth);state.token='';state.user=null;state.epoch++;contexts.clear();window.__smvSwitchHoroscopeLanguage=null;window.__smvLastFullReport=null;for(const id of ['englishHoroscopeResult','tamilHoroscopeResult','mmResult']){const el=document.getElementById(id);if(el){el.replaceChildren();el.classList.add('hidden');}}renderAuthStatus();window.dispatchEvent(new CustomEvent('smv:horoscope-local-auth',{detail:{loggedIn:false}}));}
 function authErrorMessage(error){

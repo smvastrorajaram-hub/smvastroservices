@@ -1,10 +1,25 @@
 name: Storage and Safe Service Worker Update Tests
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'server.js'
+      - 'test/standalone-role-apks.test.mjs'
+      - 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'
+      - 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
+      - 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
+      - 'test/storage-and-safe-sw-updates.test.js'
+      - 'test/smv-zip-brand-assets.test.mjs'
+      - '.github/scripts/generate-brand-favicons-from-archive.py'
+      - '.github/workflows/storage-and-safe-sw-updates.yml'
   push:
     branches: [main]
     paths:
       - 'public/**'
+      - 'server.js'
+      - 'test/standalone-role-apks.test.mjs'
       - 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'
       - 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
       - 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
@@ -31,6 +46,8 @@ jobs:
           node --check public/sw.js
           node --check public/horoscope/sw.js
           node --check public/horoscope/calendar/sw.js
+          node --check server.js
+          node --check test/standalone-role-apks.test.mjs
           node --check test/storage-and-safe-sw-updates.test.js
           node --check test/smv-zip-brand-assets.test.mjs
           node --check tests/location-search-performance-regression.mjs
@@ -44,6 +61,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/smv-icons"
           "$RUNNER_TEMP/smv-icons/bin/pip" install --disable-pip-version-check --no-input Pillow==11.3.0
           "$RUNNER_TEMP/smv-icons/bin/python" .github/scripts/generate-brand-favicons-from-archive.py ICON/SMV.zip
+      - name: Verify role resolver ownership checks and parallel Firestore batches
+        run: node --test test/standalone-role-apks.test.mjs
       - name: Preserve browser state and verify app-scoped cache bumps
         run: node --test test/storage-and-safe-sw-updates.test.js test/smv-zip-brand-assets.test.mjs
       - name: Verify every location search box uses the shared fast online/offline engine
