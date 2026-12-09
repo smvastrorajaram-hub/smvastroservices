@@ -1283,7 +1283,7 @@ export const EVENT_RULES = Object.freeze([
     minD1Signals: 2, minVargaSignals: 1
   },
   {
-    id: "leadership_and_team_responsibility", domain: "leadership_and_team_responsibility", subdomain: "தலைமைப் பொறுப்பு மற்றும் குழு மேலாண்மை",
+    id: "leadership_and_team_responsibility", domain: "leadership", subdomain: "தலைமைப் பொறுப்பு மற்றும் குழு மேலாண்மை",
     title: { ta: "Leadership responsibility and team management", en: [1,6,10,11] },
     houses: "குழுவை வழிநடத்துதல் அல்லது முடிவெடுக்கும் பொறுப்பை ஏற்கும் வாய்ப்பு உருவாகலாம். பொறுப்புகளைச் சரியாகப் பகிர்ந்தால் குழுவின் செயல்திறன் உயரலாம்.", varga: "அனைத்து முடிவுகளையும் தனியாக ஏற்றுக்கொள்வதால் சுமை அதிகரிக்கலாம். அதிகாரம், பொறுப்பு மற்றும் ஆதரவு ஒன்றாக இருக்கிறதா எனப் பார்க்க வேண்டும்.",
     positive: { ta: "பொறுப்புகளைத் தெளிவுபடுத்தி, குழுவின் திறனைப் பயன்படுத்தி, முடிவுகளுக்கான பின்னூட்டத்தை ஏற்றுக்கொள்ளுங்கள்.", en: "Clarify responsibilities, use the team's capabilities and invite feedback on decisions." },
@@ -1301,7 +1301,7 @@ export const EVENT_RULES = Object.freeze([
     minD1Signals: 2, minVargaSignals: 1
   },
   {
-    id: "dharma_service_and_pilgrimage", domain: "dharma_service_and_pilgrimage", subdomain: "தர்மச் சேவை மற்றும் புனிதப் பயணம்",
+    id: "dharma_service_and_pilgrimage", domain: "dharma", subdomain: "தர்மச் சேவை மற்றும் புனிதப் பயணம்",
     title: { ta: "Dharma, service and pilgrimage", en: [5,9,12] },
     houses: "கற்றல், சேவை அல்லது ஆன்மிகப் பயணம் மீது ஆர்வம் வளரலாம். நோக்கத்துடன் செய்யப்படும் சிறிய செயல்கள் உள்ளார்ந்த நிறைவைத் தரலாம்.", varga: "நம்பிக்கை சார்ந்த கடமைகளுக்கும் குடும்ப/வேலைப் பொறுப்புகளுக்கும் இடையே நேர ஒதுக்கீடு சிரமமாகலாம். செலவு மற்றும் பயண ஏற்பாடுகளை நிதானமாக மதிப்பிட வேண்டும்.",
     positive: { ta: "உங்கள் நம்பிக்கைக்கு ஏற்ற நடைமுறையைத் தேர்ந்து, நேரம், செலவு மற்றும் பொறுப்புகளுடன் சமநிலைப்படுத்துங்கள்.", en: "Choose a practice consistent with your beliefs and balance it with time, cost and responsibilities." },
