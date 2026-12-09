@@ -56,5 +56,5 @@ test('marriage loader and report append are guarded and do not bypass feature ac
  assert.match(matching,/window\.SMVDeepMarriageV300/);
  assert.match(matching,/if\(!quiet\)window\.dispatchEvent/);
  assert.match(config,/mmFullAccess=state\.fullAllowed===true/);
- assert.match(matching,/btn\.dataset\.publicPoruthamOnly=mmFullAccess\?'0':'1'/);
+ assert.ok(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1'"));
 });
