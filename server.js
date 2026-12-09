@@ -566,7 +566,57 @@ app.get("/account/role", async (req, res) => {
       astroCollection = "smv_astrologers";
     }
 
-    if (!astroProfile) {
+    const storedRole = String(profile.role || "").trim().toLowerCase();
+
+    if (!astroProfile && storedRole !== "astrologer") {
+      // Customer/default-role accounts must still be checked against both
+      // canonical and legacy astrologer collections. Do the independent
+      // membership checks in one batch instead of two serial Firestore waves.
+      const [canonicalByUid, canonicalByPublicId, legacyDirect, legacyByUid, legacyByPublicId] =
+        await measure("customer-role-resolution-batch", () =>
+          Promise.all([
+            db.collection("smv_astrologers").where("uid", "==", uid).limit(1).get(),
+            publicId
+              ? db.collection("smv_astrologers").where("publicId", "==", publicId).limit(1).get()
+              : Promise.resolve(null),
+            db.collection("smv_astrologer").doc(uid).get(),
+            db.collection("smv_astrologer").where("uid", "==", uid).limit(1).get(),
+            publicId
+              ? db.collection("smv_astrologer").where("publicId", "==", publicId).limit(1).get()
+              : Promise.resolve(null)
+          ])
+        );
+      const canonicalUidCandidate = queryCandidate(canonicalByUid);
+      const canonicalPublicIdCandidate = queryCandidate(canonicalByPublicId);
+      const legacyDirectCandidate = legacyDirect.exists ? (legacyDirect.data() || {}) : null;
+      const legacyUidCandidate = queryCandidate(legacyByUid);
+      const legacyPublicIdCandidate = queryCandidate(legacyByPublicId);
+
+      // Preserve the exact canonical-before-legacy precedence and UID/publicId
+      // ownership validation used by the original sequential lookup.
+      if (matchesUid(canonicalUidCandidate)) {
+        astroProfile = canonicalUidCandidate;
+        astroCollection = "smv_astrologers";
+      } else if (matchesUid(canonicalPublicIdCandidate) &&
+          String(canonicalPublicIdCandidate.publicId || "") === publicId) {
+        astroProfile = canonicalPublicIdCandidate;
+        astroCollection = "smv_astrologers";
+      } else if (matchesUid(legacyDirectCandidate)) {
+        astroProfile = legacyDirectCandidate;
+        astroCollection = "smv_astrologer";
+      } else if (matchesUid(legacyUidCandidate)) {
+        astroProfile = legacyUidCandidate;
+        astroCollection = "smv_astrologer";
+      } else if (matchesUid(legacyPublicIdCandidate) &&
+          String(legacyPublicIdCandidate.publicId || "") === publicId) {
+        astroProfile = legacyPublicIdCandidate;
+        astroCollection = "smv_astrologer";
+      }
+    }
+
+    // Keep the existing Astrologer-profile fallback path unchanged; this
+    // Customer-only batching must not alter the already-fast role flow.
+    if (!astroProfile && storedRole === "astrologer") {
       const [canonicalByUid, canonicalByPublicId, legacyDirect] = await measure("canonical-and-legacy-direct-batch", () =>
         Promise.all([
           db.collection("smv_astrologers").where("uid", "==", uid).limit(1).get(),
@@ -593,7 +643,7 @@ app.get("/account/role", async (req, res) => {
       }
     }
 
-    if (!astroProfile) {
+    if (!astroProfile && storedRole === "astrologer") {
       const [legacyByUid, legacyByPublicId] = await measure("legacy-query-batch", () =>
         Promise.all([
           db.collection("smv_astrologer").where("uid", "==", uid).limit(1).get(),
