@@ -164,12 +164,12 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   }
 
   // V2 interpretation is now applied, but remains a draft ruleset requiring expert review.
-  assert.equal(DOMAIN_DEFINITIONS.length, 19);
-  assert.equal(EVENT_RULES.length, 38);
+  assert.equal(DOMAIN_DEFINITIONS.length, 41);
+  assert.equal(EVENT_RULES.length, 62);
   assert.equal(result.interpretationAudit.applied, true);
   assert.equal(result.interpretationAudit.version, 'smv-jyotisha-interpretation-v2.3.0-draft.1');
   assert.equal(result.interpretationAudit.ruleCount, 5);
-  assert.equal(result.interpretationAudit.eventRuleCount, 38);
+  assert.equal(result.interpretationAudit.eventRuleCount, 62);
   assert.equal(result.interpretationAudit.eventRulesReviewed, false);
   assert.equal(result.interpretationAudit.customerReportApproved, false);
   assert.equal(result.interpretationAudit.planetaryConditionAudit.d1ConjunctionCount,result.interpretedChart.D1.conjunctions.length);
@@ -185,12 +185,12 @@ test('Swiss Ephemeris independently calculates D1, 15 BPHS Vargas plus separate 
   assert.equal(result.jaiminiAudit.customerNarrativeApproved,false);
   assert.ok(result.interpretationAudit.charts.every(item => item.status === 'interpreted-draft'));
   assert.ok(result.interpretationAudit.charts.every(item => item.aspects === 49));
-  assert.equal(result.interpretationAudit.domainEventAudit.length, 19);
+  assert.equal(result.interpretationAudit.domainEventAudit.length, 41);
   assert.equal(result.interpretationAudit.generatedEventCount, result.domains.reduce((count,domain) => count + domain.eventPredictions.length,0));
   assert.equal(result.interpretationAudit.generatedDomainCount, result.domains.filter(domain => domain.eventPredictions.length > 0).length);
   assert.ok(result.interpretationAudit.generatedEventCount > 0, 'the real chart should exercise at least one complete D1 + Varga event path');
   assert.ok(result.narrative.length > 0);
-  assert.equal(result.domainNarrativeAudit.length,19,'every life domain must be audited');
+  assert.equal(result.domainNarrativeAudit.length,41,'every life domain must be audited');
   assert.ok(result.domainNarrative.length>0,'the real chart should exercise the separate domain-summary path');
   assert.ok(result.domainNarrative.every(item=>item.prediction.ta&&item.prediction.en));
   assert.ok(result.domainNarrative.every(item=>!/அழுத்தம்|மனஅழுத்தம்|this domain|this sector|\\bpressure\\b|\\bconfidence\\b/i.test(JSON.stringify(item))));
