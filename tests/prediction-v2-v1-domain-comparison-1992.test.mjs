@@ -17,7 +17,7 @@ const birthInput = Object.freeze({
   longitude: 78.88,
   timezone: 'Asia/Kolkata',
   birthPlace: 'Perambalur, Tamil Nadu, India',
-  referenceDate: '2026-12-08',
+  referenceDate: '2026-12-09',
   language: 'ta',
   transitHorizonDays: 365
 });
