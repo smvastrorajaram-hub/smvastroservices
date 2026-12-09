@@ -178,6 +178,12 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
     eventSpecific:eventTimingAudit
   };
   return {
+    domainRuleMap:{
+      primaryHouses:[...(domain.primaryHouses || domain.houses || [])],
+      secondaryHouses:[...(domain.secondaryHouses || [])],
+      eventHouses:[...rule.houses],
+      karakas:[...domain.karakas]
+    },
     D1:buildChartFacts(input.chart),
     [rule.varga]:buildChartFacts(input.vargas[rule.varga]),
     signalHouses:{
