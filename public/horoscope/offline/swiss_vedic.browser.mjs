@@ -665,7 +665,7 @@ async function ensureSwissBirthSolarWindow(date){
   const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
   if(!match)return;
   const base=Date.parse(String(date)+'T00:00:00Z');
-  const dates=[-2,0,2].map(delta=>new Date(base+delta*DAY_MS).toISOString().slice(0,10))
+  const dates=[-2,0,2].map(delta=>new Date(base+delta*86400000).toISOString().slice(0,10))
     .filter(day=>{
       const year=Number(day.slice(0,4));
       return year>=600&&year<=2999;
