@@ -498,57 +498,113 @@ app.get("/admin/access", async (req, res) => {
 // authoritative for Phase 1 dashboard routing and avoids depending on client
 // Firestore rules or a legacy smv_users.role value that may be stale.
 app.get("/account/role", async (req, res) => {
-  const user = await requireUser(req, res);
-  if (!user) return;
+  const requestStartedAt = Date.now();
+  const timings = {};
+  const measure = async (name, operation) => {
+    const startedAt = Date.now();
+    try {
+      return await operation();
+    } finally {
+      timings[name] = Date.now() - startedAt;
+    }
+  };
+  const finishTiming = () => {
+    timings.total = Date.now() - requestStartedAt;
+    res.set("Server-Timing", Object.entries(timings)
+      .map(([name, duration]) => name + ";dur=" + duration)
+      .join(", "));
+    // Exposes timing metadata only, not the authenticated response body.
+    res.set("Timing-Allow-Origin", "*");
+  };
+
+  const user = await measure("firebase-verify", () => requireUser(req, res));
+  if (!user) return finishTiming();
   const uid = String(user.uid || "").trim();
-  if (!uid) return res.status(401).json({ success: false, error: "Authentication required." });
+  if (!uid) {
+    finishTiming();
+    return res.status(401).json({ success: false, error: "Authentication required." });
+  }
+
   try {
-    if (await isAdminUser(user)) {
+    // These independent reads used to run one after another. Run them in one
+    // Firestore round-trip while preserving the server-controlled Admin check.
+    const [adminUser, userSnap, canonicalDirect] = await measure("identity-profile-direct-batch", () =>
+      Promise.all([
+        isAdminUser(user),
+        db.collection("smv_users").doc(uid).get(),
+        db.collection("smv_astrologers").doc(uid).get()
+      ])
+    );
+    if (adminUser) {
+      finishTiming();
       res.set("Cache-Control", "no-store");
       return res.json({ success: true, role: "admin" });
     }
 
-    const userSnap = await db.collection("smv_users").doc(uid).get();
     const profile = userSnap.exists ? (userSnap.data() || {}) : {};
     const publicId = String(profile.publicId || "").trim();
     let astroProfile = null;
     let astroCollection = "";
 
-    // Canonical collection plus legacy singular spelling. Never identify an
-    // astrologer from collection membership alone unless the record is tied
-    // to this UID (or the UID's own unique publicId on a migrated legacy record).
-    for (const collectionName of ["smv_astrologers", "smv_astrologer"]) {
-      const directAstro = await db.collection(collectionName).doc(uid).get();
-      if (directAstro.exists) {
-        const candidate = directAstro.data() || {};
-        if (!candidate.uid || String(candidate.uid) === uid) {
-          astroProfile = candidate;
-          astroCollection = collectionName;
-          break;
-        }
+    const matchesUid = candidate =>
+      !!candidate && (!candidate.uid || String(candidate.uid) === uid);
+    const queryCandidate = snapshot =>
+      snapshot && !snapshot.empty ? (snapshot.docs[0].data() || {}) : null;
+
+    // Canonical collection keeps its original priority. Only when its direct
+    // document is absent/mismatched do the independent UID/publicId/legacy
+    // reads run in parallel. The same UID/publicId ownership checks remain.
+    const canonicalDirectData = canonicalDirect.exists ? (canonicalDirect.data() || {}) : null;
+    if (matchesUid(canonicalDirectData)) {
+      astroProfile = canonicalDirectData;
+      astroCollection = "smv_astrologers";
+    }
+
+    if (!astroProfile) {
+      const [canonicalByUid, canonicalByPublicId, legacyDirect] = await measure("canonical-and-legacy-direct-batch", () =>
+        Promise.all([
+          db.collection("smv_astrologers").where("uid", "==", uid).limit(1).get(),
+          publicId
+            ? db.collection("smv_astrologers").where("publicId", "==", publicId).limit(1).get()
+            : Promise.resolve(null),
+          db.collection("smv_astrologer").doc(uid).get()
+        ])
+      );
+      const canonicalUidCandidate = queryCandidate(canonicalByUid);
+      const canonicalPublicIdCandidate = queryCandidate(canonicalByPublicId);
+      const legacyDirectCandidate = legacyDirect.exists ? (legacyDirect.data() || {}) : null;
+
+      if (matchesUid(canonicalUidCandidate)) {
+        astroProfile = canonicalUidCandidate;
+        astroCollection = "smv_astrologers";
+      } else if (matchesUid(canonicalPublicIdCandidate) &&
+          String(canonicalPublicIdCandidate.publicId || "") === publicId) {
+        astroProfile = canonicalPublicIdCandidate;
+        astroCollection = "smv_astrologers";
+      } else if (matchesUid(legacyDirectCandidate)) {
+        astroProfile = legacyDirectCandidate;
+        astroCollection = "smv_astrologer";
       }
-      if (!astroProfile) {
-        const byUid = await db.collection(collectionName).where("uid", "==", uid).limit(1).get();
-        if (!byUid.empty) {
-          const candidate = byUid.docs[0].data() || {};
-          if (!candidate.uid || String(candidate.uid) === uid) {
-            astroProfile = candidate;
-            astroCollection = collectionName;
-            break;
-          }
-        }
-      }
-      if (!astroProfile && publicId) {
-        const byPublicId = await db.collection(collectionName).where("publicId", "==", publicId).limit(1).get();
-        if (!byPublicId.empty) {
-          const candidate = byPublicId.docs[0].data() || {};
-          if ((!candidate.uid || String(candidate.uid) === uid) &&
-              String(candidate.publicId || "") === publicId) {
-            astroProfile = candidate;
-            astroCollection = collectionName;
-            break;
-          }
-        }
+    }
+
+    if (!astroProfile) {
+      const [legacyByUid, legacyByPublicId] = await measure("legacy-query-batch", () =>
+        Promise.all([
+          db.collection("smv_astrologer").where("uid", "==", uid).limit(1).get(),
+          publicId
+            ? db.collection("smv_astrologer").where("publicId", "==", publicId).limit(1).get()
+            : Promise.resolve(null)
+        ])
+      );
+      const legacyUidCandidate = queryCandidate(legacyByUid);
+      const legacyPublicIdCandidate = queryCandidate(legacyByPublicId);
+      if (matchesUid(legacyUidCandidate)) {
+        astroProfile = legacyUidCandidate;
+        astroCollection = "smv_astrologer";
+      } else if (matchesUid(legacyPublicIdCandidate) &&
+          String(legacyPublicIdCandidate.publicId || "") === publicId) {
+        astroProfile = legacyPublicIdCandidate;
+        astroCollection = "smv_astrologer";
       }
     }
 
@@ -558,6 +614,7 @@ app.get("/account/role", async (req, res) => {
     const astrologerApproved = role === "astrologer" &&
       String(profile.status || "").trim().toLowerCase() === "active" &&
       astrologerStatus === "approved";
+    finishTiming();
     res.set("Cache-Control", "no-store");
     return res.json({
       success: true,
@@ -568,6 +625,7 @@ app.get("/account/role", async (req, res) => {
       astrologerProfileCollection: astroCollection || null
     });
   } catch (e) {
+    finishTiming();
     console.error("Authenticated role lookup failed:", e?.message || e);
     return res.status(500).json({ success: false, error: "Unable to verify account role." });
   }
