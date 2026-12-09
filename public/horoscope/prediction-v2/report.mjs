@@ -1,5 +1,4 @@
 import { DOMAIN_DEFINITIONS } from './domains.mjs';
-import { EVENT_RULES } from './event-catalog.mjs';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -12,7 +11,7 @@ const localized = (pair, language) => {
 /** Build the public bilingual Section-X view; internal chart evidence never leaves this function. */
 export function buildPredictionV2ReportHtml(result, language = 'ta') {
   if (!result || result.ok !== true || !Array.isArray(result.domains)) {
-    throw new TypeError('A completed Prediction Engine V2 result is required.');
+    throw new TypeError('A completed life-prediction result is required.');
   }
   const lang = language === 'en' ? 'en' : 'ta';
   const summaries = new Map((result.domainNarrative || []).map(item => [item.domain,item]));
