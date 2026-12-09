@@ -1,15 +1,26 @@
-# Prediction Engine V2 — V1 Horoscope handoff
+# Prediction Engine V2 — V1 separation and future handoff
 
-## Feature-branch changes
+## Current release boundary
 
-- V1 Section X invokes the V2 website-result adapter after the existing 15-year report-date transit timeline completes.
-- V2 reuses the completed V1 natal chart, divisional charts, Ashtakavarga, Jaimini and supplied Dasha data; it does not run a second natal ephemeris calculation.
-- V1's 15-year Swiss transit builder exposes its actual initial Jupiter, Saturn, Rahu and Ketu signs. V2 maps only those positions and the timeline's recorded ingress events into date-only transit windows.
-- V2 withholds transit data if the report date does not match, an initial sign is missing, or a sign-ingress sequence fails continuity validation.
-- Section X displays all 41 domains, generated bilingual summaries/events, and explicit abstention explanations for domains that do not pass the evidence/Varga gate.
-- If V2 or its required transit handoff fails, the existing V1 output remains available as a clearly labelled fallback. It is not represented as V2.
-- Save/Print readiness recognises a completed V2 Section X report. The service worker precaches every V2 module and report renderer.
+- Prediction Engine V2 is maintained as a standalone, shadow-only engine with **41 life domains and 62 event classes**.
+- The existing customer-facing Horoscope report continues to use the current V1 calculation and V1 Section X report.
+- V1's `horoscope.js`, `d1-15-year-reading.mjs`, `horoscope.css`, and `sw.js` are intentionally unchanged in this branch.
+- The V2 website adapter can accept a completed website calculation as a future integration interface, but no current website code calls it.
+- The V2 bilingual report renderer is available as a standalone module; it is not mounted into the customer-facing report.
+- No V2 report is shown to a customer, and no production activation occurs through this branch.
 
-## Release boundary
+## What is included in the isolated V2 engine
 
-This is a Draft feature branch, not production activation. It has not been merged into \`main\`. V2 Jyotisha rules remain provisional and require qualified review and outcome-based validation. Passing CI validates software behavior, not astrological accuracy. Existing abstention/no-missing-Varga policies remain in force; misaligned Shadbala/Bhava Bala cannot create event direction or bypass gates.
+- 41 V2 life-domain definitions and 62 event rules.
+- Bilingual domain narratives, event-specific narratives, event timing and report rendering.
+- Standalone birth-data calculation and an optional website-calculation adapter.
+- Evidence/Varga gates, abstention behavior and internal audit.
+- Regression tests, a 1992 comparison/quality-assessment build and CI checks.
+
+## Future integration — separate approval required
+
+A later V1-to-V2 rollout would be a distinct change. It would require a reviewed update to the Section X call path, the V1 transit-timeline handoff, report styling, Save/Print readiness and service-worker precaching. That work must be kept out of this isolated engine branch until explicitly approved.
+
+## Review boundary
+
+The 41/62 catalogue and its Varga choices remain provisional Jyotisha hypotheses. Passing software tests does not demonstrate astrological correctness or predictive accuracy. Qualified Jyotisha review and outcome-labelled validation are required before customer-facing use.
