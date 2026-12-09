@@ -32,22 +32,22 @@ jobs:
             for attempt in $(seq 1 24); do
               html_code="$(curl --location --connect-timeout 10 --max-time 30 --silent --show-error --output "$html_file" --write-out '%{http_code}' "$page" || true)"
               js_code="$(curl --location --connect-timeout 10 --max-time 30 --silent --show-error --output "$js_file" --write-out '%{http_code}' "$asset" || true)"
-              if [ "$html_code" = "200" ] && grep -Fq 'smv-deep-ui.js?v=20261209-deep-engine-section-x-v7' "$html_file" && [ "$js_code" = "200" ] && grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file" && grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file" && grep -Fq "root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult')" "$js_file"; then
+              if [ "$html_code" = "200" ] && grep -Fq 'smv-deep-ui.js?v=20261209-deep-report-save-print-v8' "$html_file" && [ "$js_code" = "200" ] && grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file" && grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file" && grep -Fq "root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult')" "$js_file" && grep -Fq 'createFullPredictionSnapshot' "$js_file"; then
                 break
               fi
-              echo "$label: production deploy not yet at v7 (attempt $attempt/24; HTML=$html_code JS=$js_code)"
+              echo "$label: production deploy not yet at V8 (attempt $attempt/24; HTML=$html_code JS=$js_code)"
               sleep 10
             done
             echo "$label page: HTTP $html_code"
             echo "$label script: HTTP $js_code"
             test "$html_code" = "200"
-            grep -Fq 'smv-deep-ui.js?v=20261209-deep-engine-section-x-v7' "$html_file"
+            grep -Fq 'smv-deep-ui.js?v=20261209-deep-report-save-print-v8' "$html_file"
             test "$js_code" = "200"
             grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file"
-            grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file" && grep -Fq "root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult')" "$js_file"
-            echo "$label: Section X v7 source verified"
+            grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file" && grep -Fq "root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult')" "$js_file" && grep -Fq 'createFullPredictionSnapshot' "$js_file"
+            echo "$label: Section X V8 source verified"
             sha256sum "$html_file" "$js_file"
           }
-          check_host "horoscope-custom-domain" "https://horoscope.smvastroservices.in/" "https://horoscope.smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v7"
-          check_host "main-pages-horoscope" "https://smvastroservices.pages.dev/horoscope/" "https://smvastroservices.pages.dev/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v7"
-          check_host "main-custom-path" "https://smvastroservices.in/horoscope/" "https://smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v7"
+          check_host "horoscope-custom-domain" "https://horoscope.smvastroservices.in/" "https://horoscope.smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-report-save-print-v8"
+          check_host "main-pages-horoscope" "https://smvastroservices.pages.dev/horoscope/" "https://smvastroservices.pages.dev/horoscope/smv-deep-ui.js?v=20261209-deep-report-save-print-v8"
+          check_host "main-custom-path" "https://smvastroservices.in/horoscope/" "https://smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-report-save-print-v8"
