@@ -14,6 +14,12 @@ const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
 const deepUiSource = readFileSync(new URL('../public/horoscope/smv-deep-ui.js', import.meta.url), 'utf8');
 const horoscopeSource = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const pwaSource = readFileSync(new URL('../public/horoscope/pwa.js', import.meta.url), 'utf8');
+const deepPredictSource = readFileSync(new URL('../public/horoscope/smv-deep-predict.js', import.meta.url), 'utf8');
+const reportStoreSource = readFileSync(new URL('../public/horoscope/report-store.mjs', import.meta.url), 'utf8');
+const horoscopeFormSource = readFileSync(new URL('../public/horoscope/horoscope-form.js', import.meta.url), 'utf8');
+const horoscopeAuthSource = readFileSync(new URL('../public/horoscope/horoscope-auth.mjs', import.meta.url), 'utf8');
+const reportPrintCss = readFileSync(new URL('../public/horoscope/report-print.css', import.meta.url), 'utf8');
+const horoscopeConfigSource = readFileSync(new URL('../public/horoscope/config.js', import.meta.url), 'utf8');
 
 test('43 life areas are registered, including the original 19', () => {
   assert.equal(NS.domains.list.length, 43);
@@ -111,5 +117,7 @@ test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X o
   assert.match(horoscopeFormSource, /__smvRequireHoroscopeFeatureAccess\\('advanced_analysis',englishAdvancedRoot,runEnglishAdvanced\\)/);
   assert.match(horoscopeAuthSource, /state\\.mode==='off_public_basic'/);
   assert.match(horoscopeAuthSource, /state\\.mode==='off_full_no_export'/);
+  assert.match(horoscopeConfigSource, /event.detail.noSavePrint=true/);
+  assert.match(horoscopeConfigSource, /event.detail.basicOnly=true/);
   assert.match(horoscopeAuthSource, /Number\\(state\\.actualPrice\\|\\|0\\)>=1&&!paidFullReportLaunch/);
 });
