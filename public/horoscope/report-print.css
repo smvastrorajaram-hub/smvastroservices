@@ -603,14 +603,3 @@ body{position:relative}
     overflow-wrap: anywhere !important;
   }
 }
-
-
-/* V8 — complete 43-area Deep Prediction snapshots in saved Horoscope PDFs. */
-#printReport .smv-deep-full-report{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;columns:1!important;column-count:1!important;column-width:auto!important;column-gap:0!important}
-#printReport .smv-deep-full-area{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:8mm 0 5mm!important;padding:0 0 4mm!important;border-bottom:.3mm solid #e5d8c0!important;break-inside:auto!important;page-break-inside:auto!important}
-#printReport .smv-deep-full-report>h2{color:#6f2b20!important;background:#fff4df!important;border:1px solid #dcc69b!important;border-radius:3mm!important;padding:4mm!important}
-#printReport .smv-deep-language-note{font-size:9pt!important;color:#5b5147!important;margin:2mm 0 5mm!important}
-#printReport .smv-deep>header{background:#fff4df!important;background-image:none!important;border:1px solid #dcc69b!important;border-radius:3mm!important;padding:3mm 4mm!important;color:#493726!important;box-shadow:none!important;break-inside:avoid!important}
-#printReport .smv-deep>header :is(h3,p,b,strong){color:#493726!important;-webkit-text-fill-color:#493726!important;text-shadow:none!important}
-#printReport .smv-deep-sec{background:#fffdf8!important;border:1px solid #e5d9c4!important;color:#28231d!important}
-#printReport .smv-deep-sec>summary{font-weight:700!important;color:#4c3425!important;break-after:avoid-page!important}
