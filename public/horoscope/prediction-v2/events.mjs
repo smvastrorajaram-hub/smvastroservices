@@ -44,6 +44,62 @@ function appendContextFocus(prediction, focus) {
   };
 }
 
+function buildStrengthContext(input, domain, rule) {
+  const strengths = input.strengths;
+  const alignment = strengths?.chartAlignment;
+  if (!strengths || alignment?.aligned !== true) {
+    return {
+      available:false,
+      status:strengths ? 'independent-chart-not-aligned' : 'not-calculated',
+      alignment:alignment || null,
+      affectsEventDirection:false,
+      note:'Strength totals are not used when the independently calculated BPHS sidecar does not align with the V2 D1 chart.'
+    };
+  }
+  const planetNames = new Set(domain.karakas || []);
+  for (const house of input.chart.houses || []) {
+    if (!rule.houses.includes(house.number)) continue;
+    if (house.lord) planetNames.add(house.lord);
+    for (const occupant of house.occupants || []) planetNames.add(occupant);
+  }
+  const planets = Object.fromEntries([...planetNames]
+    .filter(name => strengths.shadbala?.[name])
+    .map(name => {
+      const row = strengths.shadbala[name];
+      return [name, {
+        available:row.available === true,
+        totalVirupa:row.totalVirupa ?? null,
+        requiredVirupa:row.requiredVirupa ?? null,
+        ratio:row.ratio ?? null,
+        rank:row.rank ?? null,
+        isStrong:row.isStrong ?? null,
+        status:row.available !== true ? 'unresolved'
+          : row.isStrong === true ? 'meets-reference-minimum'
+          : row.isStrong === false ? 'below-reference-minimum'
+          : 'not-classified'
+      }];
+    }));
+  const houses = (strengths.bhavaBala?.rows || [])
+    .filter(row => rule.houses.includes(row.house))
+    .map(row => ({
+      house:row.house,
+      available:row.available === true,
+      totalVirupa:row.totalVirupa ?? null,
+      totalRupa:row.totalRupa ?? null,
+      lord:row.lord || null
+    }));
+  return {
+    available:Object.values(planets).some(row=>row.available) || houses.some(row=>row.available),
+    status:'same-chart-aligned-draft-strength-context',
+    chartAlignment:alignment,
+    shadbala:planets,
+    bhavaBala:houses,
+    affectsEventDirection:false,
+    affectsEventPublicationGate:false,
+    note:'Strength is a separate capacity/context measure. It neither creates supportive/pressuring evidence nor changes the D1 + topic-varga event gate.'
+  };
+}
+
 function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, eventTimingAudit) {
   const houseNumbers = new Set(rule.houses);
   const planetNames = new Set(domain.karakas);
@@ -127,7 +183,8 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
       [rule.varga]:vargaSignals.map(item=>item.house)
     },
     ashtakavarga,
-    timingEvidence
+    timingEvidence,
+    strengthContext:buildStrengthContext(input,domain,rule)
   };
 }
 
@@ -220,6 +277,53 @@ function buildOneEvent(input, evidence, rule) {
  * A rule is silent unless D1 has at least two distinct directional houses
  * and its explicitly required varga independently confirms the same direction.
  */
+/**
+ * Explain each of the 38 event gates without lowering the publication threshold.
+ * Counts refer to distinct structural houses, not raw evidence-row totals.
+ */
+export function auditEventCoverage(input, evidence) {
+  return EVENT_RULES.map(rule => {
+    const domain = DOMAIN_BY_ID.get(rule.domain);
+    if (!domain) return {eventId:rule.id,domain:rule.domain,status:'invalid-domain',generated:false};
+    if (!input.vargas?.[rule.varga]) {
+      return {
+        eventId:rule.id,domain:rule.domain,requiredVarga:rule.varga,
+        status:'required-varga-missing',generated:false
+      };
+    }
+    const d1Support = houseSignals(evidence,'D1',rule,'support');
+    const d1Pressure = houseSignals(evidence,'D1',rule,'pressure');
+    const vargaSupport = houseSignals(evidence,rule.varga,rule,'support');
+    const vargaPressure = houseSignals(evidence,rule.varga,rule,'pressure');
+    const supportReady = d1Support.length >= rule.minD1Signals && vargaSupport.length >= rule.minVargaSignals;
+    const pressureReady = d1Pressure.length >= rule.minD1Signals && vargaPressure.length >= rule.minVargaSignals;
+    const hasSupport = d1Support.length > 0 || vargaSupport.length > 0;
+    const hasPressure = d1Pressure.length > 0 || vargaPressure.length > 0;
+    const ready = supportReady || pressureReady;
+    let status = 'insufficient-directional-evidence';
+    if (supportReady && (pressureReady || hasPressure)) status = 'ready-mixed';
+    else if (pressureReady && hasSupport) status = 'ready-mixed';
+    else if (supportReady) status = 'ready-support';
+    else if (pressureReady) status = 'ready-pressure';
+    else if (d1Support.length < rule.minD1Signals && d1Pressure.length < rule.minD1Signals) {
+      status = 'insufficient-distinct-d1-houses';
+    } else if (vargaSupport.length < rule.minVargaSignals && vargaPressure.length < rule.minVargaSignals) {
+      status = 'missing-topic-varga-confirmation';
+    }
+    return {
+      eventId:rule.id,domain:rule.domain,subdomain:rule.subdomain,
+      requiredVarga:rule.varga,status,ready,generated:false,
+      requiredD1Houses:rule.minD1Signals,requiredVargaHouses:rule.minVargaSignals,
+      d1SupportHouses:d1Support.map(item=>item.house),
+      d1PressureHouses:d1Pressure.map(item=>item.house),
+      vargaSupportHouses:vargaSupport.map(item=>item.house),
+      vargaPressureHouses:vargaPressure.map(item=>item.house),
+      publicationGate:'D1 distinct-house evidence plus same-direction topic-varga confirmation',
+      gateThresholdChanged:false
+    };
+  });
+}
+
 export function buildEventPredictions(input, evidence, assessments) {
   const byDomain = new Map();
   for (const rule of EVENT_RULES) {
