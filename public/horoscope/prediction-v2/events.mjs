@@ -100,6 +100,64 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
         .map(name=>[name,input.ashtakavarga.bhinna[name][input.ashtakavarga.signNames.indexOf(sign)]]))
     }))
   } : null;
+  // Aligned raw-birth Shadbala/Bhava Bala are retained as audit context only.
+  // They must never create polarity, add an evidence vote or bypass D1+Varga gates.
+  const strengthAligned = input.strengths?.available === true &&
+    input.strengths?.chartAlignment?.aligned === true;
+  const strengthContext = strengthAligned ? {
+    status:'aligned-context-only',
+    method:input.strengths.method || null,
+    chartAlignment:{
+      toleranceDegrees:input.strengths.chartAlignment.toleranceDegrees ?? null,
+      maxDifferenceDegrees:input.strengths.chartAlignment.maxDifferenceDegrees ?? null
+    },
+    shadbala:Object.fromEntries([...planetNames]
+      .filter(name=>input.strengths.shadbala?.[name])
+      .map(name=>{
+        const row=input.strengths.shadbala[name];
+        return [name,{
+          available:row.available === true,
+          totalVirupa:row.totalVirupa ?? null,
+          totalRupa:row.totalRupa ?? null,
+          requiredVirupa:row.requiredVirupa ?? null,
+          ratio:row.ratio ?? null,
+          rank:row.rank ?? null,
+          rankDenominator:row.rankDenominator ?? null,
+          components:row.components || null
+        }];
+      })),
+    bhavaBala:{
+      available:input.strengths.bhavaBala?.available === true,
+      method:input.strengths.bhavaBala?.method || null,
+      birthPeriod:input.strengths.bhavaBala?.birthPeriod || null,
+      houses:(input.strengths.bhavaBala?.rows || [])
+        .filter(row=>houseNumbers.has(row.house))
+        .map(row=>({
+          house:row.house,available:row.available === true,
+          lord:row.lord || null,totalVirupa:row.totalVirupa ?? null,
+          totalRupa:row.totalRupa ?? null,
+          digBalaVirupa:row.digBalaVirupa ?? null,
+          aspectQuarterAdjustmentVirupa:row.aspectQuarterAdjustmentVirupa ?? null,
+          occupantAdjustmentVirupa:row.occupantAdjustmentVirupa ?? null,
+          timeBonusVirupa:row.timeBonusVirupa ?? null
+        }))
+    },
+    policy:{
+      strengthIsNotPolarity:true,
+      strengthDoesNotCreateEventVote:true,
+      strengthDoesNotChangePublicationGate:true
+    }
+  } : {
+    status:'not-available-or-not-chart-aligned',
+    available:Boolean(input.strengths?.available),
+    chartAligned:Boolean(input.strengths?.chartAlignment?.aligned),
+    reason:'Strength values are withheld from event context unless the independent strength chart matches the V2 D1 chart within the defined tolerance.',
+    policy:{
+      strengthIsNotPolarity:true,
+      strengthDoesNotCreateEventVote:true,
+      strengthDoesNotChangePublicationGate:true
+    }
+  };
   const timingEvidence = {
     relatedDashaPeriods:(input.dashas || []).filter(period=>
       planetNames.has(period.lord) ||
@@ -127,6 +185,7 @@ function buildEventChartAnalysis(input, domain, rule, d1Signals, vargaSignals, e
       [rule.varga]:vargaSignals.map(item=>item.house)
     },
     ashtakavarga,
+    strengthContext,
     timingEvidence
   };
 }
