@@ -102,7 +102,17 @@ function makeInstallable(e){
  if(!standalone())show();
  setStatus('');
 }
-if(standalone()){markInstalled(true);hide();return;}
+if(standalone()){
+ markInstalled(true);hide();
+ // Installed Android PWAs also need to check for the latest Horoscope shell.
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistration().then(reg=>{
+   if(reg)return reg.update();
+   return navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(next=>next.update());
+  }).catch(()=>{});
+ }
+ return;
+}
 if(storedInstalled()&&!deferred)hide();
 else if(deferred)show();
 else hide();
