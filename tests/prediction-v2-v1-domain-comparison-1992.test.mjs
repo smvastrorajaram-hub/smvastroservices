@@ -212,7 +212,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Regular sleep, recovery and private time are emphasized.',
       'Overseas connections and distance-related arrangements benefit from preparation.'
     ],
-    v2Domains: ['finance', 'foreigntravel', 'health', 'spirituality']
+    v2Domains: ['finance', 'foreigntravel', 'health', 'spirituality', 'mind', 'dharma']
   }
 ]);
 
