@@ -84,7 +84,7 @@ test('band thresholds are calibrated per area and bands are spread over the four
 test('Deep 43-area panel mounts on fresh Tamil chart release, including basic-only paths', () => {
   assert.match(deepUiSource, /new MutationObserver/);
   assert.match(deepUiSource, /aria-busy/);
-  assert.match(horoscopeSource, /delete resultBox\\.__smvBirthChart/);
-  assert.match(horoscopeSource, /window\\.SMVDeepUI\\?\\.mount\\?\\.\\(\\)/);
-  assert.match(pwaSource, /getRegistration\\(\\)\\.then/);
+  assert.match(horoscopeSource, /delete resultBox\.__smvBirthChart/);
+  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(\)/);
+  assert.match(pwaSource, /getRegistration\(\)\.then/);
 });
