@@ -135,8 +135,8 @@ test('PDF-derived chart fixture is evaluated directly by V2 and emits a durable 
   assert.equal(result.inputCoverage.natalPlanets, 9);
   assert.equal(result.inputCoverage.natalHouses, 12);
   assert.deepEqual(result.inputCoverage.vargas.slice().sort(), ['D20','D9']);
-  assert.equal(EVENT_RULES.length, 38);
-  assert.equal(DOMAIN_DEFINITIONS.length, 19);
+  assert.equal(EVENT_RULES.length, 62);
+  assert.equal(DOMAIN_DEFINITIONS.length, 41);
   assert.ok(result.domains.every(domain => domain.eventPredictions.length === 0));
   assert.deepEqual(result.narrative, []);
 
