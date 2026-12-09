@@ -115,9 +115,9 @@ test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X o
   assert.match(reportPrintCss, /#fff4df/);
   assert.match(horoscopeFormSource, /const lang='en';/);
   assert.match(horoscopeFormSource, /__smvRequireHoroscopeFeatureAccess\('advanced_analysis',englishAdvancedRoot,runEnglishAdvanced\)/);
-  assert.match(horoscopeAuthSource, /state\.mode==='off_public_basic'/);
-  assert.match(horoscopeAuthSource, /state\.mode==='off_full_no_export'/);
+  assert.match(horoscopeConfigSource, /state\.mode==='off_public_basic'/);
+  assert.match(horoscopeConfigSource, /state\.mode==='off_full_no_export'/);
   assert.match(horoscopeConfigSource, /event.detail.noSavePrint=true/);
   assert.match(horoscopeConfigSource, /event.detail.basicOnly=true/);
-  assert.match(horoscopeAuthSource, /Number\(state\.actualPrice\|\|0\)>=1&&!paidFullReportLaunch/);
+  assert.match(horoscopeConfigSource, /Number\(state\.actualPrice\|\|0\)>=1&&!paidFullReportLaunch/);
 });
