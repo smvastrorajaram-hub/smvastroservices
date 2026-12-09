@@ -175,14 +175,14 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
   },
   legal: {
     support: { ta: "ஒப்பந்தம் அல்லது நீண்டகாலத் தகராறு தொடர்பாக ஆவணங்களை ஒழுங்குபடுத்தி தீர்வு முயற்சி மேற்கொள்ள வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to organise documents and seek resolution in a contract or prolonged dispute." },
-    impact: { ta: "செயல்முறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆதாரங்கள் தேவைப்படலாம். வெற்றி/தோல்வியை முன்கூட்டியே உறுதி செய்ய முடியாது.", en: "The process may be delayed or require unexpected evidence. The outcome cannot be guaranteed in advance." },
-    mixed: { ta: "சட்ட விவகாரத்தில் முன்னேற்றம் இருக்கலாம்; ஆனால் நடைமுறை நேரம், எதிர் தரப்பின் பதில் மற்றும் தொடர்புடைய விவரங்கள் முக்கியம்.", en: "A legal matter may progress, while procedure, the other party's response and supporting evidence remain important." },
+    impact: { ta: "செயல்முறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆதாரங்கள் தேவைப்படலாம். வெற்றி/தோல்வியை முன்கூட்டியே உறுதி செய்ய முடியாது.", en: "The process may be delayed or require additional documents. The outcome cannot be guaranteed in advance." },
+    mixed: { ta: "சட்ட விவகாரத்தில் முன்னேற்றம் இருக்கலாம்; ஆனால் நடைமுறை நேரம், எதிர் தரப்பின் பதில் மற்றும் தொடர்புடைய விவரங்கள் முக்கியம்.", en: "A legal matter may progress, while procedure, the other party's response and supporting records remain important." },
     focus: {"6":{"ta":"தகராறு, சேவை விதிகள் மற்றும் கடமைகள் கவனிக்கப்படலாம்.","en":"Disputes, service rules and obligations may need attention."},"8":{"ta":"நீண்டகால ஒப்பந்தம் மற்றும் பகிர்ந்த பொறுப்புகள் முக்கியமாகலாம்.","en":"Long-term agreements and shared liabilities may be important."}},
     guidance: { ta: "ஆவணங்களைப் பாதுகாத்து தகுதியான வழக்கறிஞரின் ஆலோசனையுடன் செயல்படுங்கள்.", en: "Preserve documents and proceed with advice from a qualified lawyer." }
   },
   rivals: {
     support: { ta: "போட்டி சூழலில் உழைப்பு மற்றும் திறன் வெளிப்பட வாய்ப்பு இருக்கலாம். நியாயமான நடைமுறை உங்கள் நிலையை வலுப்படுத்தலாம்.", en: "Your effort and ability may become visible in a competitive setting. Fair and consistent conduct can strengthen your position." },
-    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச் சூழல் அழுத்தம் ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without evidence." },
+    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச் சூழல் அழுத்தம் ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without checking information." },
     mixed: { ta: "போட்டியை சமாளிக்கும் வாய்ப்பு இருந்தாலும், அமைதியான அணுகுமுறை மற்றும் சரிபார்க்கக்கூடிய செயல்திறன் அவசியம்.", en: "There may be a chance to manage competition, while a calm approach and verifiable performance remain essential." },
     focus: {"6":{"ta":"தினசரி போட்டி, சேவை மற்றும் பிரச்சினைத் தீர்வு முக்கியமாகலாம்.","en":"Daily competition, service and problem-solving may take priority."}},
     guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து தேவையான இடத்தில் நடுநிலை ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where needed." }
