@@ -5,7 +5,7 @@ import { buildDashaWindows, buildTransitWindows, buildDomainWindows, findCurrent
 import { scoreDomainEvidence, summarizeAssessment } from './scoring.mjs';
 import { buildBilingualNarrative, buildBilingualDomainNarrative } from './narrative.mjs';
 import { buildDomainNarratives } from './domain-narrative.mjs';
-import { buildEventPredictions, EVENT_CATALOG_VERSION, EVENT_RULES } from './events.mjs';
+import { buildEventPredictions, auditEventCoverage, EVENT_CATALOG_VERSION, EVENT_RULES } from './events.mjs';
 import { comparePredictionVersions } from './compare.mjs';
 import { adaptV1EvidenceForPredictionV2 } from './adapter.mjs';
 import { calculatePredictionV2Input } from './calculation.mjs';
@@ -52,6 +52,12 @@ export function buildPredictionV2(rawInput) {
   }
   const assessments = scoreDomainEvidence(evidence);
   const eventAssessments = buildEventPredictions(input, evidence, assessments);
+  const generatedEventIds = new Set(eventAssessments.flatMap(item=>item.eventPredictions.map(event=>event.eventId)));
+  const eventCoverageAudit = auditEventCoverage(input,evidence).map(item=>({
+    ...item,
+    generated:generatedEventIds.has(item.eventId),
+    status:generatedEventIds.has(item.eventId) ? item.status.replace(/^ready-/, 'generated-') : item.status
+  }));
   const domains = eventAssessments.map(item => ({
     ...item,
     timing: {
@@ -78,6 +84,8 @@ export function buildPredictionV2(rawInput) {
     domains,
     domainNarrative,
     narrative,
+    eventCoverageAudit,
+    strengths:input.strengths || null,
     domainNarrativeAudit: domainNarrativeBuild.audit,
     jaiminiAudit,
     ...(input.websiteEvidence ? {
@@ -99,7 +107,15 @@ export function buildPredictionV2(rawInput) {
         eventRuleIds: item.eventPredictions.map(event => event.eventId)
       })),
       generatedEventCount: domains.reduce((count,item) => count + item.eventPredictions.length, 0),
-      generatedDomainCount: domains.filter(item => item.eventPredictions.length > 0).length
+      generatedDomainCount: domains.filter(item => item.eventPredictions.length > 0).length,
+      eventCoverageAudit,
+      eventCoverageStatusCounts:eventCoverageAudit.reduce((out,item)=>{out[item.status]=(out[item.status]||0)+1;return out;},{}),
+      strengthContext:{
+        available:Boolean(input.strengths?.available),
+        chartAligned:Boolean(input.strengths?.chartAlignment?.aligned),
+        strengthCreatesEventPolarity:false,
+        strengthChangesPublicationGate:false
+      }
     },
     interpretedChart: { D1: input.chart, vargas: input.vargas },
     ashtakavarga,
@@ -145,9 +161,13 @@ export async function buildPredictionV2FromBirthData(rawInput) {
       independentChartCalculation: true,
       jyotishaInterpretationApplied: result.interpretationAudit.applied,
       interpretationExpertReviewRequired: true,
+      shadbalaBhavaBalaCalculated:Boolean(calculated.strengths?.available),
+      strengthChartAligned:Boolean(calculated.strengths?.chartAlignment?.aligned),
+      strengthCreatesEventPolarity:false,
       customerReportApproved: false
     },
     calculation: calculated.metadata,
+    strengths:calculated.strengths || null,
     calculatedChart: {
       D1: calculated.input.chart,
       vargas: calculated.input.vargas
