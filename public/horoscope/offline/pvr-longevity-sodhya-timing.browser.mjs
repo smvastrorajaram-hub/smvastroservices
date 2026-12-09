@@ -6,6 +6,8 @@
  */
 import { classicalShodhana } from './classical-shodhana.browser.mjs';
 import { getSwe, C as SWISS } from './wasm-provider.mjs';
+import { swissEphemerisFilesForDate } from './vendor/smv-swisseph-local.mjs';
+import { startHoroscopeTiming,endHoroscopeTiming } from './performance-debug.mjs';
 
 const EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const TA=['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
@@ -208,10 +210,16 @@ function localMidnightUtcMs(date,offsetMinutes){
  const [y,m,d]=date.split('-').map(Number);
  return Date.UTC(y,m-1,d)-offsetMinutes*60000;
 }
-async function getSiderealLongitude(swe,body,jdMs,cache){
+async function getSiderealLongitude(swe,body,jdMs,cache,loadedEphemerisGroups){
  const key=String(body)+'@'+String(jdMs);
  if(cache.has(key))return cache.get(key);
  const date=new Date(jdMs);
+ const dateIso=date.toISOString().slice(0,10);
+ const ephemerisGroup=swissEphemerisFilesForDate(dateIso)[0];
+ if(!loadedEphemerisGroups.has(ephemerisGroup)){
+  await swe.ensureEphemerisFilesForDate?.(dateIso);
+  loadedEphemerisGroups.add(ephemerisGroup);
+ }
  const jd=swe.utcToJd(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate(),
   date.getUTCHours(),date.getUTCMinutes(),date.getUTCSeconds()+date.getUTCMilliseconds()/1000);
  if(!Number.isFinite(jd?.et))throw new Error('Swiss Ephemeris returned no ET Julian day for transit timestamp '+new Date(jdMs).toISOString());
@@ -225,10 +233,13 @@ async function buildTransitSamples(startMs,endMs){
  const key=startMs+'|'+endMs;
  if(transitSampleCache.has(key))return transitSampleCache.get(key);
  const pending=(async()=>{
-  const swe=await getSwe();
+  const firstDate=new Date(startMs).toISOString().slice(0,10);
+  const swe=await getSwe({date:firstDate});
   swe.setSiderealLahiri();
+  const firstGroup=swissEphemerisFilesForDate(firstDate)[0];
+  const loadedEphemerisGroups=new Set([firstGroup]);
   const longitudes=new Map(),byBody={};
-  const getLongitude=(body,time)=>getSiderealLongitude(swe,body,time,longitudes);
+  const getLongitude=(body,time)=>getSiderealLongitude(swe,body,time,longitudes,loadedEphemerisGroups);
   for(const body of TRANSIT_BODIES){
    const samples=[];let sampleNumber=0;
    for(let t=startMs;t<endMs;t+=DAY_MS){
@@ -283,7 +294,7 @@ async function makeTransitWindows(samples,bodyId,targetKind,targetIndex,getLongi
  * IST +05:30), endDate is exclusive. The natal timing formula is from PVR §25.6;
  * actual transit ingress times are computed from the bundled local Swiss Ephemeris.
  */
-export async function calculateSodhyaPindaTransitWindows(rows,options={}){
+async function calculateSodhyaPindaTransitWindowsCore(rows,options={}){
  if(!Array.isArray(rows))throw new TypeError('Sodhya Pinda timing rows must be an array');
  const offsetMinutes=Number.isInteger(options.utcOffsetMinutes)?options.utcOffsetMinutes:330;
  if(offsetMinutes < -720 || offsetMinutes > 840)throw new RangeError('utcOffsetMinutes must be between -720 and +840');
@@ -344,4 +355,17 @@ export async function calculateSodhyaPindaTransitWindows(rows,options={}){
   rows:planetResults,researchOnly:true,certified:false,
   caution:'These are transit windows for PVR’s target nakshatra/rasi references, not predictions or guaranteed event dates. PVR explicitly says Sodhya-Pinda timing is inconsistent and open to research.'
  });
+}
+
+
+export async function calculateSodhyaPindaTransitWindows(rows,options={}){
+ const timing=startHoroscopeTiming('PVR 15-year transit windows (background)');
+ try{
+  const result=await calculateSodhyaPindaTransitWindowsCore(rows,options);
+  endHoroscopeTiming(timing);
+  return result;
+ }catch(error){
+  endHoroscopeTiming(timing,{failed:true});
+  throw error;
+ }
 }
