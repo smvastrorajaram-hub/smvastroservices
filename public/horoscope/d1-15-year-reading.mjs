@@ -352,7 +352,7 @@ async function computeTransitTimeline(full,payload,{onProgress,signal}={}){
   const mid=stamp(day(from)+Math.floor((day(to)-day(from))/(2*ONE_DAY))*ONE_DAY);
   samples.push({age:yearsAge(dates.birth,from),forecastYear:y+1,from,to,date:mid,pos:dateData(day(mid)),events:events.filter(e=>e.date>=from&&e.date<to)});
  }
- return {birth:dates.birth,referenceDate:dates.referenceDate,end:dates.end,years:samples,events,stepDays:7,precision:'sign-change date refined to a daily boundary after seven-day sampling; very short reversals between samples cannot be ruled out',samplesChecked:store.size};
+ return {birth:dates.birth,referenceDate:dates.referenceDate,end:dates.end,initialPositions:Object.fromEntries(KEY.map(planet=>[planet,{sign:lastPos[planet].sign,retrograde:lastPos[planet].retrograde}])),years:samples,events,stepDays:7,precision:'sign-change date refined to a daily boundary after seven-day sampling; very short reversals between samples cannot be ruled out',samplesChecked:store.size};
 }
 /* V299 transit reading: house-specific actions vary by planet and by age.
    Only a newly changed/activated link is narrated; the full ingress log remains factual. */
