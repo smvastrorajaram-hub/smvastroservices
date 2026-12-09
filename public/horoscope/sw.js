@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261208-auth-session-v1' : 'smv-20261208-auth-session-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-deep-engine-standalone-v2' : 'smv-20261209-deep-engine-standalone-prod-v2';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -92,6 +92,7 @@ const REQUIRED_CORE=new Set([
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
   './d1-15-year-reading.mjs',
+  './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
