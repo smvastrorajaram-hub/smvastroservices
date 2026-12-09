@@ -1,13 +1,6 @@
 name: SMV HOROSCOPE Live Deep Engine Asset Check
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/smv-horoscope-live-deep-engine-check.yml'
-      - 'public/horoscope/smv-deep-ui.js'
-      - 'public/horoscope/index.html'
-      - 'public/horoscope/sw.js'
   push:
     branches: [main]
     paths:
@@ -35,18 +28,26 @@ jobs:
             local html_file="/tmp/${label}-index.html"
             local js_file="/tmp/${label}-deep-ui.js"
             local html_code js_code
-            html_code="$(curl --location --retry 2 --connect-timeout 10 --max-time 30 --silent --show-error --output "$html_file" --write-out '%{http_code}' "$page")"
+            local attempt
+            for attempt in $(seq 1 24); do
+              html_code="$(curl --location --connect-timeout 10 --max-time 30 --silent --show-error --output "$html_file" --write-out '%{http_code}' "$page" || true)"
+              js_code="$(curl --location --connect-timeout 10 --max-time 30 --silent --show-error --output "$js_file" --write-out '%{http_code}' "$asset" || true)"
+              if [ "$html_code" = "200" ] && grep -Fq 'smv-deep-ui.js?v=20261209-deep-engine-section-x-v6' "$html_file" && [ "$js_code" = "200" ] && grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file" && grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file"; then
+                break
+              fi
+              echo "$label: production deploy not yet at v6 (attempt $attempt/24; HTML=$html_code JS=$js_code)"
+              sleep 10
+            done
             echo "$label page: HTTP $html_code"
-            test "$html_code" = "200"
-            grep -Fq 'smv-deep-ui.js?v=20261209-deep-engine-section-x-v5' "$html_file"
-            js_code="$(curl --location --retry 2 --connect-timeout 10 --max-time 30 --silent --show-error --output "$js_file" --write-out '%{http_code}' "$asset")"
             echo "$label script: HTTP $js_code"
+            test "$html_code" = "200"
+            grep -Fq 'smv-deep-ui.js?v=20261209-deep-engine-section-x-v6' "$html_file"
             test "$js_code" = "200"
             grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file"
             grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file"
             echo "$label: Section X v5 source verified"
             sha256sum "$html_file" "$js_file"
           }
-          check_host "horoscope-custom-domain" "https://horoscope.smvastroservices.in/" "https://horoscope.smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v5"
-          check_host "main-pages-horoscope" "https://smvastroservices.pages.dev/horoscope/" "https://smvastroservices.pages.dev/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v5"
-          check_host "main-custom-path" "https://smvastroservices.in/horoscope/" "https://smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v5"
+          check_host "horoscope-custom-domain" "https://horoscope.smvastroservices.in/" "https://horoscope.smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v6"
+          check_host "main-pages-horoscope" "https://smvastroservices.pages.dev/horoscope/" "https://smvastroservices.pages.dev/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v6"
+          check_host "main-custom-path" "https://smvastroservices.in/horoscope/" "https://smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v6"
