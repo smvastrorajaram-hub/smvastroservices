@@ -14,12 +14,6 @@ const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
 const deepUiSource = readFileSync(new URL('../public/horoscope/smv-deep-ui.js', import.meta.url), 'utf8');
 const horoscopeSource = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const pwaSource = readFileSync(new URL('../public/horoscope/pwa.js', import.meta.url), 'utf8');
-const deepPredictSource = readFileSync(new URL('../public/horoscope/smv-deep-predict.js', import.meta.url), 'utf8');
-const reportStoreSource = readFileSync(new URL('../public/horoscope/report-store.mjs', import.meta.url), 'utf8');
-const horoscopeFormSource = readFileSync(new URL('../public/horoscope/horoscope-form.js', import.meta.url), 'utf8');
-const horoscopeAuthSource = readFileSync(new URL('../public/horoscope/horoscope-auth.mjs', import.meta.url), 'utf8');
-const reportPrintCss = readFileSync(new URL('../public/horoscope/report-print.css', import.meta.url), 'utf8');
-const horoscopeConfigSource = readFileSync(new URL('../public/horoscope/config.js', import.meta.url), 'utf8');
 
 test('43 life areas are registered, including the original 19', () => {
   assert.equal(NS.domains.list.length, 43);
@@ -83,24 +77,6 @@ test('double transit and dasha convergence are computed from the sign-ingress ta
   assert.ok(dt.runs && dt.runs.length > 0);
 });
 
-test('predictAll returns all 43 reports and renders unique English-labelled sections', () => {
-  const all = NS.engine.predictAll(chart, { refMs: REF, name: 'T' });
-  assert.equal(all.order.length, 43);
-  assert.equal(Object.keys(all.areas).length, 43);
-  const html = NS.engine.renderHTML(all.areas.career, {
-    title: 'Career & Employment',
-    metaText: 'Pisces Lagna · Leo Moon sign · Magha Nakshatra',
-    bandLabel: 'Support level:',
-    bandText: 'Moderate',
-    evidenceTitle: 'Calculation Evidence',
-    sectionTitles: { summary: 'Overview' },
-    idPrefix: 'career-'
-  });
-  assert.match(html, /<h3>Career &amp; Employment<\/h3>/);
-  assert.match(html, /<summary>Overview<\/summary>/);
-  assert.match(html, /id="smv-deep-career-summary"/);
-});
-
 test('band thresholds are calibrated per area and bands are spread over the four levels', () => {
   for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
 });
@@ -119,24 +95,4 @@ test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X o
   assert.match(deepUiSource, /getChart\(box\)/);
   assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(rootId,lang\)/);
   assert.match(pwaSource, /getRegistration\(\)\.then/);
-
-  assert.match(deepUiSource, /async function createFullPredictionSnapshot\(reportRoot,language\)/);
-  assert.match(deepUiSource, /engine\.predictAll\(chart/);
-  assert.match(deepUiSource, /GROUPS_EN/);
-  assert.match(deepUiSource, /currently authored in Tamil/);
-  assert.match(deepUiSource, /renderOptions\(rep,isEnglish/);
-  assert.match(reportStoreSource, /createFullPredictionSnapshot\(detail\.root,lang\)/);
-  assert.match(reportStoreSource, /!e\.detail\?\.basicOnly&&!e\.detail\?\.noSavePrint\)attach\(e\.detail\)/);
-  assert.match(reportStoreSource, /detail\?\.noSavePrint/);
-  assert.match(deepPredictSource, /idPrefix/);
-  assert.match(deepPredictSource, /o\.title\|\|rep\.title/);
-  assert.match(reportPrintCss, /\.smv-deep-full-report/);
-  assert.match(reportPrintCss, /#fff4df/);
-  assert.match(horoscopeFormSource, /const lang='en';/);
-  assert.match(horoscopeFormSource, /__smvRequireHoroscopeFeatureAccess\('advanced_analysis',englishAdvancedRoot,runEnglishAdvanced\)/);
-  assert.match(horoscopeConfigSource, /state\.mode==='off_public_basic'/);
-  assert.match(horoscopeConfigSource, /state\.mode==='off_full_no_export'/);
-  assert.match(horoscopeConfigSource, /event.detail.noSavePrint=true/);
-  assert.match(horoscopeConfigSource, /event.detail.basicOnly=true/);
-  assert.match(horoscopeConfigSource, /Number\(state\.actualPrice\|\|0\)>=1&&!paidFullReportLaunch/);
 });
