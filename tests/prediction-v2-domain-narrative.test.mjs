@@ -34,9 +34,9 @@ function makeInput({d1Polarity=()=> 'support',vargaPolarity=()=> 'support',missi
   };
 }
 
-test('each of 19 domains has a distinct human-authored support, impact and mixed narrative',()=>{
-  assert.equal(DOMAIN_DEFINITIONS.length,19);
-  assert.equal(Object.keys(DOMAIN_NARRATIVE_COPY).length,19);
+test('each of 41 domains has a distinct human-authored support, impact and mixed narrative',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,41);
+  assert.equal(Object.keys(DOMAIN_NARRATIVE_COPY).length,41);
   const support=new Set(),impact=new Set(),mixed=new Set();
   for(const domain of DOMAIN_DEFINITIONS){
     const copy=DOMAIN_NARRATIVE_COPY[domain.id];
@@ -52,18 +52,18 @@ test('each of 19 domains has a distinct human-authored support, impact and mixed
     }
     support.add(copy.support.ta);impact.add(copy.impact.ta);mixed.add(copy.mixed.ta);
   }
-  assert.equal(support.size,19);
-  assert.equal(impact.size,19);
-  assert.equal(mixed.size,19);
+  assert.equal(support.size,41);
+  assert.equal(impact.size,41);
+  assert.equal(mixed.size,41);
 });
 
-test('19 parent-level predictions are produced only from two D1 houses plus relevant Varga confirmation',()=>{
+test('41 parent-level predictions are produced only from two D1 houses plus relevant Varga confirmation',()=>{
   const result=buildPredictionV2(makeInput());
-  assert.equal(result.domainNarrative.length,19);
-  assert.equal(result.domainNarrativeAudit.length,19);
+  assert.equal(result.domainNarrative.length,41);
+  assert.equal(result.domainNarrativeAudit.length,41);
   assert.ok(result.domainNarrative.every(item=>item.prediction.ta&&item.prediction.en));
   assert.ok(result.domainNarrative.every(item=>item.practicalGuidance.ta&&item.practicalGuidance.en));
-  assert.equal(new Set(result.domainNarrative.map(item=>item.domain)).size,19);
+  assert.equal(new Set(result.domainNarrative.map(item=>item.domain)).size,41);
   for(const item of result.domainNarrative){
     assert.deepEqual(
       Object.keys(item).sort(),
@@ -78,7 +78,7 @@ test('neutral charts silently omit all parent-level narratives without generic p
     vargaPolarity:()=> 'neutral'
   }));
   assert.deepEqual(result.domainNarrative,[]);
-  assert.equal(result.domainNarrativeAudit.length,19);
+  assert.equal(result.domainNarrativeAudit.length,41);
   assert.ok(result.domainNarrativeAudit.every(item=>item.generated===false));
 });
 
