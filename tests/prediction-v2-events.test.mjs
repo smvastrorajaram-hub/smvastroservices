@@ -68,6 +68,22 @@ test('expanded event catalogue covers 41 life domains with 62 distinct event cla
   assert.equal(uniqueEnglishPredictions.size,EVENT_RULES.length,'event predictions must be distinct in English');
 });
 
+test('the 22 imported domains preserve primary/secondary houses, karakas and an explicit V2 event Varga',()=>{
+  const importedIds=['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'];
+  for(const id of importedIds){
+    const domain=DOMAIN_DEFINITIONS.find(item=>item.id===id);
+    assert.ok(domain,id+' domain exists');
+    assert.ok(domain.primaryHouses?.length,id+' primary house mapping');
+    assert.ok(domain.secondaryHouses?.length,id+' secondary house mapping');
+    assert.ok(domain.karakas?.length,id+' karaka mapping');
+    assert.deepEqual(domain.houses,[...new Set([...domain.primaryHouses,...domain.secondaryHouses])],id+' merged relevance houses');
+    const rules=EVENT_RULES.filter(rule=>rule.domain===id);
+    assert.equal(rules.length,1,id+' one focused event');
+    assert.deepEqual(rules[0].houses,domain.houses,id+' event houses match the source mapping');
+    assert.ok(domain.vargas.includes(rules[0].varga),id+' required event Varga is documented');
+  }
+});
+
 test('independent D1 plus required varga confirmation generates detailed bilingual events across all 41 domains',()=>{
   const result=buildPredictionV2(makeInput());
   assert.equal(result.mode,'shadow-only');
