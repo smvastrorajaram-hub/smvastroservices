@@ -110,8 +110,10 @@ test('Section X reuses V1 calculations, displays V2 and keeps complete V1 compar
   assert.ok(source.includes("import('./prediction-v2/report.mjs')"));
   assert.ok(source.includes('buildPredictionV2FromWebsiteFullResult(full'));
   assert.ok(source.includes('referenceDate:dailyDate,language:lang,lifeTimeline:base,context'));
-  assert.ok(source.includes("document.createElement('details')"));
-  assert.ok(source.includes('v1Baseline.append(v1Summary,v1Content)'));
+  assert.ok(source.includes("document.createElement('section')"));
+  assert.ok(source.includes('v1Baseline.append(v1Heading,v1Content)'));
+  assert.equal(source.includes('ஒப்பிடத் திறக்கவும்'),false);
+  assert.equal(source.includes('expand to compare'),false);
   assert.ok(source.includes('lifeSlot.insertAdjacentHTML'));
   assert.ok(source.includes("lifeSlot.dataset.smvPredictionV2='v1-fallback'"));
   assert.equal(source.includes('buildPredictionV2FromBirthData'),false);
@@ -127,4 +129,11 @@ test('service worker precaches the event-specific timing module for offline Prev
   const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
   assert.match(source,/v360-pr774-41-62-v1-preview-20261209/);
+});
+
+test('Section X V2 report has a high-contrast light surface in nested Horoscope themes',async()=>{
+  const source=await readFile(new URL('../public/horoscope/horoscope.css',import.meta.url),'utf8');
+  assert.match(source,/\.smv-prediction-v2-report\{[^}]*background:#fffaf1!important;[^}]*color:#241e18!important/s);
+  assert.match(source,/#tamilHoroscopeResult \.smv-prediction-v2-report/);
+  assert.match(source,/#englishHoroscopeResult \.smv-prediction-v2-report/);
 });

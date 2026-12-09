@@ -3207,11 +3207,25 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 
 
 
-/* V1 baseline + V2 prediction preview: confined to Horoscope Section X. */
-.smv-v1-preview-baseline{display:block;margin:0 0 14px;padding:10px 12px;border:1px solid #d8cdbb;border-radius:9px;background:#fffdf8}
-.smv-v1-preview-baseline>summary{cursor:pointer;font-weight:800;color:#765225;line-height:1.5}
-.smv-v1-preview-baseline-content{padding-top:10px}
-.smv-prediction-v2-report{display:block;width:100%;max-width:100%;min-width:0;color:inherit;line-height:1.75}
+/* V1 report is shown fully expanded; V2 panel has an explicit high-contrast light surface. */
+.smv-v1-preview-baseline{display:block;width:100%;margin:0 0 16px;padding:14px;border:1px solid #d8cdbb;border-radius:12px;background:#fffdf8!important;color:#29231d!important}
+.smv-v1-preview-heading{display:block;margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid #e6ddcf;font-size:1.12rem;line-height:1.45;font-weight:900;color:#6f2424!important}
+.smv-v1-preview-baseline-content{display:block;padding-top:4px;color:#29231d!important}
+.smv-v1-preview-baseline-content *{color:inherit}
+.smv-prediction-v2-report{display:block;width:100%;max-width:100%;min-width:0;margin:0 0 16px;padding:14px!important;border:1px solid #ddcfb8!important;border-radius:14px;background:#fffaf1!important;color:#241e18!important;line-height:1.75;color-scheme:light}
+.smv-prediction-v2-report :is(p,li,span,strong,em){color:#302820!important}
+.smv-prediction-v2-report .smv-pv2-header{background:#fffdf8!important;color:#241e18!important}
+.smv-prediction-v2-report .smv-pv2-header h3{color:#7a1822!important}
+.smv-prediction-v2-report .smv-pv2-kicker{color:#865d26!important}
+.smv-prediction-v2-report .smv-pv2-disclaimer,
+.smv-prediction-v2-report .smv-pv2-timing-note{color:#51483d!important}
+.smv-prediction-v2-report .smv-pv2-domain{background:#fff!important;color:#302820!important}
+.smv-prediction-v2-report .smv-pv2-domain h4{color:#7a1822!important}
+.smv-prediction-v2-report .smv-pv2-events h5,
+.smv-prediction-v2-report .smv-pv2-event h6{color:#33271f!important}
+.smv-prediction-v2-report .smv-pv2-event{background:#fcfaf5!important;color:#302820!important}
+.smv-prediction-v2-report .smv-pv2-guidance{color:#51483d!important}
+.smv-prediction-v2-report .smv-pv2-timing{color:#205b38!important}
 .smv-pv2-header{margin:0 0 16px;padding:14px;border:1px solid #d7c9af;border-radius:12px;background:#fffdf8}
 .smv-pv2-kicker{margin:0 0 5px;color:#865d26;font-size:.78rem;font-weight:900;letter-spacing:.045em}
 .smv-pv2-header h3{margin:0 0 8px;font-size:1.18rem;line-height:1.45}
@@ -3230,3 +3244,26 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 .smv-prediction-v2-fallback{margin:8px 0;padding:8px;border:1px solid #c78b39;border-radius:7px;background:#fff8e9;color:#6b4616}
 @media(max-width:520px){.smv-v1-preview-baseline,.smv-pv2-header,.smv-pv2-domain{padding:10px}.smv-pv2-header h3{font-size:1.05rem}.smv-pv2-domain h4{font-size:.97rem}}
 @media print{.smv-pv2-domain{break-inside:avoid-page;page-break-inside:avoid}.smv-pv2-header{break-after:avoid-page}}
+
+/* High-contrast safeguard for nested Horoscope theme rules on mobile and desktop. */
+#tamilHoroscopeResult .smv-prediction-v2-report,
+#englishHoroscopeResult .smv-prediction-v2-report{
+  background:#fffaf1!important;
+  color:#241e18!important;
+  border-color:#ddcfb8!important;
+}
+#tamilHoroscopeResult .smv-prediction-v2-report :is(p,li,span,strong,em),
+#englishHoroscopeResult .smv-prediction-v2-report :is(p,li,span,strong,em){
+  color:#302820!important;
+}
+#tamilHoroscopeResult .smv-v1-preview-baseline,
+#englishHoroscopeResult .smv-v1-preview-baseline{
+  background:#fffdf8!important;
+  color:#29231d!important;
+}
+@media(max-width:520px){
+  .smv-v1-preview-baseline{padding:11px}
+  .smv-v1-preview-heading{font-size:1.04rem}
+  .smv-prediction-v2-report{padding:11px!important}
+  .smv-pv2-header{padding:11px!important}
+}

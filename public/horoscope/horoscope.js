@@ -2409,14 +2409,15 @@ try{
                !(v2?.inputCoverage?.transitWindows>0)){
               throw new Error('V2 preview requires a date-matched V1 chart and validated 15-year transit timeline.');
             }
-            const v1Baseline=document.createElement('details');
+            const v1Baseline=document.createElement('section');
             v1Baseline.className='smv-v1-preview-baseline';
-            const v1Summary=document.createElement('summary');
-            v1Summary.textContent=lang==='ta'?'முந்தைய V1 பலன் — ஒப்பிடத் திறக்கவும்':'Previous V1 reading — expand to compare';
+            const v1Heading=document.createElement('h3');
+            v1Heading.className='smv-v1-preview-heading';
+            v1Heading.textContent=lang==='ta'?'முந்தைய V1 பலன்':'Previous V1 Reading';
             const v1Content=document.createElement('div');
             v1Content.className='smv-v1-preview-baseline-content';
             v1Content.innerHTML=v302.html(legacyNext);
-            v1Baseline.append(v1Summary,v1Content);
+            v1Baseline.append(v1Heading,v1Content);
             lifeSlot.replaceChildren(v1Baseline);
             lifeSlot.insertAdjacentHTML('beforeend',v2View.buildPredictionV2ReportHtml(v2,lang));
             lifeSlot.dataset.smvPredictionV2='active';
