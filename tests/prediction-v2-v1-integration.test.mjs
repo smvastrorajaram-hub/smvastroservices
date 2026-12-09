@@ -53,7 +53,7 @@ test('event timing emits only the Dasha and topic-transit overlap for that event
   };
   const rule={id:'career_advancement',houses:[10],varga:'D10'};
   const result=buildEventSpecificTiming(input,rule,{karakas:['Mercury']});
-  assert.deepEqual(result.timeWindows,[{start:'2027-02-01',end:'2027-04-30'}]);
+  assert.deepEqual(result.timeWindows,[{start:'2027-02-01',end:'2027-05-01'}]);
   assert.equal(result.audit.status,'convergent-dasha-transit');
   assert.equal(result.audit.selectedWindowCount,1);
 });

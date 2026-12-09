@@ -192,8 +192,10 @@ test('pressure-only event and mixed event retain their internal polarity but use
   assert.equal(mixedCareer.direction,'mixed');
   assert.ok(mixedCareer.prediction.ta.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.ta));
   assert.ok(mixedCareer.prediction.en.startsWith(MIXED_EVENT_NARRATIVES.career_advancement.en));
-  assert.match(mixedCareer.prediction.ta,/பதவி, அதிகாரம்/);
-  assert.match(mixedCareer.prediction.en,/Role, authority/);
+  assert.equal(mixedCareer.internalAssessment.personalization.mode,'event-specific-copy-no-appended-domain-focus');
+  assert.equal(mixedCareer.internalAssessment.personalization.focusHouse,10);
+  assert.doesNotMatch(mixedCareer.prediction.ta,/பதவி, அதிகாரம்/);
+  assert.doesNotMatch(mixedCareer.prediction.en,/Role, authority/);
   assert.doesNotMatch(JSON.stringify(mixedCareer.prediction),/அதே நேரத்தில்|At the same time|அழுத்தம்|\\bpressure\\b/i);
 });
 
