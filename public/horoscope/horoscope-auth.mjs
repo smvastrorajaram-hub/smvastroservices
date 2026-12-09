@@ -1,6 +1,36 @@
 // SMV HOROSCOPE authentication only. Horoscope calculations and location search are browser-local.
 const DEFAULT_BACKEND='https://smvastroservices.onrender.com';
 const state={backend:DEFAULT_BACKEND,token:'',user:null,auth:null,authReady:null,epoch:0};
+function renderAuthTimingPanel(){
+ if(new URLSearchParams(location.search).get('smv-auth-timing')!=='1')return;
+ const host=document.getElementById('smvHoroscopeAuth');
+ if(!host)return;
+ let panel=host.querySelector('#smvAuthTimingPanel');
+ if(!panel){
+  panel=document.createElement('details');
+  panel.id='smvAuthTimingPanel';
+  panel.open=true;
+  panel.style.cssText='display:block;margin:10px 0;padding:9px;border:1px dashed #b88935;border-radius:8px;background:#fffaf0;color:#30251f';
+  const summary=document.createElement('summary');
+  summary.textContent='Performance diagnostics (debug)';
+  summary.style.cursor='pointer';
+  const output=document.createElement('pre');
+  output.dataset.smvAuthTimingOutput='1';
+  output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;margin:8px 0 0';
+  panel.append(summary,output);
+  host.append(panel);
+ }
+ const history=window.__SMV_HOROSCOPE_AUTH_TIMINGS__||[];
+ const authLines=history.map(x=>x.stage+': '+x.durationMs+' ms'+(x.httpStatus?' (HTTP '+x.httpStatus+')':'')+(x.success===false?' (failed)':''));
+ const assets=performance.getEntriesByType('resource').filter(x=>/horoscope\.css|smv-ui\.css|v359-symmetric-gutters\.css|smv-horoscope-header-logo|smv-brand-logo|\/sw\.js(?:\?|$)/i.test(x.name));
+ const assetLines=assets.map(x=>{
+  const name=new URL(x.name,location.href).pathname.split('/').pop();
+  const transfer=x.transferSize>0?x.transferSize+' B':'cached / transfer size unavailable';
+  return name+': '+Math.round(x.duration)+' ms; '+transfer;
+ });
+ const output=panel.querySelector('[data-smv-auth-timing-output]');
+ if(output)output.textContent='AUTH FLOW\n'+(authLines.join('\n')||'Waiting for authentication timings...')+'\n\nPAGE ASSETS\n'+(assetLines.join('\n')||'Resource timing is not available yet.')+'\n\nOnly timings/status are shown; no credentials or account identifiers are collected.';
+}
 function recordAuthTiming(stage,startedAt,details={}){
  const durationMs=Math.round((performance.now()-startedAt)*10)/10;
  const entry={stage,durationMs,...details};
@@ -8,6 +38,7 @@ function recordAuthTiming(stage,startedAt,details={}){
  history.push(entry);
  if(history.length>30)history.splice(0,history.length-30);
  console.info('[SMV HOROSCOPE auth timing]',entry);
+ renderAuthTimingPanel();
  return durationMs;
 }
 const FIREBASE_CONFIG={apiKey:"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs",authDomain:(location.hostname==='smvastroservices.pages.dev'||location.hostname.endsWith('.smvastroservices.pages.dev')?'smv-astro.firebaseapp.com':'auth.smvastroservices.in'),projectId:"smv-astro",storageBucket:"smv-astro.firebasestorage.app",messagingSenderId:"299081899217",appId:"1:299081899217:web:8d558df08e86037ea539f0"};
@@ -51,8 +82,13 @@ async function refreshLocalUser(u,verifyRole=true,options={}){
   if(!u.emailVerified){state.token='';state.user=null;state.epoch++;renderAuthStatus(ta()?'மின்னஞ்சல் சரிபார்ப்பு முடிந்த பிறகு Login செய்யவும்.':'Verify your email before logging in.');return false}
   const tokenStarted=performance.now();
   const forceRefresh=options.forceRefresh!==false;
-  const token=await u.getIdToken(forceRefresh);
-  if(options.flow)recordAuthTiming(options.flow+':firebase-token',tokenStarted,{forcedRefresh:forceRefresh});
+  let token;
+  try{token=await u.getIdToken(forceRefresh);}
+  catch(error){
+   if(options.flow)recordAuthTiming(options.flow+':firebase-token',tokenStarted,{forcedRefresh:forceRefresh,success:false,errorCode:String(error?.code||'')});
+   throw error;
+  }
+  if(options.flow)recordAuthTiming(options.flow+':firebase-token',tokenStarted,{forcedRefresh:forceRefresh,success:true});
   let role='customer',isAdmin=false;
   if(verifyRole){
    // Share the website's Admin-SDK-backed role decision with every native app.
@@ -105,7 +141,12 @@ async function loginLocal(){
   const {auth,authMod}=await initLocalAuth();
   recordAuthTiming('login:firebase-ready-wait',authReadyStarted);
   const signInStarted=performance.now();
-  const c=await authMod.signInWithEmailAndPassword(auth,email,password);
+  let c;
+  try{c=await authMod.signInWithEmailAndPassword(auth,email,password);}
+  catch(error){
+   recordAuthTiming('login:firebase-sign-in',signInStarted,{success:false,errorCode:String(error?.code||'')});
+   throw error;
+  }
   recordAuthTiming('login:firebase-sign-in',signInStarted,{success:true});
   // Firebase sign-in already returns fresh user/emailVerified state and a valid
   // ID token. Avoid a redundant accounts:lookup (reload) and forced token refresh.
