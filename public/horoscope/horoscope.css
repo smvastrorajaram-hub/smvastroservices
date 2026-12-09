@@ -3369,3 +3369,34 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
   .smv-reading-window-panel{display:block!important;break-inside:auto;page-break-inside:auto}
   .smv-reading-window__print-title{display:block!important;margin:0 0 12px!important;color:#7a1822!important}
 }
+
+
+/* High-contrast report choices: two distinct light boxes with dark readable text. */
+.smv-report-choice-list{gap:12px!important}
+.smv-report-choice{
+  min-height:68px!important;padding:17px 18px!important;
+  border:1px solid #c9b38c!important;border-radius:12px!important;
+  background:#fff9ed!important;color:#211a16!important;
+  box-shadow:0 2px 8px rgba(45,32,15,.10)!important;
+}
+.smv-report-choice::after{color:#765522!important}
+.smv-report-choice:hover{
+  border-color:#9d7840!important;background:#f5ead6!important;
+  box-shadow:0 3px 10px rgba(45,32,15,.14)!important;
+}
+.smv-report-choice:focus-visible{
+  outline:3px solid #a56b2b!important;outline-offset:3px!important;
+}
+.smv-reading-window__toolbar{
+  background:#351323!important;border-bottom:1px solid #75435d!important;
+}
+.smv-reading-window__title{
+  color:#ffc4df!important;background:transparent!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.18);
+}
+.smv-reading-window__close{
+  border-color:#f2d4e2!important;background:#fff7fb!important;color:#351323!important;
+}
+@media(max-width:520px){
+  .smv-report-choice{min-height:64px!important;padding:15px 16px!important}
+}
