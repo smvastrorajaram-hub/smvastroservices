@@ -9,10 +9,10 @@ let loading=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src+(VER?'?'+VER:'');s.async=false;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s)})}
 function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engine.predict)return Promise.resolve();if(loading)return loading;
  loading=FILES.reduce((p,f)=>p.then(()=>loadScript(BASE+f)),Promise.resolve()).catch(e=>{loading=null;throw e});return loading}
-function getChart(){const box=document.getElementById('tamilHoroscopeResult');return (box&&box.__smvBirthChart)||(window.__smvLastFullReport&&window.__smvLastFullReport.chart)||null}
+function getChart(){const box=document.getElementById('tamilHoroscopeResult');const chart=box&&box.__smvBirthChart;return chart&&Array.isArray(chart.planets)&&chart.lagna?chart:null}
 function getGender(){const r=document.querySelector('input[name="tamilBirthGender"]:checked');return r?(r.value==='female'?'F':'M'):undefined}
 function css(){if(document.getElementById('smv-deep-style'))return;const st=document.createElement('style');st.id='smv-deep-style';st.textContent=`
-#smvDeepPredictions{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:rgba(255,250,240,.6)}
+#tamilHoroscopeResult.smv-deep-standalone-mode>*:not(#smvDeepPredictions){display:none!important}\n#smvDeepPredictions{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:rgba(255,250,240,.6)}
 #smvDeepPredictions h2{margin:0 0 4px;font-size:1.15rem}#smvDeepPredictions .sub{margin:0 0 10px;font-size:.88rem;opacity:.8}
 #smvDeepPredictions select,#smvDeepPredictions button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid rgba(120,90,40,.5);max-width:100%}
 #smvDeepPredictions button{background:#7a4a12;color:#fff;cursor:pointer}#smvDeepPredictions .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -33,7 +33,7 @@ function mount(){if(document.documentElement.lang&&document.documentElement.lang
   catch(e){console.error('[SMV deep]',e);out.textContent='இந்த ஜாதகத்துக்கான ஆழ்ந்த பலனை இப்போது உருவாக்க இயலவில்லை. பக்கத்தை மீண்டும் ஏற்றிப் பாருங்கள்.'}finally{go.disabled=false}};
  go.addEventListener('click',run);sel.addEventListener('change',()=>{if(out.firstChild&&last)run()});
  cp.addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(window.SMVDeep.engine.renderMarkdown(last));cp.textContent='நகலெடுக்கப்பட்டது'}catch(_e){cp.textContent='நகலெடுக்க இயலவில்லை'}setTimeout(()=>{cp.textContent='நகலெடு'},2000)});
- const anchor=document.getElementById('tamilAdvancedAstrology');(anchor&&anchor.parentNode?anchor.parentNode:box).insertBefore(sec,anchor&&anchor.parentNode?anchor.nextSibling:null);}
+ const anchor=document.getElementById('tamilAdvancedAstrology');(anchor&&anchor.parentNode?anchor.parentNode:box).insertBefore(sec,anchor&&anchor.parentNode?anchor.nextSibling:null);box.classList.add('smv-deep-standalone-mode');}
 function tryMount(){try{mount()}catch(e){console.warn('[SMV deep] mount skipped',e)}}
 window.addEventListener('smv:horoscope-full-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv:report-ready',()=>setTimeout(tryMount,0));
 if(document.readyState!=='loading')setTimeout(tryMount,500);else document.addEventListener('DOMContentLoaded',()=>setTimeout(tryMount,500));
