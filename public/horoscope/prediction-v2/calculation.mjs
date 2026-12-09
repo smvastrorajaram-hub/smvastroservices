@@ -10,6 +10,7 @@ import { buildVargaChart, VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS } from './
 import { buildVimshottariPeriods } from './dasha.mjs';
 import { buildSwissTransitWindows } from './transit.mjs';
 import { buildAshtakavarga } from './ashtakavarga.mjs';
+import { calculatePredictionV2Strength } from './strength.mjs';
 
 const SIGN_NAMES = Object.freeze([
   'Aries','Taurus','Gemini','Cancer','Leo','Virgo',
@@ -231,6 +232,24 @@ export async function calculatePredictionV2Input(raw = {}) {
     dashas:dasha.periods,
     transits:transit.windows
   };
+  // Independent, raw-birth BPHS sidecar. No V1 chart/report payload enters
+  // this calculation. It is retained as non-directional strength context.
+  let strengths = null;
+  let strengthError = null;
+  try {
+    strengths = await calculatePredictionV2Strength({
+      birthDate,
+      birthTime:time.text,
+      latitude,
+      longitude,
+      timezone,
+      utcOffsetMinutes:birthInstant.offsetMinutes
+    }, d1);
+  } catch (error) {
+    strengthError = error?.message || String(error);
+    input.warnings = ['BPHS strength sidecar unavailable: ' + strengthError];
+  }
+  input.strengths = strengths;
   const metadata = {
     engine:'Swiss Ephemeris WASM 2.10.03',
     ephemeris:'SWIEPH local .se1',
@@ -255,8 +274,18 @@ export async function calculatePredictionV2Input(raw = {}) {
       totalBindus:ashtakavarga.totalBindus,
       sarvashtakavarga:ashtakavarga.sarvashtakavarga
     },
+    strength:{
+      available:Boolean(strengths?.available),
+      chartAligned:Boolean(strengths?.chartAlignment?.aligned),
+      maxDifferenceDegrees:strengths?.chartAlignment?.maxDifferenceDegrees ?? null,
+      shadbalaPlanetCount:Object.values(strengths?.shadbala || {}).filter(row=>row.available).length,
+      bhavaBalaHouseCount:(strengths?.bhavaBala?.rows || []).filter(row=>row.available).length,
+      classicalCertified:false,
+      strengthCreatesEventPolarity:false,
+      error:strengthError
+    },
     independentlyCalculatedByV2:true,
     usesV1CalculationOrNarrative:false
   };
-  return {input, metadata, swiss};
+  return {input, metadata, swiss, strengths};
 }
