@@ -12,7 +12,8 @@ function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engin
 function getChart(){const box=document.getElementById('tamilHoroscopeResult');const chart=box&&box.__smvBirthChart;return chart&&Array.isArray(chart.planets)&&chart.lagna?chart:null}
 function getGender(){const r=document.querySelector('input[name="tamilBirthGender"]:checked');return r?(r.value==='female'?'F':'M'):undefined}
 function css(){if(document.getElementById('smv-deep-style'))return;const st=document.createElement('style');st.id='smv-deep-style';st.textContent=`
-#tamilHoroscopeResult.smv-deep-standalone-mode>*:not(#smvDeepPredictions){display:none!important}\n#smvDeepPredictions{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:rgba(255,250,240,.6)}
+#tamilHoroscopeResult.smv-deep-standalone-mode>*:not(#smvDeepPredictions){display:none!important}
+#smvDeepPredictions{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:rgba(255,250,240,.6)}
 #smvDeepPredictions h2{margin:0 0 4px;font-size:1.15rem}#smvDeepPredictions .sub{margin:0 0 10px;font-size:.88rem;opacity:.8}
 #smvDeepPredictions select,#smvDeepPredictions button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid rgba(120,90,40,.5);max-width:100%}
 #smvDeepPredictions button{background:#7a4a12;color:#fff;cursor:pointer}#smvDeepPredictions .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -21,7 +22,7 @@ function css(){if(document.getElementById('smv-deep-style'))return;const st=docu
 .smv-deep-sec>summary{cursor:pointer;font-weight:700;padding:8px 0}.smv-deep-sec p{margin:8px 0;line-height:1.75;text-align:left}
 .smv-deep table{width:100%;border-collapse:collapse;font-size:.88rem}.smv-deep td{padding:3px 6px;border-bottom:1px solid rgba(0,0,0,.08)}.smv-deep tr.pos td:last-child{color:#1b6e2a}.smv-deep tr.neg td:last-child{color:#a32424}
 @media(prefers-color-scheme:dark){#smvDeepPredictions{background:rgba(40,32,20,.55)}.smv-deep-sec{background:rgba(255,255,255,.05)}}`;document.head.appendChild(st)}
-function mount(){if(document.documentElement.lang&&document.documentElement.lang!=='ta')return;const box=document.getElementById('tamilHoroscopeResult');if(!box||document.getElementById('smvDeepPredictions'))return;if(!getChart())return;css();
+function mount(){const box=document.getElementById('tamilHoroscopeResult');if(!box||document.getElementById('smvDeepPredictions'))return;if(!getChart())return;css();
  const sec=document.createElement('section');sec.id='smvDeepPredictions';
  sec.innerHTML='<h2>ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகள்</h2><p class="sub">உங்கள் ஜாதகத்தின் கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா-புக்தி, இரட்டைக் கோச்சாரம் ஆகியவற்றை இணைத்துத் தயாரிக்கப்படும் தனித்துவப் பலன்.</p><div class="row"><select id="smvDeepArea" aria-label="துறை"></select><button type="button" id="smvDeepGo">பலன் காண்க</button><button type="button" id="smvDeepCopy" hidden>நகலெடு</button></div><div id="smvDeepOut" aria-live="polite"></div>';
  const sel=sec.querySelector('#smvDeepArea');
@@ -35,7 +36,7 @@ function mount(){if(document.documentElement.lang&&document.documentElement.lang
  cp.addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(window.SMVDeep.engine.renderMarkdown(last));cp.textContent='நகலெடுக்கப்பட்டது'}catch(_e){cp.textContent='நகலெடுக்க இயலவில்லை'}setTimeout(()=>{cp.textContent='நகலெடு'},2000)});
  const anchor=document.getElementById('tamilAdvancedAstrology');(anchor&&anchor.parentNode?anchor.parentNode:box).insertBefore(sec,anchor&&anchor.parentNode?anchor.nextSibling:null);box.classList.add('smv-deep-standalone-mode');}
 function tryMount(){try{mount()}catch(e){console.warn('[SMV deep] mount skipped',e)}}
-window.addEventListener('smv:horoscope-full-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv:report-ready',()=>setTimeout(tryMount,0));
+window.addEventListener('smv:horoscope-full-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv:report-ready',()=>setTimeout(tryMount,0));window.addEventListener('smv-language',()=>setTimeout(tryMount,0));
 if(document.readyState!=='loading')setTimeout(tryMount,500);else document.addEventListener('DOMContentLoaded',()=>setTimeout(tryMount,500));
 window.SMVDeepUI={mount:tryMount,ensure};
 })();
