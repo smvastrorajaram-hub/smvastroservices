@@ -153,3 +153,10 @@ if (enabled) {
     end() {}, record() {}, reportReady() {}
   });
 }
+
+export {
+  beginRun as beginHoroscopeTiming,
+  start as startHoroscopeTiming,
+  end as endHoroscopeTiming,
+  record as recordHoroscopeTiming
+};
