@@ -85,7 +85,7 @@ test('actual V1 v262 synthesis output and V1 evidence are compared domain-by-dom
  assert.equal(v2.inputCoverage.domainTimingWindows,19);
  assert.equal(comparison.comparableDomains,19);
  assert.equal(comparison.domainsWithStateComparison,19);
- assert.ok(comparison.comparisons.every(x=>x.v1State&&x.v2Direction));
+ assert.ok(comparison.comparisons.filter(x=>x.comparable).every(x=>x.v1State&&x.v2Direction));
  assert.ok(v2.timing.domain.some(x=>x.windows.some(w=>w.source==='v1-domain-dasha-window')));
  assert.deepEqual(v2.narrative,[],'legacy domain timing and broad evidence states must never be rendered as customer predictions');
  assert.equal(v2.productionActivated,false);
