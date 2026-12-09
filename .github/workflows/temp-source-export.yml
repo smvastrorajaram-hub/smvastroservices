@@ -1,0 +1,109 @@
+name: Temporary Source ZIP Export
+on:
+  push:
+    branches:
+      - feature/prediction-v2-deep-domain-expansion
+    paths:
+      - '.github/workflows/temp-source-export.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout original V1 snapshot before V2 handoff
+        uses: actions/checkout@v4
+        with:
+          ref: 7ea2b788265f98f2c7ffaf52e1e37b85d2c847b3
+          path: v1-source
+      - name: Checkout V2 feature snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: c7c70c3cca904615332d28b0809d2d7f727b91f2
+          path: v2-source
+      - name: Build separate V1 and V2 source ZIPs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import os
+
+          root = Path.cwd()
+          v1 = root / "v1-source"
+          v2 = root / "v2-source"
+          out = root / "source-zips"
+          out.mkdir()
+
+          # V1 = complete public Horoscope source directory from the exact base commit.
+          v1_zip = out / "SMV-ASTRO-Horoscope-V1-Before-V2.zip"
+          with ZipFile(v1_zip, "w", ZIP_DEFLATED, compresslevel=6) as z:
+              base = v1 / "public" / "horoscope"
+              for p in sorted(base.rglob("*")):
+                  if p.is_file():
+                      z.write(p, p.relative_to(v1).as_posix())
+              z.writestr("V1-SNAPSHOT-INFO.txt",
+                  "SMV ASTRO Horoscope V1 source snapshot\n"
+                  "Source commit: 7ea2b788265f98f2c7ffaf52e1e37b85d2c847b3\n"
+                  "Snapshot taken before Prediction Engine V2 was integrated into Section X.\n"
+                  "This archive contains public/horoscope from that exact commit.\n")
+
+          # V2 = full V2 engine plus all V1 website handoff files, tests and research docs.
+          v2_zip = out / "SMV-ASTRO-Prediction-Engine-V2-41-Domains-62-Events.zip"
+          include = []
+          engine = v2 / "public" / "horoscope" / "prediction-v2"
+          include.extend(p for p in engine.rglob("*") if p.is_file())
+          bridge = [
+              "public/horoscope/horoscope.js",
+              "public/horoscope/d1-15-year-reading.mjs",
+              "public/horoscope/sw.js",
+              "public/horoscope/horoscope.css",
+          ]
+          include.extend(v2 / p for p in bridge if (v2 / p).is_file())
+          tests = v2 / "tests"
+          if tests.exists():
+              include.extend(p for p in tests.glob("prediction-v2-*.test.mjs") if p.is_file())
+              fixture = tests / "fixtures" / "prediction-v2-real-chart-fixture.json"
+              if fixture.is_file():
+                  include.append(fixture)
+          docs = v2 / "docs"
+          if docs.exists():
+              include.extend(p for p in docs.glob("SMV-PREDICTION-V2-*.md") if p.is_file())
+          extra = [
+              "prediction-synthesis.js",
+              "scripts/build-prediction-v2-1992-quality-pdf.py",
+              ".github/workflows/prediction-v2-tests.yml",
+          ]
+          include.extend(v2 / p for p in extra if (v2 / p).is_file())
+          seen = set()
+          with ZipFile(v2_zip, "w", ZIP_DEFLATED, compresslevel=6) as z:
+              for p in sorted(include):
+                  if p.is_file():
+                      rel = p.relative_to(v2).as_posix()
+                      if rel not in seen:
+                          z.write(p, rel)
+                          seen.add(rel)
+              z.writestr("V2-PACKAGE-INFO.txt",
+                  "SMV ASTRO Prediction Engine V2 source package\n"
+                  "V2 source commit: c7c70c3cca904615332d28b0809d2d7f727b91f2\n"
+                  "Contains the Prediction V2 engine (41 life domains / 62 event classes),\n"
+                  "the V1 Section X bridge, tests, and V2 design/research documentation.\n"
+                  "The V1 source baseline is supplied in a separate ZIP.\n"
+                  "This is source code, not a production release. Jyotisha interpretation\n"
+                  "rules are provisional and have not passed blind outcome validation.\n")
+          print("Created:", v1_zip, v1_zip.stat().st_size, "bytes")
+          print("Created:", v2_zip, v2_zip.stat().st_size, "bytes")
+          PY
+      - name: Upload V1 source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ASTRO-Horoscope-V1-Before-V2
+          path: source-zips/SMV-ASTRO-Horoscope-V1-Before-V2.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload V2 source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ASTRO-Prediction-Engine-V2-41-Domains-62-Events
+          path: source-zips/SMV-ASTRO-Prediction-Engine-V2-41-Domains-62-Events.zip
+          if-no-files-found: error
+          retention-days: 7
