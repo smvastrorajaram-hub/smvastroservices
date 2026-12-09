@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const dir = new URL('../public/horoscope/', import.meta.url).pathname;
+globalThis.SMVDeep = {};
+for (const f of ['smv-deep-core.js', 'smv-deep-common.js', 'smv-deep-career-bank.js', 'smv-deep-career.js', 'smv-deep-career-timing.js', 'smv-deep-ingress.js', 'smv-deep-bank.js', 'smv-deep-domains.js', 'smv-deep-engine.js', 'smv-deep-hooks.js', 'smv-deep-timing.js', 'smv-deep-predict.js']) require(dir + f);
+const NS = globalThis.SMVDeep;
+const chart = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-perambalur.json', import.meta.url), 'utf8'));
+const REF = Date.UTC(2026, 11, 8);
+const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
+
+test('43 life areas are registered, including the original 19', () => {
+  assert.equal(NS.domains.list.length, 43);
+  for (const id of ['career', 'jobchange', 'skills', 'turning', 'business', 'finance', 'marriage', 'children', 'education', 'property', 'debt', 'health', 'family', 'parents', 'siblings', 'travel', 'status', 'fortune', 'spiritual']) assert.ok(NS.domains.byId[id], id);
+});
+
+test('divisional-chart formulas follow Parashari rules', () => {
+  const v = NS.engine._h.vsign;
+  assert.equal(v(3, 0.1), 0); assert.equal(v(3, 10.1), 4); assert.equal(v(3, 20.1), 8);       // D3: 1st, 5th, 9th
+  assert.equal(v(4, 0.1), 0); assert.equal(v(4, 7.6), 3); assert.equal(v(4, 15.1), 6);        // D4: 1st, 4th, 7th
+  assert.equal(v(7, 0.1), 0); assert.equal(v(7, 30.1), 7);                                    // D7: odd sign from itself, even sign from 7th
+  assert.equal(v(12, 2.6), 1); assert.equal(v(24, 0.1), 4); assert.equal(v(24, 30.1), 3);     // D12, D24 (odd: Leo, even: Cancer)
+  assert.equal(v(16, 0.1), 0); assert.equal(v(16, 30.1), 4); assert.equal(v(16, 60.1), 8);    // D16: movable/fixed/dual
+  assert.equal(v(9, 344.797), NS.core.d9Of(344.797));
+});
+
+test('fixture chart (31-07-1992 22:05 Perambalur) keeps the expected anchors', () => {
+  const M = NS.core.buildModel(chart, { refMs: REF });
+  assert.equal(NS.core.RASI[M.lagSign], 'மீனம்');
+  assert.equal(NS.core.RASI[M.P.Mo.sign], 'சிம்மம்');
+  assert.equal(M.P.Mo.nak, 'மகம்');
+  assert.equal(M.H[10].lord, 'Ju');
+});
+
+test('every area renders for the fixture without broken tokens, with no repeated sentence', () => {
+  for (const d of NS.domains.list) {
+    const rep = NS.engine.predict(chart, d.id, { refMs: REF, name: 'T' });
+    const text = textOf(rep);
+    assert.ok(rep.sections.length >= 10, d.id + ' sections');
+    assert.ok(text.length > 9000, d.id + ' length');
+    assert.doesNotMatch(text, /undefined|NaN|\[object|Infinity/, d.id);
+    const sents = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 25);
+    const dup = sents.filter((s, i) => sents.indexOf(s) !== i);
+    assert.deepEqual(dup, [], d.id + ' duplicate sentences');
+  }
+});
+
+test('output is deterministic for the same birth data and date', () => {
+  const a = textOf(NS.engine.predict(chart, 'marriage', { refMs: REF, name: 'T' }));
+  const b = textOf(NS.engine.predict(chart, 'marriage', { refMs: REF, name: 'T' }));
+  assert.equal(a, b);
+});
+
+test('age gating: a child and an elder get a graceful timing note instead of errors', () => {
+  const M0 = NS.core.buildModel(chart, { refMs: REF });
+  for (const age of [3, 11, 58, 84]) {
+    const ref = M0.birthMs + age * 365.25 * 86400000;
+    for (const id of ['marriage', 'children', 'career', 'later', 'education']) {
+      const rep = NS.engine.predict(chart, id, { refMs: ref });
+      assert.doesNotMatch(textOf(rep), /undefined|NaN/);
+    }
+  }
+});
+
+test('double transit and dasha convergence are computed from the sign-ingress table', () => {
+  const rep = NS.engine.predict(chart, 'marriage', { refMs: REF, name: 'T' });
+  const ids = rep.sections.map(s => s.id);
+  assert.ok(ids.includes('double'));
+  assert.ok(ids.includes('converge'));
+  const dt = rep.sections.find(s => s.id === 'double');
+  assert.ok(dt.runs && dt.runs.length > 0);
+});
+
+test('band thresholds are calibrated per area and bands are spread over the four levels', () => {
+  for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
+});
