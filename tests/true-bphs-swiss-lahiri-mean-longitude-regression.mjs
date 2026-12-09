@@ -8,8 +8,8 @@ const close=(actual,expected,tolerance,message)=>
   assert.ok(Number.isFinite(actual)&&angularError(actual,expected)<=tolerance,
     message+': expected '+expected+', received '+actual);
 
-const swe=await getSwe();
-const engine=await createTrueBphsShadbalaSwissEngine();
+const swe=await getSwe({date:'2026-04-05'});
+const engine=await createTrueBphsShadbalaSwissEngine({initialDate:'2026-04-05'});
 const result=await engine.calculate({
   date:'2026-04-05',time:'12:00',latitude:11.232,longitude:78.88,
   timeZone:'Asia/Kolkata',utcOffsetMinutes:330
