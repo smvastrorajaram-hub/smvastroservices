@@ -84,6 +84,43 @@ test('Horoscope precaches its UI and required local calculation/WASM assets with
   assert.ok(sw.includes('if(!isStaticPresentationRequest(req,url))return;'));
 });
 
+test('Horoscope activates its small shell first and defers the complete offline core until idle', () => {
+  const sw = read('public/horoscope/sw.js');
+  const pwa = read('public/horoscope/pwa.js');
+  assert.ok(sw.includes("event.waitUntil(cacheShell(4).then(()=>self.skipWaiting()))"),
+    'Service Worker activation must wait only for the small UI shell.');
+  assert.ok(sw.includes("const SHELL_CORE=[") && sw.includes("const REQUIRED_SHELL=new Set(['./index.html','./horoscope.css'])"));
+  assert.ok(sw.includes("await cacheCore(2);"), 'The complete offline calculation cache must still run in the background.');
+  assert.ok(sw.includes("SMV_HOROSCOPE_PREFETCH_OFFLINE_CORE"));
+  assert.ok(sw.includes("__smv_horoscope_offline_core_ready__"), 'A completed background prefetch must not restart on every page view.');
+  assert.ok(pwa.includes("requestIdleCallback(start,{timeout:12000})") ||
+    pwa.includes("window.setTimeout(start,10000)"), 'Offline core prefetch must be delayed until browser idle.');
+  assert.ok(pwa.includes("worker.postMessage({type:'SMV_HOROSCOPE_PREFETCH_OFFLINE_CORE'})"));
+});
+
+test('Horoscope prioritizes the visible header logo and lazy-loads repeated tiny brand marks', () => {
+  const html = read('public/horoscope/index.html');
+  assert.ok(html.includes('rel="preload" as="image" href="./assets/smv-horoscope-header-logo.png'));
+  assert.match(html, /smv-horoscope-header-logo\.png[^>]+loading="eager"[^>]+fetchpriority="high"/);
+  assert.ok((html.match(/class="smv-brand-symbol"[^>]+loading="lazy"/g) || []).length >= 2);
+});
+
+test('Horoscope login measures Firebase stages but retains server-side role authorization', () => {
+  const auth = read('public/horoscope/horoscope-auth.mjs');
+  assert.ok(auth.includes("__SMV_HOROSCOPE_AUTH_TIMINGS__"));
+  assert.ok(auth.includes("Promise.all([\n   import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js')"));
+  assert.ok(auth.includes("recordAuthTiming('login:firebase-sign-in'"));
+  assert.ok(auth.includes("recordAuthTiming(options.flow+':firebase-token'"));
+  assert.ok(auth.includes("recordAuthTiming(options.flow+':render-account-role'"));
+  assert.ok(auth.includes("state.backend+'/account/role'"));
+  assert.ok(auth.includes("authorization.success!==true"));
+  assert.ok(auth.includes("!['customer','astrologer','admin'].includes(role)"));
+  assert.ok(auth.includes("{reload:false,forceRefresh:false,flow:'login'}"),
+    'Fresh Firebase sign-in must reuse its valid token instead of forcing an unnecessary refresh.');
+  assert.ok(auth.includes("if(options.reload!==false)") && auth.includes("options.forceRefresh!==false"),
+    'Restored sessions must retain the existing reload and forced-refresh checks.');
+});
+
 test('Calendar keeps its offline UI/WASM precache and India shard migration while bypassing online-only API routes', () => {
   const horoscopeSw = read('public/horoscope/sw.js');
   assert.ok(horoscopeSw.includes("'./calendar/calendar-rasi-palan.mjs','./calendar/calendar-rasi-palan.css'"),
