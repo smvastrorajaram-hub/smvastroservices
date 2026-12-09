@@ -96,7 +96,7 @@ test('customer-facing report hides V2 engine metadata and preview disclaimers in
   };
   const tamil=buildPredictionV2ReportHtml(result,'ta');
   const english=buildPredictionV2ReportHtml(result,'en');
-  const hidden=/SMV ASTRO\\s*·\\s*(?:PREVIEW|முன்னோட்டம்)|Deep Life Predictions|ஆழமான வாழ்க்கைப் பலன்|Prediction Engine V2|life domains were assessed|வாழ்க்கைப் பிரிவுகள் ஆய்வு செய்யப்பட்டன|event classes passed|V2 rules still require|V2 விதிகள் இன்னும்|Displayed dates are date-level overlaps|காட்டப்படும் தேதிகள்/i;
+  const hidden=/SMV ASTRO · PREVIEW|SMV ASTRO · முன்னோட்டம்|Deep Life Predictions|ஆழமான வாழ்க்கைப் பலன்|Prediction Engine V2|life domains were assessed|வாழ்க்கைப் பிரிவுகள் ஆய்வு செய்யப்பட்டன|event classes passed|V2 rules still require|V2 விதிகள் இன்னும்|Displayed dates are date-level overlaps|காட்டப்படும் தேதிகள்/i;
   assert.doesNotMatch(tamil,hidden);
   assert.doesNotMatch(english,hidden);
   assert.match(tamil,/புதிய பொறுப்பு/);
