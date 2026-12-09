@@ -112,6 +112,10 @@ test('Horoscope prioritizes the visible header logo and lazy-loads repeated tiny
 test('Horoscope login measures Firebase stages but retains server-side role authorization', () => {
   const auth = read('public/horoscope/horoscope-auth.mjs');
   assert.ok(auth.includes("__SMV_HOROSCOPE_AUTH_TIMINGS__"));
+  assert.ok(auth.includes("smv-auth-timing") && auth.includes("smvAuthTimingPanel"),
+    'On-page timing details must be opt-in for mobile preview diagnostics.');
+  assert.ok(auth.includes("performance.getEntriesByType('resource')"),
+    'The optional timing panel must include CSS/logo/Service Worker resource timings.');
   assert.ok(auth.includes("Promise.all([\n   import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js')"));
   assert.ok(auth.includes("recordAuthTiming('login:firebase-sign-in'"));
   assert.ok(auth.includes("recordAuthTiming(options.flow+':firebase-token'"));
