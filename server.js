@@ -518,7 +518,7 @@ app.get("/account/role", async (req, res) => {
   };
 
   const user = await measure("firebase-verify", () => requireUser(req, res));
-  if (!user) return finishTiming();
+  if (!user) return;
   const uid = String(user.uid || "").trim();
   if (!uid) {
     finishTiming();
