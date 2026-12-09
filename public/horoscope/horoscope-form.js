@@ -242,7 +242,7 @@
     const generateButton=$('generateEnglishHoroscope');
     const fullReportLaunch=generateButton?.dataset.smvFullReportLaunch==='1';
     if(generateButton)delete generateButton.dataset.smvFullReportLaunch;
-    const lang=document.documentElement.lang==='ta'?'ta':'en';
+    const lang='en'; // English form output is independent of the site's UI language.
     // V90: lock the language at Generate click. The generated report language remains immutable for this calculation.
     const generationLanguage=lang;
     let phase='startup';
