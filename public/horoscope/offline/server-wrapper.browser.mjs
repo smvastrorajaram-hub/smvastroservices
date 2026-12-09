@@ -2,6 +2,7 @@ import {calculateBphsBhavaBala} from './bphs-bhava-bala.browser.mjs';
 import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
 import {createTrueBphsShadbalaDe441Engine} from './true-bphs-de441-engine.browser.mjs';
+import {startHoroscopeTiming,endHoroscopeTiming} from './performance-debug.mjs';
 const NAKSHATRAS = ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"];
 const NAK_LORDS = ["கேது","சுக்கிரன்","சூரியன்","சந்திரன்","செவ்வாய்","ராகு","குரு","சனி","புதன்"];
 const DASHA_YEARS = {"கேது":7,"சுக்கிரன்":20,"சூரியன்":6,"சந்திரன்":10,"செவ்வாய்":7,"ராகு":18,"குரு":16,"சனி":19,"புதன்":17};
@@ -158,9 +159,9 @@ function buildAntardasha(mdLord, fullStart, fullEnd, birthDate){
 const TRUE_BPHS_RASIS=Object.freeze(['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்']);
 let trueBphsSwissEnginePromise=null;
 let trueBphsDe441EnginePromise=null;
-async function getTrueBphsSwissEngine(){
+async function getTrueBphsSwissEngine(initialDate=null){
   if(!trueBphsSwissEnginePromise){
-    trueBphsSwissEnginePromise=createTrueBphsShadbalaSwissEngine().catch(error=>{
+    trueBphsSwissEnginePromise=createTrueBphsShadbalaSwissEngine({initialDate}).catch(error=>{
       trueBphsSwissEnginePromise=null;throw error;
     });
   }
@@ -200,7 +201,7 @@ async function calculateProductionTrueBphs(input){
       if(error?.code!=='DE441_PROVIDER_UNAVAILABLE')throw error;
     }
   }
-  const fallback=await (await getTrueBphsSwissEngine()).calculate(request);
+  const fallback=await (await getTrueBphsSwissEngine(request.date)).calculate(request);
   return Object.freeze({
     ...fallback,
     engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE_OFFLINE_FALLBACK',
@@ -439,12 +440,26 @@ async function findTajakaAnnualChart(input,targetYear){
   return annual;
 }
 
+async function timedHoroscopeCalculationStage(name,operation){
+  const token=startHoroscopeTiming(name);
+  try{
+    const result=await operation();
+    endHoroscopeTiming(token);
+    return result;
+  }catch(error){
+    endHoroscopeTiming(token,{failed:true});
+    throw error;
+  }
+}
 export async function calculateVedicChart(input){
-  // Keep the established chart shell for non-BPHS auxiliary fields. All
-  // customer-facing D1 longitudes, Lagna, Sripati cusps, Shadbala and Ishta/
-  // Kashta are replaced from one same-epoch DE441 result, with local Swiss fallback when offline.
-  const chart=await calculateSwiss(input);
-  const swissResult=await calculateProductionTrueBphs(input);
+  // The Swiss chart shell and same-epoch True BPHS Shadbala inputs are
+  // independent calculations over the same Lahiri Swiss WASM provider.
+  // Its synchronous Swiss operations run on the browser event loop; JPL
+  // DE441 vector requests can overlap the local chart computation.
+  const [chart,swissResult]=await Promise.all([
+    timedHoroscopeCalculationStage('Swiss D1 chart, Bhava and Upagraha',()=>calculateSwiss(input)),
+    timedHoroscopeCalculationStage('True BPHS Shadbala / DE441',()=>calculateProductionTrueBphs(input))
+  ]);
   applyTrueBphsResultToChart(chart,swissResult);
   chart.birthName=String(input?.name||'').trim();
   chart.birthDate=String(input?.date||'').trim();
