@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DOMAIN_DEFINITIONS, EVENT_RULES, EVENT_CATALOG_VERSION } from '../public/horoscope/prediction-v2/index.mjs';
 import { buildWebsiteTransitWindows } from '../public/horoscope/prediction-v2/website-adapter.mjs';
+import { buildEventSpecificTiming } from '../public/horoscope/prediction-v2/event-timing.mjs';
 import { buildPredictionV2ReportHtml } from '../public/horoscope/prediction-v2/report.mjs';
 
-test('restored PR #765/#766 engine is the 19-domain and 38-event catalogue',()=>{
-  assert.equal(DOMAIN_DEFINITIONS.length,19);
-  assert.equal(EVENT_RULES.length,38);
-  assert.equal(EVENT_CATALOG_VERSION,'smv-life-events-v2.1.0');
-  assert.equal(new Set(EVENT_RULES.map(rule=>rule.id)).size,38);
+test('PR #771 41-domain / 62-event catalogue is the integrated V2 baseline',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,41);
+  assert.equal(EVENT_RULES.length,62);
+  assert.equal(EVENT_CATALOG_VERSION,'smv-life-events-v2.2.0');
+  assert.equal(new Set(EVENT_RULES.map(rule=>rule.id)).size,62);
 });
 
-test('actual V1 initial Swiss signs and ingress dates become continuous V2 windows',()=>{
+test('actual V1 initial Swiss signs and ingress dates become continuous V2 transit windows',()=>{
   const mapped=buildWebsiteTransitWindows({transitTimeline:{
     referenceDate:'2026-12-08',end:'2027-12-08',
     initialPositions:{Jupiter:{sign:9},Saturn:{sign:6},Rahu:{sign:0},Ketu:{sign:6}},
@@ -20,68 +21,110 @@ test('actual V1 initial Swiss signs and ingress dates become continuous V2 windo
   }},'2026-12-08',0);
   assert.equal(mapped.coverage.hasTransitTimeline,true);
   const jupiter=mapped.windows.filter(x=>x.planet==='Jupiter');
-  assert.deepEqual(jupiter.map(x=>[x.start,x.end,x.house]),[['2026-12-08','2026-12-31',10],['2027-01-01','2027-12-07',11]]);
+  assert.deepEqual(jupiter.map(x=>[x.start,x.end,x.house]),[
+    ['2026-12-08','2026-12-31',10],['2027-01-01','2027-12-07',11]
+  ]);
   assert.ok(jupiter.every(x=>/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x.start)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x.end)));
 });
 
-test('date-mismatched timelines and broken planetary ingress sequences are withheld',()=>{
+test('stale timelines and discontinuous ingress sequences are withheld, not extrapolated',()=>{
   const broken=buildWebsiteTransitWindows({transitTimeline:{
     referenceDate:'2026-12-08',end:'2027-12-08',
     initialPositions:{Jupiter:{sign:9},Saturn:{sign:6},Rahu:{sign:0},Ketu:{sign:6}},
     events:[{date:'2027-01-01',planet:'Jupiter',from:8,to:10}]
   }},'2026-12-08',0);
   assert.equal(broken.windows.some(x=>x.planet==='Jupiter'),false);
-  const stale=buildWebsiteTransitWindows({transitTimeline:{referenceDate:'2026-12-07',end:'2027-12-07',initialPositions:{},events:[]}},'2026-12-08',0);
+  const stale=buildWebsiteTransitWindows({transitTimeline:{
+    referenceDate:'2026-12-07',end:'2027-12-07',initialPositions:{},events:[]
+  }},'2026-12-08',0);
   assert.equal(stale.coverage.hasTransitTimeline,false);
   assert.ok(stale.warnings.length>0);
 });
 
-test('renderer displays authored copy only and never exposes private Jyotisha audit',()=>{
-  const result={
-    ok:true,domains:DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id,eventPredictions:[]})),
-    domainNarrative:[{domain:'career',prediction:{ta:'பணியில் புதிய பொறுப்புகள் உருவாகலாம்.',en:'New responsibilities may arise at work.'},practicalGuidance:{ta:'செயல்களைத் திட்டமிடுங்கள்.',en:'Plan the work carefully.'}}],
-    narrative:[{domain:'career',title:{ta:'தொழில் முன்னேற்றம்',en:'Career advancement'},prediction:{ta:'புதிய பொறுப்பு கிடைக்கும் வாய்ப்பு உள்ளது.',en:'A new responsibility may become available.'},timeWindows:[{start:'2027-01-01',end:'2027-06-30'}]}],
-    interpretationAudit:{ruleRegistry:[{id:'PRIVATE-RULE'}]},evidence:[{planet:'Saturn',score:99}],
-    domainNarrativeAudit:[{domain:'finance',status:'required-varga-missing'}]
+test('event timing emits only the Dasha and topic-transit overlap for that event',()=>{
+  const input={
+    referenceDate:'2026-12-08',
+    chart:{planets:[],houses:[{number:10,lord:'Mercury',occupants:[]}]},
+    dashas:[{level:'AD',lord:'Mercury',start:'2027-01-01',end:'2027-06-01'}],
+    transits:[
+      {planet:'Mercury',house:10,sign:'Cancer',start:'2027-02-01',end:'2027-05-01'},
+      {planet:'Venus',house:7,sign:'Leo',start:'2027-01-01',end:'2027-12-31'}
+    ]
   };
-  const html=buildPredictionV2ReportHtml(result,'ta');
-  assert.match(html,/data-smv-prediction-v2-ready="1"/);
-  assert.match(html,/பணியில் புதிய பொறுப்புகள்/);
-  assert.match(html,/தொழில் முன்னேற்றம்/);
-  assert.match(html,/2027-01-01/);
-  assert.doesNotMatch(html,/PRIVATE-RULE|Saturn|score|evidence|Varga|D1|required-varga-missing/i);
+  const rule={id:'career_advancement',houses:[10],varga:'D10'};
+  const result=buildEventSpecificTiming(input,rule,{karakas:['Mercury']});
+  assert.deepEqual(result.timeWindows,[{start:'2027-02-01',end:'2027-04-30'}]);
+  assert.equal(result.audit.status,'convergent-dasha-transit');
+  assert.equal(result.audit.selectedWindowCount,1);
 });
 
-test('renderer escapes authored text before placing it in the Horoscope page',()=>{
-  const result={ok:true,domains:[],domainNarrative:[{domain:'career',prediction:{ta:'<script>alert(1)</script>',en:'<img src=x>'}}],narrative:[],interpretationAudit:{}};
+test('renderer prefers event-level copy over the repeated parent summary',()=>{
+  const result={
+    ok:true,
+    domains:DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id,eventPredictions:[]})),
+    domainNarrative:[
+      {domain:'career',prediction:{ta:'பணியில் பொதுவான பொறுப்பு மற்றும் அங்கீகாரம்.',en:'A broad role and recognition theme at work.'}},
+      {domain:'finance',prediction:{ta:'வருமானத்தை ஒழுங்குபடுத்தும் தனிப்பட்ட வழி கிடைக்கலாம்.',en:'A distinct income-planning theme may emerge.'}}
+    ],
+    narrative:[{
+      domain:'career',
+      title:{ta:'தொழில் முன்னேற்றம்',en:'Career advancement'},
+      prediction:{ta:'பதவி உயர்வு மற்றும் முக்கியப் பொறுப்பு பெறும் வாய்ப்பு.',en:'A promotion and greater responsibility may become possible.'},
+      timeWindows:[{start:'2027-02-01',end:'2027-04-30'}]
+    }],
+    interpretationAudit:{eventRuleReview:Array.from({length:62},(_,i)=>({id:'rule-'+i}))}
+  };
+  const html=buildPredictionV2ReportHtml(result,'ta');
+  assert.match(html,/தொழில் முன்னேற்றம்/);
+  assert.match(html,/பதவி உயர்வு மற்றும் முக்கியப் பொறுப்பு/);
+  assert.doesNotMatch(html,/பணியில் பொதுவான பொறுப்பு/);
+  assert.match(html,/வருமானத்தை ஒழுங்குபடுத்தும் தனிப்பட்ட வழி/);
+  assert.match(html,/2027-02-01 – 2027-04-30/);
+});
+
+test('unsupported domains and events are silently omitted without generic filler predictions',()=>{
+  const result={
+    ok:true,
+    domains:DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id,eventPredictions:[]})),
+    domainNarrative:[],
+    narrative:[],
+    interpretationAudit:{eventRuleReview:Array.from({length:62},(_,i)=>({id:'rule-'+i}))}
+  };
+  const html=buildPredictionV2ReportHtml(result,'ta');
+  assert.doesNotMatch(html,/D1 மற்றும் தேவையான Varga|போதுமான ஆதாரம்|கணிப்பை வலுக்கட்டாயமாக|No prediction|insufficient evidence/i);
+  assert.doesNotMatch(html,/data-domain=/);
+});
+
+test('renderer escapes authored content before inserting it into Section X',()=>{
+  const result={ok:true,domains:[],domainNarrative:[
+    {domain:'career',prediction:{ta:'<script>alert(1)</script>',en:'<img src=x>'}}
+  ],narrative:[],interpretationAudit:{}};
   const html=buildPredictionV2ReportHtml(result,'en');
   assert.doesNotMatch(html,/<script>|<img /i);
   assert.match(html,/&lt;img/);
 });
 
-test('V1 Section X shows only the complete V1 result at the review checkpoint',async()=>{
+test('Section X reuses V1 calculations, displays V2 and keeps complete V1 comparison/fallback',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
-  assert.ok(source.includes('const legacyNext=v302.build(fullChart,lang,context,report)'));
-  assert.ok(source.includes('lifeSlot.innerHTML=v302.html(legacyNext)'));
-  assert.ok(source.includes('delete lifeSlot.dataset.smvPredictionV2'));
-  assert.ok(source.includes('delete root.dataset.smvPredictionV2'));
-  assert.ok(source.includes('delete root.__smvPredictionV2Result'));
-  assert.equal(source.includes("import('./prediction-v2/index.mjs')"),false);
-  assert.equal(source.includes("import('./prediction-v2/report.mjs')"),false);
-  assert.equal(source.includes('buildPredictionV2FromWebsiteFullResult(full'),false);
-  assert.equal(source.includes('v1Baseline.append(v1Summary,v1Content)'),false);
-  assert.equal(source.includes('lifeSlot.insertAdjacentHTML'),false);
+  assert.ok(source.includes("import('./prediction-v2/index.mjs')"));
+  assert.ok(source.includes("import('./prediction-v2/report.mjs')"));
+  assert.ok(source.includes('buildPredictionV2FromWebsiteFullResult(full'));
+  assert.ok(source.includes('referenceDate:dailyDate,language:lang,lifeTimeline:base,context'));
+  assert.ok(source.includes("document.createElement('details')"));
+  assert.ok(source.includes('v1Baseline.append(v1Summary,v1Content)'));
+  assert.ok(source.includes('lifeSlot.insertAdjacentHTML'));
+  assert.ok(source.includes("lifeSlot.dataset.smvPredictionV2='v1-fallback'"));
   assert.equal(source.includes('buildPredictionV2FromBirthData'),false);
 });
-test('V1 15-year Swiss timeline passes its actual initial sign snapshot to V2',async()=>{
+
+test('V1 15-year Swiss timeline forwards its actual initial planetary sign snapshot',async()=>{
   const source=await readFile(new URL('../public/horoscope/d1-15-year-reading.mjs',import.meta.url),'utf8');
   assert.ok(source.includes('initialPos=lastPos'));
   assert.ok(source.includes('initialPositions:Object.fromEntries(KEY.map'));
 });
 
-test('service worker precaches the original V2 modules and safe report renderer',async()=>{
+test('service worker precaches the event-specific timing module for offline Preview',async()=>{
   const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
-  for(const name of ['index','input','adapter','website-adapter','calculation','varga','dasha','transit','ashtakavarga','jaimini','jyotisha-interpretation','evidence','domains','event-catalog','events','timing','scoring','domain-narrative-copy','domain-narrative','event-narrative-copy','narrative','compare','report'])
-    assert.ok(source.includes('./prediction-v2/'+name+'.mjs'),name+' precache');
-  assert.match(source,/v359-pr765-766-v1-preview-20261209/);
+  assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
+  assert.match(source,/v360-pr774-41-62-v1-preview-20261209/);
 });

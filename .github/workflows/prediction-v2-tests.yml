@@ -23,6 +23,7 @@ on:
       - feature/prediction-v2-deep-domain-expansion
       - feature/prediction-v2-41-62-v1-preserved
       - feature/prediction-v2-pr765-766-v1-preview
+      - feature/prediction-v2-41-62-v1-integrated
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'

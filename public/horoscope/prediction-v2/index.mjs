@@ -123,7 +123,9 @@ export function buildPredictionV2(rawInput) {
         websiteVargasRecalculated: false,
         websiteJaiminiRecalculated: false,
         websiteDashaSystemsRecalculated: false,
-        websiteTajakaRecalculated: false
+        websiteTajakaRecalculated: false,
+        websiteTransitTimelineReused: Boolean(input.websiteEvidence.transitTimeline),
+        websiteTransitWindowsRecalculated: false
       } : {})
     }
   };
@@ -174,6 +176,8 @@ export function buildPredictionV2FromWebsiteFullResult(fullResult, options = {})
       websiteJaiminiRecalculated: false,
       websiteDashaSystemsRecalculated: false,
       websiteTajakaRecalculated: false,
+      websiteTransitTimelineReused: adapted.coverage.hasTransitTimeline,
+      websiteTransitWindowsRecalculated: false,
       customerReportApproved: false
     }
   };

@@ -2396,13 +2396,44 @@ try{
           // No recalculation on Tamil/English toggle: cached Swiss dates and
           // same original natal chart are reused; only narrative translation runs.
           const legacyNext=v302.build(fullChart,lang,context,report);
-          // Temporary review checkpoint: show the complete V1 result only.
-          // V2 rendering and V1/V2 comparison remain paused until the V1
-          // baseline has been reviewed separately.
-          lifeSlot.innerHTML=v302.html(legacyNext);
-          delete lifeSlot.dataset.smvPredictionV2;
-          delete root.dataset.smvPredictionV2;
-          delete root.__smvPredictionV2Result;
+          try{
+            const [v2Engine,v2View]=await Promise.all([
+              import('./prediction-v2/index.mjs'),
+              import('./prediction-v2/report.mjs')
+            ]);
+            const v2=v2Engine.buildPredictionV2FromWebsiteFullResult(full,{
+              referenceDate:dailyDate,language:lang,lifeTimeline:base,context
+            });
+            if(v2?.ok!==true || v2?.policy?.websiteCalculationReused!==true ||
+               v2?.websiteSourceCoverage?.hasTransitTimeline!==true ||
+               !(v2?.inputCoverage?.transitWindows>0)){
+              throw new Error('V2 preview requires a date-matched V1 chart and validated 15-year transit timeline.');
+            }
+            const v1Baseline=document.createElement('details');
+            v1Baseline.className='smv-v1-preview-baseline';
+            const v1Summary=document.createElement('summary');
+            v1Summary.textContent=lang==='ta'?'முந்தைய V1 பலன் — ஒப்பிடத் திறக்கவும்':'Previous V1 reading — expand to compare';
+            const v1Content=document.createElement('div');
+            v1Content.className='smv-v1-preview-baseline-content';
+            v1Content.innerHTML=v302.html(legacyNext);
+            v1Baseline.append(v1Summary,v1Content);
+            lifeSlot.replaceChildren(v1Baseline);
+            lifeSlot.insertAdjacentHTML('beforeend',v2View.buildPredictionV2ReportHtml(v2,lang));
+            lifeSlot.dataset.smvPredictionV2='active';
+            root.dataset.smvPredictionV2='active';
+            root.__smvPredictionV2Result=v2;
+          }catch(v2Error){
+            lifeSlot.innerHTML=v302.html(legacyNext);
+            lifeSlot.dataset.smvPredictionV2='v1-fallback';
+            root.dataset.smvPredictionV2='v1-fallback';
+            const note=document.createElement('p');
+            note.className='small smv-prediction-v2-fallback';
+            note.textContent=lang==='ta'
+              ?'புதிய பலன் முன்னோட்டத்திற்குத் தேவையான ஜாதக/காலத் தரவு கிடைக்காததால், பழைய V1 பலன் மட்டும் காட்டப்படுகிறது.'
+              :'The chart or timing data required for the new prediction preview was unavailable. The original V1 reading is shown.';
+            lifeSlot.prepend(note);
+            console.warn('[SMV Prediction V2 preview fallback]',v2Error);
+          }
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
         }).catch(error=>{
           if(!stillCurrent())return;

@@ -468,7 +468,7 @@ export function applyJyotishaInterpretation(input) {
     customerReportApproved:false,
     limitations:[
       'No Shadbala or calibrated planetary strength weighting',
-      'No combustion, avastha, planetary war or neecha-bhanga cancellation',
+      'Combustion is recorded from natal D1 solar separation as descriptive fact only; no avastha, planetary war or neecha-bhanga cancellation model is applied',
       'No Jaimini rasi drishti or Rahu/Ketu drishti/dignity',
       'No event-outcome backtest; this is a draft interpretation layer'
     ],

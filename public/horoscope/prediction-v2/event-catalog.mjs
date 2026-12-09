@@ -5,7 +5,7 @@
  * Rule mappings are provisional Jyotisha hypotheses and require expert
  * review and outcome validation before production use.
  */
-export const EVENT_CATALOG_VERSION = 'smv-life-events-v2.1.0';
+export const EVENT_CATALOG_VERSION = 'smv-life-events-v2.2.0';
 
 export const EVENT_RULES = Object.freeze([
   {
@@ -1110,7 +1110,223 @@ export const EVENT_RULES = Object.freeze([
     },
     "minD1Signals": 2,
     "minVargaSignals": 1
-  }
+  },
+  {
+    id: "career_field_specialisation", domain: "career", subdomain: "career_field_specialisation",
+    title: { ta: "தொழில் துறைத் தேர்வு மற்றும் நிபுணத்துவம்", en: "Career specialisation and field fit" },
+    houses: [3,5,9,10], varga: "D10",
+    positive: { ta: "தற்போதைய அனுபவத்தை ஒரு குறிப்பிட்ட துறையில் ஆழப்படுத்தும் அல்லது புதிய நிபுணத்துவத்தை வெளிப்படுத்தும் வாய்ப்பு உருவாகலாம். திறன், பயிற்சி மற்றும் பணிச்சூழல் ஒன்றிணைந்தால் பணியின் தனித்துவம் தெளிவாகலாம்.", en: "A chance may arise to deepen expertise in a particular field or demonstrate a more specialised skill. When training, ability and the work setting align, your professional contribution may become clearer." },
+    pressure: { ta: "ஒரே நேரத்தில் பல துறைகளைத் தேர்வு செய்வதால் கவனம் சிதறலாம். புதிய திசையை முடிவு செய்வதற்கு முன் பயிற்சி, தகுதி மற்றும் வேலைத் தேவைகளை ஒப்பிடுவது அவசியம்.", en: "Trying to pursue several fields at once may divide attention. Compare training, qualifications and actual role requirements before choosing a new direction." },
+    guidance: { ta: "உங்கள் திறன்களுக்கு பொருந்தும் இரண்டு அல்லது மூன்று துறைகளை ஆராய்ந்து, நடைமுறைத் திட்டத்துடன் ஒன்றைத் தேர்ந்தெடுங்கள்.", en: "Explore two or three fields that fit your abilities, then choose one with a practical development plan." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "career_service_or_independent_path", domain: "career", subdomain: "career_service_or_independent_path",
+    title: { ta: "நிறுவனப் பணி மற்றும் சுயதொழில் பாதை", en: "Employment and independent-work direction" },
+    houses: [2,7,10,11], varga: "D10",
+    positive: { ta: "நிறுவனப் பொறுப்பு, வாடிக்கையாளர் பணி அல்லது தனித்த முயற்சி ஆகியவற்றில் புதிய அமைப்பை உருவாக்கும் வாய்ப்பு இருக்கலாம். வருமான ஓட்டம் மற்றும் பொறுப்புப் பகிர்வு தெளிவாக இருந்தால் பாதையை நிலைநிறுத்தலாம்.", en: "An opportunity may arise to reshape your path through an employed role, client-based work or an independent venture. Clear income arrangements and responsibilities can help make the path sustainable." },
+    pressure: { ta: "சுயமாகச் செயல்படுவதற்கான விருப்பம் இருந்தாலும் வருமானத் தொடர்ச்சி, ஒப்பந்தம் அல்லது குழு ஆதரவு குறித்து கூடுதல் ஆய்வு தேவைப்படலாம். மாற்றத்தை அவசரப்படுத்த வேண்டாம்.", en: "Even when independence is attractive, income continuity, contracts or team support may need closer review. Avoid rushing a transition." },
+    guidance: { ta: "நிலையான வருமானம், செலவுகள், வாடிக்கையாளர் தேவை மற்றும் பொறுப்புகளை ஒப்பிட்டு முடிவு எடுங்கள்.", en: "Compare stable income, costs, client demand and responsibilities before committing." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "public_service_and_government_exam_path", domain: "govjob", subdomain: "public_service_and_government_exam_path",
+    title: { ta: "அரசுப் பணி மற்றும் பொதுத்துறைத் தேர்வு முயற்சி", en: "Public service and government career pathway" },
+    houses: [10,6,1,9,11], varga: "D10",
+    positive: { ta: "பொதுத்துறைப் பணி, நிர்வாகப் பொறுப்பு அல்லது போட்டித் தேர்வு தொடர்பான முயற்சியில் முன்னேற்ற வாய்ப்பு உருவாகலாம். தொடர்ச்சியான தயாரிப்பும் முறையான ஆவணங்களும் உதவக்கூடும்.", en: "Progress may become possible in public-sector work, administration or a competitive examination pathway. Consistent preparation and accurate documentation may help." },
+    pressure: { ta: "தேர்வு அல்லது பணியமர்த்தல் நடைமுறை பல கட்டங்களாக நீளலாம். அறிவிப்பு, தகுதி, வயது வரம்பு மற்றும் காலக்கெடுவைத் துல்லியமாகச் சரிபார்க்க வேண்டும்.", en: "Selection or recruitment may take several stages. Check official notices, eligibility, age limits and deadlines carefully." },
+    guidance: { ta: "அதிகாரப்பூர்வ அறிவிப்பை அடிப்படையாகக் கொண்டு பாடத்திட்டம், தேர்வு அட்டவணை மற்றும் ஆவணங்களைத் திட்டமிடுங்கள்.", en: "Use the official notification to plan the syllabus, examination schedule and required documents." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "overseas_opportunity_and_settlement", domain: "foreign", subdomain: "overseas_opportunity_and_settlement",
+    title: { ta: "வெளிநாட்டு வாய்ப்பு மற்றும் குடியேற்ற ஏற்பாடு", en: "Overseas opportunity and settlement arrangements" },
+    houses: [12,9,3,7,10], varga: "D4",
+    positive: { ta: "வெளிநாட்டு வேலை, படிப்பு அல்லது குடியேற்றம் தொடர்பான பேச்சுவார்த்தை முன்னேறலாம். சரியான தகவலும் குடும்பத் திட்டமிடலும் முடிவை நடைமுறைப்படுத்த உதவலாம்.", en: "Discussions about overseas work, study or relocation may progress. Reliable information and family planning can help make arrangements practical." },
+    pressure: { ta: "ஆவணங்கள், அனுமதி அல்லது குடும்ப ஏற்பாடுகள் காரணமாக தாமதம் ஏற்படலாம். உறுதிசெய்யப்படாத முகவர் தகவல் அல்லது வாய்மொழி வாக்குறுதியை மட்டும் நம்ப வேண்டாம்.", en: "Documents, permits or family arrangements may cause delays. Do not rely only on an agent's unverified claims or verbal promises." },
+    guidance: { ta: "விசா, வேலை அல்லது படிப்பு அனுமதி மற்றும் செலவுகளை உரிய அதிகாரப்பூர்வ வழிகளில் சரிபாருங்கள்.", en: "Verify visas, work or study permissions and costs through the appropriate official channels." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "pay_growth_and_additional_income", domain: "income", subdomain: "pay_growth_and_additional_income",
+    title: { ta: "ஊதிய உயர்வு மற்றும் கூடுதல் வருமானம்", en: "Pay growth and additional income" },
+    houses: [11,2,10,9], varga: "D2",
+    positive: { ta: "பணிப்பொறுப்பு, கூடுதல் சேவை அல்லது வாடிக்கையாளர் பணியின் மூலம் வருமானத்தை மேம்படுத்தும் வாய்ப்பு உருவாகலாம். முன்பு செய்த உழைப்பின் மதிப்பு பேச்சுவார்த்தையில் வெளிப்படலாம்.", en: "An opportunity may arise to improve earnings through responsibility, additional services or client work. The value of earlier effort may become clearer in negotiations." },
+    pressure: { ta: "கூடுதல் வருமானம் கிடைத்தாலும் செலவுகள் அல்லது குடும்பப் பொறுப்புகள் அதனை உறிஞ்சக்கூடும். கிடைக்கும் தொகை மற்றும் உண்மையில் கைக்கு வரும் தொகையை வேறுபடுத்திப் பார்க்க வேண்டும்.", en: "Even when extra income appears, expenses or family obligations may absorb it. Distinguish the stated amount from what is actually received." },
+    guidance: { ta: "ஊதியம், கூடுதல் செலவுகள் மற்றும் வரி/கட்டணப் பிடித்தங்களை கணக்கிட்டு நிகர வருமானத்தை மதிப்பிடுங்கள்.", en: "Estimate net income after pay terms, additional costs and applicable deductions." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "investment_discipline_and_risk_review", domain: "investment", subdomain: "investment_discipline_and_risk_review",
+    title: { ta: "முதலீட்டு ஒழுங்கு மற்றும் அபாய மறுஆய்வு", en: "Investment discipline and risk review" },
+    houses: [5,8,11,2,9], varga: "D2",
+    positive: { ta: "சேமிப்பு, சொத்து ஒதுக்கீடு அல்லது முதலீட்டு முறையை மறுபரிசீலனை செய்யும் வாய்ப்பு இருக்கலாம். கணக்குகள் மற்றும் அபாயங்களைத் தெளிவுபடுத்துவது நிதி ஒழுங்கை மேம்படுத்தலாம்.", en: "There may be an opportunity to review savings, asset allocation or investment habits. Clear accounts and risk awareness can improve financial discipline." },
+    pressure: { ta: "சந்தை மாற்றம் அல்லது ஊக எதிர்பார்ப்பு காரணமாக முடிவுகள் நிலையற்றதாக இருக்கலாம். ஜோதிடக் குறியீடுகள் முதலீட்டு வருமானத்தையோ லாபத்தையோ உறுதி செய்யாது.", en: "Market changes or speculative expectations can make outcomes unstable. Astrological indicators cannot guarantee investment returns or profit." },
+    guidance: { ta: "முதலீட்டு முடிவுகளை தனிப்பட்ட நிதி நிலை, கால எல்லை, பல்வகைப்படுத்தல் மற்றும் தகுதியான நிதி ஆலோசனையின் அடிப்படையில் மட்டும் மதிப்பிடுங்கள்; இந்தக் கணிப்பு முதலீட்டு ஆலோசனை அல்ல.", en: "Assess investment decisions only against your financial circumstances, time horizon, diversification and qualified financial advice; this forecast is not investment advice." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "inheritance_and_estate_resolution", domain: "inheritance", subdomain: "inheritance_and_estate_resolution",
+    title: { ta: "பரம்பரைச் சொத்து மற்றும் வாரிசுரிமை விவகாரம்", en: "Inheritance and estate matters" },
+    houses: [8,2,4,9,11], varga: "D2",
+    positive: { ta: "குடும்பச் சொத்து, வாரிசுரிமை அல்லது பகிர்ந்த வளங்கள் தொடர்பான பேச்சுவார்த்தை தெளிவடையலாம். ஆவணங்களை ஒழுங்குபடுத்துவது அடுத்த கட்டத்தை எளிதாக்கும்.", en: "Discussions involving family property, inheritance or shared resources may become clearer. Organising records can make the next step easier." },
+    pressure: { ta: "குடும்ப உறுப்பினர்களின் எதிர்பார்ப்புகள் அல்லது உரிமை ஆவணங்களில் வேறுபாடு இருக்கலாம். எந்தப் பகிர்வும் முன்கூட்டியே உறுதி எனக் கருத முடியாது.", en: "Family expectations or ownership documents may differ. No distribution or entitlement should be assumed in advance." },
+    guidance: { ta: "உரிமை ஆவணங்கள், உயில், கடன் மற்றும் வரி விவரங்களைத் தகுதியான சட்ட நிபுணரிடம் சரிபாருங்கள்.", en: "Have title records, wills, liabilities and tax matters reviewed by a qualified legal professional." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "legal_dispute_or_contract_resolution", domain: "legal", subdomain: "legal_dispute_or_contract_resolution",
+    title: { ta: "சட்ட விவகாரம் அல்லது ஒப்பந்தத் தீர்வு", en: "Legal matter or contract resolution" },
+    houses: [6,8,7,12], varga: "D6",
+    positive: { ta: "ஒப்பந்தம், நிலுவைத் தீர்வு அல்லது கருத்து வேறுபாட்டை நடைமுறைப்படுத்தும் பேச்சுவார்த்தை முன்னேறலாம். பதிவுகள் மற்றும் காலக்கெடு தெளிவாக இருந்தால் முடிவு செயல்முறை சீராகலாம்.", en: "Negotiations around a contract, outstanding matter or disagreement may progress. Clear records and deadlines can help the process move in an orderly way." },
+    pressure: { ta: "சட்ட நடைமுறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆவணங்கள் தேவைப்படலாம். முடிவு எப்படியாகும் என்பதை இந்தக் கணிப்பு உறுதி செய்யாது.", en: "Legal procedures may take time or require additional documents. This forecast cannot determine the outcome of a case." },
+    guidance: { ta: "முக்கிய ஆவணங்களைப் பாதுகாத்து, வழக்கின் விவரங்களைத் தகுதியான வழக்கறிஞருடன் பரிசீலியுங்கள்.", en: "Preserve supporting documents and review the matter with a qualified lawyer." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "competition_and_opposition_management", domain: "rivals", subdomain: "competition_and_opposition_management",
+    title: { ta: "போட்டி மற்றும் எதிர்ப்பை கையாளுதல்", en: "Competition and opposition management" },
+    houses: [6,7,8,12], varga: "D6",
+    positive: { ta: "போட்டி சூழலில் உங்கள் திறன், ஒழுங்கு மற்றும் ஒழுங்கான ஆவணங்கள் வெளிப்படும் வாய்ப்பு இருக்கலாம். பிரச்சினையைப் பிரித்து அணுகினால் தீர்வு காண உதவும்.", en: "Your skills, consistency and documented work may become more visible in a competitive setting. Breaking a problem into manageable parts may help." },
+    pressure: { ta: "எதிர்பார்ப்புகள் மோதலாம் அல்லது செயல்முறை நீளலாம். மற்றவர்களின் நோக்கத்தைத் தகவல் சரிபார்க்காமல் ஊகிப்பதைத் தவிர்க்க வேண்டும்.", en: "Expectations may conflict or the process may take longer. Avoid assuming other people's motives without checking facts." },
+    guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து, தேவையான இடத்தில் நடுநிலைமையான ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where appropriate." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "vehicle_or_comfort_acquisition", domain: "vehicles", subdomain: "vehicle_or_comfort_acquisition",
+    title: { ta: "வாகனம் அல்லது முக்கிய வசதி வாங்கும் முயற்சி", en: "Vehicle or major comfort purchase" },
+    houses: [4,11,2,7], varga: "D4",
+    positive: { ta: "வாகனம் அல்லது குடும்ப வசதிக்கான பெரிய வாங்கும் முடிவு முன்னேறலாம். தேவையும் செலவுத்திறனும் பொருந்தினால் ஏற்பாடு சீராக அமையலாம்.", en: "A major purchase involving a vehicle or household comfort may move forward. Arrangements may work better when need and affordability are aligned." },
+    pressure: { ta: "விலை, பராமரிப்பு அல்லது நிதி நிபந்தனைகள் எதிர்பார்த்ததை விட அதிகமாகலாம். வாங்கும் முன் மொத்தச் செலவை மதிப்பிட வேண்டும்.", en: "Price, maintenance or financing terms may exceed expectations. Estimate the full cost before deciding." },
+    guidance: { ta: "காப்பீடு, பராமரிப்பு, கடன் செலவு மற்றும் உரிமை ஆவணங்களைச் சரிபார்த்து முடிவு எடுங்கள்.", en: "Check insurance, maintenance, financing costs and ownership documents before deciding." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "romantic_relationship_development", domain: "love", subdomain: "romantic_relationship_development",
+    title: { ta: "காதல் உறவு மற்றும் உணர்ச்சி நெருக்கம்", en: "Romantic relationship development" },
+    houses: [5,7,11,12], varga: "D9",
+    positive: { ta: "புதிய அறிமுகம் அல்லது ஏற்கெனவே உள்ள உறவில் நெருக்கமான உரையாடல் வளர வாய்ப்பு இருக்கலாம். பரஸ்பர எதிர்பார்ப்புகளைப் புரிந்துகொள்வது உறவை தெளிவாக்கும்.", en: "A new connection or more meaningful conversation within an existing relationship may develop. Understanding mutual expectations can bring clarity." },
+    pressure: { ta: "உணர்ச்சி ஈர்ப்பு இருந்தாலும் வாழ்க்கை நோக்கம், நேரம் அல்லது குடும்ப எதிர்பார்ப்புகளில் வேறுபாடு இருக்கலாம். ஒருதலைப்பட்சமான முடிவைத் தவிர்க்க வேண்டும்.", en: "Emotional attraction may coexist with differences in life goals, timing or family expectations. Avoid assuming the other person's intentions." },
+    guidance: { ta: "இருவரின் விருப்பம், சம்மதம், எல்லைகள் மற்றும் எதிர்கால நோக்கங்களைத் திறந்த மனதுடன் பேசுங்கள்.", en: "Discuss both people's wishes, consent, boundaries and future expectations openly." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "spouse_and_shared_life_context", domain: "spouse", subdomain: "spouse_and_shared_life_context",
+    title: { ta: "வாழ்க்கைத் துணை மற்றும் இணைந்த வாழ்க்கைச் சூழல்", en: "Spouse and shared-life context" },
+    houses: [7,2,1], varga: "D9",
+    positive: { ta: "துணைவரின் குடும்பம், வாழ்க்கை நோக்கம் அல்லது பொறுப்புகளைப் புரிந்துகொள்ளும் வாய்ப்பு அமையலாம். இணைந்த முடிவுகளில் பரஸ்பர மரியாதை முக்கியமாகலாம்.", en: "There may be an opportunity to understand a partner's family context, priorities or responsibilities. Mutual respect matters in shared decisions." },
+    pressure: { ta: "பின்னணி அல்லது பழக்கங்களில் வேறுபாடு இருக்கலாம். ஜாதகத்தின் அடிப்படையில் ஒருவரின் குணம் அல்லது குடும்பத்தைத் தீர்மானமாகக் கூற முடியாது.", en: "Differences in background or habits may exist. A chart cannot conclusively define a person's character or family." },
+    guidance: { ta: "நிஜமான உரையாடல், அனுபவம் மற்றும் இருவரின் விருப்பத்தின் அடிப்படையில் புரிதலை வளர்த்துக்கொள்ளுங்கள்.", en: "Build understanding through real conversations, shared experience and both people's preferences." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "marital_harmony_and_shared_duties", domain: "harmony", subdomain: "marital_harmony_and_shared_duties",
+    title: { ta: "இல்லற இணக்கம் மற்றும் பொறுப்புப் பகிர்வு", en: "Marital harmony and shared responsibilities" },
+    houses: [7,2,4,8,12], varga: "D9",
+    positive: { ta: "குடும்பச் செலவு, நேரம் அல்லது வீட்டு பொறுப்புகளை இணைந்து ஒழுங்குபடுத்தும் வாய்ப்பு இருக்கலாம். பேசப்படாத எதிர்பார்ப்புகளை வெளிப்படுத்துவது நெருக்கத்தை மேம்படுத்தலாம்.", en: "There may be an opportunity to organise household costs, time or duties together. Expressing unspoken expectations may improve understanding." },
+    pressure: { ta: "பொறுப்புப் பகிர்வு அல்லது குடும்ப எல்லைகள் குறித்த கருத்து வேறுபாடு நீளலாம். ஒரே உரையாடலில் அனைத்தையும் தீர்க்க முயல வேண்டாம்.", en: "Differences about responsibilities or family boundaries may take time to resolve. Avoid trying to settle everything in one conversation." },
+    guidance: { ta: "செலவு, நேரம், குடும்ப எல்லைகள் மற்றும் பராமரிப்பு பொறுப்புகளை தெளிவாகப் பகிர்ந்து கொள்ளுங்கள்.", en: "Agree clearly on expenses, time, family boundaries and care responsibilities." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "emotional_balance_and_support_routines", domain: "mind", subdomain: "emotional_balance_and_support_routines",
+    title: { ta: "உணர்ச்சி சமநிலை மற்றும் ஆதரவு பழக்கங்கள்", en: "Emotional balance and support routines" },
+    houses: [4,1,5,12], varga: "D30",
+    positive: { ta: "அமைதியான அட்டவணை, ஓய்வு மற்றும் நம்பகமானவர்களுடன் உரையாடுவதற்கு இடம் உருவாகலாம். தனிப்பட்ட தேவைகளை உணர்ந்து நேரம் ஒதுப்பது உதவியாக இருக்கலாம்.", en: "A calmer routine, adequate rest and conversation with trusted people may become easier to establish. Making room for personal needs can help." },
+    pressure: { ta: "பொறுப்புகள் அதிகரிக்கும்போது ஓய்வு அல்லது உணர்ச்சி ஆதரவு பின்தள்ளப்படலாம். ஜோதிடக் கணிப்பு மனநல நிலையை கண்டறியாது.", en: "As responsibilities grow, rest or emotional support may be postponed. Astrology does not diagnose mental-health conditions." },
+    guidance: { ta: "தொடர்ச்சியான மனநலக் கவலை இருந்தால் தகுதியான நிபுணரிடம் உதவி பெறுங்கள்; நம்பகமான ஆதரவு வட்டத்தையும் பேணுங்கள்.", en: "Seek qualified professional support for persistent concerns and maintain a trusted support network." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "memory_and_analytical_learning", domain: "intellect", subdomain: "memory_and_analytical_learning",
+    title: { ta: "நினைவாற்றல் மற்றும் பகுப்பாய்வுக் கற்றல்", en: "Memory and analytical learning" },
+    houses: [5,3,2,4], varga: "D24",
+    positive: { ta: "கற்ற தகவலை ஒழுங்குபடுத்தி நடைமுறையில் பயன்படுத்தும் வாய்ப்பு அமையலாம். குறிப்பெடுப்பு மற்றும் மீள்பயிற்சி மூலம் புரிதலை வலுப்படுத்தலாம்.", en: "There may be an opportunity to organise information and apply it practically. Notes and repeated practice can strengthen understanding." },
+    pressure: { ta: "தகவல் அதிகரிப்பதால் முக்கியத்துவத்தைத் தேர்வு செய்வது சிரமமாகலாம். ஓய்வின்றி பல இலக்குகளை ஒரே நேரத்தில் மேற்கொள்வது பயனைக் குறைக்கலாம்.", en: "A large volume of information may make prioritisation difficult. Pursuing too many goals without rest can reduce effectiveness." },
+    guidance: { ta: "கற்றலைச் சிறு பகுதிகளாகப் பிரித்து, மீள்பார்வை மற்றும் பயிற்சிக்கு நிரந்தர நேரம் ஒதுக்குங்கள்.", en: "Break learning into manageable units and reserve regular time for review and practice." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "creative_work_and_publication", domain: "creativity", subdomain: "creative_work_and_publication",
+    title: { ta: "படைப்புப் பணி மற்றும் வெளியீடு", en: "Creative work and publication" },
+    houses: [5,3,2,11], varga: "D24",
+    positive: { ta: "கலை, வடிவமைப்பு, எழுத்து அல்லது படைப்புத் திட்டத்தை வெளிப்படுத்தும் வாய்ப்பு உருவாகலாம். தொடர்ந்து உருவாக்கும் பணிகள் பார்வையாளர்களை அடைய உதவலாம்.", en: "An opportunity may emerge to present creative work in art, design, writing or a project. Consistent output may help the work reach an audience." },
+    pressure: { ta: "முழுமையாக்குவதற்கு முன் தன்னைத்தானே கடுமையாக மதிப்பிடுவது அல்லது திட்டத்தை அடிக்கடி மாற்றுவது முன்னேற்றத்தைத் தாமதப்படுத்தலாம்.", en: "Harshly judging unfinished work or frequently changing direction may delay progress." },
+    guidance: { ta: "ஒரு படைப்பைத் தேர்ந்தெடுத்து காலக்கெடு அமைத்து முடித்து, கருத்துக்களைப் பெற்று மேம்படுத்துங்கள்.", en: "Choose one project, set a completion date, then refine it using feedback." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "specialist_research_and_deep_study", domain: "research", subdomain: "specialist_research_and_deep_study",
+    title: { ta: "ஆராய்ச்சி மற்றும் ஆழ்ந்த படிப்பு", en: "Research and specialist study" },
+    houses: [8,12,5,9], varga: "D24",
+    positive: { ta: "ஒரு குறிப்பிட்ட தலைப்பில் ஆழமாக ஆய்வு செய்து நிபுணத்துவத்தை வளர்க்கும் வாய்ப்பு இருக்கலாம். முறையான தகவல் சேகரிப்பு மற்றும் அமைதியான கவனம் உதவலாம்.", en: "There may be an opportunity to research a subject deeply and develop specialist knowledge. Systematic information gathering and focused work may help." },
+    pressure: { ta: "ஆய்வு நீளலாம் அல்லது ஆரம்பக் கருதுகோள் மாற்றப்பட வேண்டியிருக்கும். உறுதிப்படுத்தப்படாத தகவலை முடிவாக ஏற்கக் கூடாது.", en: "Research may take time or require revising an initial hypothesis. Do not treat unverified information as a conclusion." },
+    guidance: { ta: "ஆதாரங்களைச் சரிபார்த்து, ஆய்வு குறிப்புகளை ஒழுங்குபடுத்தி, இடைக்கால முடிவுகளை மறுபரிசீலனை செய்யுங்கள்.", en: "Verify sources, organise research notes and review interim findings." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "friendship_and_support_networks", domain: "friends", subdomain: "friendship_and_support_networks",
+    title: { ta: "நட்பு மற்றும் ஆதரவு வலையமைப்பு", en: "Friendship and support networks" },
+    houses: [11,3,7,5], varga: "D3",
+    positive: { ta: "நம்பகமான நண்பர்கள் அல்லது தொழில்முறை தொடர்புகள் வழியாக ஒத்துழைப்பு உருவாகலாம். தரமான தொடர்புகள் நீண்டகாலத் திட்டங்களுக்கு உதவலாம்.", en: "Cooperation may develop through trusted friends or professional contacts. Strong relationships can support longer-term plans." },
+    pressure: { ta: "அனைத்து அழைப்புகளுக்கும் ஒப்புக்கொள்வதால் நேரம் மற்றும் கவனம் சிதறலாம். நட்பு மற்றும் பணப் பரிவர்த்தனைகளுக்கு தெளிவான எல்லைகள் தேவை.", en: "Agreeing to every invitation may divide time and attention. Clear boundaries are needed around friendship and financial dealings." },
+    guidance: { ta: "நேரம், உதவி மற்றும் பணம் தொடர்பான எதிர்பார்ப்புகளைத் தெளிவுபடுத்தி நம்பகமான உறவுகளை வளர்த்துக் கொள்ளுங்கள்.", en: "Clarify expectations around time, help and money, and invest in dependable relationships." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "public_reputation_and_visibility", domain: "fame", subdomain: "public_reputation_and_visibility",
+    title: { ta: "பொது நற்பெயர் மற்றும் தெரிவு", en: "Public reputation and visibility" },
+    houses: [10,1,5,11], varga: "D10",
+    positive: { ta: "செயல்களின் விளைவு அதிகமானோருக்கு தெரியவரும் அல்லது உங்கள் பணிக்கு அங்கீகாரம் கிடைக்கும் வாய்ப்பு இருக்கலாம். தொடர்ச்சியான நம்பகமான செயல்பாடு நற்பெயரை வலுப்படுத்தும்.", en: "Your work may become more visible or receive wider recognition. Consistent and dependable conduct can strengthen reputation." },
+    pressure: { ta: "அங்கீகாரம் தாமதமாகலாம் அல்லது பொதுமக்கள் பார்வையில் தவறான புரிதல் உருவாகலாம். உடனடி பாராட்டை மட்டும் முன்னேற்ற அளவுகோலாகக் கொள்ள வேண்டாம்.", en: "Recognition may be delayed or public communication may be misunderstood. Do not use immediate praise as the only measure of progress." },
+    guidance: { ta: "செய்த பணிகளை ஆதாரத்துடன் பதிவு செய்து, பொதுத் தொடர்புகளில் தெளிவும் பொறுப்பும் பேணுங்கள்.", en: "Document your work and communicate with clarity and accountability." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "leadership_and_team_responsibility", domain: "leadership", subdomain: "leadership_and_team_responsibility",
+    title: { ta: "தலைமைப் பொறுப்பு மற்றும் குழு மேலாண்மை", en: "Leadership responsibility and team management" },
+    houses: [1,10,3,9], varga: "D10",
+    positive: { ta: "குழுவை வழிநடத்துதல் அல்லது முடிவெடுக்கும் பொறுப்பை ஏற்கும் வாய்ப்பு உருவாகலாம். பொறுப்புகளைச் சரியாகப் பகிர்ந்தால் குழுவின் செயல்திறன் உயரலாம்.", en: "An opportunity may arise to lead a team or take decision-making responsibility. Clear delegation can improve the group's effectiveness." },
+    pressure: { ta: "அனைத்து முடிவுகளையும் தனியாக ஏற்றுக்கொள்வதால் சுமை அதிகரிக்கலாம். அதிகாரம், பொறுப்பு மற்றும் ஆதரவு ஒன்றாக இருக்கிறதா எனப் பார்க்க வேண்டும்.", en: "Carrying every decision alone may increase strain. Check whether authority, responsibility and support are aligned." },
+    guidance: { ta: "பொறுப்புகளைத் தெளிவுபடுத்தி, குழுவின் திறனைப் பயன்படுத்தி, முடிவுகளுக்கான பின்னூட்டத்தை ஏற்றுக்கொள்ளுங்கள்.", en: "Clarify responsibilities, use the team's capabilities and invite feedback on decisions." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "initiative_and_physical_resilience", domain: "stamina", subdomain: "initiative_and_physical_resilience",
+    title: { ta: "முன்முயற்சி மற்றும் உடல் தாங்குதிறன்", en: "Initiative and physical resilience" },
+    houses: [3,1,6,10], varga: "D6",
+    positive: { ta: "தொடர்ச்சியான முயற்சி மற்றும் ஒழுங்கான செயல்பாடு மூலம் பணிகளை முடிக்கும் திறனை வலுப்படுத்தலாம். அளவான பயிற்சி மற்றும் ஓய்வு உதவலாம்.", en: "Consistent effort and an organised routine may strengthen the ability to complete tasks. Balanced practice and rest can help." },
+    pressure: { ta: "அவசரமாகப் பல பொறுப்புகளை ஏற்றால் சோர்வு ஏற்படலாம். ஜோதிடக் குறியீடுகள் உடல்நலத்தையோ உடல் திறனையோ மருத்துவ ரீதியாக மதிப்பிடாது.", en: "Taking on too many duties at once may lead to fatigue. Astrological indicators do not medically assess health or physical capacity." },
+    guidance: { ta: "உடற்பயிற்சி அல்லது தினசரி செயல்பாட்டை உங்கள் உடல்நிலைக்கு ஏற்பத் திட்டமிட்டு, தேவையான இடைவெளியையும் கொடுங்கள்.", en: "Plan activity in line with your personal condition and allow adequate recovery." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "dharma_service_and_pilgrimage", domain: "dharma", subdomain: "dharma_service_and_pilgrimage",
+    title: { ta: "தர்மச் சேவை மற்றும் புனிதப் பயணம்", en: "Dharma, service and pilgrimage" },
+    houses: [9,12,5,1], varga: "D20",
+    positive: { ta: "கற்றல், சேவை அல்லது ஆன்மிகப் பயணம் மீது ஆர்வம் வளரலாம். நோக்கத்துடன் செய்யப்படும் சிறிய செயல்கள் உள்ளார்ந்த நிறைவைத் தரலாம்.", en: "Interest in learning, service or spiritual travel may grow. Small actions carried out with purpose may bring a sense of fulfilment." },
+    pressure: { ta: "நம்பிக்கை சார்ந்த கடமைகளுக்கும் குடும்ப/வேலைப் பொறுப்புகளுக்கும் இடையே நேர ஒதுக்கீடு சிரமமாகலாம். செலவு மற்றும் பயண ஏற்பாடுகளை நிதானமாக மதிப்பிட வேண்டும்.", en: "Time may be difficult to balance between faith-related commitments and family or work duties. Review travel costs and arrangements carefully." },
+    guidance: { ta: "உங்கள் நம்பிக்கைக்கு ஏற்ற நடைமுறையைத் தேர்ந்து, நேரம், செலவு மற்றும் பொறுப்புகளுடன் சமநிலைப்படுத்துங்கள்.", en: "Choose a practice consistent with your beliefs and balance it with time, cost and responsibilities." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "technology_skill_and_innovation", domain: "tech", subdomain: "technology_skill_and_innovation",
+    title: { ta: "தொழில்நுட்பத் திறன் மற்றும் புதுமை", en: "Technology skills and innovation" },
+    houses: [3,10,11,5,8], varga: "D10",
+    positive: { ta: "புதிய தொழில்நுட்பத்தை கற்றல் அல்லது பணியில் புதுமையான முறையைப் பயன்படுத்தும் வாய்ப்பு உருவாகலாம். கற்றதைச் செயல்பாட்டில் காட்டினால் பங்களிப்பு தெளிவாகலாம்.", en: "An opportunity may emerge to learn new technology or apply an innovative method at work. Demonstrating what you learn can make your contribution clearer." },
+    pressure: { ta: "தொழில்நுட்ப மாற்றம் வேகமாக இருப்பதால் தொடர்ந்து கற்றல் தேவைப்படலாம். பயிற்சி இல்லாமல் கருவிகளை மாற்றுவது குழப்பத்தை ஏற்படுத்தலாம்.", en: "Rapid technical change may require continuous learning. Switching tools without adequate practice can create confusion." },
+    guidance: { ta: "ஒரு தொழில்நுட்பத் திறனைத் தேர்ந்தெடுத்து, சிறு திட்டம் மூலம் கற்றதைச் சோதித்து, தேவையான பாதுகாப்பு முறைகளையும் பின்பற்றுங்கள்.", en: "Choose one technical skill, test it in a small project and follow the necessary safety practices." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
+  {
+    id: "retirement_and_later_life_planning", domain: "laterlife", subdomain: "retirement_and_later_life_planning",
+    title: { ta: "ஓய்வு மற்றும் பிற்கால வாழ்க்கைத் திட்டமிடல்", en: "Retirement and later-life planning" },
+    houses: [12,4,10,9], varga: "D12",
+    positive: { ta: "வாழ்க்கையின் அடுத்த கட்டத்திற்கான இருப்பிடம், நேர ஒழுங்கு அல்லது பொறுப்புகளைப் பற்றி திட்டமிடும் வாய்ப்பு இருக்கலாம். நீண்டகாலத் தயாரிப்பு அமைதியை அளிக்கலாம்.", en: "There may be an opportunity to plan living arrangements, routines or responsibilities for a later stage of life. Long-term preparation can provide clarity." },
+    pressure: { ta: "குடும்பத் தேவைகள் அல்லது பொருளாதார மாற்றங்கள் காரணமாக திட்டம் திருத்தப்படலாம். குறிப்பிட்ட வயது அல்லது ஆயுள் முடிவை ஜோதிடக் கணிப்பு உறுதி செய்யாது.", en: "Family needs or financial changes may require revisions. Astrology cannot determine a specific lifespan or age of retirement." },
+    guidance: { ta: "சேமிப்பு, சுகாதாரத் தேவைகள், இருப்பிடம் மற்றும் குடும்ப ஆதரவை நிஜமான தகவல்களின் அடிப்படையில் திட்டமிடுங்கள்.", en: "Plan savings, healthcare needs, living arrangements and family support using real-world information." },
+    minD1Signals: 2, minVargaSignals: 1
+  },
 ].map(rule => Object.freeze({
   ...rule,
   houses: Object.freeze(rule.houses),

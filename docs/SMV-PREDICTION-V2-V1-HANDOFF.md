@@ -1,34 +1,30 @@
-# Prediction Engine V2 — PR #765 / #766 with V1-only Preview checkpoint
+# Prediction Engine V2 — PR #771 41/62 with V1 Section X Preview
 
-**Source baseline:** V2 code as merged through PR #766 (`7ea2b788265f98f2c7ffaf52e1e37b85d2c847b3`)
-**Catalogue:** 19 life domains / 38 event classes
-**Status:** Cloudflare Preview only; this PR must remain unmerged until owner approval.
+**V2 source baseline:** PR #771 merge commit `f251c5bd277ae3e082d004edd34cdb17b9a36ae2`
+**Catalogue:** 41 life domains / 62 event classes (`smv-life-events-v2.2.0`)
+**V1 integration baseline:** PR #773 merge commit `b322bff7f91ba0a32dcbb4be20a478cae582c975`
+**Status:** Draft Preview only. Do not merge or activate in Production without explicit owner approval.
 
-## Current Preview behaviour
+## Section X behaviour
 
-- Section X currently displays only the complete existing SMV ASTRO V1 reading, including its computed 15-year Dasha/transit timeline.
-- The V1/V2 comparison panel is not shown.
-- The V2 engine and report renderer remain in the branch for the later review stage, but the Horoscope Section-X path does not invoke V2 or render V2 output at this checkpoint.
-- Existing V1 chart calculation, V1 divisional charts, Ashtakavarga/Jaimini results and the V1 15-year Swiss transit calculation remain the source of the displayed V1 reading.
-- Save/Print continues to wait for the completed V1 12-house report and 15-year timeline.
+- The existing SMV ASTRO V1 Horoscope calculation remains the calculation source of truth.
+- V2 consumes the already-completed V1 chart, supplied divisional charts, Ashtakavarga/Jaimini data, Vimshottari periods and the exact V1 15-year Swiss transit timeline.
+- V2 does not call its separate birth-data calculator from the customer Horoscope path and does not calculate a second natal chart.
+- Section X displays evidence-qualified V2 output and keeps the complete V1 reading in an expandable comparison panel.
+- If V2 cannot complete, or the date-matched V1 transit timeline fails validation, Section X restores the complete V1 result.
+- The V1 timeline adapter uses actual initial sidereal signs and validates each ingress for date, continuity and duplicate entries. Invalid planet sequences are withheld.
+- Save/Print readiness waits for the completed V1 12-house timeline and accepts a completed V2 report.
 
-## Deferred V2 review items
+## Three report-quality safeguards
 
-After the owner has reviewed the V1-only result, a separate preview-only pass can address:
-1. Avoiding repeated meaning between parent/domain summaries and event-specific predictions.
-2. Showing only event-specific, validated date windows rather than repeated broad periods.
-3. Omitting unsupported event classes instead of inserting generic filler.
+1. **No repeated parent/event wording.** Where event-level predictions exist for a domain, those replace its broader domain summary. Event-specific copy does not append the same generic domain-focus sentence.
+2. **Event-specific timing only.** A displayed event window is the intersection of a relevant Dasha period and a transit window related to that event's planets/houses. Non-overlapping periods, broad domain windows and unsupported dates are not displayed. Events without a validated overlap are shown without a date range.
+3. **Evidence-gated abstention.** Each event still requires the PR #771 D1 directional threshold and its required Varga confirmation. Missing, neutral or one-sided evidence does not create an event. Domains with no qualifying summary or events are silently omitted; no generic filler prediction is inserted.
 
-These are not part of the current V1-only checkpoint.
+## Catalogue scope
 
-## Preserved release boundary
+The source catalogue is restored from PR #771: 41 domain definitions and 62 distinct event classes. This is catalogue coverage, not a promise that each individual chart receives 62 predictions. Actual output depends on event-by-event D1/Varga evidence and validated timing inputs.
 
-No Firebase, authentication, payment, quota, profile, booking or admin flow is changed. No other Horoscope section is routed through V2. Internal chart evidence, planet/house traces, scores, rule IDs and interpretation audit are not rendered as customer prose.
+## Release boundary
 
-The V1 source files at the PR #766 merge baseline were byte-identical to the corresponding main-branch files before this preview integration. This PR changes only the Section-X presentation handoff, the V1 date-only transit bridge, preview styling, service-worker precaching and regression tests. The current Section-X presentation is gated to V1-only output.
-
-## Verification
-
-The original PR #765 Actions run passed 34/34 test cases. The PR #766 merge-candidate Actions run passed 53/53 test cases. This PR reruns the restored 19/38 suite with V1 integration, transit-validation, rendering, fallback and V1-only presentation checks.
-
-Passing software tests validates code behaviour only. The interpretation rules remain provisional and are not claims of calibrated predictive accuracy. This preview is not a production release. Merge and customer activation require separate explicit owner approval.
+No Firebase, authentication, payment, quota, booking, profile or admin path is changed. No other Horoscope report section is routed through V2. V2 remains Preview-only; production activation is false. Passing software tests validates code behaviour only, not Jyotisha correctness or calibrated predictive accuracy. All interpretation rules still require qualified expert review and outcome validation.
