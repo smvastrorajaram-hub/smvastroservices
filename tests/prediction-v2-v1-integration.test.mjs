@@ -71,17 +71,19 @@ test('report renderer escapes narratives and never renders internal assessment d
 
 test('V1 Section X invokes V2, has a labelled fallback, and supports V2 Save/Print readiness',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
-  assert.match(source,/import\('\\.\\/prediction-v2\\/index\\.mjs'\\)/);
-  assert.match(source,/buildPredictionV2FromWebsiteFullResult\\(full/);
-  assert.match(source,/v2View\\.buildPredictionV2ReportHtml\\(v2,lang\\)/);
-  assert.match(source,/legacy V1 reading as a fallback/);
-  assert.match(source,/smv-prediction-v2-report\\[data-smv-prediction-v2-ready/);
+  assert.ok(source.includes("import('./prediction-v2/index.mjs')"));
+  assert.ok(source.includes('buildPredictionV2FromWebsiteFullResult(full'));
+  assert.ok(source.includes('v2View.buildPredictionV2ReportHtml(v2,lang)'));
+  assert.ok(source.includes('legacy V1 reading as a fallback'));
+  assert.ok(source.includes('smv-prediction-v2-report[data-smv-prediction-v2-ready'));
+
 });
 
 test('V1 transit timeline exposes the initial signs from its actual Swiss sample',async()=>{
   const source=await readFile(new URL('../public/horoscope/d1-15-year-reading.mjs',import.meta.url),'utf8');
-  assert.match(source,/initialPos=lastPos/);
-  assert.match(source,/initialPositions:Object\\.fromEntries\\(KEY\\.map\\(planet=>\\[planet,\\{sign:initialPos\\[planet\\]\\.sign/);
+  assert.ok(source.includes('initialPos=lastPos'));
+  assert.ok(source.includes('initialPositions:Object.fromEntries(KEY.map(planet=>[planet,{sign:initialPos[planet].sign'));
+
 });
 
 test('service worker precaches V2 report modules for offline operation',async()=>{
