@@ -84,7 +84,7 @@ test('band thresholds are calibrated per area and bands are spread over the four
 test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X only', () => {
   assert.match(deepUiSource, /\.smv-advanced-part\.life-predictions > \.smv-advanced-part-content/);
   assert.match(deepUiSource, /lifeSlot\.replaceChildren\(sec\)/);
-  assert.doesNotMatch(deepUiSource, /box\.classList\.contains\('hidden'\).*aria-busy.*getChart\(\)/s);
+  assert.match(deepUiSource, /function mount\(\)\{const box=.*if\(!box\|\|!lifeSlot/s);
   assert.match(horoscopeSource, /lifeSlot\.innerHTML=v302\.html\(natalOnly\);\s*\/\/ The result host is intentionally hidden\/busy/s);
   assert.match(deepUiSource, /out\.dataset\.smvDeepReady='1'/);
   assert.match(deepUiSource, /smv:horoscope-long-ready/);
