@@ -21,6 +21,6 @@ test('native runtime can explicitly select the local Swiss fallback before calcu
   assert.match(source, /globalThis\.__SMV_RUNTIME_CONFIG__\?\.forceOffline\s*===\s*true/);
   assert.match(source, /globalThis\.navigator\?\.onLine\s*===\s*false/);
   assert.match(source, /if\(!offline\)\s*\{/);
-  assert.match(source, /getTrueBphsSwissEngine\(\)\)\.calculate\(request\)/);
+  assert.match(source, /getTrueBphsSwissEngine\(request\.date\)\)\.calculate\(request\)/);
   assert.doesNotMatch(source, /\\\\n\s*\/\/ Native Android JavaScriptEngine/);
 });
