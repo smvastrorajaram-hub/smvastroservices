@@ -8,7 +8,7 @@ const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-shell-clean-v1' : 's
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v362-pr774-two-report-reader-20261209' : 'v362-pr774-two-report-reader-20261209';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v363-pr774-report-box-contrast-20261209' : 'v363-pr774-report-box-contrast-20261209';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
