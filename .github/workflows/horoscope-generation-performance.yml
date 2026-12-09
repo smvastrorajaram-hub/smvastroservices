@@ -1,6 +1,13 @@
 name: Horoscope Generation Performance Regression
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/**'
+      - 'tests/horoscope-generation-performance-regression.mjs'
+      - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
+      - '.github/workflows/horoscope-generation-performance.yml'
   push:
     branches: [perf/horoscope-generation-timing]
     paths:
