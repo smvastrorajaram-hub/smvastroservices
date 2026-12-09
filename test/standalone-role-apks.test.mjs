@@ -124,4 +124,14 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   assert.ok(route.includes('astrologerApproved'));
   assert.ok(route.includes('profile.status || "").trim().toLowerCase() === "active"'));
   assert.ok(route.includes('astrologerStatus === "approved"'));
+  assert.ok(route.includes('Promise.all(['), "Independent role identity/profile reads must run concurrently.");
+  assert.ok(route.includes('isAdminUser(user)') && route.includes('db.collection("smv_users").doc(uid).get()'));
+  assert.ok(route.includes('db.collection("smv_astrologers").doc(uid).get()'));
+  assert.ok(route.includes('db.collection("smv_astrologer").doc(uid).get()'));
+  assert.ok(route.includes('where("uid", "==", uid)'));
+  assert.ok(route.includes('where("publicId", "==", publicId)'));
+  assert.ok(route.includes('!candidate.uid || String(candidate.uid) === uid'),
+    "Astrologer profile ownership must remain bound to the authenticated UID.");
+  assert.ok(route.includes('Timing-Allow-Origin') && route.includes('Server-Timing'),
+    "Role endpoint must expose only per-stage timing metadata to the opt-in browser diagnostics.");
 });
