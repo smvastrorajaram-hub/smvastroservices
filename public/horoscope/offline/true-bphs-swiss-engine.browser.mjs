@@ -27,6 +27,7 @@
  * Browser production build: local Swiss `.se1` files; no Moshier or other ephemeris fallback.
  */
 import { getSwe, C as SWISS } from './wasm-provider.mjs';
+import { swissEphemerisFilesForDate } from './vendor/smv-swisseph-local.mjs';
 
 import {
   traditionalAharganaLords,
@@ -361,17 +362,13 @@ function calculateTemporalContext(birth,swiss) {
  * Sun and Moon use the separate Chapter 28 Cheshta-Kendra rules, not their
  * sixfold Shadbala Cheshta components.
  */
-export async function createTrueBphsShadbalaSwissEngine() {
-  const swe=await getSwe();
+export async function createTrueBphsShadbalaSwissEngine({initialDate=null}={}) {
+  const swe=initialDate?await getSwe({date:String(initialDate)}):await getSwe();
   swe.setSiderealLahiri();
-  const expectedEpheFiles=[
-    'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
-    'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
-  ];
-  const loadedTables=Object.freeze([...(swe.loadedEphemerisFiles||[])]);
-  if(expectedEpheFiles.some(name=>!loadedTables.includes(name))){
-    fail('Swiss Ephemeris requires all eight .se1 files covering civil years 600–2999');
-  }
+  // Loaded files are scoped to the requested birth date, not the complete
+  // 600–2999 catalogue. Solar-event refinement can cross a 600-year file
+  // boundary, so calculate() loads the groups covering its ±2-day window.
+  let loadedTables=Object.freeze([...(swe.loadedEphemerisFiles||[])]);
   const eph={
     deltat(jdUt){
       if(!finite(jdUt))fail('A finite UT1 Julian Day is required for Delta-T');
@@ -428,14 +425,18 @@ export async function createTrueBphsShadbalaSwissEngine() {
     supportedCivilYears:Object.freeze([600,2999]),
     sourceEphemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
     swissPackageVersion:'2.10.03',
-    loadedTables,
-    loadedEphemerisFiles:loadedTables,
+    get loadedTables(){return loadedTables;},
+    get loadedEphemerisFiles(){return loadedTables;},
     ephemerisFilesLoaded:true,
     productionIntegrationAllowed:true,
     researchOnly:false,
     async trueLongitudesAtTt(jdTt) {
       if(!finite(jdTt)||jdTt<julday(YEAR_MIN,1,1,0)||jdTt>=julday(YEAR_MAX+1,1,1,0))
         throw new RangeError('A TT Julian Day within calendar years 600–2999 is required');
+      const requiredDate=new Date((jdTt-JD_UNIX_EPOCH)*DAY_MS).toISOString().slice(0,10);
+      await swe.ensureEphemerisFilesForDate?.(requiredDate);
+      loadedTables=Object.freeze([...(swe.loadedEphemerisFiles||[])]);
+      swiss.loadedTables=loadedTables;
       const effectiveLahiriOffsetDegrees=effectiveLahiriSiderealOffsetDegrees(swiss.swe,jdTt);
       if(!finite(effectiveLahiriOffsetDegrees)) fail('Effective Lahiri offset at the requested TT epoch is unavailable');
       const lahiriAyanamsaDegrees=effectiveLahiriOffsetDegrees;
@@ -466,6 +467,21 @@ export async function createTrueBphsShadbalaSwissEngine() {
     },
     async calculate(input={}) {
       const civilBirth=validateCivilInput(input);
+      const windowDates=[
+        String(input?.date||civilBirth.date||''),
+        new Date(civilBirth.utcMs-2*DAY_MS).toISOString().slice(0,10),
+        new Date(civilBirth.utcMs+2*DAY_MS).toISOString().slice(0,10)
+      ].filter(date=>{
+        const year=Number(String(date).slice(0,4));
+        return year>=YEAR_MIN&&year<=YEAR_MAX;
+      });
+      await Promise.all([...new Set(windowDates)].map(date=>swe.ensureEphemerisFilesForDate?.(date)));
+      const requiredFiles=[...new Set(windowDates.flatMap(swissEphemerisFilesForDate))];
+      loadedTables=Object.freeze([...(swe.loadedEphemerisFiles||[])]);
+      if(requiredFiles.some(name=>!loadedTables.includes(name))){
+        fail('Swiss Ephemeris .se1 files for the natal solar calculation window are incomplete');
+      }
+      swiss.loadedTables=loadedTables;
       // Resolve one civil UTC instant to UT1 + TT. The local Swiss `.se1`
       // provider supplies the offline planetary states and the same Lahiri frame;
       // the shared assembler handles all seven grahas.
