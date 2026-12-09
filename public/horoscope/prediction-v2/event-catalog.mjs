@@ -1110,7 +1110,7 @@ export const EVENT_RULES = Object.freeze([
     },
     "minD1Signals": 2,
     "minVargaSignals": 1
-  }
+  },
   {
     id: "career_field_specialisation", domain: "career", subdomain: "career_field_specialisation",
     title: { ta: "தொழில் துறைத் தேர்வு மற்றும் நிபுணத்துவம்", en: "Career specialisation and field fit" },
@@ -1123,10 +1123,10 @@ export const EVENT_RULES = Object.freeze([
   {
     id: "career_service_or_independent_path", domain: "career", subdomain: "career_service_or_independent_path",
     title: { ta: "நிறுவனப் பணி மற்றும் சுயதொழில் பாதை", en: "Employment and independent-work direction" },
-    houses: [2,7,10,11], varga: "நிறுவனப் பொறுப்பு, வாடிக்கையாளர் பணி அல்லது தனித்த முயற்சி ஆகியவற்றில் புதிய அமைப்பை உருவாக்கும் வாய்ப்பு இருக்கலாம். வருமான ஓட்டம் மற்றும் பொறுப்புப் பகிர்வு தெளிவாக இருந்தால் பாதையை நிலைநிறுத்தலாம்.",
-    positive: { ta: "சுயமாகச் செயல்படுவதற்கான விருப்பம் இருந்தாலும் வருமானத் தொடர்ச்சி, ஒப்பந்தம் அல்லது குழு ஆதரவு குறித்து கூடுதல் ஆய்வு தேவைப்படலாம். மாற்றத்தை அவசரப்படுத்த வேண்டாம்.", en: "Even when independence is attractive, income continuity, contracts or team support may need closer review. Avoid rushing a transition." },
-    pressure: { ta: "நிலையான வருமானம், செலவுகள், வாடிக்கையாளர் தேவை மற்றும் பொறுப்புகளை ஒப்பிட்டு முடிவு எடுங்கள்.", en: "Compare stable income, costs, client demand and responsibilities before committing." },
-    guidance: { ta: "An opportunity may arise to reshape your path through an employed role, client-based work or an independent venture. Clear income arrangements and responsibilities can help make the path sustainable.", en: undefined },
+    houses: [2,7,10,11], varga: "D10",
+    positive: { ta: "நிறுவனப் பொறுப்பு, வாடிக்கையாளர் பணி அல்லது தனித்த முயற்சி ஆகியவற்றில் புதிய அமைப்பை உருவாக்கும் வாய்ப்பு இருக்கலாம். வருமான ஓட்டம் மற்றும் பொறுப்புப் பகிர்வு தெளிவாக இருந்தால் பாதையை நிலைநிறுத்தலாம்.", en: "An opportunity may arise to reshape your path through an employed role, client-based work or an independent venture. Clear income arrangements and responsibilities can help make the path sustainable." },
+    pressure: { ta: "சுயமாகச் செயல்படுவதற்கான விருப்பம் இருந்தாலும் வருமானத் தொடர்ச்சி, ஒப்பந்தம் அல்லது குழு ஆதரவு குறித்து கூடுதல் ஆய்வு தேவைப்படலாம். மாற்றத்தை அவசரப்படுத்த வேண்டாம்.", en: "Even when independence is attractive, income continuity, contracts or team support may need closer review. Avoid rushing a transition." },
+    guidance: { ta: "நிலையான வருமானம், செலவுகள், வாடிக்கையாளர் தேவை மற்றும் பொறுப்புகளை ஒப்பிட்டு முடிவு எடுங்கள்.", en: "Compare stable income, costs, client demand and responsibilities before committing." },
     minD1Signals: 2, minVargaSignals: 1
   },
   {
