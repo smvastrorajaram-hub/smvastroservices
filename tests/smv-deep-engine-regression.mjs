@@ -90,6 +90,9 @@ test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X o
   assert.match(deepUiSource, /smv:horoscope-long-ready/);
   assert.match(horoscopeSource, /deepOutput\.dataset\.smvDeepReady==='1'/);
   assert.doesNotMatch(deepUiSource, /smv-deep-standalone-mode/);
-  assert.match(horoscopeSource, /rootId==='tamilAdvancedAstrology'.*SMVDeepUI/s);
+  assert.match(deepUiSource, /root\?\.closest\('#tamilHoroscopeResult, #englishHoroscopeResult'\)/);
+  assert.match(deepUiSource, /function mount\(rootId,language\)/);
+  assert.match(deepUiSource, /getChart\(box\)/);
+  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(rootId,lang\)/);
   assert.match(pwaSource, /getRegistration\(\)\.then/);
 });
