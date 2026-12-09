@@ -153,9 +153,17 @@ test('service worker and HTML entry point refresh the two-report reader assets',
   const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   const page=await readFile(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
   assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
-  assert.match(source,/v362-pr774-two-report-reader-20261209/);
+  assert.match(source,/v363-pr774-report-box-contrast-20261209/);
   assert.match(page,/horoscope\.js\?v=20261209-two-report-reader-v1/);
   assert.match(page,/horoscope\.css\?v=20261209-two-report-reader-v1/);
+});
+
+test('report chooser boxes and reading-window title use high-contrast colors',async()=>{
+  const source=await readFile(new URL('../public/horoscope/horoscope.css',import.meta.url),'utf8');
+  assert.match(source,/\.smv-report-choice\{[^}]*background:#fff9ed!important;[^}]*color:#211a16!important;/s);
+  assert.match(source,/\.smv-reading-window__toolbar\{[^}]*background:#351323!important/s);
+  assert.match(source,/\.smv-reading-window__title\{[^}]*color:#ffc4df!important/s);
+  assert.match(source,/\.smv-reading-window__close\{[^}]*background:#fff7fb!important;[^}]*color:#351323!important/s);
 });
 
 test('Section X V2 report has a high-contrast light surface in nested Horoscope themes',async()=>{
