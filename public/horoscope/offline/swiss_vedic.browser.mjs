@@ -658,7 +658,24 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
 }
 
 
-export async function calculateSwiss(input){ await ensureSwe(input?.date); return calculateSwissReady(input); }
+async function ensureSwissBirthSolarWindow(date){
+  await ensureSwe(date);
+  const value=swe;
+  if(typeof value?.ensureEphemerisFilesForDate!=='function')return;
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
+  if(!match)return;
+  const base=Date.parse(String(date)+'T00:00:00Z');
+  const dates=[-2,0,2].map(delta=>new Date(base+delta*DAY_MS).toISOString().slice(0,10))
+    .filter(day=>{
+      const year=Number(day.slice(0,4));
+      return year>=600&&year<=2999;
+    });
+  await Promise.all([...new Set(dates)].map(day=>value.ensureEphemerisFilesForDate(day)));
+}
+export async function calculateSwiss(input){
+  await ensureSwissBirthSolarWindow(input?.date);
+  return calculateSwissReady(input);
+}
 export function calculateSwissSync(input){ return calculateSwissReady(input); }
 // Light variant for transit sampling: same planet positions, no birth-only strength work.
 export function calculateSwissPositionsSync(input){ return calculateSwissReady({...input,positionsOnly:true}); }
