@@ -528,19 +528,25 @@ app.get("/account/role", async (req, res) => {
   try {
     // These independent reads used to run one after another. Run them in one
     // Firestore round-trip while preserving the server-controlled Admin check.
-    const [adminUser, userSnap, canonicalDirect] = await measure("identity-profile-direct-batch", () =>
-      Promise.all([
+    const [adminResult, profileResult, canonicalResult] = await measure("identity-profile-direct-batch", () =>
+      Promise.allSettled([
         isAdminUser(user),
         db.collection("smv_users").doc(uid).get(),
         db.collection("smv_astrologers").doc(uid).get()
       ])
     );
-    if (adminUser) {
+    // A user already authorized by the server Admin allowlist must not lose
+    // Admin access merely because the parallel, non-Admin profile reads fail.
+    if (adminResult.status === "rejected") throw adminResult.reason;
+    if (adminResult.value === true) {
       finishTiming();
       res.set("Cache-Control", "no-store");
       return res.json({ success: true, role: "admin" });
     }
-
+    if (profileResult.status === "rejected") throw profileResult.reason;
+    if (canonicalResult.status === "rejected") throw canonicalResult.reason;
+    const userSnap = profileResult.value;
+    const canonicalDirect = canonicalResult.value;
     const profile = userSnap.exists ? (userSnap.data() || {}) : {};
     const publicId = String(profile.publicId || "").trim();
     let astroProfile = null;
