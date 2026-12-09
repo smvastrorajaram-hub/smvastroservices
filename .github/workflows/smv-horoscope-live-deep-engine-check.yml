@@ -45,7 +45,7 @@ jobs:
             test "$js_code" = "200"
             grep -Fq 'lifeSlot.replaceChildren(sec)' "$js_file"
             grep -Fq '.smv-advanced-part.life-predictions > .smv-advanced-part-content' "$js_file"
-            echo "$label: Section X v5 source verified"
+            echo "$label: Section X v6 source verified"
             sha256sum "$html_file" "$js_file"
           }
           check_host "horoscope-custom-domain" "https://horoscope.smvastroservices.in/" "https://horoscope.smvastroservices.in/horoscope/smv-deep-ui.js?v=20261209-deep-engine-section-x-v6"
