@@ -50,6 +50,8 @@ test('offline True BPHS fallback loads only natal-date solar-window ephemeris gr
 test('ordinary Swiss natal charts preload only the birth solar-window groups',()=>{
   assert.match(swissChart,/async function ensureSwissBirthSolarWindow\(date\)/);
   assert.match(swissChart,/\[-2,0,2\]/);
+  assert.match(swissChart,/new Date\(base\+delta\*86400000\)/);
+  assert.doesNotMatch(swissChart,/\bDAY_MS\b/,'birth solar-window date offsets must not depend on an undefined constant');
   assert.match(swissChart,/value\.ensureEphemerisFilesForDate\(day\)/);
   assert.match(swissChart,/export async function calculateSwiss\(input\)[\s\S]*ensureSwissBirthSolarWindow/);
   assert.match(swissChart,/bookUpagrahas\(date,time,latitude,longitude,offsetMinutes,hs\)/);
