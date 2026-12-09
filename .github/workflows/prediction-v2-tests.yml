@@ -21,6 +21,7 @@ on:
       - feature/prediction-v2-humanized-reports
       - feature/prediction-v2-1992-quality-pdf
       - feature/prediction-v2-quality-improvements
+      - feature/prediction-v2-deep-domain-expansion
       - feature/prediction-v2-41-62-v1-preserved
     paths:
       - 'prediction-synthesis.js'
