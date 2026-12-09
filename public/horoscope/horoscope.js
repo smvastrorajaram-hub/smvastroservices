@@ -2404,6 +2404,9 @@ try{
           delete root.dataset.smvPredictionV2;
           delete root.__smvPredictionV2Result;
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
+          // Re-apply the Deep Engine panel after the legacy V1 async timeline
+          // finishes writing Section X, so V1 output is never left on screen.
+          if(rootId==='tamilAdvancedAstrology')window.SMVDeepUI?.mount?.();
         }).catch(error=>{
           if(!stillCurrent())return;
           lifeSlot.querySelector('[data-smv-long-pending-message]')?.remove();
@@ -2431,6 +2434,8 @@ try{
             if(!advancedRoot)return;
             const readiness=()=>{
               const section=advancedRoot.querySelector('.smv-advanced-part.life-predictions');
+              const deepOutput=section?.querySelector('#smvDeepOut');
+              if(deepOutput)return {ready:deepOutput.dataset.smvDeepReady==='1',failure:deepOutput.dataset.smvDeepReady==='1'?'':'deep-prediction-required'};
               const v2Report=section?.querySelector('.smv-prediction-v2-report[data-smv-prediction-v2-ready="1"]');
               if(v2Report)return {ready:true,failure:''};
               const integrated=section?.querySelector('.smv-v303-integrated[data-smv-integrated="12"]');
@@ -2455,9 +2460,9 @@ try{
                  resultHost.querySelector('#englishAdvancedAstrology, #tamilAdvancedAstrology')!==advancedRoot)return;
               const result=readiness();
               ready=advancedRoot.dataset.smvLongPending!=='1'&&result.ready&&!result.failure;
-              if(!ready)alert(document.documentElement.lang==='ta'
-                ?'15 வருட தசை–கோச்சார விவரங்கள் முழுமையாகத் தயாராகவில்லை. முழு கணக்கீடு முடிந்த பிறகு மீண்டும் முயற்சிக்கவும்.'
-                :'The 15-year Dasha/transit details are incomplete. Please retry after the calculation finishes.');
+              if(!ready)alert(result.failure==='deep-prediction-required'
+                ?(document.documentElement.lang==='ta'?'சேமிக்க அல்லது அச்சிட, முதலில் 43 துறைகளில் ஒரு பலனை உருவாக்கவும்.':'Generate one Deep 43-area prediction before saving or printing.')
+                :(document.documentElement.lang==='ta'?'15 வருட தசை–கோச்சார விவரங்கள் முழுமையாகத் தயாராகவில்லை. முழு கணக்கீடு முடிந்த பிறகு மீண்டும் முயற்சிக்கவும்.':'The 15-year Dasha/transit details are incomplete. Please retry after the calculation finishes.'));
             }finally{
               if(button.isConnected)button.disabled=false;
               if(ready&&button.isConnected)button.click();

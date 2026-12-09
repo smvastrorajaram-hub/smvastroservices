@@ -1,0 +1,42 @@
+name: SMV Deep Engine Section X Integration Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/horoscope/smv-deep-ui.js'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/index.html'
+      - 'tests/smv-deep-engine-regression.mjs'
+      - '.github/workflows/smv-deep-engine-section-x.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/smv-deep-ui.js'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/index.html'
+      - 'tests/smv-deep-engine-regression.mjs'
+      - '.github/workflows/smv-deep-engine-section-x.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deep-engine-section-x:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check the Section X integration files
+        run: |
+          node --check public/horoscope/smv-deep-ui.js
+          node --check public/horoscope/horoscope.js
+          node --check public/horoscope/sw.js
+          node --check tests/smv-deep-engine-regression.mjs
+      - name: Run all 43-area prediction regressions and Section X integration assertions
+        run: npm run test:deep-engine

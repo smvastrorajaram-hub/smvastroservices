@@ -81,10 +81,13 @@ test('band thresholds are calibrated per area and bands are spread over the four
   for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
 });
 
-test('Deep 43-area panel mounts on fresh Tamil chart release, including basic-only paths', () => {
-  assert.match(deepUiSource, /new MutationObserver/);
-  assert.match(deepUiSource, /aria-busy/);
-  assert.match(horoscopeSource, /delete resultBox\.__smvBirthChart/);
-  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(\)/);
+test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X only', () => {
+  assert.match(deepUiSource, /\.smv-advanced-part\.life-predictions > \.smv-advanced-part-content/);
+  assert.match(deepUiSource, /lifeSlot\.replaceChildren\(sec\)/);
+  assert.match(deepUiSource, /out\.dataset\.smvDeepReady='1'/);
+  assert.match(deepUiSource, /smv:horoscope-long-ready/);
+  assert.match(horoscopeSource, /deepOutput\.dataset\.smvDeepReady==='1'/);
+  assert.doesNotMatch(deepUiSource, /smv-deep-standalone-mode/);
+  assert.match(horoscopeSource, /rootId==='tamilAdvancedAstrology'.*SMVDeepUI/s);
   assert.match(pwaSource, /getRegistration\(\)\.then/);
 });
