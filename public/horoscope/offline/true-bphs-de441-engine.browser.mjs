@@ -9,6 +9,7 @@
  * provider is the only selected-path difference.
  */
 import { getSwe } from './wasm-provider.mjs';
+import { startHoroscopeTiming,endHoroscopeTiming } from './performance-debug.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
@@ -262,15 +263,19 @@ function calculateTemporalContext(birth,sunState,obliquity){
  });
 }
 export async function createTrueBphsShadbalaDe441Engine(){
- const swe=await getSwe();
- swe.setSiderealLahiri();
  return Object.freeze({
   engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
   supportedCivilYears:Object.freeze([YEAR_MIN,YEAR_MAX]),
   sourceEphemeris:'JPL DE441 geometric vectors via Horizons API',providerTimeoutMs:DE441_PROVIDER_TIMEOUT_MS,
   productionIntegrationAllowed:true,researchOnly:false,
   async calculate(input={}){
-   const civil=validateCivilInput(input),utcDate=new Date(civil.utcMs);
+   const civil=validateCivilInput(input);
+   // Load only the Swiss .se1 pair for this natal date. A no-argument getSwe()
+   // eagerly reads all four 600-year groups (eight files), although DE441 only
+   // needs Swiss time-scale/Lahiri helpers for this one epoch.
+   const swe=await getSwe({date:civil.date});
+   swe.setSiderealLahiri();
+   const utcDate=new Date(civil.utcMs);
    const swissTime=swe.utcToJd(utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
     utcDate.getUTCHours(),utcDate.getUTCMinutes(),utcDate.getUTCSeconds()+utcDate.getUTCMilliseconds()/1000);
    if(!finite(swissTime?.ut)||!finite(swissTime?.et))fail('UTC-to-UT1/TT time conversion failed');
@@ -282,6 +287,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
    const ayanAfter=effectiveLahiriSiderealOffsetDegrees(swe,birth.jdTt+0.5);
    const ayanRate=signedAngle(ayanAfter,ayanBefore);
    let stateData;
+   const providerTiming=startHoroscopeTiming('DE441 Horizons vector requests');
    try{
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),DE441_PROVIDER_TIMEOUT_MS);
@@ -296,7 +302,10 @@ export async function createTrueBphsShadbalaDe441Engine(){
     unavailable.code='DE441_PROVIDER_UNAVAILABLE';
     unavailable.cause=error;
     throw unavailable;
+   }finally{
+    endHoroscopeTiming(providerTiming);
    }
+   const assemblyTiming=startHoroscopeTiming('DE441 BPHS / Shadbala assembly');
    const cheshtaResult=calculateDe441CheshtaInputs({
     states:stateData.states,muSunAu3Day2:stateData.solarGM_AU3_day2,
     lahiriAyanamsaDegrees:ayanamsa,epochTdbJd:stateData.epochTdbJd,
@@ -341,6 +350,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
     method:'DE441_BPHS_SHADBALA_PRODUCTION',
     source:'Brihat Parashara Hora Shastra I, Chapter 27; Chapter 26 Sputa Drishti'
    });
+   endHoroscopeTiming(assemblyTiming);
    return Object.freeze({
     engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
     available:true,status:'PRODUCTION',researchOnly:false,productionIntegrationAllowed:true,
