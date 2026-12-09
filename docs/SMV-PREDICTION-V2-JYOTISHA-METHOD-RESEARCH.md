@@ -1,6 +1,6 @@
 # SMV ASTRO Prediction Engine V2 — Jyotisha method research and implementation plan
 
-**Branch:** `feature/prediction-v2-humanized-reports`  
+**Branch:** `feature/prediction-v2-41-62-v1-preserved`  
 **Status:** research-led implementation; draft rules require qualified Jyotisha review  
 **Method scope:** Parashari primary; Jaimini supplementary; Tajika annual chart as a separate module. **KP is explicitly excluded.**
 
