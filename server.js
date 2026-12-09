@@ -664,7 +664,7 @@ app.get("/account/role", async (req, res) => {
       }
     }
 
-    const storedRole = String(profile.role || "").trim().toLowerCase();
+
     const role = astroProfile || storedRole === "astrologer" ? "astrologer" : "customer";
     const astrologerStatus = String(astroProfile?.status || "").trim().toLowerCase();
     const astrologerApproved = role === "astrologer" &&
