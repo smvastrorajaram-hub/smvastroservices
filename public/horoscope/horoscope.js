@@ -2396,6 +2396,90 @@ try{
           // No recalculation on Tamil/English toggle: cached Swiss dates and
           // same original natal chart are reused; only narrative translation runs.
           const legacyNext=v302.build(fullChart,lang,context,report);
+          // Show only two report entry headings. Each opens a full-screen,
+          // single-column reader; report calculations and original text remain intact.
+          const makeReportChooser=(items)=>{
+            const chooser=document.createElement('div');
+            chooser.className='smv-prediction-report-chooser';
+            const choices=document.createElement('div');
+            choices.className='smv-report-choice-list';
+            const reader=document.createElement('div');
+            reader.className='smv-reading-window';
+            reader.id='smv-reading-window-'+String(rootId).replace(/[^a-z0-9_-]/gi,'');
+            reader.hidden=true;
+            reader.setAttribute('role','dialog');
+            reader.setAttribute('aria-modal','true');
+            reader.setAttribute('aria-label',lang==='ta'?'பலன் வாசிப்பு':'Prediction reading');
+            reader.tabIndex=-1;
+            const surface=document.createElement('div');
+            surface.className='smv-reading-window__surface';
+            const toolbar=document.createElement('header');
+            toolbar.className='smv-reading-window__toolbar';
+            const readerTitle=document.createElement('h2');
+            readerTitle.className='smv-reading-window__title';
+            const closeButton=document.createElement('button');
+            closeButton.type='button';
+            closeButton.className='smv-reading-window__close';
+            closeButton.textContent='×';
+            closeButton.setAttribute('aria-label',lang==='ta'?'மூடு':'Close');
+            toolbar.append(readerTitle,closeButton);
+            const readerBody=document.createElement('div');
+            readerBody.className='smv-reading-window__body';
+            const panels=items.map(item=>{
+              const panel=document.createElement('section');
+              panel.className='smv-reading-window-panel smv-reading-window-panel--'+item.kind;
+              panel.hidden=true;
+              const printTitle=document.createElement('h2');
+              printTitle.className='smv-reading-window__print-title';
+              printTitle.textContent=item.title;
+              const documentBody=document.createElement('div');
+              documentBody.className='smv-reading-window__document';
+              documentBody.innerHTML=item.html;
+              panel.append(printTitle,documentBody);
+              readerBody.append(panel);
+              return {item,panel};
+            });
+            surface.append(toolbar,readerBody);
+            reader.append(surface);
+            let activeOpener=null;
+            let priorBodyOverflow='';
+            const closeReader=()=>{
+              if(reader.hidden)return;
+              reader.hidden=true;
+              document.body.style.overflow=priorBodyOverflow;
+              document.removeEventListener('keydown',onReaderKeyDown);
+              activeOpener?.focus();
+            };
+            const onReaderKeyDown=event=>{
+              if(event.key==='Escape')closeReader();
+            };
+            closeButton.addEventListener('click',closeReader);
+            reader.addEventListener('click',event=>{
+              if(event.target===reader)closeReader();
+            });
+            items.forEach(item=>{
+              const button=document.createElement('button');
+              button.type='button';
+              button.className='smv-report-choice';
+              button.textContent=item.title;
+              button.setAttribute('aria-haspopup','dialog');
+              button.setAttribute('aria-controls',reader.id);
+              button.addEventListener('click',()=>{
+                readerTitle.textContent=item.title;
+                panels.forEach(entry=>{entry.panel.hidden=entry.item!==item;});
+                activeOpener=button;
+                priorBodyOverflow=document.body.style.overflow;
+                document.body.style.overflow='hidden';
+                readerBody.scrollTop=0;
+                reader.hidden=false;
+                document.addEventListener('keydown',onReaderKeyDown);
+                closeButton.focus();
+              });
+              choices.append(button);
+            });
+            chooser.append(choices,reader);
+            return chooser;
+          };
           try{
             const [v2Engine,v2View]=await Promise.all([
               import('./prediction-v2/index.mjs'),
@@ -2409,22 +2493,30 @@ try{
                !(v2?.inputCoverage?.transitWindows>0)){
               throw new Error('V2 preview requires a date-matched V1 chart and validated 15-year transit timeline.');
             }
-            const v1Baseline=document.createElement('section');
-            v1Baseline.className='smv-v1-preview-baseline';
-            const v1Heading=document.createElement('h3');
-            v1Heading.className='smv-v1-preview-heading';
-            v1Heading.textContent=lang==='ta'?'முந்தைய V1 பலன்':'Previous V1 Reading';
-            const v1Content=document.createElement('div');
-            v1Content.className='smv-v1-preview-baseline-content';
-            v1Content.innerHTML=v302.html(legacyNext);
-            v1Baseline.append(v1Heading,v1Content);
-            lifeSlot.replaceChildren(v1Baseline);
-            lifeSlot.insertAdjacentHTML('beforeend',v2View.buildPredictionV2ReportHtml(v2,lang));
+            const v2Html=v2View.buildPredictionV2ReportHtml(v2,lang);
+            const chooser=makeReportChooser([
+              {
+                kind:'complete',
+                title:lang==='ta'?'முழுமையான வாழ்க்கைப் பலன்கள்':'Complete Life Predictions',
+                html:v302.html(legacyNext)
+              },
+              {
+                kind:'events',
+                title:lang==='ta'?'நிகழ்வு சார்ந்த பலன்கள்':'Event-specific Predictions',
+                html:v2Html
+              }
+            ]);
+            lifeSlot.replaceChildren(chooser);
             lifeSlot.dataset.smvPredictionV2='active';
             root.dataset.smvPredictionV2='active';
             root.__smvPredictionV2Result=v2;
           }catch(v2Error){
-            lifeSlot.innerHTML=v302.html(legacyNext);
+            const fallbackChooser=makeReportChooser([{
+              kind:'complete',
+              title:lang==='ta'?'முழுமையான வாழ்க்கைப் பலன்கள்':'Complete Life Predictions',
+              html:v302.html(legacyNext)
+            }]);
+            lifeSlot.replaceChildren(fallbackChooser);
             lifeSlot.dataset.smvPredictionV2='v1-fallback';
             root.dataset.smvPredictionV2='v1-fallback';
             const note=document.createElement('p');
@@ -2432,7 +2524,7 @@ try{
             note.textContent=lang==='ta'
               ?'புதிய பலன் முன்னோட்டத்திற்குத் தேவையான ஜாதக/காலத் தரவு கிடைக்காததால், பழைய V1 பலன் மட்டும் காட்டப்படுகிறது.'
               :'The chart or timing data required for the new prediction preview was unavailable. The original V1 reading is shown.';
-            lifeSlot.prepend(note);
+            fallbackChooser.querySelector('.smv-reading-window__document')?.prepend(note);
             console.warn('[SMV Prediction V2 preview fallback]',v2Error);
           }
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
