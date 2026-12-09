@@ -38,8 +38,8 @@ def main():
     s,b,c=d["summary"],d["birthInput"],d["calculation"]
     summaries,events,comparisons=d["allV2DomainSummaries"],d["allV2EventPredictions"],d["comparisons"]
     catalogue,domain_catalogue=d.get("eventCatalogue"),d.get("v2DomainCatalogue")
-    if not isinstance(catalogue,list) or len(catalogue)!=38: raise SystemExit("Require full 38-event catalogue")
-    if not isinstance(domain_catalogue,list) or len(domain_catalogue)!=19: raise SystemExit("Require full 19-domain catalogue")
+    if not isinstance(catalogue,list) or len(catalogue)!=62: raise SystemExit("Require full 62-event catalogue")
+    if not isinstance(domain_catalogue,list) or len(domain_catalogue)!=41: raise SystemExit("Require full 41-domain catalogue")
     generated={x["eventId"] for x in events}
     by_domain=collections.defaultdict(list)
     for x in events: by_domain[x["domain"]].append(x)
@@ -76,14 +76,14 @@ def main():
     <div class="birth"><div><b>பிறந்த தேதி</b>{esc(b.get('date'))}</div><div><b>பிறந்த நேரம்</b>{esc(b.get('time'))}</div>
     <div><b>பிறந்த இடம்</b>{esc(b.get('place'))}</div><div><b>Reference date</b>{esc(b.get('referenceDate'))}</div>
     <div><b>Coordinates</b>{esc(b.get('latitude'))}, {esc(b.get('longitude'))}</div><div><b>Timezone</b>{esc(b.get('timezone'))}</div></div>
-    <div class="cover-foot">12 V1 sections · 19 V2 domains · 38 V2 event classes</div></section>"""
+    <div class="cover-foot">12 V1 sections · {len(domain_catalogue)} V2 domains · {len(catalogue)} V2 event classes</div></section>"""
 
     metrics=[(s["v1DomainCount"],"V1 benchmark sections"),(s["v2DomainCount"],"V2 life domains"),
       (s["v2EventClassCount"],"V2 event classes"),(s["v2GeneratedDomainSummaryCount"],"Domain summaries"),
-      (s["v2GeneratedEventCount"],"Event predictions"),(38-len(generated),"Not generated")]
+      (s["v2GeneratedEventCount"],"Event predictions"),(len(catalogue)-len(generated),"Not generated")]
     mhtml=''.join(f'<div class="metric"><b>{v}</b><span>{esc(k)}</span></div>' for v,k in metrics)
     generated_domains=sum(1 for x in d["domainGenerationAudit"] if x.get("generated"))
-    omitted_domains=19-generated_domains
+    omitted_domains=len(domain_catalogue)-generated_domains
     exec_body=f"""
     <div class="metrics">{mhtml}</div>
     <div class="notice warn"><b>முக்கிய விளக்கம்:</b> 12/12 என்பது ஒவ்வொரு V1 பகுதிக்கும் குறைந்தது ஒரு mapped V2 output உள்ளது என்பதையே குறிக்கும். இது 12/12 தர மேம்பாடு, semantic match அல்லது prediction accuracy அல்ல.</div>
@@ -173,7 +173,7 @@ def main():
 
     gates=[("Independent V2 calculation","PASS","Confirmed by the V2 birth-data assertions."),
       ("V1 full output stored as benchmark","PARTIAL","Only headings, topics and keyThemes are recorded; full prediction prose is absent."),
-      ("Broader V2 catalogue","PASS - STRUCTURAL","19 domains and 38 event types exist; this chart emitted 14 summaries and 15 event candidates."),
+      ("Broader V2 catalogue","PASS - STRUCTURAL",f"{len(domain_catalogue)} domains and {len(catalogue)} event types exist; this chart emitted {len(summaries)} summaries and {len(events)} event candidates."),
       ("Better depth / specificity than V1","NOT PROVEN","No full-paragraph semantic scoring has been performed."),
       ("Event-specific timing","EXPERIMENTAL","Per-event topic-related Dasha and transit windows are intersected; exact UTC overlap is used when available. This is not yet calibrated against observed life events."),
       ("Qualified Jyotisha rule review","PENDING","Current interpretation rules are marked draft and need expert review."),
@@ -183,18 +183,20 @@ def main():
 
     pages=[cover,page("Executive result",exec_body,"இந்த chart-க்கான V2 shadow output; production approval அல்ல."),
       page("Independent calculation & comparison method",method,"V1 benchmark-only boundary and proven/unproven scope."),
-      page("All 19 V2 life domains",domain_table,"Full catalogue and this chart's summary/event emission status."),
+      page(f"All {len(domain_catalogue)} V2 life domains",domain_table,"Full catalogue and this chart's summary/event emission status."),
       page("V1 12-section crosswalk · Part 1",''.join(cross[:6]),"V1 report pages 56–61. This is mapped output coverage only."),
-      page("V1 12-section crosswalk · Part 2",''.join(cross[6:]),"V1 report pages 62–67. This is mapped output coverage only."),
-      page("V2 domain predictions · Part 1",''.join(domain_cards[:7]),"Tamil / English summaries generated independently by V2."),
-      page("V2 domain predictions · Part 2",''.join(domain_cards[7:]),"Tamil / English summaries generated independently by V2."),
-      page("V2 event predictions · Part 1",''.join(event_cards[:5]),"All generated events with guidance and emitted windows."),
-      page("V2 event predictions · Part 2",''.join(event_cards[5:10]),"All generated events with guidance and emitted windows."),
-      page("V2 event predictions · Part 3",''.join(event_cards[10:]),"All generated events with guidance and emitted windows."),
-      page("38 event classes and abstentions",catalogue_html,"15 emitted for this chart; 23 withheld by rule thresholds."),
+      page("V1 12-section crosswalk · Part 2",''.join(cross[6:]),"V1 report pages 62–67. This is mapped output coverage only.")]
+    for offset in range(0,len(domain_cards),7):
+        chunk=domain_cards[offset:offset+7]
+        pages.append(page(f"V2 domain predictions · Part {offset//7+1}",''.join(chunk),"Tamil / English summaries generated independently by V2."))
+    for offset in range(0,len(event_cards),6):
+        chunk=event_cards[offset:offset+6]
+        pages.append(page(f"V2 event predictions · Part {offset//6+1}",''.join(chunk),"Generated event forecasts with practical guidance and emitted windows."))
+    pages.extend([
+      page(f"{len(catalogue)} event classes and abstentions",catalogue_html,f"{len(events)} emitted for this chart; {len(catalogue)-len(generated)} withheld by rule thresholds."),
       page("Timing diagnostics",timing,"Event-specific Dasha–Transit overlap candidates; experimental and not outcome-calibrated."),
       page("Narrative quality audit",narrative,"Distinct strings are not equivalent to fully personalised or accurate predictions."),
-      page("V2 release decision gate",gate,"Evidence-based decision from this current 1992 CI artifact.")]
+      page("V2 release decision gate",gate,"Evidence-based decision from this current 1992 CI artifact.")])
     
     ta=font("Noto Sans Tamil","/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf")
     tab=font("Noto Sans Tamil:style=Bold","/usr/share/fonts/truetype/noto/NotoSansTamil-Bold.ttf")
@@ -226,6 +228,6 @@ def main():
     """
     OUT.mkdir(parents=True,exist_ok=True)
     HTML(string='<!doctype html><html lang="ta"><meta charset="utf-8"><style>'+css+'</style><body>'+cover+''.join(pages[1:])+'</body></html>',base_url=str(ROOT)).write_pdf(str(TARGET),presentational_hints=True)
-    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":19,"eventClasses":38,"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"distinctDateIntervals":len(unique_intervals),"relatedDashaReferences":dasha_refs,"relatedTransitReferences":transit_refs,"eventsWithDashaTransitOverlap":events_with_overlap,"timingCandidateIntersections":timing_candidates,"selectedTimingWindows":timing_selected,"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
+    print(json.dumps({"pdf":str(TARGET),"v1Sections":12,"v2Domains":len(domain_catalogue),"eventClasses":len(catalogue),"generatedEvents":len(events),"timeWindows":len(windows),"referenceStartWindows":nref,"referenceStartPercent":round(pct,1),"distinctDateIntervals":len(unique_intervals),"relatedDashaReferences":dasha_refs,"relatedTransitReferences":transit_refs,"eventsWithDashaTransitOverlap":events_with_overlap,"timingCandidateIntersections":timing_candidates,"selectedTimingWindows":timing_selected,"releaseDecision":"NOT READY TO REPLACE V1"},ensure_ascii=False))
 
 if __name__=="__main__": main()
