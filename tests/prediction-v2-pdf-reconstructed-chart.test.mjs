@@ -125,8 +125,8 @@ test('PDF-derived reconstructed chart is passed through V1 v262 and isolated V2'
   assert.equal(v2.ok, true);
   assert.equal(v2.mode, 'shadow-only');
   assert.equal(v2.productionActivated, false);
-  assert.equal(v2.domains.length, 19);
-  assert.equal(DOMAIN_DEFINITIONS.length, 19);
+  assert.equal(v2.domains.length, 41);
+  assert.equal(DOMAIN_DEFINITIONS.length, 41);
 
   assert.equal(v2.inputCoverage.natalPlanets, 9);
   assert.equal(v2.inputCoverage.natalHouses, 12);
