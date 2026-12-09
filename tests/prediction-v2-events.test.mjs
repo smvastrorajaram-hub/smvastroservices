@@ -38,16 +38,18 @@ function makeInput({d1Polarity=()=>'support',vargaPolarity=()=>'support',missing
   };
 }
 
-test('event catalogue covers all 19 life domains with two distinct event types each',()=>{
-  assert.equal(DOMAIN_DEFINITIONS.length,19);
-  assert.equal(EVENT_RULES.length,38);
+test('expanded event catalogue covers 41 life domains with 62 distinct event classes',()=>{
+  assert.equal(DOMAIN_DEFINITIONS.length,41);
+  assert.equal(EVENT_RULES.length,62);
+  assert.equal(new Set(EVENT_RULES.map(rule=>rule.id)).size,62);
   const uniqueTamilPredictions=new Set();
   const uniqueEnglishPredictions=new Set();
   const internalLanguage=/(?:ஆதாரம்|சான்று|கிரகம்|பாவம்|தசா|கோச்சாரம்|நவாம்சம்|தசாம்சம்|evidence|confidence|rule\\s*id|score formula|provenance|\\bD(?:1|2|3|4|7|9|10|12|20|24|30)\\b|\\b(?:sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|planet|house|bhava|lagna|dasha|transit)\\b)/i;
   for(const domain of DOMAIN_DEFINITIONS){
     const rules=EVENT_RULES.filter(rule=>rule.domain===domain.id);
-    assert.equal(rules.length,2,domain.id);
-    assert.equal(new Set(rules.map(rule=>rule.id)).size,2);
+    const expectedCount=domain.id==='career'?4:(['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'].includes(domain.id)?1:2);
+    assert.equal(rules.length,expectedCount,domain.id);
+    assert.equal(new Set(rules.map(rule=>rule.id)).size,expectedCount);
     for(const rule of rules){
       assert.ok(rule.houses.length>=3,rule.id);
       assert.match(rule.varga,/^D(?:[1-9]|[12][0-9]|30)$/);
@@ -66,16 +68,16 @@ test('event catalogue covers all 19 life domains with two distinct event types e
   assert.equal(uniqueEnglishPredictions.size,EVENT_RULES.length,'event predictions must be distinct in English');
 });
 
-test('independent D1 plus required varga confirmation generates detailed bilingual events across all 19 domains',()=>{
+test('independent D1 plus required varga confirmation generates detailed bilingual events across all 41 domains',()=>{
   const result=buildPredictionV2(makeInput());
   assert.equal(result.mode,'shadow-only');
   assert.equal(result.productionActivated,false);
-  assert.equal(result.eventCatalog,'smv-life-events-v2.1.0');
-  assert.equal(result.domains.length,19);
+  assert.equal(result.eventCatalog,'smv-life-events-v2.2.0');
+  assert.equal(result.domains.length,41);
   const internalEvents=result.domains.flatMap(domain=>domain.eventPredictions);
-  assert.equal(internalEvents.length,38);
-  assert.equal(result.narrative.length,38);
-  assert.ok(result.domains.every(domain=>domain.eventPredictions.length===2));
+  assert.equal(internalEvents.length,62);
+  assert.equal(result.narrative.length,62);
+  assert.ok(result.domains.every(domain=>domain.eventPredictions.length=== (domain.domain==='career'?4: (['govjob','foreign','income','investment','inheritance','legal','rivals','vehicles','love','spouse','harmony','mind','intellect','creativity','research','friends','fame','leadership','stamina','dharma','tech','laterlife'].includes(domain.domain)?1:2))));
   assert.ok(internalEvents.every(event=>event.readyForReport===true));
   assert.ok(internalEvents.every(event=>event.internalAssessment.trace.length>=3));
   const careerEvent=internalEvents.find(event=>event.eventId==='career_advancement');
@@ -128,7 +130,7 @@ test('neutral or one-sided unconfirmed facts do not produce an event forecast',(
 test('pressure-only event and mixed event retain their internal polarity but use prediction-only wording',()=>{
   const pressure=buildPredictionV2(makeInput({d1Polarity:()=>'pressure',vargaPolarity:()=>'pressure'}));
   const pressuredCareer=pressure.domains.find(domain=>domain.domain==='career').eventPredictions;
-  assert.equal(pressuredCareer.length,2);
+  assert.equal(pressuredCareer.length,4);
   assert.ok(pressuredCareer.every(event=>event.direction==='pressure'));
   assert.ok(pressure.narrative.every(item=>!JSON.stringify(item).match(/evidence|Saturn|D10|ஆதாரம்|தசா/i)));
 
@@ -187,7 +189,7 @@ test('duplicate bilingual event claims are rendered only once',()=>{
   assert.doesNotMatch(JSON.stringify(report),/Saturn|internal|trace/);
 });
 
-test('all 38 event classes have distinct event-authored mixed narratives without stock connectors',()=>{
+test('all 62 event classes have distinct event-authored mixed narratives without stock connectors',()=>{
   assert.equal(Object.keys(MIXED_EVENT_NARRATIVES).length,EVENT_RULES.length);
   const tamil=new Set();
   const english=new Set();
@@ -199,8 +201,8 @@ test('all 38 event classes have distinct event-authored mixed narratives without
     tamil.add(copy.ta);
     english.add(copy.en);
   }
-  assert.equal(tamil.size,38);
-  assert.equal(english.size,38);
+  assert.equal(tamil.size,62);
+  assert.equal(english.size,62);
 });
 
 test('event catalogue impact wording avoids internal pressure labels',()=>{
