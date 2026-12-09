@@ -3400,3 +3400,33 @@ html body.smv-v12-theme :is(#tamilHoroscopeResult, #englishHoroscopeResult) .tra
 @media(max-width:520px){
   .smv-report-choice{min-height:64px!important;padding:15px 16px!important}
 }
+
+
+/* Final forced cream palette, scoped above global Horoscope red theme rules. */
+#tamilHoroscopeResult .smv-prediction-report-chooser .smv-report-choice,
+#englishHoroscopeResult .smv-prediction-report-chooser .smv-report-choice,
+.smv-prediction-report-chooser .smv-report-choice,
+.smv-prediction-report-chooser .smv-report-choice:hover,
+.smv-prediction-report-chooser .smv-report-choice:active,
+.smv-prediction-report-chooser .smv-report-choice:focus{
+  background:#fff9ed!important;
+  background-color:#fff9ed!important;
+  background-image:none!important;
+  color:#211a16!important;
+  border:1px solid #c9b38c!important;
+  box-shadow:0 2px 8px rgba(45,32,15,.10)!important;
+}
+#tamilHoroscopeResult .smv-reading-window .smv-reading-window__toolbar,
+#englishHoroscopeResult .smv-reading-window .smv-reading-window__toolbar,
+.smv-reading-window .smv-reading-window__toolbar{
+  background:#fff9ed!important;
+  background-color:#fff9ed!important;
+  background-image:none!important;
+  border-bottom:1px solid #d8c5a5!important;
+}
+#tamilHoroscopeResult .smv-reading-window .smv-reading-window__title,
+#englishHoroscopeResult .smv-reading-window .smv-reading-window__title,
+.smv-reading-window .smv-reading-window__title{
+  color:#8f1749!important;
+  background:transparent!important;
+}
