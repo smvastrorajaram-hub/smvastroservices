@@ -109,24 +109,19 @@ test('Horoscope prioritizes the visible header logo and lazy-loads repeated tiny
   assert.ok((html.match(/class="smv-brand-symbol"[^>]+loading="lazy"/g) || []).length >= 2);
 });
 
-test('Horoscope login measures Firebase stages but retains server-side role authorization', () => {
+test('Horoscope login keeps optimized Firebase flow without temporary diagnostics', () => {
   const auth = read('public/horoscope/horoscope-auth.mjs');
-  assert.ok(auth.includes("__SMV_HOROSCOPE_AUTH_TIMINGS__"));
-  assert.ok(auth.includes("smv-auth-timing") && auth.includes("smvAuthTimingPanel"),
-    'On-page timing details must be opt-in for mobile preview diagnostics.');
-  assert.ok(auth.includes("performance.getEntriesByType('resource')"),
-    'The optional timing panel must include CSS/logo/Service Worker resource timings.');
   assert.ok(auth.includes("Promise.all([\n   import('https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js')"));
-  assert.ok(auth.includes("recordAuthTiming('login:firebase-sign-in'"));
-  assert.ok(auth.includes("recordAuthTiming(options.flow+':firebase-token'"));
-  assert.ok(auth.includes("recordAuthTiming(options.flow+':render-account-role'"));
   assert.ok(auth.includes("state.backend+'/account/role'"));
   assert.ok(auth.includes("authorization.success!==true"));
   assert.ok(auth.includes("!['customer','astrologer','admin'].includes(role)"));
-  assert.ok(auth.includes("{reload:false,forceRefresh:false,flow:'login'}"),
-    'Fresh Firebase sign-in must reuse its valid token instead of forcing an unnecessary refresh.');
+  assert.ok(auth.includes("{reload:false,forceRefresh:false}"),
+    'Fresh Firebase sign-in must reuse its valid token without a redundant reload or forced refresh.');
   assert.ok(auth.includes("if(options.reload!==false)") && auth.includes("options.forceRefresh!==false"),
-    'Restored sessions must retain the existing reload and forced-refresh checks.');
+    'Restored sessions must retain existing reload and forced-refresh checks.');
+  for (const marker of ["smv-auth-timing", "smvAuthTimingPanel", "recordAuthTiming", "__SMV_HOROSCOPE_AUTH_TIMINGS__"]) {
+    assert.ok(!auth.includes(marker), 'Temporary auth diagnostics must be removed: '+marker);
+  }
 });
 
 test('Calendar keeps its offline UI/WASM precache and India shard migration while bypassing online-only API routes', () => {
