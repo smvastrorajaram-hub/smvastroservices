@@ -1,3 +1,15 @@
+function scheduleHoroscopeOfflineCorePrefetch(registrationPromise){
+ if(!('serviceWorker' in navigator))return;
+ Promise.resolve(registrationPromise).then(registration=>{
+  const start=()=>{
+   if(document.visibilityState==='hidden')return;
+   const worker=registration?.active||navigator.serviceWorker?.controller;
+   if(worker)worker.postMessage({type:'SMV_HOROSCOPE_PREFETCH_OFFLINE_CORE'});
+  };
+  if('requestIdleCallback' in window)window.requestIdleCallback(start,{timeout:12000});
+  else window.setTimeout(start,10000);
+ }).catch(()=>{});
+}
 /* SMV HOROSCOPE installation controller.
  * V354: use Chrome's own offer, not shared-origin localStorage, on Pages.
  * The established custom-domain behaviour below is deliberately unchanged.
@@ -43,8 +55,10 @@ window.addEventListener('appinstalled',()=>{
 window.addEventListener('smv-language',syncManifest);
 syncManifest();
 if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
-  .then(reg=>reg.update().catch(()=>{})).catch(()=>{});
+ const registration=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+  .then(reg=>{reg.update().catch(()=>{});return navigator.serviceWorker.ready;})
+  .catch(()=>null);
+ scheduleHoroscopeOfflineCorePrefetch(registration);
 }
 button?.addEventListener('click',async()=>{
  if(standalone()){hidden();return;}
@@ -100,6 +114,7 @@ syncManifest();
 let swReady=Promise.resolve(null);
 if('serviceWorker' in navigator){
  swReady=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async reg=>{try{await reg.update()}catch{}return navigator.serviceWorker.ready;}).catch(()=>null);
+ scheduleHoroscopeOfflineCorePrefetch(swReady);
 }
 if(button)button.addEventListener('click',async()=>{
  if(standalone()){markInstalled(true);hide();return;}

@@ -120,8 +120,45 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   const end = server.indexOf('\n});', start);
   assert.ok(start >= 0 && end > start);
   const route = server.slice(start, end);
-  assert.ok(route.includes('collectionName of ["smv_astrologers", "smv_astrologer"]'));
+  assert.ok(route.includes('"smv_astrologers"') && route.includes('"smv_astrologer"'));
   assert.ok(route.includes('astrologerApproved'));
   assert.ok(route.includes('profile.status || "").trim().toLowerCase() === "active"'));
   assert.ok(route.includes('astrologerStatus === "approved"'));
+  assert.ok(route.includes('Promise.allSettled(['), "Admin/profile/direct role reads must run concurrently without weakening Admin success.");
+  const customerBatchStart = route.indexOf('if (!astroProfile && storedRole !== "astrologer")');
+  const customerBatchEnd = route.indexOf('if (!astroProfile && storedRole === "astrologer")', customerBatchStart);
+  assert.ok(customerBatchStart >= 0 && customerBatchEnd > customerBatchStart,
+    "Customer/default roles must use their dedicated batched membership lookup.");
+  const customerBatch = route.slice(customerBatchStart, customerBatchEnd);
+  assert.ok(!customerBatch.includes("measure("), "Temporary timing wrappers must not remain in Customer lookup.");
+  assert.ok(customerBatch.includes('Promise.all(['));
+  for (const lookup of [
+    'db.collection("smv_astrologers").where("uid", "==", uid)',
+    'db.collection("smv_astrologers").where("publicId", "==", publicId)',
+    'db.collection("smv_astrologer").doc(uid).get()',
+    'db.collection("smv_astrologer").where("uid", "==", uid)',
+    'db.collection("smv_astrologer").where("publicId", "==", publicId)'
+  ]) assert.ok(customerBatch.includes(lookup), "Customer batch must retain " + lookup);
+  assert.ok(!customerBatch.includes('await measure("legacy-query-batch"'),
+    "Customer membership checks must not require a third sequential Firestore batch.");
+  assert.ok(route.includes('if (!astroProfile && storedRole === "astrologer")'),
+    "The existing Astrologer-specific fallback remains separate.");
+  assert.ok(route.includes('astroProfile || storedRole === "astrologer" ? "astrologer" : "customer"'),
+    "Role resolution continues to prefer verified Astrologer membership over the stored profile role.");
+  assert.ok(route.includes('isAdminUser(user)') && route.includes('db.collection("smv_users").doc(uid).get()'));
+  assert.ok(route.includes('db.collection("smv_astrologers").doc(uid).get()'));
+  assert.ok(route.includes('db.collection("smv_astrologer").doc(uid).get()'));
+  assert.ok(route.includes('where("uid", "==", uid)'));
+  assert.ok(route.includes('where("publicId", "==", publicId)'));
+  assert.ok(route.includes('!candidate.uid || String(candidate.uid) === uid'),
+    "Astrologer profile ownership must remain bound to the authenticated UID.");
+  assert.ok(!route.includes('Timing-Allow-Origin') && !route.includes('Server-Timing'),
+    "Temporary timing headers must be removed from the account role endpoint.");
+  assert.ok(!route.includes("measure(") && !route.includes("finishTiming"),
+    "Temporary role timing wrappers must be removed.");
+  const horoscopeAuthSource = read("public/horoscope/horoscope-auth.mjs");
+  assert.ok(!horoscopeAuthSource.includes("smv-auth-timing") &&
+    !horoscopeAuthSource.includes("recordAuthTiming") &&
+    !horoscopeAuthSource.includes("smvAuthTimingPanel"),
+    "Temporary mobile auth diagnostics must be removed.");
 });

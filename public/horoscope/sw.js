@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-pr765-766-v1-preview' : 'smv-20261209-pr765-766-v1-prod';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-shell-clean-v1' : 'smv-20261209-shell-clean-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -184,6 +184,16 @@ const REQUIRED_CORE=new Set([
   './offline/vendor/wasm/swisseph.data'
 ]);
 
+const SHELL_CORE=[
+  './','./index.html','./horoscope.css','./smv-ui.css','./v359-symmetric-gutters.css',
+  './manifest-en.webmanifest','./manifest-ta.webmanifest',
+  './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
+  './pwa.js?v=20261209-shell-first-v2',
+  './horoscope-auth.mjs?v=20261209-auth-clean-v1'
+];
+const REQUIRED_SHELL=new Set(['./index.html','./horoscope.css']);
+
+
 const ONLINE_ONLY_ROOTS=new Set([
   'api','auth','wallet','payment','payments','razorpay','session','sessions',
   'booking','bookings','consultation','consultations','notification','notifications',
@@ -318,7 +328,31 @@ async function preservePreviousOfflineCore(target){
   }
 }
 
-async function cacheCore(concurrency=6){
+async function cacheShell(concurrency=4){
+  let index=0;
+  const failures=[];
+  const jobs=Array.from({length:Math.min(concurrency,SHELL_CORE.length)},async()=>{
+    while(index<SHELL_CORE.length){
+      const path=SHELL_CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
+      const target=await caches.open(SHELL_CACHE);
+      const exactSaved=await target.match(request);
+      let saved=exactSaved||await target.match(request,{ignoreSearch:true})||
+        await caches.match(request,{ignoreSearch:true});
+      if(saved?.ok)await target.put(request,saved.clone());
+      try{
+        const response=await fetchWithTimeout(request,10000);
+        if(response?.ok)await target.put(request,response.clone());
+        else if(REQUIRED_SHELL.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
+      }catch(error){
+        if(REQUIRED_SHELL.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
+      }
+    }
+  });
+  await Promise.all(jobs);
+  if(failures.length)throw new Error('Required Horoscope shell assets failed to cache: '+failures.join(', '));
+}
+
+async function cacheCore(concurrency=2){
   await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE));
   let index=0;
   const failures=[];
@@ -346,16 +380,36 @@ async function cacheCore(concurrency=6){
   if(failures.length)throw new Error('Required Horoscope offline UI/calculation assets failed to cache: '+failures.join(', '));
 }
 
+const OFFLINE_CORE_READY_URL=cacheURL('./__smv_horoscope_offline_core_ready__');
+let offlineCorePrefetchPromise=null;
+async function prefetchOfflineCore(){
+  const shell=await caches.open(SHELL_CACHE);
+  const marker=new Request(OFFLINE_CORE_READY_URL);
+  if(await shell.match(marker))return;
+  if(offlineCorePrefetchPromise)return offlineCorePrefetchPromise;
+  offlineCorePrefetchPromise=(async()=>{
+    await cacheCore(2);
+    await shell.put(marker,new Response('ready',{headers:{'Content-Type':'text/plain'}}));
+  })().finally(()=>{offlineCorePrefetchPromise=null;});
+  return offlineCorePrefetchPromise;
+}
+
 self.addEventListener('message',event=>{
+  if(event.data?.type==='SMV_HOROSCOPE_PREFETCH_OFFLINE_CORE'){
+    event.waitUntil(prefetchOfflineCore().catch(error=>{
+      console.warn('SMV HOROSCOPE offline calculation assets are still downloading; retry on a later visit.',error);
+    }));
+    return;
+  }
   if(event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES')return;
   event.waitUntil((async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/'))().catch(error=>{
     console.warn('SMV HOROSCOPE offline place pack is incomplete; it will retry on a later visit.',error);
   }));
 });
 self.addEventListener('install',event=>{
-  // Do not hold worker activation open while downloading the large place index.
-  // The page starts this download as soon as the new worker becomes ready.
-  event.waitUntil(cacheCore(6).then(()=>self.skipWaiting()));
+  // Only the small UI shell gates activation. The full offline calculation
+  // bundle is prefetched after first paint by pwa.js via a message.
+  event.waitUntil(cacheShell(4).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
