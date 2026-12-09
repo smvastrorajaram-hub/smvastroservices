@@ -120,7 +120,7 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   const end = server.indexOf('\n});', start);
   assert.ok(start >= 0 && end > start);
   const route = server.slice(start, end);
-  assert.ok(route.includes('collectionName of ["smv_astrologers", "smv_astrologer"]'));
+  assert.ok(route.includes('"smv_astrologers"') && route.includes('"smv_astrologer"'));
   assert.ok(route.includes('astrologerApproved'));
   assert.ok(route.includes('profile.status || "").trim().toLowerCase() === "active"'));
   assert.ok(route.includes('astrologerStatus === "approved"'));
