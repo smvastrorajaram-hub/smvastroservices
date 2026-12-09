@@ -84,12 +84,15 @@ test('band thresholds are calibrated per area and bands are spread over the four
 test('Deep 43-area panel replaces V1 output inside Advanced Analysis Section X only', () => {
   assert.match(deepUiSource, /\.smv-advanced-part\.life-predictions > \.smv-advanced-part-content/);
   assert.match(deepUiSource, /lifeSlot\.replaceChildren\(sec\)/);
-  assert.match(deepUiSource, /function mount\(\)\{const box=.*if\(!box\|\|!lifeSlot/s);
+  assert.match(deepUiSource, /function mount\(rootId,language\)/);
   assert.match(horoscopeSource, /lifeSlot\.innerHTML=v302\.html\(natalOnly\);\s*\/\/ The result host is intentionally hidden\/busy/s);
   assert.match(deepUiSource, /out\.dataset\.smvDeepReady='1'/);
   assert.match(deepUiSource, /smv:horoscope-long-ready/);
   assert.match(horoscopeSource, /deepOutput\.dataset\.smvDeepReady==='1'/);
   assert.doesNotMatch(deepUiSource, /smv-deep-standalone-mode/);
-  assert.match(horoscopeSource, /rootId==='tamilAdvancedAstrology'.*SMVDeepUI/s);
+  assert.match(deepUiSource, /root\?\.closest\('#tamilHoroscopeResult, #englishHoroscopeResult'\)/);
+  assert.match(deepUiSource, /function mount\(rootId,language\)/);
+  assert.match(deepUiSource, /getChart\(box\)/);
+  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(rootId,lang\)/);
   assert.match(pwaSource, /getRegistration\(\)\.then/);
 });

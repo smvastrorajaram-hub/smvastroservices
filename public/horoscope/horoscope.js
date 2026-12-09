@@ -2373,7 +2373,7 @@ try{
         // The result host is intentionally hidden/busy during full-report assembly.
         // Mount directly into the real Section X slot now; the panel will become
         // visible with the rest of the report and does not depend on a later event.
-        if(rootId==='tamilAdvancedAstrology')window.SMVDeepUI?.mount?.();
+        window.SMVDeepUI?.mount?.(rootId,lang);
         const c=full?.chart||full;
         const fifteenKey=JSON.stringify([dailyDate,c?.birthDate||c?.birth?.date||payload?.date,payload?.time||'',payload?.lat??payload?.latitude,payload?.lon??payload?.longitude,(c?.planets||[]).map(p=>Number(p.longitude).toFixed(5))]);
         const fifteenCache=window.__smvIntegrated15Cache||(window.__smvIntegrated15Cache=new Map());
@@ -2410,7 +2410,7 @@ try{
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
           // Re-apply the Deep Engine panel after the legacy V1 async timeline
           // finishes writing Section X, so V1 output is never left on screen.
-          if(rootId==='tamilAdvancedAstrology')window.SMVDeepUI?.mount?.();
+          window.SMVDeepUI?.mount?.(rootId,lang);
         }).catch(error=>{
           if(!stillCurrent())return;
           lifeSlot.querySelector('[data-smv-long-pending-message]')?.remove();
@@ -3375,7 +3375,7 @@ if(lat===''||lon===''){
       }
       // Mount the standalone 43-area prediction panel when the fresh chart is
       // released, including basic-only and access-gated horoscope paths.
-      window.SMVDeepUI?.mount?.();
+      window.SMVDeepUI?.mount?.('tamilAdvancedAstrology',getHoroscopeLang());
       return d;
     }catch(e){
       if(e?.name==='AbortError') alert('Horoscope calculation timed out after 120 seconds. Please check the Render server and try again.');
