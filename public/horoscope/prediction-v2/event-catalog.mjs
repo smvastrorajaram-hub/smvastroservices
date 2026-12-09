@@ -1259,7 +1259,7 @@ export const EVENT_RULES = Object.freeze([
     id: "specialist_research_and_deep_study", domain: "research", subdomain: "specialist_research_and_deep_study",
     title: { ta: "ஆராய்ச்சி மற்றும் ஆழ்ந்த படிப்பு", en: "Research and specialist study" },
     houses: [8,12,5,9], varga: "D24",
-    positive: { ta: "ஒரு குறிப்பிட்ட தலைப்பில் ஆழமாக ஆய்வு செய்து நிபுணத்துவத்தை வளர்க்கும் வாய்ப்பு இருக்கலாம். முறையான ஆதார சேகரிப்பு மற்றும் அமைதியான கவனம் உதவலாம்.", en: "There may be an opportunity to research a subject deeply and develop specialist knowledge. Systematic evidence gathering and focused work may help." },
+    positive: { ta: "ஒரு குறிப்பிட்ட தலைப்பில் ஆழமாக ஆய்வு செய்து நிபுணத்துவத்தை வளர்க்கும் வாய்ப்பு இருக்கலாம். முறையான தகவல் சேகரிப்பு மற்றும் அமைதியான கவனம் உதவலாம்.", en: "There may be an opportunity to research a subject deeply and develop specialist knowledge. Systematic information gathering and focused work may help." },
     pressure: { ta: "ஆய்வு நீளலாம் அல்லது ஆரம்பக் கருதுகோள் மாற்றப்பட வேண்டியிருக்கும். உறுதிப்படுத்தப்படாத தகவலை முடிவாக ஏற்கக் கூடாது.", en: "Research may take time or require revising an initial hypothesis. Do not treat unverified information as a conclusion." },
     guidance: { ta: "ஆதாரங்களைச் சரிபார்த்து, ஆய்வு குறிப்புகளை ஒழுங்குபடுத்தி, இடைக்கால முடிவுகளை மறுபரிசீலனை செய்யுங்கள்.", en: "Verify sources, organise research notes and review interim findings." },
     minD1Signals: 2, minVargaSignals: 1
