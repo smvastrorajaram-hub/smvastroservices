@@ -3,20 +3,20 @@ const DEFAULT_BACKEND='https://smvastroservices.onrender.com';
 const state={backend:DEFAULT_BACKEND,token:'',user:null,auth:null,authReady:null,epoch:0};
 function renderAuthTimingPanel(){
  if(new URLSearchParams(location.search).get('smv-auth-timing')!=='1')return;
- const host=document.getElementById('smvHoroscopeAuth');
+ const host=document.getElementById('smvHoroscopeControls')||document.body;
  if(!host)return;
  let panel=host.querySelector('#smvAuthTimingPanel');
  if(!panel){
   panel=document.createElement('details');
   panel.id='smvAuthTimingPanel';
   panel.open=true;
-  panel.style.cssText='display:block;margin:10px 0;padding:9px;border:1px dashed #b88935;border-radius:8px;background:#fffaf0;color:#30251f';
+  panel.style.cssText='display:block;box-sizing:border-box;width:calc(100% - 20px);max-width:780px;min-width:0;margin:10px auto;padding:9px;border:1px dashed #b88935;border-radius:8px;background:#fffaf0;color:#30251f';
   const summary=document.createElement('summary');
   summary.textContent='Performance diagnostics (debug)';
   summary.style.cursor='pointer';
   const output=document.createElement('pre');
   output.dataset.smvAuthTimingOutput='1';
-  output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;margin:8px 0 0';
+  output.style.cssText='display:block;box-sizing:border-box;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto;font:12px/1.5 ui-monospace,monospace;margin:8px 0 0';
   panel.append(summary,output);
   host.append(panel);
  }
@@ -26,7 +26,8 @@ function renderAuthTimingPanel(){
  const assetLines=assets.map(x=>{
   const name=new URL(x.name,location.href).pathname.split('/').pop();
   const transfer=x.transferSize>0?x.transferSize+' B':'cached / transfer size unavailable';
-  return name+': '+Math.round(x.duration)+' ms; '+transfer;
+  const serverStages=(x.serverTiming||[]).map(item=>item.name+' '+Math.round(item.duration)+' ms').join(', ');
+  return name+': '+Math.round(x.duration)+' ms; '+transfer+(serverStages?'; server: '+serverStages:'');
  });
  const output=panel.querySelector('[data-smv-auth-timing-output]');
  if(output)output.textContent='AUTH FLOW\n'+(authLines.join('\n')||'Waiting for authentication timings...')+'\n\nPAGE ASSETS\n'+(assetLines.join('\n')||'Resource timing is not available yet.')+'\n\nOnly timings/status are shown; no credentials or account identifiers are collected.';
