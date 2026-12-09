@@ -93,12 +93,12 @@ test('predictAll returns all 43 reports and renders unique English-labelled sect
     bandLabel: 'Support level:',
     bandText: 'Moderate',
     evidenceTitle: 'Calculation Evidence',
-    sectionTitles: { primary: 'Primary House Analysis' },
+    sectionTitles: { summary: 'Overview' },
     idPrefix: 'career-'
   });
   assert.match(html, /<h3>Career &amp; Employment<\/h3>/);
-  assert.match(html, /<summary>Primary House Analysis<\/summary>/);
-  assert.match(html, /id="smv-deep-career-primary"/);
+  assert.match(html, /<summary>Overview<\/summary>/);
+  assert.match(html, /id="smv-deep-career-summary"/);
 });
 
 test('band thresholds are calibrated per area and bands are spread over the four levels', () => {
