@@ -154,7 +154,7 @@ test('service worker and HTML entry point refresh the two-report reader assets',
   const page=await readFile(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
   assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
   assert.match(source,/v363-pr774-report-box-contrast-20261209/);
-  assert.match(page,/horoscope\.js\?v=20261209-report-box-contrast-v1/);
+  assert.match(page,/horoscope\.js\?v=20261209-two-report-reader-v1/);
   assert.match(page,/horoscope\.css\?v=20261209-report-box-contrast-v1/);
 });
 
