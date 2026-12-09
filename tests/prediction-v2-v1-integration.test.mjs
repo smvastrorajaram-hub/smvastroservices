@@ -82,6 +82,27 @@ test('renderer prefers event-level copy over the repeated parent summary',()=>{
   assert.match(html,/2027-02-01 – 2027-04-30/);
 });
 
+test('customer-facing report hides V2 engine metadata and preview disclaimers in both languages',()=>{
+  const result={
+    ok:true,
+    domains:DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id,eventPredictions:[]})),
+    domainNarrative:[],
+    narrative:[{
+      domain:'career',
+      title:{ta:'தொழில் முன்னேற்றம்',en:'Career advancement'},
+      prediction:{ta:'புதிய பொறுப்பு கிடைக்கும் வாய்ப்பு உள்ளது.',en:'A new responsibility may become possible.'}
+    }],
+    interpretationAudit:{eventRuleReview:Array.from({length:62},(_,i)=>({id:'rule-'+i}))}
+  };
+  const tamil=buildPredictionV2ReportHtml(result,'ta');
+  const english=buildPredictionV2ReportHtml(result,'en');
+  const hidden=/SMV ASTRO\\s*·\\s*(?:PREVIEW|முன்னோட்டம்)|Deep Life Predictions|ஆழமான வாழ்க்கைப் பலன்|Prediction Engine V2|life domains were assessed|வாழ்க்கைப் பிரிவுகள் ஆய்வு செய்யப்பட்டன|event classes passed|V2 rules still require|V2 விதிகள் இன்னும்|Displayed dates are date-level overlaps|காட்டப்படும் தேதிகள்/i;
+  assert.doesNotMatch(tamil,hidden);
+  assert.doesNotMatch(english,hidden);
+  assert.match(tamil,/புதிய பொறுப்பு/);
+  assert.match(english,/A new responsibility/);
+});
+
 test('unsupported domains and events are silently omitted without generic filler predictions',()=>{
   const result={
     ok:true,
