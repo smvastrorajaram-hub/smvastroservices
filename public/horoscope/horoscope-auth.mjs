@@ -22,7 +22,7 @@ function renderAuthTimingPanel(){
  }
  const history=window.__SMV_HOROSCOPE_AUTH_TIMINGS__||[];
  const authLines=history.map(x=>x.stage+': '+x.durationMs+' ms'+(x.httpStatus?' (HTTP '+x.httpStatus+')':'')+(x.success===false?' (failed)':''));
- const assets=performance.getEntriesByType('resource').filter(x=>/horoscope\.css|smv-ui\.css|v359-symmetric-gutters\.css|smv-horoscope-header-logo|smv-brand-logo|\/sw\.js(?:\?|$)/i.test(x.name));
+ const assets=performance.getEntriesByType('resource').filter(x=>/horoscope\.css|smv-ui\.css|v359-symmetric-gutters\.css|smv-horoscope-header-logo|smv-brand-logo|\/sw\.js(?:\?|$)|\/account\/role(?:\?|$)/i.test(x.name));
  const assetLines=assets.map(x=>{
   const name=new URL(x.name,location.href).pathname.split('/').pop();
   const transfer=x.transferSize>0?x.transferSize+' B':'cached / transfer size unavailable';
