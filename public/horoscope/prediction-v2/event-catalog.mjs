@@ -1188,7 +1188,7 @@ export const EVENT_RULES = Object.freeze([
     title: { ta: "போட்டி மற்றும் எதிர்ப்பை கையாளுதல்", en: "Competition and opposition management" },
     houses: [6,7,8,12], varga: "D6",
     positive: { ta: "போட்டி சூழலில் உங்கள் திறன், ஒழுங்கு மற்றும் ஒழுங்கான ஆவணங்கள் வெளிப்படும் வாய்ப்பு இருக்கலாம். பிரச்சினையைப் பிரித்து அணுகினால் தீர்வு காண உதவும்.", en: "Your skills, consistency and documented work may become more visible in a competitive setting. Breaking a problem into manageable parts may help." },
-    pressure: { ta: "எதிர்பார்ப்புகள் மோதலாம் அல்லது செயல்முறை நீளலாம். மற்றவர்களின் நோக்கத்தை ஆதாரமின்றி ஊகிப்பதைத் தவிர்க்க வேண்டும்.", en: "Expectations may conflict or the process may take longer. Avoid assuming other people's motives without evidence." },
+    pressure: { ta: "எதிர்பார்ப்புகள் மோதலாம் அல்லது செயல்முறை நீளலாம். மற்றவர்களின் நோக்கத்தைத் தகவல் சரிபார்க்காமல் ஊகிப்பதைத் தவிர்க்க வேண்டும்.", en: "Expectations may conflict or the process may take longer. Avoid assuming other people's motives without checking facts." },
     guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து, தேவையான இடத்தில் நடுநிலைமையான ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where appropriate." },
     minD1Signals: 2, minVargaSignals: 1
   },
