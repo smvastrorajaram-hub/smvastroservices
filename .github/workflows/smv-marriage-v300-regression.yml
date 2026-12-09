@@ -1,0 +1,34 @@
+name: SMV Marriage Matching V300 Regression
+on:
+  pull_request:
+    paths:
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/deep/**'
+      - 'tests/smv-deep-marriage-v300-regression.mjs'
+      - '.github/workflows/smv-marriage-v300-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/deep/**'
+      - 'tests/smv-deep-marriage-v300-regression.mjs'
+      - '.github/workflows/smv-marriage-v300-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  marriage-v300:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run V300 calculation, namespace and report regression tests
+        run: node --test tests/smv-deep-marriage-v300-regression.mjs
+      - name: Verify new engine scripts parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in public/horoscope/deep/smv-deep-*.js; do node --check "$f"; done

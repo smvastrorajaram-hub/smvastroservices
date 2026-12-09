@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-deep-engine-section-x-v7' : 'smv-20261209-deep-engine-section-x-prod-v6';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261210-marriage-v300-v8' : 'smv-20261210-marriage-v300-prod-v8';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v363-deep-engine-section-x-20261209' : 'v363-deep-engine-section-x-20261209';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v364-marriage-v300-20261210' : 'v364-marriage-v300-20261210';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -24,6 +24,18 @@ const CORE=[
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   ...PAGES_DEV_HELPER_FILES,'./report-identity.js','./boot.mjs','./horoscope-auth.mjs','./report-store.mjs',
   './chart-style.js','./config.js','./d9-reading.js','./marriage-matching.js',
+  './deep/smv-deep-transit-data.js',
+  './deep/smv-deep-core.js',
+  './deep/smv-deep-common.js',
+  './deep/smv-deep-career-bank.js',
+  './deep/smv-deep-career.js',
+  './deep/smv-deep-career-timing.js',
+  './deep/smv-deep-domains.js',
+  './deep/smv-deep-engine.js',
+  './deep/smv-deep-render.js',
+  './deep/smv-deep-marriage-bank.js',
+  './deep/smv-deep-marriage.js',
+  './deep/smv-deep-marriage-text.js',
   './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js',
   './marriage-basic-report.mjs','./matching-timeline.mjs','./d1-15-year-reading.mjs',
   './report-print.js','./report-print.css',
@@ -91,6 +103,18 @@ const REQUIRED_CORE=new Set([
   './android-apk-download.mjs','./android-apk-icons.css',
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
+  './deep/smv-deep-transit-data.js',
+  './deep/smv-deep-core.js',
+  './deep/smv-deep-common.js',
+  './deep/smv-deep-career-bank.js',
+  './deep/smv-deep-career.js',
+  './deep/smv-deep-career-timing.js',
+  './deep/smv-deep-domains.js',
+  './deep/smv-deep-engine.js',
+  './deep/smv-deep-render.js',
+  './deep/smv-deep-marriage-bank.js',
+  './deep/smv-deep-marriage.js',
+  './deep/smv-deep-marriage-text.js',
   './d1-15-year-reading.mjs',
   './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',

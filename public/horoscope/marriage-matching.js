@@ -20,7 +20,7 @@ const VEDHA=new Set(['0-17','1-16','2-15','3-14','4-13','4-22','13-22','5-21','6
 const VASYA=[[4,7],[3,6],[5],[7,8],[6],[2,11],[9],[3,5],[11],[10,0],[0],[9]];
 function starIndex(n){const x=String(n||'').trim();const aliases={'அஸ்வினி':'அசுவினி','அஷ்வினி':'அசுவினி','மிருகசீரிஷம்':'மிருகசீரிடம்'};const i=STARS.indexOf(aliases[x]||x);if(i>=0)return i;const english=['ashwini','bharani','krittika','rohini','mrigashira','ardra','punarvasu','pushya','ashlesha','magha','purva phalguni','uttara phalguni','hasta','chitra','swati','vishakha','anuradha','jyeshtha','mula','purva ashadha','uttara ashadha','shravana','dhanishta','shatabhisha','purva bhadrapada','uttara bhadrapada','revati'];return english.findIndex(y=>y.replace(/[^a-z]/g,'')===x.toLowerCase().replace(/[^a-z]/g,''));}
 function naturalFriend(a,b){if(a===b)return true;const f={"சூரியன்":["சந்திரன்","செவ்வாய்","குரு"],"சந்திரன்":["சூரியன்","புதன்"],"செவ்வாய்":["சூரியன்","சந்திரன்","குரு"],"புதன்":["சூரியன்","சுக்கிரன்"],"குரு":["சூரியன்","சந்திரன்","செவ்வாய்"],"சுக்கிரன்":["புதன்","சனி"],"சனி":["புதன்","சுக்கிரன்"]};return (f[a]||[]).includes(b)}
-function porutham(b,g){const bm=planet(b,P.Moon),gm=planet(g,P.Moon);if(!validLongitude(bm?.longitude)||!validLongitude(gm?.longitude))throw new Error(T('Moon longitude is missing for one or both charts; matching was not calculated.','ஒருவர் அல்லது இருவரின் ஜாதகத்தில் சந்திர ஸ்புடம் இல்லை; பொருத்தம் கணக்கிடப்படவில்லை.'));const bi=Math.floor(norm(bm.longitude)/(360/27)),gi=Math.floor(norm(gm.longitude)/(360/27));if(bi<0||gi<0)throw new Error(T('Birth Moon nakshatra could not be identified for both charts. Matching was not calculated.','இரு ஜாதகங்களின் ஜன்ம சந்திர நட்சத்திரம் உறுதியாகக் கிடைக்கவில்லை. பொருத்தம் கணக்கிடப்படவில்லை.'));const d=((gi-bi+27)%27)+1,rev=((bi-gi+27)%27)+1,br=si(bm.longitude),gr=si(gm.longitude),rd=((gr-br+12)%12)+1,key=[Math.min(bi,gi),Math.max(bi,gi)].join('-');const ykey=[YONI[bi],YONI[gi]].sort().join('|');const sameRajju=RAJJU[bi]===RAJJU[gi],rajjuOpposite=sameRajju&&RAJJU_DIR[bi]!==RAJJU_DIR[gi]&&RAJJU_DIR[bi]!=='S'&&RAJJU_DIR[gi]!=='S';const rajjuOk=!sameRajju||rajjuOpposite;const lordOk=naturalFriend(LORD[br],LORD[gr])||naturalFriend(LORD[gr],LORD[br]);const rows=[[T('Dina','தினம்'),[2,4,6,8,9,11,13,15,18,20,22,24,26].includes(d),''],[T('Gana','கணம்'),GANA[bi]===GANA[gi]||(GANA[bi]==='D'&&GANA[gi]==='M')||(GANA[gi]==='D'&&GANA[bi]==='M'),''],[T('Mahendra','மகேந்திரம்'),[4,7,10,13,16,19,22,25].includes(d),''],[T('Sthree Deergha','ஸ்திரீ தீர்க்கம்'),d>=13,`${T('Bride to groom count','பெண்ணிலிருந்து ஆண் வரை எண்ணிக்கை')}: ${d}; ${T('threshold','வரம்பு')}: 13`],[T('Yoni','யோனி'),!YONI_ENEMY.has(ykey),`${YONI[bi]} / ${YONI[gi]}`],[T('Rasi','ராசி'),![2,6,8,12].includes(rd),rd===1?T('Moon-sign distance: 1 (same sign)','சந்திர ராசி இடைவெளி: 1 (ஒரே ராசி)'):`${T('Moon-sign distance','சந்திர ராசி இடைவெளி')}: ${rd} ${T('of 12 signs','(12 ராசிகளில்)')}`],[T('Rasi Lord','ராசி அதிபதி'),lordOk,`${LORD[br]} / ${LORD[gr]}`],[T('Vasya','வசியம்'),VASYA[br].includes(gr)||VASYA[gr].includes(br),`${sign(br)} / ${sign(gr)}`],[T('Rajju','ரஜ்ஜு'),rajjuOk,`${RAJJU_NAME[RAJJU[bi]][lang()==='ta'?1:0]} / ${RAJJU_NAME[RAJJU[gi]][lang()==='ta'?1:0]}${rajjuOpposite?' · '+T('Aroha/Avaroha exception','ஆரோகண/அவரோகண விதிவிலக்கு'):''}`],[T('Vedha','வேதை'),!VEDHA.has(key),'']];const critical=[];if(sameRajju&&!rajjuOpposite)critical.push(T('Rajju Dosha requires full-chart review.','ரஜ்ஜு தோஷத்திற்கு முழு ஜாதக ஆய்வு தேவை.'));if(VEDHA.has(key))critical.push(T('Vedha mismatch is present.','வேதைப் பொருத்தக் குறை உள்ளது.'));if([6,8].includes(rd))critical.push(T('Moon-sign 6/8 relationship is present.','சந்திர ராசி 6/8 உறவு உள்ளது.'));const nadiOk=NADI[bi]!==NADI[gi];return {rows,score:rows.filter(x=>x[1]).length,critical,nadi:{ok:nadiOk,detail:`${T(NADI[bi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[bi]])} / ${T(NADI[gi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[gi]])}`},star:{bi,gi},rasi:{br,gr,distance:rd,shashtashtaka:[6,8].includes(rd),lordFriendly:lordOk}};}
+function porutham(b,g){const bm=planet(b,P.Moon),gm=planet(g,P.Moon);if(!validLongitude(bm?.longitude)||!validLongitude(gm?.longitude))throw new Error(T('Moon longitude is missing for one or both charts; matching was not calculated.','ஒருவர் அல்லது இருவரின் ஜாதகத்தில் சந்திர ஸ்புடம் இல்லை; பொருத்தம் கணக்கிடப்படவில்லை.'));const bi=Math.floor(norm(bm.longitude)/(360/27)),gi=Math.floor(norm(gm.longitude)/(360/27));if(bi<0||gi<0)throw new Error(T('Birth Moon nakshatra could not be identified for both charts. Matching was not calculated.','இரு ஜாதகங்களின் ஜன்ம சந்திர நட்சத்திரம் உறுதியாகக் கிடைக்கவில்லை. பொருத்தம் கணக்கிடப்படவில்லை.'));const d=((gi-bi+27)%27)+1,rev=((bi-gi+27)%27)+1,br=si(bm.longitude),gr=si(gm.longitude),rd=((gr-br+12)%12)+1,key=[Math.min(bi,gi),Math.max(bi,gi)].join('-');const ykey=[YONI[bi],YONI[gi]].sort().join('|');const sameRajju=RAJJU[bi]===RAJJU[gi],rajjuOpposite=sameRajju&&RAJJU_DIR[bi]!==RAJJU_DIR[gi]&&RAJJU_DIR[bi]!=='S'&&RAJJU_DIR[gi]!=='S';const rajjuOk=!sameRajju||rajjuOpposite;const lordOk=naturalFriend(LORD[br],LORD[gr])||naturalFriend(LORD[gr],LORD[br]);const rows=[[T('Dina','தினம்'),[2,4,6,8,9,11,13,15,17,18,20,22,24,26,27].includes(d)/* V300 standard remainder rule */,''],[T('Gana','கணம்'),GANA[bi]===GANA[gi]||(GANA[bi]==='D'&&GANA[gi]==='M')||(GANA[gi]==='D'&&GANA[bi]==='M'),''],[T('Mahendra','மகேந்திரம்'),[4,7,10,13,16,19,22,25].includes(d),''],[T('Sthree Deergha','ஸ்திரீ தீர்க்கம்'),d>=13,`${T('Bride to groom count','பெண்ணிலிருந்து ஆண் வரை எண்ணிக்கை')}: ${d}; ${T('threshold','வரம்பு')}: 13`],[T('Yoni','யோனி'),!YONI_ENEMY.has(ykey),`${YONI[bi]} / ${YONI[gi]}`],[T('Rasi','ராசி'),![2,6,8,12].includes(rd),rd===1?T('Moon-sign distance: 1 (same sign)','சந்திர ராசி இடைவெளி: 1 (ஒரே ராசி)'):`${T('Moon-sign distance','சந்திர ராசி இடைவெளி')}: ${rd} ${T('of 12 signs','(12 ராசிகளில்)')}`],[T('Rasi Lord','ராசி அதிபதி'),lordOk,`${LORD[br]} / ${LORD[gr]}`],[T('Vasya','வசியம்'),VASYA[br].includes(gr)||VASYA[gr].includes(br),`${sign(br)} / ${sign(gr)}`],[T('Rajju','ரஜ்ஜு'),rajjuOk,`${RAJJU_NAME[RAJJU[bi]][lang()==='ta'?1:0]} / ${RAJJU_NAME[RAJJU[gi]][lang()==='ta'?1:0]}${rajjuOpposite?' · '+T('Aroha/Avaroha exception','ஆரோகண/அவரோகண விதிவிலக்கு'):''}`],[T('Vedha','வேதை'),!VEDHA.has(key),'']];const critical=[];if(sameRajju&&!rajjuOpposite)critical.push(T('Rajju Dosha requires full-chart review.','ரஜ்ஜு தோஷத்திற்கு முழு ஜாதக ஆய்வு தேவை.'));if(VEDHA.has(key))critical.push(T('Vedha mismatch is present.','வேதைப் பொருத்தக் குறை உள்ளது.'));if([6,8].includes(rd))critical.push(T('Moon-sign 6/8 relationship is present.','சந்திர ராசி 6/8 உறவு உள்ளது.'));const nadiOk=NADI[bi]!==NADI[gi];return {rows,score:rows.filter(x=>x[1]).length,critical,nadi:{ok:nadiOk,detail:`${T(NADI[bi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[bi]])} / ${T(NADI[gi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[gi]])}`},star:{bi,gi},rasi:{br,gr,distance:rd,shashtashtaka:[6,8].includes(rd),lordFriendly:lordOk}};}
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validLongitude=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v));
@@ -2035,6 +2035,44 @@ function mm281Report(b,g,pr,ks,sync,gochar,bf,gf,ds,timing='',verdict=null,basic
 const mm308Cache=new WeakMap();
 async function mm308Timing(b,g,out){const ref=mmIsoDate(mmAnalysisDate());let rows=mm308Cache.get(b);if(!rows){rows=new WeakMap();mm308Cache.set(b,rows);}let entry=rows.get(g);const mod=await import('./matching-timeline.mjs');if(!entry||entry.ref!==ref){mm335TransitCache.get(b)?.delete(g);entry={ref,promise:null};entry.promise=mod.prepare(b,g,ref,progress=>{if(out&&!out.querySelector('.mm-v308-results'))out.textContent=T('Calculating the 15-year marriage timeline…','15 வருட திருமண வாழ்க்கைக் காலப் பலன்கள் கணக்கிடப்படுகின்றன…');}).catch(e=>{if(rows.get(g)===entry)rows.delete(g);throw e;});rows.set(g,entry);}const calculated=await entry.promise;let peers=mm335TransitCache.get(b);if(!peers){peers=new WeakMap();mm335TransitCache.set(b,peers);}peers.set(g,calculated);const original=mod.render(b,g,calculated,lang());return mm332Guard(()=>mm332RefineTimeline(original,calculated))||original;}
 
+/* V300: additive Tamil deep Marriage Matching. Separate namespace protects the existing Horoscope V8 engine. */
+function mmV300LoadDeep(){
+ const api=window.SMVDeepMarriageV300;
+ if(api&&api.generateMarriage&&api.renderMarriageHtml)return Promise.resolve();
+ if(window.__smvMarriageV300Loading)return window.__smvMarriageV300Loading;
+ const files=['smv-deep-transit-data.js','smv-deep-core.js','smv-deep-common.js','smv-deep-domains.js','smv-deep-marriage-bank.js','smv-deep-marriage.js','smv-deep-marriage-text.js'];
+ window.__smvMarriageV300Loading=files.reduce((chain,file)=>chain.then(()=>new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=new URL('deep/'+file+'?v=20261210-marriage-v300',document.baseURI).href;
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error('Could not load '+file));
+  document.head.appendChild(script);
+ })),Promise.resolve()).then(()=>{
+  const loaded=window.SMVDeepMarriageV300;
+  if(!loaded||!loaded.generateMarriage||!loaded.renderMarriageHtml)throw new Error('Marriage V300 engine did not initialise');
+ }).catch(error=>{window.__smvMarriageV300Loading=null;throw error;});
+ return window.__smvMarriageV300Loading;
+}
+async function mmV300DeepAppend(out,b,g){
+ try{
+  if(out.querySelector('[data-smv-marriage-v300="1"]'))return;
+  await mmV300LoadDeep();
+  const rawDate=document.getElementById('mmGocharDate')?.value||'';
+  const selected=Date.parse(rawDate);
+  const report=window.SMVDeepMarriageV300.generateMarriage(b,g,{refMs:Number.isFinite(selected)?selected:Date.now()});
+  const holder=document.createElement('div');
+  holder.innerHTML=window.SMVDeepMarriageV300.renderMarriageHtml(report);
+  const panel=holder.firstElementChild;
+  if(!panel)return;
+  panel.dataset.smvMarriageV300='1';
+  const root=out.querySelector('.mm-full-results')||out;
+  const verdict=root.querySelector('[class*="mm-verdict"]');
+  const anchor=verdict&&verdict.closest('section')||verdict;
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(panel,anchor.nextSibling);
+  else root.appendChild(panel);
+ }catch(error){console.error('SMV Marriage V300 optional report unavailable',error);}
+}
+
 async function renderMatching(b,g,out,quiet=false){
  await import('./d9-reading.js');
  let timing;try{timing=await mm308Timing(b,g,out);}catch(e){console.error('V308 matching timeline',e);timing=`<section class="mm-person-result mm-v308-timing-incomplete"><h3>${T('15-year timing is incomplete','15 வருட காலப் பலன் முழுமையடையவில்லை')}</h3><p>${T('The required period or offline transit data could not be calculated. Natal results remain available; run the full report again to retry.','தேவையான தசை அல்லது offline கோச்சாரத் தரவை கணிக்க முடியவில்லை. பிறப்பு ஜாதகப் பலன்கள் கீழே உள்ளன; முழு அறிக்கையை மீண்டும் கணித்து முயற்சிக்கவும்.')}</p></section>`;}
@@ -2053,6 +2091,7 @@ async function renderMatching(b,g,out,quiet=false){
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
+  await mmV300DeepAppend(out,b,g);
   out.dataset.resultLanguage=lang();if(!quiet)window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'marriage_matching',root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}}}));
 }
 function mount(){
