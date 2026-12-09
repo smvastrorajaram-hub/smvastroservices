@@ -2415,8 +2415,15 @@ try{
             surface.className='smv-reading-window__surface';
             const toolbar=document.createElement('header');
             toolbar.className='smv-reading-window__toolbar';
+            // Cream reading header with a deep pink title for reliable contrast.
+            toolbar.style.setProperty('background','#fff9ed','important');
+            toolbar.style.setProperty('background-color','#fff9ed','important');
+            toolbar.style.setProperty('background-image','none','important');
+            toolbar.style.setProperty('border-bottom','1px solid #d8c5a5','important');
             const readerTitle=document.createElement('h2');
             readerTitle.className='smv-reading-window__title';
+            readerTitle.style.setProperty('color','#8f1749','important');
+            readerTitle.style.setProperty('background','transparent','important');
             const closeButton=document.createElement('button');
             closeButton.type='button';
             closeButton.className='smv-reading-window__close';
@@ -2461,6 +2468,12 @@ try{
               const button=document.createElement('button');
               button.type='button';
               button.className='smv-report-choice';
+              // Inline important colors override any global red Horoscope button theme.
+              button.style.setProperty('background','#fff9ed','important');
+              button.style.setProperty('background-color','#fff9ed','important');
+              button.style.setProperty('background-image','none','important');
+              button.style.setProperty('color','#211a16','important');
+              button.style.setProperty('border','1px solid #c9b38c','important');
               button.textContent=item.title;
               button.setAttribute('aria-haspopup','dialog');
               button.setAttribute('aria-controls',reader.id);
