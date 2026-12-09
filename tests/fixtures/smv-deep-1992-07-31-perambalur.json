@@ -1,0 +1,1067 @@
+{
+ "ok": true,
+ "engine": "Swiss Ephemeris",
+ "engineVersion": "sweph 2.10.3-7 / Swiss Ephemeris 2.10.03",
+ "ephemerisMode": "SWIEPH",
+ "ephemerisFilesPresent": true,
+ "zodiac": "Sidereal",
+ "ayanamsa": 23.75345818862445,
+ "ayanamsaName": "Lahiri",
+ "houseSystem": "Sripati",
+ "ephemerisPath": "/sweph",
+ "birth": {
+  "date": "1992-07-31",
+  "time": "22:05",
+  "timezone": "Asia/Kolkata",
+  "utcOffsetMinutes": 330,
+  "utcDate": "1992-07-31",
+  "utcTime": "16:35",
+  "latitude": 11.23333,
+  "longitude": 78.88333,
+  "utc_jd": 2448835.19097697,
+  "et_jd": 2448835.19165722
+ },
+ "lagna": {
+  "longitude": 344.79714566,
+  "degree": "14° 47′",
+  "rasi": "மீனம்",
+  "nakshatra": "உத்திரட்டாதி",
+  "pada": 4,
+  "mc": 252.83823868
+ },
+ "specialLagnaReference": {
+  "sunriseDate": "1992-07-31",
+  "sunriseMinutes": 362.21666666666664,
+  "sunriseLocalTime": "06:02:13",
+  "sunLongitudeAtSunrise": 104.30171842,
+  "elapsedMinutes": 962.783333,
+  "approxSunrise": true
+ },
+ "moonRasi": "சிம்மம்",
+ "moonNakshatra": "மகம்",
+ "moonPada": 4,
+ "planets": [
+  {
+   "name": "சூரியன்",
+   "longitude": 104.9421548,
+   "degree": "14° 56′",
+   "rasi": "கடகம்",
+   "nakshatra": "பூசம்",
+   "pada": 4,
+   "lord": "சனி",
+   "speed": 0.95697003,
+   "eclipticLatitude": -0.00004809,
+   "navamsa": {
+    "rasi": "விருச்சிகம்",
+    "pada": 5
+   },
+   "bhava": 5,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": false,
+    "combustion": false,
+    "sunDistance": 0,
+    "combustionLimit": null,
+    "dignity": "நடுநிலை",
+    "relationship": "நட்பு",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சந்திரன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 35,
+     "dig": 10,
+     "kala": 30,
+     "cheshta": 42.22,
+     "naisargika": 60,
+     "drik": 26
+    },
+    "total": 203.22,
+    "percent": 56.4,
+    "grade": "Moderate"
+   }
+  },
+  {
+   "name": "சந்திரன்",
+   "longitude": 131.64422693,
+   "degree": "11° 38′",
+   "rasi": "சிம்மம்",
+   "nakshatra": "மகம்",
+   "pada": 4,
+   "lord": "கேது",
+   "speed": 15.10366035,
+   "eclipticLatitude": -4.70017639,
+   "navamsa": {
+    "rasi": "கடகம்",
+    "pada": 4
+   },
+   "bhava": 6,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": false,
+    "combustion": false,
+    "sunDistance": 26.702072,
+    "combustionLimit": null,
+    "dignity": "நடுநிலை",
+    "relationship": "நட்பு",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சூரியன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 30,
+     "dig": 40,
+     "kala": 35,
+     "cheshta": 45.31,
+     "naisargika": 51.43,
+     "drik": 26
+    },
+    "total": 227.74,
+    "percent": 63.3,
+    "grade": "Strong"
+   }
+  },
+  {
+   "name": "செவ்வாய்",
+   "longitude": 39.56091632,
+   "degree": "09° 33′",
+   "rasi": "ரிஷபம்",
+   "nakshatra": "கார்த்திகை",
+   "pada": 4,
+   "lord": "சூரியன்",
+   "speed": 0.67293388,
+   "eclipticLatitude": -0.78683638,
+   "navamsa": {
+    "rasi": "மீனம்",
+    "pada": 3
+   },
+   "bhava": 3,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": false,
+    "combustion": false,
+    "sunDistance": 65.381238,
+    "combustionLimit": 17,
+    "dignity": "நடுநிலை",
+    "relationship": "நடுநிலை",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சுக்கிரன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 30,
+     "dig": 10,
+     "kala": 30,
+     "cheshta": 38.33,
+     "naisargika": 17.14,
+     "drik": 30
+    },
+    "total": 155.47,
+    "percent": 43.2,
+    "grade": "Weak"
+   }
+  },
+  {
+   "name": "புதன்",
+   "longitude": 108.66290147,
+   "degree": "18° 39′",
+   "rasi": "கடகம்",
+   "nakshatra": "ஆயில்யம்",
+   "pada": 1,
+   "lord": "புதன்",
+   "speed": -0.74647992,
+   "eclipticLatitude": -4.94951667,
+   "navamsa": {
+    "rasi": "தனுசு",
+    "pada": 6
+   },
+   "bhava": 5,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": true,
+    "combustion": true,
+    "sunDistance": 3.720747,
+    "combustionLimit": 12,
+    "dignity": "நடுநிலை",
+    "relationship": "பகை",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சந்திரன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 25,
+     "dig": 20,
+     "kala": 35,
+     "cheshta": 40,
+     "naisargika": 25.71,
+     "drik": 26
+    },
+    "total": 171.71,
+    "percent": 47.7,
+    "grade": "Moderate"
+   }
+  },
+  {
+   "name": "குரு",
+   "longitude": 141.31983097,
+   "degree": "21° 19′",
+   "rasi": "சிம்மம்",
+   "nakshatra": "பூரம்",
+   "pada": 3,
+   "lord": "சுக்கிரன்",
+   "speed": 0.19286981,
+   "eclipticLatitude": 1.07854162,
+   "navamsa": {
+    "rasi": "துலாம்",
+    "pada": 7
+   },
+   "bhava": 6,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": false,
+    "combustion": false,
+    "sunDistance": 36.377676,
+    "combustionLimit": 11,
+    "dignity": "நடுநிலை",
+    "relationship": "நட்பு",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சூரியன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 30,
+     "dig": 10,
+     "kala": 35,
+     "cheshta": 37.74,
+     "naisargika": 34.29,
+     "drik": 26
+    },
+    "total": 173.03,
+    "percent": 48.1,
+    "grade": "Moderate"
+   }
+  },
+  {
+   "name": "சுக்கிரன்",
+   "longitude": 118.15015044,
+   "degree": "28° 09′",
+   "rasi": "கடகம்",
+   "nakshatra": "ஆயில்யம்",
+   "pada": 4,
+   "lord": "புதன்",
+   "speed": 1.23039745,
+   "eclipticLatitude": 1.45501017,
+   "navamsa": {
+    "rasi": "மீனம்",
+    "pada": 9
+   },
+   "bhava": 5,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": false,
+    "combustion": false,
+    "sunDistance": 13.207996,
+    "combustionLimit": 10,
+    "dignity": "நடுநிலை",
+    "relationship": "பகை",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "சந்திரன்"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 35,
+     "dig": 50,
+     "kala": 55,
+     "cheshta": 43.94,
+     "naisargika": 42.86,
+     "drik": 26
+    },
+    "total": 252.8,
+    "percent": 70.2,
+    "grade": "Strong"
+   }
+  },
+  {
+   "name": "சனி",
+   "longitude": 291.87931416,
+   "degree": "21° 52′",
+   "rasi": "மகரம்",
+   "nakshatra": "திருவோணம்",
+   "pada": 4,
+   "lord": "சந்திரன்",
+   "speed": -0.07406768,
+   "eclipticLatitude": -1.00786118,
+   "navamsa": {
+    "rasi": "கடகம்",
+    "pada": 7
+   },
+   "bhava": 11,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": true,
+    "combustion": false,
+    "sunDistance": 173.062841,
+    "combustionLimit": 15,
+    "dignity": "சுய ராசி",
+    "relationship": "சுய ராசி",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": true,
+    "moolatrikona": false,
+    "signLord": "சனி"
+   },
+   "strength2": {
+    "available": true,
+    "components": {
+     "sthana": 45,
+     "dig": 20,
+     "kala": 30,
+     "cheshta": 45,
+     "naisargika": 8.57,
+     "drik": 34
+    },
+    "total": 182.57,
+    "percent": 50.7,
+    "grade": "Moderate"
+   }
+  },
+  {
+   "name": "ராகு",
+   "longitude": 244.78566607,
+   "degree": "04° 47′",
+   "rasi": "தனுசு",
+   "nakshatra": "மூலம்",
+   "pada": 2,
+   "lord": "கேது",
+   "speed": 0,
+   "navamsa": {
+    "rasi": "ரிஷபம்",
+    "pada": 2
+   },
+   "bhava": 10,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": true,
+    "combustion": false,
+    "sunDistance": 139.843511,
+    "combustionLimit": null,
+    "dignity": "நடுநிலை",
+    "relationship": "நடுநிலை",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "குரு"
+   },
+   "strength2": {
+    "available": false,
+    "reason": "Nodes excluded from the seven-planet strength score"
+   }
+  },
+  {
+   "name": "கேது",
+   "longitude": 64.78566607,
+   "degree": "04° 47′",
+   "rasi": "மிதுனம்",
+   "nakshatra": "மிருகசீரிடம்",
+   "pada": 4,
+   "lord": "செவ்வாய்",
+   "speed": 0,
+   "navamsa": {
+    "rasi": "விருச்சிகம்",
+    "pada": 2
+   },
+   "bhava": 4,
+   "bhavaSandhi": null,
+   "strength": {
+    "retrograde": true,
+    "combustion": false,
+    "sunDistance": 40.156489,
+    "combustionLimit": null,
+    "dignity": "நடுநிலை",
+    "relationship": "நடுநிலை",
+    "exalted": false,
+    "debilitated": false,
+    "ownSign": false,
+    "moolatrikona": false,
+    "signLord": "புதன்"
+   },
+   "strength2": {
+    "available": false,
+    "reason": "Nodes excluded from the seven-planet strength score"
+   }
+  }
+ ],
+ "upagrahas": {
+  "kala": {
+   "longitude": 65.31624698,
+   "degree": "05° 18′",
+   "degreeDms": "05° 18′ 58″",
+   "rasi": "மிதுனம்",
+   "nakshatra": "மிருகசீரிடம்",
+   "pada": 4,
+   "localTime": "03:11:38",
+   "part": 7
+  },
+  "mrityu": {
+   "longitude": 285.74846618,
+   "degree": "15° 44′",
+   "degreeDms": "15° 44′ 54″",
+   "rasi": "மகரம்",
+   "nakshatra": "திருவோணம்",
+   "pada": 2,
+   "localTime": "18:39:18",
+   "part": 1
+  },
+  "yamagantaka": {
+   "longitude": 334.37050189,
+   "degree": "04° 22′",
+   "degreeDms": "04° 22′ 14″",
+   "rasi": "மீனம்",
+   "nakshatra": "உத்திரட்டாதி",
+   "pada": 1,
+   "localTime": "21:30:05",
+   "part": 3
+  },
+  "ardhaprahara": {
+   "longitude": 309.22753949,
+   "degree": "09° 13′",
+   "degreeDms": "09° 13′ 39″",
+   "rasi": "கும்பம்",
+   "nakshatra": "சதயம்",
+   "pada": 1,
+   "localTime": "20:04:41",
+   "part": 2
+  },
+  "gulika": {
+   "longitude": 23.41981217,
+   "degree": "23° 25′",
+   "degreeDms": "23° 25′ 11″",
+   "rasi": "மேஷம்",
+   "nakshatra": "பரணி",
+   "pada": 4,
+   "localTime": "00:20:51",
+   "part": 5
+  },
+  "maandi": {
+   "longitude": 34.52861947,
+   "degree": "04° 31′ 43″",
+   "degreeDms": "04° 31′ 43″",
+   "rasi": "ரிஷபம்",
+   "nakshatra": "கார்த்திகை",
+   "pada": 3,
+   "localTime": "01:03:33",
+   "part": 5
+  },
+  "daytime": false,
+  "weekday": 5,
+  "sunriseMinutes": 362.21666666666664,
+  "sunsetMinutes": 1119.3,
+  "sunriseSeconds": 21733,
+  "sunsetSeconds": 67158,
+  "partMinutes": 85.3875,
+  "partSeconds": 5123.25,
+  "method": "BPHS Chapter 3 Kala Vela; Gulika at Saturn-part start; Maandi at Saturn-part midpoint"
+ },
+ "bhavas": [
+  {
+   "house": 1,
+   "arambhaLongitude": 329.47066116,
+   "arambha": "29° 28′",
+   "longitude": 329.47066116,
+   "degree": "29° 28′",
+   "madhyaLongitude": 344.79714566,
+   "madhya": "14° 47′",
+   "rasi": "மீனம்",
+   "rasiIndex": 11,
+   "nakshatra": "உத்திரட்டாதி",
+   "antyaLongitude": 359.47066116,
+   "antya": "29° 28′"
+  },
+  {
+   "house": 2,
+   "arambhaLongitude": 359.47066116,
+   "arambha": "29° 28′",
+   "longitude": 359.47066116,
+   "degree": "29° 28′",
+   "madhyaLongitude": 14.14417667,
+   "madhya": "14° 08′",
+   "rasi": "மேஷம்",
+   "rasiIndex": 0,
+   "nakshatra": "பரணி",
+   "antyaLongitude": 28.81769217,
+   "antya": "28° 49′"
+  },
+  {
+   "house": 3,
+   "arambhaLongitude": 28.81769217,
+   "arambha": "28° 49′",
+   "longitude": 28.81769217,
+   "degree": "28° 49′",
+   "madhyaLongitude": 43.49120768,
+   "madhya": "13° 29′",
+   "rasi": "ரிஷபம்",
+   "rasiIndex": 1,
+   "nakshatra": "ரோகிணி",
+   "antyaLongitude": 58.16472318,
+   "antya": "28° 09′"
+  },
+  {
+   "house": 4,
+   "arambhaLongitude": 58.16472318,
+   "arambha": "28° 09′",
+   "longitude": 58.16472318,
+   "degree": "28° 09′",
+   "madhyaLongitude": 72.83823868,
+   "madhya": "12° 50′",
+   "rasi": "மிதுனம்",
+   "rasiIndex": 2,
+   "nakshatra": "திருவாதிரை",
+   "antyaLongitude": 88.16472318,
+   "antya": "28° 09′"
+  },
+  {
+   "house": 5,
+   "arambhaLongitude": 88.16472318,
+   "arambha": "28° 09′",
+   "longitude": 88.16472318,
+   "degree": "28° 09′",
+   "madhyaLongitude": 103.49120768,
+   "madhya": "13° 29′",
+   "rasi": "கடகம்",
+   "rasiIndex": 3,
+   "nakshatra": "பூசம்",
+   "antyaLongitude": 118.81769217,
+   "antya": "28° 49′"
+  },
+  {
+   "house": 6,
+   "arambhaLongitude": 118.81769217,
+   "arambha": "28° 49′",
+   "longitude": 118.81769217,
+   "degree": "28° 49′",
+   "madhyaLongitude": 134.14417667,
+   "madhya": "14° 08′",
+   "rasi": "சிம்மம்",
+   "rasiIndex": 4,
+   "nakshatra": "பூரம்",
+   "antyaLongitude": 149.47066116,
+   "antya": "29° 28′"
+  },
+  {
+   "house": 7,
+   "arambhaLongitude": 149.47066116,
+   "arambha": "29° 28′",
+   "longitude": 149.47066116,
+   "degree": "29° 28′",
+   "madhyaLongitude": 164.79714566,
+   "madhya": "14° 47′",
+   "rasi": "கன்னி",
+   "rasiIndex": 5,
+   "nakshatra": "ஹஸ்தம்",
+   "antyaLongitude": 179.47066116,
+   "antya": "29° 28′"
+  },
+  {
+   "house": 8,
+   "arambhaLongitude": 179.47066116,
+   "arambha": "29° 28′",
+   "longitude": 179.47066116,
+   "degree": "29° 28′",
+   "madhyaLongitude": 194.14417667,
+   "madhya": "14° 08′",
+   "rasi": "துலாம்",
+   "rasiIndex": 6,
+   "nakshatra": "சுவாதி",
+   "antyaLongitude": 208.81769217,
+   "antya": "28° 49′"
+  },
+  {
+   "house": 9,
+   "arambhaLongitude": 208.81769217,
+   "arambha": "28° 49′",
+   "longitude": 208.81769217,
+   "degree": "28° 49′",
+   "madhyaLongitude": 223.49120768,
+   "madhya": "13° 29′",
+   "rasi": "விருச்சிகம்",
+   "rasiIndex": 7,
+   "nakshatra": "அனுஷம்",
+   "antyaLongitude": 238.16472318,
+   "antya": "28° 09′"
+  },
+  {
+   "house": 10,
+   "arambhaLongitude": 238.16472318,
+   "arambha": "28° 09′",
+   "longitude": 238.16472318,
+   "degree": "28° 09′",
+   "madhyaLongitude": 252.83823868,
+   "madhya": "12° 50′",
+   "rasi": "தனுசு",
+   "rasiIndex": 8,
+   "nakshatra": "மூலம்",
+   "antyaLongitude": 268.16472318,
+   "antya": "28° 09′"
+  },
+  {
+   "house": 11,
+   "arambhaLongitude": 268.16472318,
+   "arambha": "28° 09′",
+   "longitude": 268.16472318,
+   "degree": "28° 09′",
+   "madhyaLongitude": 283.49120768,
+   "madhya": "13° 29′",
+   "rasi": "மகரம்",
+   "rasiIndex": 9,
+   "nakshatra": "திருவோணம்",
+   "antyaLongitude": 298.81769217,
+   "antya": "28° 49′"
+  },
+  {
+   "house": 12,
+   "arambhaLongitude": 298.81769217,
+   "arambha": "28° 49′",
+   "longitude": 298.81769217,
+   "degree": "28° 49′",
+   "madhyaLongitude": 314.14417667,
+   "madhya": "14° 08′",
+   "rasi": "கும்பம்",
+   "rasiIndex": 10,
+   "nakshatra": "சதயம்",
+   "antyaLongitude": 329.47066116,
+   "antya": "29° 28′"
+  }
+ ],
+ "navamsa": {
+  "lagna": {
+   "rasi": "விருச்சிகம்",
+   "pada": 5
+  },
+  "planets": [
+   {
+    "name": "லக்னம்",
+    "longitude": 344.7971456568547,
+    "degree": "14° 47′",
+    "rasi": "மீனம்",
+    "navamsa": {
+     "rasi": "விருச்சிகம்",
+     "pada": 5
+    },
+    "bhava": 1
+   },
+   {
+    "name": "சூரியன்",
+    "longitude": 104.9421548,
+    "degree": "14° 56′",
+    "rasi": "கடகம்",
+    "nakshatra": "பூசம்",
+    "pada": 4,
+    "lord": "சனி",
+    "speed": 0.95697003,
+    "eclipticLatitude": -0.00004809,
+    "navamsa": {
+     "rasi": "விருச்சிகம்",
+     "pada": 5
+    },
+    "bhava": 5,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": false,
+     "combustion": false,
+     "sunDistance": 0,
+     "combustionLimit": null,
+     "dignity": "நடுநிலை",
+     "relationship": "நட்பு",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சந்திரன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 35,
+      "dig": 10,
+      "kala": 30,
+      "cheshta": 42.22,
+      "naisargika": 60,
+      "drik": 26
+     },
+     "total": 203.22,
+     "percent": 56.4,
+     "grade": "Moderate"
+    }
+   },
+   {
+    "name": "சந்திரன்",
+    "longitude": 131.64422693,
+    "degree": "11° 38′",
+    "rasi": "சிம்மம்",
+    "nakshatra": "மகம்",
+    "pada": 4,
+    "lord": "கேது",
+    "speed": 15.10366035,
+    "eclipticLatitude": -4.70017639,
+    "navamsa": {
+     "rasi": "கடகம்",
+     "pada": 4
+    },
+    "bhava": 6,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": false,
+     "combustion": false,
+     "sunDistance": 26.702072,
+     "combustionLimit": null,
+     "dignity": "நடுநிலை",
+     "relationship": "நட்பு",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சூரியன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 30,
+      "dig": 40,
+      "kala": 35,
+      "cheshta": 45.31,
+      "naisargika": 51.43,
+      "drik": 26
+     },
+     "total": 227.74,
+     "percent": 63.3,
+     "grade": "Strong"
+    }
+   },
+   {
+    "name": "செவ்வாய்",
+    "longitude": 39.56091632,
+    "degree": "09° 33′",
+    "rasi": "ரிஷபம்",
+    "nakshatra": "கார்த்திகை",
+    "pada": 4,
+    "lord": "சூரியன்",
+    "speed": 0.67293388,
+    "eclipticLatitude": -0.78683638,
+    "navamsa": {
+     "rasi": "மீனம்",
+     "pada": 3
+    },
+    "bhava": 3,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": false,
+     "combustion": false,
+     "sunDistance": 65.381238,
+     "combustionLimit": 17,
+     "dignity": "நடுநிலை",
+     "relationship": "நடுநிலை",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சுக்கிரன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 30,
+      "dig": 10,
+      "kala": 30,
+      "cheshta": 38.33,
+      "naisargika": 17.14,
+      "drik": 30
+     },
+     "total": 155.47,
+     "percent": 43.2,
+     "grade": "Weak"
+    }
+   },
+   {
+    "name": "புதன்",
+    "longitude": 108.66290147,
+    "degree": "18° 39′",
+    "rasi": "கடகம்",
+    "nakshatra": "ஆயில்யம்",
+    "pada": 1,
+    "lord": "புதன்",
+    "speed": -0.74647992,
+    "eclipticLatitude": -4.94951667,
+    "navamsa": {
+     "rasi": "தனுசு",
+     "pada": 6
+    },
+    "bhava": 5,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": true,
+     "combustion": true,
+     "sunDistance": 3.720747,
+     "combustionLimit": 12,
+     "dignity": "நடுநிலை",
+     "relationship": "பகை",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சந்திரன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 25,
+      "dig": 20,
+      "kala": 35,
+      "cheshta": 40,
+      "naisargika": 25.71,
+      "drik": 26
+     },
+     "total": 171.71,
+     "percent": 47.7,
+     "grade": "Moderate"
+    }
+   },
+   {
+    "name": "குரு",
+    "longitude": 141.31983097,
+    "degree": "21° 19′",
+    "rasi": "சிம்மம்",
+    "nakshatra": "பூரம்",
+    "pada": 3,
+    "lord": "சுக்கிரன்",
+    "speed": 0.19286981,
+    "eclipticLatitude": 1.07854162,
+    "navamsa": {
+     "rasi": "துலாம்",
+     "pada": 7
+    },
+    "bhava": 6,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": false,
+     "combustion": false,
+     "sunDistance": 36.377676,
+     "combustionLimit": 11,
+     "dignity": "நடுநிலை",
+     "relationship": "நட்பு",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சூரியன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 30,
+      "dig": 10,
+      "kala": 35,
+      "cheshta": 37.74,
+      "naisargika": 34.29,
+      "drik": 26
+     },
+     "total": 173.03,
+     "percent": 48.1,
+     "grade": "Moderate"
+    }
+   },
+   {
+    "name": "சுக்கிரன்",
+    "longitude": 118.15015044,
+    "degree": "28° 09′",
+    "rasi": "கடகம்",
+    "nakshatra": "ஆயில்யம்",
+    "pada": 4,
+    "lord": "புதன்",
+    "speed": 1.23039745,
+    "eclipticLatitude": 1.45501017,
+    "navamsa": {
+     "rasi": "மீனம்",
+     "pada": 9
+    },
+    "bhava": 5,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": false,
+     "combustion": false,
+     "sunDistance": 13.207996,
+     "combustionLimit": 10,
+     "dignity": "நடுநிலை",
+     "relationship": "பகை",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "சந்திரன்"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 35,
+      "dig": 50,
+      "kala": 55,
+      "cheshta": 43.94,
+      "naisargika": 42.86,
+      "drik": 26
+     },
+     "total": 252.8,
+     "percent": 70.2,
+     "grade": "Strong"
+    }
+   },
+   {
+    "name": "சனி",
+    "longitude": 291.87931416,
+    "degree": "21° 52′",
+    "rasi": "மகரம்",
+    "nakshatra": "திருவோணம்",
+    "pada": 4,
+    "lord": "சந்திரன்",
+    "speed": -0.07406768,
+    "eclipticLatitude": -1.00786118,
+    "navamsa": {
+     "rasi": "கடகம்",
+     "pada": 7
+    },
+    "bhava": 11,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": true,
+     "combustion": false,
+     "sunDistance": 173.062841,
+     "combustionLimit": 15,
+     "dignity": "சுய ராசி",
+     "relationship": "சுய ராசி",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": true,
+     "moolatrikona": false,
+     "signLord": "சனி"
+    },
+    "strength2": {
+     "available": true,
+     "components": {
+      "sthana": 45,
+      "dig": 20,
+      "kala": 30,
+      "cheshta": 45,
+      "naisargika": 8.57,
+      "drik": 34
+     },
+     "total": 182.57,
+     "percent": 50.7,
+     "grade": "Moderate"
+    }
+   },
+   {
+    "name": "ராகு",
+    "longitude": 244.78566607,
+    "degree": "04° 47′",
+    "rasi": "தனுசு",
+    "nakshatra": "மூலம்",
+    "pada": 2,
+    "lord": "கேது",
+    "speed": 0,
+    "navamsa": {
+     "rasi": "ரிஷபம்",
+     "pada": 2
+    },
+    "bhava": 10,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": true,
+     "combustion": false,
+     "sunDistance": 139.843511,
+     "combustionLimit": null,
+     "dignity": "நடுநிலை",
+     "relationship": "நடுநிலை",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "குரு"
+    },
+    "strength2": {
+     "available": false,
+     "reason": "Nodes excluded from the seven-planet strength score"
+    }
+   },
+   {
+    "name": "கேது",
+    "longitude": 64.78566607,
+    "degree": "04° 47′",
+    "rasi": "மிதுனம்",
+    "nakshatra": "மிருகசீரிடம்",
+    "pada": 4,
+    "lord": "செவ்வாய்",
+    "speed": 0,
+    "navamsa": {
+     "rasi": "விருச்சிகம்",
+     "pada": 2
+    },
+    "bhava": 4,
+    "bhavaSandhi": null,
+    "strength": {
+     "retrograde": true,
+     "combustion": false,
+     "sunDistance": 40.156489,
+     "combustionLimit": null,
+     "dignity": "நடுநிலை",
+     "relationship": "நடுநிலை",
+     "exalted": false,
+     "debilitated": false,
+     "ownSign": false,
+     "moolatrikona": false,
+     "signLord": "புதன்"
+    },
+    "strength2": {
+     "available": false,
+     "reason": "Nodes excluded from the seven-planet strength score"
+    }
+   }
+  ]
+ },
+ "swissValidation": {
+  "latitude": 11.23333,
+  "longitude": 78.88333,
+  "utcJd": 2448835.19097697,
+  "ayanamsaMode": "Lahiri",
+  "houseSystem": "S",
+  "timezone": "Asia/Kolkata",
+  "utcOffsetMinutes": 330,
+  "ephemerisPath": "/sweph",
+  "ephemerisFilesPresent": true,
+  "ascendantSource": "Swiss Ephemeris houses_ex2()",
+  "houseCuspSource": "Swiss Ephemeris houses_ex2()"
+ },
+ "calculatedAt": "2026-12-08T13:20:45.083Z"
+}
