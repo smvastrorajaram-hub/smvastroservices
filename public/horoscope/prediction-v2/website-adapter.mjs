@@ -266,6 +266,79 @@ function buildWebsiteJaiminiAudit(advanced) {
   };
 }
 
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function validIsoDate(value) {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
+  const stamp = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10) === value;
+}
+function shiftIsoDate(value, days) {
+  return new Date(Date.parse(value + 'T00:00:00Z') + days * 86400000).toISOString().slice(0,10);
+}
+
+/** Reuse only actual dated sign changes from the completed V1 Swiss timeline. */
+export function buildWebsiteTransitWindows(lifeTimeline, referenceDate, natalAscSignIndex) {
+  const timeline = lifeTimeline?.transitTimeline;
+  const warnings = [];
+  const empty = {windows:[],warnings,coverage:{available:false,windowCount:0,referenceDate:null,end:null,bodies:[]}};
+  if (!timeline || !validIsoDate(referenceDate) || timeline.referenceDate !== referenceDate ||
+      !validIsoDate(timeline.end) || !timeline.initialPositions ||
+      !Number.isInteger(natalAscSignIndex) || natalAscSignIndex < 0 || natalAscSignIndex > 11) {
+    warnings.push('The completed V1 15-year transit timeline is missing or does not match the V2 report date; V2 will not invent transit windows.');
+    return empty;
+  }
+  const lastActiveDate = shiftIsoDate(timeline.end,-1);
+  if (lastActiveDate < referenceDate) {
+    warnings.push('The V1 transit timeline has no active forecast dates; V2 transit timing is unavailable.');
+    return empty;
+  }
+  const windows = [];
+  for (const planet of ['Jupiter','Saturn','Rahu','Ketu']) {
+    const initialSign = Number(timeline.initialPositions[planet]?.sign);
+    if (!Number.isInteger(initialSign) || initialSign < 0 || initialSign > 11) {
+      warnings.push('The V1 transit timeline is missing an initial sidereal sign for ' + planet + '; that planet is not used for V2 timing.');
+      continue;
+    }
+    const events = arr(timeline.events).filter(event => event?.planet === planet)
+      .slice().sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    let sign = initialSign, cursor = referenceDate, valid = true;
+    const seenDates = new Set(), bodyWindows = [];
+    for (const event of events) {
+      const date = event?.date, from = Number(event?.from), to = Number(event?.to);
+      if (!validIsoDate(date) || date < referenceDate || date >= timeline.end ||
+          seenDates.has(date) || !Number.isInteger(from) || from < 0 || from > 11 ||
+          !Number.isInteger(to) || to < 0 || to > 11 || to === from || from !== sign) {
+        valid = false; break;
+      }
+      seenDates.add(date);
+      const previousEnd = shiftIsoDate(date,-1);
+      if (cursor <= previousEnd) bodyWindows.push({
+        planet,sign:signName(sign),house:mod12(sign-natalAscSignIndex)+1,
+        start:cursor,end:previousEnd,polarity:'neutral',
+        source:'SMV ASTRO V1 15-year Swiss transit timeline (date resolution)'
+      });
+      cursor = date; sign = to;
+    }
+    if (!valid) {
+      warnings.push('The V1 transit sequence for ' + planet + ' failed continuity validation; its windows were withheld from V2.');
+      continue;
+    }
+    if (cursor <= lastActiveDate) bodyWindows.push({
+      planet,sign:signName(sign),house:mod12(sign-natalAscSignIndex)+1,
+      start:cursor,end:lastActiveDate,polarity:'neutral',
+      source:'SMV ASTRO V1 15-year Swiss transit timeline (date resolution)'
+    });
+    windows.push(...bodyWindows);
+  }
+  if (!windows.length) warnings.push('No validated V1 transit windows were available for V2 event timing.');
+  return {
+    windows,warnings,
+    coverage:{available:windows.length>0,windowCount:windows.length,referenceDate,end:timeline.end,
+      bodies:[...new Set(windows.map(item=>item.planet))]}
+  };
+}
+
 /**
  * Adapt one completed full Horoscope run. The original result is also retained
  * under websiteEvidence.rawResult so methods not currently consumed by V2
@@ -313,6 +386,8 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
     supplemental.lifeTimeline ?? null;
   const specialistResults = options.specialistResults ??
     full.specialistResults ?? supplemental.specialistResults ?? null;
+  const natalAscSignIndex = signIndex(chart.lagna.rasi ?? chart.lagna.sign, chart.lagna.longitude);
+  const websiteTransits = buildWebsiteTransitWindows(lifeTimeline, referenceDate, natalAscSignIndex);
   const input = {
     referenceDate,
     birthDate,
@@ -342,7 +417,8 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
     },
     vargas,
     dashas: dashaData,
-    transits: [],
+    transits: websiteTransits.windows,
+    warnings: websiteTransits.warnings,
     ashtakavarga,
     jaiminiAudit,
     websiteEvidence: {
@@ -390,6 +466,7 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
       lifeTimeline,
       specialistResults,
       transitSnapshot: full.transit ?? null,
+      transitTimeline: lifeTimeline?.transitTimeline ?? null,
       birthPanchang: full.birthPanchang ?? null,
       dailyPanchang: full.dailyPanchang ?? null,
       // Keep the entire completed website result by reference; no writes are
@@ -413,7 +490,10 @@ export function adaptSMVWebsiteFullResultForPredictionV2(full, options = {}) {
       hasAlternateDashaSystems: Boolean(full.phase4),
       hasLifeReport: Boolean(lifeReport),
       hasLifeTimeline: Boolean(lifeTimeline),
-      hasSpecialistResults: Boolean(specialistResults)
+      hasSpecialistResults: Boolean(specialistResults),
+      hasTransitTimeline: websiteTransits.coverage.available,
+      transitWindowCount: websiteTransits.coverage.windowCount,
+      transitTimelineCoverage: websiteTransits.coverage
     }
   };
 }

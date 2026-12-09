@@ -8,16 +8,30 @@ on:
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
       - 'tests/prediction-v2-*.test.mjs'
+      - 'scripts/build-prediction-v2-1992-quality-pdf.py'
       - '.github/workflows/prediction-v2-tests.yml'
   push:
     branches:
       - feature/prediction-engine-v2
       - feature/prediction-v2-humanized-reports
+      - feature/prediction-v2-1992-quality-pdf
+      - feature/prediction-v2-quality-improvements
+      - feature/prediction-v2-deep-domain-expansion
+      - feature/prediction-v2-41-62-v1-preserved
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
       - 'tests/prediction-v2-*.test.mjs'
+      - 'scripts/build-prediction-v2-1992-quality-pdf.py'
       - '.github/workflows/prediction-v2-tests.yml'
 
 permissions:
@@ -26,20 +40,36 @@ permissions:
 jobs:
   prediction-v2:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PDF renderer and Tamil font support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libgdk-pixbuf-2.0-0
+          python -m pip install --upgrade pip
+          python -m pip install weasyprint==68.0
       - name: Check V1 and V2 JavaScript syntax
         run: |
           node --check prediction-synthesis.js
+          node --check public/horoscope/horoscope.js
+          node --check public/horoscope/d1-15-year-reading.mjs
+          node --check public/horoscope/sw.js
           for file in public/horoscope/prediction-v2/*.mjs tests/prediction-v2-*.test.mjs; do
             node --check "$file"
           done
       - name: Run V2 tests including real-chart QA and actual V1 v262 adapter/comparison
         run: node --test tests/prediction-v2-*.test.mjs
+      - name: Build bilingual 1992 V1 vs V2 quality assessment PDF
+        if: success()
+        run: python scripts/build-prediction-v2-1992-quality-pdf.py
+
       - name: Upload generated real-chart QA artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,4 +86,12 @@ jobs:
         with:
           name: prediction-v2-v1-comparison-1992
           path: artifacts/prediction-v2-v1-comparison-1992/
+          if-no-files-found: error
+
+      - name: Upload standalone 1992 quality assessment PDF
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prediction-v2-quality-assessment-pdf-1992
+          path: artifacts/prediction-v2-v1-comparison-1992/prediction-v2-quality-assessment-1992.pdf
           if-no-files-found: error

@@ -1,6 +1,6 @@
 # SMV ASTRO Prediction Engine V2 — Jyotisha method research and implementation plan
 
-**Branch:** `feature/prediction-v2-humanized-reports`  
+**Branch:** `feature/prediction-v2-41-62-v1-preserved`  
 **Status:** research-led implementation; draft rules require qualified Jyotisha review  
 **Method scope:** Parashari primary; Jaimini supplementary; Tajika annual chart as a separate module. **KP is explicitly excluded.**
 
@@ -161,3 +161,38 @@ Still incomplete / not approved:
 **Latest branch CI:** run [48102181323](https://github.com/smvastrorajaram-hub/smvastroservices/actions/runs/48102181323) — 51 tests passed, 0 failed. On the de-identified real-chart fixture, 7 domain summaries and 4 specific event narratives were generated; all 19 domains were audited, BAV/SAV checksum = 337, and the supplementary Jaimini audit contains eight Chara Karakas plus 36 Rashi Drishti links. CI validates software behaviour only, not astrological correctness.
 
 **Release boundary:** branch-only shadow work. V2 is not connected to the V1 production report/UI/Firebase path. PR #765 merged the isolated calculation milestone; this humanized narrative / expanded-method feature branch needs its own review PR. No KP functionality is present or planned.
+
+
+## 9. Event-specific timing convergence layer — implementation status
+
+**Implementation branch:** `feature/prediction-v2-quality-improvements`  
+**Status:** experimental calculation/QA improvement; not a claim of calibrated Jyotisha timing.
+
+The event timing collector now differs from the first humanized release:
+
+1. It determines the planet set relevant to the specific event rule from that domain's karakas, the rule's D1 houses, their lords and occupants, and planets placed in those houses.
+2. It collects only dated Vimshottari periods whose lords/related lords belong to that set.
+3. It separately collects only dated transits whose planet belongs to the set or whose supplied transit house is one of the event rule's houses.
+4. It intersects each related Dasha interval with each related transit interval. Only a non-empty intersection may become a public event date window.
+5. When both inputs have valid UTC start/end instants, intersection uses exact half-open intervals `[start,end)`; the displayed date end is the final UTC calendar date before the exclusive end instant.
+6. When one or more UTC bounds are absent, date-only fallback treats Dasha end as exclusive and transit end as inclusive. It is deliberately conservative and is labelled separately in the internal audit.
+7. If the report reference date is absent/invalid, no event timing window is emitted. A Dasha-only date or a transit-only date is not presented as a combined timing forecast.
+8. The collector retains related Dasha/transit candidates, actual intersection counts, selected activator pairs, precision and abstention reason in the internal QA audit. No score is described as a probability.
+
+The top four distinct overlapping windows are selected using an explicit *specificity ordering* that prefers Pratyantardasha, then Antardasha, then Mahadasha, and prefers planet-specific transit matches over house-only matches. This ordering is an engineering prioritisation heuristic, not a calibrated prediction score. Shared windows across events can still occur when they genuinely share Dasha/transit activators; repeated dates alone are not evidence of a bug.
+
+### Known limitations remaining
+
+- The current engine does not yet apply every tradition-specific Dasha lord promise rule, topic-Varga strength, Lagna- and Moon-relative transit evaluation, transit aspect/retrograde station refinement, Vedha, or event-outcome calibration to each intersection.
+- The new layer proves date-interval convergence in supplied evidence only. It does not establish that the corresponding life event will occur during that interval.
+- For daily-bracketed transit windows, the source interval's calculation precision remains subject to the underlying transit calculation and its boundary metadata. The intersection algorithm cannot increase source precision.
+- A missing or invalid Dasha/transit input remains missing; the engine does not extrapolate future periods.
+- The existing 38 event rule mappings and interpretation rules remain draft and require qualified Jyotisha review and blind outcome-labelled validation.
+
+### Narrative specificity addition
+
+Event copy now has an optional evidence-selected focus sentence. The focus is selected from the domain's authored focus bank by the strongest matching D1 directional house within that event rule's topic houses. The selected focus-house ID and selection mode remain private in the internal event audit. The customer text still uses authored event/domain copy; it is more context-sensitive than direction-only stock wording, but it is not yet a fully bespoke natural-language synthesis for every chart combination.
+
+### V1 adapter preservation
+
+The isolated V1 evidence adapter now uses `house.state` as a fallback after `polarity`, `signal` and `quality`. This is only for offline adapter/regression use. It does not cause the independent birth-data calculation path to call V1, and it does not modify V1 production.

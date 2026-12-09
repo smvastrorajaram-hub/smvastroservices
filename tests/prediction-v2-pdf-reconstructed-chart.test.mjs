@@ -125,8 +125,8 @@ test('PDF-derived reconstructed chart is passed through V1 v262 and isolated V2'
   assert.equal(v2.ok, true);
   assert.equal(v2.mode, 'shadow-only');
   assert.equal(v2.productionActivated, false);
-  assert.equal(v2.domains.length, 19);
-  assert.equal(DOMAIN_DEFINITIONS.length, 19);
+  assert.equal(v2.domains.length, 41);
+  assert.equal(DOMAIN_DEFINITIONS.length, 41);
 
   assert.equal(v2.inputCoverage.natalPlanets, 9);
   assert.equal(v2.inputCoverage.natalHouses, 12);
@@ -246,7 +246,7 @@ test('V2 active Dasha boundary matches V1: end is exclusive and next sub-period 
 });
 
 
-test('KNOWN GAP characterization: V1 house.state is not yet mapped into V2 polarity', () => {
+test('V1 house.state is preserved as directional evidence in the isolated V2 adapter', () => {
   const v2 = buildPredictionV2FromV1Evidence({
     referenceDate: '2026-12-08',
     positions: [{ planet: 'Sun', house: 10 }],
@@ -260,9 +260,10 @@ test('KNOWN GAP characterization: V1 house.state is not yet mapped into V2 polar
   );
 
   assert.ok(houseSignals.length > 0);
-  // Characterizes the current adapter gap, not the desired future behaviour:
-  // adapter.mjs reads polarity/signal/quality but currently omits house.state.
-  assert.ok(houseSignals.every(item => item.polarity === 'neutral'));
-  assert.equal(career.supportScore, 0);
+  assert.ok(houseSignals.every(item => item.polarity === 'support'));
+  assert.ok(career.supportScore > 0);
   assert.equal(career.pressureScore, 0);
+  // One directional house is retained as evidence, but does not bypass
+  // the two-distinct-house plus required-Varga event publication gate.
+  assert.deepEqual(career.eventPredictions, []);
 });
