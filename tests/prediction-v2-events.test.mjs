@@ -96,6 +96,39 @@ test('event prose adds a domain focus sentence selected from the strongest match
   assert.match(event.prediction.en,/Role, authority/);
 });
 
+test('aligned V2 Shadbala and Bhava Bala enrich internal audit only and never change event direction',()=>{
+  const raw=makeInput();
+  const without=buildPredictionV2(raw);
+  const baseline=without.domains.flatMap(domain=>domain.eventPredictions)
+    .map(event=>[event.eventId,event.direction]);
+  raw.strengths={
+    available:true,
+    method:'BPHS_I_CH27_SHADBALA_AND_SEPARATE_BHAVA_BALA',
+    chartAlignment:{aligned:true,toleranceDegrees:0.01,maxDifferenceDegrees:0.002},
+    shadbala:{
+      Sun:{available:true,totalVirupa:572.3,totalRupa:9.538,requiredVirupa:390,ratio:1.47,rank:1,rankDenominator:7,components:{sthana:198.4}},
+      Saturn:{available:true,totalVirupa:397.2,totalRupa:6.62,requiredVirupa:300,ratio:1.32,rank:3,rankDenominator:7,components:{sthana:162.4}}
+    },
+    bhavaBala:{available:true,method:'BPHS_I_CH27_BHAVA_BALA',birthPeriod:'night',rows:[
+      {house:10,available:true,lord:'Jupiter',totalVirupa:371.8,totalRupa:6.197,digBalaVirupa:29.34},
+      {house:11,available:true,lord:'Saturn',totalVirupa:357.9,totalRupa:5.965,digBalaVirupa:49.78}
+    ]}
+  };
+  const withStrength=buildPredictionV2(raw);
+  const after=withStrength.domains.flatMap(domain=>domain.eventPredictions)
+    .map(event=>[event.eventId,event.direction]);
+  assert.deepEqual(after,baseline,'strength values must not alter event generation or polarity');
+  const career=withStrength.domains.find(domain=>domain.domain==='career');
+  const event=career.eventPredictions.find(item=>item.eventId==='career_advancement');
+  const context=event.internalAssessment.chartAnalysis.strengthContext;
+  assert.equal(context.status,'aligned-context-only');
+  assert.equal(context.shadbala.Saturn.totalVirupa,397.2);
+  assert.ok(context.bhavaBala.houses.some(row=>row.house===10));
+  assert.equal(context.policy.strengthDoesNotCreateEventVote,true);
+  const publicText=JSON.stringify(withStrength.narrative);
+  assert.doesNotMatch(publicText,/Shadbala|397\.2|totalVirupa|strengthContext/i);
+});
+
 test('customer narrative is a strict allow-list and never exposes internal trace, rule, score or planet details',()=>{
   const result=buildPredictionV2(makeInput());
   assert.ok(result.narrative.length>0);
