@@ -137,5 +137,159 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
     mixed: { ta: 'உள்நோக்கத்திற்கும் ஆன்மிகப் பயிற்சிக்கும் நல்ல நேரம் கிடைக்கலாம்; அதேவேளை குடும்ப மற்றும் சமூகப் பொறுப்புகளையும் கவனத்தில் வைத்திருக்க வேண்டும். எளிய முறையில் தொடர்ந்து செயல்படுவது ஆழமான பயனைத் தரலாம்.', en: 'Time for reflection and spiritual practice may become available, while family and community duties still deserve attention. A simple, steady approach may bring deeper benefit.' },
     focus: { 5: { ta: 'ஆன்மிக அறிவைப் படித்து புரிந்துகொள்ளும் ஆர்வம் வளரலாம்.', en: 'Interest in studying and understanding spiritual ideas may grow.' }, 8: { ta: 'ஆழ்ந்த சுயபரிசீலனை மற்றும் வாழ்க்கை நோக்கை மறுபரிசீலனை செய்தல் முக்கியமாகலாம்.', en: 'Deep reflection and reconsideration of life priorities may become important.' }, 9: { ta: 'ஆசிரியர், தத்துவப் படிப்பு அல்லது பயணத்தின் மூலம் உள்ளார்ந்த வளர்ச்சி கிடைக்கலாம்.', en: 'Inner development may come through a teacher, philosophical study or travel.' }, 12: { ta: 'தனிமை நேரம், ஓய்வு மற்றும் சேவைச் செயல்கள் மன அமைதியை வளர்க்கலாம்.', en: 'Quiet time, rest and service may nurture a sense of peace.' } },
     guidance: { ta: 'உங்களுக்கு ஏற்ற எளிய பயிற்சியைத் தேர்ந்தெடுத்து, உடல்நலம் மற்றும் குடும்பப் பொறுப்புகளுடன் சமநிலையாகக் கடைப்பிடியுங்கள்.', en: 'Choose a simple practice that suits you and maintain it in balance with wellbeing and family responsibilities.' }
+  },
+  govjob: {
+    support: { ta: "பொதுத்துறை அல்லது நிர்வாகப் பணியில் உங்கள் தகுதியை வெளிப்படுத்தும் வாய்ப்பு உருவாகலாம். தயாரிப்பு மற்றும் ஆவண ஒழுங்கு முன்னேற்றத்திற்கு உதவும்.", en: "A chance may arise to demonstrate your qualifications in public-sector or administrative work. Preparation and organised documentation can help." },
+    impact: { ta: "தேர்வு நடைமுறை, தகுதி விதிகள் அல்லது பணியமர்த்தல் கால அட்டவணை காரணமாக முன்னேற்றம் மெதுவாகலாம். அதிகாரப்பூர்வ அறிவிப்பை மீண்டும் சரிபார்ப்பது அவசியம்.", en: "Progress may slow because of selection procedures, eligibility rules or recruitment schedules. Rechecking official notices is essential." },
+    mixed: { ta: "பொதுத்துறை வாய்ப்பு இருக்கலாம்; அதனை அடைய தொடர்ச்சியான தயாரிப்பும் நடைமுறை ஆவணப் பணிகளும் இணைந்து தேவைப்படும்.", en: "A public-sector opportunity may be possible, while steady preparation and practical documentation are both required." },
+    focus: {"6":{"ta":"தேர்வு, சேவை மற்றும் நடைமுறைப் பொறுப்புகள் முன்னிலையாகலாம்.","en":"Selection, service and practical duties may take priority."},"10":{"ta":"பதவி, நிர்வாகப் பொறுப்பு மற்றும் அதிகார வரம்பு முக்கியமாகலாம்.","en":"Role, administration and scope of authority may matter."}},
+    guidance: { ta: "அதிகாரப்பூர்வ பாடத்திட்டம், தகுதி மற்றும் காலக்கெடுவை வைத்து தயாரிப்பு அட்டவணை அமைக்குங்கள்.", en: "Build a preparation schedule using the official syllabus, eligibility criteria and deadlines." }
+  },
+  foreign: {
+    support: { ta: "வெளிநாட்டு வேலை, கல்வி அல்லது குடியேற்றத் திட்டத்தை முன்னெடுக்க தகவல் மற்றும் தொடர்புகள் உதவக்கூடும்.", en: "Information and contacts may help progress an overseas work, study or relocation plan." },
+    impact: { ta: "அனுமதி, ஆவணம், செலவு அல்லது குடும்பத் திட்டமிடல் காரணமாக தாமதம் ஏற்படலாம்.", en: "Permits, documents, costs or family arrangements may cause delays." },
+    mixed: { ta: "வெளிநாட்டு வாய்ப்பு திறக்கலாம்; அதை நிலையான முடிவாக மாற்ற அதிகாரப்பூர்வ சரிபார்ப்பும் குடும்ப ஒத்துழைப்பும் தேவைப்படும்.", en: "An overseas opportunity may open, while official verification and family coordination are needed to turn it into a stable plan." },
+    focus: {"4":{"ta":"குடும்ப இருப்பிடம் மற்றும் குடியேற்ற ஏற்பாடுகள் முக்கியமாகலாம்.","en":"Family residence and settlement arrangements may matter."},"12":{"ta":"வெளிநாட்டு தொடர்புகள் மற்றும் நீண்ட தூர ஏற்பாடுகள் முன்னிலையாகலாம்.","en":"Overseas links and long-distance arrangements may take priority."}},
+    guidance: { ta: "விசா, வேலை/படிப்பு அனுமதி, செலவு மற்றும் தங்குமிடத்தை அதிகாரப்பூர்வ ஆதாரங்களுடன் சரிபாருங்கள்.", en: "Verify visas, work or study permissions, costs and accommodation through official sources." }
+  },
+  income: {
+    support: { ta: "பணியின் பொறுப்பு, கூடுதல் சேவை அல்லது புதிய வாடிக்கையாளர்கள் மூலம் வருமானத்தை உயர்த்தும் வாய்ப்பு இருக்கலாம்.", en: "There may be scope to improve earnings through responsibility, additional services or new clients." },
+    impact: { ta: "வருமான உயர்வு தாமதமாகலாம் அல்லது கூடுதல் செலவுகள் கிடைக்கும் தொகையை குறைக்கலாம்.", en: "An income increase may be delayed or additional expenses may reduce the amount retained." },
+    mixed: { ta: "வருமான வளர்ச்சி சாத்தியமாகலாம்; இதனுடன் நிகர வருமானம் மற்றும் செலவுகளை ஒழுங்குபடுத்த வேண்டும்.", en: "Income growth may be possible, while net receipts and expenses still need careful organisation." },
+    focus: {"2":{"ta":"குடும்ப வரவு, சேமிப்பு மற்றும் பேசித் தீர்மானிக்கும் நிதி விவரங்கள் முக்கியமாகலாம்.","en":"Household income, savings and clearly agreed financial terms may matter."},"11":{"ta":"வருமான இலக்குகள் மற்றும் தொடர்புகள் மூலம் கிடைக்கும் வாய்ப்புகள் முன்னிலையாகலாம்.","en":"Income goals and opportunities through networks may take priority."}},
+    guidance: { ta: "பெறும் தொகை, பிடித்தங்கள், செலவுகள் மற்றும் சேமிப்பை தனித்தனியாகப் பதிவு செய்யுங்கள்.", en: "Track receipts, deductions, expenses and savings separately." }
+  },
+  investment: {
+    support: { ta: "நிதி ஒதுக்கீடு மற்றும் சொத்து அமைப்பை ஒழுங்குபடுத்தும் வாய்ப்பு இருக்கலாம். கணக்குகள் தெளிவாக இருந்தால் முடிவுகளை மதிப்பிடலாம்.", en: "There may be an opportunity to organise financial allocation and asset structure. Clear records make decisions easier to assess." },
+    impact: { ta: "சந்தை மாற்றம் அல்லது ஊக எதிர்பார்ப்பு காரணமாக அபாயம் அதிகரிக்கலாம். ஜோதிடக் குறியீடுகள் முதலீட்டு லாபத்தை உறுதி செய்யாது.", en: "Market changes or speculative expectations may increase risk. Astrological indicators cannot guarantee investment profit." },
+    mixed: { ta: "முதலீட்டு திட்டத்தை மறுபரிசீலனை செய்யலாம்; ஆனால் அபாயம், கால எல்லை மற்றும் நிதி நிலை ஆகியவற்றை தனியாக மதிப்பிட வேண்டும்.", en: "An investment plan may be reviewed, but risk, time horizon and financial circumstances must be assessed separately." },
+    focus: {"2":{"ta":"சேமிப்பு மற்றும் கையில் இருக்கும் நிதி அளவு முக்கியமாகலாம்.","en":"Savings and available cash may be central."},"8":{"ta":"பகிர்ந்த வளங்கள், கடன் மற்றும் திடீர் பொறுப்புகள் கவனிக்கப்பட வேண்டும்.","en":"Shared assets, liabilities and unexpected obligations deserve attention."}},
+    guidance: { ta: "தகுதியான நிதி ஆலோசனையின்றி வாங்க/விற்க முடிவை இந்தக் கணிப்பின் அடிப்படையில் எடுக்க வேண்டாம்.", en: "Do not make buy/sell decisions from this forecast; obtain qualified financial advice." }
+  },
+  inheritance: {
+    support: { ta: "குடும்பச் சொத்து அல்லது வாரிசுரிமை ஆவணங்களை ஒழுங்குபடுத்தும் முயற்சி முன்னேறலாம்.", en: "Efforts to organise family-property or inheritance documents may progress." },
+    impact: { ta: "உரிமை, பகிர்வு அல்லது குடும்ப எதிர்பார்ப்புகளில் வேறுபாடு இருக்கலாம்; சட்டத் தெளிவு தேவைப்படலாம்.", en: "Differences may arise over entitlement, distribution or family expectations; legal clarity may be needed." },
+    mixed: { ta: "சொத்து விவகாரத்தில் தெளிவு கிடைக்கலாம்; அதற்கு ஆவணங்கள், பொறுப்புகள் மற்றும் குடும்ப உரையாடல் ஒன்றாகச் செல்ல வேண்டும்.", en: "Greater clarity may emerge around an estate matter, while records, obligations and family discussion must move together." },
+    focus: {"4":{"ta":"வீடு, நிலம் மற்றும் குடும்பச் சொத்து பொறுப்புகள் முன்னிலையாகலாம்.","en":"Home, land and family-property responsibilities may take priority."},"8":{"ta":"பகிர்ந்த சொத்து மற்றும் வாரிசுரிமை விவரங்கள் கவனிக்கப்படலாம்.","en":"Shared assets and inheritance details may require attention."}},
+    guidance: { ta: "உரிமை ஆவணங்கள், உயில், கடன் மற்றும் வரி விவரங்களைத் தகுதியான சட்ட நிபுணரிடம் சரிபாருங்கள்.", en: "Have title records, wills, liabilities and tax matters reviewed by a qualified legal professional." }
+  },
+  legal: {
+    support: { ta: "ஒப்பந்தம் அல்லது நீண்டகாலத் தகராறு தொடர்பாக ஆவணங்களை ஒழுங்குபடுத்தி தீர்வு முயற்சி மேற்கொள்ள வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to organise documents and seek resolution in a contract or prolonged dispute." },
+    impact: { ta: "செயல்முறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆதாரங்கள் தேவைப்படலாம். வெற்றி/தோல்வியை முன்கூட்டியே உறுதி செய்ய முடியாது.", en: "The process may be delayed or require additional documents. The outcome cannot be guaranteed in advance." },
+    mixed: { ta: "சட்ட விவகாரத்தில் முன்னேற்றம் இருக்கலாம்; ஆனால் நடைமுறை நேரம், எதிர் தரப்பின் பதில் மற்றும் தொடர்புடைய விவரங்கள் முக்கியம்.", en: "A legal matter may progress, while procedure, the other party's response and supporting records remain important." },
+    focus: {"6":{"ta":"தகராறு, சேவை விதிகள் மற்றும் கடமைகள் கவனிக்கப்படலாம்.","en":"Disputes, service rules and obligations may need attention."},"8":{"ta":"நீண்டகால ஒப்பந்தம் மற்றும் பகிர்ந்த பொறுப்புகள் முக்கியமாகலாம்.","en":"Long-term agreements and shared liabilities may be important."}},
+    guidance: { ta: "ஆவணங்களைப் பாதுகாத்து தகுதியான வழக்கறிஞரின் ஆலோசனையுடன் செயல்படுங்கள்.", en: "Preserve documents and proceed with advice from a qualified lawyer." }
+  },
+  rivals: {
+    support: { ta: "போட்டி சூழலில் உழைப்பு மற்றும் திறன் வெளிப்பட வாய்ப்பு இருக்கலாம். நியாயமான நடைமுறை உங்கள் நிலையை வலுப்படுத்தலாம்.", en: "Your effort and ability may become visible in a competitive setting. Fair and consistent conduct can strengthen your position." },
+    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச்சூழல் கருத்து வேறுபாடு ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without checking information." },
+    mixed: { ta: "போட்டியை சமாளிக்கும் வாய்ப்பு இருந்தாலும், அமைதியான அணுகுமுறை மற்றும் சரிபார்க்கக்கூடிய செயல்திறன் அவசியம்.", en: "There may be a chance to manage competition, while a calm approach and verifiable performance remain essential." },
+    focus: {"6":{"ta":"தினசரி போட்டி, சேவை மற்றும் பிரச்சினைத் தீர்வு முக்கியமாகலாம்.","en":"Daily competition, service and problem-solving may take priority."}},
+    guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து தேவையான இடத்தில் நடுநிலை ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where needed." }
+  },
+  vehicles: {
+    support: { ta: "வாகனம் அல்லது குடும்ப வசதிக்கான திட்டத்தை நடைமுறைப்படுத்த வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to put a vehicle or household-comfort plan into practice." },
+    impact: { ta: "விலை, பராமரிப்பு அல்லது நிதி நிபந்தனைகள் திட்டத்தை மாற்றச் செய்யலாம்.", en: "Price, maintenance or financing terms may require changes to the plan." },
+    mixed: { ta: "வசதி பெறும் வாய்ப்பு இருக்கலாம்; மொத்தச் செலவு மற்றும் பயன்பாட்டு தேவையை ஒப்பிட்ட பிறகே முடிவு செய்ய வேண்டும்.", en: "A comfort-related purchase may be possible, but the full cost and practical need should be compared first." },
+    focus: {"4":{"ta":"வீட்டு வசதி மற்றும் வாகன ஏற்பாடு முக்கியமாகலாம்.","en":"Home comfort and vehicle arrangements may matter."}},
+    guidance: { ta: "காப்பீடு, பராமரிப்பு, கடன் மற்றும் உரிமை ஆவணங்களைச் சரிபாருங்கள்.", en: "Check insurance, maintenance, financing and ownership documents." }
+  },
+  love: {
+    support: { ta: "ஒரு உறவில் பரஸ்பர புரிதல் வளர அல்லது புதிய அறிமுகம் அர்த்தமுள்ள உரையாடலாக மாற வாய்ப்பு இருக்கலாம்.", en: "Mutual understanding in a relationship may grow, or a new connection may develop into meaningful conversation." },
+    impact: { ta: "உணர்ச்சி எதிர்பார்ப்புகளுடன் நேரம், குடும்பம் அல்லது வாழ்க்கை நோக்கத்தில் வேறுபாடுகள் இருக்கலாம்.", en: "Differences around timing, family or life goals may coexist with emotional expectations." },
+    mixed: { ta: "உறவு வளர வாய்ப்பு இருக்கலாம்; அதனைத் தொடர இருவரின் சம்மதம், எல்லைகள் மற்றும் நடைமுறை எதிர்பார்ப்புகள் தெளிவாக வேண்டும்.", en: "A relationship may develop, while both people's consent, boundaries and practical expectations need clarity." },
+    focus: {"5":{"ta":"உணர்ச்சி, ஈர்ப்பு மற்றும் தனிப்பட்ட வெளிப்பாடு முக்கியமாகலாம்.","en":"Emotion, attraction and personal expression may be important."},"7":{"ta":"உறவு ஒப்புதல் மற்றும் பரஸ்பர பொறுப்புகள் கவனிக்கப்படலாம்.","en":"Commitment and mutual responsibilities may need attention."}},
+    guidance: { ta: "திறந்த உரையாடலுடன் ஒருவரின் தனித்தன்மை மற்றும் விருப்பத்தை மதியுங்கள்.", en: "Use open communication and respect each person's individuality and wishes." }
+  },
+  spouse: {
+    support: { ta: "துணைவரின் வாழ்க்கை நோக்கம் மற்றும் குடும்பப் பின்னணியைப் புரிந்துகொள்ளும் வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to understand a partner's life priorities and family context." },
+    impact: { ta: "பின்னணி அல்லது பழக்கங்களில் வேறுபாடுகள் தெரியவரலாம். ஜாதகம் ஒருவரின் குணத்தைத் தீர்மானிக்காது.", en: "Differences in background or habits may become visible. A chart does not determine a person's character." },
+    mixed: { ta: "பரஸ்பர புரிதல் வளரலாம்; உண்மையான அனுபவம் மற்றும் உரையாடல் தான் ஒருவரை அறிய உதவும்.", en: "Mutual understanding may grow; real experience and conversation are what help people know one another." },
+    focus: {"7":{"ta":"துணைவர் உறவு மற்றும் இணைந்த முடிவுகள் முன்னிலையாகலாம்.","en":"Partnership and shared decisions may take priority."}},
+    guidance: { ta: "எதிர்பார்ப்புகள், எல்லைகள் மற்றும் குடும்பப் பொறுப்புகளை நேரடியாகப் பேசுங்கள்.", en: "Discuss expectations, boundaries and family responsibilities directly." }
+  },
+  harmony: {
+    support: { ta: "வீட்டு மற்றும் உறவுப் பொறுப்புகளை இணைந்து ஒழுங்குபடுத்தும் வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to organise household and relationship responsibilities together." },
+    impact: { ta: "செலவு, நேரம் அல்லது குடும்ப எல்லைகள் குறித்த கருத்து வேறுபாடு நீளலாம்.", en: "Differences about expenses, time or family boundaries may take time to resolve." },
+    mixed: { ta: "இல்லற ஒத்துழைப்பு மேம்படலாம்; அதற்கு பேசப்படாத எதிர்பார்ப்புகளை பகிர்ந்து தெளிவுபடுத்த வேண்டும்.", en: "Shared life may improve, while unspoken expectations need to be discussed and clarified." },
+    focus: {"2":{"ta":"குடும்ப நிதி மற்றும் பரஸ்பர ஆதரவு முக்கியமாகலாம்.","en":"Family finances and mutual support may matter."},"7":{"ta":"துணைவர் ஒத்துழைப்பு மற்றும் ஒப்பந்தங்கள் கவனிக்கப்படலாம்.","en":"Partner cooperation and agreements may need attention."}},
+    guidance: { ta: "பொறுப்புகள், செலவு மற்றும் நேரத்தை நியாயமாகப் பகிர்ந்து கொள்ளுங்கள்.", en: "Share responsibilities, expenses and time fairly." }
+  },
+  mind: {
+    support: { ta: "அமைதி, ஓய்வு மற்றும் ஆதரவு பழக்கங்களை மேம்படுத்த இடம் கிடைக்கலாம்.", en: "There may be room to improve calm, rest and supportive routines." },
+    impact: { ta: "பொறுப்புகள் அதிகரிப்பதால் தனிப்பட்ட ஓய்வு பின்தள்ளப்படலாம். இது மருத்துவ மதிப்பீடு அல்ல.", en: "Personal rest may be postponed as responsibilities increase. This is not a medical assessment." },
+    mixed: { ta: "சுயகவனத்தை மேம்படுத்த வாய்ப்பு இருக்கலாம்; தொடர்ந்து கவலை இருந்தால் நிபுணர் உதவியும் முக்கியம்.", en: "There may be an opportunity to improve self-care; professional support is important when concerns persist." },
+    focus: {"1":{"ta":"தனிப்பட்ட ஒழுங்கு மற்றும் சுயகவனம் முக்கியமாகலாம்.","en":"Personal routine and self-care may matter."},"4":{"ta":"வீட்டு அமைதி மற்றும் உணர்ச்சி ஆதரவு கவனிக்கப்படலாம்.","en":"Domestic calm and emotional support may need attention."}},
+    guidance: { ta: "நம்பகமான ஆதரவு வட்டத்தையும் தேவையான நிபுணர் உதவியையும் அணுகுங்கள்.", en: "Use a trusted support network and qualified professional help when needed." }
+  },
+  intellect: {
+    support: { ta: "கற்றல், நினைவாற்றல் மற்றும் பகுப்பாய்வை வளர்க்கும் வாய்ப்பு இருக்கலாம்.", en: "There may be room to develop learning, memory and analytical skills." },
+    impact: { ta: "தகவல் மிகை அல்லது கவனம் சிதறல் காரணமாகப் பயிற்சியின் தொடர்ச்சி பாதிக்கப்படலாம்.", en: "Information overload or distraction may interrupt consistent practice." },
+    mixed: { ta: "புரிதல் வளரலாம்; அதை நிலையான திறனாக மாற்ற திட்டமிட்ட மீள்பயிற்சி தேவைப்படும்.", en: "Understanding may grow, while planned review is needed to turn it into a dependable skill." },
+    focus: {"3":{"ta":"தகவல், குறிப்பெடுப்பு மற்றும் கற்றல் முயற்சி முக்கியமாகலாம்.","en":"Information, note-taking and learning effort may matter."},"5":{"ta":"பகுப்பாய்வு மற்றும் நினைவாற்றல் பயிற்சி முன்னிலையாகலாம்.","en":"Analysis and memory practice may take priority."}},
+    guidance: { ta: "ஒரு நேரத்தில் ஒரு இலக்கைத் தேர்ந்து மீள்பயிற்சி செய்யுங்கள்.", en: "Choose one goal at a time and practise it repeatedly." }
+  },
+  creativity: {
+    support: { ta: "படைப்பாற்றலை வெளிப்படுத்தி ஒரு திட்டத்தை முடிக்கும் வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to express creativity and complete a project." },
+    impact: { ta: "திட்டத்தை அடிக்கடி மாற்றுவது அல்லது முழுமைக்கு அதிக நேரம் செலவிடுவது வெளியீட்டைத் தாமதப்படுத்தலாம்.", en: "Frequent changes or spending too long pursuing perfection may delay completion." },
+    mixed: { ta: "புதிய படைப்புத் திசை திறக்கலாம்; அதனை வெளிக்கொணர ஒழுங்கான நேரமும் கட்டுப்பாடும் தேவை.", en: "A new creative direction may open, while regular time and discipline are needed to bring it to completion." },
+    focus: {"5":{"ta":"படைப்புத் திறன் மற்றும் கற்பனை வெளிப்பாடு முக்கியமாகலாம்.","en":"Creative skill and imaginative expression may matter."}},
+    guidance: { ta: "ஒரு திட்டத்தை முடித்து கருத்துக்களைப் பெற்று அடுத்த கட்டத்தைத் தொடங்குங்கள்.", en: "Complete one project, gather feedback and then begin the next stage." }
+  },
+  research: {
+    support: { ta: "ஆழ்ந்த ஆய்வு அல்லது நிபுணத்துவப் படிப்பில் முன்னேற்றம் கிடைக்கலாம்.", en: "Progress may be possible in deep research or specialist study." },
+    impact: { ta: "ஆரம்பக் கருத்துகள் திருத்தப்பட வேண்டியிருக்கலாம்; ஆதாரங்களை உறுதிப்படுத்த நேரம் தேவைப்படும்.", en: "Initial ideas may need revision, and verifying sources may take time." },
+    mixed: { ta: "புதிய புரிதல் உருவாகலாம்; அதை நம்பகமான முடிவாக்க ஆதாரச் சரிபார்ப்பு தொடர வேண்டும்.", en: "New understanding may emerge, while source verification remains necessary for a reliable conclusion." },
+    focus: {"8":{"ta":"ஆழ்ந்த ஆய்வு மற்றும் மறுபரிசீலனை முக்கியமாகலாம்.","en":"Deep investigation and re-evaluation may matter."},"9":{"ta":"உயர்கல்வி மற்றும் நிபுணர் வழிகாட்டுதல் உதவலாம்.","en":"Advanced study and expert guidance may help."}},
+    guidance: { ta: "ஆதாரங்களை ஒப்பிட்டு ஆராய்ச்சி குறிப்புகளை ஒழுங்குபடுத்துங்கள்.", en: "Compare sources and organise your research notes." }
+  },
+  friends: {
+    support: { ta: "நம்பகமான நண்பர்கள் அல்லது தொழில்முறை தொடர்புகள் வழியாக ஒத்துழைப்பு கிடைக்கலாம்.", en: "Cooperation may come through dependable friends or professional contacts." },
+    impact: { ta: "பல அழைப்புகளுக்கும் நேரம் ஒதுக்குவதால் முக்கிய உறவுகள் மற்றும் தனிப்பட்ட திட்டங்கள் பின்தள்ளப்படலாம்.", en: "Giving time to too many invitations may push important relationships and personal plans aside." },
+    mixed: { ta: "ஆதரவு வலையமைப்பு விரியலாம்; உறவுகளின் தரம் மற்றும் எல்லைகளைப் பாதுகாப்பது அவசியம்.", en: "Your support network may widen, while relationship quality and boundaries need protection." },
+    focus: {"11":{"ta":"நண்பர்கள் மற்றும் நீண்டகாலத் தொடர்புகள் முன்னிலையாகலாம்.","en":"Friends and long-term networks may take priority."}},
+    guidance: { ta: "நேரம், உதவி மற்றும் பணம் குறித்த எதிர்பார்ப்புகளைத் தெளிவுபடுத்துங்கள்.", en: "Clarify expectations around time, help and money." }
+  },
+  fame: {
+    support: { ta: "பணியின் தெரிவும் அங்கீகாரமும் அதிகரிக்க வாய்ப்பு இருக்கலாம்.", en: "Your work may become more visible and receive recognition." },
+    impact: { ta: "அங்கீகாரம் தாமதமாகலாம் அல்லது பொதுத் தொடர்பில் தவறான புரிதல் உருவாகலாம்.", en: "Recognition may be delayed or public communication may be misunderstood." },
+    mixed: { ta: "பொது தெரிவு உயரலாம்; நற்பெயரை நிலைநிறுத்த பொறுப்பான தொடர்பு முக்கியம்.", en: "Public visibility may increase, while responsible communication is important for maintaining reputation." },
+    focus: {"10":{"ta":"தொழில்முறை நிலை மற்றும் பொது அங்கீகாரம் முக்கியமாகலாம்.","en":"Professional standing and public recognition may matter."}},
+    guidance: { ta: "செயல்களின் விளைவுகளைப் பதிவு செய்து தகவலைத் தெளிவாகப் பகிருங்கள்.", en: "Document results and communicate information clearly." }
+  },
+  leadership: {
+    support: { ta: "குழுவை வழிநடத்தும் அல்லது பெரிய பொறுப்பை ஏற்கும் வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to lead a team or accept wider responsibility." },
+    impact: { ta: "அதிகாரமும் பொறுப்பும் பொருந்தாவிட்டால் சுமை அதிகரிக்கலாம்.", en: "Workload may rise if authority and responsibility are not aligned." },
+    mixed: { ta: "தலைமை வாய்ப்பு வளரலாம்; பொறுப்புகளைப் பகிர்ந்து குழுவின் திறனைப் பயன்படுத்த வேண்டும்.", en: "Leadership opportunities may grow, while responsibilities need to be delegated and the team's abilities used." },
+    focus: {"1":{"ta":"முன்முயற்சி மற்றும் முடிவெடுக்கும் பொறுப்பு முக்கியமாகலாம்.","en":"Initiative and decision-making responsibility may matter."},"10":{"ta":"பதவி மற்றும் நிர்வாக அதிகாரம் கவனிக்கப்படலாம்.","en":"Role and managerial authority may need attention."}},
+    guidance: { ta: "அதிகார வரம்பு, வளங்கள் மற்றும் பணிப் பகிர்வைத் தெளிவுபடுத்துங்கள்.", en: "Clarify authority, resources and task allocation." }
+  },
+  stamina: {
+    support: { ta: "தொடர்ச்சியான செயல் மற்றும் ஒழுங்கு மூலம் பணிகளை நிறைவேற்றும் திறன் வலுப்படலாம்.", en: "Consistent action and routine may strengthen your ability to complete tasks." },
+    impact: { ta: "அதிகப் பொறுப்புகளை ஏற்றுக்கொள்வதால் சோர்வு ஏற்படலாம்; தனிப்பட்ட உடல் வரம்புகளைப் புறக்கணிக்க வேண்டாம்.", en: "Taking on too many duties may cause fatigue; do not ignore personal limits." },
+    mixed: { ta: "முன்முயற்சி உயரலாம்; இதனுடன் ஓய்வு மற்றும் அளவான செயல்பாடு அவசியம்.", en: "Initiative may increase, while rest and measured activity remain essential." },
+    focus: {"3":{"ta":"முயற்சி மற்றும் செயல் வேகம் முக்கியமாகலாம்.","en":"Effort and pace of action may be important."}},
+    guidance: { ta: "உடல்நிலைக்கு ஏற்ற அட்டவணையையும் மீள்சீரமைப்பு நேரத்தையும் வைத்திருங்கள்.", en: "Keep a schedule suited to your condition and allow recovery time." }
+  },
+  dharma: {
+    support: { ta: "சேவை, பயணம் அல்லது ஆன்மிகக் கற்றலில் ஈடுபட வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity for service, travel or spiritual learning." },
+    impact: { ta: "நேரம், செலவு அல்லது குடும்பப் பொறுப்புகள் காரணமாகத் திட்டம் மாற்றப்படலாம்.", en: "Time, costs or family duties may require changes to the plan." },
+    mixed: { ta: "நம்பிக்கை சார்ந்த பயிற்சி வளரலாம்; அதை அன்றாடப் பொறுப்புகளுடன் சமநிலைப்படுத்த வேண்டும்.", en: "Faith-based practice may deepen, while it needs to remain balanced with everyday duties." },
+    focus: {"9":{"ta":"ஆசிரியர், கல்வி மற்றும் தர்ம நோக்கம் முன்னிலையாகலாம்.","en":"Teachers, learning and purpose may take priority."},"12":{"ta":"யாத்திரை, சேவை மற்றும் தனிநேரம் கவனிக்கப்படலாம்.","en":"Pilgrimage, service and quiet time may matter."}},
+    guidance: { ta: "உங்களுக்கு ஏற்ற நடைமுறையைத் தேர்ந்து நிதானமாகத் தொடருங்கள்.", en: "Choose a practice that suits you and continue it steadily." }
+  },
+  tech: {
+    support: { ta: "புதிய தொழில்நுட்பத் திறனைப் பயன்படுத்தி பணியை மேம்படுத்த வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to improve work through a new technical skill." },
+    impact: { ta: "கருவி அல்லது முறையை விரைவாக மாற்றுவதால் பயிற்சி மற்றும் நடைமுறை சிக்கல்கள் ஏற்படலாம்.", en: "Rapidly changing tools or methods may create training and practical challenges." },
+    mixed: { ta: "புதுமை முயற்சி பலன் தரலாம்; அதைச் சிறு கட்டமாகச் சோதித்து பாதுகாப்பாகப் பயன்படுத்த வேண்டும்.", en: "Innovation may be useful, while it should be tested in stages and used safely." },
+    focus: {"3":{"ta":"தொழில்நுட்பக் கற்றல் மற்றும் தொடர்புத்திறன் முக்கியமாகலாம்.","en":"Technical learning and communication may matter."},"10":{"ta":"பணியில் புதுமையை நடைமுறைப்படுத்தும் பொறுப்பு வரலாம்.","en":"Responsibility for implementing innovation at work may arise."}},
+    guidance: { ta: "ஒரு சிறு திட்டத்தில் கற்றதைச் சோதித்து தரத்தை மதிப்பிடுங்கள்.", en: "Test what you learn in a small project and assess quality." }
+  },
+  laterlife: {
+    support: { ta: "பிற்கால வாழ்க்கை, இருப்பிடம் மற்றும் நேர ஒழுங்கைத் திட்டமிட தெளிவு கிடைக்கலாம்.", en: "There may be greater clarity for planning later-life routines and living arrangements." },
+    impact: { ta: "குடும்பத் தேவைகள் அல்லது பொருளாதார நிலை மாறுவதால் நீண்டகாலத் திட்டம் திருத்தப்படலாம்.", en: "Family needs or financial circumstances may require revisions to a long-term plan." },
+    mixed: { ta: "எதிர்காலத் தயாரிப்பு மேம்படலாம்; ஆனால் திட்டம் நிஜமான சேமிப்பு, உடல்நலத் தேவைகள் மற்றும் ஆதரவின் அடிப்படையில் அமைய வேண்டும்.", en: "Future preparation may improve, while plans should reflect realistic savings, wellbeing needs and support." },
+    focus: {"4":{"ta":"வசிப்பிடம் மற்றும் குடும்ப ஆதரவு முக்கியமாகலாம்.","en":"Living arrangements and family support may matter."},"12":{"ta":"ஓய்வு, செலவு மற்றும் தனிநேரம் கவனிக்கப்படலாம்.","en":"Rest, expenses and private time may need attention."}},
+    guidance: { ta: "நிதி மற்றும் குடும்பத் திட்டங்களை நம்பகமான தகவல்களுடன் அவ்வப்போது புதுப்பியுங்கள்.", en: "Review financial and family plans periodically using reliable information." }
   }
 });
