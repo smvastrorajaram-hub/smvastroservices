@@ -8,6 +8,10 @@ on:
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
       - 'tests/prediction-v2-*.test.mjs'
       - 'scripts/build-prediction-v2-1992-quality-pdf.py'
       - '.github/workflows/prediction-v2-tests.yml'
@@ -21,6 +25,10 @@ on:
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/d1-15-year-reading.mjs'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/horoscope.css'
       - 'tests/prediction-v2-*.test.mjs'
       - 'scripts/build-prediction-v2-1992-quality-pdf.py'
       - '.github/workflows/prediction-v2-tests.yml'
@@ -49,6 +57,9 @@ jobs:
       - name: Check V1 and V2 JavaScript syntax
         run: |
           node --check prediction-synthesis.js
+          node --check public/horoscope/horoscope.js
+          node --check public/horoscope/d1-15-year-reading.mjs
+          node --check public/horoscope/sw.js
           for file in public/horoscope/prediction-v2/*.mjs tests/prediction-v2-*.test.mjs; do
             node --check "$file"
           done

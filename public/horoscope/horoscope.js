@@ -2364,6 +2364,9 @@ try{
         // observations IN each house; do not append legacy separate II/III/80y.
         const v302=window.SMVD1IntegratedV303;
         if(!v302?.build||!v302?.html)throw new Error('Missing d1-integrated-reading.js and strength dependency');
+        delete lifeSlot.dataset.smvPredictionV2;
+        delete root.dataset.smvPredictionV2;
+        delete root.__smvPredictionV2Result;
         const context={currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,birthPlace:contextBirthPlace};
         const natalOnly=v302.build(fullChart,lang,context,null);
         lifeSlot.innerHTML=v302.html(natalOnly);
@@ -2392,8 +2395,39 @@ try{
           const report=base.language===lang?base:mod.translate15Year(full,base,lang);
           // No recalculation on Tamil/English toggle: cached Swiss dates and
           // same original natal chart are reused; only narrative translation runs.
-          const next=v302.build(fullChart,lang,context,report);
-          lifeSlot.innerHTML=v302.html(next);
+          const legacyNext=v302.build(fullChart,lang,context,report);
+          try{
+            const [v2Engine,v2View]=await Promise.all([
+              import('./prediction-v2/index.mjs'),
+              import('./prediction-v2/report.mjs')
+            ]);
+            const v2=v2Engine.buildPredictionV2FromWebsiteFullResult(full,{
+              referenceDate:dailyDate,
+              language:lang,
+              lifeTimeline:base,
+              context
+            });
+            if(v2?.ok!==true || v2?.policy?.websiteCalculationReused!==true ||
+               v2?.websiteSourceCoverage?.hasTransitTimeline!==true ||
+               !(v2?.inputCoverage?.transitWindows>0)){
+              throw new Error('V2 requires a matching, validated V1 15-year transit timeline before replacing Section X.');
+            }
+            lifeSlot.innerHTML=v2View.buildPredictionV2ReportHtml(v2,lang);
+            lifeSlot.dataset.smvPredictionV2='active';
+            root.dataset.smvPredictionV2='active';
+            root.__smvPredictionV2Result=v2;
+          }catch(v2Error){
+            lifeSlot.innerHTML=v302.html(legacyNext);
+            lifeSlot.dataset.smvPredictionV2='v1-fallback';
+            root.dataset.smvPredictionV2='v1-fallback';
+            const note=document.createElement('p');
+            note.className='small smv-prediction-v2-fallback';
+            note.textContent=lang==='ta'
+              ?'Prediction Engine V2-க்கு தேவையான chart/transit ஆதாரம் முழுமையாகக் கிடைக்காததால், இந்த அறிக்கையில் பழைய V1 பலன் மட்டும் fallback ஆகக் காட்டப்படுகிறது. இதை V2 கணிப்பாகக் கருத வேண்டாம்.'
+              :'The required chart/transit evidence for Prediction Engine V2 was unavailable. This report is showing the legacy V1 reading as a fallback, not as a V2 prediction.';
+            lifeSlot.prepend(note);
+            console.warn('[SMV Prediction V2 preview fallback]',v2Error);
+          }
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
         }).catch(error=>{
           if(!stillCurrent())return;
@@ -2422,6 +2456,8 @@ try{
             if(!advancedRoot)return;
             const readiness=()=>{
               const section=advancedRoot.querySelector('.smv-advanced-part.life-predictions');
+              const v2Report=section?.querySelector('.smv-prediction-v2-report[data-smv-prediction-v2-ready="1"]');
+              if(v2Report)return {ready:true,failure:''};
               const integrated=section?.querySelector('.smv-v303-integrated[data-smv-integrated="12"]');
               const topics=integrated?.querySelectorAll('.smv-v303-house[data-d1-topic]')||[];
               const ids=new Set(Array.from(topics,t=>Number(t.getAttribute('data-d1-topic'))));

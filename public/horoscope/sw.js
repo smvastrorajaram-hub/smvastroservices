@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261208-auth-session-v1' : 'smv-20261208-auth-session-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-prediction-v2-v1' : 'smv-20261209-prediction-v2-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v357-independent-jupiter-periods-20261206' : 'v357-independent-jupiter-periods-20261206';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v358-prediction-v2-v1-handoff-20261209' : 'v358-prediction-v2-v1-handoff-20261209';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -25,6 +25,30 @@ const CORE=[
   ...PAGES_DEV_HELPER_FILES,'./report-identity.js','./boot.mjs','./horoscope-auth.mjs','./report-store.mjs',
   './chart-style.js','./config.js','./d9-reading.js','./marriage-matching.js',
   './marriage-basic-report.mjs','./matching-timeline.mjs','./d1-15-year-reading.mjs',
+  './prediction-v2/index.mjs',
+  './prediction-v2/input.mjs',
+  './prediction-v2/adapter.mjs',
+  './prediction-v2/website-adapter.mjs',
+  './prediction-v2/calculation.mjs',
+  './prediction-v2/varga.mjs',
+  './prediction-v2/dasha.mjs',
+  './prediction-v2/transit.mjs',
+  './prediction-v2/ashtakavarga.mjs',
+  './prediction-v2/jaimini.mjs',
+  './prediction-v2/jyotisha-interpretation.mjs',
+  './prediction-v2/evidence.mjs',
+  './prediction-v2/domains.mjs',
+  './prediction-v2/event-catalog.mjs',
+  './prediction-v2/events.mjs',
+  './prediction-v2/event-timing.mjs',
+  './prediction-v2/timing.mjs',
+  './prediction-v2/scoring.mjs',
+  './prediction-v2/domain-narrative-copy.mjs',
+  './prediction-v2/domain-narrative.mjs',
+  './prediction-v2/event-narrative-copy.mjs',
+  './prediction-v2/narrative.mjs',
+  './prediction-v2/compare.mjs',
+  './prediction-v2/report.mjs',
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
@@ -91,6 +115,30 @@ const REQUIRED_CORE=new Set([
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
   './d1-15-year-reading.mjs',
+  './prediction-v2/index.mjs',
+  './prediction-v2/input.mjs',
+  './prediction-v2/adapter.mjs',
+  './prediction-v2/website-adapter.mjs',
+  './prediction-v2/calculation.mjs',
+  './prediction-v2/varga.mjs',
+  './prediction-v2/dasha.mjs',
+  './prediction-v2/transit.mjs',
+  './prediction-v2/ashtakavarga.mjs',
+  './prediction-v2/jaimini.mjs',
+  './prediction-v2/jyotisha-interpretation.mjs',
+  './prediction-v2/evidence.mjs',
+  './prediction-v2/domains.mjs',
+  './prediction-v2/event-catalog.mjs',
+  './prediction-v2/events.mjs',
+  './prediction-v2/event-timing.mjs',
+  './prediction-v2/timing.mjs',
+  './prediction-v2/scoring.mjs',
+  './prediction-v2/domain-narrative-copy.mjs',
+  './prediction-v2/domain-narrative.mjs',
+  './prediction-v2/event-narrative-copy.mjs',
+  './prediction-v2/narrative.mjs',
+  './prediction-v2/compare.mjs',
+  './prediction-v2/report.mjs',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
