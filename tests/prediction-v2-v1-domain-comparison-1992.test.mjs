@@ -39,7 +39,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Emotional response and family needs are included in the personal-character reading.',
       'The report treats extra effort, obligations or change as one factor, not as a guaranteed adverse outcome.'
     ],
-    v2Domains: ['turningpoints', 'health', 'status']
+    v2Domains: ['turningpoints', 'health', 'status', 'mind', 'stamina', 'leadership']
   },
   {
     v1Section: 2,
@@ -55,7 +55,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Clear speech, written records and explicit financial expectations are emphasized.',
       'Family support and disagreement over money may coexist.'
     ],
-    v2Domains: ['finance', 'family', 'skills']
+    v2Domains: ['finance', 'family', 'skills', 'income', 'investment', 'inheritance']
   },
   {
     v1Section: 3,
@@ -71,7 +71,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Changing the objective too often can leave efforts unfinished.',
       'Clear expectations help with sibling duties, shared tasks and communication.'
     ],
-    v2Domains: ['skills', 'siblings']
+    v2Domains: ['skills', 'siblings', 'intellect', 'creativity', 'tech', 'friends', 'stamina']
   },
   {
     v1Section: 4,
@@ -86,7 +86,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Property ownership records, maintenance costs and documents require review.',
       'Family responsibilities may postpone personal plans.'
     ],
-    v2Domains: ['property', 'family', 'parents']
+    v2Domains: ['property', 'family', 'parents', 'vehicles', 'inheritance', 'mind']
   },
   {
     v1Section: 5,
@@ -101,7 +101,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Mentoring younger people is considered alongside avoiding rigid expectations for children.',
       'Creative work and planning benefit from measured, staged effort.'
     ],
-    v2Domains: ['education', 'children', 'skills']
+    v2Domains: ['education', 'children', 'skills', 'intellect', 'creativity', 'research', 'tech']
   },
   {
     v1Section: 6,
@@ -117,7 +117,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Tracking repayment dates and keeping written records are practical safeguards.',
       'Stable sleep, meals and daily routines support personal care.'
     ],
-    v2Domains: ['debtcompetition', 'career', 'health']
+    v2Domains: ['debtcompetition', 'career', 'health', 'legal', 'rivals', 'stamina', 'mind', 'income']
   },
   {
     v1Section: 7,
@@ -133,7 +133,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Written roles and clear responsibilities help reduce partnership disputes.',
       'Work schedules, distance and boundaries can affect shared time.'
     ],
-    v2Domains: ['marriage', 'business']
+    v2Domains: ['marriage', 'business', 'love', 'spouse', 'harmony', 'legal']
   },
   {
     v1Section: 8,
@@ -149,7 +149,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Methodical verification is preferred over unverified suspicion.',
       'Preventive wellbeing is discussed without assigning a specific disease or lifespan.'
     ],
-    v2Domains: ['turningpoints', 'finance', 'property', 'health']
+    v2Domains: ['turningpoints', 'finance', 'property', 'health', 'inheritance', 'investment', 'legal', 'rivals']
   },
   {
     v1Section: 9,
@@ -165,7 +165,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Specialist study is considered as a route to opportunities beyond a familiar role.',
       'Travel and remote opportunities require documentation and planning.'
     ],
-    v2Domains: ['parents', 'education', 'fortune', 'foreigntravel', 'spirituality']
+    v2Domains: ['parents', 'education', 'fortune', 'foreigntravel', 'spirituality', 'foreign', 'research', 'dharma']
   },
   {
     v1Section: 10,
@@ -181,7 +181,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Greater responsibility may develop, while recognition can lag behind effort.',
       'Workload, delegation and professional sustainability are considered together.'
     ],
-    v2Domains: ['career', 'jobchange', 'status']
+    v2Domains: ['career', 'jobchange', 'status', 'govjob', 'income', 'leadership', 'fame', 'tech']
   },
   {
     v1Section: 11,
@@ -196,7 +196,7 @@ const V1_DOMAIN_BASELINE = Object.freeze([
       'Clear client terms help reduce disputed or delayed payments.',
       'Long-term goals benefit from staged planning and dependable relationships.'
     ],
-    v2Domains: ['finance', 'business', 'status', 'siblings']
+    v2Domains: ['finance', 'business', 'status', 'siblings', 'income', 'investment', 'friends', 'fame']
   },
   {
     v1Section: 12,
@@ -241,11 +241,11 @@ test('1992 V1 twelve-domain baseline is compared with independently calculated V
   assert.equal(result.calculation.birthUtcDateTime, '1992-07-31T16:35:28.000Z');
 
   assert.equal(V1_DOMAIN_BASELINE.length, 12);
-  assert.equal(DOMAIN_DEFINITIONS.length, 19);
-  assert.equal(EVENT_RULES.length, 38);
-  assert.equal(result.domains.length, 19);
-  assert.equal(result.domainNarrativeAudit.length, 19);
-  assert.equal(result.interpretationAudit.eventRuleCount, 38);
+  assert.equal(DOMAIN_DEFINITIONS.length, 41);
+  assert.equal(EVENT_RULES.length, 62);
+  assert.equal(result.domains.length, 41);
+  assert.equal(result.domainNarrativeAudit.length, 41);
+  assert.equal(result.interpretationAudit.eventRuleCount, 62);
   assert.equal(result.interpretationAudit.customerReportApproved, false);
 
   const summaryByDomain = new Map(result.domainNarrative.map(item => [item.domain, item]));
@@ -301,7 +301,7 @@ test('1992 V1 twelve-domain baseline is compared with independently calculated V
   );
 
   const report = {
-    artifactVersion: 'smv-prediction-v2-v1-domain-comparison-1992-v1',
+    artifactVersion: 'smv-prediction-v2-v1-domain-comparison-1992-v2',
     generatedAt: new Date().toISOString(),
     classification: 'Publicly approved birth-data QA; V1 topic-coverage crosswalk against independent V2 shadow output',
     birthInput: {
