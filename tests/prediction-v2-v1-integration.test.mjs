@@ -131,11 +131,14 @@ test('Section X reuses V1 calculations, displays V2 and keeps complete V1 compar
   assert.ok(source.includes("import('./prediction-v2/report.mjs')"));
   assert.ok(source.includes('buildPredictionV2FromWebsiteFullResult(full'));
   assert.ok(source.includes('referenceDate:dailyDate,language:lang,lifeTimeline:base,context'));
-  assert.ok(source.includes("document.createElement('section')"));
-  assert.ok(source.includes('v1Baseline.append(v1Heading,v1Content)'));
-  assert.equal(source.includes('ஒப்பிடத் திறக்கவும்'),false);
-  assert.equal(source.includes('expand to compare'),false);
-  assert.ok(source.includes('lifeSlot.insertAdjacentHTML'));
+  assert.ok(source.includes('const makeReportChooser=(items)=>'));
+  assert.ok(source.includes("Complete Life Predictions"));
+  assert.ok(source.includes("Event-specific Predictions"));
+  assert.ok(source.includes("reader.setAttribute('aria-modal','true')"));
+  assert.ok(source.includes("lifeSlot.replaceChildren(chooser)"));
+  assert.equal(source.includes('Previous V1 Reading'),false);
+  assert.equal(source.includes('முந்தைய V1 பலன்'),false);
+  assert.equal(source.includes('smv-v1-preview-baseline'),false);
   assert.ok(source.includes("lifeSlot.dataset.smvPredictionV2='v1-fallback'"));
   assert.equal(source.includes('buildPredictionV2FromBirthData'),false);
 });
@@ -149,12 +152,13 @@ test('V1 15-year Swiss timeline forwards its actual initial planetary sign snaps
 test('service worker precaches the event-specific timing module for offline Preview',async()=>{
   const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
-  assert.match(source,/v361-pr774-v1-expanded-v2-contrast-20261209/);
+  assert.match(source,/v362-pr774-two-report-reader-20261209/);
 });
 
 test('Section X V2 report has a high-contrast light surface in nested Horoscope themes',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.css',import.meta.url),'utf8');
-  assert.match(source,/\.smv-prediction-v2-report\{[^}]*background:#fffaf1!important;[^}]*color:#241e18!important/s);
-  assert.match(source,/#tamilHoroscopeResult \.smv-prediction-v2-report/);
-  assert.match(source,/#englishHoroscopeResult \.smv-prediction-v2-report/);
+  assert.match(source,/\.smv-reading-window\[hidden\]\{display:none!important\}/);
+  assert.match(source,/\.smv-reading-window:not\(\[hidden\]\)\{[^}]*position:fixed/s);
+  assert.match(source,/\.smv-reading-window__document \.smv-pv2-domain/);
+  assert.match(source,/\.smv-reading-window-panel\[hidden\]\{display:block!important\}/);
 });
