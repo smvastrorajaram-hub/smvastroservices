@@ -101,7 +101,7 @@ test('Horoscope activates its small shell first and defers the complete offline 
 test('Horoscope prioritizes the visible header logo and lazy-loads repeated tiny brand marks', () => {
   const html = read('public/horoscope/index.html');
   assert.ok(html.includes('rel="preload" as="image" href="./assets/smv-horoscope-header-logo.png'));
-  const cssLink = html.indexOf('rel="stylesheet" href="horoscope.css?v=20261209-report-box-contrast-v1"');
+  const cssLink = html.indexOf('rel="stylesheet" href="horoscope.css?v=20261209-force-cream-report-bg-v1"');
   const firstHeadScript = html.indexOf('<script');
   assert.ok(cssLink >= 0 && cssLink < firstHeadScript, 'The main Horoscope CSS must start before early inline scripts.');
   assert.match(html, /horoscope\.css\?v=20261209-report-box-contrast-v1" fetchpriority="high"/);
