@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261209-shell-clean-v1' : 'smv-20261209-shell-clean-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261208-auth-session-v1' : 'smv-20261208-auth-session-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v359-pr765-766-v1-preview-20261209' : 'v359-pr765-766-v1-preview-20261209';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v357-independent-jupiter-periods-20261206' : 'v357-independent-jupiter-periods-20261206';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -24,30 +24,8 @@ const CORE=[
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   ...PAGES_DEV_HELPER_FILES,'./report-identity.js','./boot.mjs','./horoscope-auth.mjs','./report-store.mjs',
   './chart-style.js','./config.js','./d9-reading.js','./marriage-matching.js',
+  './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js',
   './marriage-basic-report.mjs','./matching-timeline.mjs','./d1-15-year-reading.mjs',
-  './prediction-v2/index.mjs',
-  './prediction-v2/input.mjs',
-  './prediction-v2/adapter.mjs',
-  './prediction-v2/website-adapter.mjs',
-  './prediction-v2/calculation.mjs',
-  './prediction-v2/varga.mjs',
-  './prediction-v2/dasha.mjs',
-  './prediction-v2/transit.mjs',
-  './prediction-v2/ashtakavarga.mjs',
-  './prediction-v2/jaimini.mjs',
-  './prediction-v2/jyotisha-interpretation.mjs',
-  './prediction-v2/evidence.mjs',
-  './prediction-v2/domains.mjs',
-  './prediction-v2/event-catalog.mjs',
-  './prediction-v2/events.mjs',
-  './prediction-v2/timing.mjs',
-  './prediction-v2/scoring.mjs',
-  './prediction-v2/domain-narrative-copy.mjs',
-  './prediction-v2/domain-narrative.mjs',
-  './prediction-v2/event-narrative-copy.mjs',
-  './prediction-v2/narrative.mjs',
-  './prediction-v2/compare.mjs',
-  './prediction-v2/report.mjs',
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
@@ -114,29 +92,6 @@ const REQUIRED_CORE=new Set([
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
   './d1-15-year-reading.mjs',
-  './prediction-v2/index.mjs',
-  './prediction-v2/input.mjs',
-  './prediction-v2/adapter.mjs',
-  './prediction-v2/website-adapter.mjs',
-  './prediction-v2/calculation.mjs',
-  './prediction-v2/varga.mjs',
-  './prediction-v2/dasha.mjs',
-  './prediction-v2/transit.mjs',
-  './prediction-v2/ashtakavarga.mjs',
-  './prediction-v2/jaimini.mjs',
-  './prediction-v2/jyotisha-interpretation.mjs',
-  './prediction-v2/evidence.mjs',
-  './prediction-v2/domains.mjs',
-  './prediction-v2/event-catalog.mjs',
-  './prediction-v2/events.mjs',
-  './prediction-v2/timing.mjs',
-  './prediction-v2/scoring.mjs',
-  './prediction-v2/domain-narrative-copy.mjs',
-  './prediction-v2/domain-narrative.mjs',
-  './prediction-v2/event-narrative-copy.mjs',
-  './prediction-v2/narrative.mjs',
-  './prediction-v2/compare.mjs',
-  './prediction-v2/report.mjs',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
@@ -183,16 +138,6 @@ const REQUIRED_CORE=new Set([
   './offline/vendor/wasm/swisseph.mjs','./offline/vendor/wasm/swisseph.wasm',
   './offline/vendor/wasm/swisseph.data'
 ]);
-
-const SHELL_CORE=[
-  './','./index.html','./horoscope.css','./smv-ui.css','./v359-symmetric-gutters.css',
-  './manifest-en.webmanifest','./manifest-ta.webmanifest',
-  './assets/favicon-horoscope.png','./assets/favicon-horoscope.ico',
-  './pwa.js?v=20261209-shell-first-v2',
-  './horoscope-auth.mjs?v=20261209-auth-clean-v1'
-];
-const REQUIRED_SHELL=new Set(['./index.html','./horoscope.css']);
-
 
 const ONLINE_ONLY_ROOTS=new Set([
   'api','auth','wallet','payment','payments','razorpay','session','sessions',
@@ -328,31 +273,7 @@ async function preservePreviousOfflineCore(target){
   }
 }
 
-async function cacheShell(concurrency=4){
-  let index=0;
-  const failures=[];
-  const jobs=Array.from({length:Math.min(concurrency,SHELL_CORE.length)},async()=>{
-    while(index<SHELL_CORE.length){
-      const path=SHELL_CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
-      const target=await caches.open(SHELL_CACHE);
-      const exactSaved=await target.match(request);
-      let saved=exactSaved||await target.match(request,{ignoreSearch:true})||
-        await caches.match(request,{ignoreSearch:true});
-      if(saved?.ok)await target.put(request,saved.clone());
-      try{
-        const response=await fetchWithTimeout(request,10000);
-        if(response?.ok)await target.put(request,response.clone());
-        else if(REQUIRED_SHELL.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
-      }catch(error){
-        if(REQUIRED_SHELL.has(path)&&!saved)failures.push(path+' ('+String(error?.message||error)+')');
-      }
-    }
-  });
-  await Promise.all(jobs);
-  if(failures.length)throw new Error('Required Horoscope shell assets failed to cache: '+failures.join(', '));
-}
-
-async function cacheCore(concurrency=2){
+async function cacheCore(concurrency=6){
   await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE));
   let index=0;
   const failures=[];
@@ -380,36 +301,16 @@ async function cacheCore(concurrency=2){
   if(failures.length)throw new Error('Required Horoscope offline UI/calculation assets failed to cache: '+failures.join(', '));
 }
 
-const OFFLINE_CORE_READY_URL=cacheURL('./__smv_horoscope_offline_core_ready__');
-let offlineCorePrefetchPromise=null;
-async function prefetchOfflineCore(){
-  const shell=await caches.open(SHELL_CACHE);
-  const marker=new Request(OFFLINE_CORE_READY_URL);
-  if(await shell.match(marker))return;
-  if(offlineCorePrefetchPromise)return offlineCorePrefetchPromise;
-  offlineCorePrefetchPromise=(async()=>{
-    await cacheCore(2);
-    await shell.put(marker,new Response('ready',{headers:{'Content-Type':'text/plain'}}));
-  })().finally(()=>{offlineCorePrefetchPromise=null;});
-  return offlineCorePrefetchPromise;
-}
-
 self.addEventListener('message',event=>{
-  if(event.data?.type==='SMV_HOROSCOPE_PREFETCH_OFFLINE_CORE'){
-    event.waitUntil(prefetchOfflineCore().catch(error=>{
-      console.warn('SMV HOROSCOPE offline calculation assets are still downloading; retry on a later visit.',error);
-    }));
-    return;
-  }
   if(event.data?.type!=='SMV_HOROSCOPE_PREFETCH_OFFLINE_PLACES')return;
   event.waitUntil((async()=>prefetchIndiaPlaceShards(await caches.open(LOCATION_CACHE),'./offline/places/india-manifest.json','./offline/places/india/'))().catch(error=>{
     console.warn('SMV HOROSCOPE offline place pack is incomplete; it will retry on a later visit.',error);
   }));
 });
 self.addEventListener('install',event=>{
-  // Only the small UI shell gates activation. The full offline calculation
-  // bundle is prefetched after first paint by pwa.js via a message.
-  event.waitUntil(cacheShell(4).then(()=>self.skipWaiting()));
+  // Do not hold worker activation open while downloading the large place index.
+  // The page starts this download as soon as the new worker becomes ready.
+  event.waitUntil(cacheCore(6).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
