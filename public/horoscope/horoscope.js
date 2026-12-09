@@ -2485,14 +2485,21 @@ try{
   }
   
   window.__smvLoadBasicPanchang=async function(payload,root){
+    const timing=window.__SMV_HORO_TIMING__;
+    const coreTiming=timing?.start('Basic birth/daily Panchang + daily Transit');
     const now=new Date(),offset=Number(payload.utcOffsetMinutes??330),local=new Date(now.getTime()+offset*60000),dailyDate=local.toISOString().slice(0,10),dailyTime=local.toISOString().slice(11,16),daily={...payload,date:dailyDate,time:dailyTime};
     await window.SMVEngineReady;const bp=window.SMVOffline.panchang(payload);const dp=window.SMVOffline.panchang(daily),trans=window.SMVOffline.transit(daily);
+    timing?.end(coreTiming);
+    const subhaTiming=timing?.start('Subha Janana calculation');
     const {buildSubhaJanana}=await import('./subha-janana.mjs');
     const birthMetadata=window.__smvGetReportContext?.('advanced_analysis')||{};
     const subhaJanana=await buildSubhaJanana(bp,root.__smvBirthChart||{},{...payload,...birthMetadata,date:payload.date,time:payload.time,lat:payload.lat,lon:payload.lon,timezone:birthMetadata.timezone||payload.timezone},payload.language);
+    timing?.end(subhaTiming);
+    const renderTiming=timing?.start('Panchang report rendering');
     const slot=root.querySelector('#birthTimePanchangSlot');if(slot)slot.innerHTML=await renderBirthTimePanchang(bp,payload.language,payload.date,payload.time,subhaJanana,payload.name||birthMetadata.name);
     const transitSlot=root.querySelector('.daily-transit-panchang-slot');if(transitSlot)renderTransitPanchang(trans,dp,payload.language,transitSlot.id);
     root.__smvBasicData={birthPanchang:bp,dailyPanchang:dp,transit:trans,subhaJanana,referenceDate:dailyDate,referenceTime:dailyTime,language:payload.language==='en'?'en':'ta'};
+    timing?.end(renderTiming);
   };
 async function renderBirthTimePanchang(p,lang,fallbackDate='',fallbackTime='',subhaJananaHtml='',birthName=''){
     const ta=lang==='ta',
