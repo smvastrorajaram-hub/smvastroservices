@@ -1,0 +1,56 @@
+name: Horoscope Generation Performance Regression
+
+on:
+  push:
+    branches: [perf/horoscope-generation-timing]
+    paths:
+      - 'public/horoscope/horoscope.js'
+      - 'public/horoscope/offline/performance-debug.mjs'
+      - 'public/horoscope/offline/offline-engine.mjs'
+      - 'public/horoscope/offline/server-wrapper.browser.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-de441-engine.browser.mjs'
+      - 'public/horoscope/offline/true-bphs-swiss-engine.browser.mjs'
+      - 'public/horoscope/offline/pvr-longevity-sodhya-timing.browser.mjs'
+      - 'tests/horoscope-generation-performance-regression.mjs'
+      - 'tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horoscope-generation-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  performance-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check the changed Horoscope calculation modules
+        run: |
+          set -euo pipefail
+          node --check public/horoscope/horoscope.js
+          node --check public/horoscope/offline/performance-debug.mjs
+          node --check public/horoscope/offline/offline-engine.mjs
+          node --check public/horoscope/offline/server-wrapper.browser.mjs
+          node --check public/horoscope/offline/swiss_vedic.browser.mjs
+          node --check public/horoscope/offline/true-bphs-de441-engine.browser.mjs
+          node --check public/horoscope/offline/true-bphs-swiss-engine.browser.mjs
+          node --check public/horoscope/offline/pvr-longevity-sodhya-timing.browser.mjs
+          node --check tests/horoscope-generation-performance-regression.mjs
+      - name: Verify lazy ephemeris loading and timing boundaries
+        run: node --test tests/horoscope-generation-performance-regression.mjs tests/calendar-swiss-ephemeris-lazy-files.test.mjs tests/horoscope-lazy-engine-load-regression.mjs tests/horoscope-generation-progress-regression.mjs
+      - name: Verify DE441 frame, BPHS input and shared Shadbala calculations
+        run: |
+          node tests/de441-bphs-ch27-cheshta-source-contract.mjs
+          node tests/de441-owen-frame-regression.mjs
+          node tests/bphs-shadbala-shared-assembly.mjs
+          node tests/swiss-mean-cheshta-frame-selection.mjs
+      - name: Run real Swiss .se1 BPHS numerical regression with lazy file loading
+        run: node tests/true-bphs-swiss-lahiri-mean-longitude-regression.mjs
