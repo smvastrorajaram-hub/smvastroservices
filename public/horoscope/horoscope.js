@@ -2404,6 +2404,9 @@ try{
           delete root.dataset.smvPredictionV2;
           delete root.__smvPredictionV2Result;
           window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready',{detail:{rootId,lang,meta:report.meta}}));
+          // Re-apply the Deep Engine panel after the legacy V1 async timeline
+          // finishes writing Section X, so V1 output is never left on screen.
+          if(rootId==='tamilAdvancedAstrology')window.SMVDeepUI?.mount?.();
         }).catch(error=>{
           if(!stillCurrent())return;
           lifeSlot.querySelector('[data-smv-long-pending-message]')?.remove();
