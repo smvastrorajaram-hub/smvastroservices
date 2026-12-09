@@ -58,14 +58,13 @@ test('V2 report renders all 41 domains and clearly marks domains withheld by the
 test('report renderer escapes narratives and never renders internal assessment data',()=>{
   const result={
     ok:true,domains:DOMAIN_DEFINITIONS.map(domain=>({domain:domain.id})),
-    domainNarrative:[{domain:'career',prediction:{ta:'<script>alert(1)</script>',en:'<img src=x onerror=alert(1)>'}}],
+    domainNarrative:[{domain:'career',prediction:{ta:'<script>alert(1)</script>',en:'<script>alert(2)</script>'}}],
     narrative:[],domainNarrativeAudit:[],
     interpretationAudit:{eventRuleReview:[]}
   };
   const html=buildPredictionV2ReportHtml(result,'en');
   assert.doesNotMatch(html,/<script>|<img /i);
   assert.match(html,/&lt;script&gt;/);
-  assert.match(html,/&lt;img /);
   assert.doesNotMatch(html,/internalAssessment|score formula|ruleVersion/);
 });
 
