@@ -128,7 +128,7 @@ test('V1 15-year Swiss timeline forwards its actual initial planetary sign snaps
 test('service worker precaches the event-specific timing module for offline Preview',async()=>{
   const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
   assert.ok(source.includes('./prediction-v2/event-timing.mjs'));
-  assert.match(source,/v360-pr774-41-62-v1-preview-20261209/);
+  assert.match(source,/v361-pr774-v1-expanded-v2-contrast-20261209/);
 });
 
 test('Section X V2 report has a high-contrast light surface in nested Horoscope themes',async()=>{
