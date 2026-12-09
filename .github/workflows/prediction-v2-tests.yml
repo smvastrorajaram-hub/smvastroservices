@@ -4,7 +4,7 @@ name: Prediction Engine V2 Regression Tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/prediction-v2-quality-improvements]
     paths:
       - 'prediction-synthesis.js'
       - 'public/horoscope/prediction-v2/**'
