@@ -155,7 +155,7 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
   income: {
     support: { ta: "பணியின் பொறுப்பு, கூடுதல் சேவை அல்லது புதிய வாடிக்கையாளர்கள் மூலம் வருமானத்தை உயர்த்தும் வாய்ப்பு இருக்கலாம்.", en: "There may be scope to improve earnings through responsibility, additional services or new clients." },
     impact: { ta: "வருமான உயர்வு தாமதமாகலாம் அல்லது கூடுதல் செலவுகள் கிடைக்கும் தொகையை குறைக்கலாம்.", en: "An income increase may be delayed or additional expenses may reduce the amount retained." },
-    mixed: { ta: "வருமான வளர்ச்சி சாத்தியமாகலாம்; அதே நேரத்தில் நிகர வருமானம் மற்றும் செலவுகளை ஒழுங்குபடுத்த வேண்டும்.", en: "Income growth may be possible, while net receipts and expenses still need careful organisation." },
+    mixed: { ta: "வருமான வளர்ச்சி சாத்தியமாகலாம்; இதனுடன் நிகர வருமானம் மற்றும் செலவுகளை ஒழுங்குபடுத்த வேண்டும்.", en: "Income growth may be possible, while net receipts and expenses still need careful organisation." },
     focus: {"2":{"ta":"குடும்ப வரவு, சேமிப்பு மற்றும் பேசித் தீர்மானிக்கும் நிதி விவரங்கள் முக்கியமாகலாம்.","en":"Household income, savings and clearly agreed financial terms may matter."},"11":{"ta":"வருமான இலக்குகள் மற்றும் தொடர்புகள் மூலம் கிடைக்கும் வாய்ப்புகள் முன்னிலையாகலாம்.","en":"Income goals and opportunities through networks may take priority."}},
     guidance: { ta: "பெறும் தொகை, பிடித்தங்கள், செலவுகள் மற்றும் சேமிப்பை தனித்தனியாகப் பதிவு செய்யுங்கள்.", en: "Track receipts, deductions, expenses and savings separately." }
   },
@@ -176,13 +176,13 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
   legal: {
     support: { ta: "ஒப்பந்தம் அல்லது நீண்டகாலத் தகராறு தொடர்பாக ஆவணங்களை ஒழுங்குபடுத்தி தீர்வு முயற்சி மேற்கொள்ள வாய்ப்பு இருக்கலாம்.", en: "There may be an opportunity to organise documents and seek resolution in a contract or prolonged dispute." },
     impact: { ta: "செயல்முறை தாமதமாகலாம் அல்லது எதிர்பாராத ஆதாரங்கள் தேவைப்படலாம். வெற்றி/தோல்வியை முன்கூட்டியே உறுதி செய்ய முடியாது.", en: "The process may be delayed or require unexpected evidence. The outcome cannot be guaranteed in advance." },
-    mixed: { ta: "சட்ட விவகாரத்தில் முன்னேற்றம் இருக்கலாம்; ஆனால் நடைமுறை நேரம், எதிர் தரப்பின் பதில் மற்றும் ஆதாரங்கள் முக்கியம்.", en: "A legal matter may progress, while procedure, the other party's response and supporting evidence remain important." },
+    mixed: { ta: "சட்ட விவகாரத்தில் முன்னேற்றம் இருக்கலாம்; ஆனால் நடைமுறை நேரம், எதிர் தரப்பின் பதில் மற்றும் தொடர்புடைய விவரங்கள் முக்கியம்.", en: "A legal matter may progress, while procedure, the other party's response and supporting evidence remain important." },
     focus: {"6":{"ta":"தகராறு, சேவை விதிகள் மற்றும் கடமைகள் கவனிக்கப்படலாம்.","en":"Disputes, service rules and obligations may need attention."},"8":{"ta":"நீண்டகால ஒப்பந்தம் மற்றும் பகிர்ந்த பொறுப்புகள் முக்கியமாகலாம்.","en":"Long-term agreements and shared liabilities may be important."}},
     guidance: { ta: "ஆவணங்களைப் பாதுகாத்து தகுதியான வழக்கறிஞரின் ஆலோசனையுடன் செயல்படுங்கள்.", en: "Preserve documents and proceed with advice from a qualified lawyer." }
   },
   rivals: {
     support: { ta: "போட்டி சூழலில் உழைப்பு மற்றும் திறன் வெளிப்பட வாய்ப்பு இருக்கலாம். நியாயமான நடைமுறை உங்கள் நிலையை வலுப்படுத்தலாம்.", en: "Your effort and ability may become visible in a competitive setting. Fair and consistent conduct can strengthen your position." },
-    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச் சூழல் அழுத்தம் ஏற்படலாம். ஆதாரமின்றி நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without evidence." },
+    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச் சூழல் அழுத்தம் ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without evidence." },
     mixed: { ta: "போட்டியை சமாளிக்கும் வாய்ப்பு இருந்தாலும், அமைதியான அணுகுமுறை மற்றும் சரிபார்க்கக்கூடிய செயல்திறன் அவசியம்.", en: "There may be a chance to manage competition, while a calm approach and verifiable performance remain essential." },
     focus: {"6":{"ta":"தினசரி போட்டி, சேவை மற்றும் பிரச்சினைத் தீர்வு முக்கியமாகலாம்.","en":"Daily competition, service and problem-solving may take priority."}},
     guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து தேவையான இடத்தில் நடுநிலை ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where needed." }
@@ -267,7 +267,7 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
   stamina: {
     support: { ta: "தொடர்ச்சியான செயல் மற்றும் ஒழுங்கு மூலம் பணிகளை நிறைவேற்றும் திறன் வலுப்படலாம்.", en: "Consistent action and routine may strengthen your ability to complete tasks." },
     impact: { ta: "அதிகப் பொறுப்புகளை ஏற்றுக்கொள்வதால் சோர்வு ஏற்படலாம்; தனிப்பட்ட உடல் வரம்புகளைப் புறக்கணிக்க வேண்டாம்.", en: "Taking on too many duties may cause fatigue; do not ignore personal limits." },
-    mixed: { ta: "முன்முயற்சி உயரலாம்; அதே நேரத்தில் ஓய்வு மற்றும் அளவான செயல்பாடு அவசியம்.", en: "Initiative may increase, while rest and measured activity remain essential." },
+    mixed: { ta: "முன்முயற்சி உயரலாம்; இதனுடன் ஓய்வு மற்றும் அளவான செயல்பாடு அவசியம்.", en: "Initiative may increase, while rest and measured activity remain essential." },
     focus: {"3":{"ta":"முயற்சி மற்றும் செயல் வேகம் முக்கியமாகலாம்.","en":"Effort and pace of action may be important."}},
     guidance: { ta: "உடல்நிலைக்கு ஏற்ற அட்டவணையையும் மீள்சீரமைப்பு நேரத்தையும் வைத்திருங்கள்.", en: "Keep a schedule suited to your condition and allow recovery time." }
   },
