@@ -2370,6 +2370,10 @@ try{
         const context={currentWork:contextWork,maritalStatus:contextMarital,currentResidence:contextResidence,birthPlace:contextBirthPlace};
         const natalOnly=v302.build(fullChart,lang,context,null);
         lifeSlot.innerHTML=v302.html(natalOnly);
+        // The result host is intentionally hidden/busy during full-report assembly.
+        // Mount directly into the real Section X slot now; the panel will become
+        // visible with the rest of the report and does not depend on a later event.
+        if(rootId==='tamilAdvancedAstrology')window.SMVDeepUI?.mount?.();
         const c=full?.chart||full;
         const fifteenKey=JSON.stringify([dailyDate,c?.birthDate||c?.birth?.date||payload?.date,payload?.time||'',payload?.lat??payload?.latitude,payload?.lon??payload?.longitude,(c?.planets||[]).map(p=>Number(p.longitude).toFixed(5))]);
         const fifteenCache=window.__smvIntegrated15Cache||(window.__smvIntegrated15Cache=new Map());
