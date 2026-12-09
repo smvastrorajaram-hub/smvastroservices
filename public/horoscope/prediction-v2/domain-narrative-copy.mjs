@@ -182,7 +182,7 @@ export const DOMAIN_NARRATIVE_COPY = Object.freeze({
   },
   rivals: {
     support: { ta: "போட்டி சூழலில் உழைப்பு மற்றும் திறன் வெளிப்பட வாய்ப்பு இருக்கலாம். நியாயமான நடைமுறை உங்கள் நிலையை வலுப்படுத்தலாம்.", en: "Your effort and ability may become visible in a competitive setting. Fair and consistent conduct can strengthen your position." },
-    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச் சூழல் அழுத்தம் ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without checking information." },
+    impact: { ta: "மற்றவர்களுடன் கருத்து மோதல் அல்லது வேலைச்சூழல் கருத்து வேறுபாடு ஏற்படலாம். தகவல் சரிபார்க்காமல் நோக்கங்களை ஊகிக்கக் கூடாது.", en: "Disagreements or workplace friction may arise. Avoid assuming motives without checking information." },
     mixed: { ta: "போட்டியை சமாளிக்கும் வாய்ப்பு இருந்தாலும், அமைதியான அணுகுமுறை மற்றும் சரிபார்க்கக்கூடிய செயல்திறன் அவசியம்.", en: "There may be a chance to manage competition, while a calm approach and verifiable performance remain essential." },
     focus: {"6":{"ta":"தினசரி போட்டி, சேவை மற்றும் பிரச்சினைத் தீர்வு முக்கியமாகலாம்.","en":"Daily competition, service and problem-solving may take priority."}},
     guidance: { ta: "உண்மைத் தகவல்களைப் பதிவு செய்து தேவையான இடத்தில் நடுநிலை ஆலோசனையைப் பெறுங்கள்.", en: "Record verifiable facts and seek neutral advice where needed." }
