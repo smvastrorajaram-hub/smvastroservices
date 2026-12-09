@@ -273,7 +273,7 @@ export async function createTrueBphsShadbalaDe441Engine(){
    // Load only the Swiss .se1 pair for this natal date. A no-argument getSwe()
    // eagerly reads all four 600-year groups (eight files), although DE441 only
    // needs Swiss time-scale/Lahiri helpers for this one epoch.
-   const swe=await getSwe({date:civil.date});
+   const swe=await getSwe({date:new Date(civil.utcMs).toISOString().slice(0,10)});
    swe.setSiderealLahiri();
    const utcDate=new Date(civil.utcMs);
    const swissTime=swe.utcToJd(utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
