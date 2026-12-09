@@ -130,7 +130,7 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   assert.ok(customerBatchStart >= 0 && customerBatchEnd > customerBatchStart,
     "Customer/default roles must use their dedicated batched membership lookup.");
   const customerBatch = route.slice(customerBatchStart, customerBatchEnd);
-  assert.ok(customerBatch.includes('measure("customer-role-resolution-batch"'));
+  assert.ok(!customerBatch.includes("measure("), "Temporary timing wrappers must not remain in Customer lookup.");
   assert.ok(customerBatch.includes('Promise.all(['));
   for (const lookup of [
     'db.collection("smv_astrologers").where("uid", "==", uid)',
@@ -152,11 +152,13 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
   assert.ok(route.includes('where("publicId", "==", publicId)'));
   assert.ok(route.includes('!candidate.uid || String(candidate.uid) === uid'),
     "Astrologer profile ownership must remain bound to the authenticated UID.");
-  assert.ok(route.includes('Timing-Allow-Origin') && route.includes('Server-Timing'),
-    "Role endpoint must expose only per-stage timing metadata to the opt-in browser diagnostics.");
+  assert.ok(!route.includes('Timing-Allow-Origin') && !route.includes('Server-Timing'),
+    "Temporary timing headers must be removed from the account role endpoint.");
+  assert.ok(!route.includes("measure(") && !route.includes("finishTiming"),
+    "Temporary role timing wrappers must be removed.");
   const horoscopeAuthSource = read("public/horoscope/horoscope-auth.mjs");
-  assert.ok(horoscopeAuthSource.includes("x.serverTiming"),
-    "The mobile diagnostics panel must display the server-side role timing breakdown.");
-  assert.ok(horoscopeAuthSource.includes("smvHoroscopeControls"),
-    "The debug panel must use the full-width control section, not the narrow login column.");
+  assert.ok(!horoscopeAuthSource.includes("smv-auth-timing") &&
+    !horoscopeAuthSource.includes("recordAuthTiming") &&
+    !horoscopeAuthSource.includes("smvAuthTimingPanel"),
+    "Temporary mobile auth diagnostics must be removed.");
 });
