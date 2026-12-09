@@ -122,7 +122,20 @@ function makeWebsiteFullResult(){
 test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4 outputs',()=>{
   const full=makeWebsiteFullResult();
   const lifeReport={engine:'SMV website integrated judgement',topics:[{number:8,paragraphs:['Existing risk and cancellation evidence']}],v311:{judgements:[{house:8,maraka:true,badhaka:true,neechaBhanga:{confirmed:true}}]}};
-  const lifeTimeline={engine:'SMV website 15-year timeline',dasha:[{md:'சனி',ad:'குரு',from:'2026-01-01',to:'2027-01-01'}]};
+  const lifeTimeline={
+    engine:'SMV website 15-year timeline',
+    dasha:[{md:'சனி',ad:'குரு',from:'2026-01-01',to:'2027-01-01'}],
+    transitTimeline:{
+      referenceDate:'2026-12-08',end:'2027-12-08',
+      initialPositions:{Jupiter:{sign:9},Saturn:{sign:6},Rahu:{sign:0},Ketu:{sign:6}},
+      events:[
+        {date:'2027-01-01',planet:'Jupiter',from:9,to:10},
+        {date:'2027-02-01',planet:'Saturn',from:6,to:7},
+        {date:'2027-03-01',planet:'Rahu',from:0,to:11},
+        {date:'2027-04-01',planet:'Ketu',from:6,to:5}
+      ]
+    }
+  };
   const specialistResults={maraka:{available:true},badhaka:{available:true},charaDasa:{sequence:[{rasi:'மேஷம்'}]},neechaBhanga:{confirmed:true},tajikaPanchaVargiyaBala:{planet:'குரு',total:17.5}};
   const before=JSON.stringify(full);
   const result=buildPredictionV2FromWebsiteFullResult(full,{
@@ -141,6 +154,15 @@ test('V2 website adapter reuses completed SMV ASTRO chart, advanced, and Phase-4
   assert.equal(result.policy.websiteJaiminiRecalculated,false);
   assert.equal(result.policy.websiteDashaSystemsRecalculated,false);
   assert.equal(result.policy.websiteTajakaRecalculated,false);
+  assert.equal(result.policy.websiteTransitTimelineReused,true);
+  assert.equal(result.policy.websiteTransitWindowsRecalculated,false);
+  assert.equal(result.inputCoverage.transitWindows,8);
+  assert.equal(result.websiteSourceCoverage.hasTransitTimeline,true);
+  assert.equal(result.websiteSourceCoverage.transitWindowCount,8);
+  const jupiterTransit=result.timing.transit.find(item=>item.domain==='career')?.windows.find(item=>item.planet==='Jupiter');
+  assert.equal(jupiterTransit?.start,'2026-12-08');
+  assert.equal(jupiterTransit?.end,'2026-12-31');
+  assert.equal(jupiterTransit?.house,10);
 
   assert.equal(result.interpretedChart.D1.planets.length,9);
   assert.equal(result.interpretedChart.D1.houses.length,12);
