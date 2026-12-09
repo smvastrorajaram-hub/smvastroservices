@@ -134,4 +134,9 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
     "Astrologer profile ownership must remain bound to the authenticated UID.");
   assert.ok(route.includes('Timing-Allow-Origin') && route.includes('Server-Timing'),
     "Role endpoint must expose only per-stage timing metadata to the opt-in browser diagnostics.");
+  const horoscopeAuthSource = read("public/horoscope/horoscope-auth.mjs");
+  assert.ok(horoscopeAuthSource.includes("x.serverTiming"),
+    "The mobile diagnostics panel must display the server-side role timing breakdown.");
+  assert.ok(horoscopeAuthSource.includes("smvHoroscopeControls"),
+    "The debug panel must use the full-width control section, not the narrow login column.");
 });
