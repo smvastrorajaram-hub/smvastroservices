@@ -118,7 +118,7 @@ test('Deep 43-area panel renders all areas as one-level accordions and snapshots
   assert.doesNotMatch(deepUiSource, /id="smvDeepArea"|id='smvDeepArea'/);
   assert.match(deepPredictSource, /function renderHTML\(rep,o\)/);
   assert.match(deepPredictSource, /o\.idPrefix/);
-  assert.match(deepPredictSource, /EN\.translate\(p,area\)/);
+  assert.match(deepPredictSource, /EN\.translate\(s,area\)/);
   assert.match(reportStoreSource, /createFullPredictionSnapshot\(detail\.root,lang\)/);
   assert.match(reportStoreSource, /\[lang\]:cleanHtml\(snapshotRoot\)/);
   assert.match(reportStoreSource, /detail\?\.basicOnly\|\|detail\?\.noSavePrint/);
