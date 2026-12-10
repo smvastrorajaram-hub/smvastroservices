@@ -59,6 +59,7 @@ function mount(rootId,language){
   css();
   let sec=lifeSlot.querySelector('#smvDeepPredictions');
   let state=sec&&sec.__smvDeepState;
+  if(sec&&!state){sec.remove();sec=null;}
   if(!sec){
    sec=document.createElement('section');sec.id='smvDeepPredictions';
    sec.innerHTML='<h2></h2><p class="sub"></p><div class="row"><select id="smvDeepArea" aria-label=""></select><button type="button" id="smvDeepGo"></button><button type="button" id="smvDeepCopy" hidden></button></div><div id="smvDeepOut" aria-live="polite"></div>';
@@ -133,7 +134,7 @@ function mount(rootId,language){
    state.setLanguage=configure;
    lifeSlot.replaceChildren(sec);
   }
-  const lang=language||(box.dataset.resultLanguage||box.dataset.generationLanguage)||document.documentElement.lang||'ta';
+  const lang=box.id==='englishHoroscopeResult'?'en':(document.documentElement.lang||language||box.dataset.resultLanguage||box.dataset.generationLanguage||'ta');
   state.setLanguage(lang);
   return true;
  }
