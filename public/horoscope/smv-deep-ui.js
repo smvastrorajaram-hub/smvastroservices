@@ -129,7 +129,7 @@ function mount(rootId,language){
   if(sec&&!state){sec.remove();sec=null;}
   if(!sec){
    sec=buildAreasPanel(document,box.id==='englishHoroscopeResult'?'en':'ta',{order:AREA_IDS});
-   state={root,box,sec,items:new Map(),reports:new Map(),jobs:new Map(),isEnglish:false,language:'ta',status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
+   state={root,box,sec,items:new Map(),reports:new Map(),jobs:new Map(),isEnglish:false,language:'ta',configured:false,status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
    for(const node of sec.querySelectorAll('.smv-deep-area')){
     const areaId=node.dataset.areaId,body=node.querySelector('.smv-deep-area-body');
     state.items.set(areaId,{node,body});
@@ -137,7 +137,7 @@ function mount(rootId,language){
    }
    sec.__smvDeepState=state;
    const configure=lang=>{
-    const english=isEnglish(box,lang);state.isEnglish=english;state.language=english?'en':'ta';
+    const english=isEnglish(box,lang),nextLanguage=english?'en':'ta';\n    if(state.configured&&state.language===nextLanguage)return;\n    state.configured=true;state.isEnglish=english;state.language=nextLanguage;
     sec.querySelector('h2').textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகளும்';
     sec.querySelector('.sub').textContent=english
      ?'A personalised reading combining planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and dual transits.'
@@ -188,7 +188,7 @@ async function createFullPredictionSnapshot(reportRoot,language){
  }
  snapshotSlot.replaceChildren(full);return snapshot;
 }
-function tryMount(rootId,language){try{return mount(rootId,language)}catch(e){console.warn('[SMV deep] mount skipped',e);return false}}
+function tryMount(rootId,language){try{const mounted=mount(rootId,language);if(mounted){for(const item of resultObservers){const advancedId=item.host.id==='englishHoroscopeResult'?'englishAdvancedAstrology':'tamilAdvancedAstrology';if(item.host.querySelector('#'+advancedId+' #smvDeepPredictions'))item.observer.disconnect();}}return mounted}catch(e){console.warn('[SMV deep] mount skipped',e);return false}}
 // The Horoscope generator already calls mount() when the advanced report is
 // ready, and the ready events below cover late/async report replacement.
 // Do not observe the entire result subtree here: mount() updates the 43
