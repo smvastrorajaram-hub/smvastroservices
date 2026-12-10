@@ -45,6 +45,7 @@ jobs:
       - name: Syntax-check Horoscope access policy sources
         run: |
           node --check server.js
+          node --check smvastro.mjs
           node --check public/horoscope/config.js
           node --check public/horoscope/marriage-matching.js
           node --check public/horoscope/report-store.mjs
