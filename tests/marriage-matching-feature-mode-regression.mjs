@@ -177,7 +177,7 @@ yes(backend.includes("if(!apText||!mpText)return res.status(400)"),'Server also 
 
 // Server normalization and payment eligibility ignore all legacy ON/OFF values.
 const policyStart=backend.indexOf('function normalizeHoroscopeFeature(');
-const policyEnd=backend.indexOf('\nasync function getHoroscopePaymentSettings()',policyStart);
+const policyEnd=backend.indexOf('\nfunction cleanReportKey(',policyStart);
 assert.ok(policyStart>=0&&policyEnd>policyStart,'Server price normalizer block is present');
 const serverPolicy=vm.runInNewContext(backend.slice(policyStart,policyEnd)+';({normalizeHoroscopeFeature,normalizeHoroscopeSettings,horoscopeFeaturePrice})');
 const zeroOn=serverPolicy.normalizeHoroscopeFeature(true,0);
