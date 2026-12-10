@@ -48,7 +48,7 @@ test('Homepage retains both content sections and uses the updated module and sty
   assert.match(homeHtml, /id="publicBlogs"/);
   assert.match(homeHtml, /id="publicMedia"/);
   assert.match(homeHtml, /smv-ui\.css\?v=20261206-blog-media-title-links-v1/);
-  assert.match(homeHtml, /smvastro\\.mjs\\?v=20261210-admin-on-only-price-v1/);
+  assert.match(homeHtml, /smvastro\\.mjs\\?v=20261210-price-only-admin-cold-start-v3/);
 });
 
 test('Dedicated reader is a single content layer without site header or navigation buttons', () => {
