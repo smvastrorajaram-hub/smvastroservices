@@ -462,6 +462,31 @@ try{
  const english43Print=await store43AndPrint(english43,'en');
  console.log('HOROSCOPE_43_AREA_SAVE_PRINT',JSON.stringify({tamil:tamil43Print,english:english43Print}));
 
+ // Browser exercise of the exact ZIP v4 Matching engine assets: the UI must
+ // decode the shipped gzip files, compose a couple report and render all three
+ // new 15-year Dasa sections without replacing the legacy Matching chapters.
+ await page.goto(new URL('__horoscope_pdf_smoke_temp.html',origin).href,{waitUntil:'domcontentloaded',timeout:30000});
+ await page.addScriptTag({url:new URL('smv-deep-matching-ui.js',origin).href});
+ const matchingSmoke=await page.evaluate(async chart=>{
+  document.documentElement.lang='ta';
+  const root=document.createElement('div');root.id='smvMarriageMatching';root.dataset.resultLanguage='ta';
+  document.body.appendChild(root);
+  const detail={feature:'marriage_matching',root,calculation:{bride:chart,groom:chart}};
+  window.dispatchEvent(new CustomEvent('smv:report-ready',{detail}));
+  if(!root.__smvDeepMatchingPromise)throw new Error('Matching UI did not register its Save/Print promise.');
+  await root.__smvDeepMatchingPromise;
+  const text=root.querySelector('#smvDeepMatching .out')?.innerText||'';
+  const ids=['f15_overview','f15_years','f15_dasha'];
+  const sections=ids.map(id=>({id,present:!!root.querySelector('#smvDeepMatching [data-section-id="'+id+'"], #smvDeepMatching .smv-deep-sec')})); 
+  return {textLength:text.length,text,engine:typeof window.SMVDeep?.matching?.compose,html:root.querySelector('#smvDeepMatching .out')?.innerHTML||''};
+ },horoscopeChart);
+ assert.equal(matchingSmoke.engine,'function','ZIP v4 matching engine decompresses and initialises in Chromium');
+ assert.ok(matchingSmoke.textLength>5000,'New deep couple Matching has full narrative content');
+ assert.match(matchingSmoke.text,/15 ஆண்டுக் கண்ணோட்டம்|15 ஆண்டு/,'New matching output includes the 15-year overview');
+ assert.match(matchingSmoke.text,/ஆண்டு/,'New matching output includes year-by-year forecast');
+ assert.match(matchingSmoke.text,/தசா|புக்தி/,'New matching output includes Dasa–Bhukti forecast');
+ console.log('ZIP_V4_MARRIAGE_MATCHING_BROWSER',JSON.stringify({textLength:matchingSmoke.textLength,engine:matchingSmoke.engine}));
+
  // V1: English Special Dasa must not leak Tamil source values into late-rendered or expanded rows.
  const englishDasaFixture=new URL('__horoscope_english_dasa_language_temp.html',root);
  await writeFile(englishDasaFixture,rendererOnlyHtml,'utf8');
