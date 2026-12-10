@@ -169,6 +169,7 @@ test('Save / Print includes the native-language deep report and the selected 15-
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
   const storeSource = readFileSync(dir + 'report-store.mjs', 'utf8');
   const printSource = readFileSync(dir + 'report-print.js', 'utf8');
+  const printCss = readFileSync(dir + 'report-print.css', 'utf8');
   const uiSource = readFileSync(dir + 'smv-deep-matching-ui.js', 'utf8');
   const start = matchSource.indexOf('async function matchingViews(');
   const end = matchSource.indexOf('function mmTimingConfirmation(', start);
@@ -179,11 +180,13 @@ test('Save / Print includes the native-language deep report and the selected 15-
   assert.match(views, /dataset\?\.startMs/);
   assert.match(views, /refMs/);
   assert.match(views, /__smvMatchingLanguageOverride=other/);
-  assert.match(matchSource, /function lang\(\)[\\s\\S]*__smvGetReportContext/);
+  assert.match(matchSource, /function lang\(\)[\s\S]*__smvGetReportContext/);
   assert.match(uiSource, /async function renderSnapshot\(bride,groom,language='ta',options=\{\}\)/);
   assert.match(uiSource, /window\.SMVDeepMatchingUI=\{run,ensure,renderSnapshot\}/);
   assert.match(storeSource, /await detail\.prepareViews\(\)/);
   assert.match(storeSource, /views\[l\]=cleanHtml\(holder\)/);
   assert.match(printSource, /const html=report\.views\?\.\[lang\]/);
   assert.match(printSource, /root\.innerHTML=html/);
+  assert.match(printCss, /#printReport #smvDeepMatching \.smv-deep-section/);
+  assert.doesNotMatch(printCss, /#printReport #smvDeepMatching \.smv-deep-sec>/);
 });
