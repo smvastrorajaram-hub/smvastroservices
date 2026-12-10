@@ -1,0 +1,54 @@
+name: Horoscope Access Policy Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'index.html'
+      - 'public/index.html'
+      - 'public/horoscope/config.js'
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/report-store.mjs'
+      - 'public/horoscope/index.html'
+      - 'public/horoscope/sw.js'
+      - 'tests/marriage-matching-feature-mode-regression.mjs'
+      - 'package.json'
+      - '.github/workflows/horoscope-access-policy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'index.html'
+      - 'public/index.html'
+      - 'public/horoscope/config.js'
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/report-store.mjs'
+      - 'public/horoscope/index.html'
+      - 'public/horoscope/sw.js'
+      - 'tests/marriage-matching-feature-mode-regression.mjs'
+      - 'package.json'
+      - '.github/workflows/horoscope-access-policy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  horoscope-access-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check Horoscope access policy sources
+        run: |
+          node --check server.js
+          node --check public/horoscope/config.js
+          node --check public/horoscope/marriage-matching.js
+          node --check public/horoscope/report-store.mjs
+          node --check public/horoscope/sw.js
+          node --check tests/marriage-matching-feature-mode-regression.mjs
+      - name: Run price, Login, Basic routes, Payment and export regressions
+        run: npm run test:horoscope-access-policy
