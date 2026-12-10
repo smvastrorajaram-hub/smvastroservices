@@ -54,8 +54,8 @@ test('couple reading has all sections, valid pillars and verdict', () => {
 
 test('no broken tokens and no repeated sentence; deterministic', () => {
   const r = run(A, B), t = textOf(r);
-  assert.doesNotMatch(t, /undefined|NaN|\\[object|Infinity/);
-  const sents = t.split(/(?<=[.!?])\\s+/).map(s => s.trim()).filter(s => s.length > 25);
+  assert.doesNotMatch(t, /undefined|NaN|\[object|Infinity/);
+  const sents = t.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 25);
   assert.deepEqual(sents.filter((s, i) => sents.indexOf(s) !== i), []);
   assert.equal(t, textOf(run(A, B)));
 });
@@ -106,10 +106,10 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.doesNotMatch(fn, /mm308Timing\(b,g,out\)/);
   assert.match(fn, /mm281Report\(b,g,pr,ks,sync,gochar,bf,gf,ds,timing,v,basicHtml\)/);
   assert.match(fn, /smv:marriage-matching-rendered/);
-  assert.match(html, /smv-deep-matching-ui\\.js/);
-  assert.match(sw, /smv-deep-matching-engine-01\\.txt/);
-  assert.match(sw, /smv-deep-matching-engine-08\\.txt/);
-  assert.match(sw, /\\|txt/);
+  assert.match(html, /smv-deep-matching-ui\.js/);
+  assert.match(sw, /smv-deep-matching-engine-01\.txt/);
+  assert.match(sw, /smv-deep-matching-engine-08\.txt/);
+  assert.match(sw, /\|txt/);
   assert.match(ui, /smv:report-ready/);
   assert.match(ui, /smv:marriage-matching-rendered/);
 });
