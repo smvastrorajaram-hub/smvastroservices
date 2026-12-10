@@ -4,6 +4,7 @@
 (function(root){
 'use strict';
 const NS=root.SMVDeepEnglish=root.SMVDeepEnglish||{};
+const Deep=root.SMVDeep||{};
 const TITLES={
  career:'Career & Employment',jobchange:'Job Change & Relocation',govjob:'Government Job & Authority',
  business:'Business & Self-Employment',tech:'Technology & IT',medprof:'Medicine & Healthcare',
@@ -165,7 +166,7 @@ function build(input){
   sections.push(section('karaka','Natural Significators',p));
  }
 
- const vpair=dom.v||[9,main],vargaNo=vpair[0],vargaHouse=vpair[1],vargaModel=NS.engine?._h?.varga?.(M,vargaNo);
+ const vpair=dom.v||[9,main],vargaNo=vpair[0],vargaHouse=vpair[1],vargaModel=Deep.engine?._h?.varga?.(M,vargaNo);
  if(vargaModel){
   const lagSign=vargaModel.lag,vd=vargaModel.H[vargaHouse],vl=vd?.lord,vlp=vl?vargaModel.P[vl]:null,occupants=vd?.occ||[];
   sections.push(section('varga','Divisional Chart Confirmation',[
@@ -183,7 +184,7 @@ function build(input){
   support.map(h=>ordinal(h)+' house: '+M.av.sav[M.H[h].sign]+' points.').join(' ')
  ]));
 
- const relevant=NS.engine?._h?.relevantYogas?.(M,dom)||[];
+ const relevant=Deep.engine?._h?.relevantYogas?.(M,dom)||[];
  const yogaParagraphs=relevant.map(y=>{
   const name=YOGA_NAMES[y.id]||'Relevant planetary combination',planets=join((y.planets||[]).map(planet));
   let text=name+(planets?' involving '+planets:'')+' is present in the chart.';
@@ -205,10 +206,10 @@ function build(input){
   ]));
  }
 
- const cur=NS.core.periodAt(M,M.refMs);
+ const cur=Deep.core.periodAt(M,M.refMs);
  if(cur){
-  const pds=NS.timing?.pdList?.(M,cur.md,cur.ad)||[];
-  const evaluated=pds.map(p=>({lord:p.lord,start:p.start,end:p.end,score:NS.timing?.pScore?.(M,cur.ad.lord,p.lord,dom)?.total??0})).sort((a,b)=>b.score-a.score);
+  const pds=Deep.timing?.pdList?.(M,cur.md,cur.ad)||[];
+  const evaluated=pds.map(p=>({lord:p.lord,start:p.start,end:p.end,score:Deep.timing?.pScore?.(M,cur.ad.lord,p.lord,dom)?.total??0})).sort((a,b)=>b.score-a.score);
   sections.push(section('now','Current Dasha and Bhukti',[
    'At the reference date, the running major period is '+planet(cur.md.lord)+' and the sub-period is '+planet(cur.ad.lord)+' ('+span(cur.ad.start,cur.ad.end)+').',
    evaluated.length?'Among the upcoming sub-sub-periods within this Bhukti, '+planet(evaluated[0].lord)+' has the higher relative score in this area ('+span(evaluated[0].start,evaluated[0].end)+').':'No additional sub-sub-period detail is available for the current period.'
@@ -227,12 +228,12 @@ function build(input){
   ...(windows.length?windows.slice(0,4).map(w=>span(w.start,w.end)+' — '+planet(w.md)+' major period and '+planet(w.ad)+' sub-period overlap with the double-transit trigger; this is classified as '+(w.cls==='peak'?'a stronger support window':'a steady support window')+'.'):['No clear overlap between the selected Bhukti windows and the double-transit runs was identified in this forecast interval.'])
  ]));
 
- const refDate=NS.core.dateInt(M.refMs),futureTo=M.refMs+Math.min(Number(years)||10,6)*NS.core.YEAR_MS;
- const currentTransits=['Sa','Ju','Ra','Ke'].map(k=>[k,NS.core.transitSign(k,refDate)]).filter(x=>x[1]!=null);
+ const refDate=Deep.core.dateInt(M.refMs),futureTo=M.refMs+Math.min(Number(years)||10,6)*Deep.core.YEAR_MS;
+ const currentTransits=['Sa','Ju','Ra','Ke'].map(k=>[k,Deep.core.transitSign(k,refDate)]).filter(x=>x[1]!=null);
  const relevantTransit=[];
  for(const body of ['Sa','Ju']){
-  for(const w of NS.core.transitWindows(body,M.refMs,futureTo)){
-   const affects=NS.timing?.influences?.(body,w.sign,mainHouse.sign)||NS.timing?.influences?.(body,w.sign,mainLordPos.sign);
+  for(const w of Deep.core.transitWindows(body,M.refMs,futureTo)){
+   const affects=Deep.timing?.influences?.(body,w.sign,mainHouse.sign)||Deep.timing?.influences?.(body,w.sign,mainLordPos.sign);
    if(affects)relevantTransit.push({body,...w});
   }
  }
@@ -266,7 +267,7 @@ function build(input){
  const evidence=rowText.map(r=>({id:r.id,label:r.label,text:r.text,w:r.w,pos:r.pos}));
  return {
   id,title:TITLES[id]||id,noun,band,bandIdx:ev.band,score,evidence,sections,
-  audit:NS.common?.audit?.(paragraphs)||{sentences:paragraphs.length},
+  audit:Deep.common?.audit?.(paragraphs)||{sentences:paragraphs.length},
   meta:{lagna:sign(M.lagSign),moon:sign(M.P.Mo.sign),nakshatra:NAKSHATRAS[M.P.Mo.nakIdx]||'',refMs:M.refMs,name:M.name}
  };
 }
