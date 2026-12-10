@@ -137,7 +137,9 @@ function mount(rootId,language){
    }
    sec.__smvDeepState=state;
    const configure=lang=>{
-    const english=isEnglish(box,lang),nextLanguage=english?'en':'ta';\n    if(state.configured&&state.language===nextLanguage)return;\n    state.configured=true;state.isEnglish=english;state.language=nextLanguage;
+    const english=isEnglish(box,lang),nextLanguage=english?'en':'ta';
+    if(state.configured&&state.language===nextLanguage)return;
+    state.configured=true;state.isEnglish=english;state.language=nextLanguage;
     sec.querySelector('h2').textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகளும்';
     sec.querySelector('.sub').textContent=english
      ?'A personalised reading combining planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and dual transits.'
@@ -188,7 +190,7 @@ async function createFullPredictionSnapshot(reportRoot,language){
  }
  snapshotSlot.replaceChildren(full);return snapshot;
 }
-function tryMount(rootId,language){try{const mounted=mount(rootId,language);if(mounted){for(const item of resultObservers){const advancedId=item.host.id==='englishHoroscopeResult'?'englishAdvancedAstrology':'tamilAdvancedAstrology';if(item.host.querySelector('#'+advancedId+' #smvDeepPredictions'))item.observer.disconnect();}}return mounted}catch(e){console.warn('[SMV deep] mount skipped',e);return false}}
+function tryMount(rootId,language){try{return mount(rootId,language)}catch(e){console.warn('[SMV deep] mount skipped',e);return false}}
 // The Horoscope generator already calls mount() when the advanced report is
 // ready, and the ready events below cover late/async report replacement.
 // Do not observe the entire result subtree here: mount() updates the 43
