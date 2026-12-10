@@ -116,6 +116,9 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.match(sw, /smv-deep-matching-engine-08\.txt/);
   assert.match(sw, /\|txt/);
   assert.ok(ui.includes('function compose('));
+  assert.ok(ui.includes('Deep Marriage Matching Analysis'));
+  assert.ok(ui.includes('Detailed interpretive text below is currently in Tamil.'));
+  assert.doesNotMatch(ui, /document\\.documentElement\\.lang&&document\\.documentElement\\.lang!=='ta'\\)return/);
   assert.match(ui, /smv:report-ready/);
   assert.match(ui, /smv:marriage-matching-rendered/);
 });
