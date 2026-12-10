@@ -128,7 +128,7 @@ async function stateFor(feature){
     });
   }
 
-  // The Admin ON/OFF switch does not create a separate access mode.
+  // Both services stay Admin ON; the configured price and Login state control access.
   // The configured price and the Customer Login / verified-payment state
   // are the only client-side access inputs.
   const actualPrice=Number(config?.[feature]?.price||0);
