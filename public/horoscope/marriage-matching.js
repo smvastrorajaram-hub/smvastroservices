@@ -2261,6 +2261,7 @@ function mount(){
    if(!isCurrentMount()||!host.isConnected)return;
    paidRoot.hidden=false;paidRoot.replaceChildren();
    window.__smvRenderFeatureLock('marriage_matching',paidRoot,cfg,async()=>{
+    await window.__smvFeatureState?.('marriage_matching');
     mmFullAccess=true;paidRoot.hidden=true;
     document.getElementById('mmPaidFeaturePreview')?.remove();
     if(btn){btn.hidden=false;btn.dataset.publicPoruthamOnly='0';btn.textContent=T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக');}
