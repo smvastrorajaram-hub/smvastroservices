@@ -21,7 +21,7 @@
     return new Promise((resolve, reject) => {
       const node = document.createElement('script');
       node.async = false;
-      node.src = src + (src.includes('?') ? '&' : '?') + 'v=' + VERSION;
+      node.src = src.startsWith('blob:') ? src : src + (src.includes('?') ? '&' : '?') + 'v=' + VERSION;
       node.onload = resolve;
       node.onerror = () => reject(new Error('Could not load ' + src));
       document.head.appendChild(node);
@@ -32,7 +32,7 @@
     if (typeof DecompressionStream !== 'function') {
       throw new Error('This browser does not support gzip stream decoding.');
     }
-    const response = await fetch(BASE + path + '?v=' + VERSION, { cache: 'no-store' });
+    const response = await fetch(BASE + path, { cache: 'no-store' });
     if (!response.ok) throw new Error('Could not fetch ' + path + ' (' + response.status + ')');
     const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
     const source = await new Response(stream).text();
