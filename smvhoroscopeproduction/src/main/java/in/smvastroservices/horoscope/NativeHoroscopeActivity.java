@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -83,19 +82,21 @@ public final class NativeHoroscopeActivity extends Activity {
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
+        page.setBackgroundColor(Color.rgb(255, 246, 229));
+        scroll.setBackgroundColor(Color.rgb(255, 246, 229));
         scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "அடிப்படை ஜாதகம் • Website Basic Calculation • Native Offline");
+        addHoroscopeHeader(page);
         heading("Firebase கணக்கு / Firebase Account");
         accountEmail = field(page, "Email / மின்னஞ்சல்", "");
         accountPassword = field(page, "Password / கடவுச்சொல்", "");
         accountPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         authStatus = text("Login செய்யாமல் Offline ஜாதகக் கணக்கீட்டைத் தொடரலாம். Saved reports மற்றும் கணக்கு அம்சங்களுக்கு Login செய்யவும்.", 13, false);
-        NativeUi.styleStatus(authStatus);
+        styleHoroscopeStatus(authStatus);
         page.addView(authStatus);
         addActionButton(page, "Login / உள்நுழை", this::loginAccount);
         registerAction = new Button(this);
         registerAction.setText("Register / புதிய கணக்கு");
-        NativeUi.styleButton(registerAction);
+        styleHoroscopeButton(registerAction);
         registerAction.setOnClickListener(view -> {
             registrationFields.setVisibility(android.view.View.VISIBLE);
             registerAction.setVisibility(android.view.View.GONE);
@@ -108,14 +109,14 @@ public final class NativeHoroscopeActivity extends Activity {
         accountPhone = field(registrationFields, "மொபைல் எண் / Mobile", "");
         registerSubmit = new Button(this);
         registerSubmit.setText("Submit Registration / பதிவு செய்க");
-        NativeUi.styleButton(registerSubmit);
+        styleHoroscopeButton(registerSubmit);
         registerSubmit.setOnClickListener(view -> registerAccount());
         registrationFields.addView(registerSubmit, params());
         page.addView(registrationFields, params());
         addActionButton(page, "Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", this::requestPasswordReset);
         authLogout = new Button(this);
         authLogout.setText("Logout / வெளியேறு");
-        NativeUi.styleButton(authLogout);
+        styleHoroscopeButton(authLogout);
         authLogout.setVisibility(android.view.View.GONE);
         authLogout.setOnClickListener(view -> logoutAccount());
         page.addView(authLogout, params());
@@ -130,19 +131,19 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch.setHint("Type city, town or village");
         locationSearchButton = new Button(this);
         locationSearchButton.setText("Search Location / இடத்தைத் தேடு");
-        NativeUi.styleButton(locationSearchButton);
+        styleHoroscopeButton(locationSearchButton);
         locationSearchButton.setOnClickListener(view -> searchBirthLocation());
         page.addView(locationSearchButton, params());
         locationStatus = text("பிறந்த இடத்தைத் தேடி தேர்வு செய்யவும்.", 13, false);
-        NativeUi.styleStatus(locationStatus);
+        styleHoroscopeStatus(locationStatus);
         page.addView(locationStatus, params());
         heading("UTC நேர மாற்றம் / UTC Time");
         utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
-        NativeUi.styleOutput(utcStatus);
+        styleHoroscopePanel(utcStatus);
         page.addView(utcStatus, params());
         utcPreviewButton = new Button(this);
         utcPreviewButton.setText("Show UTC Time / UTC நேரத்தைக் காட்டு");
-        NativeUi.styleButton(utcPreviewButton);
+        styleHoroscopeButton(utcPreviewButton);
         utcPreviewButton.setOnClickListener(view -> previewUtcBirthTime());
         page.addView(utcPreviewButton, params());
         TextWatcher utcInputWatcher = new TextWatcher() {
@@ -161,11 +162,11 @@ public final class NativeHoroscopeActivity extends Activity {
         timezone = hiddenValue("");
         calculate = new Button(this);
         calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
-        NativeUi.styleButton(calculate);
+        styleHoroscopeButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
-        NativeUi.styleStatus(status);
+        styleHoroscopeStatus(status);
         NativeUi.addGap(page, this, 12);
         page.addView(status);
         output = new LinearLayout(this);
@@ -216,7 +217,7 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         calculate.setEnabled(false);
-        status.setText("அடிப்படை ஜாதகம் • D1, D9, பஞ்சாங்கம் கணக்கிடப்படுகிறது…");
+        status.setText("அடிப்படை ஜாதகம் • நான்கு கட்டங்கள், அட்டவணைகள், விம்சோத்தரி தசை கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
@@ -295,12 +296,13 @@ public final class NativeHoroscopeActivity extends Activity {
         addSouthIndianChart("ராசிக் கட்டம் (D-1) / Rasi Chart", chart, false);
         addSouthIndianChart("நவாம்சக் கட்டம் (D-9) / Navamsa Chart", chart, true);
         addBhavaChart(chart);
+        addSouthIndianChart("தற்போதைய கோச்சாரக் கட்டம் / Current Transit Chart",
+                result.optJSONObject("transit"), false);
         addPlanetPositions(chart);
         addBhavaTable(chart.optJSONArray("bhavas"), chart.optJSONArray("planets"));
         addPlanetStrength(chart.optJSONArray("planets"));
         addShadbala(chart.optJSONArray("planets"));
         addBhavaBala(chart.optJSONObject("bhavaBala"));
-        addPanchangSection("இன்றைய உள்ளூர் பஞ்சாங்கம் / Current Local Panchang", result.optJSONObject("dailyPanchang"));
         addTransitSummary(result.optJSONObject("transit"));
         addVimshottariDasa(chart.optJSONObject("dashas"));
         addResultSection("கணக்கீட்டு முறை / Calculation Engine",
@@ -317,22 +319,22 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
+        JSONObject current = dashas.optJSONObject("current");
+        JSONObject currentMaha = current == null ? null : current.optJSONObject("mahadasha");
+        JSONObject currentAntar = current == null ? null : current.optJSONObject("antardasha");
+        JSONObject currentPratyantar = current == null ? null : current.optJSONObject("pratyantardasha");
+
         addResultRow(card, "பிறப்பு தசை இருப்பு / Balance at birth",
                 dashas.optString("balanceYears", "—") + " years");
-        addResultRow(card, "ஆண்டு கணக்கீடு / Year convention",
-                dashas.optString("yearConvention", "—"));
-
-        JSONObject current = dashas.optJSONObject("current");
-        if (current != null) {
-            addResultRow(card, "தற்போதைய மகாதசை / Current Mahadasha",
-                    dasaCurrentLabel(current.optJSONObject("mahadasha")));
-            addResultRow(card, "தற்போதைய புக்தி / Current Antardasha",
-                    dasaCurrentLabel(current.optJSONObject("antardasha")));
-            addResultRow(card, "தற்போதைய அந்தரம் / Current Pratyantardasha",
-                    dasaCurrentLabel(current.optJSONObject("pratyantardasha")));
-            addResultRow(card, "கணக்கீட்டு தேதி / Reference date",
-                    current.optString("referenceDate", "—"));
-        }
+        addResultRow(card, "ஆண்டு கணக்கீடு / Year convention", dashas.optString("yearConvention", "—"));
+        addResultRow(card, "▶ நடப்பு மகாதசை / CURRENT MAHADASHA",
+                dasaCurrentLabel(currentMaha), currentMaha != null);
+        addResultRow(card, "▶ நடப்பு புக்தி / CURRENT ANTARDASHA",
+                dasaCurrentLabel(currentAntar), currentAntar != null);
+        addResultRow(card, "▶ நடப்பு அந்தரம் / CURRENT PRATYANTARDASHA",
+                dasaCurrentLabel(currentPratyantar), currentPratyantar != null);
+        addResultRow(card, "கணக்கீட்டு தேதி / Reference date",
+                current == null ? "—" : current.optString("referenceDate", "—"));
 
         JSONArray periods = dashas.optJSONArray("periods");
         if (periods == null || periods.length() == 0) {
@@ -340,30 +342,29 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
-        TextView hint = text("ஒவ்வொரு மகாதசையையும் தொட்டால் புக்திகள் திறக்கும். புக்தியைத் தொட்டால் பிரத்யந்தர்தசை விவரங்கள் தெரியும்.",
+        TextView hint = text("நடப்பு மகாதசை தானாகத் திறக்கும். ஒவ்வொரு மகாதசையையும் தொட்டால் புக்திகள்; புக்தியைத் தொட்டால் அந்தரங்கள் தெரியும்.",
                 12, false);
-        hint.setTextColor(Color.rgb(91, 106, 124));
-        hint.setPadding(0, dp(4), 0, dp(10));
+        hint.setTextColor(Color.rgb(105, 65, 35));
+        hint.setPadding(0, dp(5), 0, dp(10));
         card.addView(hint, params());
 
         for (int i = 0; i < periods.length(); i++) {
             final int mahadashaNumber = i + 1;
             JSONObject period = periods.optJSONObject(i);
             if (period == null) continue;
+            boolean activeMaha = isCurrentDasa(period, currentMaha);
             String lord = displayDasaLord(period.optString("lord"));
             String start = period.optString("start", "—");
             String end = period.optString("end", "—");
-            TextView mahadashaHeader = text("＋  " + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end, 14, true);
-            mahadashaHeader.setTextColor(Color.rgb(25, 66, 98));
-            mahadashaHeader.setPadding(dp(11), dp(12), dp(11), dp(12));
-            mahadashaHeader.setBackground(chartCellBackground(false));
-            mahadashaHeader.setClickable(true);
-            mahadashaHeader.setFocusable(true);
+            String activeTag = activeMaha ? "  ▶ நடப்பு / CURRENT" : "";
+            TextView mahadashaHeader = text((activeMaha ? "▼  " : "＋  ") +
+                    mahadashaNumber + ". " + lord + activeTag + "\n" + start + " – " + end, 14, true);
+            styleDasaHeader(mahadashaHeader, activeMaha, false);
 
             LinearLayout mahadashaDetails = new LinearLayout(this);
             mahadashaDetails.setOrientation(LinearLayout.VERTICAL);
-            mahadashaDetails.setPadding(dp(10), dp(7), dp(5), dp(8));
-            mahadashaDetails.setVisibility(View.GONE);
+            mahadashaDetails.setPadding(dp(9), dp(7), dp(5), dp(8));
+            mahadashaDetails.setVisibility(activeMaha ? View.VISIBLE : View.GONE);
 
             JSONArray antardashas = period.optJSONArray("antardashas");
             if (antardashas == null || antardashas.length() == 0) {
@@ -372,19 +373,19 @@ public final class NativeHoroscopeActivity extends Activity {
                 for (int j = 0; j < antardashas.length(); j++) {
                     JSONObject antar = antardashas.optJSONObject(j);
                     if (antar == null) continue;
+                    boolean activeAntar = isCurrentDasa(antar, currentAntar);
                     String antarLord = displayDasaLord(antar.optString("lord"));
-                    TextView antarHeader = text("＋  " + antarLord + "  •  " +
-                            antar.optString("start", "—") + " – " + antar.optString("end", "—"), 13, true);
-                    antarHeader.setTextColor(Color.rgb(104, 63, 39));
-                    antarHeader.setPadding(dp(9), dp(9), dp(8), dp(9));
-                    antarHeader.setBackground(chartCellBackground(true));
-                    antarHeader.setClickable(true);
-                    antarHeader.setFocusable(true);
+                    String antarStart = antar.optString("start", "—");
+                    String antarEnd = antar.optString("end", "—");
+                    String antarTag = activeAntar ? "  ▶ நடப்பு புக்தி / CURRENT" : "";
+                    TextView antarHeader = text((activeAntar ? "▼  " : "＋  ") +
+                            antarLord + antarTag + "\n" + antarStart + " – " + antarEnd, 13, true);
+                    styleDasaHeader(antarHeader, activeAntar, true);
 
                     LinearLayout pratyantarDetails = new LinearLayout(this);
                     pratyantarDetails.setOrientation(LinearLayout.VERTICAL);
                     pratyantarDetails.setPadding(dp(10), dp(3), dp(4), dp(7));
-                    pratyantarDetails.setVisibility(View.GONE);
+                    pratyantarDetails.setVisibility(activeAntar ? View.VISIBLE : View.GONE);
                     JSONArray pratyantars = antar.optJSONArray("pratyantars");
                     if (pratyantars == null || pratyantars.length() == 0) {
                         addResultRow(pratyantarDetails, "பிரத்யந்தரம் / Pratyantardasha", "தரவு இல்லை / Unavailable");
@@ -392,15 +393,19 @@ public final class NativeHoroscopeActivity extends Activity {
                         for (int k = 0; k < pratyantars.length(); k++) {
                             JSONObject sub = pratyantars.optJSONObject(k);
                             if (sub == null) continue;
+                            boolean activePratyantar = isCurrentDasa(sub, currentPratyantar);
                             addResultRow(pratyantarDetails, displayDasaLord(sub.optString("lord")),
-                                    sub.optString("start", "—") + " – " + sub.optString("end", "—"));
+                                    sub.optString("start", "—") + " – " + sub.optString("end", "—") +
+                                            (activePratyantar ? "\n▶ நடப்பு அந்தரம் / CURRENT PRATYANTARDASHA" : ""),
+                                    activePratyantar);
                         }
                     }
                     antarHeader.setOnClickListener(view -> {
                         boolean show = pratyantarDetails.getVisibility() != View.VISIBLE;
                         pratyantarDetails.setVisibility(show ? View.VISIBLE : View.GONE);
-                        antarHeader.setText((show ? "－  " : "＋  ") + antarLord + "  •  " +
-                                antar.optString("start", "—") + " – " + antar.optString("end", "—"));
+                        antarHeader.setText((show ? "▼  " : "＋  ") + antarLord +
+                                (activeAntar ? "  ▶ நடப்பு புக்தி / CURRENT" : "") +
+                                "\n" + antarStart + " – " + antarEnd);
                     });
                     mahadashaDetails.addView(antarHeader, params());
                     mahadashaDetails.addView(pratyantarDetails, params());
@@ -410,13 +415,47 @@ public final class NativeHoroscopeActivity extends Activity {
             mahadashaHeader.setOnClickListener(view -> {
                 boolean show = mahadashaDetails.getVisibility() != View.VISIBLE;
                 mahadashaDetails.setVisibility(show ? View.VISIBLE : View.GONE);
-                mahadashaHeader.setText((show ? "－  " : "＋  ") + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end);
+                mahadashaHeader.setText((show ? "▼  " : "＋  ") + mahadashaNumber + ". " + lord +
+                        (activeMaha ? "  ▶ நடப்பு / CURRENT" : "") + "\n" + start + " – " + end);
             });
             LinearLayout.LayoutParams headerLp = params();
-            headerLp.bottomMargin = dp(4);
+            headerLp.bottomMargin = dp(5);
             card.addView(mahadashaHeader, headerLp);
             card.addView(mahadashaDetails, params());
         }
+    }
+
+    private boolean isCurrentDasa(JSONObject period, JSONObject currentPeriod) {
+        if (period == null || currentPeriod == null) return false;
+        return period.optString("lord").equals(currentPeriod.optString("lord")) &&
+                period.optString("start").equals(currentPeriod.optString("start")) &&
+                period.optString("end").equals(currentPeriod.optString("end"));
+    }
+
+    private void styleDasaHeader(TextView view, boolean active, boolean antardasha) {
+        GradientDrawable background;
+        if (active) {
+            background = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{Color.rgb(112, 13, 37), Color.rgb(163, 25, 53)});
+            background.setStroke(dp(2), Color.rgb(222, 175, 72));
+            view.setTextColor(Color.rgb(255, 235, 178));
+        } else if (antardasha) {
+            background = new GradientDrawable();
+            background.setColor(Color.rgb(255, 239, 196));
+            background.setStroke(dp(1), Color.rgb(211, 169, 84));
+            view.setTextColor(Color.rgb(111, 35, 40));
+        } else {
+            background = new GradientDrawable();
+            background.setColor(Color.rgb(255, 251, 240));
+            background.setStroke(dp(1), Color.rgb(204, 174, 119));
+            view.setTextColor(Color.rgb(92, 39, 35));
+        }
+        background.setCornerRadius(dp(10));
+        view.setBackground(background);
+        view.setPadding(dp(12), dp(10), dp(10), dp(10));
+        view.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        view.setClickable(true);
+        view.setFocusable(true);
     }
 
     private String dasaCurrentLabel(JSONObject period) {
@@ -444,18 +483,19 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout newResultCard(String heading) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
+        card.setPadding(dp(14), dp(13), dp(14), dp(14));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(255, 255, 255));
-        background.setCornerRadius(dp(16));
-        background.setStroke(dp(1), Color.rgb(224, 230, 237));
+        background.setColor(Color.rgb(255, 253, 247));
+        background.setCornerRadius(dp(17));
+        background.setStroke(dp(1), Color.rgb(218, 181, 111));
         card.setBackground(background);
-        TextView title = text(heading, 16, true);
-        title.setTextColor(Color.rgb(20, 55, 83));
-        title.setPadding(0, 0, 0, dp(8));
+        TextView title = text(heading, 17, true);
+        title.setTextColor(Color.rgb(111, 20, 43));
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setPadding(0, 0, 0, dp(9));
         card.addView(title, params());
         LinearLayout.LayoutParams lp = params();
-        lp.bottomMargin = dp(12);
+        lp.bottomMargin = dp(13);
         output.addView(card, lp);
         return card;
     }
@@ -463,36 +503,49 @@ public final class NativeHoroscopeActivity extends Activity {
     private void addResultSection(String heading, String body) {
         LinearLayout card = newResultCard(heading);
         TextView value = text(body == null || body.isEmpty() ? "—" : body, 14, false);
-        value.setTextColor(Color.rgb(41, 55, 72));
+        value.setTextColor(Color.rgb(68, 48, 38));
         value.setLineSpacing(dp(3), 1.05f);
         card.addView(value, params());
     }
 
     private void addResultRow(LinearLayout card, String label, String value) {
+        addResultRow(card, label, value, false);
+    }
+
+    private void addResultRow(LinearLayout card, String label, String value, boolean highlighted) {
         if (value == null || value.trim().isEmpty() || "null".equals(value)) value = "—";
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView left = text(label, 12, true);
-        left.setTextColor(Color.rgb(87, 103, 123));
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(10), dp(7), dp(10), dp(7));
+        if (highlighted) {
+            GradientDrawable active = new GradientDrawable();
+            active.setColor(Color.rgb(255, 238, 190));
+            active.setCornerRadius(dp(8));
+            active.setStroke(dp(1), Color.rgb(204, 155, 48));
+            row.setBackground(active);
+        }
+
+        TextView left = text(label, 13, true);
+        left.setTextColor(highlighted ? Color.rgb(119, 22, 40) : Color.rgb(107, 54, 39));
         left.setGravity(Gravity.START);
-        TextView right = text(value, 13, false);
-        right.setTextColor(Color.rgb(29, 47, 67));
-        right.setGravity(Gravity.END);
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        leftLp.rightMargin = dp(8);
-        row.addView(left, leftLp);
-        row.addView(right, rightLp);
-        card.addView(row, params());
+        left.setPadding(0, dp(2), 0, dp(4));
+        TextView right = text(value, 14, false);
+        right.setTextColor(Color.rgb(68, 48, 38));
+        right.setGravity(Gravity.START);
+        right.setLineSpacing(dp(3), 1.04f);
+        right.setPadding(0, dp(1), 0, dp(3));
+        row.addView(left, params());
+        row.addView(right, params());
+        LinearLayout.LayoutParams rowLp = params();
+        rowLp.bottomMargin = dp(3);
+        card.addView(row, rowLp);
+
         View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(238, 241, 245));
+        divider.setBackgroundColor(Color.rgb(229, 207, 165));
         LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        dividerLp.topMargin = dp(5);
-        dividerLp.bottomMargin = dp(5);
+        dividerLp.topMargin = dp(2);
+        dividerLp.bottomMargin = dp(3);
         card.addView(divider, dividerLp);
     }
 
@@ -551,103 +604,126 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void addSouthIndianChart(String heading, JSONObject chart, boolean navamsa) {
+        if (chart == null) return;
         LinearLayout card = newResultCard(heading);
-        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
-                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
-        int[] order = {11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5};
         JSONObject lagna = chart.optJSONObject("lagna");
-        String lagnaSign = navamsa
-                ? valueText(chart.optJSONObject("navamsa"), "lagna")
-                : valueText(lagna, "rasi");
-        if (navamsa && "—".equals(lagnaSign)) lagnaSign = valueText(lagna, "navamsa");
+        String lagnaSign;
+        if (navamsa) {
+            JSONObject navamsaData = chart.optJSONObject("navamsa");
+            lagnaSign = valueText(navamsaData, "lagna");
+            if ("—".equals(lagnaSign)) lagnaSign = valueText(lagna, "navamsa");
+        } else {
+            lagnaSign = valueText(lagna, "rasi");
+        }
         int lagnaIndex = rasiIndex(lagnaSign);
         JSONArray planets = chart.optJSONArray("planets");
-
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        grid.setRowCount(4);
-        grid.setUseDefaultMargins(false);
-        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
-        for (int pos = 0; pos < order.length; pos++) {
-            int row = pos / 4, column = pos % 4;
-            if (pos == 5) {
-                TextView centre = text(navamsa ? "SMV\nNAVAMSA\nD-9" : "SMV\nராசி\nD-1", 14, true);
-                centre.setGravity(Gravity.CENTER);
-                centre.setTextColor(Color.rgb(123, 62, 40));
-                centre.setBackground(chartCellBackground(true));
-                GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                        GridLayout.spec(1, 2, 1f), GridLayout.spec(1, 2, 1f));
-                lp.width = 0;
-                lp.height = dp(154);
-                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-                grid.addView(centre, lp);
-                continue;
-            }
-            int signIndex = order[pos];
-            if (signIndex < 0) continue;
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
-            cell.setBackground(chartCellBackground(false));
-            String house = lagnaIndex < 0 ? "" : String.valueOf((signIndex - lagnaIndex + 12) % 12 + 1);
-            TextView signLabel = text(signs[signIndex], 10, true);
-            signLabel.setTextColor(Color.rgb(93, 65, 42));
-            signLabel.setGravity(Gravity.CENTER);
-            cell.addView(signLabel, params());
-            TextView houseLabel = text(signIndex == lagnaIndex ? "ல" : house, 9, true);
-            houseLabel.setTextColor(signIndex == lagnaIndex ? Color.rgb(220, 0, 105) : Color.rgb(113, 104, 92));
-            houseLabel.setGravity(Gravity.CENTER);
-            cell.addView(houseLabel, params());
-
-            if (planets != null) {
-                for (int i = 0; i < planets.length(); i++) {
-                    JSONObject planet = planets.optJSONObject(i);
-                    if (planet == null) continue;
-                    String planetSign;
-                    if (navamsa) {
-                        planetSign = valueText(planet, "navamsa");
-                    } else {
-                        planetSign = valueText(planet, "rasi");
-                    }
-                    if (rasiIndex(planetSign) != signIndex) continue;
-                    String planetText = shortPlanetName(planet.optString("name"));
-                    if (planet.optBoolean("retrograde")) planetText += " (வ)";
-                    TextView graha = text(planetText, 10, true);
-                    graha.setTextColor(Color.rgb(166, 35, 35));
-                    graha.setGravity(Gravity.CENTER);
-                    cell.addView(graha, params());
-                }
-                if (!navamsa) {
-                    JSONObject upagrahas = chart.optJSONObject("upagrahas");
-                    JSONObject maandi = upagrahas == null ? null : upagrahas.optJSONObject("maandi");
-                    if (maandi != null && rasiIndex(valueText(maandi, "rasi")) == signIndex) {
-                        TextView graha = text("மா", 10, true);
-                        graha.setTextColor(Color.rgb(166, 35, 35));
-                        graha.setGravity(Gravity.CENTER);
-                        cell.addView(graha, params());
-                    }
+        int[][] layout = {
+                {11, 0, 1, 2},
+                {10, -1, -1, 3},
+                {9, -1, -1, 4},
+                {8, 7, 6, 5}
+        };
+        for (int rowIndex = 0; rowIndex < 4; rowIndex++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            if (rowIndex == 1 || rowIndex == 2) {
+                addRasiChartCell(row, layout[rowIndex][0], lagnaIndex, planets, navamsa, chart, 1f);
+                addChartCentreCell(row, navamsa ? "SMV HOROSCOPE\nNAVAMSA D-9" : "SMV HOROSCOPE\nRASI D-1",
+                        rowIndex == 1, 2f);
+                addRasiChartCell(row, layout[rowIndex][3], lagnaIndex, planets, navamsa, chart, 1f);
+            } else {
+                for (int column = 0; column < 4; column++) {
+                    addRasiChartCell(row, layout[rowIndex][column], lagnaIndex, planets, navamsa, chart, 1f);
                 }
             }
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(row, 1, 1f), GridLayout.spec(column, 1, 1f));
-            lp.width = 0;
-            lp.height = dp(77);
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            grid.addView(cell, lp);
+            LinearLayout.LayoutParams rowLp = params();
+            rowLp.bottomMargin = dp(2);
+            card.addView(row, rowLp);
         }
-        LinearLayout.LayoutParams gridLp = params();
-        gridLp.height = dp(320);
-        card.addView(grid, gridLp);
+    }
+
+    private void addRasiChartCell(LinearLayout row, int signIndex, int lagnaIndex,
+                                  JSONArray planets, boolean navamsa, JSONObject chart, float weight) {
+        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        cell.setPadding(dp(3), dp(7), dp(3), dp(5));
+        cell.setBackground(chartCellBackground(false));
+        cell.setMinimumHeight(dp(90));
+
+        TextView signLabel = text(signs[signIndex], 11, true);
+        signLabel.setTextColor(Color.rgb(100, 49, 34));
+        signLabel.setGravity(Gravity.CENTER);
+        signLabel.setPadding(0, 0, 0, dp(3));
+        cell.addView(signLabel, params());
+
+        String house = lagnaIndex < 0 ? "" :
+                (signIndex == lagnaIndex ? "லக்னம் / ASC" :
+                        String.valueOf((signIndex - lagnaIndex + 12) % 12 + 1));
+        TextView houseLabel = text(house, 10, true);
+        houseLabel.setTextColor(signIndex == lagnaIndex ? Color.rgb(163, 22, 54) : Color.rgb(130, 98, 65));
+        houseLabel.setGravity(Gravity.CENTER);
+        houseLabel.setPadding(0, 0, 0, dp(2));
+        cell.addView(houseLabel, params());
+
+        StringBuilder names = new StringBuilder();
+        if (planets != null) {
+            for (int i = 0; i < planets.length(); i++) {
+                JSONObject planet = planets.optJSONObject(i);
+                if (planet == null || "லக்னம்".equals(planet.optString("name"))) continue;
+                String planetSign = navamsa ? valueText(planet, "navamsa") : valueText(planet, "rasi");
+                if (rasiIndex(planetSign) != signIndex) continue;
+                if (names.length() > 0) names.append("  ");
+                names.append(shortPlanetName(planet.optString("name")));
+                if (planet.optBoolean("retrograde")) names.append("(வ)");
+            }
+        }
+        if (!navamsa) {
+            JSONObject upagrahas = chart.optJSONObject("upagrahas");
+            JSONObject maandi = upagrahas == null ? null : upagrahas.optJSONObject("maandi");
+            if (maandi != null && rasiIndex(valueText(maandi, "rasi")) == signIndex) {
+                if (names.length() > 0) names.append("  ");
+                names.append("மா");
+            }
+        }
+        TextView grahas = text(names.length() == 0 ? " " : names.toString(), 12, true);
+        grahas.setTextColor(Color.rgb(158, 30, 43));
+        grahas.setGravity(Gravity.CENTER);
+        grahas.setPadding(0, dp(1), 0, 0);
+        cell.addView(grahas, params());
+
+        LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+        cellLp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        row.addView(cell, cellLp);
+    }
+
+    private void addChartCentreCell(LinearLayout row, String caption, boolean showCaption, float weight) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(4), dp(6), dp(4), dp(6));
+        cell.setMinimumHeight(dp(90));
+        cell.setBackground(chartCellBackground(true));
+        if (showCaption) {
+            TextView title = text(caption, 13, true);
+            title.setTextColor(Color.rgb(119, 26, 43));
+            title.setGravity(Gravity.CENTER);
+            cell.addView(title, params());
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        row.addView(cell, lp);
     }
 
     private void addBhavaChart(JSONObject chart) {
         JSONArray bhavas = chart.optJSONArray("bhavas");
         JSONArray planets = chart.optJSONArray("planets");
         if (bhavas == null) return;
-        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
-                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
-        int[] order = {11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5};
         int[] signByHouse = new int[13];
         java.util.Arrays.fill(signByHouse, -1);
         String[] housesBySign = new String[12];
@@ -675,64 +751,73 @@ public final class NativeHoroscopeActivity extends Activity {
                 if (sign < 0) continue;
                 if (!planetsBySign[sign].isEmpty()) planetsBySign[sign] += "  ";
                 planetsBySign[sign] += shortPlanetName(planet.optString("name"));
-                if (planet.optBoolean("retrograde")) planetsBySign[sign] += "வ";
+                if (planet.optBoolean("retrograde")) planetsBySign[sign] += "(வ)";
             }
         }
         JSONObject lagna = chart.optJSONObject("lagna");
-        int lagnaHouseSign = signByHouse[1] >= 0 ? signByHouse[1] : rasiIndex(lagna == null ? "" : lagna.optString("rasi"));
+        int lagnaHouseSign = signByHouse[1] >= 0 ? signByHouse[1] :
+                rasiIndex(lagna == null ? "" : lagna.optString("rasi"));
 
-        LinearLayout card = newResultCard("பாவகக் கட்டம் / Bhava Chalit Chart");
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        grid.setRowCount(4);
-        grid.setUseDefaultMargins(false);
-        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
-        for (int pos = 0; pos < order.length; pos++) {
-            int row = pos / 4, column = pos % 4;
-            if (pos == 5) {
-                TextView centre = text("SMV\nபாவம்\nSRIPATI", 14, true);
-                centre.setGravity(Gravity.CENTER);
-                centre.setTextColor(Color.rgb(123, 62, 40));
-                centre.setBackground(chartCellBackground(true));
-                GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                        GridLayout.spec(1, 2, 1f), GridLayout.spec(1, 2, 1f));
-                lp.width = 0;
-                lp.height = dp(154);
-                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-                grid.addView(centre, lp);
-                continue;
+        LinearLayout card = newResultCard("பாவகக் கட்டம் / Sripati Bhava Chalit Chart");
+        int[][] layout = {
+                {11, 0, 1, 2},
+                {10, -1, -1, 3},
+                {9, -1, -1, 4},
+                {8, 7, 6, 5}
+        };
+        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        for (int rowIndex = 0; rowIndex < 4; rowIndex++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            int[] positions = layout[rowIndex];
+            if (rowIndex == 1 || rowIndex == 2) {
+                addBhavaChartCell(row, positions[0], signs, housesBySign, planetsBySign,
+                        lagnaHouseSign, 1f);
+                addChartCentreCell(row, "SMV HOROSCOPE\nSRIPATI BHAVA", rowIndex == 1, 2f);
+                addBhavaChartCell(row, positions[3], signs, housesBySign, planetsBySign,
+                        lagnaHouseSign, 1f);
+            } else {
+                for (int sign : positions) {
+                    addBhavaChartCell(row, sign, signs, housesBySign, planetsBySign,
+                            lagnaHouseSign, 1f);
+                }
             }
-            int sign = order[pos];
-            if (sign < 0) continue;
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
-            cell.setBackground(chartCellBackground(false));
-            TextView signLabel = text(signs[sign], 10, true);
-            signLabel.setTextColor(Color.rgb(93, 65, 42));
-            signLabel.setGravity(Gravity.CENTER);
-            cell.addView(signLabel, params());
-            TextView houses = text(housesBySign[sign].isEmpty() ? "—" : housesBySign[sign], 9, true);
-            houses.setTextColor(sign == lagnaHouseSign ? Color.rgb(220, 0, 105) : Color.rgb(113, 104, 92));
-            houses.setGravity(Gravity.CENTER);
-            cell.addView(houses, params());
-            if (!planetsBySign[sign].isEmpty()) {
-                TextView grahas = text(planetsBySign[sign], 10, true);
-                grahas.setTextColor(Color.rgb(166, 35, 35));
-                grahas.setGravity(Gravity.CENTER);
-                cell.addView(grahas, params());
-            }
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(row, 1, 1f), GridLayout.spec(column, 1, 1f));
-            lp.width = 0;
-            lp.height = dp(77);
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            grid.addView(cell, lp);
+            LinearLayout.LayoutParams rowLp = params();
+            rowLp.bottomMargin = dp(2);
+            card.addView(row, rowLp);
         }
-        LinearLayout.LayoutParams gridLp = params();
-        gridLp.height = dp(320);
-        card.addView(grid, gridLp);
+    }
+
+    private void addBhavaChartCell(LinearLayout row, int sign, String[] signs,
+                                   String[] housesBySign, String[] planetsBySign,
+                                   int lagnaHouseSign, float weight) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        cell.setPadding(dp(3), dp(7), dp(3), dp(5));
+        cell.setMinimumHeight(dp(90));
+        cell.setBackground(chartCellBackground(false));
+
+        TextView signLabel = text(signs[sign], 11, true);
+        signLabel.setTextColor(Color.rgb(100, 49, 34));
+        signLabel.setGravity(Gravity.CENTER);
+        cell.addView(signLabel, params());
+        TextView houses = text(housesBySign[sign].isEmpty() ? "—" : housesBySign[sign], 10, true);
+        houses.setTextColor(sign == lagnaHouseSign ? Color.rgb(163, 22, 54) : Color.rgb(130, 98, 65));
+        houses.setGravity(Gravity.CENTER);
+        cell.addView(houses, params());
+        if (!planetsBySign[sign].isEmpty()) {
+            TextView grahas = text(planetsBySign[sign], 12, true);
+            grahas.setTextColor(Color.rgb(158, 30, 43));
+            grahas.setGravity(Gravity.CENTER);
+            cell.addView(grahas, params());
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        row.addView(cell, lp);
     }
 
     private String romanHouse(int house) {
@@ -1085,12 +1170,103 @@ public final class NativeHoroscopeActivity extends Activity {
         });
     }
 
+    private void addHoroscopeHeader(LinearLayout parent) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(dp(18), dp(20), dp(18), dp(20));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(111, 12, 35), Color.rgb(166, 24, 52)});
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(2), Color.rgb(224, 177, 71));
+        header.setBackground(bg);
+
+        TextView brand = text("✦  SMV • ஜாதகம்", 14, true);
+        brand.setTextColor(Color.rgb(255, 219, 130));
+        brand.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER);
+        header.addView(brand, params());
+
+        TextView title = text("SMV HOROSCOPE", 27, true);
+        title.setTextColor(Color.WHITE);
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(7), 0, dp(5));
+        header.addView(title, params());
+
+        TextView subtitle = text("அடிப்படை ஜாதகம் • Website Basic Calculation • Native Offline", 14, false);
+        subtitle.setTextColor(Color.rgb(255, 231, 181));
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setLineSpacing(dp(2), 1.02f);
+        header.addView(subtitle, params());
+
+        View accent = new View(this);
+        accent.setBackgroundColor(Color.rgb(224, 177, 71));
+        LinearLayout.LayoutParams accentLp = new LinearLayout.LayoutParams(dp(50), dp(3));
+        accentLp.topMargin = dp(13);
+        header.addView(accent, accentLp);
+
+        LinearLayout.LayoutParams headerLp = params();
+        headerLp.bottomMargin = dp(17);
+        parent.addView(header, headerLp);
+    }
+
+    private void styleHoroscopeButton(Button button) {
+        button.setAllCaps(false);
+        button.setTextColor(Color.rgb(255, 238, 196));
+        button.setTextSize(16);
+        button.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        button.setMinHeight(dp(52));
+        button.setPadding(dp(15), dp(10), dp(15), dp(10));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(119, 16, 39), Color.rgb(171, 26, 55)});
+        bg.setCornerRadius(dp(15));
+        bg.setStroke(dp(2), Color.rgb(220, 173, 69));
+        button.setBackground(bg);
+        button.setElevation(dp(2));
+    }
+
+    private void styleHoroscopeStatus(TextView view) {
+        view.setTextColor(Color.rgb(101, 47, 34));
+        view.setTextSize(14);
+        view.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        view.setPadding(dp(13), dp(11), dp(13), dp(11));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(255, 239, 197));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Color.rgb(216, 174, 89));
+        view.setBackground(bg);
+    }
+
+    private void styleHoroscopePanel(TextView view) {
+        view.setTextColor(Color.rgb(76, 49, 37));
+        view.setTextSize(14);
+        view.setLineSpacing(dp(3), 1.04f);
+        view.setPadding(dp(14), dp(13), dp(14), dp(13));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(255, 253, 247));
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), Color.rgb(216, 181, 118));
+        view.setBackground(bg);
+    }
+
     private EditText field(LinearLayout page, String label, String initial) {
         TextView caption = text(label, 13, true);
-        NativeUi.styleLabel(caption);
+        caption.setTextColor(Color.rgb(92, 42, 34));
+        caption.setTypeface(Typeface.SERIF, Typeface.BOLD);
         page.addView(caption);
         EditText input = new EditText(this);
-        NativeUi.styleField(input);
+        input.setTextColor(Color.rgb(62, 43, 34));
+        input.setHintTextColor(Color.rgb(147, 121, 95));
+        input.setTextSize(15);
+        input.setPadding(dp(14), dp(11), dp(14), dp(11));
+        input.setSingleLine(true);
+        input.setMinHeight(dp(49));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(Color.rgb(255, 253, 247));
+        inputBg.setCornerRadius(dp(14));
+        inputBg.setStroke(dp(1), Color.rgb(211, 174, 99));
+        input.setBackground(inputBg);
         input.setText(initial);
         page.addView(input, params());
         return input;
@@ -1117,16 +1293,18 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void heading(String value) {
-        TextView label = text(value, 17, true);
-        NativeUi.styleLabel(label);
-        NativeUi.addGap(page, this, 10);
+        TextView label = text(value, 18, true);
+        label.setTextColor(Color.rgb(105, 29, 39));
+        label.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        label.setPadding(0, dp(13), 0, dp(7));
+        NativeUi.addGap(page, this, 8);
         page.addView(label);
     }
 
     private void addActionButton(LinearLayout parent, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
-        NativeUi.styleButton(button);
+        styleHoroscopeButton(button);
         button.setOnClickListener(view -> action.run());
         parent.addView(button, params());
     }

@@ -117,17 +117,14 @@ export async function calculate(input) {
     throw new Error('Basic Horoscope engine did not return a complete D1 chart.');
   }
 
-  // The Website Basic view also shows the birth-time Panchangam and the
-  // current local Panchangam / transit for the selected birthplace. Reuse
-  // the already calculated natal chart for birth Panchangam; calculate only
-  // these basic display layers, never the full report.
+  // Native Basic keeps birth-time Panchangam and current Transit. The
+  // separate daily Panchangam panel is intentionally omitted from this app.
+  // Reuse the already calculated natal chart for birth Panchangam.
   await initializeSwissSolarEvents();
   const birthPanchang = panchang({...normalized, mode: 'birth'}, result.chart);
-  const dailyPanchang = panchang(dailyInput);
   const dailyTransit = transit(dailyInput);
 
   result.birthPanchang = birthPanchang;
-  result.dailyPanchang = dailyPanchang;
   result.transit = dailyTransit;
   result.referenceDate = dailyDate;
   result.referenceTime = dailyTime;
