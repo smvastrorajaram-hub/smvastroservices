@@ -58,28 +58,33 @@ test('every area renders for the fixture without broken tokens, with no repeated
   }
 });
 
-test('predictAll returns all 43 reports and the English renderer localises report headings', () => {
-  const all = NS.engine.predictAll(chart, { refMs: REF, name: 'T' });
-  assert.equal(all.order.length, 43);
-  assert.equal(new Set(all.order).size, 43);
-  assert.equal(Object.keys(all.areas).length, 43);
-  for (const areaId of all.order) {
-    const html = NS.engine.renderHTML(all.areas[areaId], { translate: true, idPrefix: areaId + '-' });
-    assert.ok(html.length > 1000, areaId + ' report length');
-    assert.doesNotMatch(html, /undefined|NaN|\\[object Object\\]/, areaId + ' should have no broken values');
-    assert.match(html, /<h3>/, areaId + ' should have a report heading');
+test('native English source builds all 43 areas without any Tamil text', () => {
+  assert.equal(typeof globalThis.SMVDeepEnglish.build, 'function');
+  assert.equal(Object.keys(globalThis.SMVDeepEnglish.nouns).length, 43);
+  assert.equal(Object.keys(globalThis.SMVDeepEnglish.titles).length, 43);
+  for (const area of NS.domains.list) {
+    const rep = NS.engine.predict(chart, area.id, { refMs: REF, name: 'T', language: 'en' });
+    const allText = [
+      rep.title, rep.noun, rep.band, rep.meta.lagna, rep.meta.moon, rep.meta.nakshatra,
+      ...rep.sections.flatMap(s => [s.title, ...s.paragraphs]),
+      ...(rep.evidence || []).flatMap(e => [e.label, e.text])
+    ].join('\n');
+    assert.ok(rep.sections.length >= 10, area.id + ' English sections');
+    assert.ok(allText.length > 3500, area.id + ' English report length');
+    assert.doesNotMatch(allText, /[\u0B80-\u0BFF]/, area.id + ' must be generated in English at source level');
+    assert.doesNotMatch(allText, /undefined|NaN|\[object|Infinity/, area.id + ' broken values');
+    const html = NS.engine.renderHTML(rep, { idPrefix: area.id + '-' });
+    assert.ok(html.length > 1000, area.id + ' English HTML length');
+    assert.doesNotMatch(html, /<details|<summary>/, area.id + ' must not contain nested layers');
+    assert.doesNotMatch(html, /[\u0B80-\u0BFF]/, area.id + ' HTML must not contain Tamil');
   }
-  const career = NS.engine.renderHTML(all.areas.career, { translate: true, idPrefix: 'career-' });
-  assert.match(career, /<h3>Career &amp; Employment<\/h3>/);
-  assert.match(career, /<summary>Horoscope Summary<\/summary>/);
-  assert.match(career, /Calculation Evidence/);
-  assert.doesNotMatch(career, /தொழில் & வேலை/);
-  assert.match(deepEnglishSource, /const ACTIONS=/);
-  assert.ok(deepEnglishSource.includes('function translate(value,areaId)'));
-  assert.ok(deepEnglishSource.includes('Object.assign(ACTIONS'));
-  assert.equal(globalThis.SMVDeepEnglish.translate('ஸ்தானத்தில்', 'career'), 'in the house');
-  assert.equal(globalThis.SMVDeepEnglish.translate('சிம்மத்தில்', 'career'), 'in Leo');
-  assert.equal(globalThis.SMVDeepEnglish.translate('வீடாக', 'career'), 'as the house');
+  const career = NS.engine.predict(chart, 'career', { refMs: REF, name: 'T', language: 'en' });
+  const careerHtml = NS.engine.renderHTML(career);
+  assert.match(careerHtml, /<h3>Career &amp; Employment<\/h3>/);
+  assert.match(careerHtml, /Horoscope Summary/);
+  assert.match(careerHtml, /Calculation Evidence/);
+  assert.match(deepEnglishSource, /function build\(input\)/);
+  assert.doesNotMatch(deepEnglishSource, /function translate\(|const PAIRS=|const ACTIONS=|TERM_KEYS/);
 });
 
 test('output is deterministic for the same birth data and date', () => {
@@ -112,39 +117,39 @@ test('band thresholds are calibrated per area and bands are spread over the four
   for (const d of NS.domains.list) assert.ok(d.cut[0] > d.cut[1] && d.cut[1] > d.cut[2], d.id);
 });
 
-test('Deep 43-area panel renders all areas as one-level accordions and snapshots all reports for Save/Print', () => {
+test('Deep 43-area panel is flat, uses language-specific source and snapshots all 43 for Save/Print', () => {
   assert.match(deepUiSource, /\.smv-advanced-part\.life-predictions > \.smv-advanced-part-content/);
   assert.match(deepUiSource, /lifeSlot\.replaceChildren\(sec\)/);
   assert.match(deepUiSource, /function mount\(rootId,language\)/);
   assert.match(deepUiSource, /AREA_IDS\.length!==43/);
   assert.match(deepUiSource, /className='smv-deep-area'/);
-  assert.match(deepUiSource, /node\.addEventListener\('toggle'/);
-  assert.doesNotMatch(deepUiSource, /new MutationObserver|observer\.observe\(/,
-    'Deep panel must not observe the entire Horoscope result subtree and re-enter mount().');
-  assert.doesNotMatch(deepUiSource, /\.open\s*=\s*true|setAttribute\(['"]open['"]/,
-    'The 43 live prediction accordions must remain collapsed until individually opened.');
-  const liveMountSource=deepUiSource.slice(deepUiSource.indexOf('function mount('),deepUiSource.indexOf('async function createFullPredictionSnapshot('));
-  assert.doesNotMatch(liveMountSource, /predictAll/, 'Live Horoscope generation must not eagerly calculate all 43 areas.');
-  assert.match(deepUiSource, /engine\.predict\(chart,areaId/);
+  assert.match(deepUiSource, /async function generateAllAreas\(state\)/);
+  assert.match(deepUiSource, /await yieldToBrowser\(\)/);
+  assert.match(deepUiSource, /engine\.predict\(chart,areaId,\{model,name,gender,refMs,language\}\)/);
+  assert.doesNotMatch(deepUiSource, /createElement\(['"]details['"]\)|createElement\(['"]summary['"]\)|addEventListener\(['"]toggle['"]/);
+  assert.doesNotMatch(deepUiSource, /new MutationObserver|observer\.observe\(/);
+  assert.match(deepUiSource, /state\.reports\.clear\(\)/, 'Changing language must regenerate cached report source.');
+  assert.match(deepUiSource, /SMVDeepEnglish&&window\.SMVDeepEnglish\.build/);
   assert.match(deepUiSource, /async function createFullPredictionSnapshot\(reportRoot,language\)/);
-  assert.match(deepUiSource, /engine\.predictAll\(chart/);
-  assert.match(deepUiSource, /const snapshot=reportRoot\.cloneNode\(true\)/);
+  assert.match(deepUiSource, /state\.reports\.size!==43/);
   assert.match(deepUiSource, /snapshotSlot\.replaceChildren\(full\)/);
-  assert.doesNotMatch(deepUiSource, /id="smvDeepArea"|id='smvDeepArea'/);
-  assert.match(deepPredictSource, /function renderHTML\(rep,o\)/);
-  assert.match(deepPredictSource, /o\.idPrefix/);
-  assert.match(deepPredictSource, /EN\.translate\(s,area\)/);
+  assert.doesNotMatch(deepPredictSource, /SMVDeepEnglish\.translate|EN\.translate/);
+  assert.match(deepPredictSource, /SMVDeepEnglish\?\.build/);
+  assert.doesNotMatch(deepPredictSource, /<details|<summary>/);
+  assert.match(deepPredictSource, /smv-deep-section/);
   assert.match(reportStoreSource, /createFullPredictionSnapshot\(detail\.root,lang\)/);
+  assert.match(reportStoreSource, /Preparing all 43 predictions/);
+  assert.match(reportStoreSource, /Preparing PDF/);
   assert.match(reportStoreSource, /\[lang\]:cleanHtml\(snapshotRoot\)/);
   assert.match(reportStoreSource, /detail\?\.basicOnly\|\|detail\?\.noSavePrint/);
-  assert.match(horoscopeSource, /deep-prediction-engine-not-ready/);
-  assert.match(horoscopeSource, /createFullPredictionSnapshot/);
-  assert.match(horoscopeSource, /lifeSlot\.innerHTML=v302\.html\(natalOnly\);\s*\/\/ The result host is intentionally hidden\/busy/s);
+  assert.doesNotMatch(horoscopeSource, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
+  assert.match(horoscopeSource, /lifeSlot\.replaceChildren\(\)/);
   assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(rootId,lang\)/);
   assert.match(printCssSource, /#printReport #smvDeepPredictions \.smv-deep-area/);
-  assert.match(printCssSource, /columns:1!important/);
+  assert.match(printCssSource, /border:0!important/);
+  assert.doesNotMatch(printCssSource, /smv-deep-area>summary/);
   assert.match(horoscopeSwSource, /'\.\/smv-deep-english\.js'/);
-  assert.match(horoscopeHtmlSource, /smv-deep-ui\.js\?v=20261210-deep-43-areas-v2/);
+  assert.match(horoscopeHtmlSource, /smv-deep-ui\.js\?v=20261210-deep-43-areas-v3/);
   assert.match(pwaSource, /getRegistration\(\)\.then/);
 });
 

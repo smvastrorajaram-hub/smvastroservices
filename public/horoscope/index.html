@@ -182,7 +182,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
     observer.observe(target);
   }else load();
 })();
-</script><script defer src="pwa.js"></script><script defer src="smv-deep-ui.js?v=20261210-deep-43-areas-v2"></script><script id="smv-v260-lazy-calculation-engines">
+</script><script defer src="pwa.js"></script><script defer src="smv-deep-ui.js?v=20261210-deep-43-areas-v3"></script><script id="smv-v260-lazy-calculation-engines">
 (()=> {
   const files = [
     'horoscope-life-engine.js?v=20261029-lazy-engines-v1',
@@ -279,7 +279,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
   document.addEventListener('click',async event=>{
     const button=event.target?.closest?.('#generateEnglishHoroscope,#generateTamilHoroscope,#smvAdminOpenTools');
     if(!button)return;
-    const needsEngine=!window.__smvCalculationNarrativeEnginesReady&&!globalsReady();
+    const needsEngine=button.matches('#smvAdminOpenTools')&&!window.__smvCalculationNarrativeEnginesReady&&!globalsReady();
     const needsResultStyles=button.matches('#generateEnglishHoroscope,#generateTamilHoroscope')&&!window.__smvHoroscopeResultStylesPromiseReady;
     if(!needsEngine&&!needsResultStyles)return;
     event.preventDefault();

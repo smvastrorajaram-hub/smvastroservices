@@ -59,29 +59,23 @@ test('renderer escapes authored text before placing it in the Horoscope page',()
   assert.match(html,/&lt;img/);
 });
 
-test('V1 Section X shows only the complete V1 result at the review checkpoint',async()=>{
+test('customer Horoscope Predictions no longer runs legacy V1, V2 or 15-year output',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
-  assert.ok(source.includes('const legacyNext=v302.build(fullChart,lang,context,report)'));
-  assert.ok(source.includes('lifeSlot.innerHTML=v302.html(legacyNext)'));
-  assert.ok(source.includes('delete lifeSlot.dataset.smvPredictionV2'));
-  assert.ok(source.includes('delete root.dataset.smvPredictionV2'));
-  assert.ok(source.includes('delete root.__smvPredictionV2Result'));
-  assert.equal(source.includes("import('./prediction-v2/index.mjs')"),false);
-  assert.equal(source.includes("import('./prediction-v2/report.mjs')"),false);
-  assert.equal(source.includes('buildPredictionV2FromWebsiteFullResult(full'),false);
-  assert.equal(source.includes('v1Baseline.append(v1Summary,v1Content)'),false);
-  assert.equal(source.includes('lifeSlot.insertAdjacentHTML'),false);
-  assert.equal(source.includes('buildPredictionV2FromBirthData'),false);
+  for(const token of ['SMVD1IntegratedV303','SMVLifePredictionD1','build15Year','d1-15-year-reading.mjs','smvLongPending','__smvLongTimelineReady','smv-prediction-v2-report'])
+   assert.equal(source.includes(token),false,'legacy Horoscope reference: '+token);
+  assert.ok(source.includes('lifeSlot.replaceChildren();'));
+  assert.ok(source.includes('window.SMVDeepUI?.mount?.(rootId,lang)'));
 });
+
 test('V1 15-year Swiss timeline passes its actual initial sign snapshot to V2',async()=>{
   const source=await readFile(new URL('../public/horoscope/d1-15-year-reading.mjs',import.meta.url),'utf8');
   assert.ok(source.includes('initialPos=lastPos'));
   assert.ok(source.includes('initialPositions:Object.fromEntries(KEY.map'));
 });
 
-test('service worker precaches the original V2 modules and safe report renderer',async()=>{
-  const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
-  for(const name of ['index','input','adapter','website-adapter','calculation','varga','dasha','transit','ashtakavarga','jaimini','jyotisha-interpretation','evidence','domains','event-catalog','events','timing','scoring','domain-narrative-copy','domain-narrative','event-narrative-copy','narrative','compare','report'])
-    assert.ok(source.includes('./prediction-v2/'+name+'.mjs'),name+' precache');
-  assert.match(source,/v359-pr765-766-v1-preview-20261209/);
+test('V2 rule modules remain separate from customer Horoscope generation',async()=>{
+  const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
+  assert.equal(source.includes("import('./prediction-v2/index.mjs')"),false);
+  assert.equal(source.includes("import('./prediction-v2/report.mjs')"),false);
+  assert.equal(source.includes('buildPredictionV2FromWebsiteFullResult'),false);
 });

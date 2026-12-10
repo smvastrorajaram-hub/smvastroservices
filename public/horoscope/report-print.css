@@ -605,15 +605,16 @@ body{position:relative}
 }
 
 
-/* Deep Predictions: print every one of the 43 sibling areas as a single-column report. */
+/* Deep Predictions: 43 plain-text areas; no accordion layers or card boxes. */
 #printReport #smvDeepPredictions{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important}
-#printReport #smvDeepPredictions>h2{color:#493726!important;background:#fff4df!important;border:1px solid #dcc69b!important;border-radius:3mm!important;padding:4mm!important}
+#printReport #smvDeepPredictions>h2{margin:0 0 3mm!important;padding:0!important;color:#493726!important;background:transparent!important;border:0!important;border-radius:0!important}
 #printReport #smvDeepPredictions .smv-deep-areas{display:block!important;width:100%!important;columns:1!important;column-count:1!important;column-width:auto!important}
-#printReport #smvDeepPredictions .smv-deep-area{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:3mm 0!important;padding:0!important;border:1px solid #e1d5bf!important;border-radius:2mm!important;background:#fffdf8!important;color:#28231d!important;break-inside:auto!important;page-break-inside:auto!important}
-#printReport #smvDeepPredictions .smv-deep-area>summary{display:block!important;padding:3mm 4mm!important;background:#fff4df!important;color:#493726!important;font-weight:700!important;break-after:avoid-page!important;page-break-after:avoid!important}
-#printReport #smvDeepPredictions .smv-deep-area-body{display:block!important;padding:2mm 3mm!important;overflow:visible!important}
-#printReport #smvDeepPredictions .smv-deep-area-output{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important}
-#printReport #smvDeepPredictions .smv-deep-area .smv-deep>header{background:#fff4df!important;background-image:none!important;border:1px solid #dcc69b!important;border-radius:2mm!important;padding:3mm 4mm!important;color:#493726!important;box-shadow:none!important;break-inside:avoid!important}
-#printReport #smvDeepPredictions .smv-deep-area .smv-deep>header :is(h3,p,b,strong){color:#493726!important;-webkit-text-fill-color:#493726!important;text-shadow:none!important}
-#printReport #smvDeepPredictions .smv-deep-area .smv-deep-sec{background:#fffdf8!important;border:1px solid #e5d9c4!important;color:#28231d!important}
-#printReport #smvDeepPredictions .smv-deep-area .smv-deep-sec>summary{background:#fff4df!important;color:#493726!important;font-weight:700!important;break-after:avoid-page!important}
+#printReport #smvDeepPredictions .smv-deep-area{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 7mm!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important;break-inside:auto!important;page-break-inside:auto!important}
+#printReport #smvDeepPredictions .smv-deep-area-body{display:block!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important}
+#printReport #smvDeepPredictions .smv-deep-report-head{display:block!important;margin:0 0 3mm!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;break-inside:avoid!important}
+#printReport #smvDeepPredictions .smv-deep-report-head h3{margin:0 0 2mm!important;padding:0!important;color:#9f194d!important;background:transparent!important;border:0!important}
+#printReport #smvDeepPredictions .smv-deep-section{display:block!important;margin:3mm 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important}
+#printReport #smvDeepPredictions .smv-deep-section h4{margin:0 0 1.5mm!important;padding:0!important;color:#493726!important;background:transparent!important;border:0!important;break-after:avoid!important;page-break-after:avoid!important}
+#printReport #smvDeepPredictions .smv-deep-section p{margin:1.5mm 0!important;padding:0!important;line-height:1.58!important;background:transparent!important;border:0!important}
+#printReport #smvDeepPredictions .smv-deep table{width:100%!important;border-collapse:collapse!important;background:transparent!important}
+#printReport #smvDeepPredictions .smv-deep td{padding:1mm 2mm!important;border-bottom:.2mm solid #ddd!important}

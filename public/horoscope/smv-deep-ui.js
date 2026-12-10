@@ -7,14 +7,14 @@ const cs=document.currentScript,BASE=cs&&cs.src?cs.src.replace(/[^\/]*$/,''):'./
 const GROUPS=[['தொழில் & பொருளாதாரம்',['career','jobchange','govjob','business','tech','medprof','politics','teaching','arts','skills','finance','invest','expense','debt','agri']],['திருமணம் & உறவுகள்',['marriage','spouse','love','children','family','parents','father','mother','siblings','friends']],['கல்வி',['education','highered','exams']],['சொத்து & வசதி',['property','vehicle','inherit']],['உடல் & மனம்',['health','mind','personality']],['பயணம், பாக்கியம் & ஆன்மிகம்',['travel','foreign','status','fortune','spiritual','turning','legal','doshas','later']]];
 let loading=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src+(VER?'?'+VER:'');s.async=false;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s)})}
-function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engine.predict&&window.SMVDeepEnglish&&window.SMVDeepEnglish.translate)return Promise.resolve();if(loading)return loading;
+function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engine.predict&&window.SMVDeepEnglish&&window.SMVDeepEnglish.build)return Promise.resolve();if(loading)return loading;
  loading=FILES.reduce((p,f)=>p.then(()=>loadScript(BASE+f)),Promise.resolve()).catch(e=>{loading=null;throw e});return loading}
 function getChart(box){const chart=box&&box.__smvBirthChart;return chart&&Array.isArray(chart.planets)&&chart.lagna?chart:null}
 function getGender(box){const field=box?.id==='englishHoroscopeResult'?'englishBirthGender':'tamilBirthGender';const r=document.querySelector('input[name="'+field+'"]:checked');return r?(r.value==='female'?'F':'M'):undefined}
 function isEnglish(box,language){
- if(box?.id==='englishHoroscopeResult')return true;
  if(language==='en'||language==='english')return true;
  if(language==='ta'||language==='tamil')return false;
+ if(box?.id==='englishHoroscopeResult')return true;
  const pageLang=String(document.documentElement.lang||'').toLowerCase();
  if(pageLang)return pageLang.startsWith('en');
  return box?.dataset?.resultLanguage==='en'||box?.dataset?.generationLanguage==='en';
@@ -29,132 +29,141 @@ function areaTitle(areaId,english){
 function css(){
  if(document.getElementById('smv-deep-style'))return;
  const st=document.createElement('style');st.id='smv-deep-style';
- st.textContent="#smvDeepPredictions{margin:10px 0;padding:12px 0;border:0;border-radius:10px;background:transparent}\n"+
-"#smvDeepPredictions>h2{margin:0 0 8px;font-size:1.15rem;line-height:1.4;padding:12px 14px;background:#fff4df!important;color:#493726!important;border:1px solid #dcc69b!important;border-radius:12px!important;box-shadow:none!important}\n"+
-"#smvDeepPredictions .sub{margin:0 0 10px;font-size:.92rem;line-height:1.6;color:#514638}\n"+
-"#smvDeepPredictions .smv-deep-status{margin:7px 2px 10px;font-size:.84rem;color:#6b6257}\n"+
-"#smvDeepPredictions .smv-deep-areas{display:flex;flex-direction:column;gap:8px}\n"+
-"#smvDeepPredictions .smv-deep-area{display:block;margin:0;border:1px solid #d8c8aa!important;border-radius:11px;background:#fffdf8!important;color:#302820!important;overflow:hidden}\n"+
-"#smvDeepPredictions .smv-deep-area>summary{cursor:pointer;list-style:none;font-weight:700;padding:12px 14px;background:#fff4df!important;color:#493726!important;line-height:1.45}\n"+
-"#smvDeepPredictions .smv-deep-area>summary::-webkit-details-marker{display:none}\n"+
-"#smvDeepPredictions .smv-deep-area>summary:before{content:'▸';display:inline-block;margin-right:9px}\n"+
-"#smvDeepPredictions .smv-deep-area[open]>summary:before{content:'▾'}\n"+
-"#smvDeepPredictions .smv-deep-area-body{padding:10px 12px 12px}\n"+
-"#smvDeepPredictions .smv-deep-area-loading{padding:10px 2px;color:#655b50}\n"+
-"#smvDeepPredictions .smv-deep-copy{font:inherit;padding:7px 12px;margin:0 0 9px;border:1px solid #a68b5b;border-radius:8px;background:#fff4df;color:#493726;cursor:pointer}\n"+
-".smv-deep header{background:#fff4df!important;background-image:none!important;border:1px solid #dcc69b!important;border-radius:12px!important;padding:12px 14px!important;color:#493726!important;box-shadow:none!important}\n"+
-".smv-deep header :is(h3,p,b,strong){color:#493726!important;-webkit-text-fill-color:#493726!important;text-shadow:none!important}\n"+
-".smv-deep header h3{margin:0 0 4px;font-size:1.05rem;line-height:1.45}\n"+
-".smv-deep .meta,.smv-deep .band{margin:3px 0;font-size:.9rem;line-height:1.5}\n"+
-".smv-deep-sec{margin:8px 0;border:1px solid #e1d5bf!important;border-radius:10px;padding:2px 10px;background:#fffdf8!important;color:#2f2922!important}\n"+
-".smv-deep-sec>summary{cursor:pointer;font-weight:700;padding:10px 8px;background:#fff4df!important;color:#493726!important;border-radius:8px;line-height:1.45}\n"+
-".smv-deep-sec p{margin:8px 0;line-height:1.75;text-align:left;color:#3e3932}\n"+
-".smv-deep table{width:100%;border-collapse:collapse;font-size:.88rem}\n"+
-".smv-deep td{padding:4px 6px;border-bottom:1px solid rgba(0,0,0,.08)}\n"+
-".smv-deep tr.pos td:last-child{color:#1b6e2a}.smv-deep tr.neg td:last-child{color:#a32424}\n"+
-"@media(prefers-color-scheme:dark){#smvDeepPredictions>h2,#smvDeepPredictions .smv-deep-area>summary,.smv-deep header,.smv-deep-sec>summary{background:#fff0d6!important;color:#382819!important}#smvDeepPredictions>h2,#smvDeepPredictions .smv-deep-area>summary,.smv-deep header :is(h3,p,b,strong),.smv-deep-sec>summary{-webkit-text-fill-color:#382819!important}#smvDeepPredictions .smv-deep-area,.smv-deep-sec{background:#211e19!important;color:#f4eee5!important}.smv-deep-sec p{color:#eee6da}}";
+ st.textContent=
+  "#smvDeepPredictions{margin:10px 0;padding:0;border:0;background:transparent;color:#302820}\n"+
+  "#smvDeepPredictions>h2{margin:0 0 8px;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#493726!important;font-size:1.12rem;line-height:1.4}\n"+
+  "#smvDeepPredictions .sub{margin:0 0 10px;padding:0;background:transparent;border:0;font-size:.92rem;line-height:1.6;color:#514638}\n"+
+  "#smvDeepPredictions .smv-deep-status{margin:7px 0 14px;padding:0;font-size:.84rem;color:#6b6257}\n"+
+  "#smvDeepPredictions .smv-deep-areas{display:block;margin:0;padding:0;border:0;background:transparent}\n"+
+  "#smvDeepPredictions .smv-deep-area{display:block;margin:0 0 22px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:inherit;overflow:visible}\n"+
+  "#smvDeepPredictions .smv-deep-area-body{display:block;margin:0;padding:0;border:0;background:transparent}\n"+
+  "#smvDeepPredictions .smv-deep-area-pending{margin:8px 0;color:#655b50;font-weight:600}\n"+
+  ".smv-deep{display:block;margin:0;padding:0;border:0;background:transparent;color:inherit}\n"+
+  ".smv-deep-report-head{display:block;margin:0 0 12px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit;box-shadow:none!important}\n"+
+  ".smv-deep-report-head h3{margin:0 0 5px;padding:0;background:transparent;border:0;color:#bd245f!important;font-size:1.12rem;line-height:1.4}\n"+
+  ".smv-deep .meta,.smv-deep .band{margin:4px 0;padding:0;background:transparent;border:0;font-size:.9rem;line-height:1.55;color:#514638}\n"+
+  ".smv-deep-section{display:block;margin:12px 0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:inherit}\n"+
+  ".smv-deep-section h4{margin:0 0 5px;padding:0;background:transparent!important;border:0!important;border-radius:0!important;color:#493726!important;font-size:1rem;line-height:1.45}\n"+
+  ".smv-deep-section p{margin:6px 0;padding:0;background:transparent;border:0;line-height:1.75;text-align:left;color:#3e3932}\n"+
+  ".smv-deep table{width:100%;border-collapse:collapse;font-size:.88rem;background:transparent}\n"+
+  ".smv-deep td{padding:4px 6px;border-bottom:1px solid rgba(0,0,0,.08)}\n"+
+  ".smv-deep tr.pos td:last-child{color:#1b6e2a}.smv-deep tr.neg td:last-child{color:#a32424}\n"+
+  "@media(prefers-color-scheme:dark){#smvDeepPredictions,#smvDeepPredictions .sub,.smv-deep,.smv-deep .meta,.smv-deep .band,.smv-deep-section p{color:#eee6da}#smvDeepPredictions>h2,.smv-deep-report-head h3,.smv-deep-section h4{color:#f1d5a4!important}}";
  document.head.appendChild(st);
 }
 function readLanguageLabel(english){
- return english?'Open any of the 43 areas to view its detailed prediction.':'43 துறைகளில் ஏதேனும் ஒன்றைத் திறந்து அதன் விரிவான பலனைக் காணலாம்.';
+ return english?'Preparing all 43 detailed predictions…':'43 துறைகளின் விரிவான பலன்களும் தயாராகின்றன…';
+}
+function yieldToBrowser(){return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));}
+function reportElement(doc,report,english){
+ const output=doc.createElement('div');output.className='smv-deep-area-output';
+ output.innerHTML=window.SMVDeep.engine.renderHTML(report,{idPrefix:report.id+'-'});
+ return output;
 }
 function renderAreaReport(state,areaId,report){
  const item=state.items.get(areaId);if(!item)return;
- const {body}=item;body.replaceChildren();
- const copy=document.createElement('button');copy.type='button';copy.className='smv-deep-copy';
- copy.textContent=state.isEnglish?'Copy':'நகலெடு';
- copy.addEventListener('click',async event=>{
-  event.preventDefault();event.stopPropagation();
-  try{
-   await navigator.clipboard.writeText(window.SMVDeep.engine.renderMarkdown(report,{translate:state.isEnglish}));
-   copy.textContent=state.isEnglish?'Copied':'நகலெடுக்கப்பட்டது';
-  }catch(_e){copy.textContent=state.isEnglish?'Copy failed':'நகலெடுக்க இயலவில்லை'}
-  setTimeout(()=>{if(copy.isConnected)copy.textContent=state.isEnglish?'Copy':'நகலெடு'},2000);
- });
- const output=document.createElement('div');output.className='smv-deep-area-output';
- output.innerHTML=window.SMVDeep.engine.renderHTML(report,{translate:state.isEnglish,idPrefix:areaId+'-'});
- body.append(copy,output);item.node.dataset.smvAreaReady='1';
+ item.body.replaceChildren(reportElement(document,report,state.isEnglish));
+ item.node.dataset.smvAreaReady='1';
 }
-async function loadArea(state,areaId){
- const item=state.items.get(areaId);if(!item)return;
- const existing=state.reports.get(areaId);
- if(existing){renderAreaReport(state,areaId,existing);return existing}
- if(state.jobs.has(areaId))return state.jobs.get(areaId);
- const job=(async()=>{
-  item.body.textContent=state.isEnglish?'Generating this prediction…':'இந்தத் துறைக்கான பலன் கணக்கிடப்படுகிறது…';
-  try{
-   await ensure();
-   const chart=getChart(state.box);if(!chart)throw new Error('The birth chart is not available.');
-   const nameId=state.box.id==='englishHoroscopeResult'?'englishAstroName':'tamilAstroName';
-   const name=(document.getElementById(nameId)||{}).value||'';
-   const report=window.SMVDeep.engine.predict(chart,areaId,{name,gender:getGender(state.box),refMs:state.refMs});
-   state.reports.set(areaId,report);renderAreaReport(state,areaId,report);
-   state.status.textContent=state.isEnglish?'Opened: '+areaTitle(areaId,true):'திறக்கப்பட்டது: '+areaTitle(areaId,false);
-   return report;
-  }catch(error){
-   console.error('[SMV deep]',areaId,error);
-   item.body.textContent=state.isEnglish?'This prediction could not be generated. Reload the page and try again.':'இந்தத் துறைக்கான பலனை உருவாக்க இயலவில்லை. பக்கத்தை மீண்டும் ஏற்றிப் பார்க்கவும்.';
-   throw error;
-  }
- })();
- state.jobs.set(areaId,job);
- try{return await job;}finally{state.jobs.delete(areaId)}
-}
-function buildAreasPanel(doc,language,all){
- const english=language==='en';
+function buildAreasPanel(doc,language,order){
+ const english=language==='en';order=order||AREA_IDS;
  const panel=doc.createElement('section');panel.id='smvDeepPredictions';
- const h=doc.createElement('h2');h.textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகளும்';
+ const h=doc.createElement('h2');h.textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகள்';
  const sub=doc.createElement('p');sub.className='sub';sub.textContent=english
-  ?'A personalised reading combining planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and dual transits.'
-  :'கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா–புக்தி மற்றும் இரட்டைக் கோச்சாரத்தை இணைத்து உருவாக்கப்படும் 43 துறைகளுக்கான தனித்துவமான பலன்கள்.';
+  ?'Detailed predictions based on planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and transits.'
+  :'கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா–புக்தி மற்றும் கோச்சார அடிப்படையில் 43 துறைகளுக்கான விரிவான பலன்கள்.';
  const status=doc.createElement('p');status.className='smv-deep-status';status.textContent=readLanguageLabel(english);
  const list=doc.createElement('div');list.className='smv-deep-areas';list.id='smvDeepAreas';
- for(const areaId of all.order){
-  const node=doc.createElement('details');node.className='smv-deep-area';node.id='smv-deep-area-'+areaId;node.dataset.areaId=areaId;
-  const summary=doc.createElement('summary');summary.textContent=areaTitle(areaId,english);
+ for(const areaId of order){
+  const node=doc.createElement('section');node.className='smv-deep-area';node.id='smv-deep-area-'+areaId;node.dataset.areaId=areaId;
   const body=doc.createElement('div');body.className='smv-deep-area-body';
-  node.append(summary,body);list.appendChild(node);
+  const pending=doc.createElement('p');pending.className='smv-deep-area-pending';pending.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');
+  body.appendChild(pending);node.appendChild(body);list.appendChild(node);
  }
  panel.append(h,sub,status,list);return panel;
+}
+async function generateAllAreas(state){
+ if(state.completed)return {order:AREA_IDS,areas:Object.fromEntries(state.reports)};
+ if(state.allJob)return state.allJob;
+ const runId=(state.runId||0)+1;state.runId=runId;
+ const language=state.language;
+ const job=(async()=>{
+  await ensure();
+  if(state.runId!==runId)return null;
+  const chart=getChart(state.box);if(!chart)throw new Error('The birth chart is not available.');
+  const nameId=state.box.id==='englishHoroscopeResult'?'englishAstroName':'tamilAstroName';
+  const name=(document.getElementById(nameId)||{}).value||'',gender=getGender(state.box),refMs=state.refMs;
+  const model=window.SMVDeep.core.buildModel(chart,{refMs,name});
+  for(let index=0;index<AREA_IDS.length;index++){
+   if(state.runId!==runId)return null;
+   const areaId=AREA_IDS[index];
+   const report=window.SMVDeep.engine.predict(chart,areaId,{model,name,gender,refMs,language});
+   state.reports.set(areaId,report);
+   renderAreaReport(state,areaId,report);
+   state.status.textContent=(state.isEnglish?'Preparing predictions: ':'பலன்கள் தயாராகின்றன: ')+(index+1)+'/43';
+   if(index<AREA_IDS.length-1){await yieldToBrowser();if(state.runId!==runId)return null;}
+  }
+  if(state.runId!==runId)return null;
+  state.completed=true;
+  state.status.textContent=state.isEnglish?'All 43 predictions are ready.':'43 துறைகளின் பலன்களும் தயாராகிவிட்டன.';
+  return {order:AREA_IDS,areas:Object.fromEntries(state.reports)};
+ })();
+ state.allJob=job.catch(error=>{
+  if(state.runId===runId){
+   state.allJob=null;
+   state.status.textContent=state.isEnglish?'Prediction generation failed: '+(error?.message||error):'பலன்களை உருவாக்குவதில் பிழை: '+(error?.message||error);
+  }
+  throw error;
+ });
+ return state.allJob;
 }
 function mount(rootId,language){
  const candidates=rootId?[rootId]:['tamilAdvancedAstrology','englishAdvancedAstrology'];
  for(const id of candidates){
   if(id!=='tamilAdvancedAstrology'&&id!=='englishAdvancedAstrology')continue;
-  const root=document.getElementById(id);
-  const box=root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult');
+  const root=document.getElementById(id),box=root?.closest('#tamilHoroscopeResult, #englishHoroscopeResult');
   const lifeSlot=root?.querySelector('.smv-advanced-part.life-predictions > .smv-advanced-part-content');
   if(!root||!box||!lifeSlot)continue;
   css();let sec=lifeSlot.querySelector('#smvDeepPredictions'),state=sec&&sec.__smvDeepState;
   if(sec&&!state){sec.remove();sec=null;}
   if(!sec){
-   sec=buildAreasPanel(document,box.id==='englishHoroscopeResult'?'en':'ta',{order:AREA_IDS});
-   state={root,box,sec,items:new Map(),reports:new Map(),jobs:new Map(),isEnglish:false,language:'ta',configured:false,status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
+   sec=buildAreasPanel(document,box.id==='englishHoroscopeResult'?'en':'ta',AREA_IDS);
+   state={root,box,sec,items:new Map(),reports:new Map(),allJob:null,completed:false,isEnglish:false,language:'ta',configured:false,runId:0,status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
    for(const node of sec.querySelectorAll('.smv-deep-area')){
-    const areaId=node.dataset.areaId,body=node.querySelector('.smv-deep-area-body');
-    state.items.set(areaId,{node,body});
-    node.addEventListener('toggle',()=>{if(node.open)loadArea(state,areaId).catch(()=>{});});
+    const areaId=node.dataset.areaId,body=node.querySelector('.smv-deep-area-body');state.items.set(areaId,{node,body});
    }
    sec.__smvDeepState=state;
    const configure=lang=>{
     const english=isEnglish(box,lang),nextLanguage=english?'en':'ta';
     if(state.configured&&state.language===nextLanguage)return;
+    const languageChanged=state.configured&&state.language!==nextLanguage;
     state.configured=true;state.isEnglish=english;state.language=nextLanguage;
-    sec.querySelector('h2').textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகளும்';
-    sec.querySelector('.sub').textContent=english
-     ?'A personalised reading combining planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and dual transits.'
-     :'கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா–புக்தி மற்றும் இரட்டைக் கோச்சாரத்தை இணைத்து உருவாக்கப்படும் 43 துறைகளுக்கான தனித்துவமான பலன்கள்.';
-    state.status.textContent=readLanguageLabel(english);
-    for(const [areaId,item] of state.items){
-     item.node.querySelector('summary').textContent=areaTitle(areaId,english);
-     const report=state.reports.get(areaId);if(report)renderAreaReport(state,areaId,report);
+    if(languageChanged){
+     state.runId++;state.allJob=null;state.completed=false;state.reports.clear();
+     for(const [areaId,item] of state.items){
+      item.body.replaceChildren();
+      const p=document.createElement('p');p.className='smv-deep-area-pending';
+      p.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');
+      item.body.appendChild(p);delete item.node.dataset.smvAreaReady;
+     }
     }
+    sec.querySelector('h2').textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகள்';
+    sec.querySelector('.sub').textContent=english
+     ?'Detailed predictions based on planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and transits.'
+     :'கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா–புக்தி மற்றும் கோச்சார அடிப்படையில் 43 துறைகளுக்கான விரிவான பலன்கள்.';
+    for(const [areaId,item] of state.items){
+     if(!state.reports.has(areaId)){const p=item.body.querySelector('.smv-deep-area-pending');if(p)p.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');}
+    }
+    if(!state.completed)state.status.textContent=readLanguageLabel(english);
+    else state.status.textContent=english?'All 43 predictions are ready.':'43 துறைகளின் பலன்களும் தயாராகிவிட்டன.';
+    if(languageChanged)generateAllAreas(state).catch(error=>console.error('[SMV deep] language render failed',error));
    };
-   state.setLanguage=configure;
-   lifeSlot.replaceChildren(sec);
+   state.setLanguage=configure;lifeSlot.replaceChildren(sec);
   }
-  const lang=box.id==='englishHoroscopeResult'?'en':(document.documentElement.lang||language||box.dataset.resultLanguage||box.dataset.generationLanguage||'ta');
-  state.setLanguage(lang);return true;
+  const lang=language==='en'||language==='ta'?language:(box.dataset.resultLanguage||box.dataset.generationLanguage||(box.id==='englishHoroscopeResult'?'en':document.documentElement.lang||'ta'));
+  state.setLanguage(lang);
+  generateAllAreas(state).catch(error=>console.error('[SMV deep] all-area generation failed',error));
+  return true;
  }
  return false;
 }
@@ -166,27 +175,22 @@ async function createFullPredictionSnapshot(reportRoot,language){
  const lifeSlot=advancedRoot?.querySelector('.smv-advanced-part.life-predictions > .smv-advanced-part-content');
  const chart=getChart(reportRoot);
  if(!advancedRoot||!lifeSlot||!chart)throw new Error('The complete 43-area prediction report is not ready. Recalculate the horoscope and try again.');
- await ensure();
- const english=language==='en'||reportRoot.id==='englishHoroscopeResult';
- const nameId=reportRoot.id==='englishHoroscopeResult'?'englishAstroName':'tamilAstroName';
- const name=(document.getElementById(nameId)||{}).value||'';
- const all=window.SMVDeep.engine.predictAll(chart,{name,gender:getGender(reportRoot),refMs:Date.now()});
- if(!all||!Array.isArray(all.order)||all.order.length!==43||new Set(all.order).size!==43)
-  throw new Error('The Deep Engine did not return all 43 prediction areas.');
- const snapshot=reportRoot.cloneNode(true);
- const snapshotRoot=snapshot.querySelector('#'+rootId);
+ mount(rootId,language);
+ const livePanel=lifeSlot.querySelector('#smvDeepPredictions'),state=livePanel?.__smvDeepState;
+ if(!state)throw new Error('The 43-area prediction panel is not ready.');
+ await generateAllAreas(state);
+ if(state.reports.size!==43||AREA_IDS.some(id=>!state.reports.has(id)))throw new Error('All 43 prediction areas could not be prepared.');
+ const english=language==='en'||(language!=='ta'&&reportRoot.id==='englishHoroscopeResult');
+ const snapshot=reportRoot.cloneNode(true),snapshotRoot=snapshot.querySelector('#'+rootId);
  const snapshotSlot=snapshotRoot?.querySelector('.smv-advanced-part.life-predictions > .smv-advanced-part-content');
  if(!snapshotSlot)throw new Error('The printable Predictions section is missing.');
- const full=buildAreasPanel(document,english?'en':'ta',all);
+ const full=buildAreasPanel(document,english?'en':'ta',AREA_IDS);
  full.dataset.smvDeepAllAreas='43';
- for(const areaId of all.order){
-  const report=all.areas[areaId];if(!report)throw new Error('Missing prediction area: '+areaId);
-  const node=full.querySelector('[data-area-id="'+areaId+'"]');
-  const body=node?.querySelector('.smv-deep-area-body');
+ const status=full.querySelector('.smv-deep-status');if(status)status.textContent=english?'All 43 predictions are ready.':'43 துறைகளின் பலன்களும் தயாராகிவிட்டன.';
+ for(const areaId of AREA_IDS){
+  const node=full.querySelector('[data-area-id="'+areaId+'"]'),body=node?.querySelector('.smv-deep-area-body');
   if(!node||!body)throw new Error('Prediction section is missing: '+areaId);
-  const output=document.createElement('div');output.className='smv-deep-area-output';
-  output.innerHTML=window.SMVDeep.engine.renderHTML(report,{translate:english,idPrefix:areaId+'-'});
-  body.appendChild(output);
+  body.replaceChildren(reportElement(document,state.reports.get(areaId),english));node.dataset.smvAreaReady='1';
  }
  snapshotSlot.replaceChildren(full);return snapshot;
 }
