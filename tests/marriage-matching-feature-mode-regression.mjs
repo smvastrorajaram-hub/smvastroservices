@@ -6,6 +6,7 @@ const matching=readFileSync(new URL('../public/horoscope/marriage-matching.js',i
 const policy=readFileSync(new URL('../public/horoscope/config.js',import.meta.url),'utf8');
 const form=readFileSync(new URL('../public/horoscope/horoscope-form.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
+const reportStore=readFileSync(new URL('../public/horoscope/report-store.mjs',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
  readFileSync(new URL('../public/horoscope/sw.js',import.meta.url),'utf8'),
@@ -48,7 +49,7 @@ function policyHarness({enabled,price,loggedIn=false,entitled=false,responses=nu
  };
  sandbox.window=sandbox;
  vm.runInNewContext(policy,sandbox,{filename:'public/horoscope/config.js'});
- return {state:()=>sandbox.__smvFeatureState('advanced_analysis'),requestCount:()=>requests};
+ return {state:(feature='advanced_analysis')=>sandbox.__smvFeatureState(feature),requestCount:()=>requests};
 }
 
 // Admin OFF + Rs.0: public Full access before Login; signed-in Full remains no-export.
@@ -126,19 +127,39 @@ yes(form.includes("__smvRequireHoroscopeFeatureAccess('advanced_analysis',englis
 yes(form.includes('verifyCompleteAdvanced();'),'Horoscope retains the complete report validation guard');
 yes(form.includes("target.classList.remove('hidden');target.setAttribute('aria-busy','false');"),'The Basic result is explicitly released when Full access is denied');
 
-// Marriage follows the canonical Full decision and uses one birth-details form.
-yes(matching.includes('mmFullAccess=state.fullAllowed===true;'),'Matching uses the canonical Full-access decision');
-yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'A public free Full mode starts Full Matching before Login');
-yes(matching.includes("T('View Full Marriage Matching','முழு நட்சத்திரப் பொருத்தம் காண்க')"),'The public free Full CTA is shown before Login');
-yes(matching.indexOf('id="mmManualSection"')<matching.indexOf('id="mmFullMatchingSection"'),'Basic Rasi/Nakshatra entry is mounted above Full Marriage Matching');
-yes(matching.includes("const adminOnPositive=state.mode==='paid'&&actualAmount>=1;")&&matching.includes("const adminOffPositive=state.mode==='off_public_basic'&&actualAmount>=1;")&&matching.includes("const adminOffZero=state.mode==='off_free_full'&&actualAmount<1;"),'Admin ON paid, Admin OFF paid and Admin OFF free modes are distinguished by canonical policy state');
-yes(matching.includes("const showBasicManual=adminOnPositive||(visitor&&(adminOffPositive||adminOffZero));"),'Basic input is shown for Admin ON paid modes and the two requested Admin OFF guest modes');
-yes(matching.includes("const hideBirthBasedForm=visitor&&(adminOnPositive||adminOffPositive);"),'Full DOB entry is hidden only for pre-login positive-price states');
-yes(matching.includes("if(fullSection)fullSection.hidden=visitor&&adminOffPositive;"),'Admin OFF + positive price guests see Basic matching without the Full Matching form');
+// Marriage Matching has only the two requested Admin policies.
+for(const price of [0,1]){
+ for(const loggedIn of [false,true]){
+  const state=await policyHarness({enabled:false,price,loggedIn}).state('marriage_matching');
+  yes(state.mode==='admin_off_full'&&state.fullAllowed===true,'Admin OFF ignores the stored price and always allows Full Matching');
+  yes(state.exportAllowed===loggedIn&&state.saveRequiresLogin===!loggedIn,'Admin OFF keeps Save/Print visible while requiring Login until authenticated');
+  yes(state.basicAllowed===false,'Admin OFF does not force a Basic-only result');
+ }
+}
+for(const loggedIn of [false,true]){
+ const state=await policyHarness({enabled:true,price:0,loggedIn}).state('marriage_matching');
+ yes(state.mode==='admin_on_zero_disabled'&&state.fullAllowed===false,'Admin ON + Rs.0 disables Marriage Matching regardless of Login');
+ yes(state.basicAllowed===false&&state.exportAllowed===false,'Admin ON + Rs.0 enables neither Basic, Full nor export');
+}
+{
+ const guest=await policyHarness({enabled:true,price:450,loggedIn:false}).state('marriage_matching');
+ yes(guest.mode==='paid'&&guest.price===450&&guest.actualPrice===450,'Admin ON keeps the configured Marriage Matching price before Login');
+ yes(guest.basicAllowed===true&&guest.fullAllowed===false&&guest.exportAllowed===false,'Admin ON + paid price allows Basic only before Login');
+ const member=await policyHarness({enabled:true,price:450,loggedIn:true,entitled:false}).state('marriage_matching');
+ yes(member.mode==='paid'&&member.price===450&&member.fullAllowed===false,'Admin ON keeps Basic-only access and the same Admin price after Login until payment');
+ const paid=await policyHarness({enabled:true,price:450,loggedIn:true,entitled:true}).state('marriage_matching');
+ yes(paid.fullAllowed===true&&paid.exportAllowed===true&&paid.basicAllowed===false,'Only verified payment unlocks Full Matching and its Save/Print controls');
+}
+yes(matching.includes("state.mode==='admin_on_zero_disabled'"),'Matching hides itself when Admin is ON with Rs.0');
+yes(matching.includes("const basicOnly=adminOnPaid&&state.fullAllowed!==true;"),'Admin ON paid mode uses Basic-only forms until entitlement');
+yes(matching.includes("state.mode==='admin_on_zero_disabled'"),'Marriage Matching checks the canonical disabled state');
+yes(policy.includes("mode:'admin_off_full'")&&policy.includes("mode:'admin_on_zero_disabled'"),'The canonical config defines the Admin OFF full and Admin ON zero-disabled modes');
+yes(policy.includes("detail.saveRequiresLogin=state?.mode==='admin_off_full'&&!state.loggedIn;"),'Admin OFF marks guest Save/Print actions as Login-required');
+yes(reportStore.includes("detail?.saveRequiresLogin===true"),'Report controls may appear before Login only for Admin OFF Marriage Matching');
+yes(reportStore.includes("smv:marriage-matching-rendered"),'Save/Print controls are reattached after Tamil/English re-render');
+yes(reportStore.includes("Customer Login is required to save or print this report."),'Guest Save/Print prompts Customer Login before saving');
 yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic result has its own output area and does not overwrite the Full result');
-yes(matching.includes("state.mode==='paid'&&cfg.enabled&&cfg.price>0"),'A pre-login paid benefit box appears only for Admin ON + positive price');
-no(matching.includes("preview.querySelector('[data-smv-unlock]')?.remove();"),'The pre-login Matching Login/Pay CTA is retained');
-no(matching.includes('#smvMarriageMatching #mmPaidFeaturePreview button{display:none!important}'),'The pre-login Matching CTA is not hidden by CSS');
+yes(matching.includes("refreshed?.fullAllowed!==true"),'Payment completion rechecks verified entitlement before Full calculation');
 
 // Both paid-entry experiences are visible before Login; actual payment remains report-specific.
 yes(policy.includes("T('Login to Pay','Login செய்து கட்டணம் செலுத்தவும்')"),'The paid CTA clearly indicates Login and payment');
