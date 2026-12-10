@@ -111,7 +111,7 @@ async function stateFor(feature){
       feature,mode:'online_unavailable',
       enabled:false,price:0,actualPrice:0,
       loggedIn,entitled:false,fullAllowed:false,
-      exportAllowed:false,saveRequiresLogin:true
+      basicAllowed:true,exportAllowed:false,saveRequiresLogin:true
     });
   }
 
@@ -124,35 +124,34 @@ async function stateFor(feature){
       feature,mode:'online_unavailable',
       enabled:false,price:0,actualPrice:0,
       loggedIn,entitled:false,fullAllowed:false,
-      exportAllowed:false,saveRequiresLogin:true
+      basicAllowed:true,exportAllowed:false,saveRequiresLogin:true
     });
   }
 
-  // Admin switch state is intentionally not part of the client access logic.
-  // Only the price saved by Admin decides whether a feature is free or paid.
+  // The Admin ON/OFF switch does not create a separate access mode.
+  // The configured price and the Customer Login / verified-payment state
+  // are the only client-side access inputs.
   const actualPrice=Number(config?.[feature]?.price||0);
   const paidMode=actualPrice>=1;
 
   if(!paidMode){
-    // Admin price ₹0: full calculation is available without payment.
-    // Save/Print controls are visible to guests, but report-store asks them
-    // to Customer Login before persisting or opening the PDF.
+    // ₹0: every visitor can calculate Basic; Full unlocks after Customer Login.
     return rememberState({
-      feature,mode:'free_full',
+      feature,mode:'free_login_full',
       enabled:true,price:0,actualPrice:0,
-      loggedIn,entitled:true,fullAllowed:true,
-      basicAllowed:false,exportAllowed:loggedIn,
+      loggedIn,entitled:loggedIn,fullAllowed:loggedIn,
+      basicAllowed:!loggedIn,exportAllowed:loggedIn,
       saveRequiresLogin:!loggedIn
     });
   }
 
-  // Admin price ₹1 or above: Basic is available; verified payment unlocks Full.
+  // ₹1 or more: Basic remains available; Full requires Login + verified payment.
   const entitled=loggedIn ? await paidEntitled(feature) : false;
   return rememberState({
     feature,mode:'paid',
     enabled:true,price:actualPrice,actualPrice,
     loggedIn,entitled,fullAllowed:entitled,
-    basicAllowed:!entitled,exportAllowed:entitled,
+    basicAllowed:!entitled,exportAllowed:entitled&&loggedIn,
     saveRequiresLogin:false
   });
 }
@@ -220,7 +219,7 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
     return;
   }
 
-  // Admin ON + Rs.1+: reuse the existing benefits/index + Razorpay flow.
+  // Positive Admin price: reuse the existing benefits/index + Razorpay flow.
   root.dataset.smvPaidFeature=feature;
   legacyRenderLock(
     feature,
@@ -236,23 +235,12 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
 
 async function requireAccess(feature,gateRoot,onUnlock){
   const state=await stateFor(feature);
-  const paidFullReportLaunch=window.__smvPaidFullReportLaunch===true;
-  window.__smvPaidFullReportLaunch=false;
-
   if(state.mode==='online_unavailable'){
     renderOnlineUnavailable(gateRoot);
     return false;
   }
 
-  // A positive-price feature remains Basic-only until verified payment.
-  // The paid button launches the same report again with paidFullReportLaunch set.
-  if(feature==='advanced_analysis'&&state.mode==='paid'&&state.loggedIn===true&&
-     Number(state.actualPrice||0)>=1&&!paidFullReportLaunch){
-    clearGate(gateRoot);
-    return false;
-  }
-
-    if(state.fullAllowed){
+  if(state.fullAllowed){
     clearGate(gateRoot);
     return true;
   }
@@ -297,12 +285,12 @@ function applyFeatureReportPolicy(event){
   if(!detail||!FEATURES.has(feature))return;
   const state=stateCache.get(feature);
 
-  // Do not expose Full export actions for Basic-only or fail-closed results.
+  // A report may be exported only when it is Full and the Customer is logged in.
   const blocked=!state||state.mode==='online_unavailable'||
-    (state.mode==='paid'&&state.fullAllowed!==true)||detail.basicOnly===true;
-  detail.basicOnly=blocked;
+    state.fullAllowed!==true||state.loggedIn!==true||detail.basicOnly===true;
+  detail.basicOnly=detail.basicOnly===true||!state||state.fullAllowed!==true;
   detail.noSavePrint=blocked;
-  detail.saveRequiresLogin=!blocked&&state.loggedIn!==true;
+  detail.saveRequiresLogin=!state||state.loggedIn!==true;
 
   if(blocked){
     queueMicrotask(()=>{
@@ -393,7 +381,7 @@ function syncHoroscopePaidEntry(){
     const allPaymentRoots=[...benefitsRoots,...quickRoots].map(item=>item.root);
     setPaidModeGenerateLabels(paidCustomerMode);
 
-    // The new mirror is visible only for Admin ON + Rs.1 or above,
+    // The new mirror is visible only for a positive configured price,
     // after Customer Login and until this report has been paid.
     for(const item of quickRoots){
       if(!showPaymentMirror){clearGate(item.root);continue;}
