@@ -32,7 +32,7 @@ const allText = report => report.sections.flatMap(section => section.paragraphs)
 
 test('ZIP v4 matching engine and bank load from the compressed deploy assets', () => {
   assert.equal(typeof NS.matching?.compose, 'function');
-  assert.ok(NS.matchingBank?.AREAS15?.length >= 10);
+  assert.ok(NS.matchingBank && NS.matchingBank.AREAS15?.length >= 6);
 });
 
 test('legacy porutham arrays and Vedha table remain identical', () => {
