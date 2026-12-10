@@ -35,14 +35,15 @@ test('lazy engines load in dependency order and verify their expected global exp
   }
 });
 
-test('generation, Admin and Matching entry points wait for deferred engines', () => {
-  assert.match(html, /#generateEnglishHoroscope,#generateTamilHoroscope,#smvAdminOpenTools/);
-  assert.match(html, /await window\.__smvEnsureCalculationNarrativeEngines/);
-  assert.match(html, /window\.addEventListener\('hashchange'/);
-  assert.match(html, /observer\.observe\(target\)/);
-  assert.match(html, /script\.src='marriage-matching\.js\?v=[^']+'/);
+test('public Horoscope generation does not load V1/V2 or 15-year narrative engines', async () => {
+  assert.match(html, /const needsEngine=button\\.matches\\('#smvAdminOpenTools'\\)/);
+  assert.match(html, /const needsResultStyles=button\\.matches\\('#generateEnglishHoroscope,#generateTamilHoroscope'\\)/);
+  assert.match(html, /await window\\.__smvEnsureCalculationNarrativeEngines\\(\\)/);
+  assert.match(html, /button\\.matches\\('#smvAdminOpenTools'\\)/);
+  assert.match(html, /script\\.src='marriage-matching\\.js\\?v=[^']+'/);
+  const horoscope = await readFile(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(horoscope, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\\.mjs|smvLongPending|__smvLongTimelineReady/);
 });
-
 test('independent offline engine roots start loading concurrently', () => {
   assert.ok(boot.includes('const [engine,places,swiss,tp]=await Promise.all('));
   assert.ok(boot.includes('SMV_ENGINE_IMPORTS.map(importEngineModule)'));
