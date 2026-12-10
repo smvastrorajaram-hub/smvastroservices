@@ -142,6 +142,16 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.match(ui, /smv:marriage-matching-rendered/);
 });
 
+test('deep marriage browser loader executes the same-origin bundle without a CSP-blocked blob script', () => {
+  const uiSource = readFileSync(dir + 'smv-deep-matching-ui.js', 'utf8');
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  const policy = headers.match(/Content-Security-Policy:\s*([^\n]+)/)?.[1] || '';
+  assert.match(policy, /script-src[^;]*'unsafe-eval'/, 'the deployed Horoscope CSP already permits the Function constructor');
+  assert.match(uiSource, /new Function\(code\+/);
+  assert.match(uiSource, /execute\.call\(window\)/);
+  assert.doesNotMatch(uiSource, /URL\.createObjectURL|blobUrl/, 'the deep engine must not execute through a blob script URL');
+});
+
 test('Save / Print includes the native-language deep report and the selected 15-year forecast for both partners', () => {
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
   const storeSource = readFileSync(dir + 'report-store.mjs', 'utf8');
