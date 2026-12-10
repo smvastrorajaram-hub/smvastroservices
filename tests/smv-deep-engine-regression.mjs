@@ -119,6 +119,10 @@ test('Deep 43-area panel renders all areas as one-level accordions and snapshots
   assert.match(deepUiSource, /AREA_IDS\.length!==43/);
   assert.match(deepUiSource, /className='smv-deep-area'/);
   assert.match(deepUiSource, /node\.addEventListener\('toggle'/);
+  assert.doesNotMatch(deepUiSource, /new MutationObserver|observer\.observe\(/,
+    'Deep panel must not observe the entire Horoscope result subtree and re-enter mount().');
+  assert.doesNotMatch(deepUiSource, /\.open\s*=\s*true|setAttribute\(['"]open['"]/,
+    'The 43 live prediction accordions must remain collapsed until individually opened.');
   assert.match(deepUiSource, /engine\.predict\(chart,areaId/);
   assert.match(deepUiSource, /async function createFullPredictionSnapshot\(reportRoot,language\)/);
   assert.match(deepUiSource, /engine\.predictAll\(chart/);
