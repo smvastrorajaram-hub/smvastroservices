@@ -94,6 +94,8 @@ test('native Horoscope renders Website Basic calculation with native result card
   assert.match(horoscope, /Shadbala/);
   assert.match(horoscope, /addSouthIndianChart/);
   assert.match(horoscope, /addPanchangSection/);
+  assert.doesNotMatch(horoscope, /இன்றைய உள்ளூர் பஞ்சாங்கம்|Current Local Panchang/);
+  assert.match(horoscope, /addTransitChart|Current Transit Chart/);
   assert.match(horoscope, /addVimshottariDasa/);
   assert.match(horoscope, /விம்சோத்தரி தசா/);
   assert.match(horoscope, /chart[.]optJSONObject\("dashas"\)/);
