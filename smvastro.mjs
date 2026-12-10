@@ -3231,10 +3231,35 @@ async function loadAdminPanelData(background=false){
   let settings={astroPercent:20,adminPercent:80}; try{const ss=adminRead(1);if(ss.exists())settings=ss.data();}catch(e){}
   let questionSettings={price:5}; try{const qps=adminRead(2);if(qps.exists())questionSettings=qps.data();}catch(e){}
   $('questionPrice').value=Number(questionSettings.price||5);
-  const hp=adminData.settings?.horoscopePayment||{advancedAnalysisEnabled:true,advancedAnalysisPrice:51,marriageMatchingEnabled:true,marriageMatchingPrice:51};
-  if($('advancedAnalysisPrice'))$('advancedAnalysisPrice').value=Number(hp.advancedAnalysisPrice??51);
-  if($('marriageMatchingPrice'))$('marriageMatchingPrice').value=Number(hp.marriageMatchingPrice??51);
-  if($('saveHoroscopePaymentSettings'))$('saveHoroscopePaymentSettings').onclick=async()=>{const b=$('saveHoroscopePaymentSettings'),msg=$('horoscopePaymentSettingsMsg');b.disabled=true;try{const payload={advancedAnalysisEnabled:true,advancedAnalysisPrice:Number($('advancedAnalysisPrice').value),marriageMatchingEnabled:true,marriageMatchingPrice:Number($('marriageMatchingPrice').value)},r=await renderApi('/admin/horoscope-feature-settings',{method:'POST',body:JSON.stringify(payload)}),a={enabled:true,price:Number(r.settings.advancedAnalysisPrice??0)},m={enabled:true,price:Number(r.settings.marriageMatchingPrice??0)};try{localStorage.setItem('smv-horoscope-feature-config',JSON.stringify({advanced_analysis:a,marriage_matching:m}));}catch(_){}msg.innerHTML='<span class="success">Horoscope Admin ON settings saved. Advanced: ₹'+a.price.toFixed(2)+' · Marriage: ₹'+m.price.toFixed(2)+'</span>';}catch(e){msg.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>';}finally{b.disabled=false;}};
+  const hp=adminData.settings?.horoscopePayment||{advancedAnalysisEnabled:true,advancedAnalysisPrice:0,marriageMatchingEnabled:true,marriageMatchingPrice:0};
+  if($('advancedAnalysisPrice'))$('advancedAnalysisPrice').value=Number(hp.advancedAnalysisPrice??0);
+  if($('marriageMatchingPrice'))$('marriageMatchingPrice').value=Number(hp.marriageMatchingPrice??0);
+  if($('saveHoroscopePaymentSettings'))$('saveHoroscopePaymentSettings').onclick=async()=>{
+    const b=$('saveHoroscopePaymentSettings'),msg=$('horoscopePaymentSettingsMsg');
+    const advancedRaw=$('advancedAnalysisPrice')?.value?.trim()??'';
+    const marriageRaw=$('marriageMatchingPrice')?.value?.trim()??'';
+    const advancedPrice=Number(advancedRaw),marriagePrice=Number(marriageRaw);
+    if(advancedRaw===''||marriageRaw===''||!Number.isFinite(advancedPrice)||advancedPrice<0||!Number.isFinite(marriagePrice)||marriagePrice<0){
+      msg.innerHTML='<span class="error">Enter valid prices of ₹0 or more for both services.</span>';
+      return;
+    }
+    b.disabled=true;b.textContent='SAVING...';
+    try{
+      const payload={advancedAnalysisEnabled:true,advancedAnalysisPrice:advancedPrice,marriageMatchingEnabled:true,marriageMatchingPrice:marriagePrice};
+      const r=await renderApi('/admin/horoscope-feature-settings',{method:'POST',body:JSON.stringify(payload)});
+      if(r?.success!==true||!r.settings)throw new Error('The Horoscope prices were not confirmed by the server.');
+      const a={enabled:true,price:Number(r.settings.advancedAnalysisPrice??0)};
+      const m={enabled:true,price:Number(r.settings.marriageMatchingPrice??0)};
+      $('advancedAnalysisPrice').value=String(a.price);
+      $('marriageMatchingPrice').value=String(m.price);
+      try{localStorage.setItem('smv-horoscope-feature-config',JSON.stringify({advanced_analysis:a,marriage_matching:m}));}catch(_){}
+      msg.innerHTML='<span class="success">Horoscope prices saved. Advanced Analysis: ₹'+a.price.toFixed(2)+' · Marriage Matching: ₹'+m.price.toFixed(2)+'</span>';
+    }catch(e){
+      msg.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>';
+    }finally{
+      b.disabled=false;b.textContent='SAVE HOROSCOPE SETTINGS';
+    }
+  };
   renderAdminOffers(Array.isArray(adminData.offers)?adminData.offers:null).catch(e=>console.error('Offers manager load failed:',e));
   $('saveQuestionPrice').onclick=async()=>{const price=Math.round(Number($('questionPrice').value)*100)/100;if(!Number.isFinite(price)||price<1){$('questionPriceMsg').innerHTML='<span class="error">Enter a valid price of at least ₹1.</span>';return;}const b=$('saveQuestionPrice');b.disabled=true;b.textContent='SAVING...';try{await setDoc(doc(db,'smv_settings','question'),{price,updatedAt:serverTimestamp(),updatedBy:currentUser.uid});await smvAdminTouch();questionServicePrice=price;if($('askRate'))$('askRate').innerHTML=`<b>₹${price.toFixed(2)} per Question</b>`;if($('publicQuestionPrice'))$('publicQuestionPrice').textContent=`₹${price.toFixed(2)}`;$('questionPriceMsg').innerHTML='<span class="success">Current public question price saved: ₹'+price.toFixed(2)+'</span>';}catch(e){$('questionPriceMsg').innerHTML='<span class="error">Unable to save price: '+escapeHtml(e.message||String(e))+'</span>';}finally{b.disabled=false;b.textContent='SAVE PRICE';}};
   $('astroCommission').value=settings.astroPercent??20;$('adminCommission').value=settings.adminPercent??80;
