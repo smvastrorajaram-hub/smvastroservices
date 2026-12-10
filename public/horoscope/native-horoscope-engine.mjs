@@ -81,8 +81,9 @@ export async function calculate(input) {
   }
 
   // Native HOROSCOPE is deliberately the Website's Basic Calculation tier.
-  // Do not enter Tajaka, Advanced Analysis, Vimshottari Dasa or prediction
-  // modules from this standalone offline APK.
+  // Vimshottari Dasa is already part of calculateVedicChart's natal chart;
+  // basicOnly skips Tajaka, Advanced Analysis and the separate Special-Dasa
+  // prediction modules while preserving chart.dashas for native rendering.
   const normalized = {...input, basicOnly: true};
   const utcContext = resolveBirthTime(normalized);
   normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
