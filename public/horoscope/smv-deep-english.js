@@ -266,7 +266,7 @@ function build(input){
  const evidence=rowText.map(r=>({id:r.id,label:r.label,text:r.text,w:r.w,pos:r.pos}));
  return {
   id,title:TITLES[id]||id,noun,band,bandIdx:ev.band,score,evidence,sections,
-  audit:NS.SMVDeep?.common?.audit?.(paragraphs)||{sentences:paragraphs.length},
+  audit:NS.common?.audit?.(paragraphs)||{sentences:paragraphs.length},
   meta:{lagna:sign(M.lagSign),moon:sign(M.P.Mo.sign),nakshatra:NAKSHATRAS[M.P.Mo.nakIdx]||'',refMs:M.refMs,name:M.name}
  };
 }
