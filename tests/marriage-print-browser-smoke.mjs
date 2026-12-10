@@ -386,7 +386,7 @@ try{
    const name=document.getElementById(language==='en'?'englishAstroName':'tamilAstroName');
    if(name)name.value='B.V. Raman Horoscope PDF QA';
    window.__smvRenderCachedCore(data);
-   const reportRoot=document.getElementById(language==='en'?'englishHoroscopeResult':'tamilHoroscopeResult');
+   const reportRoot=document.getElementById(language==='en'?'englishHoroscopeResult':'tamilHoroscopeResult')||document.getElementById('tamilHoroscopeResult');
    const snapshot=await window.SMVDeepUI.createFullPredictionSnapshot(reportRoot,language);
    const panel=snapshot.querySelector('#smvDeepPredictions');
    const areas=[...(panel?.querySelectorAll('.smv-deep-area[data-area-id]')||[])];
