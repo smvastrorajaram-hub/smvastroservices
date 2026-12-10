@@ -215,7 +215,7 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
     return;
   }
 
-  // Admin ON + Rs.1+: reuse the existing benefits/index + Razorpay flow.
+  // A positive configured price reuses the existing benefits/index + Razorpay flow.
   root.dataset.smvPaidFeature=feature;
   legacyRenderLock(
     feature,
@@ -396,7 +396,7 @@ function syncHoroscopePaidEntry(){
     const allPaymentRoots=[...benefitsRoots,...quickRoots].map(item=>item.root);
     setPaidModeGenerateLabels(paidCustomerMode);
 
-    // The new mirror is visible only for Admin ON + Rs.1 or above,
+    // The payment mirror is visible only for a positive price,
     // after Customer Login and until this report has been paid.
     for(const item of quickRoots){
       if(!showPaymentMirror){clearGate(item.root);continue;}
