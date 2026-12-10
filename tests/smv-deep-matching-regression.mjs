@@ -93,6 +93,6 @@ test('old matching chapters remain while only the old visible 15-year timing HTM
 test('Save/Print waits for the new asynchronous matching forecast before taking snapshots', () => {
   const matching = read('marriage-matching.js');
   const ui = read('smv-deep-matching-ui.js');
-  assert.match(matching, /await out\?\.__smvDeepMatchingPromise/);
+  assert.ok(matching.includes('await out.__smvDeepMatchingPromise'), 'matchingViews awaits the new report');
   assert.match(ui, /detail\.root\.__smvDeepMatchingPromise = run\(detail\)/);
 });
