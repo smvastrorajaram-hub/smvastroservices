@@ -58,17 +58,23 @@ test('every area renders for the fixture without broken tokens, with no repeated
   }
 });
 
-test('predictAll returns all 43 reports and the English renderer localises the selected area', () => {
+test('predictAll returns all 43 reports and every English rendering is free of Tamil text', () => {
   const all = NS.engine.predictAll(chart, { refMs: REF, name: 'T' });
   assert.equal(all.order.length, 43);
   assert.equal(new Set(all.order).size, 43);
   assert.equal(Object.keys(all.areas).length, 43);
-  const html = NS.engine.renderHTML(all.areas.career, { translate: true, idPrefix: 'career-' });
-  assert.match(html, /<h3>Career &amp; Employment<\/h3>/);
-  assert.match(html, /Pisces Ascendant/);
-  assert.match(html, /<summary>Horoscope Summary<\/summary>/);
-  assert.match(html, /Calculation Evidence/);
-  assert.doesNotMatch(html, /தொழில் & வேலை/);
+  for (const areaId of all.order) {
+    const html = NS.engine.renderHTML(all.areas[areaId], { translate: true, idPrefix: areaId + '-' });
+    assert.ok(html.length > 1000, areaId + ' English report length');
+    assert.doesNotMatch(html, /[\u0B80-\u0BFF]/, areaId + ' should contain no Tamil characters');
+    assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, areaId + ' should have no broken values');
+  }
+  const career = NS.engine.renderHTML(all.areas.career, { translate: true, idPrefix: 'career-' });
+  assert.match(career, /<h3>Career &amp; Employment<\/h3>/);
+  assert.match(career, /Pisces Ascendant/);
+  assert.match(career, /<summary>Horoscope Summary<\/summary>/);
+  assert.match(career, /Calculation Evidence/);
+  assert.doesNotMatch(career, /தொழில் & வேலை/);
   assert.match(deepEnglishSource, /const ACTIONS=/);
   assert.match(deepEnglishSource, /function translate\(value,areaId\)/);
 });
