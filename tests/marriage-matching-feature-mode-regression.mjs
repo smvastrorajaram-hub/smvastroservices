@@ -137,8 +137,9 @@ yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'T
 yes(matching.indexOf('id="mmManualSection"')<matching.indexOf('id="mmFullMatchingSection"'),'Basic Rasi/Nakshatra entry is mounted above Full Marriage Matching');
 yes(matching.includes('const positivePrice=actualAmount>=1;'),'Matching derives the paid route from price only');
 yes(matching.includes('if(manualSection)manualSection.hidden=false;')&&matching.includes('if(manualEntry)manualEntry.hidden=false;'),'Manual Rasi + Nakshatra Basic matching remains visible in every access state');
-yes(matching.includes('if(dobEntry)dobEntry.hidden=hideBirthBasedForm;'),'Positive-price guests keep the full birth-details form gated before Login');
+yes(matching.includes('if(dobEntry)dobEntry.hidden=false;'),'DOB-based Basic Matching remains available before and after Login at every price');
 yes(matching.includes('if(positivePrice&&state.mode===\'paid\'&&gate&&typeof window.__smvRenderFeatureLock===\'function\')'),'A positive price shows the pre-login Full Matching index and Login-to-Pay CTA');
+yes(matching.includes("btn.dataset.publicPoruthamOnly='1';")&&matching.includes("btn.textContent=T('Check Basic Nakshatra Matching'"),'Logged-in unpaid customers retain the Basic DOB Matching button while Full payment remains separate');
 yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic manual result has its own output area');
 yes(matching.includes("fullReport:true,generationLanguage:lang()"),'Only the Full Matching renderer marks its report as Full');
 yes(policy.includes("window.addEventListener('smv:marriage-matching-rendered',enforceFullReportPolicy,true)"),'Full-report eligibility is also checked after Matching language re-renders');
