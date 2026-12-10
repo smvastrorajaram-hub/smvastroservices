@@ -48,38 +48,32 @@ function policyHarness({enabled,price,loggedIn=false,entitled=false,responses=nu
  };
  sandbox.window=sandbox;
  vm.runInNewContext(policy,sandbox,{filename:'public/horoscope/config.js'});
- return {state:()=>sandbox.__smvFeatureState('advanced_analysis'),requestCount:()=>requests};
+ return {state:(feature='advanced_analysis')=>sandbox.__smvFeatureState(feature),requestCount:()=>requests};
 }
 
-// Admin OFF + Rs.0: public Full access before Login; signed-in Full remains no-export.
-for(const loggedIn of [false,true]){
- const h=policyHarness({enabled:false,price:0,loggedIn});
- const state=await h.state();
- yes(state.mode===(loggedIn?'off_free_full_no_export':'off_free_full'),'Admin OFF + Rs.0 selects the correct public/signed-in Full mode');
- yes(state.fullAllowed===true&&state.entitled===true,'Admin OFF + Rs.0 grants Full Horoscope and Advanced Analysis');
- yes(state.loggedIn===loggedIn,'Admin OFF + Rs.0 preserves the actual Login state');
- yes(state.exportAllowed===false,'Admin OFF + Rs.0 never enables Save/Print');
+// The Admin ON/OFF switch is deliberately ignored by the access policy.
+// ₹0: Login before Full, but Basic remains available through every input route.
+for(const enabled of [false,true]){
+ const guest=await policyHarness({enabled,price:0,loggedIn:false}).state();
+ yes(guest.mode==='free_login_full'&&guest.fullAllowed===false,'₹0 remains Basic-only before Login regardless of Admin switch');
+ yes(guest.basicAllowed===true&&guest.exportAllowed===false,'₹0 visitor keeps Basic and has no Save/Print controls');
+ const member=await policyHarness({enabled,price:0,loggedIn:true}).state();
+ yes(member.mode==='free_login_full'&&member.fullAllowed===true,'₹0 Login unlocks Full without Payment regardless of Admin switch');
+ yes(member.exportAllowed===true&&member.saveRequiresLogin===false,'₹0 Full export is allowed only after Login');
 }
 
-// Admin OFF + Rs.1: Basic remains public; verified Customer Login unlocks Full free.
-{
- const guest=await policyHarness({enabled:false,price:1}).state();
- yes(guest.mode==='off_public_basic'&&guest.fullAllowed===false,'Admin OFF + Rs.1 remains Basic before Login');
- const member=await policyHarness({enabled:false,price:1,loggedIn:true}).state();
- yes(member.mode==='off_full_export'&&member.fullAllowed===true,'Admin OFF + Rs.1 grants free Full after Login');
- yes(member.actualPrice===1&&member.exportAllowed===true,'OFF + Rs.1 preserves the stored Admin price and export path');
+// ₹1+: Basic before and after Login; Full only after verified payment.
+for(const enabled of [false,true]){
+ const guest=await policyHarness({enabled,price:1,loggedIn:false}).state();
+ yes(guest.mode==='paid'&&guest.fullAllowed===false,'₹1+ remains Basic-only before Login regardless of Admin switch');
+ yes(guest.basicAllowed===true&&guest.exportAllowed===false,'₹1+ visitor retains Basic but no Save/Print');
+ const member=await policyHarness({enabled,price:1,loggedIn:true,entitled:false}).state();
+ yes(member.mode==='paid'&&member.fullAllowed===false,'₹1+ Login alone does not unlock Full before payment');
+ yes(member.basicAllowed===true&&member.exportAllowed===false,'₹1+ logged-in unpaid member retains Basic and no exports');
+ const paid=await policyHarness({enabled,price:1,loggedIn:true,entitled:true}).state();
+ yes(paid.fullAllowed===true&&paid.entitled===true,'Verified payment unlocks Full regardless of Admin switch');
+ yes(paid.exportAllowed===true&&paid.saveRequiresLogin===false,'Verified Full report exports are available after Login');
 }
-
-// Admin ON + Rs.1: Basic is free; Full requires payment even after Login.
-{
- const guest=await policyHarness({enabled:true,price:1}).state();
- yes(guest.mode==='paid'&&guest.fullAllowed===false,'Admin ON + Rs.1 keeps Full locked before Login');
- const member=await policyHarness({enabled:true,price:1,loggedIn:true,entitled:false}).state();
- yes(member.mode==='paid'&&member.fullAllowed===false,'Admin ON + Rs.1 requires verified payment after Login');
- const paid=await policyHarness({enabled:true,price:1,loggedIn:true,entitled:true}).state();
- yes(paid.fullAllowed===true&&paid.entitled===true,'Verified Admin ON + Rs.1 entitlement unlocks Full');
-}
-
 // A Render cold-start 503 is retried. If it still fails, the access policy is fail-closed.
 {
  const h=policyHarness({
@@ -91,7 +85,7 @@ for(const loggedIn of [false,true]){
  });
  const state=await h.state();
  yes(h.requestCount()===2,'A transient Render 503 is retried before resolving Admin settings');
- yes(state.mode==='paid','The successful retry uses the current Admin paid mode');
+ yes(state.mode==='paid'&&state.fullAllowed===false,'The successful retry still applies the positive-price Basic/Payment policy');
 }
 
 // The Free Render service may take longer to wake: use all five bounded attempts,
@@ -109,7 +103,7 @@ for(const loggedIn of [false,true]){
  });
  const state=await h.state();
  yes(h.requestCount()===5,'Render Admin settings retry through the fifth bounded request');
- yes(state.mode==='paid','The fifth successful response applies the current Admin paid mode');
+ yes(state.mode==='paid'&&state.fullAllowed===false,'The fifth successful response applies the positive-price Basic/Payment policy');
 }
 {
  const h=policyHarness({
@@ -126,20 +120,21 @@ yes(form.includes("__smvRequireHoroscopeFeatureAccess('advanced_analysis',englis
 yes(form.includes('verifyCompleteAdvanced();'),'Horoscope retains the complete report validation guard');
 yes(form.includes("target.classList.remove('hidden');target.setAttribute('aria-busy','false');"),'The Basic result is explicitly released when Full access is denied');
 
-// Marriage follows the canonical Full decision and uses one birth-details form.
+// Marriage keeps all Basic routes visible; the Rasi/Nakshatra route stays Basic even after Login.
 yes(matching.includes('mmFullAccess=state.fullAllowed===true;'),'Matching uses the canonical Full-access decision');
-yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'A public free Full mode starts Full Matching before Login');
-yes(matching.includes("T('View Full Marriage Matching','முழு நட்சத்திரப் பொருத்தம் காண்க')"),'The public free Full CTA is shown before Login');
-yes(matching.indexOf('id="mmManualSection"')<matching.indexOf('id="mmFullMatchingSection"'),'Basic Rasi/Nakshatra entry is mounted above Full Marriage Matching');
-yes(matching.includes("const adminOnPositive=state.mode==='paid'&&actualAmount>=1;")&&matching.includes("const adminOffPositive=state.mode==='off_public_basic'&&actualAmount>=1;")&&matching.includes("const adminOffZero=state.mode==='off_free_full'&&actualAmount<1;"),'Admin ON paid, Admin OFF paid and Admin OFF free modes are distinguished by canonical policy state');
-yes(matching.includes("const showBasicManual=adminOnPositive||(visitor&&(adminOffPositive||adminOffZero));"),'Basic input is shown for Admin ON paid modes and the two requested Admin OFF guest modes');
-yes(matching.includes("const hideBirthBasedForm=visitor&&(adminOnPositive||adminOffPositive);"),'Full DOB entry is hidden only for pre-login positive-price states');
-yes(matching.includes("if(fullSection)fullSection.hidden=visitor&&adminOffPositive;"),'Admin OFF + positive price guests see Basic matching without the Full Matching form');
-yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic result has its own output area and does not overwrite the Full result');
-yes(matching.includes("state.mode==='paid'&&cfg.enabled&&cfg.price>0"),'A pre-login paid benefit box appears only for Admin ON + positive price');
-no(matching.includes("preview.querySelector('[data-smv-unlock]')?.remove();"),'The pre-login Matching Login/Pay CTA is retained');
-no(matching.includes('#smvMarriageMatching #mmPaidFeaturePreview button{display:none!important}'),'The pre-login Matching CTA is not hidden by CSS');
-
+yes(matching.includes('if(manualSection)manualSection.hidden=false;'),'Rasi/Nakshatra manual form remains visible before and after Login');
+yes(matching.includes('if(manualEntry)manualEntry.hidden=false;'),'Manual Rasi/Nakshatra inputs remain available to every visitor');
+yes(matching.includes('if(dobEntry)dobEntry.hidden=false;'),'Bride/Groom birth-details form remains visible before and after Login');
+yes(matching.includes('if(fullSection)fullSection.hidden=false;'),'Matching feature descriptions remain visible before and after Login');
+yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'DOB Matching stays Basic until the shared policy grants Full');
+yes(matching.includes("const runPublicPorutham=()=>withMatchingRun('public',async out=>"),'The Basic DOB route calculates both charts with the public Basic path');
+yes(matching.includes("const runManualPorutham=()=>withMatchingRun('manual',async out=>"),'The Rasi/Nakshatra manual route has its own Basic-only calculation');
+yes(matching.includes("const paidMode=state.mode==='paid'&&actualAmount>=1;"),'Matching payment gate is controlled by positive price, not the Admin switch');
+yes(matching.includes('if(paidMode&&gate&&typeof window.__smvRenderFeatureLock'), 'Positive price displays the configured payment gate with Matching features');
+yes(matching.includes("if(visitor){\n    const preview=document.createElement('div');preview.id='mmPaidFeaturePreview'"), 'Pre-login positive-price visitors see Login-to-Pay');
+yes(matching.includes("}else if(!mmFullAccess&&paidRoot){"),'Logged-in unpaid members see the Payment button while Basic forms remain available');
+yes(matching.includes("const fresh=await window.__smvFeatureState?.('marriage_matching');"),'Matching rechecks verified payment before enabling Full calculation');
+yes(matching.indexOf('id="mmManualSection"')<matching.indexOf('id="mmFullMatchingSection"'),'Basic Rasi/Nakshatra entry appears before the birth-details Full section');
 // Both paid-entry experiences are visible before Login; actual payment remains report-specific.
 yes(policy.includes("T('Login to Pay','Login செய்து கட்டணம் செலுத்தவும்')"),'The paid CTA clearly indicates Login and payment');
 yes(policy.includes('function syncHoroscopePaidEntry()'),'Horoscope has a pre-calculation paid-benefit panel');
@@ -162,4 +157,4 @@ yes(releases.every(match=>match&&match[1]&&match[2]),'Each Service Worker declar
 no(policy.includes('localStorage.clear('),'The policy does not clear origin-wide localStorage');
 no(policy.includes('caches.delete('),'The policy does not clear Cache Storage');
 
-console.log(JSON.stringify({pass:true,checks,scope:'Admin OFF 0/1, Admin ON paid flow, Render retry, Horoscope/Matching visibility, pre-login paid CTAs, manual matching section, three-app cache markers'}));
+console.log(JSON.stringify({pass:true,checks,scope:'Price-only Basic/Login/Payment policy, all Matching Basic routes, exports after Login, Render retry, bilingual horoscope payment panels, three-app cache markers'}));
