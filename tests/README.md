@@ -39,3 +39,4 @@ node tests/swiss-mean-cheshta-frame-selection.mjs
 ```
 
 Automated test output proves only the assertions executed by that test. It does not certify human prediction quality, arbitrary classical-source equivalence, live deployment availability, or external account/payment behavior.
+- `test:horoscope-feature-policy` and `.github/workflows/horoscope-price-only-policy.yml`: price-only Admin Horoscope access (₹0 / ₹1+), save-and-readback verification, Razorpay eligibility, Basic-only manual matching and Full-report Save/Print access.
