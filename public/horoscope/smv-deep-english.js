@@ -638,11 +638,11 @@ function applyPairs(text,areaId){
  let out=text;
  for(const pair of PAIRS_SORTED){
   const source=pair[0],translated=pair[1];
-  if(!/\{(?:n|P|Pd|Pg)\}/.test(source)){if(out.indexOf(source)>=0)out=out.split(source).join(translated);continue}
-  const re=new RegExp(source.split(/(\{(?:n|P|Pd|Pg)\})/).map(part=>/^\{(?:n|P|Pd|Pg)\}$/.test(part)?'(.+?)':escapeRegExp(part)).join(''),'gu');
+  if(!/\{(?:n|P|Pd|Pg|L)\}/.test(source)){if(out.indexOf(source)>=0)out=out.split(source).join(translated);continue}
+  const re=new RegExp(source.split(/(\{(?:n|P|Pd|Pg|L)\})/).map(part=>/^\{(?:n|P|Pd|Pg|L)\}$/.test(part)?'(.+?)':escapeRegExp(part)).join(''),'gu');
   out=out.replace(re,(...args)=>{
    let i=1;
-   return translated.replace(/\{(n|P|Pd|Pg)\}/g,(_m,key)=>{
+   return translated.replace(/\{(n|P|Pd|Pg|L)\}/g,(_m,key)=>{
     const value=args[i++]||'';
     return key==='n'&&NOUNS[areaId]?NOUNS[areaId]:value;
    });
