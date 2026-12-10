@@ -2454,6 +2454,7 @@ try{
             };
             const pendingNow=advancedRoot.dataset.smvLongPending==='1';
             const initial=readiness();
+            const progress=button.closest('.smv-manual-save-actions')?.querySelector('[data-msg]');
             // Ready reports go straight through. Still-pending and failed timelines
             // both fail closed: a completed-but-incomplete result is not printable.
             if(!pendingNow&&initial.ready&&!initial.failure)return;
@@ -2461,7 +2462,7 @@ try{
             let ready=false;
             try{
               const pending=advancedRoot.__smvLongTimelineReady;
-              if(pendingNow&&pending)await pending;
+              if(pendingNow&&pending){if(progress)progress.textContent=document.documentElement.lang==='ta'?'15 ஆண்டு தசா–கோச்சார கணக்கீடு முடிந்ததும் PDF தயாராகும்…':'Waiting for the 15-year Dasha/transit calculation before preparing the PDF…';await pending;}
               // The generation may have been replaced while the async timeline ran.
               if(!button.isConnected||!advancedRoot.isConnected||
                  resultHost.querySelector('#englishAdvancedAstrology, #tamilAdvancedAstrology')!==advancedRoot)return;
@@ -2472,7 +2473,7 @@ try{
                 :(document.documentElement.lang==='ta'?'15 வருட தசை–கோச்சார விவரங்கள் முழுமையாகத் தயாராகவில்லை. முழு கணக்கீடு முடிந்த பிறகு மீண்டும் முயற்சிக்கவும்.':'The 15-year Dasha/transit details are incomplete. Please retry after the calculation finishes.'));
             }finally{
               if(button.isConnected)button.disabled=false;
-              if(ready&&button.isConnected)button.click();
+              if(ready&&button.isConnected){if(progress)progress.textContent='';button.click();}
             }
           },true);
         }
