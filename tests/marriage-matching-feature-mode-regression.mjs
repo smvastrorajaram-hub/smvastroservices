@@ -181,6 +181,9 @@ yes(publicAdminHtml.includes('Horoscope Price Set')&&!/ADMIN ON/.test(publicAdmi
 no(/advancedAnalysisPaymentEnabled|marriageMatchingPaymentEnabled/.test(adminJs),'Admin dashboard JavaScript no longer reads removed OFF controls');
 yes(adminJs.includes('advancedAnalysisEnabled:true')&&adminJs.includes('marriageMatchingEnabled:true'),'Admin dashboard always saves both features as ON');
 yes(server.includes("'/admin/horoscope-feature-settings',"),'Saving Horoscope prices invalidates the cached Admin settings immediately');
+yes(adminJs.includes('const SMV_ADMIN_DASHBOARD_TIMEOUT_MS=80000;'),'Admin dashboard allows the Render Free cold-start window.');
+yes(adminJs.includes("timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS}),SMV_ADMIN_DASHBOARD_TIMEOUT_MS+5000)"),'Initial Admin load waits longer than the Render cold-start window.');
+yes(adminJs.includes("renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS})"),'Admin workflow refresh uses the same cold-start-aware timeout.');
 
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
