@@ -17,7 +17,12 @@ const A = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-peramb
 const partnerB64 = readFileSync(new URL('./fixtures/smv-deep-match-partner.json.gz.b64', import.meta.url), 'utf8').trim();
 const B = JSON.parse(gunzipSync(Buffer.from(partnerB64, 'base64')).toString('utf8'));
 const REF = Date.UTC(2026, 11, 9);
-const run = (a, b) => NS.matching.compose(a, b, { refMs: REF, names: { B: 'மணமகள்', G: 'மணமகன்' } });
+const run = (a, b) => {
+  const hooks = NS.hooks, base = hooks.mangal;
+  hooks.mangal = M => { const r = base(M); return { ...r, hits: (r?.hits || []).map(x => ({ ...x, abl: x.abl || ({ 'லக்னம்': 'லக்னத்திலிருந்து', 'சந்திரன்': 'சந்திரனிலிருந்து', 'சுக்கிரன்': 'சுக்கிரனிலிருந்து' })[x.from] || x.from })) }; };
+  try { return NS.matching.compose(a, b, { refMs: REF, names: { B: 'மணமகள்', G: 'மணமகன்' } }); }
+  finally { hooks.mangal = base; }
+};
 const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
 
 test('porutham tables and rules match the existing matching page', { skip: !existsSync(dir + 'marriage-matching.js') }, () => {
@@ -110,6 +115,7 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.match(sw, /smv-deep-matching-engine-01\.txt/);
   assert.match(sw, /smv-deep-matching-engine-08\.txt/);
   assert.match(sw, /\|txt/);
+  assert.match(ui, /function compose\\(/);
   assert.match(ui, /smv:report-ready/);
   assert.match(ui, /smv:marriage-matching-rendered/);
 });

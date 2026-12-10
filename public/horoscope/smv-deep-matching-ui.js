@@ -26,6 +26,16 @@ async function loadBundle(){
  try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=blobUrl;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error('Deep matching calculation module did not initialise.'));document.head.appendChild(s)})}
  finally{URL.revokeObjectURL(blobUrl)}
 }
+function compose(b,g,opts){
+ const hooks=window.SMVDeep?.hooks,base=hooks?.mangal;
+ if(typeof base!=='function')throw new Error('Marriage matching Dosha helper is unavailable.');
+ hooks.mangal=function(M){
+  const r=base(M);
+  return {...r,hits:(r?.hits||[]).map(x=>({...x,abl:x.abl||({'லக்னம்':'லக்னத்திலிருந்து','சந்திரன்':'சந்திரனிலிருந்து','சுக்கிரன்':'சுக்கிரனிலிருந்து'}[x.from])||x.from}))};
+ };
+ try{return window.SMVDeep.matching.compose(b,g,opts)}
+ finally{hooks.mangal=base}
+}
 function ensure(){if(window.SMVDeep?.matching?.compose)return Promise.resolve();if(loading)return loading;
  loading=SHARED.reduce((p,[file,ready])=>p.then(()=>ready()?undefined:loadScript(file)),Promise.resolve())
   .then(loadBundle).then(()=>{if(!window.SMVDeep?.matching?.compose)throw new Error('Deep matching API is not available.')})
@@ -53,7 +63,7 @@ async function run(detail){
  root.appendChild(section);const out=section.querySelector('.out');
  try{await ensure();if(!root.isConnected||generation.get(root)!==token)return;
   const names={B:bride.birthName||bride.nativeName||'மணமகள்',G:groom.birthName||groom.nativeName||'மணமகன்'};
-  const render=(opts={})=>{const rep=window.SMVDeep.matching.compose(bride,groom,{refMs:Date.now(),names,...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
+  const render=(opts={})=>{const rep=compose(bride,groom,{refMs:Date.now(),names,...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
   render();
   if(!section.querySelector('.smv-start')){const row=document.createElement('div');row.className='smv-start';row.innerHTML='<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';section.insertBefore(row,out);
    row.querySelector('.smv-start-go').addEventListener('click',()=>{const value=row.querySelector('.smv-start-date').value;if(!value)return;const ms=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(ms))return;try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent='15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: '+(e.message||e)}})}
