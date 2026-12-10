@@ -154,7 +154,7 @@ test('Blog body JSON is retried and the last successful article text is kept per
 });
 
 test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () => {
-  assert.match(serviceWorker, /smv-20261210-price-only-save-fix-v2/);
+  assert.match(serviceWorker, /smv-20261210-price-only-admin-cold-start-v3/);
   assert.match(serviceWorker, /smv-20261210-price-only-save-fix-prod-v2/);
   assert.match(detailHtml, /smv-content-reader-wrap/);
   assert.match(detailHtml, /document\.createElement\('video'\)/);
@@ -190,7 +190,7 @@ test('Live Chromium smoke uses the homepage cache, opens a real Blog popup and c
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {
   assert.match(serviceWorker, /'\.\/content\.html'/);
   assert.match(serviceWorker, /'\.\/content'/);
-  assert.match(serviceWorker, /smv-20261210-price-only-save-fix-v2/);
+  assert.match(serviceWorker, /smv-20261210-price-only-admin-cold-start-v3/);
   assert.match(serviceWorker, /smv-20261210-price-only-save-fix-prod-v2/);
   assert.match(serviceWorker, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
   assert.match(serviceWorker, /APP_SHELL_CACHE='smv-astro-shell-'\+SMV_CACHE_RELEASE/);
