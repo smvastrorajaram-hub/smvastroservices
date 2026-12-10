@@ -85,12 +85,12 @@ function renderHTML(rep,o){
  const bandLabel=o.bandLabel||(EN?'Support level:':'ஜாதக ஆதரவு நிலை:');
  const bandText=o.bandText||tr(rep.band);
  const evidenceTitle=o.evidenceTitle||(EN?'Calculation Evidence':'கணக்கீட்டுக் காரணிகள்');
- const body=rep.sections.map((s,i)=>{
+ const body=rep.sections.map(s=>{
   const sectionTitle=(o.sectionTitles&&o.sectionTitles[s.id])||(EN&&EN.sections[s.id])||tr(s.title);
-  return '<details class="smv-deep-sec" id="smv-deep-'+esc(prefix)+esc(s.id)+'"'+(i<2?' open':'')+'><summary>'+esc(sectionTitle)+'</summary>'+s.paragraphs.map(p=>'<p>'+esc(tr(p))+'</p>').join('')+'</details>';
+  return '<section class="smv-deep-section" id="smv-deep-'+esc(prefix)+esc(s.id)+'"><h4>'+esc(sectionTitle)+'</h4>'+s.paragraphs.map(p=>'<p>'+esc(tr(p))+'</p>').join('')+'</section>';
  }).join('');
  const ev=(rep.evidence||[]).map(r=>'<tr class="'+(r.pos?'pos':'neg')+'"><td>'+esc(tr(r.label))+'</td><td>'+(r.w>0?'+':'')+esc(r.w)+'</td></tr>').join('');
- return '<div class="smv-deep"><header><h3>'+esc(title)+'</h3><p class="meta">'+esc(meta)+'</p><p class="band">'+esc(bandLabel)+' <b>'+esc(bandText)+'</b></p></header>'+body+(o.evidence===false?'':'<details class="smv-deep-sec" id="smv-deep-'+esc(prefix)+'evidence"><summary>'+esc(evidenceTitle)+'</summary><table>'+ev+'</table></details>')+'</div>';
+ return '<article class="smv-deep"><header class="smv-deep-report-head"><h3>'+esc(title)+'</h3><p class="meta">'+esc(meta)+'</p><p class="band">'+esc(bandLabel)+' <b>'+esc(bandText)+'</b></p></header>'+body+(o.evidence===false?'':'<section class="smv-deep-section smv-deep-evidence" id="smv-deep-'+esc(prefix)+'evidence"><h4>'+esc(evidenceTitle)+'</h4><table>'+ev+'</table></section>')+'</article>';
 }
 NS.engine.predict=predict;NS.engine.predictAll=predictAll;NS.engine.renderMarkdown=renderMarkdown;NS.engine.renderHTML=renderHTML;NS.engine.areas=()=>DM().list.map(d=>({id:d.id,title:d.ta}));
 if(typeof module!=='undefined'&&module.exports)module.exports=NS;
