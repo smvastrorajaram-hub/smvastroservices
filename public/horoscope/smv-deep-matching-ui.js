@@ -54,10 +54,11 @@ function addCss(){
 #smvDeepMatching{display:block;margin:10px 0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#302820!important}
 #smvDeepMatching>h2{margin:0 0 5px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#493726!important;font-size:1.12rem;line-height:1.4}
 #smvDeepMatching>.sub{margin:0 0 10px;padding:0;border:0;background:transparent!important;color:#514638!important;font-size:.92rem;line-height:1.6}
-#smvDeepMatching .smv-start{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#514638}
-#smvDeepMatching .smv-start label{display:block;max-width:100%}
-#smvDeepMatching .smv-start input{display:block;max-width:220px;margin-top:4px;padding:7px;border:1px solid #c9b895;border-radius:7px;background:#fffdf8;color:#302719}
-#smvDeepMatching .smv-start button{padding:8px 12px;border:0;border-radius:7px;background:#73501e;color:#fff;font-weight:700}
+#smvDeepMatching .smv-start{display:block;width:100%;margin:8px 0 12px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#514638}
+#smvDeepMatching .smv-start label{display:block;width:100%;max-width:100%;line-height:1.5}
+#smvDeepMatching .smv-start input{display:block;box-sizing:border-box;width:min(100%,300px);max-width:100%;min-height:42px;margin-top:5px;padding:7px;border:1px solid #c9b895;border-radius:7px;background:#fffdf8;color:#302719}
+#smvDeepMatching .smv-start button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin:9px 0 0;padding:8px 14px;border:0;border-radius:7px;background:#73501e;color:#fff;font-weight:700;line-height:1.35}
+#smvDeepMatching .smv-start span{display:block;margin-top:8px;color:#514638;line-height:1.5}
 #smvDeepMatching .smv-deep{display:block;margin:0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:inherit}
 #smvDeepMatching .smv-deep-report-head{display:block;margin:0 0 12px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit;box-shadow:none!important}
 #smvDeepMatching .smv-deep-report-head .band{margin:4px 0;padding:0;border:0;background:transparent!important;color:#514638!important;font-size:.9rem;line-height:1.55}
