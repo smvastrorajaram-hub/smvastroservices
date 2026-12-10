@@ -25,8 +25,13 @@ async function loadBundle(){
  // The Horoscope CSP deliberately does not allow blob: in script-src.
  // Execute this same-origin, repository-bundled source using the existing
  // 'unsafe-eval' allowance rather than creating a blocked blob: script URL.
- const execute=new Function(code+'\n//# sourceURL=smv-deep-matching-engine.bundle.js');
- execute.call(window);
+ // Use the configured marriage-age rule as a lexical fallback for older bundle references.
+ const range=window.SMVDeep?.domains?.byId?.marriage?.age;
+ const minAge=Number.isFinite(Number(range?.[0]))?Number(range[0]):18;
+ const maxAge=Number.isFinite(Number(range?.[1]))?Number(range[1]):50;
+ const inMarriageAge=value=>Number.isFinite(Number(value))&&Number(value)>=minAge&&Number(value)<=maxAge;
+ const execute=new Function('inAge',code+'\n//# sourceURL=smv-deep-matching-engine.bundle.js');
+ execute.call(window,inMarriageAge);
 }
 function compose(b,g,opts){
  const hooks=window.SMVDeep?.hooks,base=hooks?.mangal;
@@ -42,23 +47,52 @@ function ensure(){if(window.SMVDeep?.matching?.compose)return Promise.resolve();
  loading=SHARED.reduce((p,[file,ready])=>p.then(()=>ready()?undefined:loadScript(file)),Promise.resolve())
   .then(loadBundle).then(()=>{if(!window.SMVDeep?.matching?.compose)throw new Error('Deep matching API is not available.')})
   .catch(e=>{loading=null;throw e});return loading}
-function addCss(){if(document.getElementById('smv-deep-match-style'))return;const st=document.createElement('style');st.id='smv-deep-match-style';st.textContent=`
-#smvDeepMatching{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:#fffaf0;color:#302719}
-#smvDeepMatching h2{margin:0 0 4px;font-size:1.15rem}#smvDeepMatching .sub{margin:0 0 10px;font-size:.9rem;line-height:1.6}
-#smvDeepMatching .smv-deep-sec{margin:8px 0;border:1px solid rgba(120,90,40,.25);border-radius:10px;padding:2px 10px;background:#fffdf8;color:#302719}
-#smvDeepMatching .smv-deep-sec>summary{cursor:pointer;font-weight:700;padding:8px 0;color:#302719}#smvDeepMatching .smv-deep-sec p{margin:8px 0;line-height:1.75;text-align:left;color:#302719}
-#smvDeepMatching .smv-pillars{width:100%;border-collapse:collapse;font-size:.9rem}#smvDeepMatching .smv-pillars td{padding:5px 6px;border-bottom:1px solid rgba(0,0,0,.08)}
-#smvDeepMatching .smv-bar{height:8px;border-radius:6px;background:rgba(0,0,0,.1);min-width:90px}#smvDeepMatching .smv-bar i{display:block;height:100%;border-radius:6px;background:#7a4a12}
-#smvDeepMatching .smv-start{margin:10px 0;padding:10px;border:1px solid #d7c7a5;border-radius:9px;background:#fffdf8;color:#302719;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#smvDeepMatching .smv-start input{max-width:190px;padding:7px;border:1px solid #a89a80;border-radius:7px;background:#fff;color:#302719}#smvDeepMatching .smv-start button{padding:8px 12px;border:0;border-radius:7px;background:#73501e;color:white;font-weight:700}
-@media(prefers-color-scheme:dark){#smvDeepMatching{background:#2b261e;color:#f5eddf}#smvDeepMatching .smv-deep-sec{background:#393126;color:#f5eddf}#smvDeepMatching .smv-deep-sec>summary,#smvDeepMatching .smv-deep-sec p{color:#f5eddf}#smvDeepMatching .smv-start{background:#393126;color:#f5eddf}#smvDeepMatching .smv-start input{background:#211e19;color:#f5eddf}}
-`;document.head.appendChild(st)}
+function addCss(){
+ if(document.getElementById('smv-deep-match-style'))return;
+ const st=document.createElement('style');st.id='smv-deep-match-style';st.textContent=`
+/* Follow the Advanced Analysis single-layer report layout: no nested red cards. */
+#smvDeepMatching{display:block;margin:10px 0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#302820!important}
+#smvDeepMatching>h2{margin:0 0 5px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#493726!important;font-size:1.12rem;line-height:1.4}
+#smvDeepMatching>.sub{margin:0 0 10px;padding:0;border:0;background:transparent!important;color:#514638!important;font-size:.92rem;line-height:1.6}
+#smvDeepMatching .smv-start{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#514638}
+#smvDeepMatching .smv-start label{display:block;max-width:100%}
+#smvDeepMatching .smv-start input{display:block;max-width:220px;margin-top:4px;padding:7px;border:1px solid #c9b895;border-radius:7px;background:#fffdf8;color:#302719}
+#smvDeepMatching .smv-start button{padding:8px 12px;border:0;border-radius:7px;background:#73501e;color:#fff;font-weight:700}
+#smvDeepMatching .smv-deep{display:block;margin:0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:inherit}
+#smvDeepMatching .smv-deep-report-head{display:block;margin:0 0 12px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit;box-shadow:none!important}
+#smvDeepMatching .smv-deep-report-head .band{margin:4px 0;padding:0;border:0;background:transparent!important;color:#514638!important;font-size:.9rem;line-height:1.55}
+#smvDeepMatching .smv-deep-pillars{width:100%;border-collapse:collapse;font-size:.9rem;background:transparent!important}
+#smvDeepMatching .smv-deep-pillars td{padding:4px 6px;border:0;border-bottom:1px solid rgba(0,0,0,.08);background:transparent!important;color:#3e3932;vertical-align:middle}
+#smvDeepMatching .smv-bar{height:8px;min-width:70px;border-radius:6px;background:#e3e0da}
+#smvDeepMatching .smv-bar i{display:block;height:100%;border-radius:6px;background:#7a4a12}
+#smvDeepMatching .smv-deep-section{display:block;margin:12px 0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#3e3932}
+#smvDeepMatching .smv-deep-section h4{margin:0 0 5px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;color:#493726!important;font-size:1rem;line-height:1.45}
+#smvDeepMatching .smv-deep-section p{margin:6px 0;padding:0;border:0;background:transparent!important;color:#3e3932;line-height:1.75;text-align:left}
+@media(prefers-color-scheme:dark){
+ #smvDeepMatching,#smvDeepMatching .smv-deep-section p,#smvDeepMatching .smv-deep-pillars td{color:#eee6da!important}
+ #smvDeepMatching>h2,#smvDeepMatching .smv-deep-section h4{color:#f1d5a4!important}
+ #smvDeepMatching .smv-deep-report-head .band{color:#d7cbb9!important}
+ #smvDeepMatching .smv-start input{background:#211e19;color:#f5eddf}
+}
+`;document.head.appendChild(st)
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function renderSingleLayer(report,english){
+ const esc=escapeHtml;
+ const rows=(report.pillars||[]).map(p=>`<tr><td>${esc(p.name)}</td><td><div class="smv-bar"><i style="width:${Math.max(0,Math.min(100,Number(p.score)||0))*10}%"></i></div></td><td>${Number(p.score)||0}</td></tr>`).join('');
+ const body=(report.sections||[]).map(s=>`<section class="smv-deep-section" id="smv-match-${esc(s.id)}"><h4>${esc(s.title)}</h4>${(s.paragraphs||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</section>`).join('');
+ const label=english?'Overall assessment:':'ஆழ்ந்த வாசிப்பு மதிப்பீடு:';
+ return `<div class="smv-deep"><header class="smv-deep-report-head"><p class="band">${label} <b>${esc(report.verdict?.name||'')}</b> (${esc(report.verdict?.score??'—')}/10)</p><table class="smv-deep-pillars"><tbody>${rows}</tbody></table></header>${body}</div>`;
+}
 async function run(detail){
  const root=detail?.root,calc=detail?.calculation||{},bride=calc.bride,groom=calc.groom;
  if(!root||!bride||!groom||!root.isConnected)return;
  // Select a native report language while keeping the same chart calculations.
- const reportLanguage=String(root.dataset?.resultLanguage||document.documentElement.lang||'ta').toLowerCase();
+ const forced=window.__smvMatchingLanguageOverride;
+ const reportLanguage=String(forced||root.dataset?.resultLanguage||root.dataset?.generationLanguage||window.__smvGetReportContext?.('advanced_analysis')?.language||document.documentElement.lang||'ta').toLowerCase();
  const english=reportLanguage==='en'||reportLanguage.startsWith('en');
+ root.dataset.resultLanguage=english?'en':'ta';
+ detail.generationLanguage=english?'en':'ta';
  const token=(generation.get(root)||0)+1;generation.set(root,token);
  root.querySelector('#smvDeepMatching')?.remove();addCss();
  const section=document.createElement('section');section.id='smvDeepMatching';
@@ -66,7 +100,10 @@ async function run(detail){
  section.innerHTML=english
   ? '<h2>Deep Marriage Matching Analysis</h2><p class="sub">Detailed joint-chart compatibility analysis and a 15-year Dasa–Bhukti forecast for both partners. The existing Marriage Matching result above remains unchanged.</p><div class="out" lang="en" aria-live="polite">Preparing the deep matching calculation…</div>'
   : '<h2>ஆழ்ந்த திருமணப் பொருத்த வாசிப்பு</h2><p class="sub">மேலுள்ள திருமணப் பொருத்த முடிவுகளை மாற்றாமல், இருவரின் ஜாதகங்களையும் இணைத்துத் தயாரிக்கப்படும் கூடுதல் விரிவான வாசிப்பு.</p><div class="out" lang="ta" aria-live="polite">ஆழ்ந்த கணக்கீடு தயாராகிறது…</div>';
- root.appendChild(section);const out=section.querySelector('.out');
+ // Keep the existing Save / Print controls after the complete combined report.
+ const actions=root.querySelector(':scope > .smv-manual-save-actions');
+ if(actions)root.insertBefore(section,actions);else root.appendChild(section);
+ const out=section.querySelector('.out');
  try{await ensure();if(!root.isConnected||generation.get(root)!==token)return;
   const names={B:bride.birthName||bride.nativeName||(english?'Bride':'மணமகள்'),G:groom.birthName||groom.nativeName||(english?'Groom':'மணமகன்')};
   const refMs=Date.now();
@@ -76,7 +113,7 @@ async function run(detail){
   const render=(opts={})=>{
    if(Number.isFinite(Number(opts.startMs))&&opts.startMs!==undefined)section.dataset.startMs=String(opts.startMs);
    const rep=compose(bride,groom,{refMs,names,language:english?'en':'ta',...opts});
-   out.innerHTML=window.SMVDeep.matching.renderHTML(rep);
+   out.innerHTML=renderSingleLayer(rep,english);
   };
   render();
   if(!section.querySelector('.smv-start')){
@@ -100,14 +137,14 @@ async function renderSnapshot(bride,groom,language='ta',options={}){
  const section=document.createElement('section');
  section.id='smvDeepMatching';
  section.setAttribute('lang',english?'en':'ta');
- section.setAttribute('style','margin:16px 0;padding:14px;border:1px solid #cbbd9f;border-radius:12px;background:#fffaf0;color:#302719;line-height:1.75');
+
  section.innerHTML=english
   ? '<h2>Deep Marriage Matching Analysis</h2><p class="sub">Detailed joint-chart compatibility analysis and a 15-year Dasa–Bhukti forecast for both partners.</p>'
   : '<h2>ஆழ்ந்த திருமணப் பொருத்த வாசிப்பு</h2><p class="sub">இருவரின் ஜாதகங்களையும் இணைத்த விரிவான திருமணப் பொருத்தம் மற்றும் 15 ஆண்டு தசா–புக்தி கணிப்பு.</p>';
  const out=document.createElement('div');
  out.className='out';
  out.setAttribute('lang',english?'en':'ta');
- out.innerHTML=window.SMVDeep.matching.renderHTML(report);
+ out.innerHTML=renderSingleLayer(report,english);
  section.appendChild(out);
  return section.outerHTML;
 }
