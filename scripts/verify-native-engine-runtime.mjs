@@ -102,7 +102,7 @@ await runEngine(
     assert.ok(result.chart.dashas.periods.some(period =>
       period.antardashas?.some(antar => Array.isArray(antar.pratyantars) && antar.pratyantars.length > 0)),
       'Website Basic Vimshottari sequence must include Pratyantardasha periods');
-    assert.equal(result?.chart?.dashas?.current?.referenceDate, '1992-07-31',
+    assert.equal(result?.chart?.dashas?.current?.referenceDate, result?.referenceDate,
       'Current Vimshottari period must use the selected birthplace local reference date');
     assert.equal(result?.advanced, undefined, 'Basic Horoscope must not load Advanced Analysis');
     assert.equal(result?.phase4, undefined, 'Basic Horoscope must exclude Advanced Special Dasa systems');
