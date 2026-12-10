@@ -2037,7 +2037,7 @@ async function mm308Timing(b,g,out){const ref=mmIsoDate(mmAnalysisDate());let ro
 
 async function renderMatching(b,g,out,quiet=false){
  await import('./d9-reading.js');
- let timing;try{timing=await mm308Timing(b,g,out);}catch(e){console.error('V308 matching timeline',e);timing=`<section class="mm-person-result mm-v308-timing-incomplete"><h3>${T('15-year timing is incomplete','15 வருட காலப் பலன் முழுமையடையவில்லை')}</h3><p>${T('The required period or offline transit data could not be calculated. Natal results remain available; run the full report again to retry.','தேவையான தசை அல்லது offline கோச்சாரத் தரவை கணிக்க முடியவில்லை. பிறப்பு ஜாதகப் பலன்கள் கீழே உள்ளன; முழு அறிக்கையை மீண்டும் கணித்து முயற்சிக்கவும்.')}</p></section>`;}
+ let timing='';
 
  const bf=chartFacts(b),gf=chartFacts(g),pr=porutham(b,g),ks=kujaSamyam(b,g),ds=dashaSandhi(b,g),sync=dashaDoshaSync(b,g),v=fullVerdict(pr,ks,ds,bf,gf,sync,b,g),gochar=await gocharPanel(b,g,matchingTransit),por=mmFrontPoruthamPanel(pr),doshaFront=mmFrontDoshaSummaryPanel(b,g,pr,ks,sync,ds);const ku=`<section class="mm-person-result"><h3>${T('Dosha balance / cancellation review','தோஷ சமநிலை / விலக்கு ஆய்வு')}</h3><div class="mm-facts"><div><b>${T('Bride Kuja','பெண் செவ்வாய் தோஷம்')}</b><span>${esc(ks.B.text)}</span></div><div><b>${T('Groom Kuja','ஆண் செவ்வாய் தோஷம்')}</b><span>${esc(ks.G.text)}</span></div></div></section>`,sand=`<section class="mm-person-result"><h3>${T('Dasha Sandhi','தசா சந்தி')}</h3><p>${ds.length?ds.map(x=>`${esc(x.a.lord)} → ${esc(x.a.end)} / ${esc(x.b.lord)} → ${esc(x.b.end)} · ${x.days} ${T('days apart','நாட்கள் இடைவெளி')}`).join('<br>'):T('No Mahadasha endings within one year of each other in the available range.','கிடைத்த காலவரம்பில் இருவரின் மகாதசை முடிவுகள் ஒரு வருடத்திற்குள் அருகில் இல்லை.')}</p></section>`;
  // Prepare the additive technical appendix first; then render the full report in its final reading order.
@@ -2053,7 +2053,7 @@ async function renderMatching(b,g,out,quiet=false){
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
-  out.dataset.resultLanguage=lang();if(!quiet)window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'marriage_matching',root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}}}));
+  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
 }
 function mount(){
  const host=document.getElementById('smvMarriageMatching');if(!host)return;

@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261210-deep-43-areas-v3' : 'smv-20261210-deep-43-areas-prod-v3';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261210-marriage-deep-15year-v1' : 'smv-20261210-marriage-deep-15year-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v367-deep-43-areas-20261210' : 'v367-deep-43-areas-prod-20261210';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v368-marriage-deep-15year-20261210' : 'v368-marriage-deep-15year-prod-20261210';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -24,7 +24,7 @@ const CORE=[
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   ...PAGES_DEV_HELPER_FILES,'./report-identity.js','./boot.mjs','./horoscope-auth.mjs','./report-store.mjs',
   './chart-style.js','./config.js','./d9-reading.js','./marriage-matching.js',
-  './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js','./smv-deep-english.js',
+  './smv-deep-ui.js','./smv-deep-matching-ui.js','./smv-deep-matching-engine-01.txt','./smv-deep-matching-engine-02.txt','./smv-deep-matching-engine-03.txt','./smv-deep-matching-engine-04.txt','./smv-deep-matching-engine-05.txt','./smv-deep-matching-engine-06.txt','./smv-deep-matching-engine-07.txt','./smv-deep-matching-engine-08.txt','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js','./smv-deep-english.js',
   './marriage-basic-report.mjs','./matching-timeline.mjs','./d1-15-year-reading.mjs',
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
@@ -92,7 +92,7 @@ const REQUIRED_CORE=new Set([
   './assets/smv-horoscope-website.webp','./assets/smv-horoscope-header-logo.png',
   './marriage-matching.js','./marriage-basic-report.mjs','./matching-timeline.mjs',
   './d1-15-year-reading.mjs',
-  './smv-deep-ui.js','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js','./smv-deep-english.js',
+  './smv-deep-ui.js','./smv-deep-matching-ui.js','./smv-deep-matching-engine-01.txt','./smv-deep-matching-engine-02.txt','./smv-deep-matching-engine-03.txt','./smv-deep-matching-engine-04.txt','./smv-deep-matching-engine-05.txt','./smv-deep-matching-engine-06.txt','./smv-deep-matching-engine-07.txt','./smv-deep-matching-engine-08.txt','./smv-deep-core.js','./smv-deep-common.js','./smv-deep-career-bank.js','./smv-deep-career.js','./smv-deep-career-timing.js','./smv-deep-ingress.js','./smv-deep-bank.js','./smv-deep-domains.js','./smv-deep-engine.js','./smv-deep-hooks.js','./smv-deep-timing.js','./smv-deep-predict.js','./smv-deep-english.js',
   './offline/offline-engine.mjs','./offline/server-wrapper.browser.mjs',
   
   './offline/true-bphs-swiss-engine.browser.mjs',
@@ -176,7 +176,7 @@ function isOnlineOnlyRequest(url){
 function isStaticPresentationRequest(req,url){
   if(url.origin!==self.location.origin||isOnlineOnlyRequest(url))return false;
   if(req.mode==='navigate')return true;
-  return /\.(?:html?|css|js|mjs|json|webmanifest|png|jpe?g|webp|gif|svg|ico|avif|woff2?|ttf|otf|wasm|data)$/.test(url.pathname.toLowerCase());
+  return /\.(?:html?|css|js|mjs|json|webmanifest|txt|png|jpe?g|webp|gif|svg|ico|avif|woff2?|ttf|otf|wasm|data)$/.test(url.pathname.toLowerCase());
 }
 
 const cacheURL=path=>new URL(path,self.registration.scope).href;

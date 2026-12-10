@@ -1,0 +1,66 @@
+/* SMV ASTRO - Deep marriage matching + 15-year couple Dasa forecast.
+   Adds a separate, additive section below the existing Marriage Matching report.
+   Existing porutham, verdict, Admin/free/paid controls and saved-report flow are unchanged. */
+(function(){'use strict';
+const SHARED=[
+ ['smv-deep-core.js',()=>!!window.SMVDeep?.core?.buildModel],
+ ['smv-deep-common.js',()=>!!window.SMVDeep?.common?.Narrator],
+ ['smv-deep-ingress.js',()=>!!window.SMVDeep?.INGRESS],
+ ['smv-deep-bank.js',()=>!!window.SMVDeep?.bank],
+ ['smv-deep-domains.js',()=>!!window.SMVDeep?.domains?.byId],
+ ['smv-deep-engine.js',()=>!!window.SMVDeep?.engine?._h?.evaluate],
+ ['smv-deep-hooks.js',()=>!!window.SMVDeep?.hooks?.mangal],
+ ['smv-deep-timing.js',()=>!!window.SMVDeep?.timing?.allADs]
+];
+const PARTS=Array.from({length:8},(_,i)=>'smv-deep-matching-engine-'+String(i+1).padStart(2,'0')+'.txt');
+const current=document.currentScript,BASE=current?.src?current.src.replace(/[^/]*$/,''):'./',VERSION=current?.src?.split('?')[1]||'';
+let loading=null;const generation=new WeakMap();
+const urlFor=f=>new URL(f+(VERSION?'?'+VERSION:''),BASE).href;
+function loadScript(file){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=urlFor(file);s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error('Calculation module could not load: '+file));document.head.appendChild(s)})}
+async function loadBundle(){
+ if(typeof DecompressionStream!=='function'||typeof atob!=='function')throw new Error('இந்த browser-ல் compressed prediction module-ஐ திறக்க ஆதரவு இல்லை.');
+ const chunks=await Promise.all(PARTS.map(async f=>{const r=await fetch(urlFor(f),{credentials:'same-origin'});if(!r.ok)throw new Error(f+' could not be loaded (HTTP '+r.status+').');return (await r.text()).trim()}));
+ const binary=atob(chunks.join('')),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const code=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const blobUrl=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+ try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=blobUrl;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error('Deep matching calculation module did not initialise.'));document.head.appendChild(s)})}
+ finally{URL.revokeObjectURL(blobUrl)}
+}
+function ensure(){if(window.SMVDeep?.matching?.compose)return Promise.resolve();if(loading)return loading;
+ loading=SHARED.reduce((p,[file,ready])=>p.then(()=>ready()?undefined:loadScript(file)),Promise.resolve())
+  .then(loadBundle).then(()=>{if(!window.SMVDeep?.matching?.compose)throw new Error('Deep matching API is not available.')})
+  .catch(e=>{loading=null;throw e});return loading}
+function addCss(){if(document.getElementById('smv-deep-match-style'))return;const st=document.createElement('style');st.id='smv-deep-match-style';st.textContent=`
+#smvDeepMatching{margin:16px 0;padding:14px;border:1px solid rgba(120,90,40,.35);border-radius:14px;background:#fffaf0;color:#302719}
+#smvDeepMatching h2{margin:0 0 4px;font-size:1.15rem}#smvDeepMatching .sub{margin:0 0 10px;font-size:.9rem;line-height:1.6}
+#smvDeepMatching .smv-deep-sec{margin:8px 0;border:1px solid rgba(120,90,40,.25);border-radius:10px;padding:2px 10px;background:#fffdf8;color:#302719}
+#smvDeepMatching .smv-deep-sec>summary{cursor:pointer;font-weight:700;padding:8px 0;color:#302719}#smvDeepMatching .smv-deep-sec p{margin:8px 0;line-height:1.75;text-align:left;color:#302719}
+#smvDeepMatching .smv-pillars{width:100%;border-collapse:collapse;font-size:.9rem}#smvDeepMatching .smv-pillars td{padding:5px 6px;border-bottom:1px solid rgba(0,0,0,.08)}
+#smvDeepMatching .smv-bar{height:8px;border-radius:6px;background:rgba(0,0,0,.1);min-width:90px}#smvDeepMatching .smv-bar i{display:block;height:100%;border-radius:6px;background:#7a4a12}
+#smvDeepMatching .smv-start{margin:10px 0;padding:10px;border:1px solid #d7c7a5;border-radius:9px;background:#fffdf8;color:#302719;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#smvDeepMatching .smv-start input{max-width:190px;padding:7px;border:1px solid #a89a80;border-radius:7px;background:#fff;color:#302719}#smvDeepMatching .smv-start button{padding:8px 12px;border:0;border-radius:7px;background:#73501e;color:white;font-weight:700}
+@media(prefers-color-scheme:dark){#smvDeepMatching{background:#2b261e;color:#f5eddf}#smvDeepMatching .smv-deep-sec{background:#393126;color:#f5eddf}#smvDeepMatching .smv-deep-sec>summary,#smvDeepMatching .smv-deep-sec p{color:#f5eddf}#smvDeepMatching .smv-start{background:#393126;color:#f5eddf}#smvDeepMatching .smv-start input{background:#211e19;color:#f5eddf}}
+`;document.head.appendChild(st)}
+async function run(detail){
+ // The ZIP's authored deep-reading text is Tamil. Do not insert it into an English report.
+ if(document.documentElement.lang&&document.documentElement.lang!=='ta')return;
+ const root=detail?.root,calc=detail?.calculation||{},bride=calc.bride,groom=calc.groom;
+ if(!root||!bride||!groom||!root.isConnected)return;
+ const token=(generation.get(root)||0)+1;generation.set(root,token);
+ root.querySelector('#smvDeepMatching')?.remove();addCss();
+ const section=document.createElement('section');section.id='smvDeepMatching';
+ section.innerHTML='<h2>ஆழ்ந்த திருமணப் பொருத்த வாசிப்பு</h2><p class="sub">மேலுள்ள திருமணப் பொருத்த முடிவுகளை மாற்றாமல், இருவரின் ஜாதகங்களையும் இணைத்துத் தயாரிக்கப்படும் கூடுதல் விரிவான வாசிப்பு.</p><div class="out" aria-live="polite">ஆழ்ந்த கணக்கீடு தயாராகிறது…</div>';
+ root.appendChild(section);const out=section.querySelector('.out');
+ try{await ensure();if(!root.isConnected||generation.get(root)!==token)return;
+  const names={B:bride.birthName||bride.nativeName||'மணமகள்',G:groom.birthName||groom.nativeName||'மணமகன்'};
+  const render=(opts={})=>{const rep=window.SMVDeep.matching.compose(bride,groom,{refMs:Date.now(),names,...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
+  render();
+  if(!section.querySelector('.smv-start')){const row=document.createElement('div');row.className='smv-start';row.innerHTML='<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';section.insertBefore(row,out);
+   row.querySelector('.smv-start-go').addEventListener('click',()=>{const value=row.querySelector('.smv-start-date').value;if(!value)return;const ms=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(ms))return;try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent='15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: '+(e.message||e)}})}
+ }catch(e){console.error('[SMV deep matching]',e);if(root.isConnected&&generation.get(root)===token)out.textContent='ஆழ்ந்த வாசிப்பை இப்போது உருவாக்க இயலவில்லை. பக்கத்தை மீண்டும் ஏற்றிப் பார்க்கவும். ('+(e.message||e)+')'}
+}
+function onReport(event){const d=event?.detail;if(d?.feature==='marriage_matching')setTimeout(()=>run(d),0)}
+window.addEventListener('smv:report-ready',onReport);
+window.addEventListener('smv:marriage-matching-rendered',onReport);
+window.SMVDeepMatchingUI={run,ensure};
+})();
