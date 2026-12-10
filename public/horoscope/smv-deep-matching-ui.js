@@ -67,8 +67,15 @@ async function run(detail){
  root.appendChild(section);const out=section.querySelector('.out');
  try{await ensure();if(!root.isConnected||generation.get(root)!==token)return;
   const names={B:bride.birthName||bride.nativeName||(english?'Bride':'மணமகள்'),G:groom.birthName||groom.nativeName||(english?'Groom':'மணமகன்')};
+  const refMs=Date.now();
+  section.dataset.refMs=String(refMs);
+  section.dataset.startMs='';
   out.setAttribute('lang',english?'en':'ta');
-  const render=(opts={})=>{const rep=compose(bride,groom,{refMs:Date.now(),names,language:english?'en':'ta',...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
+  const render=(opts={})=>{
+   if(Number.isFinite(Number(opts.startMs))&&opts.startMs!==undefined)section.dataset.startMs=String(opts.startMs);
+   const rep=compose(bride,groom,{refMs,names,language:english?'en':'ta',...opts});
+   out.innerHTML=window.SMVDeep.matching.renderHTML(rep);
+  };
   render();
   if(!section.querySelector('.smv-start')){
    const row=document.createElement('div');row.className='smv-start';
@@ -76,12 +83,34 @@ async function run(detail){
     ? '<label>15-year forecast start date: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">Update forecast</button><span>Choose the wedding date when it is known.</span>'
     : '<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';
    section.insertBefore(row,out);
-   row.querySelector('.smv-start-go').addEventListener('click',()=>{const value=row.querySelector('.smv-start-date').value;if(!value)return;const ms=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(ms))return;try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent=(english?'Could not update the 15-year forecast: ':'15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: ')+(e.message||e)}})
+   row.querySelector('.smv-start-go').addEventListener('click',()=>{const value=row.querySelector('.smv-start-date').value;if(!value)return;const ms=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(ms))return;section.dataset.startMs=String(ms);try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent=(english?'Could not update the 15-year forecast: ':'15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: ')+(e.message||e)}})
   }
  }catch(e){console.error('[SMV deep matching]',e);if(root.isConnected&&generation.get(root)===token)out.textContent=(english?'The deep matching report could not be generated. Reload the page and try again. (':'ஆழ்ந்த வாசிப்பை இப்போது உருவாக்க இயலவில்லை. பக்கத்தை மீண்டும் ஏற்றிப் பார்க்கவும். (')+(e.message||e)+')'}
+}
+async function renderSnapshot(bride,groom,language='ta',options={}){
+ await ensure();
+ const reportLanguage=String(language||'ta').toLowerCase();
+ const english=reportLanguage==='en'||reportLanguage.startsWith('en');
+ const names={B:bride?.birthName||bride?.nativeName||(english?'Bride':'மணமகள்'),G:groom?.birthName||groom?.nativeName||(english?'Groom':'மணமகன்')};
+ const refMs=Number.isFinite(Number(options.refMs))?Number(options.refMs):Date.now();
+ const startMs=Number.isFinite(Number(options.startMs))?Number(options.startMs):undefined;
+ const report=compose(bride,groom,{refMs,startMs,names,language:english?'en':'ta'});
+ const section=document.createElement('section');
+ section.id='smvDeepMatching';
+ section.setAttribute('lang',english?'en':'ta');
+ section.setAttribute('style','margin:16px 0;padding:14px;border:1px solid #cbbd9f;border-radius:12px;background:#fffaf0;color:#302719;line-height:1.75');
+ section.innerHTML=english
+  ? '<h2>Deep Marriage Matching Analysis</h2><p class="sub">Detailed joint-chart compatibility analysis and a 15-year Dasa–Bhukti forecast for both partners.</p>'
+  : '<h2>ஆழ்ந்த திருமணப் பொருத்த வாசிப்பு</h2><p class="sub">இருவரின் ஜாதகங்களையும் இணைத்த விரிவான திருமணப் பொருத்தம் மற்றும் 15 ஆண்டு தசா–புக்தி கணிப்பு.</p>';
+ const out=document.createElement('div');
+ out.className='out';
+ out.setAttribute('lang',english?'en':'ta');
+ out.innerHTML=window.SMVDeep.matching.renderHTML(report);
+ section.appendChild(out);
+ return section.outerHTML;
 }
 function onReport(event){const d=event?.detail;if(d?.feature==='marriage_matching')setTimeout(()=>run(d),0)}
 window.addEventListener('smv:report-ready',onReport);
 window.addEventListener('smv:marriage-matching-rendered',onReport);
-window.SMVDeepMatchingUI={run,ensure};
+window.SMVDeepMatchingUI={run,ensure,renderSnapshot};
 })();
