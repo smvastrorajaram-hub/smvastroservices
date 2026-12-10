@@ -2,6 +2,23 @@ name: Marriage Matching Native Print Smoke
 on:
   pull_request:
     paths:
+      - 'public/horoscope/smv-deep-ui.js'
+      - 'public/horoscope/smv-deep-matching-ui.js'
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/sw.js'
+      - 'public/horoscope/vendor/smv-deep-matching-bank.js.gz'
+      - 'public/horoscope/vendor/smv-deep-matching.js.gz'
+      - 'public/horoscope/smv-deep-core.js'
+      - 'public/horoscope/smv-deep-common.js'
+      - 'public/horoscope/smv-deep-ingress.js'
+      - 'public/horoscope/smv-deep-bank.js'
+      - 'public/horoscope/smv-deep-domains.js'
+      - 'public/horoscope/smv-deep-engine.js'
+      - 'public/horoscope/smv-deep-hooks.js'
+      - 'public/horoscope/smv-deep-timing.js'
+      - 'public/horoscope/smv-deep-predict.js'
+      - 'public/horoscope/smv-deep-english.js'
+      - 'tests/fixtures/smv-deep-1992-07-31-perambalur.json'
       - 'public/horoscope/report-print.css'
       - 'tests/marriage-print-browser-smoke.mjs'
       - '.github/workflows/marriage-print-browser-smoke.yml'
