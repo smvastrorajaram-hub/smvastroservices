@@ -140,6 +140,8 @@ const RAZORPAY_BACKEND_URL = IS_SMV_PHASE1_STAGING ? "https://smv-astro-phase1-s
 // Single backend URL used by all protected API calls, including astrologer answer submission.
 // Keep this in the main Firebase module so it is available to the answer-submit handler.
 const BACKEND=RAZORPAY_BACKEND_URL; window.SMV_BACKEND_URL=RAZORPAY_BACKEND_URL;
+// Render Free may take about a minute to wake after idle. Keep Admin's first read alive long enough for that cold start.
+const SMV_ADMIN_DASHBOARD_TIMEOUT_MS=80000;
 
 function smvAssertLiveCheckout(key){
  const value=String(key||'').trim();
@@ -754,7 +756,7 @@ async function smvRefreshWorkflowCards(){
  const uid=currentUser?.uid;if(!uid)return;
  if(smvBoardRequest)return smvBoardRequest;
  smvBoardRequest=(async()=>{
-  const data=await renderApi('/admin-data',{method:'GET'});
+  const data=await renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS});
   if(!data?.success)throw new Error(data?.error||'Admin data unavailable.');
   if(currentUser?.uid!==uid)return;
   renderAdminWorkflows({data,api:renderApi,refresh:smvRefreshWorkflowCards,lang:"en",escape:escapeHtml,date:smvDateTime});
@@ -3162,7 +3164,7 @@ async function loadAdminPanelData(background=false){
  try{
   const adminLoadUid=currentUser.uid;
   const adminReads=await Promise.allSettled([
-   withTimeout(renderApi('/admin-data',{method:'GET'}),20000),
+   withTimeout(renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS}),SMV_ADMIN_DASHBOARD_TIMEOUT_MS+5000),
    withTimeout(getDoc(doc(db,'smv_settings','commission'))),withTimeout(getDoc(doc(db,'smv_settings','question'))),withTimeout(getDoc(doc(db,'smv_settings','answer')))
   ]);
   const adminRead=i=>{if(adminReads[i].status==='rejected')throw adminReads[i].reason;return adminReads[i].value;};
