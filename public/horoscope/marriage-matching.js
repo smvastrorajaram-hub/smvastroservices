@@ -26,7 +26,25 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const validLongitude=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v));
 const norm=n=>((Number(n)%360)+360)%360, si=lon=>Math.floor(norm(lon)/30), house=(lon,ref)=>((si(lon)-si(ref)+12)%12)+1;
 const planet=(c,n)=>(c?.planets||[]).find(x=>x.name===n);
-function lang(){return document.documentElement.lang==='ta'?'ta':'en'}
+function lang(){
+ const forced=window.__smvMatchingLanguageOverride;
+ if(forced==='ta'||forced==='en')return forced;
+ const englishRoot=document.getElementById('englishHoroscopeResult');
+ if(englishRoot&&!englishRoot.classList.contains('hidden')){
+  const v=englishRoot.dataset.resultLanguage||englishRoot.dataset.generationLanguage||'en';
+  if(v==='ta'||v==='en')return v;
+  return 'en';
+ }
+ const tamilRoot=document.getElementById('tamilHoroscopeResult');
+ if(tamilRoot&&!tamilRoot.classList.contains('hidden')){
+  const v=tamilRoot.dataset.resultLanguage||tamilRoot.dataset.generationLanguage||'ta';
+  if(v==='ta'||v==='en')return v;
+  return 'ta';
+ }
+ const contextLanguage=String(window.__smvGetReportContext?.('advanced_analysis')?.language||'').toLowerCase();
+ if(contextLanguage==='ta'||contextLanguage==='en')return contextLanguage;
+ return document.documentElement.lang==='ta'?'ta':'en';
+}
 function T(en,ta){return lang()==='ta'?ta:en} function sign(i){return (lang()==='ta'?SIGNS_TA:SIGNS_EN)[(i+12)%12]}
 function dignity(name,lon){const s=si(lon); if(EXALT[name]===s)return T('Exalted','உச்சம்'); if(DEBIL[name]===s)return T('Debilitated','நீசம்'); if((OWN[name]||[]).includes(s))return T('Own sign','சொந்த ராசி'); return T('Ordinary sign','சாதாரண ராசி');}
 function getD9Sign(v){
@@ -656,7 +674,7 @@ function renderPublicPorutham(b,g,out){
  out.dataset.resultLanguage=lang();
 }
 async function matchingViews(b,g,out){
- const original=lang(),other=original==='ta'?'en':'ta',deepUI=window.SMVDeepMatchingUI;
+ const original=String(out?.dataset?.resultLanguage||lang())==='ta'?'ta':'en',other=original==='ta'?'en':'ta',deepUI=window.SMVDeepMatchingUI;
  if(typeof deepUI?.renderSnapshot!=='function')throw Error(T('The Deep Marriage Matching Save / Print module is not ready.','ஆழ்ந்த திருமணப் பொருத்த Save / Print பகுதி இன்னும் தயாராகவில்லை.'));
  // Save the same 15-year forecast that is currently shown, including a chosen start date.
  const liveDeep=out.querySelector('#smvDeepMatching');
@@ -669,12 +687,16 @@ async function matchingViews(b,g,out){
  // Never overwrite the real result during Save: the live report contains Save / Print controls.
  const detached=document.createElement('div');
  window.__smvSnapshotBusy=true;
+ const previousLanguageOverride=window.__smvMatchingLanguageOverride;
  try{
+  window.__smvMatchingLanguageOverride=other;
   document.documentElement.lang=other;
   await renderMatching(b,g,detached,true);
   views[other]=detached.innerHTML+await deepUI.renderSnapshot(b,g,other,{refMs,startMs});
  }finally{
   document.documentElement.lang=original;
+  if(previousLanguageOverride==null)delete window.__smvMatchingLanguageOverride;
+  else window.__smvMatchingLanguageOverride=previousLanguageOverride;
   window.__smvSnapshotBusy=false;
  }
  return views;
@@ -2062,7 +2084,7 @@ async function renderMatching(b,g,out,quiet=false){
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
-  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
+  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',generationLanguage:lang(),root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
 }
 function mount(){
  const host=document.getElementById('smvMarriageMatching');if(!host)return;
