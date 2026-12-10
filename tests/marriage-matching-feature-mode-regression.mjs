@@ -172,6 +172,8 @@ yes(adminMain.includes('id="advancedAnalysisPrice"')&&adminMain.includes('id="ma
 no(adminScript.includes('advancedAnalysisPaymentEnabled')||adminScript.includes('marriageMatchingPaymentEnabled'),'Admin Save no longer reads ON/OFF controls');
 yes(adminScript.includes('const payload={advancedAnalysisPrice:ap,marriageMatchingPrice:mp};'),'Admin Save sends only the two price values');
 yes(adminScript.includes("renderApi('/horoscope-feature-config',{method:'GET'})"),'Admin Save reads the public policy back and verifies the stored values');
+yes(adminScript.includes("if(!apText||!mpText)"),'Admin Save rejects an empty price instead of treating it as ₹0');
+yes(backend.includes("if(!apText||!mpText)return res.status(400)"),'Server also rejects empty price values');
 
 // Server normalization and payment eligibility ignore all legacy ON/OFF values.
 const policyStart=backend.indexOf('function normalizeHoroscopeFeature(');
