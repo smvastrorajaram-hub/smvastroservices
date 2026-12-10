@@ -153,19 +153,22 @@ test('integration keeps the existing matching report and removes only its old 15
 
 test('Marriage Matching form mount survives when no Horoscope birth context exists yet', () => {
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
-  const langSource = matchSource.match(/function lang\(\)\{[\s\S]*?\n\}/)?.[0];
+  const langSource = matchSource.match(/function lang\\(\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
   assert.ok(langSource, 'Marriage Matching language resolver exists');
-  const makeLang = (pageLanguage) => new Function('window', 'document', langSource + '\nreturn lang;')({
-    __smvGetReportContext() { throw new Error('Enter the birth details first.'); }
-  }, {
-    getElementById() { return null; },
-    documentElement: { lang: pageLanguage }
-  })();
-  assert.equal(makeLang('en')(), 'en');
-  assert.equal(makeLang('ta')(), 'ta');
+  const makeLang = (pageLanguage) => {
+    const resolveLanguage = new Function('window', 'document', langSource + '\\nreturn lang;')({
+      __smvGetReportContext() { throw new Error('Enter the birth details first.'); }
+    }, {
+      getElementById() { return null; },
+      documentElement: { lang: pageLanguage }
+    });
+    return resolveLanguage();
+  };
+  assert.equal(makeLang('en'), 'en');
+  assert.equal(makeLang('ta'), 'ta');
   const mount = matchSource.slice(matchSource.indexOf('function mount()'), matchSource.indexOf('const remount='));
-  assert.match(mount, /const benefits=T\(/);
-  assert.match(mount, /host\.innerHTML=/);
+  assert.match(mount, /const benefits=T\\(/);
+  assert.match(mount, /host\\.innerHTML=/);
 });
 
 test('deep marriage browser loader executes the same-origin bundle without a CSP-blocked blob script', () => {
