@@ -656,6 +656,8 @@ function renderPublicPorutham(b,g,out){
  out.dataset.resultLanguage=lang();
 }
 async function matchingViews(b,g,out){
+ // Wait for the ZIP deep-matching add-on so Save/Print snapshots include its 15-year report.
+ if(out?.__smvDeepMatchingPromise) await out.__smvDeepMatchingPromise;
  const original=lang(),views={[original]:out.innerHTML},other=original==='ta'?'en':'ta';
  // Never overwrite the real result during Save: it contains the live Save/Print controls.
  const detached=document.createElement('div');
@@ -2049,7 +2051,8 @@ async function renderMatching(b,g,out,quiet=false){
   language:lang(),brideStyle:b.birthChartStyle||'south',groomStyle:g.birthChartStyle||'south',
   reviewDate,poruthamRows:[],transitFn:input=>window.SMVOffline.transit(input)
  });
- out.innerHTML=mm281Report(b,g,pr,ks,sync,gochar,bf,gf,ds,timing,v,basicHtml);
+ // Keep legacy timing preparation above for its transit-cache side effects, but show only the ZIP v4 15-year couple forecast add-on.
+ out.innerHTML=mm281Report(b,g,pr,ks,sync,gochar,bf,gf,ds,'',v,basicHtml);
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
