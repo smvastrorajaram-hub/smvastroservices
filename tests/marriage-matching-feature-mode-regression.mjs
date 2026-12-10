@@ -205,4 +205,4 @@ yes(releases.every(match=>match&&match[1]&&match[2]),'Each Service Worker declar
 no(policy.includes('localStorage.clear('),'The policy does not clear origin-wide localStorage');
 no(policy.includes('caches.delete('),'The policy does not clear Cache Storage');
 
-console.log(JSON.stringify({pass:true,checks,scope:'Admin OFF 0/1, Admin ON paid flow, Render retry, Horoscope/Matching visibility, pre-login paid CTAs, manual matching section, three-app cache markers'}));
+console.log(JSON.stringify({pass:true,checks,scope:'Price-only 0/1 access, Admin save verification, verified Full exports, Render retry, Basic matching and cache releases'}));
