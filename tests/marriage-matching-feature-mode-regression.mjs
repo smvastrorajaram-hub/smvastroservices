@@ -8,6 +8,8 @@ const form=readFileSync(new URL('../public/horoscope/horoscope-form.js',import.m
 const reportStore=readFileSync(new URL('../public/horoscope/report-store.mjs',import.meta.url),'utf8');
 const server=readFileSync(new URL('../server.js',import.meta.url),'utf8');
 const adminHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const publicAdminHtml=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const adminJs=readFileSync(new URL('../smvastro.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
@@ -18,10 +20,10 @@ let checks=0;
 const yes=(value,message)=>{assert.ok(value,message);checks++;};
 const no=(value,message)=>{assert.equal(value,false,message);checks++;};
 
-function policyHarness({enabled,price,loggedIn=false,entitled=false,responses=null}){
+function policyHarness({price,loggedIn=false,entitled=false,responses=null}){
  let requests=0;
  const sequence=responses||[{status:200,body:{
-  advanced_analysis:{enabled,price},marriage_matching:{enabled,price}
+  advanced_analysis:{enabled:true,price},marriage_matching:{enabled:true,price}
  }}];
  const sandbox={
   console,URL,Headers,Response,Promise,Date,
@@ -54,28 +56,38 @@ function policyHarness({enabled,price,loggedIn=false,entitled=false,responses=nu
  return {state:(feature='advanced_analysis')=>sandbox.__smvFeatureState(feature),requestCount:()=>requests};
 }
 
-// The Admin ON/OFF switch is deliberately ignored by the access policy.
-// ₹0: Login before Full, but Basic remains available through every input route.
-for(const enabled of [false,true]){
- const guest=await policyHarness({enabled,price:0,loggedIn:false}).state();
- yes(guest.mode==='free_login_full'&&guest.fullAllowed===false,'₹0 remains Basic-only before Login regardless of Admin switch');
+// Admin OFF controls are removed. Both services are fixed to Admin ON.
+// ₹0: Login before Full; Basic remains available through every input route.
+{
+ const guest=await policyHarness({price:0,loggedIn:false}).state();
+ yes(guest.mode==='free_login_full'&&guest.fullAllowed===false,'₹0 remains Basic-only before Login');
  yes(guest.basicAllowed===true&&guest.exportAllowed===false,'₹0 visitor keeps Basic and has no Save/Print controls');
- const member=await policyHarness({enabled,price:0,loggedIn:true}).state();
- yes(member.mode==='free_login_full'&&member.fullAllowed===true,'₹0 Login unlocks Full without Payment regardless of Admin switch');
+ const member=await policyHarness({price:0,loggedIn:true}).state();
+ yes(member.mode==='free_login_full'&&member.fullAllowed===true,'₹0 Login unlocks Full without Payment');
  yes(member.exportAllowed===true&&member.saveRequiresLogin===false,'₹0 Full export is allowed only after Login');
 }
 
 // ₹1+: Basic before and after Login; Full only after verified payment.
-for(const enabled of [false,true]){
- const guest=await policyHarness({enabled,price:1,loggedIn:false}).state();
- yes(guest.mode==='paid'&&guest.fullAllowed===false,'₹1+ remains Basic-only before Login regardless of Admin switch');
+{
+ const guest=await policyHarness({price:1,loggedIn:false}).state();
+ yes(guest.mode==='paid'&&guest.fullAllowed===false,'₹1+ remains Basic-only before Login');
  yes(guest.basicAllowed===true&&guest.exportAllowed===false,'₹1+ visitor retains Basic but no Save/Print');
- const member=await policyHarness({enabled,price:1,loggedIn:true,entitled:false}).state();
+ const member=await policyHarness({price:1,loggedIn:true,entitled:false}).state();
  yes(member.mode==='paid'&&member.fullAllowed===false,'₹1+ Login alone does not unlock Full before payment');
  yes(member.basicAllowed===true&&member.exportAllowed===false,'₹1+ logged-in unpaid member retains Basic and no exports');
- const paid=await policyHarness({enabled,price:1,loggedIn:true,entitled:true}).state();
- yes(paid.fullAllowed===true&&paid.entitled===true,'Verified payment unlocks Full regardless of Admin switch');
+ const paid=await policyHarness({price:1,loggedIn:true,entitled:true}).state();
+ yes(paid.fullAllowed===true&&paid.entitled===true,'Verified payment unlocks Full');
  yes(paid.exportAllowed===true&&paid.saveRequiresLogin===false,'Verified Full report exports are available after Login');
+}
+
+// The same price-only rule applies to Marriage Matching.
+for(const feature of ['advanced_analysis','marriage_matching']){
+ const zeroGuest=await policyHarness({price:0}).state(feature);
+ const zeroMember=await policyHarness({price:0,loggedIn:true}).state(feature);
+ const paidGuest=await policyHarness({price:1}).state(feature);
+ const paidMember=await policyHarness({price:1,loggedIn:true,entitled:true}).state(feature);
+ yes(zeroGuest.fullAllowed===false&&zeroMember.fullAllowed===true,'₹0 requires Login to unlock Full for '+feature);
+ yes(paidGuest.fullAllowed===false&&paidMember.fullAllowed===true,'₹1+ requires verified payment for '+feature);
 }
 // A Render cold-start 503 is retried. If it still fails, the access policy is fail-closed.
 {
@@ -156,13 +168,18 @@ yes(reportStore.includes("window.addEventListener('smv:marriage-matching-rendere
 yes(reportStore.includes('if(owner()&&!detail?.basicOnly&&!detail?.noSavePrint&&!detail?.saveRequiresLogin)'),'Save/Print only attaches to logged-in, Full reports');
 no(/off_public_basic|off_free_full|off_full_no_export|off_full_export/.test(policy),'The Admin OFF access-policy branches are removed');
 no(/adminOffPositive|adminOffZero|adminOnPositive/.test(matching),'Marriage Matching no longer has separate Admin ON/OFF access branches');
-yes(server.includes('return {enabled:enabled===true,price:savedPrice};'),'Backend preserves Admin ON with ₹0 as a valid stored setting');
-yes(server.includes('return {enabled:price>=1,price};'),'Backend payment availability is derived from price only');
-no(server.includes('if(ae&&(!Number.isFinite(ap)||ap<1))'),'Backend allows Admin ON + ₹0 for Advanced Analysis');
-no(server.includes('if(me&&(!Number.isFinite(mp)||mp<1))'),'Backend allows Admin ON + ₹0 for Marriage Matching');
+yes(server.includes('return {enabled:true,price:savedPrice};'),'Backend always normalizes both Horoscope features to Admin ON');
+yes(server.includes('return {price,paymentRequired:price>=1};'),'Backend derives the Payment gate from positive price only');
+yes(server.includes('advancedAnalysisEnabled:true,advancedAnalysisPrice:ap,marriageMatchingEnabled:true'),'Admin save persists both services as ON');
 yes(server.includes('if(!Number.isFinite(f.price)||Number(f.price)<1)'), 'Server payment order requires a configured positive price');
-no(server.includes('if(!f.enabled||!Number.isFinite(f.price)'), 'Server payment does not use Admin ON/OFF as a payment gate');
-yes(adminHtml.includes('At ₹0, visitors receive Basic and Customer Login unlocks Full free.'),'Admin panel explains the ₹0 Login-to-Full flow');
+no(server.includes('if(!f.enabled||!Number.isFinite(f.price)'), 'Server payment does not use an Admin OFF switch');
+no(/id="advancedAnalysisPaymentEnabled"|id="marriageMatchingPaymentEnabled"/.test(adminHtml),'Admin dashboard removes the old OFF/ON dropdown controls');
+no(/id="advancedAnalysisPaymentEnabled"|id="marriageMatchingPaymentEnabled"/.test(publicAdminHtml),'Public Admin dashboard removes the old OFF/ON dropdown controls');
+yes(adminHtml.includes('Horoscope Admin ON — Price Set')&&adminHtml.includes('ADMIN ON'),'Admin dashboard keeps the Admin ON price box');
+yes(adminHtml.includes('id="advancedAnalysisPrice"')&&adminHtml.includes('id="marriageMatchingPrice"'),'Admin dashboard keeps both Payment price inputs');
+yes(publicAdminHtml.includes('Horoscope Admin ON — Price Set')&&publicAdminHtml.includes('ADMIN ON'),'Public Admin dashboard keeps the Admin ON price box');
+no(/advancedAnalysisPaymentEnabled|marriageMatchingPaymentEnabled/.test(adminJs),'Admin dashboard JavaScript no longer reads removed OFF controls');
+yes(adminJs.includes('advancedAnalysisEnabled:true')&&adminJs.includes('marriageMatchingEnabled:true'),'Admin dashboard always saves both features as ON');
 
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
@@ -177,4 +194,4 @@ yes(releases.every(match=>match&&match[1]&&match[2]),'Each Service Worker declar
 no(policy.includes('localStorage.clear('),'The policy does not clear origin-wide localStorage');
 no(policy.includes('caches.delete('),'The policy does not clear Cache Storage');
 
-console.log(JSON.stringify({pass:true,checks,scope:'Price-only Basic/Login/Payment policy, three Matching input routes, logged-in exports and language reattach, Render retry, bilingual feature/payment panels, cache release'}));
+console.log(JSON.stringify({pass:true,checks,scope:'Fixed Admin ON, price-only Basic/Login/Payment policy, three Matching input routes, logged-in exports, and Admin ON price dashboard UI'}));
