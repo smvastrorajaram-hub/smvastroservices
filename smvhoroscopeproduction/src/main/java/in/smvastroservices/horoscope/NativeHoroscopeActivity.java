@@ -347,12 +347,13 @@ public final class NativeHoroscopeActivity extends Activity {
         card.addView(hint, params());
 
         for (int i = 0; i < periods.length(); i++) {
+            final int mahadashaNumber = i + 1;
             JSONObject period = periods.optJSONObject(i);
             if (period == null) continue;
             String lord = displayDasaLord(period.optString("lord"));
             String start = period.optString("start", "—");
             String end = period.optString("end", "—");
-            TextView mahadashaHeader = text("＋  " + (i + 1) + ". " + lord + "  •  " + start + " – " + end, 14, true);
+            TextView mahadashaHeader = text("＋  " + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end, 14, true);
             mahadashaHeader.setTextColor(Color.rgb(25, 66, 98));
             mahadashaHeader.setPadding(dp(11), dp(12), dp(11), dp(12));
             mahadashaHeader.setBackground(chartCellBackground(false));
@@ -409,7 +410,7 @@ public final class NativeHoroscopeActivity extends Activity {
             mahadashaHeader.setOnClickListener(view -> {
                 boolean show = mahadashaDetails.getVisibility() != View.VISIBLE;
                 mahadashaDetails.setVisibility(show ? View.VISIBLE : View.GONE);
-                mahadashaHeader.setText((show ? "－  " : "＋  ") + (i + 1) + ". " + lord + "  •  " + start + " – " + end);
+                mahadashaHeader.setText((show ? "－  " : "＋  ") + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end);
             });
             LinearLayout.LayoutParams headerLp = params();
             headerLp.bottomMargin = dp(4);
