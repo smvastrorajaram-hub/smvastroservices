@@ -3,13 +3,18 @@ package in.smvastroservices.horoscope;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -50,7 +55,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private TextView locationStatus, utcStatus;
     private Button utcPreviewButton;
     private Button calculate, authLogout;
-    private TextView status, output, authStatus;
+    private TextView status, authStatus;
+    private LinearLayout output;
     private String sessionToken = "", sessionUid = "", sessionRole = "";
 
     @Override protected void onCreate(Bundle state) {
@@ -78,7 +84,7 @@ public final class NativeHoroscopeActivity extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
         scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் • Website Horoscope • Native Offline Engine");
+        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "அடிப்படை ஜாதகம் • Website Basic Calculation • Native Offline");
         heading("Firebase கணக்கு / Firebase Account");
         accountEmail = field(page, "Email / மின்னஞ்சல்", "");
         accountPassword = field(page, "Password / கடவுச்சொல்", "");
@@ -162,10 +168,10 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
         page.addView(status);
-        output = text("ஜாதகக் கணக்கீடு செய்த பிறகு விவரங்கள் இங்கே காட்டப்படும்.", 14, false);
-        NativeUi.styleOutput(output);
-        output.setTextIsSelectable(true);
-        page.addView(output);
+        output = new LinearLayout(this);
+        output.setOrientation(LinearLayout.VERTICAL);
+        output.setVisibility(View.GONE);
+        page.addView(output, params());
         calculate.setOnClickListener(view -> calculate());
         setContentView(scroll);
     }
@@ -210,7 +216,7 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         calculate.setEnabled(false);
-        status.setText("முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
+        status.setText("அடிப்படை ஜாதகம் • D1, D9, பஞ்சாங்கம் கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
@@ -220,17 +226,19 @@ public final class NativeHoroscopeActivity extends Activity {
                 calculate.setEnabled(true);
                 if (error != null) {
                     status.setText("கணக்கீடு தோல்வியடைந்தது");
-                    output.setText(rootMessage(error));
+                    output.removeAllViews();
+                    output.setVisibility(View.VISIBLE);
+                    addResultSection("கணக்கீட்டில் பிழை / Calculation Error", rootMessage(error));
                     return;
                 }
-                status.setText("ஜாதகக் கணக்கீடு முடிந்தது • Offline");
+                status.setText("அடிப்படை ஜாதகம் முடிந்தது • முழுமையாக Offline");
                 JSONObject utc = result.optJSONObject("utcContext");
                 if (utc != null) {
                     utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
                             "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
                             "\nUTC Date & Time: " + utc.optString("utcDateTime"));
                 }
-                output.setText(formatResult(result));
+                renderBasicResult(result);
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -239,116 +247,398 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private String formatResult(JSONObject result) {
+    private void renderBasicResult(JSONObject result) {
+        output.removeAllViews();
+        output.setVisibility(View.VISIBLE);
         JSONObject chart = result.optJSONObject("chart");
-        StringBuilder text = new StringBuilder("SMV HOROSCOPE REPORT\n");
         if (chart == null) {
-            text.append("Complete horoscope chart is unavailable.\n");
-            appendJsonValue(result, text, 0);
-            return text.toString();
+            addResultSection("அடிப்படை ஜாதகம்", "கணக்கீட்டு முடிவில் D1 chart கிடைக்கவில்லை.");
+            return;
         }
 
-        String nativeName = chart.optString("nativeName");
-        if (!nativeName.isEmpty()) text.append("பெயர்: ").append(nativeName).append("\n");
         JSONObject lagna = chart.optJSONObject("lagna");
-        text.append("\nலக்னம்\n");
+        JSONObject birth = chart.optJSONObject("birth");
+        String nativeName = chart.optString("nativeName", name.getText().toString().trim());
+        String birthDate = birth == null ? date.getText().toString() : birth.optString("date", "");
+        String birthTime = birth == null ? time.getText().toString() : birth.optString("time", "");
+        String placeName = locationSearch.getText().toString().trim();
+        StringBuilder identity = new StringBuilder();
+        if (!nativeName.isEmpty()) identity.append("பெயர் / Name: ").append(nativeName).append("\n");
+        identity.append("பிறந்த தேதி / Date: ").append(birthDate)
+                .append("\nபிறந்த நேரம் / Time: ").append(birthTime);
+        if (!placeName.isEmpty()) identity.append("\nபிறந்த இடம் / Place: ").append(placeName);
+        JSONObject utc = result.optJSONObject("utcContext");
+        if (utc != null) identity.append("\nUTC Offset: ").append(utc.optString("utcOffsetLabel"))
+                .append("\nUTC Date & Time: ").append(utc.optString("utcDateTime"));
+        addResultSection("SMV HOROSCOPE • அடிப்படை ஜாதகம்", identity.toString());
+
+        String moonRasi = chart.optString("moonRasi", "");
+        String moonNakshatra = chart.optString("moonNakshatra", "");
+        String moonPada = chart.optString("moonPada", "");
+        StringBuilder summary = new StringBuilder();
         if (lagna != null) {
-            text.append("ராசி: ").append(lagna.optString("rasi")).append("\n")
-                    .append("பாகை: ").append(lagna.optString("degree")).append("\n")
-                    .append("நட்சத்திரம்: ").append(lagna.optString("nakshatra"))
-                    .append("  பாதம்: ").append(lagna.optString("pada")).append("\n")
-                    .append("நவாம்சம்: ").append(lagna.optString("navamsa")).append("\n");
+            summary.append("லக்னம்: ").append(lagna.optString("rasi"))
+                    .append("  ").append(lagna.optString("degree"))
+                    .append("\nநட்சத்திரம்: ").append(lagna.optString("nakshatra"))
+                    .append(" • பாதம் ").append(lagna.optString("pada"))
+                    .append("\nநவாம்ச லக்னம்: ").append(lagna.optString("navamsa"));
         }
+        if (!moonRasi.isEmpty()) summary.append("\n\nசந்திர ராசி: ").append(moonRasi);
+        if (!moonNakshatra.isEmpty()) summary.append("\nசந்திர நட்சத்திரம்: ").append(moonNakshatra)
+                .append(" • பாதம் ").append(moonPada);
+        summary.append("\nஅயனாம்சம்: ").append(chart.optString("ayanamsa"))
+                .append("° • ").append(chart.optString("ayanamsaName", "Lahiri"))
+                .append("\nராசி முறை: நிராயணம் • பாவ முறை: ஸ்ரீபதி");
+        addResultSection("லக்னம் & சந்திரன் / Lagna & Moon", summary.toString());
 
-        text.append("\nகிரக நிலைகள்\n");
-        JSONArray planets = chart.optJSONArray("planets");
-        if (planets != null) {
-            for (int i = 0; i < planets.length(); i++) {
-                JSONObject planet = planets.optJSONObject(i);
-                if (planet == null) continue;
-                text.append(planet.optString("name")).append("  ")
-                        .append(planet.optString("rasi")).append("  ")
-                        .append(planet.optString("degree")).append("  ")
-                        .append(planet.optString("nakshatra")).append(" ")
-                        .append(planet.optString("pada")).append("  ")
-                        .append("பாவம் ").append(planet.optString("bhava"));
-                if (planet.optBoolean("retrograde")) text.append("  (வ) ");
-                text.append("\n");
-            }
-        }
-
-        text.append("\nசட்பலம்\n");
-        if (planets != null) {
-            for (int i = 0; i < planets.length(); i++) {
-                JSONObject planet = planets.optJSONObject(i);
-                if (planet == null) continue;
-                JSONObject strength = planet.optJSONObject("strength6");
-                if (strength == null || !strength.optBoolean("available")) continue;
-                text.append(planet.optString("name")).append(": ")
-                        .append("விரூபம் ").append(strength.optString("totalVirupa"))
-                        .append("  ரூபம் ").append(strength.optString("totalRupa"))
-                        .append("  விகிதம் ").append(strength.optString("ratio"));
-                if (!strength.isNull("rankText")) text.append("  ").append(strength.optString("rankText"));
-                text.append("\n");
-                JSONObject components = strength.optJSONObject("components");
-                if (components != null) appendJsonValue(components, text, 1);
-            }
-        }
-
-        JSONObject bhavaBala = chart.optJSONObject("bhavaBala");
-        if (bhavaBala != null) {
-            text.append("\nபாவ பலம் (ஸ்ரீபதி)\n");
-            appendJsonValue(bhavaBala, text, 0);
-        }
-
-        JSONObject birthPanchang = result.optJSONObject("birthPanchang");
-        if (birthPanchang != null) {
-            text.append("\nபிறப்பு பஞ்சாங்கம்\n");
-            appendJsonValue(birthPanchang, text, 0);
-        }
-
-        JSONObject phase4 = result.optJSONObject("phase4");
-        if (phase4 != null) {
-            text.append("\nவிம்சோத்தரி தசை விவரங்கள்\n");
-            appendJsonValue(phase4, text, 0);
-        }
-
-        text.append("\nமுழு கணக்கீட்டு விவரங்கள்\n");
-        appendJsonValue(result, text, 0);
-        return text.toString();
+        addPanchangSection("பிறப்பு பஞ்சாங்கம் / Birth Panchang", result.optJSONObject("birthPanchang"));
+        addSouthIndianChart("ராசிக் கட்டம் (D-1) / Rasi Chart", chart, false);
+        addSouthIndianChart("நவாம்சக் கட்டம் (D-9) / Navamsa Chart", chart, true);
+        addPlanetPositions(chart.optJSONArray("planets"));
+        addBhavaTable(chart.optJSONArray("bhavas"), chart.optJSONArray("planets"));
+        addShadbala(chart.optJSONArray("planets"));
+        addBhavaBala(chart.optJSONObject("bhavaBala"));
+        addPanchangSection("இன்றைய உள்ளூர் பஞ்சாங்கம் / Current Local Panchang", result.optJSONObject("dailyPanchang"));
+        addTransitSummary(result.optJSONObject("transit"));
+        addResultSection("கணக்கீட்டு முறை / Calculation Engine",
+                "Local Swiss Ephemeris WASM + bundled ephemeris files\n" +
+                "Internet is not used for horoscope calculation.\n" +
+                "Basic Calculation only • D1 / D9 / Graha / Bhava / Shadbala / Panchang.\n" +
+                "Advanced Analysis, Vimshottari Dasa and prediction reports are not run in this APK flow.");
     }
 
-    // Render every field returned by the existing full calculation engine as
-    // readable native text; do not dump a single opaque JSON string.
-    private void appendJsonValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 8)]).replace('\0', ' ');
+    private LinearLayout newResultCard(String heading) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(14));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.rgb(255, 255, 255));
+        background.setCornerRadius(dp(16));
+        background.setStroke(dp(1), Color.rgb(224, 230, 237));
+        card.setBackground(background);
+        TextView title = text(heading, 16, true);
+        title.setTextColor(Color.rgb(20, 55, 83));
+        title.setPadding(0, 0, 0, dp(8));
+        card.addView(title, params());
+        LinearLayout.LayoutParams lp = params();
+        lp.bottomMargin = dp(12);
+        output.addView(card, lp);
+        return card;
+    }
+
+    private void addResultSection(String heading, String body) {
+        LinearLayout card = newResultCard(heading);
+        TextView value = text(body == null || body.isEmpty() ? "—" : body, 14, false);
+        value.setTextColor(Color.rgb(41, 55, 72));
+        value.setLineSpacing(dp(3), 1.05f);
+        card.addView(value, params());
+    }
+
+    private void addResultRow(LinearLayout card, String label, String value) {
+        if (value == null || value.trim().isEmpty() || "null".equals(value)) value = "—";
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView left = text(label, 12, true);
+        left.setTextColor(Color.rgb(87, 103, 123));
+        left.setGravity(Gravity.START);
+        TextView right = text(value, 13, false);
+        right.setTextColor(Color.rgb(29, 47, 67));
+        right.setGravity(Gravity.END);
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        leftLp.rightMargin = dp(8);
+        row.addView(left, leftLp);
+        row.addView(right, rightLp);
+        card.addView(row, params());
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(238, 241, 245));
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dividerLp.topMargin = dp(5);
+        dividerLp.bottomMargin = dp(5);
+        card.addView(divider, dividerLp);
+    }
+
+    private String valueText(JSONObject object, String key) {
+        if (object == null || object.isNull(key)) return "—";
+        Object value = object.opt(key);
         if (value instanceof JSONObject) {
-            JSONObject object = (JSONObject) value;
-            java.util.Iterator<String> keys = object.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                Object child = object.opt(key);
-                if (child == null || child == JSONObject.NULL) continue;
-                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2");
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append("\n").append(indent).append(label).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
+            JSONObject nested = (JSONObject) value;
+            return nested.optString("name", nested.optString("label", nested.optString("value", "—")));
+        }
+        return String.valueOf(value);
+    }
+
+    private void addPanchangSection(String heading, JSONObject panchang) {
+        if (panchang == null) return;
+        LinearLayout card = newResultCard(heading);
+        addResultRow(card, "கிழமை / Vara", valueText(panchang, "vara"));
+        JSONObject tithi = panchang.optJSONObject("tithi");
+        if (tithi != null) {
+            addResultRow(card, "திதி / Tithi", valueText(tithi, "name") + " • " + valueText(tithi, "half"));
+            addResultRow(card, "திதி காலம்", valueText(tithi, "start") + " – " + valueText(tithi, "end"));
+        }
+        JSONObject nakshatra = panchang.optJSONObject("nakshatra");
+        if (nakshatra != null) {
+            addResultRow(card, "நட்சத்திரம்", valueText(nakshatra, "name") + " • பாதம் " + valueText(nakshatra, "pada"));
+            addResultRow(card, "நட்சத்திர காலம்", valueText(nakshatra, "start") + " – " + valueText(nakshatra, "end"));
+        }
+        JSONObject yoga = panchang.optJSONObject("yoga");
+        if (yoga != null) {
+            addResultRow(card, "யோகம் / Yoga", valueText(yoga, "name"));
+            addResultRow(card, "யோக காலம்", valueText(yoga, "start") + " – " + valueText(yoga, "end"));
+        }
+        JSONObject karana = panchang.optJSONObject("karana");
+        if (karana != null) addResultRow(card, "கரணம் / Karana", valueText(karana, "name"));
+        addResultRow(card, "சூரிய ராசி", valueText(panchang, "solarSign"));
+        addResultRow(card, "சந்திர ராசி", valueText(panchang, "moonSign"));
+        addResultRow(card, "சூரிய உதயம்", valueText(panchang, "sunrise"));
+        addResultRow(card, "சூரிய அஸ்தமனம்", valueText(panchang, "sunset"));
+        addResultRow(card, "ராகு காலம்", valueText(panchang, "rahuKalam"));
+        addResultRow(card, "எமகண்டம்", valueText(panchang, "yamagandam"));
+        addResultRow(card, "குளிகை", valueText(panchang, "gulikai"));
+        Object nalla = panchang.opt("nallaNeram");
+        if (nalla instanceof JSONArray) {
+            JSONArray ranges = (JSONArray) nalla;
+            StringBuilder value = new StringBuilder();
+            for (int i = 0; i < ranges.length(); i++) {
+                if (i > 0) value.append(", ");
+                value.append(ranges.optString(i));
+            }
+            addResultRow(card, "நல்ல நேரம்", value.toString());
+        }
+        JSONObject solar = panchang.optJSONObject("tamilSolar");
+        if (solar != null) addResultRow(card, "தமிழ் மாதம் / நாள்",
+                valueText(solar, "monthTa") + " – " + valueText(solar, "day"));
+    }
+
+    private void addSouthIndianChart(String heading, JSONObject chart, boolean navamsa) {
+        LinearLayout card = newResultCard(heading);
+        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        int[] order = {11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5};
+        JSONObject lagna = chart.optJSONObject("lagna");
+        String lagnaSign = navamsa
+                ? valueText(chart.optJSONObject("navamsa"), "lagna")
+                : valueText(lagna, "rasi");
+        if (navamsa && "—".equals(lagnaSign)) lagnaSign = valueText(lagna, "navamsa");
+        int lagnaIndex = rasiIndex(lagnaSign);
+        JSONArray planets = chart.optJSONArray("planets");
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setRowCount(4);
+        grid.setUseDefaultMargins(false);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        for (int pos = 0; pos < order.length; pos++) {
+            int row = pos / 4, column = pos % 4;
+            if (pos == 5) {
+                TextView centre = text(navamsa ? "SMV\nNAVAMSA\nD-9" : "SMV\nராசி\nD-1", 14, true);
+                centre.setGravity(Gravity.CENTER);
+                centre.setTextColor(Color.rgb(123, 62, 40));
+                centre.setBackground(chartCellBackground(true));
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                        GridLayout.spec(1, 2, 1f), GridLayout.spec(1, 2, 1f));
+                lp.width = 0;
+                lp.height = dp(154);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                grid.addView(centre, lp);
+                continue;
+            }
+            int signIndex = order[pos];
+            if (signIndex < 0) continue;
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
+            cell.setBackground(chartCellBackground(false));
+            String house = lagnaIndex < 0 ? "" : String.valueOf((signIndex - lagnaIndex + 12) % 12 + 1);
+            TextView signLabel = text(signs[signIndex], 10, true);
+            signLabel.setTextColor(Color.rgb(93, 65, 42));
+            signLabel.setGravity(Gravity.CENTER);
+            cell.addView(signLabel, params());
+            TextView houseLabel = text(signIndex == lagnaIndex ? "ல" : house, 9, true);
+            houseLabel.setTextColor(signIndex == lagnaIndex ? Color.rgb(220, 0, 105) : Color.rgb(113, 104, 92));
+            houseLabel.setGravity(Gravity.CENTER);
+            cell.addView(houseLabel, params());
+
+            if (planets != null) {
+                for (int i = 0; i < planets.length(); i++) {
+                    JSONObject planet = planets.optJSONObject(i);
+                    if (planet == null) continue;
+                    String planetSign;
+                    if (navamsa) {
+                        planetSign = valueText(planet, "navamsa");
+                    } else {
+                        planetSign = valueText(planet, "rasi");
+                    }
+                    if (rasiIndex(planetSign) != signIndex) continue;
+                    String planetText = shortPlanetName(planet.optString("name"));
+                    if (planet.optBoolean("retrograde")) planetText += " (வ)";
+                    TextView graha = text(planetText, 10, true);
+                    graha.setTextColor(Color.rgb(166, 35, 35));
+                    graha.setGravity(Gravity.CENTER);
+                    cell.addView(graha, params());
                 }
             }
-        } else if (value instanceof JSONArray) {
-            JSONArray array = (JSONArray) value;
-            for (int i = 0; i < array.length(); i++) {
-                Object child = array.opt(i);
-                if (child == null || child == JSONObject.NULL) continue;
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append("• ").append(i + 1).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append("• ").append(String.valueOf(child)).append("\n");
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(row, 1, 1f), GridLayout.spec(column, 1, 1f));
+            lp.width = 0;
+            lp.height = dp(77);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            grid.addView(cell, lp);
+        }
+        LinearLayout.LayoutParams gridLp = params();
+        gridLp.height = dp(320);
+        card.addView(grid, gridLp);
+    }
+
+    private GradientDrawable chartCellBackground(boolean centre) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(centre ? Color.rgb(255, 247, 226) : Color.rgb(255, 252, 243));
+        drawable.setCornerRadius(dp(5));
+        drawable.setStroke(dp(1), Color.rgb(170, 141, 104));
+        return drawable;
+    }
+
+    private int rasiIndex(String value) {
+        String[] tamil = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        String[] english = {"Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+                "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"};
+        String name = value == null ? "" : value.trim();
+        for (int i = 0; i < tamil.length; i++) {
+            if (tamil[i].equals(name) || english[i].equalsIgnoreCase(name)) return i;
+        }
+        return -1;
+    }
+
+    private String shortPlanetName(String name) {
+        if (name == null) return "—";
+        switch (name) {
+            case "சூரியன்": case "Sun": return "சூ";
+            case "சந்திரன்": case "Moon": return "சந்";
+            case "செவ்வாய்": case "Mars": return "செ";
+            case "புதன்": case "Mercury": return "பு";
+            case "குரு": case "Jupiter": return "கு";
+            case "சுக்கிரன்": case "Venus": return "சு";
+            case "சனி": case "Saturn": return "ச";
+            case "ராகு": case "Rahu": return "ரா";
+            case "கேது": case "Ketu": return "கே";
+            case "மாந்தி": case "Maandi": return "மா";
+            default: return name.length() > 4 ? name.substring(0, 4) : name;
+        }
+    }
+
+    private void addPlanetPositions(JSONArray planets) {
+        if (planets == null) return;
+        LinearLayout card = newResultCard("கிரக நிலைகள் / Planetary Positions");
+        for (int i = 0; i < planets.length(); i++) {
+            JSONObject planet = planets.optJSONObject(i);
+            if (planet == null) continue;
+            String title = planet.optString("name");
+            if (planet.optBoolean("retrograde")) title += "  •  வக்கிரம்";
+            String details = planet.optString("rasi") + "  " + planet.optString("degree") +
+                    "\nநட்சத்திரம்: " + planet.optString("nakshatra") +
+                    " • பாதம் " + planet.optString("pada") +
+                    "\nநவாம்சம்: " + valueText(planet, "navamsa") +
+                    " • பாவம்: " + planet.optString("bhava");
+            addResultRow(card, title, details);
+        }
+    }
+
+    private void addBhavaTable(JSONArray bhavas, JSONArray planets) {
+        if (bhavas == null) return;
+        LinearLayout card = newResultCard("பாவ அட்டவணை / Sripati Bhava Table");
+        for (int i = 0; i < bhavas.length(); i++) {
+            JSONObject bhava = bhavas.optJSONObject(i);
+            if (bhava == null) continue;
+            int house = bhava.optInt("house", i + 1);
+            String occupants = "";
+            if (planets != null) {
+                StringBuilder found = new StringBuilder();
+                for (int p = 0; p < planets.length(); p++) {
+                    JSONObject planet = planets.optJSONObject(p);
+                    if (planet != null && planet.optInt("bhava", -1) == house) {
+                        if (found.length() > 0) found.append(", ");
+                        found.append(planet.optString("name"));
+                    }
                 }
+                occupants = found.toString();
             }
+            String detail = "ஆரம்பம்: " + cuspValue(bhava, "arambhaLongitude") +
+                    "\nமத்தியம்: " + cuspValue(bhava, "madhyaLongitude") +
+                    "\nமுடிவு: " + cuspValue(bhava, "antyaLongitude") +
+                    "\nகிரகங்கள்: " + (occupants.isEmpty() ? "—" : occupants);
+            addResultRow(card, "பாவம் " + house + " • " + bhava.optString("rasi"), detail);
+        }
+    }
+
+    private String cuspValue(JSONObject bhava, String key) {
+        double longitude = bhava.optDouble(key, Double.NaN);
+        if (!Double.isFinite(longitude)) return "—";
+        double normalized = ((longitude % 360) + 360) % 360;
+        int sign = (int) Math.floor(normalized / 30);
+        double degree = normalized - sign * 30;
+        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        return signs[sign] + " " + String.format(Locale.US, "%.4f°", degree);
+    }
+
+    private void addShadbala(JSONArray planets) {
+        if (planets == null) return;
+        LinearLayout card = newResultCard("கிரக வலிமை / Shadbala");
+        boolean found = false;
+        for (int i = 0; i < planets.length(); i++) {
+            JSONObject planet = planets.optJSONObject(i);
+            JSONObject strength = planet == null ? null : planet.optJSONObject("strength6");
+            if (strength == null || !strength.optBoolean("available")) continue;
+            found = true;
+            String value = "மொத்த விரூபம்: " + valueText(strength, "totalVirupa") +
+                    " • ரூபம்: " + valueText(strength, "totalRupa") +
+                    "\nவிகிதம்: " + valueText(strength, "ratio") +
+                    " • தரவரிசை: " + valueText(strength, "rankText");
+            addResultRow(card, planet.optString("name"), value);
+        }
+        if (!found) addResultRow(card, "Shadbala", "இந்த chart-இல் தனித்த Shadbala தரவு கிடைக்கவில்லை.");
+    }
+
+    private void addBhavaBala(JSONObject bhavaBala) {
+        if (bhavaBala == null) return;
+        LinearLayout card = newResultCard("பாவ பலம் / Bhava Bala");
+        JSONArray rows = bhavaBala.optJSONArray("rows");
+        if (rows == null || rows.length() == 0) {
+            addResultRow(card, "நிலை", bhavaBala.optString("reason", "தரவு கிடைக்கவில்லை."));
+            return;
+        }
+        addResultRow(card, "பிறப்பு நேர வகை", valueText(bhavaBala.optJSONObject("birthPeriod"), "kind"));
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            String value = "பாவ மத்தியம்: " + row.optString("signName") +
+                    "\nஅதிபதி: " + row.optString("lord") +
+                    " • மொத்த விரூபம்: " + row.optString("totalVirupa") +
+                    " • ரூபம்: " + row.optString("totalRupa");
+            addResultRow(card, "பாவம் " + row.optString("house"), value);
+        }
+    }
+
+    private void addTransitSummary(JSONObject transit) {
+        if (transit == null) return;
+        LinearLayout card = newResultCard("தற்போதைய கிரக நிலை / Current Transit");
+        addResultRow(card, "சூரியன் / Lagna", valueText(transit.optJSONObject("lagna"), "rasi"));
+        JSONArray planets = transit.optJSONArray("planets");
+        if (planets == null) return;
+        for (int i = 0; i < planets.length(); i++) {
+            JSONObject planet = planets.optJSONObject(i);
+            if (planet == null) continue;
+            String detail = planet.optString("rasi") + " • " + planet.optString("degree") +
+                    "\n" + planet.optString("nakshatra") + " • பாதம் " + planet.optString("pada");
+            if (planet.optBoolean("retrograde")) detail += " • வக்கிரம்";
+            addResultRow(card, planet.optString("name"), detail);
         }
     }
 
