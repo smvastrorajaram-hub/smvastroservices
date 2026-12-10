@@ -40,7 +40,7 @@ test('native Horoscope entrypoint invokes the Website Basic-only offline calcula
   assert.match(source, /basicOnly: true/);
   assert.match(source, /initializeSwissSolarEvents/);
   assert.match(source, /birthPanchang/);
-  assert.match(source, /dailyPanchang/);
+  assert.doesNotMatch(source, /dailyPanchang/);
   assert.match(source, /dailyTransit/);
   assert.match(source, /result[.]ok !== true/);
   assert.match(source, /offsetMinutesAt/);
