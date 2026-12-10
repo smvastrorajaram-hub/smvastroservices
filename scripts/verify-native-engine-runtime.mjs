@@ -92,8 +92,10 @@ await runEngine(
       'Basic Horoscope must include Lagna and Navamsa chart data');
     assert.ok(result?.birthPanchang?.tithi && result?.birthPanchang?.nakshatra,
       'Birth Panchangam must include Tithi and Nakshatra');
-    assert.ok(result?.dailyPanchang?.tithi && result?.transit?.planets,
-      'Current local Panchangam and Transit must be returned for the Basic result');
+    assert.ok(result?.transit?.planets,
+      'Current Transit planetary positions must be returned for the Basic result');
+    assert.equal(result?.dailyPanchang, undefined,
+      'Native HOROSCOPE must not calculate or return the separate daily Panchangam panel');
     assert.ok(Array.isArray(result?.chart?.dashas?.periods) && result.chart.dashas.periods.length > 0,
       'Website Basic chart must include the complete Vimshottari Mahadasha sequence');
     assert.ok(result.chart.dashas.periods.some(period =>
