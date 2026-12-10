@@ -2182,97 +2182,67 @@ function mount(){
  const applyFeatureMode=async()=>{
   try{await window.__smvEnsureHoroscopeAuthReady?.();}catch{}
   if(!isCurrentMount()||!host.isConnected)return;
-  const state=await window.__smvFeatureState?.('marriage_matching')||{loggedIn:false,enabled:false,price:0,entitled:false};
+  const state=await window.__smvFeatureState?.('marriage_matching')||{loggedIn:false,enabled:false,price:0,actualPrice:0,entitled:false,fullAllowed:false,mode:'online_unavailable'};
   // Login restoration and Admin price lookup are asynchronous. An older mount
   // must never replace the button mode selected by a newer login/language event.
   if(!isCurrentMount()||!host.isConnected)return;
-  const cfg={enabled:!!state.enabled,price:Number(state.price??0)},btn=document.getElementById('mmCheck'),gate=document.getElementById('mmNakshatraGate'),paidRoot=document.getElementById('mmPaidFeatureIndex');
+  const cfg={enabled:true,price:Number(state.actualPrice??state.price??0)};
+  const btn=document.getElementById('mmCheck'),gate=document.getElementById('mmNakshatraGate'),paidRoot=document.getElementById('mmPaidFeatureIndex');
   const manualSection=document.getElementById('mmManualSection'),fullSection=document.getElementById('mmFullMatchingSection');
   host.removeAttribute('aria-busy');
   if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
   const visitor=!state.loggedIn;
   const actualAmount=Number(state.actualPrice??state.price??0);
-  const adminOnPositive=state.mode==='paid'&&actualAmount>=1;
-  const adminOffPositive=state.mode==='off_public_basic'&&actualAmount>=1;
-  const adminOffZero=state.mode==='off_free_full'&&actualAmount<1;
-  const showBasicManual=adminOnPositive||(visitor&&(adminOffPositive||adminOffZero));
-  const hideBirthBasedForm=visitor&&(adminOnPositive||adminOffPositive);
+  const paidMode=state.mode==='paid'&&actualAmount>=1;
   mmFullAccess=state.fullAllowed===true;
-  // Basic Rasi/Nakshatra is displayed above Full Matching for the requested
-  // modes; positive-price guests do not see the full birth-detail form.
-  if(manualSection)manualSection.hidden=!showBasicManual;
-  if(manualEntry)manualEntry.hidden=!showBasicManual;
-  if(dobEntry)dobEntry.hidden=hideBirthBasedForm;
-  if(fullSection)fullSection.hidden=visitor&&adminOffPositive;
+
+  // Rasi + Nakshatra-only entry is ALWAYS a Basic-only route, both before
+  // and after Login. The Bride/Groom birth-detail form is always visible too;
+  // it calculates Basic until Full access is granted.
+  if(manualSection)manualSection.hidden=false;
+  if(manualEntry)manualEntry.hidden=false;
+  if(dobEntry)dobEntry.hidden=false;
+  if(fullSection)fullSection.hidden=false;
   applyChoice();
   host.hidden=false;
 
-  if(visitor){
-   // A logged-in Full result is not replayed for a visitor who is still locked.
-   if(matchingRenderMode==='full'&&!mmFullAccess){
-    matchingSnapshot=null;matchingTransit=null;matchingRenderMode='none';
-    document.getElementById('mmResult')?.replaceChildren();
-   }
-   if(btn){
-    btn.hidden=false;
-    btn.dataset.loginToContinue='0';
-    btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';
-    btn.textContent=mmFullAccess
-      ? T('View Full Marriage Matching','முழு நட்சத்திரப் பொருத்தம் காண்க')
-      : T('Check Basic Nakshatra Matching','அடிப்படை நட்சத்திரப் பொருத்தம் பார்க்க');
-   }
-   if(paidRoot){paidRoot.replaceChildren();paidRoot.hidden=true;}
-   document.getElementById('mmPaidFeaturePreview')?.remove();
+  if(matchingRenderMode==='full'&&!mmFullAccess){
+   matchingSnapshot=null;matchingTransit=null;matchingRenderMode='none';
+   document.getElementById('mmResult')?.replaceChildren();
+  }
 
-   // Admin ON + positive price: Basic stays free while the paid benefits,
-   // Full Matching price and Login/Pay CTA are visible before Login.
-   if(state.mode==='paid'&&cfg.enabled&&cfg.price>0&&gate&&typeof window.__smvRenderFeatureLock==='function'){
+  if(btn){
+   btn.hidden=false;
+   btn.dataset.loginToContinue='0';
+   btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';
+   btn.textContent=mmFullAccess
+    ? T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக')
+    : T('Check Basic Nakshatra Matching','அடிப்படை நட்சத்திரப் பொருத்தம் பார்க்க');
+  }
+  document.getElementById('mmPaidFeaturePreview')?.remove();
+  if(paidRoot){paidRoot.replaceChildren();paidRoot.hidden=true;}
+
+  // Positive price: show the configured feature/payment gate before Login;
+  // after Login, keep both Basic routes active and show the payment control.
+  if(paidMode&&gate&&typeof window.__smvRenderFeatureLock==='function'){
+   if(visitor){
     const preview=document.createElement('div');preview.id='mmPaidFeaturePreview';gate.appendChild(preview);
     window.__smvRenderFeatureLock('marriage_matching',preview,cfg,()=>{},()=>{},state);
-   }
-   return;
-  }
-
-  if(btn)btn.dataset.loginToContinue='0';
-  document.getElementById('mmPaidFeaturePreview')?.remove();
-  // If Admin settings cannot be read, fail closed to the public Basic route.
-  const basicAfterLogin=state.mode==='online_unavailable';
-  if(basicAfterLogin){
-   if(matchingRenderMode==='full'){
-    matchingSnapshot=null;matchingTransit=null;matchingRenderMode='none';
-   }
-   if(paidRoot){paidRoot.replaceChildren();paidRoot.hidden=true;}
-   if(btn){
-    btn.hidden=false;
-    btn.dataset.publicPoruthamOnly='1';
-    btn.textContent=T('Check Basic Nakshatra Matching','அடிப்படை நட்சத்திரப் பொருத்தம் பார்க்க');
-   }
-   return;
-  }
-  if(mmFullAccess){
-   if(paidRoot){paidRoot.replaceChildren();paidRoot.hidden=true;}
-   if(btn){btn.hidden=false;btn.dataset.publicPoruthamOnly='0';btn.textContent=T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக');}
-   return;
-  }
-  // Logged-in, paid and not yet entitled: replace the basic DOB button with the
-  // real authenticated payment button BELOW BOTH birth forms. The upstream
-  // payment/verification code is untouched. A read-only INDEX remains above.
-  if(btn)btn.hidden=true;
-  if(paidRoot&&gate&&typeof window.__smvRenderFeatureLock==='function'){
-   if(!isCurrentMount()||!host.isConnected)return;
-   paidRoot.hidden=false;paidRoot.replaceChildren();
-   window.__smvRenderFeatureLock('marriage_matching',paidRoot,cfg,async()=>{
-    mmFullAccess=true;paidRoot.hidden=true;
-    document.getElementById('mmPaidFeaturePreview')?.remove();
-    if(btn){btn.hidden=false;btn.dataset.publicPoruthamOnly='0';btn.textContent=T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக');}
-    await runFull();
-   },prepareContext,state);
-   const preview=document.createElement('div');preview.id='mmPaidFeaturePreview';
-   const gateSection=paidRoot.querySelector('.smv-horoscope-pay-gate');
-   if(gateSection){
-    preview.className='smv-horoscope-pay-gate';
-    for(const child of [...gateSection.children])if(child.tagName!=='BUTTON'&&!child.hasAttribute('data-smv-lock-msg'))preview.appendChild(child.cloneNode(true));
-    gate.appendChild(preview);
+   }else if(!mmFullAccess&&paidRoot){
+    if(!isCurrentMount()||!host.isConnected)return;
+    paidRoot.hidden=false;
+    window.__smvRenderFeatureLock('marriage_matching',paidRoot,cfg,async()=>{
+     const fresh=await window.__smvFeatureState?.('marriage_matching');
+     if(!fresh?.fullAllowed){
+      mmFullAccess=false;
+      throw Error(T('Payment verification is not complete yet. Please refresh access and try again.','கட்டணச் சரிபார்ப்பு இன்னும் முடிவடையவில்லை. அனுமதியைப் புதுப்பித்து மீண்டும் முயற்சிக்கவும்.'));
+     }
+     mmFullAccess=true;
+     paidRoot.hidden=true;
+     document.getElementById('mmPaidFeaturePreview')?.remove();
+     if(btn){btn.hidden=false;btn.dataset.publicPoruthamOnly='0';btn.textContent=T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக');}
+     await runFull();
+    },prepareContext,state);
    }
   }
  };
