@@ -2961,8 +2961,7 @@ async function getHoroscopePaymentSettings(){
 function horoscopeFeaturePrice(cfg,feature){
   const raw=feature==="advanced_analysis"?cfg.advancedAnalysisPrice:cfg.marriageMatchingPrice;
   const p=Math.round(Number(raw)*100)/100,price=Number.isFinite(p)&&p>=0?p:0;
-  // A positive price triggers the Payment flow; zero means Login unlocks Full.
-  return {enabled:price>=1,price};
+  return {price,paymentRequired:price>=1};
 }
 function cleanReportKey(v){const s=String(v||"").trim();return /^[a-f0-9]{64}$/i.test(s)?s:"";}
 function horoscopeEntitlementId(uid,feature,reportKey){return crypto.createHash("sha256").update(`${uid}|${feature}|${reportKey}`).digest("hex");}
@@ -2971,7 +2970,7 @@ async function requireCustomerOnly(user,res){
   if(role!=="customer"){res.status(403).json({error:"Customer login is required for Horoscope payment."});return false;}return true;
 }
 app.get("/horoscope-auth/session",async(req,res)=>{const user=await requireUser(req,res);if(!user)return;const snap=await db.collection("smv_users").doc(user.uid).get();const role=String(snap.data()?.role||"customer").toLowerCase();return res.json({success:true,role});});
-app.get("/horoscope-feature-config",async(_req,res)=>{res.set("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.set("Pragma","no-cache");res.set("Expires","0");const c=await getHoroscopePaymentSettings(),a=horoscopeFeaturePrice(c,"advanced_analysis"),m=horoscopeFeaturePrice(c,"marriage_matching");return res.json({success:true,advanced_analysis:{...a,mode:a.enabled?"paid":"free_login"},marriage_matching:{...m,mode:m.enabled?"paid":"free_login"}});});
+app.get("/horoscope-feature-config",async(_req,res)=>{res.set("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.set("Pragma","no-cache");res.set("Expires","0");const c=await getHoroscopePaymentSettings(),a=horoscopeFeaturePrice(c,"advanced_analysis"),m=horoscopeFeaturePrice(c,"marriage_matching");return res.json({success:true,advanced_analysis:{enabled:true,price:a.price,mode:a.paymentRequired?"paid":"free_login"},marriage_matching:{enabled:true,price:m.price,mode:m.paymentRequired?"paid":"free_login"}});});
 app.post("/admin/horoscope-feature-settings",async(req,res)=>{
   const user=await requireUser(req,res);if(!user)return;if(!(await isAdminUser(user)))return res.status(403).json({error:"Admin access denied."});
   const b=req.body||{};
