@@ -8,8 +8,16 @@ const source = await readFile(
 );
 
 test('Horoscope Predictions mounts only the 43-area Deep Engine output', () => {
-  assert.doesNotMatch(source, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
-  assert.match(source, /lifeSlot\\.replaceChildren\\(\\)/);
-  assert.match(source, /window\\.SMVDeepUI\\?\\.mount\\?\\.\\(rootId,lang\\)/);
-  assert.match(source, /V1 \\/ V2 \\/ 15-year/);
+  for (const token of [
+    'SMVD1IntegratedV303',
+    'SMVLifePredictionD1',
+    'build15Year',
+    'd1-15-year-reading.mjs',
+    'smvLongPending',
+    '__smvLongTimelineReady',
+    'smv-prediction-v2-report'
+  ]) assert.equal(source.includes(token), false, 'legacy Horoscope prediction reference: '+token);
+  assert.ok(source.includes('lifeSlot.replaceChildren();'));
+  assert.ok(source.includes('window.SMVDeepUI?.mount?.(rootId,lang)'));
+  assert.ok(source.includes('43 Deep Engine life-event areas'));
 });
