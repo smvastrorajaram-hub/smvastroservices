@@ -84,11 +84,11 @@ test('English mode produces a fully English report with the same calculations an
   assert.equal(english.sections.find(s => s.id === 'f15_years').paragraphs.length, 30);
   const visible = [english.title, english.verdict.name, ...english.pillars.map(p => p.name),
     ...english.sections.flatMap(s => [s.title, ...s.paragraphs])].join('\\n');
-  assert.doesNotMatch(visible, /[\\u0B80-\\u0BFF]/);
+  assert.doesNotMatch(visible, /[\u0B80-\u0BFF]/);
   assert.match(visible, /Dasa/);
   assert.match(visible, /Bhukti/);
   assert.match(NS.matching.renderHTML(english), /Overall assessment:/);
-  assert.doesNotMatch(NS.matching.renderHTML(english), /[\\u0B80-\\u0BFF]/);
+  assert.doesNotMatch(NS.matching.renderHTML(english), /[\u0B80-\u0BFF]/);
 });
 
 test('renderers produce HTML and Markdown', () => {
