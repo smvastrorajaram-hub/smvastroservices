@@ -478,10 +478,18 @@ try{
   const text=root.querySelector('#smvDeepMatching .out')?.textContent||'';
   const ids=['f15_overview','f15_years','f15_dasha'];
   const sections=ids.map(id=>({id,present:!!root.querySelector('#smvDeepMatching [data-section-id="'+id+'"], #smvDeepMatching .smv-deep-sec')})); 
-  return {textLength:text.length,text,engine:typeof window.SMVDeep?.matching?.compose,html:root.querySelector('#smvDeepMatching .out')?.innerHTML||''};
+  // This detached render is the same path used when Save starts in English
+  // and the bilingual snapshot separately creates its Tamil version.
+  const detached=document.createElement('div');detached.dataset.resultLanguage='ta';
+  await window.SMVDeepMatchingUI.run({root:detached,calculation:{bride:chart,groom:chart}});
+  const detachedText=detached.querySelector('#smvDeepMatching .out')?.textContent||'';
+  return {textLength:text.length,text,detachedTextLength:detachedText.length,detachedText,
+   engine:typeof window.SMVDeep?.matching?.compose,html:root.querySelector('#smvDeepMatching .out')?.innerHTML||''};
  },horoscopeChart);
  assert.equal(matchingSmoke.engine,'function','ZIP v4 matching engine decompresses and initialises in Chromium');
  assert.ok(matchingSmoke.textLength>5000,'New deep couple Matching has full narrative content');
+ assert.ok(matchingSmoke.detachedTextLength>5000,'Detached Tamil Matching snapshot has the full narrative content used by bilingual Save');
+ assert.match(matchingSmoke.detachedText,/15 ஆண்டுக் கண்ணோட்டம்|15 ஆண்டு/,'Detached Tamil save snapshot includes the new 15-year overview');
  assert.match(matchingSmoke.text,/15 ஆண்டுக் கண்ணோட்டம்|15 ஆண்டு/,'New matching output includes the 15-year overview');
  assert.match(matchingSmoke.text,/ஆண்டு/,'New matching output includes year-by-year forecast');
  assert.match(matchingSmoke.text,/தசா|புக்தி/,'New matching output includes Dasa–Bhukti forecast');
