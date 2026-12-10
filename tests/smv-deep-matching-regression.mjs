@@ -154,7 +154,7 @@ test('integration keeps the existing matching report and removes only its old 15
 test('Marriage Matching form mount survives when no Horoscope birth context exists yet', () => {
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
   const langStart = matchSource.indexOf('function lang(){');
-  const langEnd = matchSource.indexOf('\\nfunction T(', langStart);
+  const langEnd = matchSource.indexOf('function T(', langStart);
   assert.ok(langStart >= 0 && langEnd > langStart, 'Marriage Matching language resolver exists');
   const langSource = matchSource.slice(langStart, langEnd);
   const makeLang = (pageLanguage) => {
