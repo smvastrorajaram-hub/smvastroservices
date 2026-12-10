@@ -77,9 +77,9 @@ test('predictAll returns all 43 reports and the English renderer localises repor
   assert.match(deepEnglishSource, /const ACTIONS=/);
   assert.ok(deepEnglishSource.includes('function translate(value,areaId)'));
   assert.ok(deepEnglishSource.includes('Object.assign(ACTIONS'));
-  assert.equal(NS.translate('ஸ்தானத்தில்', 'career'), 'in the house');
-  assert.equal(NS.translate('சிம்மத்தில்', 'career'), 'in Leo');
-  assert.equal(NS.translate('வீடாக', 'career'), 'as the house');
+  assert.equal(globalThis.SMVDeepEnglish.translate('ஸ்தானத்தில்', 'career'), 'in the house');
+  assert.equal(globalThis.SMVDeepEnglish.translate('சிம்மத்தில்', 'career'), 'in Leo');
+  assert.equal(globalThis.SMVDeepEnglish.translate('வீடாக', 'career'), 'as the house');
 });
 
 test('output is deterministic for the same birth data and date', () => {
