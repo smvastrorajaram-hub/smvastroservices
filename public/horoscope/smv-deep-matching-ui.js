@@ -12,7 +12,7 @@ const SHARED=[
  ['smv-deep-hooks.js',()=>!!window.SMVDeep?.hooks?.mangal],
  ['smv-deep-timing.js',()=>!!window.SMVDeep?.timing?.allADs]
 ];
-const PARTS=Array.from({length:8},(_,i)=>'smv-deep-matching-engine-'+String(i+1).padStart(2,'0')+'.txt');
+const PARTS=Array.from({length:12},(_,i)=>'smv-deep-matching-engine-'+String(i+1).padStart(2,'0')+'.txt');
 const current=document.currentScript,BASE=current?.src?current.src.replace(/[^/]*$/,''):'./',VERSION=current?.src?.split('?')[1]||'';
 let loading=null;const generation=new WeakMap();
 const urlFor=f=>new URL(f+(VERSION?'?'+VERSION:''),BASE).href;
