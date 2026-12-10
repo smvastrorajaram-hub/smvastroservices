@@ -48,7 +48,7 @@ test('Homepage retains both content sections and uses the updated module and sty
   assert.match(homeHtml, /id="publicBlogs"/);
   assert.match(homeHtml, /id="publicMedia"/);
   assert.match(homeHtml, /smv-ui\.css\?v=20261206-blog-media-title-links-v1/);
-  assert.match(homeHtml, /smvastro\\.mjs\\?v=20261210-price-only-admin-cold-start-v3/);
+  assert.match(homeHtml, /smvastro\.mjs\?v=20261210-price-only-admin-cold-start-v3/);
 });
 
 test('Dedicated reader is a single content layer without site header or navigation buttons', () => {
@@ -155,7 +155,7 @@ test('Blog body JSON is retried and the last successful article text is kept per
 
 test('Website-only Blog detail fix rotates the root ASTRO app-shell cache', () => {
   assert.match(serviceWorker, /smv-20261210-price-only-admin-cold-start-v3/);
-  assert.match(serviceWorker, /smv-20261210-price-only-save-fix-prod-v2/);
+  assert.match(serviceWorker, /smv-20261210-price-only-admin-cold-start-prod-v3/);
   assert.match(detailHtml, /smv-content-reader-wrap/);
   assert.match(detailHtml, /document\.createElement\('video'\)/);
   assert.match(detailHtml, /document\.createElement\('audio'\)/);
