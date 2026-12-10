@@ -123,6 +123,8 @@ test('Deep 43-area panel renders all areas as one-level accordions and snapshots
     'Deep panel must not observe the entire Horoscope result subtree and re-enter mount().');
   assert.doesNotMatch(deepUiSource, /\.open\s*=\s*true|setAttribute\(['"]open['"]/,
     'The 43 live prediction accordions must remain collapsed until individually opened.');
+  const liveMountSource=deepUiSource.slice(deepUiSource.indexOf('function mount('),deepUiSource.indexOf('async function createFullPredictionSnapshot('));
+  assert.doesNotMatch(liveMountSource, /predictAll/, 'Live Horoscope generation must not eagerly calculate all 43 areas.');
   assert.match(deepUiSource, /engine\.predict\(chart,areaId/);
   assert.match(deepUiSource, /async function createFullPredictionSnapshot\(reportRoot,language\)/);
   assert.match(deepUiSource, /engine\.predictAll\(chart/);
