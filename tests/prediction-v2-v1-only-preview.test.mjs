@@ -7,22 +7,9 @@ const source = await readFile(
   'utf8'
 );
 
-const startToken = "const legacyNext=v302.build(fullChart,lang,context,report);";
-const endToken = "window.dispatchEvent(new CustomEvent('smv:horoscope-long-ready'";
-const start = source.indexOf(startToken);
-const end = source.indexOf(endToken, start);
-
-test('Section X preview renders only the complete V1 result at the review checkpoint', () => {
-  assert.notEqual(start, -1, 'the completed V1 reading must be built');
-  assert.notEqual(end, -1, 'the long-reading ready event must remain in place');
-
-  const renderBlock = source.slice(start, end);
-  assert.match(renderBlock, /lifeSlot\.innerHTML=v302\.html\(legacyNext\)/);
-  assert.match(renderBlock, /delete lifeSlot\.dataset\.smvPredictionV2/);
-  assert.match(renderBlock, /delete root\.dataset\.smvPredictionV2/);
-  assert.match(renderBlock, /delete root\.__smvPredictionV2Result/);
-
-  assert.doesNotMatch(renderBlock, /v1Baseline|smv-v1-preview-baseline/);
-  assert.doesNotMatch(renderBlock, /prediction-v2\/(?:index|report)\.mjs/);
-  assert.doesNotMatch(renderBlock, /buildPredictionV2FromWebsiteFullResult/);
+test('Horoscope Predictions mounts only the 43-area Deep Engine output', () => {
+  assert.doesNotMatch(source, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
+  assert.match(source, /lifeSlot\\.replaceChildren\\(\\)/);
+  assert.match(source, /window\\.SMVDeepUI\\?\\.mount\\?\\.\\(rootId,lang\\)/);
+  assert.match(source, /V1 \\/ V2 \\/ 15-year/);
 });
