@@ -2438,8 +2438,11 @@ try{
             if(!advancedRoot)return;
             const readiness=()=>{
               const section=advancedRoot.querySelector('.smv-advanced-part.life-predictions');
-              const deepOutput=section?.querySelector('#smvDeepOut');
-              if(deepOutput)return {ready:deepOutput.dataset.smvDeepReady==='1',failure:deepOutput.dataset.smvDeepReady==='1'?'':'deep-prediction-required'};
+              const deepPanel=section?.querySelector('#smvDeepPredictions');
+              if(deepPanel){
+                const snapshotReady=typeof window.SMVDeepUI?.createFullPredictionSnapshot==='function';
+                return {ready:snapshotReady,failure:snapshotReady?'':'deep-prediction-engine-not-ready'};
+              }
               const v2Report=section?.querySelector('.smv-prediction-v2-report[data-smv-prediction-v2-ready="1"]');
               if(v2Report)return {ready:true,failure:''};
               const integrated=section?.querySelector('.smv-v303-integrated[data-smv-integrated="12"]');
@@ -2464,8 +2467,8 @@ try{
                  resultHost.querySelector('#englishAdvancedAstrology, #tamilAdvancedAstrology')!==advancedRoot)return;
               const result=readiness();
               ready=advancedRoot.dataset.smvLongPending!=='1'&&result.ready&&!result.failure;
-              if(!ready)alert(result.failure==='deep-prediction-required'
-                ?(document.documentElement.lang==='ta'?'சேமிக்க அல்லது அச்சிட, முதலில் 43 துறைகளில் ஒரு பலனை உருவாக்கவும்.':'Generate one Deep 43-area prediction before saving or printing.')
+              if(!ready)alert(result.failure==='deep-prediction-engine-not-ready'
+                ?(document.documentElement.lang==='ta'?'43 துறைகளின் முழுப் பலன்களும் இன்னும் தயாராகவில்லை. பக்கத்தை மீண்டும் ஏற்றி முயற்சிக்கவும்.':'The complete 43-area prediction module is not ready. Reload the page and try again.')
                 :(document.documentElement.lang==='ta'?'15 வருட தசை–கோச்சார விவரங்கள் முழுமையாகத் தயாராகவில்லை. முழு கணக்கீடு முடிந்த பிறகு மீண்டும் முயற்சிக்கவும்.':'The 15-year Dasha/transit details are incomplete. Please retry after the calculation finishes.'));
             }finally{
               if(button.isConnected)button.disabled=false;
