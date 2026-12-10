@@ -475,7 +475,7 @@ try{
   window.dispatchEvent(new CustomEvent('smv:report-ready',{detail}));
   if(!root.__smvDeepMatchingPromise)throw new Error('Matching UI did not register its Save/Print promise.');
   await root.__smvDeepMatchingPromise;
-  const text=root.querySelector('#smvDeepMatching .out')?.innerText||'';
+  const text=root.querySelector('#smvDeepMatching .out')?.textContent||'';
   const ids=['f15_overview','f15_years','f15_dasha'];
   const sections=ids.map(id=>({id,present:!!root.querySelector('#smvDeepMatching [data-section-id="'+id+'"], #smvDeepMatching .smv-deep-sec')})); 
   return {textLength:text.length,text,engine:typeof window.SMVDeep?.matching?.compose,html:root.querySelector('#smvDeepMatching .out')?.innerHTML||''};
