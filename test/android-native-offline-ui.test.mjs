@@ -95,7 +95,7 @@ test('native Horoscope renders Website Basic calculation with native result card
   assert.match(horoscope, /addSouthIndianChart/);
   assert.match(horoscope, /addPanchangSection/);
   assert.match(engine, /basicOnly: true/);
-  assert.match(engine, /meta: \{/);
+  assert.match(engine, /result[.]meta = \{/);
   assert.match(engine, /SMV-native-basic-1/);
   assert.doesNotMatch(horoscope, /appendJsonValue|phase4|விம்சோத்தரி தசை விவரங்கள்|முழு கணக்கீட்டு விவரங்கள்/);
 });
