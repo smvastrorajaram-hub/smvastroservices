@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const matching=readFileSync(new URL('../public/horoscope/marriage-matching.js',import.meta.url),'utf8');
 const policy=readFileSync(new URL('../public/horoscope/config.js',import.meta.url),'utf8');
 const form=readFileSync(new URL('../public/horoscope/horoscope-form.js',import.meta.url),'utf8');
+const reportStore=readFileSync(new URL('../public/horoscope/report-store.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
@@ -143,7 +144,16 @@ yes(/config\.js\?v=[^"']+/.test(html),'Access config uses a cache-busted URL');
 yes(html.includes('horoscope-form.js?v='),'Horoscope form uses its cache-busted URL');
 yes(html.includes('horoscope.js?v='),'Horoscope renderer uses its cache-busted URL');
 yes(html.includes('horoscope.css?v='),'Horoscope styles use their cache-busted URL');
-yes(html.includes('marriage-matching.js?v=20261121-bilingual-report-longevity-removal-v2'),'Marriage Matching uses its current cache-busted URL');
+yes(html.includes('marriage-matching.js?v=20261210-price-login-gate-v1'),'Marriage Matching uses its current cache-busted URL');
+yes(html.includes('report-store.mjs?v=20261210-login-only-exports-v1'),'Save/Print report store uses its current cache-busted URL');
+yes(policy.includes("state.mode==='free_login_full'&&!state.loggedIn"),'Zero-price visitors are Basic-only without a Payment gate');
+yes(policy.includes('function renderFreeFeatureIndex(root,feature)'),'Zero-price Horoscope still shows feature descriptions without a Payment gate');
+yes(policy.includes('setPaidModeGenerateLabels(state.fullAllowed!==true);'),'Horoscope action label reflects Basic versus Full access');
+yes(reportStore.includes('function attachEligibleReport(event)'),'Report exports use a shared eligibility check');
+yes(reportStore.includes("window.addEventListener('smv:marriage-matching-rendered',attachEligibleReport);"),'Save/Print controls persist after Matching language switches');
+yes(reportStore.includes('if(owner()&&!detail?.basicOnly&&!detail?.noSavePrint&&!detail?.saveRequiresLogin)'),'Save/Print only attaches to logged-in, Full reports');
+no(/off_public_basic|off_free_full|off_full_no_export|off_full_export/.test(policy),'The Admin OFF access-policy branches are removed');
+no(/adminOffPositive|adminOffZero|adminOnPositive/.test(matching),'Marriage Matching no longer has separate Admin ON/OFF access branches');
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
 yes(matching.includes("function mmReportValue(value){return lang()==='en'?mmEnglishReportText(value):mmTamilReportText(value);}"),'Full Matching dynamic report values select the correct English or Tamil formatter');
@@ -157,4 +167,4 @@ yes(releases.every(match=>match&&match[1]&&match[2]),'Each Service Worker declar
 no(policy.includes('localStorage.clear('),'The policy does not clear origin-wide localStorage');
 no(policy.includes('caches.delete('),'The policy does not clear Cache Storage');
 
-console.log(JSON.stringify({pass:true,checks,scope:'Price-only Basic/Login/Payment policy, all Matching Basic routes, exports after Login, Render retry, bilingual horoscope payment panels, three-app cache markers'}));
+console.log(JSON.stringify({pass:true,checks,scope:'Price-only Basic/Login/Payment policy, three Matching input routes, logged-in exports and language reattach, Render retry, bilingual feature/payment panels, cache release'}));
