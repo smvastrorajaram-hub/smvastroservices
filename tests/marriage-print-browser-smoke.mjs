@@ -373,6 +373,83 @@ try{
  assert.ok(assertNoSparsePrintPages(fileURLToPath(englishPdf),'Standalone English Horoscope')>=2,'English Horoscope report paginates across A4 pages');
  console.log('HOROSCOPE_PRINT_FIT',JSON.stringify({tamil:'generated',english:englishFit}));
 
+ // Full 43-area Predictions: create the real detached Save/Print snapshots and
+ // exercise the actual report-print.html + IndexedDB route for both languages.
+ async function make43PredictionSnapshot(language){
+  await page.goto(new URL('__horoscope_pdf_smoke_temp.html',origin).href,{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>typeof window.__smvRenderCachedCore==='function',{timeout:15000});
+  await page.addScriptTag({url:new URL('smv-deep-ui.js',origin).href});
+  await page.waitForFunction(()=>typeof window.SMVDeepUI?.createFullPredictionSnapshot==='function',{timeout:15000});
+  return await page.evaluate(async({data,language})=>{
+   document.documentElement.lang=language;
+   try{localStorage.setItem('smvLanguage',language);}catch{}
+   const name=document.getElementById(language==='en'?'englishAstroName':'tamilAstroName');
+   if(name)name.value='B.V. Raman Horoscope PDF QA';
+   window.__smvRenderCachedCore(data);
+   const reportRoot=document.getElementById(language==='en'?'englishHoroscopeResult':'tamilHoroscopeResult');
+   const snapshot=await window.SMVDeepUI.createFullPredictionSnapshot(reportRoot,language);
+   const panel=snapshot.querySelector('#smvDeepPredictions');
+   const areas=[...(panel?.querySelectorAll('.smv-deep-area[data-area-id]')||[])];
+   const text=panel?.innerText||'';
+   const hasTamil=Array.from(text).some(ch=>{const n=ch.codePointAt(0);return n>=0x0B80&&n<=0x0BFF;});
+   return {html:snapshot.innerHTML,areas:areas.length,ready:areas.filter(x=>x.dataset.smvAreaReady==='1').length,
+    first:areas[0]?.dataset.areaId,last:areas.at(-1)?.dataset.areaId,hasTamil,textLength:text.length};
+  },{data:horoscopeChart,language});
+ }
+ async function store43AndPrint(result,language){
+  assert.equal(result.areas,43,language+' detached Save snapshot has 43 areas');
+  assert.equal(result.ready,43,language+' detached Save snapshot has 43 completed areas');
+  assert.ok(result.textLength>5000,language+' predictions have full narrative content');
+  if(language==='en')assert.equal(result.hasTamil,false,'Native English 43-area report contains no Tamil script');
+  const key='smv-43-area-horoscope-pdf-smoke-'+language;
+  const selection={key,owner:'smv-pdf-smoke-user',language,mode:'view',createdAt:Date.now()};
+  await page.evaluate(async({html,selection,birth})=>{
+   const db=await new Promise((resolve,reject)=>{
+    const q=indexedDB.open('smv-reports-v2',3);
+    q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+   });
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('reports','readwrite');
+    tx.objectStore('reports').put({
+     key:selection.key,owner:selection.owner,feature:'advanced_analysis',name:'B.V. Raman Horoscope PDF QA',
+     language:selection.language,html,views:{[selection.language]:html},
+     identity:{date:birth?.date||'1992-07-31',time:birth?.time||'22:05',birthPlace:'Perambalur'},
+     calculation:{birth:birth||{},birthPlace:'Perambalur'},
+     cover:{person:{name:'B.V. Raman Horoscope PDF QA',place:'Perambalur'}},
+     createdAt:Date.now(),updatedAt:Date.now(),deleted:false
+    });
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   });
+   db.close();sessionStorage.setItem('smv-print-report',JSON.stringify(selection));
+  },{html:result.html,selection,birth:horoscopeChart.birth||{}});
+  await page.goto(new URL('report-print.html?mode=view',origin).href,{waitUntil:'load',timeout:45000});
+  await page.waitForFunction(()=>document.querySelectorAll('#printReport .smv-deep-area[data-area-id]').length===43,{timeout:30000});
+  await page.emulateMediaType('print');
+  const fit=await page.evaluate(()=>({
+   language:document.documentElement.lang,
+   areaCount:document.querySelectorAll('#printReport .smv-deep-area[data-area-id]').length,
+   readyCount:document.querySelectorAll('#printReport .smv-deep-area[data-area-id][data-smv-area-ready="1"]').length,
+   title:document.title,
+   reportText:document.querySelector('#printReport')?.innerText.length||0
+  }));
+  assert.equal(fit.areaCount,43,language+' actual print DOM contains all 43 areas');
+  assert.equal(fit.readyCount,43,language+' actual print DOM contains all 43 completed areas');
+  assert.ok(fit.reportText>5000,language+' print DOM contains complete prediction narratives');
+  const pdf=new URL('horoscope-43-areas-'+language+'.pdf',output);
+  await page.pdf({path:fileURLToPath(pdf),format:'A4',printBackground:true,preferCSSPageSize:true});
+  const pdfBytes=(await stat(pdf)).size;
+  assert.ok(pdfBytes>50000,language+' full 43-area PDF is generated');
+  const pages=assertNoSparsePrintPages(fileURLToPath(pdf),'Full 43-area '+language+' Horoscope');
+  assert.ok(pages>=3,language+' full Predictions PDF paginates across multiple pages');
+  await page.emulateMediaType('screen');
+  return {language,pdfBytes,pages,areas:fit.areaCount,ready:fit.readyCount};
+ }
+ const tamil43=await make43PredictionSnapshot('ta');
+ const tamil43Print=await store43AndPrint(tamil43,'ta');
+ const english43=await make43PredictionSnapshot('en');
+ const english43Print=await store43AndPrint(english43,'en');
+ console.log('HOROSCOPE_43_AREA_SAVE_PRINT',JSON.stringify({tamil:tamil43Print,english:english43Print}));
+
  // V1: English Special Dasa must not leak Tamil source values into late-rendered or expanded rows.
  const englishDasaFixture=new URL('__horoscope_english_dasa_language_temp.html',root);
  await writeFile(englishDasaFixture,rendererOnlyHtml,'utf8');
