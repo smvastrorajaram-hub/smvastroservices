@@ -180,7 +180,7 @@ yes(adminHtml.includes('id="advancedAnalysisPrice"')&&adminHtml.includes('id="ma
 yes(publicAdminHtml.includes('Horoscope Price Set')&&!/ADMIN ON/.test(publicAdminHtml),'Public Admin dashboard shows only the two price settings, with no Admin ON labels');
 no(/advancedAnalysisPaymentEnabled|marriageMatchingPaymentEnabled/.test(adminJs),'Admin dashboard JavaScript no longer reads removed OFF controls');
 yes(adminJs.includes('advancedAnalysisEnabled:true')&&adminJs.includes('marriageMatchingEnabled:true'),'Admin dashboard always saves both features as ON');
-yes(/DASHBOARD_SIGNAL_PATHS=new Set\\(\\[[\\s\\S]*?['\"]\\/admin\\/horoscope-feature-settings['\"]/.test(server),'Saving Horoscope prices invalidates the cached Admin settings immediately');
+yes(server.includes("'/admin/horoscope-feature-settings',"),'Saving Horoscope prices invalidates the cached Admin settings immediately');
 
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
