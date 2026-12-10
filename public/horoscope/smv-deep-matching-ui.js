@@ -54,8 +54,7 @@ function addCss(){if(document.getElementById('smv-deep-match-style'))return;cons
 async function run(detail){
  const root=detail?.root,calc=detail?.calculation||{},bride=calc.bride,groom=calc.groom;
  if(!root||!bride||!groom||!root.isConnected)return;
- // The matching bundle's detailed narrative is Tamil. Keep it available in both
- // Horoscope languages, while clearly labelling its reading language in English.
+ // Select a native report language while keeping the same chart calculations.
  const reportLanguage=String(root.dataset?.resultLanguage||document.documentElement.lang||'ta').toLowerCase();
  const english=reportLanguage==='en'||reportLanguage.startsWith('en');
  const token=(generation.get(root)||0)+1;generation.set(root,token);
@@ -63,12 +62,13 @@ async function run(detail){
  const section=document.createElement('section');section.id='smvDeepMatching';
  section.setAttribute('lang',english?'en':'ta');
  section.innerHTML=english
-  ? '<h2>Deep Marriage Matching Analysis</h2><p class="sub">An additional joint-chart reading and 15-year Dasa–Bhukti forecast. Your existing Marriage Matching result above is preserved. Detailed interpretive text below is currently in Tamil.</p><div class="out" lang="ta" aria-live="polite">Preparing the deep matching calculation…</div>'
+  ? '<h2>Deep Marriage Matching Analysis</h2><p class="sub">Detailed joint-chart compatibility analysis and a 15-year Dasa–Bhukti forecast for both partners. The existing Marriage Matching result above remains unchanged.</p><div class="out" lang="en" aria-live="polite">Preparing the deep matching calculation…</div>'
   : '<h2>ஆழ்ந்த திருமணப் பொருத்த வாசிப்பு</h2><p class="sub">மேலுள்ள திருமணப் பொருத்த முடிவுகளை மாற்றாமல், இருவரின் ஜாதகங்களையும் இணைத்துத் தயாரிக்கப்படும் கூடுதல் விரிவான வாசிப்பு.</p><div class="out" lang="ta" aria-live="polite">ஆழ்ந்த கணக்கீடு தயாராகிறது…</div>';
  root.appendChild(section);const out=section.querySelector('.out');
  try{await ensure();if(!root.isConnected||generation.get(root)!==token)return;
   const names={B:bride.birthName||bride.nativeName||(english?'Bride':'மணமகள்'),G:groom.birthName||groom.nativeName||(english?'Groom':'மணமகன்')};
-  const render=(opts={})=>{const rep=compose(bride,groom,{refMs:Date.now(),names,...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
+  out.setAttribute('lang',english?'en':'ta');
+  const render=(opts={})=>{const rep=compose(bride,groom,{refMs:Date.now(),names,language:english?'en':'ta',...opts});out.innerHTML=window.SMVDeep.matching.renderHTML(rep)};
   render();
   if(!section.querySelector('.smv-start')){
    const row=document.createElement('div');row.className='smv-start';
