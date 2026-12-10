@@ -10,6 +10,7 @@ const adminMain=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const adminPublic=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const adminScript=readFileSync(new URL('../smvastro.mjs',import.meta.url),'utf8');
 const backend=readFileSync(new URL('../server.js',import.meta.url),'utf8');
+const reportStore=readFileSync(new URL('../public/horoscope/report-store.mjs',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
  readFileSync(new URL('../public/horoscope/sw.js',import.meta.url),'utf8'),
@@ -140,6 +141,8 @@ yes(matching.includes('if(dobEntry)dobEntry.hidden=hideBirthBasedForm;'),'Positi
 yes(matching.includes('if(positivePrice&&state.mode===\'paid\'&&gate&&typeof window.__smvRenderFeatureLock===\'function\')'),'A positive price shows the pre-login Full Matching index and Login-to-Pay CTA');
 yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic manual result has its own output area');
 yes(matching.includes("fullReport:true,generationLanguage:lang()"),'Only the Full Matching renderer marks its report as Full');
+yes(policy.includes("window.addEventListener('smv:marriage-matching-rendered',enforceFullReportPolicy,true)"),'Full-report eligibility is also checked after Matching language re-renders');
+yes(reportStore.includes("window.addEventListener('smv:marriage-matching-rendered'"),'Save / Print controls are reattached after an approved Matching language re-render');
 no(matching.includes('adminOnPositive')||matching.includes('adminOffPositive')||matching.includes('adminOffZero'),'Marriage Matching no longer branches on old Admin ON/OFF states');
 no(matching.includes("preview.querySelector('[data-smv-unlock]')?.remove();"),'The pre-login Matching Login/Pay CTA is retained');
 no(matching.includes('#smvMarriageMatching #mmPaidFeaturePreview button{display:none!important}'),'The pre-login Matching CTA is not hidden by CSS');
