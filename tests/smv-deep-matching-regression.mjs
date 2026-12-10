@@ -93,6 +93,8 @@ test('old matching chapters remain while only the old visible 15-year timing HTM
 test('Save/Print waits for the new asynchronous matching forecast before taking snapshots', () => {
   const matching = read('marriage-matching.js');
   const ui = read('smv-deep-matching-ui.js');
-  assert.ok(matching.includes('await out.__smvDeepMatchingPromise'), 'matchingViews awaits the new report');
+  assert.ok(matching.includes('await out.__smvDeepMatchingPromise'), 'matchingViews awaits the live Tamil report');
+  assert.ok(matching.includes("if(other==='ta')") && matching.includes("await deepUI.run({root:detached,calculation:{bride:b,groom:g}})"),
+    'English-origin bilingual Save must create the new engine in the detached Tamil snapshot');
   assert.match(ui, /detail\.root\.__smvDeepMatchingPromise = run\(detail\)/);
 });
