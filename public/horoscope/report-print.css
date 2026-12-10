@@ -618,3 +618,13 @@ body{position:relative}
 #printReport #smvDeepPredictions .smv-deep-section p{margin:1.5mm 0!important;padding:0!important;line-height:1.58!important;background:transparent!important;border:0!important}
 #printReport #smvDeepPredictions .smv-deep table{width:100%!important;border-collapse:collapse!important;background:transparent!important}
 #printReport #smvDeepPredictions .smv-deep td{padding:1mm 2mm!important;border-bottom:.2mm solid #ddd!important}
+
+/* Deep Marriage Matching and couple Dasa report: preserve the full saved HTML in PDF/Print. */
+#printReport #smvDeepMatching{display:block!important;margin:6mm 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important;line-height:1.65!important;break-inside:auto!important}
+#printReport #smvDeepMatching>h2{margin:0 0 2mm!important;padding:0!important;color:#8b1f5d!important;background:transparent!important;border:0!important;font-size:14pt!important;break-after:avoid!important}
+#printReport #smvDeepMatching>.sub{margin:0 0 3mm!important;padding:0!important;color:#383129!important;line-height:1.55!important}
+#printReport #smvDeepMatching .smv-deep-sec{display:block!important;margin:3mm 0!important;padding:2mm 0!important;border:0!important;border-bottom:.35pt solid #c9bca4!important;border-radius:0!important;background:transparent!important;color:#28231d!important;break-inside:auto!important}
+#printReport #smvDeepMatching .smv-deep-sec>summary{display:block!important;margin:0 0 1mm!important;padding:0!important;color:#493726!important;font-weight:700!important;break-after:avoid!important}
+#printReport #smvDeepMatching .smv-deep-sec p{margin:1.5mm 0!important;padding:0!important;color:#28231d!important;line-height:1.6!important;white-space:normal!important}
+#printReport #smvDeepMatching table{width:100%!important;border-collapse:collapse!important}
+#printReport #smvDeepMatching th,#printReport #smvDeepMatching td{padding:1.2mm!important;border-bottom:.3pt solid #d9d1c2!important;text-align:left!important;vertical-align:top!important}
