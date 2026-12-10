@@ -94,10 +94,15 @@ test('native Horoscope renders Website Basic calculation with native result card
   assert.match(horoscope, /Shadbala/);
   assert.match(horoscope, /addSouthIndianChart/);
   assert.match(horoscope, /addPanchangSection/);
+  assert.match(horoscope, /addVimshottariDasa/);
+  assert.match(horoscope, /விம்சோத்தரி தசா/);
+  assert.match(horoscope, /chart[.]optJSONObject\("dashas"\)/);
+  assert.match(horoscope, /displayDasaLord/);
   assert.match(engine, /basicOnly: true/);
+  assert.match(engine, /normalized[.]referenceDate = dailyDate/);
   assert.match(engine, /result[.]meta = \{/);
   assert.match(engine, /SMV-native-basic-1/);
-  assert.doesNotMatch(horoscope, /appendJsonValue|phase4|விம்சோத்தரி தசை விவரங்கள்|முழு கணக்கீட்டு விவரங்கள்/);
+  assert.doesNotMatch(horoscope, /appendJsonValue|phase4|முழு கணக்கீட்டு விவரங்கள்/);
 });
 
 
