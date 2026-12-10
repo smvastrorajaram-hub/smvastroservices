@@ -6,6 +6,10 @@ const matching=readFileSync(new URL('../public/horoscope/marriage-matching.js',i
 const policy=readFileSync(new URL('../public/horoscope/config.js',import.meta.url),'utf8');
 const form=readFileSync(new URL('../public/horoscope/horoscope-form.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
+const adminMain=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const adminPublic=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const adminScript=readFileSync(new URL('../smvastro.mjs',import.meta.url),'utf8');
+const backend=readFileSync(new URL('../server.js',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
  readFileSync(new URL('../public/horoscope/sw.js',import.meta.url),'utf8'),
@@ -48,36 +52,36 @@ function policyHarness({enabled,price,loggedIn=false,entitled=false,responses=nu
  };
  sandbox.window=sandbox;
  vm.runInNewContext(policy,sandbox,{filename:'public/horoscope/config.js'});
- return {state:()=>sandbox.__smvFeatureState('advanced_analysis'),requestCount:()=>requests};
+ return {state:(feature='advanced_analysis')=>sandbox.__smvFeatureState(feature),requestCount:()=>requests};
 }
 
-// Admin OFF + Rs.0: public Full access before Login; signed-in Full remains no-export.
-for(const loggedIn of [false,true]){
- const h=policyHarness({enabled:false,price:0,loggedIn});
- const state=await h.state();
- yes(state.mode===(loggedIn?'off_free_full_no_export':'off_free_full'),'Admin OFF + Rs.0 selects the correct public/signed-in Full mode');
- yes(state.fullAllowed===true&&state.entitled===true,'Admin OFF + Rs.0 grants Full Horoscope and Advanced Analysis');
- yes(state.loggedIn===loggedIn,'Admin OFF + Rs.0 preserves the actual Login state');
- yes(state.exportAllowed===false,'Admin OFF + Rs.0 never enables Save/Print');
+// Price ₹0: Basic before Login, Full after Customer Login, with no payment.
+ // The result must be identical regardless of stale legacy ON/OFF flags.
+for(const legacyEnabled of [false,true]){
+ for(const feature of ['advanced_analysis','marriage_matching']){
+  for(const loggedIn of [false,true]){
+   const state=await policyHarness({enabled:legacyEnabled,price:0,loggedIn}).state(feature);
+   yes(state.mode===(loggedIn?'free_full':'basic'),'₹0 uses Basic before Login and Full after Login, independently of the legacy flag');
+   yes(state.fullAllowed===loggedIn&&state.entitled===loggedIn,'₹0 Full entitlement follows Customer Login only');
+   yes(state.exportAllowed===loggedIn,'₹0 Save/Print is available only for the logged-in Full report');
+  }
+ }
 }
 
-// Admin OFF + Rs.1: Basic remains public; verified Customer Login unlocks Full free.
+// Price ₹1+: Basic is retained before/after Login; only verified payment unlocks Full.
+for(const legacyEnabled of [false,true]){
+ for(const feature of ['advanced_analysis','marriage_matching']){
+  const guest=await policyHarness({enabled:legacyEnabled,price:1,loggedIn:false}).state(feature);
+  yes(guest.mode==='paid'&&guest.fullAllowed===false,'₹1+ remains Basic before Login regardless of the legacy flag');
+  const member=await policyHarness({enabled:legacyEnabled,price:1,loggedIn:true,entitled:false}).state(feature);
+  yes(member.mode==='paid'&&member.fullAllowed===false,'₹1+ remains Basic after Login until verified payment');
+  const paid=await policyHarness({enabled:legacyEnabled,price:1,loggedIn:true,entitled:true}).state(feature);
+  yes(paid.mode==='paid'&&paid.fullAllowed===true&&paid.exportAllowed===true,'Verified payment unlocks Full and Save/Print for ₹1+');
+ }
+}
 {
- const guest=await policyHarness({enabled:false,price:1}).state();
- yes(guest.mode==='off_public_basic'&&guest.fullAllowed===false,'Admin OFF + Rs.1 remains Basic before Login');
- const member=await policyHarness({enabled:false,price:1,loggedIn:true}).state();
- yes(member.mode==='off_full_export'&&member.fullAllowed===true,'Admin OFF + Rs.1 grants free Full after Login');
- yes(member.actualPrice===1&&member.exportAllowed===true,'OFF + Rs.1 preserves the stored Admin price and export path');
-}
-
-// Admin ON + Rs.1: Basic is free; Full requires payment even after Login.
-{
- const guest=await policyHarness({enabled:true,price:1}).state();
- yes(guest.mode==='paid'&&guest.fullAllowed===false,'Admin ON + Rs.1 keeps Full locked before Login');
- const member=await policyHarness({enabled:true,price:1,loggedIn:true,entitled:false}).state();
- yes(member.mode==='paid'&&member.fullAllowed===false,'Admin ON + Rs.1 requires verified payment after Login');
- const paid=await policyHarness({enabled:true,price:1,loggedIn:true,entitled:true}).state();
- yes(paid.fullAllowed===true&&paid.entitled===true,'Verified Admin ON + Rs.1 entitlement unlocks Full');
+ const state=await policyHarness({enabled:true,price:0.5,loggedIn:false}).state();
+ yes(state.mode==='basic'&&state.actualPrice===0,'Invalid sub-₹1 legacy prices are normalized to the ₹0 policy');
 }
 
 // A Render cold-start 503 is retried. If it still fails, the access policy is fail-closed.
@@ -126,17 +130,17 @@ yes(form.includes("__smvRequireHoroscopeFeatureAccess('advanced_analysis',englis
 yes(form.includes('verifyCompleteAdvanced();'),'Horoscope retains the complete report validation guard');
 yes(form.includes("target.classList.remove('hidden');target.setAttribute('aria-busy','false');"),'The Basic result is explicitly released when Full access is denied');
 
-// Marriage follows the canonical Full decision and uses one birth-details form.
+// Marriage keeps the manual Rasi + Nakshatra route Basic-only in every state.
 yes(matching.includes('mmFullAccess=state.fullAllowed===true;'),'Matching uses the canonical Full-access decision');
-yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'A public free Full mode starts Full Matching before Login');
-yes(matching.includes("T('View Full Marriage Matching','முழு நட்சத்திரப் பொருத்தம் காண்க')"),'The public free Full CTA is shown before Login');
+yes(matching.includes("btn.dataset.publicPoruthamOnly=mmFullAccess?'0':'1';"),'The birth-details button switches between Basic and Full from entitlement');
 yes(matching.indexOf('id="mmManualSection"')<matching.indexOf('id="mmFullMatchingSection"'),'Basic Rasi/Nakshatra entry is mounted above Full Marriage Matching');
-yes(matching.includes("const adminOnPositive=state.mode==='paid'&&actualAmount>=1;")&&matching.includes("const adminOffPositive=state.mode==='off_public_basic'&&actualAmount>=1;")&&matching.includes("const adminOffZero=state.mode==='off_free_full'&&actualAmount<1;"),'Admin ON paid, Admin OFF paid and Admin OFF free modes are distinguished by canonical policy state');
-yes(matching.includes("const showBasicManual=adminOnPositive||(visitor&&(adminOffPositive||adminOffZero));"),'Basic input is shown for Admin ON paid modes and the two requested Admin OFF guest modes');
-yes(matching.includes("const hideBirthBasedForm=visitor&&(adminOnPositive||adminOffPositive);"),'Full DOB entry is hidden only for pre-login positive-price states');
-yes(matching.includes("if(fullSection)fullSection.hidden=visitor&&adminOffPositive;"),'Admin OFF + positive price guests see Basic matching without the Full Matching form');
-yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic result has its own output area and does not overwrite the Full result');
-yes(matching.includes("state.mode==='paid'&&cfg.enabled&&cfg.price>0"),'A pre-login paid benefit box appears only for Admin ON + positive price');
+yes(matching.includes('const positivePrice=actualAmount>=1;'),'Matching derives the paid route from price only');
+yes(matching.includes('if(manualSection)manualSection.hidden=false;')&&matching.includes('if(manualEntry)manualEntry.hidden=false;'),'Manual Rasi + Nakshatra Basic matching remains visible in every access state');
+yes(matching.includes('if(dobEntry)dobEntry.hidden=hideBirthBasedForm;'),'Positive-price guests keep the full birth-details form gated before Login');
+yes(matching.includes('if(positivePrice&&state.mode===\'paid\'&&gate&&typeof window.__smvRenderFeatureLock===\'function\')'),'A positive price shows the pre-login Full Matching index and Login-to-Pay CTA');
+yes(matching.includes("},'mmManualResult');")&&matching.includes('id="mmManualResult"'),'Basic manual result has its own output area');
+yes(matching.includes("fullReport:true,generationLanguage:lang()"),'Only the Full Matching renderer marks its report as Full');
+no(matching.includes('adminOnPositive')||matching.includes('adminOffPositive')||matching.includes('adminOffZero'),'Marriage Matching no longer branches on old Admin ON/OFF states');
 no(matching.includes("preview.querySelector('[data-smv-unlock]')?.remove();"),'The pre-login Matching Login/Pay CTA is retained');
 no(matching.includes('#smvMarriageMatching #mmPaidFeaturePreview button{display:none!important}'),'The pre-login Matching CTA is not hidden by CSS');
 
@@ -148,12 +152,46 @@ yes(/config\.js\?v=[^"']+/.test(html),'Access config uses a cache-busted URL');
 yes(html.includes('horoscope-form.js?v='),'Horoscope form uses its cache-busted URL');
 yes(html.includes('horoscope.js?v='),'Horoscope renderer uses its cache-busted URL');
 yes(html.includes('horoscope.css?v='),'Horoscope styles use their cache-busted URL');
-yes(html.includes('marriage-matching.js?v=20261121-bilingual-report-longevity-removal-v2'),'Marriage Matching uses its current cache-busted URL');
+yes(html.includes('marriage-matching.js?v=20261210-price-only-access-policy-v1'),'Marriage Matching uses the price-only policy cache-busted URL');
+yes(html.includes('config.js?v=20261210-price-only-access-policy-v1'),'The shared access policy uses the updated cache-busted URL');
+yes(html.includes('horoscope-form.js?v=20261210-price-only-access-policy-v1'),'The Full-report marker uses the updated cache-busted URL');
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
 yes(matching.includes("function mmReportValue(value){return lang()==='en'?mmEnglishReportText(value):mmTamilReportText(value);}"),'Full Matching dynamic report values select the correct English or Tamil formatter');
 yes(matching.includes('return mmReportValue(x);'),'Unknown Tamil hit patterns fall back through the shared Tamil formatter, not raw English');
 
+
+// Admin Dashboard exposes only the two price values and verifies the saved policy.
+no(adminMain.includes('advancedAnalysisPaymentEnabled')||adminMain.includes('marriageMatchingPaymentEnabled')||
+   adminPublic.includes('advancedAnalysisPaymentEnabled')||adminPublic.includes('marriageMatchingPaymentEnabled'),'Both Admin dashboards remove the ON/OFF controls');
+yes(adminMain.includes('id="advancedAnalysisPrice"')&&adminMain.includes('id="marriageMatchingPrice"')&&
+    adminPublic.includes('id="advancedAnalysisPrice"')&&adminPublic.includes('id="marriageMatchingPrice"'),'Both Admin dashboards retain the two Price Set inputs');
+no(adminScript.includes('advancedAnalysisPaymentEnabled')||adminScript.includes('marriageMatchingPaymentEnabled'),'Admin Save no longer reads ON/OFF controls');
+yes(adminScript.includes('const payload={advancedAnalysisPrice:ap,marriageMatchingPrice:mp};'),'Admin Save sends only the two price values');
+yes(adminScript.includes("renderApi('/horoscope-feature-config',{method:'GET'})"),'Admin Save reads the public policy back and verifies the stored values');
+
+// Server normalization and payment eligibility ignore all legacy ON/OFF values.
+const policyStart=backend.indexOf('function normalizeHoroscopeFeature(');
+const policyEnd=backend.indexOf('\nasync function getHoroscopePaymentSettings()',policyStart);
+assert.ok(policyStart>=0&&policyEnd>policyStart,'Server price normalizer block is present');
+const serverPolicy=vm.runInNewContext(backend.slice(policyStart,policyEnd)+';({normalizeHoroscopeFeature,normalizeHoroscopeSettings,horoscopeFeaturePrice})');
+const zeroOn=serverPolicy.normalizeHoroscopeFeature(true,0);
+const positiveOff=serverPolicy.normalizeHoroscopeFeature(false,1);
+yes(zeroOn.enabled===false&&zeroOn.price===0,'Server treats legacy ON + ₹0 as the Basic/Login-free-Full policy');
+yes(positiveOff.enabled===true&&positiveOff.price===1,'Server treats legacy OFF + ₹1 as the paid policy');
+const legacySettings=serverPolicy.normalizeHoroscopeSettings({advancedAnalysisEnabled:false,advancedAnalysisPrice:2,marriageMatchingEnabled:true,marriageMatchingPrice:0});
+yes(legacySettings.advancedAnalysisEnabled===true&&legacySettings.marriageMatchingEnabled===false,'Server derives compatibility flags from price and ignores stored flags');
+yes(serverPolicy.horoscopeFeaturePrice(legacySettings,'advanced_analysis').price===2&&
+    serverPolicy.horoscopeFeaturePrice(legacySettings,'marriage_matching').price===0,'Payment eligibility is determined by the saved price values');
+const adminSaveStart=backend.indexOf('app.post("/admin/horoscope-feature-settings"');
+const adminSaveEnd=backend.indexOf('app.post("/horoscope-payment/create-order"',adminSaveStart);
+const adminSaveRoute=backend.slice(adminSaveStart,adminSaveEnd);
+no(adminSaveRoute.includes('b.advancedAnalysisEnabled')||adminSaveRoute.includes('b.marriageMatchingEnabled'),'Server Admin Save ignores legacy toggle request fields');
+yes(adminSaveRoute.includes('(ap>0&&ap<1)')&&adminSaveRoute.includes('(mp>0&&mp<1)'),'Server accepts only ₹0 or ₹1+ for either feature');
+const orderStart=backend.indexOf('app.post("/horoscope-payment/create-order"');
+const orderEnd=backend.indexOf('app.post("/horoscope-payment/verify"',orderStart);
+const orderRoute=backend.slice(orderStart,orderEnd);
+no(orderRoute.includes('f.enabled'),'Razorpay order creation uses the price, not the compatibility flag');
 
 // All three products share the marker. Existing offline/user data is not cleared.
 const releases=workers.map(source=>/const SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'([^']+)'\s*:\s*'([^']+)'/.exec(source));
