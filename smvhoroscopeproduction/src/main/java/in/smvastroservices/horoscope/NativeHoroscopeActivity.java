@@ -320,22 +320,22 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
+        JSONObject current = dashas.optJSONObject("current");
+        JSONObject currentMaha = current == null ? null : current.optJSONObject("mahadasha");
+        JSONObject currentAntar = current == null ? null : current.optJSONObject("antardasha");
+        JSONObject currentPratyantar = current == null ? null : current.optJSONObject("pratyantardasha");
+
         addResultRow(card, "பிறப்பு தசை இருப்பு / Balance at birth",
                 dashas.optString("balanceYears", "—") + " years");
-        addResultRow(card, "ஆண்டு கணக்கீடு / Year convention",
-                dashas.optString("yearConvention", "—"));
-
-        JSONObject current = dashas.optJSONObject("current");
-        if (current != null) {
-            addResultRow(card, "தற்போதைய மகாதசை / Current Mahadasha",
-                    dasaCurrentLabel(current.optJSONObject("mahadasha")));
-            addResultRow(card, "தற்போதைய புக்தி / Current Antardasha",
-                    dasaCurrentLabel(current.optJSONObject("antardasha")));
-            addResultRow(card, "தற்போதைய அந்தரம் / Current Pratyantardasha",
-                    dasaCurrentLabel(current.optJSONObject("pratyantardasha")));
-            addResultRow(card, "கணக்கீட்டு தேதி / Reference date",
-                    current.optString("referenceDate", "—"));
-        }
+        addResultRow(card, "ஆண்டு கணக்கீடு / Year convention", dashas.optString("yearConvention", "—"));
+        addResultRow(card, "▶ நடப்பு மகாதசை / CURRENT MAHADASHA",
+                dasaCurrentLabel(currentMaha), currentMaha != null);
+        addResultRow(card, "▶ நடப்பு புக்தி / CURRENT ANTARDASHA",
+                dasaCurrentLabel(currentAntar), currentAntar != null);
+        addResultRow(card, "▶ நடப்பு அந்தரம் / CURRENT PRATYANTARDASHA",
+                dasaCurrentLabel(currentPratyantar), currentPratyantar != null);
+        addResultRow(card, "கணக்கீட்டு தேதி / Reference date",
+                current == null ? "—" : current.optString("referenceDate", "—"));
 
         JSONArray periods = dashas.optJSONArray("periods");
         if (periods == null || periods.length() == 0) {
@@ -343,30 +343,29 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
-        TextView hint = text("ஒவ்வொரு மகாதசையையும் தொட்டால் புக்திகள் திறக்கும். புக்தியைத் தொட்டால் பிரத்யந்தர்தசை விவரங்கள் தெரியும்.",
+        TextView hint = text("நடப்பு மகாதசை தானாகத் திறக்கும். ஒவ்வொரு மகாதசையையும் தொட்டால் புக்திகள்; புக்தியைத் தொட்டால் அந்தரங்கள் தெரியும்.",
                 12, false);
-        hint.setTextColor(Color.rgb(91, 106, 124));
-        hint.setPadding(0, dp(4), 0, dp(10));
+        hint.setTextColor(Color.rgb(105, 65, 35));
+        hint.setPadding(0, dp(5), 0, dp(10));
         card.addView(hint, params());
 
         for (int i = 0; i < periods.length(); i++) {
             final int mahadashaNumber = i + 1;
             JSONObject period = periods.optJSONObject(i);
             if (period == null) continue;
+            boolean activeMaha = isCurrentDasa(period, currentMaha);
             String lord = displayDasaLord(period.optString("lord"));
             String start = period.optString("start", "—");
             String end = period.optString("end", "—");
-            TextView mahadashaHeader = text("＋  " + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end, 14, true);
-            mahadashaHeader.setTextColor(Color.rgb(25, 66, 98));
-            mahadashaHeader.setPadding(dp(11), dp(12), dp(11), dp(12));
-            mahadashaHeader.setBackground(chartCellBackground(false));
-            mahadashaHeader.setClickable(true);
-            mahadashaHeader.setFocusable(true);
+            String activeTag = activeMaha ? "  ▶ நடப்பு / CURRENT" : "";
+            TextView mahadashaHeader = text((activeMaha ? "▼  " : "＋  ") +
+                    mahadashaNumber + ". " + lord + activeTag + "\n" + start + " – " + end, 14, true);
+            styleDasaHeader(mahadashaHeader, activeMaha, false);
 
             LinearLayout mahadashaDetails = new LinearLayout(this);
             mahadashaDetails.setOrientation(LinearLayout.VERTICAL);
-            mahadashaDetails.setPadding(dp(10), dp(7), dp(5), dp(8));
-            mahadashaDetails.setVisibility(View.GONE);
+            mahadashaDetails.setPadding(dp(9), dp(7), dp(5), dp(8));
+            mahadashaDetails.setVisibility(activeMaha ? View.VISIBLE : View.GONE);
 
             JSONArray antardashas = period.optJSONArray("antardashas");
             if (antardashas == null || antardashas.length() == 0) {
@@ -375,19 +374,19 @@ public final class NativeHoroscopeActivity extends Activity {
                 for (int j = 0; j < antardashas.length(); j++) {
                     JSONObject antar = antardashas.optJSONObject(j);
                     if (antar == null) continue;
+                    boolean activeAntar = isCurrentDasa(antar, currentAntar);
                     String antarLord = displayDasaLord(antar.optString("lord"));
-                    TextView antarHeader = text("＋  " + antarLord + "  •  " +
-                            antar.optString("start", "—") + " – " + antar.optString("end", "—"), 13, true);
-                    antarHeader.setTextColor(Color.rgb(104, 63, 39));
-                    antarHeader.setPadding(dp(9), dp(9), dp(8), dp(9));
-                    antarHeader.setBackground(chartCellBackground(true));
-                    antarHeader.setClickable(true);
-                    antarHeader.setFocusable(true);
+                    String antarStart = antar.optString("start", "—");
+                    String antarEnd = antar.optString("end", "—");
+                    String antarTag = activeAntar ? "  ▶ நடப்பு புக்தி / CURRENT" : "";
+                    TextView antarHeader = text((activeAntar ? "▼  " : "＋  ") +
+                            antarLord + antarTag + "\n" + antarStart + " – " + antarEnd, 13, true);
+                    styleDasaHeader(antarHeader, activeAntar, true);
 
                     LinearLayout pratyantarDetails = new LinearLayout(this);
                     pratyantarDetails.setOrientation(LinearLayout.VERTICAL);
                     pratyantarDetails.setPadding(dp(10), dp(3), dp(4), dp(7));
-                    pratyantarDetails.setVisibility(View.GONE);
+                    pratyantarDetails.setVisibility(activeAntar ? View.VISIBLE : View.GONE);
                     JSONArray pratyantars = antar.optJSONArray("pratyantars");
                     if (pratyantars == null || pratyantars.length() == 0) {
                         addResultRow(pratyantarDetails, "பிரத்யந்தரம் / Pratyantardasha", "தரவு இல்லை / Unavailable");
@@ -395,15 +394,19 @@ public final class NativeHoroscopeActivity extends Activity {
                         for (int k = 0; k < pratyantars.length(); k++) {
                             JSONObject sub = pratyantars.optJSONObject(k);
                             if (sub == null) continue;
+                            boolean activePratyantar = isCurrentDasa(sub, currentPratyantar);
                             addResultRow(pratyantarDetails, displayDasaLord(sub.optString("lord")),
-                                    sub.optString("start", "—") + " – " + sub.optString("end", "—"));
+                                    sub.optString("start", "—") + " – " + sub.optString("end", "—") +
+                                            (activePratyantar ? "\n▶ நடப்பு அந்தரம் / CURRENT PRATYANTARDASHA" : ""),
+                                    activePratyantar);
                         }
                     }
                     antarHeader.setOnClickListener(view -> {
                         boolean show = pratyantarDetails.getVisibility() != View.VISIBLE;
                         pratyantarDetails.setVisibility(show ? View.VISIBLE : View.GONE);
-                        antarHeader.setText((show ? "－  " : "＋  ") + antarLord + "  •  " +
-                                antar.optString("start", "—") + " – " + antar.optString("end", "—"));
+                        antarHeader.setText((show ? "▼  " : "＋  ") + antarLord +
+                                (activeAntar ? "  ▶ நடப்பு புக்தி / CURRENT" : "") +
+                                "\n" + antarStart + " – " + antarEnd);
                     });
                     mahadashaDetails.addView(antarHeader, params());
                     mahadashaDetails.addView(pratyantarDetails, params());
@@ -413,13 +416,47 @@ public final class NativeHoroscopeActivity extends Activity {
             mahadashaHeader.setOnClickListener(view -> {
                 boolean show = mahadashaDetails.getVisibility() != View.VISIBLE;
                 mahadashaDetails.setVisibility(show ? View.VISIBLE : View.GONE);
-                mahadashaHeader.setText((show ? "－  " : "＋  ") + mahadashaNumber + ". " + lord + "  •  " + start + " – " + end);
+                mahadashaHeader.setText((show ? "▼  " : "＋  ") + mahadashaNumber + ". " + lord +
+                        (activeMaha ? "  ▶ நடப்பு / CURRENT" : "") + "\n" + start + " – " + end);
             });
             LinearLayout.LayoutParams headerLp = params();
-            headerLp.bottomMargin = dp(4);
+            headerLp.bottomMargin = dp(5);
             card.addView(mahadashaHeader, headerLp);
             card.addView(mahadashaDetails, params());
         }
+    }
+
+    private boolean isCurrentDasa(JSONObject period, JSONObject currentPeriod) {
+        if (period == null || currentPeriod == null) return false;
+        return period.optString("lord").equals(currentPeriod.optString("lord")) &&
+                period.optString("start").equals(currentPeriod.optString("start")) &&
+                period.optString("end").equals(currentPeriod.optString("end"));
+    }
+
+    private void styleDasaHeader(TextView view, boolean active, boolean antardasha) {
+        GradientDrawable background;
+        if (active) {
+            background = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{Color.rgb(112, 13, 37), Color.rgb(163, 25, 53)});
+            background.setStroke(dp(2), Color.rgb(222, 175, 72));
+            view.setTextColor(Color.rgb(255, 235, 178));
+        } else if (antardasha) {
+            background = new GradientDrawable();
+            background.setColor(Color.rgb(255, 239, 196));
+            background.setStroke(dp(1), Color.rgb(211, 169, 84));
+            view.setTextColor(Color.rgb(111, 35, 40));
+        } else {
+            background = new GradientDrawable();
+            background.setColor(Color.rgb(255, 251, 240));
+            background.setStroke(dp(1), Color.rgb(204, 174, 119));
+            view.setTextColor(Color.rgb(92, 39, 35));
+        }
+        background.setCornerRadius(dp(10));
+        view.setBackground(background);
+        view.setPadding(dp(12), dp(10), dp(10), dp(10));
+        view.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        view.setClickable(true);
+        view.setFocusable(true);
     }
 
     private String dasaCurrentLabel(JSONObject period) {
