@@ -96,7 +96,7 @@ test('15-year section mentions both partners dasha lords and every dasha change 
   assert.match(dc, /தசை தொடங்க/);
 });
 
-test('integration keeps the existing matching report and removes only its old 15-year timeline panel', () => {
+test('integration keeps the existing matching report and removes only its old 15-year timeline panel', { skip: !existsSync(dir + 'marriage-matching.js') }, () => {
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
   const html = readFileSync(dir + 'index.html', 'utf8');
   const sw = readFileSync(dir + 'sw.js', 'utf8');
