@@ -15,6 +15,8 @@ const LEGACY_KEYS=[
 
 let legacyRenderLock=null;
 const modeCache=new Map();
+const stateByFeature=new Map();
+function rememberState(state){modeCache.set(state.feature,state.mode);stateByFeature.set(state.feature,state);return state;}
 
 for(const key of LEGACY_KEYS){
   try{localStorage.removeItem(key)}catch(_){}
@@ -111,7 +113,7 @@ async function stateFor(feature){
       loggedIn,entitled:false,fullAllowed:false,
       exportAllowed:false
     };
-    modeCache.set(feature,state.mode);
+    modeCache.set(feature,state.mode);stateByFeature.set(feature,state);
     return state;
   }
 
@@ -126,7 +128,7 @@ async function stateFor(feature){
       loggedIn,entitled:false,fullAllowed:false,
       exportAllowed:false
     };
-    modeCache.set(feature,state.mode);
+    modeCache.set(feature,state.mode);stateByFeature.set(feature,state);
     return state;
   }
 
@@ -134,6 +136,40 @@ async function stateFor(feature){
   const actualPrice=Number(raw?.price||0);
   const adminEnabled=raw?.enabled===true;
   const paidMode=adminEnabled&&actualPrice>=1;
+
+  // Marriage Matching deliberately has two Admin behaviours.
+  // Admin OFF: full matching is available before/after Login; Save/Print
+  // controls stay visible but require Customer Login when used.
+  // Admin ON + positive price: Basic Nakshatra only until verified payment.
+  // Admin ON + Rs.0: do not render or calculate this feature.
+  // Advanced Analysis continues to use the legacy policy below.
+  if(feature==='marriage_matching'){
+    let state;
+    if(!adminEnabled){
+      state={
+        feature,mode:'admin_off_full',enabled:true,adminEnabled:false,
+        price:actualPrice,actualPrice,loggedIn,
+        entitled:true,fullAllowed:true,basicAllowed:false,
+        exportAllowed:loggedIn,saveRequiresLogin:!loggedIn
+      };
+    }else if(actualPrice<1){
+      state={
+        feature,mode:'admin_on_zero_disabled',enabled:false,adminEnabled:true,
+        price:0,actualPrice,loggedIn,
+        entitled:false,fullAllowed:false,basicAllowed:false,
+        exportAllowed:false,saveRequiresLogin:true
+      };
+    }else{
+      const entitled=loggedIn ? await paidEntitled(feature) : false;
+      state={
+        feature,mode:'paid',enabled:true,adminEnabled:true,
+        price:actualPrice,actualPrice,loggedIn,
+        entitled,fullAllowed:entitled,basicAllowed:!entitled,
+        exportAllowed:entitled,saveRequiresLogin:!loggedIn
+      };
+    }
+    return rememberState(state);
+  }
 
   /*
     The Admin switch and stored Rupee amount are independent policy inputs.
@@ -174,7 +210,7 @@ async function stateFor(feature){
         entitled:false,fullAllowed:false,exportAllowed:false
       };
     }
-    modeCache.set(feature,state.mode);
+    modeCache.set(feature,state.mode);stateByFeature.set(feature,state);
     return state;
   }
 
@@ -193,7 +229,7 @@ async function stateFor(feature){
           loggedIn:false,entitled:false,fullAllowed:false,
           exportAllowed:false
         };
-    modeCache.set(feature,state.mode);
+    modeCache.set(feature,state.mode);stateByFeature.set(feature,state);
     return state;
   }
 
@@ -210,7 +246,7 @@ async function stateFor(feature){
     exportAllowed:entitled
   };
 
-  modeCache.set(feature,state.mode);
+  modeCache.set(feature,state.mode);stateByFeature.set(feature,state);
   return state;
 }
 
@@ -273,7 +309,7 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
   }
 
   // Public or authenticated free Full modes never enter the payment renderer.
-  if(state.mode==='off_free_full'||state.mode==='off_free_full_no_export'||state.mode==='off_full_no_export'||state.mode==='off_full_export'||state.fullAllowed){
+  if(state.mode==='admin_on_zero_disabled'||state.mode==='admin_off_full'||state.mode==='off_free_full'||state.mode==='off_free_full_no_export'||state.mode==='off_full_no_export'||state.mode==='off_full_export'||state.fullAllowed){
     clearGate(root);
     return;
   }
@@ -304,6 +340,11 @@ async function requireAccess(feature,gateRoot,onUnlock){
 
   if(state.mode==='online_unavailable'){
     renderOnlineUnavailable(gateRoot);
+    return false;
+  }
+
+  if(state.mode==='admin_on_zero_disabled'){
+    clearGate(gateRoot);
     return false;
   }
 
@@ -371,27 +412,37 @@ protect('__smvRenderFeatureLock',renderPolicyLock,v=>{
   Admin OFF + Rs.0 is public Full mode and must never be marked basicOnly.
   Admin OFF + Rs.1+ after Login remains a full, no-payment report.
 */
-window.addEventListener('smv:report-ready',event=>{
-  const feature=event?.detail?.feature;
-  if(!FEATURES.has(feature))return;
+function applyHoroscopeReportPolicy(event){
+  const detail=event?.detail,feature=detail?.feature;
+  if(!FEATURES.has(feature)||!detail)return;
 
-  const mode=modeCache.get(feature);
-  if(mode==='off_full_no_export'){
-    // Preserve the existing Admin ON + ₹0 handling exactly.
-    event.detail.basicOnly=true;
-    event.detail.noSavePrint=true;
-  }else if(mode==='off_free_full_no_export'){
-    // Admin OFF + ₹0 keeps the complete result, but never mounts Save/Print.
-    event.detail.noSavePrint=true;
+  if(feature==='marriage_matching'){
+    const state=stateByFeature.get(feature);
+    const blocked=!state||state.mode==='online_unavailable'||
+      state.mode==='admin_on_zero_disabled'||
+      (state.mode==='paid'&&state.fullAllowed!==true);
+    detail.basicOnly=blocked;
+    detail.noSavePrint=blocked;
+  }else{
+    // Preserve the existing Advanced Analysis Admin ON/OFF behaviour.
+    const mode=modeCache.get(feature);
+    if(mode==='off_full_no_export'){
+      detail.basicOnly=true;
+      detail.noSavePrint=true;
+    }else if(mode==='off_free_full_no_export'){
+      detail.noSavePrint=true;
+    }
   }
 
-  if(event.detail?.noSavePrint){
+  if(detail.noSavePrint){
     queueMicrotask(()=>{
-      const root=event?.detail?.root;
+      const root=detail.root;
       root?.querySelectorAll?.('.smv-manual-save-actions').forEach(el=>el.remove());
     });
   }
-},true);
+}
+window.addEventListener('smv:report-ready',applyHoroscopeReportPolicy,true);
+window.addEventListener('smv:marriage-matching-rendered',applyHoroscopeReportPolicy,true);
 
 function clearCurrentResults(){
   for(const id of [
