@@ -7,14 +7,14 @@ const cs=document.currentScript,BASE=cs&&cs.src?cs.src.replace(/[^\/]*$/,''):'./
 const GROUPS=[['தொழில் & பொருளாதாரம்',['career','jobchange','govjob','business','tech','medprof','politics','teaching','arts','skills','finance','invest','expense','debt','agri']],['திருமணம் & உறவுகள்',['marriage','spouse','love','children','family','parents','father','mother','siblings','friends']],['கல்வி',['education','highered','exams']],['சொத்து & வசதி',['property','vehicle','inherit']],['உடல் & மனம்',['health','mind','personality']],['பயணம், பாக்கியம் & ஆன்மிகம்',['travel','foreign','status','fortune','spiritual','turning','legal','doshas','later']]];
 let loading=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src+(VER?'?'+VER:'');s.async=false;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s)})}
-function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engine.predict&&window.SMVDeepEnglish&&window.SMVDeepEnglish.translate)return Promise.resolve();if(loading)return loading;
+function ensure(){if(window.SMVDeep&&window.SMVDeep.engine&&window.SMVDeep.engine.predict&&window.SMVDeepEnglish&&window.SMVDeepEnglish.build)return Promise.resolve();if(loading)return loading;
  loading=FILES.reduce((p,f)=>p.then(()=>loadScript(BASE+f)),Promise.resolve()).catch(e=>{loading=null;throw e});return loading}
 function getChart(box){const chart=box&&box.__smvBirthChart;return chart&&Array.isArray(chart.planets)&&chart.lagna?chart:null}
 function getGender(box){const field=box?.id==='englishHoroscopeResult'?'englishBirthGender':'tamilBirthGender';const r=document.querySelector('input[name="'+field+'"]:checked');return r?(r.value==='female'?'F':'M'):undefined}
 function isEnglish(box,language){
- if(box?.id==='englishHoroscopeResult')return true;
  if(language==='en'||language==='english')return true;
  if(language==='ta'||language==='tamil')return false;
+ if(box?.id==='englishHoroscopeResult')return true;
  const pageLang=String(document.documentElement.lang||'').toLowerCase();
  if(pageLang)return pageLang.startsWith('en');
  return box?.dataset?.resultLanguage==='en'||box?.dataset?.generationLanguage==='en';
@@ -57,7 +57,7 @@ function readLanguageLabel(english){
 function yieldToBrowser(){return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));}
 function reportElement(doc,report,english){
  const output=doc.createElement('div');output.className='smv-deep-area-output';
- output.innerHTML=window.SMVDeep.engine.renderHTML(report,{translate:english,idPrefix:report.id+'-'});
+ output.innerHTML=window.SMVDeep.engine.renderHTML(report,{idPrefix:report.id+'-'});
  return output;
 }
 function renderAreaReport(state,areaId,report){
@@ -85,24 +85,36 @@ function buildAreasPanel(doc,language,order){
 async function generateAllAreas(state){
  if(state.completed)return {order:AREA_IDS,areas:Object.fromEntries(state.reports)};
  if(state.allJob)return state.allJob;
- state.allJob=(async()=>{
+ const runId=(state.runId||0)+1;state.runId=runId;
+ const language=state.language;
+ const job=(async()=>{
   await ensure();
+  if(state.runId!==runId)return null;
   const chart=getChart(state.box);if(!chart)throw new Error('The birth chart is not available.');
   const nameId=state.box.id==='englishHoroscopeResult'?'englishAstroName':'tamilAstroName';
   const name=(document.getElementById(nameId)||{}).value||'',gender=getGender(state.box),refMs=state.refMs;
   const model=window.SMVDeep.core.buildModel(chart,{refMs,name});
   for(let index=0;index<AREA_IDS.length;index++){
+   if(state.runId!==runId)return null;
    const areaId=AREA_IDS[index];
-   let report=state.reports.get(areaId);
-   if(!report){report=window.SMVDeep.engine.predict(chart,areaId,{model,name,gender,refMs});state.reports.set(areaId,report);}
+   const report=window.SMVDeep.engine.predict(chart,areaId,{model,name,gender,refMs,language});
+   state.reports.set(areaId,report);
    renderAreaReport(state,areaId,report);
    state.status.textContent=(state.isEnglish?'Preparing predictions: ':'பலன்கள் தயாராகின்றன: ')+(index+1)+'/43';
-   if(index<AREA_IDS.length-1)await yieldToBrowser();
+   if(index<AREA_IDS.length-1){await yieldToBrowser();if(state.runId!==runId)return null;}
   }
+  if(state.runId!==runId)return null;
   state.completed=true;
   state.status.textContent=state.isEnglish?'All 43 predictions are ready.':'43 துறைகளின் பலன்களும் தயாராகிவிட்டன.';
   return {order:AREA_IDS,areas:Object.fromEntries(state.reports)};
- })().catch(error=>{state.allJob=null;state.status.textContent=state.isEnglish?'Prediction generation failed: '+(error?.message||error):'பலன்களை உருவாக்குவதில் பிழை: '+(error?.message||error);throw error;});
+ })();
+ state.allJob=job.catch(error=>{
+  if(state.runId===runId){
+   state.allJob=null;
+   state.status.textContent=state.isEnglish?'Prediction generation failed: '+(error?.message||error):'பலன்களை உருவாக்குவதில் பிழை: '+(error?.message||error);
+  }
+  throw error;
+ });
  return state.allJob;
 }
 function mount(rootId,language){
@@ -116,7 +128,7 @@ function mount(rootId,language){
   if(sec&&!state){sec.remove();sec=null;}
   if(!sec){
    sec=buildAreasPanel(document,box.id==='englishHoroscopeResult'?'en':'ta',AREA_IDS);
-   state={root,box,sec,items:new Map(),reports:new Map(),allJob:null,completed:false,isEnglish:false,language:'ta',configured:false,status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
+   state={root,box,sec,items:new Map(),reports:new Map(),allJob:null,completed:false,isEnglish:false,language:'ta',configured:false,runId:0,status:sec.querySelector('.smv-deep-status'),refMs:Date.now(),setLanguage:null};
    for(const node of sec.querySelectorAll('.smv-deep-area')){
     const areaId=node.dataset.areaId,body=node.querySelector('.smv-deep-area-body');state.items.set(areaId,{node,body});
    }
@@ -124,22 +136,31 @@ function mount(rootId,language){
    const configure=lang=>{
     const english=isEnglish(box,lang),nextLanguage=english?'en':'ta';
     if(state.configured&&state.language===nextLanguage)return;
+    const languageChanged=state.configured&&state.language!==nextLanguage;
     state.configured=true;state.isEnglish=english;state.language=nextLanguage;
+    if(languageChanged){
+     state.runId++;state.allJob=null;state.completed=false;state.reports.clear();
+     for(const [areaId,item] of state.items){
+      item.body.replaceChildren();
+      const p=document.createElement('p');p.className='smv-deep-area-pending';
+      p.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');
+      item.body.appendChild(p);delete item.node.dataset.smvAreaReady;
+     }
+    }
     sec.querySelector('h2').textContent=english?'In-depth Horoscope Predictions — All 43 Areas':'ஆழ்ந்த ஜாதகப் பலன்கள் — 43 துறைகள்';
     sec.querySelector('.sub').textContent=english
      ?'Detailed predictions based on planetary placements, divisional charts, Ashtakavarga, Dasha–Bhukti periods and transits.'
      :'கிரக நிலைகள், வர்க்கச் சக்கரங்கள், அஷ்டகவர்க்கம், தசா–புக்தி மற்றும் கோச்சார அடிப்படையில் 43 துறைகளுக்கான விரிவான பலன்கள்.';
     for(const [areaId,item] of state.items){
-     const report=state.reports.get(areaId);
-     if(report)renderAreaReport(state,areaId,report);
-     else{const p=item.body.querySelector('.smv-deep-area-pending');if(p)p.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');}
+     if(!state.reports.has(areaId)){const p=item.body.querySelector('.smv-deep-area-pending');if(p)p.textContent=areaTitle(areaId,english)+' — '+(english?'Preparing…':'தயாராகிறது…');}
     }
     if(!state.completed)state.status.textContent=readLanguageLabel(english);
     else state.status.textContent=english?'All 43 predictions are ready.':'43 துறைகளின் பலன்களும் தயாராகிவிட்டன.';
+    if(languageChanged)generateAllAreas(state).catch(error=>console.error('[SMV deep] language render failed',error));
    };
    state.setLanguage=configure;lifeSlot.replaceChildren(sec);
   }
-  const lang=box.id==='englishHoroscopeResult'?'en':(document.documentElement.lang||language||box.dataset.resultLanguage||box.dataset.generationLanguage||'ta');
+  const lang=language==='en'||language==='ta'?language:(box.dataset.resultLanguage||box.dataset.generationLanguage||(box.id==='englishHoroscopeResult'?'en':document.documentElement.lang||'ta'));
   state.setLanguage(lang);
   generateAllAreas(state).catch(error=>console.error('[SMV deep] all-area generation failed',error));
   return true;
@@ -159,7 +180,7 @@ async function createFullPredictionSnapshot(reportRoot,language){
  if(!state)throw new Error('The 43-area prediction panel is not ready.');
  await generateAllAreas(state);
  if(state.reports.size!==43||AREA_IDS.some(id=>!state.reports.has(id)))throw new Error('All 43 prediction areas could not be prepared.');
- const english=language==='en'||reportRoot.id==='englishHoroscopeResult';
+ const english=language==='en'||(language!=='ta'&&reportRoot.id==='englishHoroscopeResult');
  const snapshot=reportRoot.cloneNode(true),snapshotRoot=snapshot.querySelector('#'+rootId);
  const snapshotSlot=snapshotRoot?.querySelector('.smv-advanced-part.life-predictions > .smv-advanced-part-content');
  if(!snapshotSlot)throw new Error('The printable Predictions section is missing.');
