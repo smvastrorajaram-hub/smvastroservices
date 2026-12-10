@@ -2193,15 +2193,13 @@ function mount(){
   const visitor=!state.loggedIn;
   const actualAmount=Number(state.actualPrice??state.price??0);
   const positivePrice=actualAmount>=1;
-  const hideBirthBasedForm=visitor&&positivePrice;
   mmFullAccess=state.fullAllowed===true;
-  // Manual Rasi + Nakshatra Porutham remains a Basic-only route in every
-  // state, including after Login and after Full Matching payment.
+  // All three Basic routes remain available before and after Customer Login:
+  // Basic Horoscope, manual Rasi + Nakshatra, and DOB-based Basic Matching.
+  // Manual Rasi + Nakshatra remains Basic-only even after Full payment.
   if(manualSection)manualSection.hidden=false;
   if(manualEntry)manualEntry.hidden=false;
-  // Positive-price visitors can use the manual Basic route; the full
-  // birth-detail form is available after Customer Login.
-  if(dobEntry)dobEntry.hidden=hideBirthBasedForm;
+  if(dobEntry)dobEntry.hidden=false;
   if(fullSection)fullSection.hidden=false;
   applyChoice();
   host.hidden=false;
@@ -2253,10 +2251,13 @@ function mount(){
    if(btn){btn.hidden=false;btn.dataset.publicPoruthamOnly='0';btn.textContent=T('Calculate Full Matching','முழு பொருத்தம் கணக்கிடுக');}
    return;
   }
-  // Logged-in, paid and not yet entitled: replace the basic DOB button with the
-  // real authenticated payment button BELOW BOTH birth forms. The upstream
-  // payment/verification code is untouched. A read-only INDEX remains above.
-  if(btn)btn.hidden=true;
+  // Logged-in but not yet paid: keep the Basic DOB Matching button available.
+  // The separate authenticated payment CTA unlocks Full Matching only.
+  if(btn){
+   btn.hidden=false;
+   btn.dataset.publicPoruthamOnly='1';
+   btn.textContent=T('Check Basic Nakshatra Matching','அடிப்படை நட்சத்திரப் பொருத்தம் பார்க்க');
+  }
   if(paidRoot&&gate&&typeof window.__smvRenderFeatureLock==='function'){
    if(!isCurrentMount()||!host.isConnected)return;
    paidRoot.hidden=false;paidRoot.replaceChildren();
