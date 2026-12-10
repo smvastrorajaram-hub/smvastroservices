@@ -82,13 +82,20 @@ await runEngine(
     dailyTime: '22:05:25'
   },
   result => {
-    assert.equal(result?.ok, true, 'complete Horoscope engine must return ok=true');
-    assert.equal(result?.meta?.complete, true, 'full Horoscope report path must complete');
+    assert.equal(result?.ok, true, 'Basic Horoscope engine must return ok=true');
+    assert.equal(result?.meta?.complete, false, 'Native app must stay on the Basic-only calculation path');
+    assert.equal(result?.meta?.basicOnly, true, 'Native app must identify its Basic-only scope');
+    assert.equal(result?.meta?.version, 'SMV-native-basic-1');
     assert.ok(Array.isArray(result?.chart?.planets) && result.chart.planets.length >= 7,
-      'Horoscope chart must include planetary positions');
-    assert.ok(result.advanced && result.phase4, 'Advanced and Dasa calculations must be present');
-    assert.ok(result.birthPanchang && result.dailyPanchang && result.transit,
-      'full Horoscope Panchangam and transit calculations must be present');
+      'Basic Horoscope chart must include planetary positions');
+    assert.ok(result?.chart?.lagna && result?.chart?.navamsa,
+      'Basic Horoscope must include Lagna and Navamsa chart data');
+    assert.ok(result?.birthPanchang?.tithi && result?.birthPanchang?.nakshatra,
+      'Birth Panchangam must include Tithi and Nakshatra');
+    assert.ok(result?.dailyPanchang?.tithi && result?.transit?.planets,
+      'Current local Panchangam and Transit must be returned for the Basic result');
+    assert.equal(result?.advanced, undefined, 'Basic Horoscope must not load Advanced Analysis');
+    assert.equal(result?.phase4, undefined, 'Basic Horoscope must not calculate Dasa');
   }
 );
 
