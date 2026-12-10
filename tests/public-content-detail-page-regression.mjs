@@ -190,8 +190,8 @@ test('Live Chromium smoke uses the homepage cache, opens a real Blog popup and c
 test('PWA app shell pre-caches the content page and rotates its app-shell cache', () => {
   assert.match(serviceWorker, /'\.\/content\.html'/);
   assert.match(serviceWorker, /'\.\/content'/);
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-v4/);
-  assert.match(serviceWorker, /smv-20261208-blog-detail-astro-prod-v4/);
+  assert.match(serviceWorker, /smv-20261210-horoscope-price-only-v1/);
+  assert.match(serviceWorker, /smv-20261210-horoscope-price-only-prod-v1/);
   assert.match(serviceWorker, /SMV_CACHE_RELEASE\s*=\s*IS_PAGES_DEV_HOST\s*\?\s*'[^']+'\s*:\s*'[^']+'/);
   assert.match(serviceWorker, /APP_SHELL_CACHE='smv-astro-shell-'\+SMV_CACHE_RELEASE/);
   assert.ok(serviceWorker.split("'./content.html'").length >= 3, 'content.html must be present in both the app-shell and required app-shell lists');
