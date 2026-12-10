@@ -140,7 +140,7 @@ async function stateFor(feature){
       feature,mode:'free_login_full',
       enabled:true,price:0,actualPrice:0,
       loggedIn,entitled:loggedIn,fullAllowed:loggedIn,
-      basicAllowed:!loggedIn,exportAllowed:loggedIn,
+      basicAllowed:true,exportAllowed:loggedIn,
       saveRequiresLogin:!loggedIn
     });
   }
@@ -151,7 +151,7 @@ async function stateFor(feature){
     feature,mode:'paid',
     enabled:true,price:actualPrice,actualPrice,
     loggedIn,entitled,fullAllowed:entitled,
-    basicAllowed:!entitled,exportAllowed:entitled&&loggedIn,
+    basicAllowed:true,exportAllowed:entitled&&loggedIn,
     saveRequiresLogin:false
   });
 }
