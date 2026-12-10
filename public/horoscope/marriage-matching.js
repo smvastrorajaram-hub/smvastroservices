@@ -2261,6 +2261,8 @@ function mount(){
    if(!isCurrentMount()||!host.isConnected)return;
    paidRoot.hidden=false;paidRoot.replaceChildren();
    window.__smvRenderFeatureLock('marriage_matching',paidRoot,cfg,async()=>{
+    // Payment verification has just recorded a customer entitlement. Refresh
+    // the shared policy cache before emitting the Full report event.
     await window.__smvFeatureState?.('marriage_matching');
     mmFullAccess=true;paidRoot.hidden=true;
     document.getElementById('mmPaidFeaturePreview')?.remove();
