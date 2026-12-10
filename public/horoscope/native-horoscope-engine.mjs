@@ -2,6 +2,8 @@ import * as Astronomy from 'astronomy-engine';
 import {full as calculateFullHoroscope} from './offline/offline-engine.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {panchang, transit} from './offline/transit_panchang.browser.mjs';
+import {initializeSwissSolarEvents} from './offline/swiss-solar-events.browser.mjs';
 
 const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
 let initialization = null;
@@ -77,14 +79,66 @@ export async function calculate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Horoscope input must be a JSON object.');
   }
-  const normalized = {...input};
+
+  // Native HOROSCOPE is deliberately the Website's Basic Calculation tier.
+  // Vimshottari Dasa is already part of calculateVedicChart's natal chart;
+  // basicOnly skips Tajaka, Advanced Analysis and the separate Special-Dasa
+  // prediction modules while preserving chart.dashas for native rendering.
+  const normalized = {...input, basicOnly: true};
   const utcContext = resolveBirthTime(normalized);
   normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
+
+  // Keep the Basic chart's built-in Vimshottari "current" period aligned with
+  // the local calendar date at the selected birthplace. Vimshottari itself is
+  // calculated inside calculateVedicChart; Advanced/Special Dasa is not loaded.
+  const currentUtc = new Date();
+  const localParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: utcContext.timezone,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(currentUtc);
+  const part = type => localParts.find(item => item.type === type)?.value || '';
+  const dailyDate = part('year') + '-' + part('month') + '-' + part('day');
+  const dailyTime = part('hour') + ':' + part('minute') + ':' + part('second');
+  const dailyOffsetMinutes = offsetMinutesAt(utcContext.timezone, dailyDate, dailyTime);
+  normalized.referenceDate = dailyDate;
+  normalized.reportDate = dailyDate;
+
+  const dailyInput = {
+    ...normalized,
+    date: dailyDate,
+    time: dailyTime,
+    utcOffsetMinutes: dailyOffsetMinutes
+  };
   const result = await calculateFullHoroscope(normalized);
-  if (!result || result.ok !== true || !result.chart) {
-    throw new Error('Horoscope engine did not return a complete chart result.');
+  if (!result || result.ok !== true || !result.chart ||
+      !Array.isArray(result.chart.planets) || !result.chart.lagna) {
+    throw new Error('Basic Horoscope engine did not return a complete D1 chart.');
   }
+
+  // The Website Basic view also shows the birth-time Panchangam and the
+  // current local Panchangam / transit for the selected birthplace. Reuse
+  // the already calculated natal chart for birth Panchangam; calculate only
+  // these basic display layers, never the full report.
+  await initializeSwissSolarEvents();
+  const birthPanchang = panchang({...normalized, mode: 'birth'}, result.chart);
+  const dailyPanchang = panchang(dailyInput);
+  const dailyTransit = transit(dailyInput);
+
+  result.birthPanchang = birthPanchang;
+  result.dailyPanchang = dailyPanchang;
+  result.transit = dailyTransit;
+  result.referenceDate = dailyDate;
+  result.referenceTime = dailyTime;
+  result.dailyUtcOffsetMinutes = dailyOffsetMinutes;
   result.utcContext = utcContext;
+  result.meta = {
+    ...(result.meta || {}),
+    complete: false,
+    basicOnly: true,
+    version: 'SMV-native-basic-1'
+  };
   return result;
 }
 

@@ -81,19 +81,30 @@ test('native date and time input supports year 600–2999 and IANA timezone offs
   assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
 });
 
-test('native Horoscope presents structured chart and Shadbala summaries', async () => {
+test('native Horoscope renders Website Basic calculation with native result cards and charts only', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /SMV HOROSCOPE REPORT/);
-  assert.match(horoscope, /லக்னம்/);
+  const engine = await read('public/horoscope/native-horoscope-engine.mjs');
+  assert.match(horoscope, /renderBasicResult\(result\)/);
+  assert.match(horoscope, /அடிப்படை ஜாதகம்/);
+  assert.match(horoscope, /ராசிக் கட்டம் \(D-1\)/);
+  assert.match(horoscope, /நவாம்சக் கட்டம் \(D-9\)/);
   assert.match(horoscope, /கிரக நிலைகள்/);
-  assert.match(horoscope, /சட்பலம்/);
-  assert.match(horoscope, /strength6/);
-  assert.match(horoscope, /totalVirupa/);
-  assert.match(horoscope, /components/);
-  assert.match(horoscope, /பாவ பலம்/);
-  assert.match(horoscope, /விம்சோத்தரி தசை விவரங்கள்/);
-  assert.match(horoscope, /appendJsonValue\(result, text, 0\)/);
+  assert.match(horoscope, /பிறப்பு பஞ்சாங்கம்/);
+  assert.match(horoscope, /Sripati Bhava Table/);
+  assert.match(horoscope, /Shadbala/);
+  assert.match(horoscope, /addSouthIndianChart/);
+  assert.match(horoscope, /addPanchangSection/);
+  assert.match(horoscope, /addVimshottariDasa/);
+  assert.match(horoscope, /விம்சோத்தரி தசா/);
+  assert.match(horoscope, /chart[.]optJSONObject\("dashas"\)/);
+  assert.match(horoscope, /displayDasaLord/);
+  assert.match(engine, /basicOnly: true/);
+  assert.match(engine, /normalized[.]referenceDate = dailyDate/);
+  assert.match(engine, /result[.]meta = \{/);
+  assert.match(engine, /SMV-native-basic-1/);
+  assert.doesNotMatch(horoscope, /appendJsonValue|phase4|முழு கணக்கீட்டு விவரங்கள்/);
 });
+
 
 test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
