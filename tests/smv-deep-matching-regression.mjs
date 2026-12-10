@@ -189,6 +189,17 @@ test('deep marriage browser loader executes the same-origin bundle without a CSP
   assert.doesNotMatch(uiSource, /URL\.createObjectURL|blobUrl/, 'the deep engine must not execute through a blob script URL');
 });
 
+test('Marriage Matching Admin OFF export buttons require Login without hiding the controls', () => {
+  const configSource = readFileSync(dir + 'config.js', 'utf8');
+  const storeSource = readFileSync(dir + 'report-store.mjs', 'utf8');
+  assert.match(configSource, /mode:'admin_off_full'[\s\S]*saveRequiresLogin:!loggedIn/);
+  assert.match(configSource, /detail\.saveRequiresLogin=state\?\.mode==='admin_off_full'&&!state\.loggedIn/);
+  assert.match(storeSource, /const loginRequiredGuest=detail\?\.feature==='marriage_matching'&&detail\?\.saveRequiresLogin===true/);
+  assert.match(storeSource, /if\(!requireLogin\(\)\)return/);
+  assert.match(storeSource, /data-save/);
+  assert.match(storeSource, /data-print/);
+});
+
 test('Save / Print includes the native-language deep report and the selected 15-year forecast for both partners', () => {
   const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
   const storeSource = readFileSync(dir + 'report-store.mjs', 'utf8');
@@ -208,9 +219,17 @@ test('Save / Print includes the native-language deep report and the selected 15-
   assert.match(uiSource, /async function renderSnapshot\(bride,groom,language='ta',options=\{\}\)/);
   assert.match(uiSource, /window\.SMVDeepMatchingUI=\{run,ensure,renderSnapshot\}/);
   assert.match(storeSource, /await detail\.prepareViews\(\)/);
+  assert.match(storeSource, /detail\?\.saveRequiresLogin===true/);
+  assert.match(storeSource, /window\.addEventListener\('smv:marriage-matching-rendered'/);
+  assert.match(storeSource, /function requireLogin\(\)/);
+  assert.match(storeSource, /Customer Login is required to save or print this report/);
+  assert.match(storeSource, /if\(!root\?\.isConnected/);
   assert.match(storeSource, /views\[l\]=cleanHtml\(holder\)/);
   assert.match(printSource, /const html=report\.views\?\.\[lang\]/);
   assert.match(printSource, /root\.innerHTML=html/);
   assert.match(printCss, /#printReport #smvDeepMatching \.smv-deep-section/);
   assert.doesNotMatch(printCss, /#printReport #smvDeepMatching \.smv-deep-sec>/);
+  assert.match(uiSource, /#smvDeepMatching \.smv-start\{display:block/);
+  assert.match(uiSource, /#smvDeepMatching \.smv-start button\{display:inline-flex/);
+  assert.match(uiSource, /margin:9px 0 0/);
 });
