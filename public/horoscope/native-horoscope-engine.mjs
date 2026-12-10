@@ -99,10 +99,23 @@ export async function calculate(input) {
   // these basic display layers, never the full report.
   await initializeSwissSolarEvents();
   const birthPanchang = panchang({...normalized, mode: 'birth'}, result.chart);
-  const dailyNow = new Date(Date.now() + utcContext.utcOffsetMinutes * 60000);
-  const dailyDate = dailyNow.toISOString().slice(0, 10);
-  const dailyTime = dailyNow.toISOString().slice(11, 19);
-  const dailyInput = {...normalized, date: dailyDate, time: dailyTime};
+  const currentUtc = new Date();
+  const localParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: utcContext.timezone,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(currentUtc);
+  const part = type => localParts.find(item => item.type === type)?.value || '';
+  const dailyDate = part('year') + '-' + part('month') + '-' + part('day');
+  const dailyTime = part('hour') + ':' + part('minute') + ':' + part('second');
+  const dailyOffsetMinutes = offsetMinutesAt(utcContext.timezone, dailyDate, dailyTime);
+  const dailyInput = {
+    ...normalized,
+    date: dailyDate,
+    time: dailyTime,
+    utcOffsetMinutes: dailyOffsetMinutes
+  };
   const dailyPanchang = panchang(dailyInput);
   const dailyTransit = transit(dailyInput);
 
@@ -111,6 +124,7 @@ export async function calculate(input) {
   result.transit = dailyTransit;
   result.referenceDate = dailyDate;
   result.referenceTime = dailyTime;
+  result.dailyUtcOffsetMinutes = dailyOffsetMinutes;
   result.utcContext = utcContext;
   result.meta = {
     ...(result.meta || {}),
