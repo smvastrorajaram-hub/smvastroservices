@@ -365,6 +365,24 @@ function renderHoroscopePaymentMirror(item,state,paymentRoots){
   );
 }
 
+function renderFreeFeatureIndex(root,feature){
+  if(!root)return;
+  if(typeof legacyRenderLock!=='function'){clearGate(root);return;}
+  const sandbox=document.createElement('div');
+  legacyRenderLock(feature,sandbox,{enabled:true,price:0});
+  const source=sandbox.querySelector('.smv-horoscope-pay-gate');
+  const title=source?.querySelector('h3');
+  const index=source?.querySelector('ul');
+  if(!title||!index){clearGate(root);return;}
+  const preview=document.createElement('section');
+  preview.className='card smv-horoscope-feature-preview';
+  preview.append(title.cloneNode(true),index.cloneNode(true));
+  root.replaceChildren(preview);
+  root.classList.remove('hidden');
+  delete root.dataset.smvPaidPrice;
+  delete root.dataset.smvPaidFeature;
+}
+
 function syncHoroscopePaidEntry(){
   const benefitsRoots=[
     {root:document.getElementById('smvHoroscopePaidEntryEnglish'),language:'en'},
@@ -379,7 +397,7 @@ function syncHoroscopePaidEntry(){
     const loggedInPaidCustomer=paidCustomerMode&&state.loggedIn===true;
     const showPaymentMirror=loggedInPaidCustomer&&state.entitled!==true;
     const allPaymentRoots=[...benefitsRoots,...quickRoots].map(item=>item.root);
-    setPaidModeGenerateLabels(paidCustomerMode);
+    setPaidModeGenerateLabels(state.fullAllowed!==true);
 
     // The new mirror is visible only for a positive configured price,
     // after Customer Login and until this report has been paid.
@@ -392,11 +410,17 @@ function syncHoroscopePaidEntry(){
     // After Login, keep the one payment card directly below Calculate Basic;
     // clearing this second host prevents the Full Report INDEX/CTA appearing twice.
     for(const item of benefitsRoots){
+      if(state.mode==='free_login_full'){
+        // ₹0 has no Payment gate, but the Full feature index remains visible
+        // before and after Login so visitors can see what Login unlocks.
+        renderFreeFeatureIndex(item.root,'advanced_analysis');
+        continue;
+      }
       if(state.mode!=='paid'||Number(state.actualPrice||0)<1||state.entitled||state.loggedIn===true){
         clearGate(item.root);
         continue;
       }
-      // Preserve the original pre-login Login-to-Pay behavior unchanged.
+      // Positive-price visitors see the feature index and Login-to-Pay CTA.
       renderPolicyLock(
         'advanced_analysis',
         item.root,
