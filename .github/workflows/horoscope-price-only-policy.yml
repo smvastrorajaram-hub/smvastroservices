@@ -1,0 +1,31 @@
+name: Horoscope price-only policy regression
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/horoscope-price-only-policy.yml'
+      - 'index.html'
+      - 'public/index.html'
+      - 'public/horoscope/**'
+      - 'server.js'
+      - 'smvastro.mjs'
+      - 'tests/marriage-matching-feature-mode-regression.mjs'
+      - 'package.json'
+      - 'tests/README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  price-only-policy:
+    name: Price-only Admin and customer access
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Horoscope access regression
+        run: npm run test:horoscope-feature-policy
