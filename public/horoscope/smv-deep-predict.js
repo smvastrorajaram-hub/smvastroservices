@@ -63,11 +63,35 @@ function predictAll(chart,opts){opts=opts||{};const M=opts.model||C().buildModel
 
 /* ---------- renderers ---------- */
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function renderMarkdown(rep){const out=[`# ${rep.title} — ஆழ்ந்த ஜாதகப் பலன்கள்`,`*${rep.meta.lagna} லக்னம் · ${rep.meta.moon} ராசி · ${rep.meta.nakshatra} நட்சத்திரம் · வலிமை நிலை: ${rep.band}*`,''];
- for(const s of rep.sections){out.push(`## ${s.title}`,'');for(const p of s.paragraphs)out.push(p,'')}return out.join('\n')}
-function renderHTML(rep,o){o=o||{};const body=rep.sections.map((s,i)=>`<details class="smv-deep-sec" id="smv-deep-${esc(s.id)}"${i<2?' open':''}><summary>${esc(s.title)}</summary>${s.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}</details>`).join('');
- const ev=rep.evidence.map(r=>`<tr class="${r.pos?'pos':'neg'}"><td>${esc(r.label)}</td><td>${r.w>0?'+':''}${r.w}</td></tr>`).join('');
- return `<div class="smv-deep"><header><h3>${esc(rep.title)}</h3><p class="meta">${esc(rep.meta.lagna)} லக்னம் · ${esc(rep.meta.moon)} ராசி · ${esc(rep.meta.nakshatra)} நட்சத்திரம்</p><p class="band">ஜாதக ஆதரவு நிலை: <b>${esc(rep.band)}</b></p></header>${body}${o.evidence===false?'':`<details class="smv-deep-sec" id="smv-deep-evidence"><summary>கணக்கீட்டுக் காரணிகள்</summary><table>${ev}</table></details>`}</div>`}
+function renderMarkdown(rep,o){
+ o=o||{};
+ const EN=o.translate&&root.SMVDeepEnglish,area=rep.id;
+ const tr=s=>EN?EN.translate(s,area):String(s==null?'':s);
+ const title=o.title||(EN&&EN.titles[area])||rep.title;
+ const meta=EN?EN.translate(rep.meta.lagna,area)+' Ascendant · '+EN.translate(rep.meta.moon,area)+' Moon Sign · '+EN.translate(rep.meta.nakshatra,area)+' Nakshatra':rep.meta.lagna+' லக்னம் · '+rep.meta.moon+' ராசி · '+rep.meta.nakshatra+' நட்சத்திரம்';
+ const band=tr(rep.band);
+ const out=['# '+title+(EN?' — In-depth Horoscope Predictions':' — ஆழ்ந்த ஜாதகப் பலன்கள்'),' *'+meta+' · '+(EN?'Support level: ':'வலிமை நிலை: ')+band+'*',''];
+ for(const s of rep.sections){out.push('## '+(EN?(EN.sections[s.id]||tr(s.title)):s.title),'');for(const p of s.paragraphs)out.push(tr(p),'')}
+ if(o.includeEvidence!==false){out.push('## '+(EN?'Calculation Evidence':'கணக்கீட்டுக் காரணிகள்'),'');for(const row of rep.evidence||[])out.push(tr(row.label)+': '+(row.w>0?'+':'')+row.w)}
+ return out.join('\\n')
+}
+function renderHTML(rep,o){
+ o=o||{};
+ const EN=o.translate&&root.SMVDeepEnglish,area=rep.id;
+ const tr=s=>EN?EN.translate(s,area):String(s==null?'':s);
+ const prefix=String(o.idPrefix||'').replace(/[^a-z0-9_-]/gi,'-');
+ const title=o.title||(EN&&EN.titles[area])||rep.title;
+ const meta=EN?EN.translate(rep.meta.lagna,area)+' Ascendant · '+EN.translate(rep.meta.moon,area)+' Moon Sign · '+EN.translate(rep.meta.nakshatra,area)+' Nakshatra':rep.meta.lagna+' லக்னம் · '+rep.meta.moon+' ராசி · '+rep.meta.nakshatra+' நட்சத்திரம்';
+ const bandLabel=o.bandLabel||(EN?'Support level:':'ஜாதக ஆதரவு நிலை:');
+ const bandText=o.bandText||tr(rep.band);
+ const evidenceTitle=o.evidenceTitle||(EN?'Calculation Evidence':'கணக்கீட்டுக் காரணிகள்');
+ const body=rep.sections.map((s,i)=>{
+  const sectionTitle=(o.sectionTitles&&o.sectionTitles[s.id])||(EN&&EN.sections[s.id])||tr(s.title);
+  return '<details class="smv-deep-sec" id="smv-deep-'+esc(prefix)+esc(s.id)+'"'+(i<2?' open':'')+'><summary>'+esc(sectionTitle)+'</summary>'+s.paragraphs.map(p=>'<p>'+esc(tr(p))+'</p>').join('')+'</details>';
+ }).join('');
+ const ev=(rep.evidence||[]).map(r=>'<tr class="'+(r.pos?'pos':'neg')+'"><td>'+esc(tr(r.label))+'</td><td>'+(r.w>0?'+':'')+esc(r.w)+'</td></tr>').join('');
+ return '<div class="smv-deep"><header><h3>'+esc(title)+'</h3><p class="meta">'+esc(meta)+'</p><p class="band">'+esc(bandLabel)+' <b>'+esc(bandText)+'</b></p></header>'+body+(o.evidence===false?'':'<details class="smv-deep-sec" id="smv-deep-'+esc(prefix)+'evidence"><summary>'+esc(evidenceTitle)+'</summary><table>'+ev+'</table></details>')+'</div>';
+}
 NS.engine.predict=predict;NS.engine.predictAll=predictAll;NS.engine.renderMarkdown=renderMarkdown;NS.engine.renderHTML=renderHTML;NS.engine.areas=()=>DM().list.map(d=>({id:d.id,title:d.ta}));
 if(typeof module!=='undefined'&&module.exports)module.exports=NS;
 })(typeof globalThis!=='undefined'?globalThis:this);
