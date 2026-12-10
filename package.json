@@ -17,6 +17,7 @@
     "postinstall": "node scripts/fix-cloudflare-iconv-lite.mjs",
     "test:deep-engine": "node --test tests/smv-deep-engine-regression.mjs",
     "test:deep-matching": "node --test tests/smv-deep-matching-regression.mjs",
+    "test:horoscope-feature-policy": "node tests/marriage-matching-feature-mode-regression.mjs",
     "test:shani-gochara": "node --test test/saturn-transit-classification.test.mjs test/saturn-transit-events.test.mjs",
     "test:jupiter-transit": "node --test test/jupiter-transit-conditions.test.mjs",
     "test:native-offline-runtime-selector": "node --test test/native-offline-runtime-selector.test.mjs",
