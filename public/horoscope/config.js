@@ -291,14 +291,13 @@ protect('__smvRenderFeatureLock',renderPolicyLock,v=>{
   Central report-export guard: only a signed-in, currently entitled Full report
   can attach Save / Print. All Basic entry paths remain available without it.
 */
-window.addEventListener('smv:report-ready',event=>{
+function enforceFullReportPolicy(event){
   const feature=event?.detail?.feature;
   if(!FEATURES.has(feature))return;
 
   const state=stateCache.get(feature);
-  // Only an explicitly identified Full report from a signed-in user with
-  // current Full entitlement may receive Save / Print. Basic and manual
-  // Rasi + Nakshatra results stay Basic-only in every account/payment state.
+  // Only a signed-in, currently entitled Full report can receive Save / Print.
+  // This guard also covers Matching language re-renders.
   if(event.detail?.fullReport!==true||!state?.loggedIn||!state?.fullAllowed||!state?.exportAllowed){
     event.detail.basicOnly=true;
     event.detail.noSavePrint=true;
@@ -310,7 +309,9 @@ window.addEventListener('smv:report-ready',event=>{
       root?.querySelectorAll?.('.smv-manual-save-actions').forEach(el=>el.remove());
     });
   }
-},true);
+}
+window.addEventListener('smv:report-ready',enforceFullReportPolicy,true);
+window.addEventListener('smv:marriage-matching-rendered',enforceFullReportPolicy,true);
 
 function clearCurrentResults(){
   for(const id of [
