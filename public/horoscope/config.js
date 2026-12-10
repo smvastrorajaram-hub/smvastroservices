@@ -423,6 +423,7 @@ function applyHoroscopeReportPolicy(event){
       (state.mode==='paid'&&state.fullAllowed!==true);
     detail.basicOnly=blocked;
     detail.noSavePrint=blocked;
+    detail.saveRequiresLogin=state?.mode==='admin_off_full'&&!state.loggedIn;
   }else{
     // Preserve the existing Advanced Analysis Admin ON/OFF behaviour.
     const mode=modeCache.get(feature);
