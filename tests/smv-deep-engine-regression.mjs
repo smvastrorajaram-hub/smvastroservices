@@ -75,7 +75,7 @@ test('predictAll returns all 43 reports and the English renderer localises repor
   assert.match(career, /Calculation Evidence/);
   assert.doesNotMatch(career, /தொழில் & வேலை/);
   assert.match(deepEnglishSource, /const ACTIONS=/);
-  assert.match(deepEnglishSource, /function translate\\(value,areaId\\)/);
+  assert.ok(deepEnglishSource.includes('function translate(value,areaId)'));
 });
 
 test('output is deterministic for the same birth data and date', () => {
