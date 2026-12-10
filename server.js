@@ -2944,13 +2944,12 @@ app.post("/razorpay/webhook", express.raw({ type: "application/json" }), async (
 // records a per-customer/per-report entitlement.
 const HOROSCOPE_FEATURES=new Set(["advanced_analysis","marriage_matching"]);
 function horoscopeFeatureDefaults(){return {advancedAnalysisEnabled:false,advancedAnalysisPrice:0,marriageMatchingEnabled:false,marriageMatchingPrice:0};}
-function normalizeHoroscopeFeature(enabled,price){
+function normalizeHoroscopeFeature(_legacyEnabled,price){
   const p=Math.round(Number(price)*100)/100;
-  // V260: Preserve the Admin-configured price even when the payment switch is
-  // OFF. OFF + Rs.1 grants the free full report after Customer login, whereas
-  // OFF + Rs.0 is basic only. ON + Rs.1+ retains the paid/Razorpay flow.
-  const savedPrice=Number.isFinite(p)&&p>=0?p:0;
-  return {enabled:enabled===true&&savedPrice>=1,price:savedPrice};
+  // Price alone controls access. Legacy Admin ON/OFF fields are ignored.
+  // Only ₹0 or a price of at least ₹1 is a valid policy value.
+  const savedPrice=Number.isFinite(p)&&(p===0||p>=1)?p:0;
+  return {enabled:savedPrice>=1,price:savedPrice};
 }
 function normalizeHoroscopeSettings(raw={}){
   const a=normalizeHoroscopeFeature(raw.advancedAnalysisEnabled,raw.advancedAnalysisPrice);
@@ -2972,22 +2971,26 @@ app.get("/horoscope-auth/session",async(req,res)=>{const user=await requireUser(
 app.get("/horoscope-feature-config",async(_req,res)=>{res.set("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.set("Pragma","no-cache");res.set("Expires","0");const c=await getHoroscopePaymentSettings(),a=horoscopeFeaturePrice(c,"advanced_analysis"),m=horoscopeFeaturePrice(c,"marriage_matching");return res.json({success:true,advanced_analysis:{...a,mode:a.enabled?"paid":"free_login"},marriage_matching:{...m,mode:m.enabled?"paid":"free_login"}});});
 app.post("/admin/horoscope-feature-settings",async(req,res)=>{
   const user=await requireUser(req,res);if(!user)return;if(!(await isAdminUser(user)))return res.status(403).json({error:"Admin access denied."});
-  const b=req.body||{},ae=b.advancedAnalysisEnabled===true,me=b.marriageMatchingEnabled===true;
-  const ap=Math.round(Number(b.advancedAnalysisPrice)*100)/100,mp=Math.round(Number(b.marriageMatchingPrice)*100)/100;
-  if(ae&&(!Number.isFinite(ap)||ap<1))return res.status(400).json({error:"Advanced Analysis ON requires a price of at least ₹1."});
-  if(me&&(!Number.isFinite(mp)||mp<1))return res.status(400).json({error:"Marriage Matching ON requires a price of at least ₹1."});
-  if(!Number.isFinite(ap)||ap<0||!Number.isFinite(mp)||mp<0)return res.status(400).json({error:"Horoscope prices must be zero or a positive number."});
-  // Do not zero-out prices while Admin is OFF; the OFF 0/1 access policy
-  // depends on this value surviving the Admin save and public config API.
-  const data={advancedAnalysisEnabled:ae,advancedAnalysisPrice:ap,marriageMatchingEnabled:me,marriageMatchingPrice:mp,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid};
-  await db.collection("smv_settings").doc("horoscopePayment").set(data,{merge:true});return res.json({success:true,settings:data});
+  const b=req.body||{},ap=Math.round(Number(b.advancedAnalysisPrice)*100)/100,mp=Math.round(Number(b.marriageMatchingPrice)*100)/100;
+  if(!Number.isFinite(ap)||ap<0||(ap>0&&ap<1)||!Number.isFinite(mp)||mp<0||(mp>0&&mp<1)){
+    return res.status(400).json({error:"Each Horoscope price must be ₹0 or at least ₹1."});
+  }
+  // Keep legacy enabled fields only as derived compatibility values. They are
+  // never read as an independent access or payment decision.
+  const data={
+    advancedAnalysisEnabled:ap>=1,advancedAnalysisPrice:ap,
+    marriageMatchingEnabled:mp>=1,marriageMatchingPrice:mp,
+    updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid
+  };
+  await db.collection("smv_settings").doc("horoscopePayment").set(data,{merge:true});
+  return res.json({success:true,settings:data});
 });
 app.post("/horoscope-payment/create-order",async(req,res)=>{
    if(!razorpayRuntime.configured)return res.status(503).json({error:'Razorpay is not configured on this Render service.',code:'RAZORPAY_NOT_CONFIGURED'});
   const user=await requireUser(req,res);if(!user)return;if(!(await requireCustomerOnly(user,res)))return;
   const feature=String(req.body?.feature||""),reportKey=cleanReportKey(req.body?.reportKey);if(!HOROSCOPE_FEATURES.has(feature)||!reportKey)return res.status(400).json({error:"Invalid Horoscope payment request."});
   const cfg=await getHoroscopePaymentSettings(),f=horoscopeFeaturePrice(cfg,feature);
-  if(!f.enabled||!Number.isFinite(f.price)||Number(f.price)<1)return res.status(409).json({error:"Payment is OFF for this feature. Customer Login unlocks the full report free."});
+  if(!Number.isFinite(f.price)||Number(f.price)<1)return res.status(409).json({error:"A positive feature price is required for payment. Customer Login unlocks the full report free when the configured price is ₹0."});
   const eid=horoscopeEntitlementId(user.uid,feature,reportKey),eref=db.collection("smv_horoscope_entitlements").doc(eid),es=await eref.get();
   if(es.exists&&es.data()?.paymentStatus==="paid")return res.json({success:true,entitled:true,feature,reportKey});
   const amount=Math.round(f.price*100),order=await requireRazorpay().orders.create({amount,currency:"INR",receipt:`SMV_H_${feature==='advanced_analysis'?'A':'M'}_${Date.now()}`,notes:{uid:user.uid,feature,reportKey}});
