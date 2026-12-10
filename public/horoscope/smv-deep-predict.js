@@ -39,6 +39,9 @@ function predict(chart,id,opts){opts=opts||{};const dom=DM().byId[id];if(!dom)th
  const N=opts.narrator||new (T().Narrator)((opts.seed||(M.name||'')+'|'+M.birthMs)+'|'+id);
  const X=H().mkX(M,dom,N,opts),years=opts.years||10;
  const ws=TM().windowSections(X,years),dt=TM().doubleTransit(X,years),cv=TM().convergence(X,years,ws,dt);
+ const language=String(opts.language||opts.lang||'ta').toLowerCase();
+ if((language==='en'||language==='english')&&typeof root.SMVDeepEnglish?.build==='function')
+  return root.SMVDeepEnglish.build({id,M,dom,X,ws,dt,cv,years});
  const sections=[sectionSummary(X,cv,ws)];
  const push=s=>{if(s&&s.paragraphs&&s.paragraphs.length)sections.push(s)};
  const classic=id==='career'&&NS.career&&NS.career.natalSections&&opts.classicCareer!==false;let nat=null;
@@ -65,31 +68,25 @@ function predictAll(chart,opts){opts=opts||{};const M=opts.model||C().buildModel
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function renderMarkdown(rep,o){
  o=o||{};
- const EN=o.translate&&root.SMVDeepEnglish,area=rep.id;
- const tr=s=>EN?EN.translate(s,area):String(s==null?'':s);
- const title=o.title||(EN&&EN.titles[area])||rep.title;
- const meta=EN?EN.translate(rep.meta.lagna,area)+' Ascendant · '+EN.translate(rep.meta.moon,area)+' Moon Sign · '+EN.translate(rep.meta.nakshatra,area)+' Nakshatra':rep.meta.lagna+' லக்னம் · '+rep.meta.moon+' ராசி · '+rep.meta.nakshatra+' நட்சத்திரம்';
- const band=tr(rep.band);
- const out=['# '+title+(EN?' — In-depth Horoscope Predictions':' — ஆழ்ந்த ஜாதகப் பலன்கள்'),' *'+meta+' · '+(EN?'Support level: ':'வலிமை நிலை: ')+band+'*',''];
- for(const s of rep.sections){out.push('## '+(EN?(EN.sections[s.id]||tr(s.title)):s.title),'');for(const p of s.paragraphs)out.push(tr(p),'')}
- if(o.includeEvidence!==false){out.push('## '+(EN?'Calculation Evidence':'கணக்கீட்டுக் காரணிகள்'),'');for(const row of rep.evidence||[])out.push(tr(row.label)+': '+(row.w>0?'+':'')+row.w)}
+ const title=o.title||rep.title;
+ const meta=rep.meta.lagna+' Ascendant · '+rep.meta.moon+' Moon Sign · '+rep.meta.nakshatra+' Nakshatra';
+ const out=['# '+title,' *'+meta+' · Support level: '+rep.band+'*',''];
+ for(const s of rep.sections){out.push('## '+s.title,'');for(const p of s.paragraphs)out.push(p,'')}
+ if(o.includeEvidence!==false){out.push('## Calculation Evidence','');for(const row of rep.evidence||[])out.push(row.label+': '+(row.w>0?'+':'')+row.w)}
  return out.join('\\n')
 }
 function renderHTML(rep,o){
  o=o||{};
- const EN=o.translate&&root.SMVDeepEnglish,area=rep.id;
- const tr=s=>EN?EN.translate(s,area):String(s==null?'':s);
  const prefix=String(o.idPrefix||'').replace(/[^a-z0-9_-]/gi,'-');
- const title=o.title||(EN&&EN.titles[area])||rep.title;
- const meta=EN?EN.translate(rep.meta.lagna,area)+' Ascendant · '+EN.translate(rep.meta.moon,area)+' Moon Sign · '+EN.translate(rep.meta.nakshatra,area)+' Nakshatra':rep.meta.lagna+' லக்னம் · '+rep.meta.moon+' ராசி · '+rep.meta.nakshatra+' நட்சத்திரம்';
- const bandLabel=o.bandLabel||(EN?'Support level:':'ஜாதக ஆதரவு நிலை:');
- const bandText=o.bandText||tr(rep.band);
- const evidenceTitle=o.evidenceTitle||(EN?'Calculation Evidence':'கணக்கீட்டுக் காரணிகள்');
+ const title=o.title||rep.title;
+ const meta=rep.meta.lagna+' Ascendant · '+rep.meta.moon+' Moon Sign · '+rep.meta.nakshatra+' Nakshatra';
+ const bandLabel=o.bandLabel||'Support level:';
+ const bandText=o.bandText||rep.band;
+ const evidenceTitle=o.evidenceTitle||'Calculation Evidence';
  const body=rep.sections.map(s=>{
-  const sectionTitle=(o.sectionTitles&&o.sectionTitles[s.id])||(EN&&EN.sections[s.id])||tr(s.title);
-  return '<section class="smv-deep-section" id="smv-deep-'+esc(prefix)+esc(s.id)+'"><h4>'+esc(sectionTitle)+'</h4>'+s.paragraphs.map(p=>'<p>'+esc(tr(p))+'</p>').join('')+'</section>';
+  return '<section class="smv-deep-section" id="smv-deep-'+esc(prefix)+esc(s.id)+'"><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+'</section>';
  }).join('');
- const ev=(rep.evidence||[]).map(r=>'<tr class="'+(r.pos?'pos':'neg')+'"><td>'+esc(tr(r.label))+'</td><td>'+(r.w>0?'+':'')+esc(r.w)+'</td></tr>').join('');
+ const ev=(rep.evidence||[]).map(r=>'<tr class="'+(r.pos?'pos':'neg')+'"><td>'+esc(r.label)+'</td><td>'+(r.w>0?'+':'')+esc(r.w)+'</td></tr>').join('');
  return '<article class="smv-deep"><header class="smv-deep-report-head"><h3>'+esc(title)+'</h3><p class="meta">'+esc(meta)+'</p><p class="band">'+esc(bandLabel)+' <b>'+esc(bandText)+'</b></p></header>'+body+(o.evidence===false?'':'<section class="smv-deep-section smv-deep-evidence" id="smv-deep-'+esc(prefix)+'evidence"><h4>'+esc(evidenceTitle)+'</h4><table>'+ev+'</table></section>')+'</article>';
 }
 NS.engine.predict=predict;NS.engine.predictAll=predictAll;NS.engine.renderMarkdown=renderMarkdown;NS.engine.renderHTML=renderHTML;NS.engine.areas=()=>DM().list.map(d=>({id:d.id,title:d.ta}));
