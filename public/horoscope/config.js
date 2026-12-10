@@ -208,6 +208,12 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
     return;
   }
 
+  // ₹0 is Basic-only before Login; never show a Payment gate in that state.
+  if(state.mode==='free_login_full'&&!state.loggedIn){
+    clearGate(root);
+    return;
+  }
+
   // Free or already-paid features do not display a payment gate.
   if(state.fullAllowed){
     clearGate(root);
