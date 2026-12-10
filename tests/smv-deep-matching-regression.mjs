@@ -11,7 +11,9 @@ globalThis.SMVDeep = {};
 for (const f of ['smv-deep-core.js', 'smv-deep-common.js', 'smv-deep-ingress.js', 'smv-deep-bank.js', 'smv-deep-domains.js', 'smv-deep-engine.js', 'smv-deep-hooks.js', 'smv-deep-timing.js']) require(dir + f);
 const engineB64 = Array.from({ length: 12 }, (_, i) => readFileSync(dir + `smv-deep-matching-engine-${String(i + 1).padStart(2, '0')}.txt`, 'utf8').trim()).join('');
 const matchingSource = gunzipSync(Buffer.from(engineB64, 'base64')).toString('utf8');
-new Function(matchingSource + '\n//# sourceURL=smv-deep-matching-engine.bundle.js').call(globalThis);
+const marriageAge = globalThis.SMVDeep?.domains?.byId?.marriage?.age || [18, 50];
+const inMarriageAge = value => Number.isFinite(Number(value)) && Number(value) >= Number(marriageAge[0]) && Number(value) <= Number(marriageAge[1]);
+new Function('inAge', matchingSource + '\n//# sourceURL=smv-deep-matching-engine.bundle.js').call(globalThis, inMarriageAge);
 const NS = globalThis.SMVDeep;
 const A = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-perambalur.json', import.meta.url), 'utf8'));
 const partnerB64 = readFileSync(new URL('./fixtures/smv-deep-match-partner.json.gz.b64', import.meta.url), 'utf8').trim();
@@ -55,6 +57,13 @@ test('couple reading has all sections, valid pillars and verdict', () => {
   assert.ok([0, 1, 2, 3].includes(r.verdict.tier));
   assert.ok(r.verdict.score >= 0 && r.verdict.score <= 10);
   assert.ok(textOf(r).length > 7000);
+});
+
+test('timing outside the marriage age range never throws an inAge ReferenceError', () => {
+  const r = run(A, B, { refMs: Date.UTC(2060, 0, 1) });
+  const timing = r.sections.find(s => s.id === 'timing');
+  assert.ok(timing, 'timing section is still generated outside the marriage age window');
+  assert.doesNotMatch(timing.paragraphs.join('\\n'), /inAge is not defined/);
 });
 
 test('no broken tokens and no repeated sentence; deterministic', () => {
@@ -147,8 +156,12 @@ test('deep marriage browser loader executes the same-origin bundle without a CSP
   const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
   const policy = headers.match(/Content-Security-Policy:\s*([^\n]+)/)?.[1] || '';
   assert.match(policy, /script-src[^;]*'unsafe-eval'/, 'the deployed Horoscope CSP already permits the Function constructor');
-  assert.match(uiSource, /new Function\(code\+/);
-  assert.match(uiSource, /execute\.call\(window\)/);
+  assert.match(uiSource, /new Function\('inAge',code\+/);
+  assert.match(uiSource, /execute\.call\(window,inMarriageAge\)/);
+  assert.match(uiSource, /function renderSingleLayer\(report,english\)/);
+  assert.match(uiSource, /class="smv-deep-section"/);
+  assert.doesNotMatch(uiSource, /class="smv-deep-sec"/);
+  assert.match(uiSource, /root\.insertBefore\(section,actions\)/);
   assert.doesNotMatch(uiSource, /URL\.createObjectURL|blobUrl/, 'the deep engine must not execute through a blob script URL');
 });
 
@@ -165,6 +178,8 @@ test('Save / Print includes the native-language deep report and the selected 15-
   assert.match(views, /deepUI\.renderSnapshot\(b,g,other,\{refMs,startMs\}\)/);
   assert.match(views, /dataset\?\.startMs/);
   assert.match(views, /refMs/);
+  assert.match(views, /__smvMatchingLanguageOverride=other/);
+  assert.match(matchSource, /function lang\(\)[\\s\\S]*__smvGetReportContext/);
   assert.match(uiSource, /async function renderSnapshot\(bride,groom,language='ta',options=\{\}\)/);
   assert.match(uiSource, /window\.SMVDeepMatchingUI=\{run,ensure,renderSnapshot\}/);
   assert.match(storeSource, /await detail\.prepareViews\(\)/);
