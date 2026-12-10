@@ -132,7 +132,7 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.match(fn, /smv:marriage-matching-rendered/);
   assert.match(html, /smv-deep-matching-ui\.js/);
   assert.match(sw, /smv-deep-matching-engine-01\.txt/);
-  assert.match(sw, /smv-deep-matching-engine-08\.txt/);
+  assert.match(sw, /smv-deep-matching-engine-12\.txt/);
   assert.match(sw, /\|txt/);
   assert.ok(ui.includes('function compose('));
   assert.ok(ui.includes('Deep Marriage Matching Analysis'));
@@ -140,4 +140,25 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.ok(!ui.includes("if(document.documentElement.lang&&document.documentElement.lang!=='ta')return;"));
   assert.match(ui, /smv:report-ready/);
   assert.match(ui, /smv:marriage-matching-rendered/);
+});
+
+test('Save / Print includes the native-language deep report and the selected 15-year forecast for both partners', () => {
+  const matchSource = readFileSync(dir + 'marriage-matching.js', 'utf8');
+  const storeSource = readFileSync(dir + 'report-store.mjs', 'utf8');
+  const printSource = readFileSync(dir + 'report-print.js', 'utf8');
+  const uiSource = readFileSync(dir + 'smv-deep-matching-ui.js', 'utf8');
+  const start = matchSource.indexOf('async function matchingViews(');
+  const end = matchSource.indexOf('function mmTimingConfirmation(', start);
+  const views = matchSource.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'Matching Save / Print snapshots must be present.');
+  assert.match(views, /deepUI\.renderSnapshot\(b,g,original,\{refMs,startMs\}\)/);
+  assert.match(views, /deepUI\.renderSnapshot\(b,g,other,\{refMs,startMs\}\)/);
+  assert.match(views, /dataset\?\.startMs/);
+  assert.match(views, /refMs/);
+  assert.match(uiSource, /async function renderSnapshot\(bride,groom,language='ta',options=\{\}\)/);
+  assert.match(uiSource, /window\.SMVDeepMatchingUI=\{run,ensure,renderSnapshot\}/);
+  assert.match(storeSource, /await detail\.prepareViews\(\)/);
+  assert.match(storeSource, /views\[l\]=cleanHtml\(holder\)/);
+  assert.match(printSource, /const html=report\.views\?\.\[lang\]/);
+  assert.match(printSource, /root\.innerHTML=html/);
 });
