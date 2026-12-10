@@ -386,7 +386,19 @@ try{
    const name=document.getElementById(language==='en'?'englishAstroName':'tamilAstroName');
    if(name)name.value='B.V. Raman Horoscope PDF QA';
    window.__smvRenderCachedCore(data);
-   const reportRoot=document.getElementById(language==='en'?'englishHoroscopeResult':'tamilHoroscopeResult')||document.getElementById('tamilHoroscopeResult');
+   const reportRoot=document.getElementById('tamilHoroscopeResult');
+   if(!reportRoot)throw new Error('The Horoscope test result root was not created.');
+   // The cached-core renderer intentionally covers the basic chart only. Add
+   // the same Advanced Astrology / Life Predictions slot that the full UI
+   // creates, then exercise the actual 43-area mount and snapshot renderer.
+   reportRoot.__smvBirthChart=data;
+   reportRoot.dataset.resultLanguage=language;
+   let advancedRoot=reportRoot.querySelector('#tamilAdvancedAstrology');
+   if(!advancedRoot){advancedRoot=document.createElement('section');advancedRoot.id='tamilAdvancedAstrology';reportRoot.appendChild(advancedRoot);}
+   let lifePart=advancedRoot.querySelector('.smv-advanced-part.life-predictions');
+   if(!lifePart){lifePart=document.createElement('section');lifePart.className='smv-advanced-part life-predictions';advancedRoot.appendChild(lifePart);}
+   let lifeContent=lifePart.querySelector('.smv-advanced-part-content');
+   if(!lifeContent){lifeContent=document.createElement('div');lifeContent.className='smv-advanced-part-content';lifePart.appendChild(lifeContent);}
    const snapshot=await window.SMVDeepUI.createFullPredictionSnapshot(reportRoot,language);
    const panel=snapshot.querySelector('#smvDeepPredictions');
    const areas=[...(panel?.querySelectorAll('.smv-deep-area[data-area-id]')||[])];
