@@ -447,18 +447,19 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout newResultCard(String heading) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
+        card.setPadding(dp(14), dp(13), dp(14), dp(14));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(255, 255, 255));
-        background.setCornerRadius(dp(16));
-        background.setStroke(dp(1), Color.rgb(224, 230, 237));
+        background.setColor(Color.rgb(255, 253, 247));
+        background.setCornerRadius(dp(17));
+        background.setStroke(dp(1), Color.rgb(218, 181, 111));
         card.setBackground(background);
-        TextView title = text(heading, 16, true);
-        title.setTextColor(Color.rgb(20, 55, 83));
-        title.setPadding(0, 0, 0, dp(8));
+        TextView title = text(heading, 17, true);
+        title.setTextColor(Color.rgb(111, 20, 43));
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setPadding(0, 0, 0, dp(9));
         card.addView(title, params());
         LinearLayout.LayoutParams lp = params();
-        lp.bottomMargin = dp(12);
+        lp.bottomMargin = dp(13);
         output.addView(card, lp);
         return card;
     }
@@ -466,36 +467,49 @@ public final class NativeHoroscopeActivity extends Activity {
     private void addResultSection(String heading, String body) {
         LinearLayout card = newResultCard(heading);
         TextView value = text(body == null || body.isEmpty() ? "—" : body, 14, false);
-        value.setTextColor(Color.rgb(41, 55, 72));
+        value.setTextColor(Color.rgb(68, 48, 38));
         value.setLineSpacing(dp(3), 1.05f);
         card.addView(value, params());
     }
 
     private void addResultRow(LinearLayout card, String label, String value) {
+        addResultRow(card, label, value, false);
+    }
+
+    private void addResultRow(LinearLayout card, String label, String value, boolean highlighted) {
         if (value == null || value.trim().isEmpty() || "null".equals(value)) value = "—";
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView left = text(label, 12, true);
-        left.setTextColor(Color.rgb(87, 103, 123));
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(10), dp(7), dp(10), dp(7));
+        if (highlighted) {
+            GradientDrawable active = new GradientDrawable();
+            active.setColor(Color.rgb(255, 238, 190));
+            active.setCornerRadius(dp(8));
+            active.setStroke(dp(1), Color.rgb(204, 155, 48));
+            row.setBackground(active);
+        }
+
+        TextView left = text(label, 13, true);
+        left.setTextColor(highlighted ? Color.rgb(119, 22, 40) : Color.rgb(107, 54, 39));
         left.setGravity(Gravity.START);
-        TextView right = text(value, 13, false);
-        right.setTextColor(Color.rgb(29, 47, 67));
-        right.setGravity(Gravity.END);
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        leftLp.rightMargin = dp(8);
-        row.addView(left, leftLp);
-        row.addView(right, rightLp);
-        card.addView(row, params());
+        left.setPadding(0, dp(2), 0, dp(4));
+        TextView right = text(value, 14, false);
+        right.setTextColor(Color.rgb(68, 48, 38));
+        right.setGravity(Gravity.START);
+        right.setLineSpacing(dp(3), 1.04f);
+        right.setPadding(0, dp(1), 0, dp(3));
+        row.addView(left, params());
+        row.addView(right, params());
+        LinearLayout.LayoutParams rowLp = params();
+        rowLp.bottomMargin = dp(3);
+        card.addView(row, rowLp);
+
         View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(238, 241, 245));
+        divider.setBackgroundColor(Color.rgb(229, 207, 165));
         LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        dividerLp.topMargin = dp(5);
-        dividerLp.bottomMargin = dp(5);
+        dividerLp.topMargin = dp(2);
+        dividerLp.bottomMargin = dp(3);
         card.addView(divider, dividerLp);
     }
 
