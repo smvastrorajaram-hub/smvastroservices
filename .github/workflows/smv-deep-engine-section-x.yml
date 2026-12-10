@@ -5,19 +5,29 @@ on:
     branches: [main]
     paths:
       - 'public/horoscope/smv-deep-ui.js'
+      - 'public/horoscope/smv-deep-matching-ui.js'
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/vendor/smv-deep-matching-bank.js.gz'
+      - 'public/horoscope/vendor/smv-deep-matching.js.gz'
       - 'public/horoscope/horoscope.js'
       - 'public/horoscope/sw.js'
       - 'public/horoscope/index.html'
       - 'tests/smv-deep-engine-regression.mjs'
+      - 'tests/smv-deep-matching-regression.mjs'
       - '.github/workflows/smv-deep-engine-section-x.yml'
   push:
     branches: [main]
     paths:
       - 'public/horoscope/smv-deep-ui.js'
+      - 'public/horoscope/smv-deep-matching-ui.js'
+      - 'public/horoscope/marriage-matching.js'
+      - 'public/horoscope/vendor/smv-deep-matching-bank.js.gz'
+      - 'public/horoscope/vendor/smv-deep-matching.js.gz'
       - 'public/horoscope/horoscope.js'
       - 'public/horoscope/sw.js'
       - 'public/horoscope/index.html'
       - 'tests/smv-deep-engine-regression.mjs'
+      - 'tests/smv-deep-matching-regression.mjs'
       - '.github/workflows/smv-deep-engine-section-x.yml'
 
 permissions:
@@ -35,8 +45,11 @@ jobs:
       - name: Syntax-check the Section X integration files
         run: |
           node --check public/horoscope/smv-deep-ui.js
+          node --check public/horoscope/smv-deep-matching-ui.js
+          node --check public/horoscope/marriage-matching.js
           node --check public/horoscope/horoscope.js
           node --check public/horoscope/sw.js
           node --check tests/smv-deep-engine-regression.mjs
+          node --check tests/smv-deep-matching-regression.mjs
       - name: Run all 43-area prediction regressions and Section X integration assertions
         run: npm run test:deep-engine
