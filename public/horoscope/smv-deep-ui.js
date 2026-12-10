@@ -189,24 +189,14 @@ async function createFullPredictionSnapshot(reportRoot,language){
  snapshotSlot.replaceChildren(full);return snapshot;
 }
 function tryMount(rootId,language){try{return mount(rootId,language)}catch(e){console.warn('[SMV deep] mount skipped',e);return false}}
-const resultObservers=[];
-function watchResults(){
- for(const hostId of ['tamilHoroscopeResult','englishHoroscopeResult']){
-  const box=document.getElementById(hostId);
-  if(!box||resultObservers.some(item=>item.host===box)||typeof MutationObserver!=='function')continue;
-  const rootId=hostId==='englishHoroscopeResult'?'englishAdvancedAstrology':'tamilAdvancedAstrology';
-  const observer=new MutationObserver(()=>{
-   if(getChart(box))tryMount(rootId,box.dataset.resultLanguage||box.dataset.generationLanguage||'ta');
-  });
-  observer.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-busy']});
-  resultObservers.push({host:box,observer});
- }
-}
-watchResults();
+// The Horoscope generator already calls mount() when the advanced report is
+// ready, and the ready events below cover late/async report replacement.
+// Do not observe the entire result subtree here: mount() updates the 43
+// summaries, which would trigger a broad childList observer and re-enter mount.
 window.addEventListener('smv:horoscope-full-ready',e=>setTimeout(()=>tryMount(e.detail?.rootId,e.detail?.lang),0));
 window.addEventListener('smv:report-ready',()=>setTimeout(()=>tryMount(),0));
 window.addEventListener('smv-language',e=>setTimeout(()=>{for(const hostId of ['tamilHoroscopeResult','englishHoroscopeResult']){const host=document.getElementById(hostId);const root=host?.querySelector(hostId==='englishHoroscopeResult'?'#englishAdvancedAstrology':'#tamilAdvancedAstrology');const sec=root?.querySelector('#smvDeepPredictions');if(sec?.__smvDeepState?.setLanguage)sec.__smvDeepState.setLanguage(e.detail||document.documentElement.lang)}tryMount()},0));
 window.addEventListener('smv:horoscope-long-ready',e=>setTimeout(()=>tryMount(e.detail?.rootId,e.detail?.lang),0));
-if(document.readyState!=='loading'){watchResults();setTimeout(()=>tryMount(),500)}else document.addEventListener('DOMContentLoaded',()=>{watchResults();setTimeout(()=>tryMount(),500)});
+if(document.readyState!=='loading')setTimeout(()=>tryMount(),500);else document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>tryMount(),500));
 window.SMVDeepUI={mount:tryMount,ensure,createFullPredictionSnapshot};
 })();
