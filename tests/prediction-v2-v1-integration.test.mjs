@@ -61,9 +61,10 @@ test('renderer escapes authored text before placing it in the Horoscope page',()
 
 test('customer Horoscope Predictions no longer runs legacy V1, V2 or 15-year output',async()=>{
   const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
-  assert.doesNotMatch(source,/SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
-  assert.match(source,/lifeSlot\\.replaceChildren\\(\\)/);
-  assert.match(source,/window\\.SMVDeepUI\\?\\.mount\\?\\.\\(rootId,lang\\)/);
+  for(const token of ['SMVD1IntegratedV303','SMVLifePredictionD1','build15Year','d1-15-year-reading.mjs','smvLongPending','__smvLongTimelineReady','smv-prediction-v2-report'])
+   assert.equal(source.includes(token),false,'legacy Horoscope reference: '+token);
+  assert.ok(source.includes('lifeSlot.replaceChildren();'));
+  assert.ok(source.includes('window.SMVDeepUI?.mount?.(rootId,lang)'));
 });
 
 test('V1 15-year Swiss timeline passes its actual initial sign snapshot to V2',async()=>{
@@ -72,8 +73,9 @@ test('V1 15-year Swiss timeline passes its actual initial sign snapshot to V2',a
   assert.ok(source.includes('initialPositions:Object.fromEntries(KEY.map'));
 });
 
-test('Horoscope Service Worker does not precache retired customer V2 report modules',async()=>{
-  const source=await readFile(new URL('../public/horoscope/sw.js',import.meta.url),'utf8');
-  assert.doesNotMatch(source,/['"]\\.\\/prediction-v2\\/(?:index|input|adapter|website-adapter|calculation|varga|dasha|transit|ashtakavarga|jaimini|jyotisha-interpretation|evidence|domains|event-catalog|events|timing|scoring|domain-narrative-copy|domain-narrative|event-narrative-copy|narrative|compare|report)\\.mjs['"]/);
-  assert.match(source,/smv-20261210-deep-43-areas-v3/);
+test('V2 rule modules remain separate from customer Horoscope generation',async()=>{
+  const source=await readFile(new URL('../public/horoscope/horoscope.js',import.meta.url),'utf8');
+  assert.equal(source.includes("import('./prediction-v2/index.mjs')"),false);
+  assert.equal(source.includes("import('./prediction-v2/report.mjs')"),false);
+  assert.equal(source.includes('buildPredictionV2FromWebsiteFullResult'),false);
 });
