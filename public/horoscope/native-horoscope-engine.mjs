@@ -87,6 +87,29 @@ export async function calculate(input) {
   const utcContext = resolveBirthTime(normalized);
   normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
 
+  // Keep the Basic chart's built-in Vimshottari "current" period aligned with
+  // the local calendar date at the selected birthplace. Vimshottari itself is
+  // calculated inside calculateVedicChart; Advanced/Special Dasa is not loaded.
+  const currentUtc = new Date();
+  const localParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: utcContext.timezone,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(currentUtc);
+  const part = type => localParts.find(item => item.type === type)?.value || '';
+  const dailyDate = part('year') + '-' + part('month') + '-' + part('day');
+  const dailyTime = part('hour') + ':' + part('minute') + ':' + part('second');
+  const dailyOffsetMinutes = offsetMinutesAt(utcContext.timezone, dailyDate, dailyTime);
+  normalized.referenceDate = dailyDate;
+  normalized.reportDate = dailyDate;
+
+  const dailyInput = {
+    ...normalized,
+    date: dailyDate,
+    time: dailyTime,
+    utcOffsetMinutes: dailyOffsetMinutes
+  };
   const result = await calculateFullHoroscope(normalized);
   if (!result || result.ok !== true || !result.chart ||
       !Array.isArray(result.chart.planets) || !result.chart.lagna) {
@@ -99,23 +122,6 @@ export async function calculate(input) {
   // these basic display layers, never the full report.
   await initializeSwissSolarEvents();
   const birthPanchang = panchang({...normalized, mode: 'birth'}, result.chart);
-  const currentUtc = new Date();
-  const localParts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: utcContext.timezone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hourCycle: 'h23'
-  }).formatToParts(currentUtc);
-  const part = type => localParts.find(item => item.type === type)?.value || '';
-  const dailyDate = part('year') + '-' + part('month') + '-' + part('day');
-  const dailyTime = part('hour') + ':' + part('minute') + ':' + part('second');
-  const dailyOffsetMinutes = offsetMinutesAt(utcContext.timezone, dailyDate, dailyTime);
-  const dailyInput = {
-    ...normalized,
-    date: dailyDate,
-    time: dailyTime,
-    utcOffsetMinutes: dailyOffsetMinutes
-  };
   const dailyPanchang = panchang(dailyInput);
   const dailyTransit = transit(dailyInput);
 
