@@ -10,6 +10,7 @@ const server=readFileSync(new URL('../server.js',import.meta.url),'utf8');
 const adminHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const publicAdminHtml=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const adminJs=readFileSync(new URL('../smvastro.mjs',import.meta.url),'utf8');
+const publicAdminJs=readFileSync(new URL('../public/smvastro.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
@@ -182,6 +183,8 @@ no(/advancedAnalysisPaymentEnabled|marriageMatchingPaymentEnabled/.test(adminJs)
 yes(adminJs.includes('advancedAnalysisEnabled:true')&&adminJs.includes('marriageMatchingEnabled:true'),'Admin dashboard always saves both features as ON');
 yes(server.includes("'/admin/horoscope-feature-settings',"),'Saving Horoscope prices invalidates the cached Admin settings immediately');
 yes(adminJs.includes('const SMV_ADMIN_DASHBOARD_TIMEOUT_MS=80000;'),'Admin dashboard allows the Render Free cold-start window.');
+yes(publicAdminJs.includes('const SMV_ADMIN_DASHBOARD_TIMEOUT_MS=80000;'),'Published Cloudflare Admin module allows the Render Free cold-start window.');
+yes(publicAdminJs.includes("withTimeout(renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS}),SMV_ADMIN_DASHBOARD_TIMEOUT_MS+5000)"),'Published Cloudflare Admin data request waits through the Render cold start.');
 yes(adminJs.includes("timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS}),SMV_ADMIN_DASHBOARD_TIMEOUT_MS+5000)"),'Initial Admin load waits longer than the Render cold-start window.');
 yes(adminJs.includes("renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS})"),'Admin workflow refresh uses the same cold-start-aware timeout.');
 
