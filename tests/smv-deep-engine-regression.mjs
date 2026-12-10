@@ -68,23 +68,23 @@ test('native English source builds all 43 areas without any Tamil text', () => {
       rep.title, rep.noun, rep.band, rep.meta.lagna, rep.meta.moon, rep.meta.nakshatra,
       ...rep.sections.flatMap(s => [s.title, ...s.paragraphs]),
       ...(rep.evidence || []).flatMap(e => [e.label, e.text])
-    ].join('\\n');
+    ].join('\n');
     assert.ok(rep.sections.length >= 10, area.id + ' English sections');
     assert.ok(allText.length > 3500, area.id + ' English report length');
-    assert.doesNotMatch(allText, /[\\u0B80-\\u0BFF]/, area.id + ' must be generated in English at source level');
-    assert.doesNotMatch(allText, /undefined|NaN|\\[object|Infinity/, area.id + ' broken values');
+    assert.doesNotMatch(allText, /[\u0B80-\u0BFF]/, area.id + ' must be generated in English at source level');
+    assert.doesNotMatch(allText, /undefined|NaN|\[object|Infinity/, area.id + ' broken values');
     const html = NS.engine.renderHTML(rep, { idPrefix: area.id + '-' });
     assert.ok(html.length > 1000, area.id + ' English HTML length');
     assert.doesNotMatch(html, /<details|<summary>/, area.id + ' must not contain nested layers');
-    assert.doesNotMatch(html, /[\\u0B80-\\u0BFF]/, area.id + ' HTML must not contain Tamil');
+    assert.doesNotMatch(html, /[\u0B80-\u0BFF]/, area.id + ' HTML must not contain Tamil');
   }
   const career = NS.engine.predict(chart, 'career', { refMs: REF, name: 'T', language: 'en' });
   const careerHtml = NS.engine.renderHTML(career);
-  assert.match(careerHtml, /<h3>Career &amp; Employment<\\/h3>/);
+  assert.match(careerHtml, /<h3>Career &amp; Employment<\/h3>/);
   assert.match(careerHtml, /Horoscope Summary/);
   assert.match(careerHtml, /Calculation Evidence/);
-  assert.match(deepEnglishSource, /function build\\(input\\)/);
-  assert.doesNotMatch(deepEnglishSource, /function translate\\(|const PAIRS=|const ACTIONS=|TERM_KEYS/);
+  assert.match(deepEnglishSource, /function build\(input\)/);
+  assert.doesNotMatch(deepEnglishSource, /function translate\(|const PAIRS=|const ACTIONS=|TERM_KEYS/);
 });
 
 test('output is deterministic for the same birth data and date', () => {
@@ -118,38 +118,38 @@ test('band thresholds are calibrated per area and bands are spread over the four
 });
 
 test('Deep 43-area panel is flat, uses language-specific source and snapshots all 43 for Save/Print', () => {
-  assert.match(deepUiSource, /\\.smv-advanced-part\\.life-predictions > \\.smv-advanced-part-content/);
-  assert.match(deepUiSource, /lifeSlot\\.replaceChildren\\(sec\\)/);
-  assert.match(deepUiSource, /function mount\\(rootId,language\\)/);
-  assert.match(deepUiSource, /AREA_IDS\\.length!==43/);
+  assert.match(deepUiSource, /\.smv-advanced-part\.life-predictions > \.smv-advanced-part-content/);
+  assert.match(deepUiSource, /lifeSlot\.replaceChildren\(sec\)/);
+  assert.match(deepUiSource, /function mount\(rootId,language\)/);
+  assert.match(deepUiSource, /AREA_IDS\.length!==43/);
   assert.match(deepUiSource, /className='smv-deep-area'/);
-  assert.match(deepUiSource, /async function generateAllAreas\\(state\\)/);
-  assert.match(deepUiSource, /await yieldToBrowser\\(\\)/);
-  assert.match(deepUiSource, /engine\\.predict\\(chart,areaId,\\{model,name,gender,refMs,language\\}\\)/);
-  assert.doesNotMatch(deepUiSource, /createElement\\(['"]details['"]\\)|createElement\\(['"]summary['"]\\)|addEventListener\\(['"]toggle['"]/);
-  assert.doesNotMatch(deepUiSource, /new MutationObserver|observer\\.observe\\(/);
-  assert.match(deepUiSource, /state\\.reports\\.clear\\(\\)/, 'Changing language must regenerate cached report source.');
-  assert.match(deepUiSource, /SMVDeepEnglish&&window\\.SMVDeepEnglish\\.build/);
-  assert.match(deepUiSource, /async function createFullPredictionSnapshot\\(reportRoot,language\\)/);
-  assert.match(deepUiSource, /state\\.reports\\.size!==43/);
-  assert.match(deepUiSource, /snapshotSlot\\.replaceChildren\\(full\\)/);
-  assert.doesNotMatch(deepPredictSource, /SMVDeepEnglish\\.translate|EN\\.translate/);
-  assert.match(deepPredictSource, /SMVDeepEnglish\\?\\.build/);
+  assert.match(deepUiSource, /async function generateAllAreas\(state\)/);
+  assert.match(deepUiSource, /await yieldToBrowser\(\)/);
+  assert.match(deepUiSource, /engine\.predict\(chart,areaId,\{model,name,gender,refMs,language\}\)/);
+  assert.doesNotMatch(deepUiSource, /createElement\(['"]details['"]\)|createElement\(['"]summary['"]\)|addEventListener\(['"]toggle['"]/);
+  assert.doesNotMatch(deepUiSource, /new MutationObserver|observer\.observe\(/);
+  assert.match(deepUiSource, /state\.reports\.clear\(\)/, 'Changing language must regenerate cached report source.');
+  assert.match(deepUiSource, /SMVDeepEnglish&&window\.SMVDeepEnglish\.build/);
+  assert.match(deepUiSource, /async function createFullPredictionSnapshot\(reportRoot,language\)/);
+  assert.match(deepUiSource, /state\.reports\.size!==43/);
+  assert.match(deepUiSource, /snapshotSlot\.replaceChildren\(full\)/);
+  assert.doesNotMatch(deepPredictSource, /SMVDeepEnglish\.translate|EN\.translate/);
+  assert.match(deepPredictSource, /SMVDeepEnglish\?\.build/);
   assert.doesNotMatch(deepPredictSource, /<details|<summary>/);
   assert.match(deepPredictSource, /smv-deep-section/);
-  assert.match(reportStoreSource, /createFullPredictionSnapshot\\(detail\\.root,lang\\)/);
+  assert.match(reportStoreSource, /createFullPredictionSnapshot\(detail\.root,lang\)/);
   assert.match(reportStoreSource, /Preparing all 43 predictions/);
   assert.match(reportStoreSource, /Preparing PDF/);
-  assert.match(reportStoreSource, /\\[lang\\]:cleanHtml\\(snapshotRoot\\)/);
-  assert.match(reportStoreSource, /detail\\?\\.basicOnly\\|\\|detail\\?\\.noSavePrint/);
-  assert.doesNotMatch(horoscopeSource, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
-  assert.match(horoscopeSource, /lifeSlot\\.replaceChildren\\(\\)/);
-  assert.match(horoscopeSource, /window\\.SMVDeepUI\\?\\.mount\\?\\.\\(rootId,lang\\)/);
-  assert.match(printCssSource, /#printReport #smvDeepPredictions \\.smv-deep-area/);
+  assert.match(reportStoreSource, /\[lang\]:cleanHtml\(snapshotRoot\)/);
+  assert.match(reportStoreSource, /detail\?\.basicOnly\|\|detail\?\.noSavePrint/);
+  assert.doesNotMatch(horoscopeSource, /SMVD1IntegratedV303|SMVLifePredictionD1|build15Year|d1-15-year-reading\.mjs|smvLongPending|__smvLongTimelineReady|smv-prediction-v2-report/);
+  assert.match(horoscopeSource, /lifeSlot\.replaceChildren\(\)/);
+  assert.match(horoscopeSource, /window\.SMVDeepUI\?\.mount\?\.\(rootId,lang\)/);
+  assert.match(printCssSource, /#printReport #smvDeepPredictions \.smv-deep-area/);
   assert.match(printCssSource, /border:0!important/);
   assert.doesNotMatch(printCssSource, /smv-deep-area>summary/);
-  assert.match(horoscopeSwSource, /'\\.\\/smv-deep-english\\.js'/);
-  assert.match(horoscopeHtmlSource, /smv-deep-ui\\.js\\?v=20261210-deep-43-areas-v3/);
-  assert.match(pwaSource, /getRegistration\\(\\)\\.then/);
+  assert.match(horoscopeSwSource, /'\.\/smv-deep-english\.js'/);
+  assert.match(horoscopeHtmlSource, /smv-deep-ui\.js\?v=20261210-deep-43-areas-v3/);
+  assert.match(pwaSource, /getRegistration\(\)\.then/);
 });
 
