@@ -83,19 +83,21 @@ public final class NativeHoroscopeActivity extends Activity {
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
+        page.setBackgroundColor(Color.rgb(255, 246, 229));
+        scroll.setBackgroundColor(Color.rgb(255, 246, 229));
         scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "அடிப்படை ஜாதகம் • Website Basic Calculation • Native Offline");
+        addHoroscopeHeader(page);
         heading("Firebase கணக்கு / Firebase Account");
         accountEmail = field(page, "Email / மின்னஞ்சல்", "");
         accountPassword = field(page, "Password / கடவுச்சொல்", "");
         accountPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         authStatus = text("Login செய்யாமல் Offline ஜாதகக் கணக்கீட்டைத் தொடரலாம். Saved reports மற்றும் கணக்கு அம்சங்களுக்கு Login செய்யவும்.", 13, false);
-        NativeUi.styleStatus(authStatus);
+        styleHoroscopeStatus(authStatus);
         page.addView(authStatus);
         addActionButton(page, "Login / உள்நுழை", this::loginAccount);
         registerAction = new Button(this);
         registerAction.setText("Register / புதிய கணக்கு");
-        NativeUi.styleButton(registerAction);
+        styleHoroscopeButton(registerAction);
         registerAction.setOnClickListener(view -> {
             registrationFields.setVisibility(android.view.View.VISIBLE);
             registerAction.setVisibility(android.view.View.GONE);
@@ -108,14 +110,14 @@ public final class NativeHoroscopeActivity extends Activity {
         accountPhone = field(registrationFields, "மொபைல் எண் / Mobile", "");
         registerSubmit = new Button(this);
         registerSubmit.setText("Submit Registration / பதிவு செய்க");
-        NativeUi.styleButton(registerSubmit);
+        styleHoroscopeButton(registerSubmit);
         registerSubmit.setOnClickListener(view -> registerAccount());
         registrationFields.addView(registerSubmit, params());
         page.addView(registrationFields, params());
         addActionButton(page, "Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", this::requestPasswordReset);
         authLogout = new Button(this);
         authLogout.setText("Logout / வெளியேறு");
-        NativeUi.styleButton(authLogout);
+        styleHoroscopeButton(authLogout);
         authLogout.setVisibility(android.view.View.GONE);
         authLogout.setOnClickListener(view -> logoutAccount());
         page.addView(authLogout, params());
@@ -130,19 +132,19 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch.setHint("Type city, town or village");
         locationSearchButton = new Button(this);
         locationSearchButton.setText("Search Location / இடத்தைத் தேடு");
-        NativeUi.styleButton(locationSearchButton);
+        styleHoroscopeButton(locationSearchButton);
         locationSearchButton.setOnClickListener(view -> searchBirthLocation());
         page.addView(locationSearchButton, params());
         locationStatus = text("பிறந்த இடத்தைத் தேடி தேர்வு செய்யவும்.", 13, false);
-        NativeUi.styleStatus(locationStatus);
+        styleHoroscopeStatus(locationStatus);
         page.addView(locationStatus, params());
         heading("UTC நேர மாற்றம் / UTC Time");
         utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
-        NativeUi.styleOutput(utcStatus);
+        styleHoroscopePanel(utcStatus);
         page.addView(utcStatus, params());
         utcPreviewButton = new Button(this);
         utcPreviewButton.setText("Show UTC Time / UTC நேரத்தைக் காட்டு");
-        NativeUi.styleButton(utcPreviewButton);
+        styleHoroscopeButton(utcPreviewButton);
         utcPreviewButton.setOnClickListener(view -> previewUtcBirthTime());
         page.addView(utcPreviewButton, params());
         TextWatcher utcInputWatcher = new TextWatcher() {
@@ -161,11 +163,11 @@ public final class NativeHoroscopeActivity extends Activity {
         timezone = hiddenValue("");
         calculate = new Button(this);
         calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
-        NativeUi.styleButton(calculate);
+        styleHoroscopeButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
-        NativeUi.styleStatus(status);
+        styleHoroscopeStatus(status);
         NativeUi.addGap(page, this, 12);
         page.addView(status);
         output = new LinearLayout(this);
@@ -216,7 +218,7 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         calculate.setEnabled(false);
-        status.setText("அடிப்படை ஜாதகம் • D1, D9, பஞ்சாங்கம் கணக்கிடப்படுகிறது…");
+        status.setText("அடிப்படை ஜாதகம் • நான்கு கட்டங்கள், அட்டவணைகள், விம்சோத்தரி தசை கணக்கிடப்படுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
@@ -295,12 +297,13 @@ public final class NativeHoroscopeActivity extends Activity {
         addSouthIndianChart("ராசிக் கட்டம் (D-1) / Rasi Chart", chart, false);
         addSouthIndianChart("நவாம்சக் கட்டம் (D-9) / Navamsa Chart", chart, true);
         addBhavaChart(chart);
+        addSouthIndianChart("தற்போதைய கோச்சாரக் கட்டம் / Current Transit Chart",
+                result.optJSONObject("transit"), false);
         addPlanetPositions(chart);
         addBhavaTable(chart.optJSONArray("bhavas"), chart.optJSONArray("planets"));
         addPlanetStrength(chart.optJSONArray("planets"));
         addShadbala(chart.optJSONArray("planets"));
         addBhavaBala(chart.optJSONObject("bhavaBala"));
-        addPanchangSection("இன்றைய உள்ளூர் பஞ்சாங்கம் / Current Local Panchang", result.optJSONObject("dailyPanchang"));
         addTransitSummary(result.optJSONObject("transit"));
         addVimshottariDasa(chart.optJSONObject("dashas"));
         addResultSection("கணக்கீட்டு முறை / Calculation Engine",
@@ -1087,10 +1090,21 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private EditText field(LinearLayout page, String label, String initial) {
         TextView caption = text(label, 13, true);
-        NativeUi.styleLabel(caption);
+        caption.setTextColor(Color.rgb(92, 42, 34));
+        caption.setTypeface(Typeface.SERIF, Typeface.BOLD);
         page.addView(caption);
         EditText input = new EditText(this);
-        NativeUi.styleField(input);
+        input.setTextColor(Color.rgb(62, 43, 34));
+        input.setHintTextColor(Color.rgb(147, 121, 95));
+        input.setTextSize(15);
+        input.setPadding(dp(14), dp(11), dp(14), dp(11));
+        input.setSingleLine(true);
+        input.setMinHeight(dp(49));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(Color.rgb(255, 253, 247));
+        inputBg.setCornerRadius(dp(14));
+        inputBg.setStroke(dp(1), Color.rgb(211, 174, 99));
+        input.setBackground(inputBg);
         input.setText(initial);
         page.addView(input, params());
         return input;
@@ -1117,16 +1131,18 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void heading(String value) {
-        TextView label = text(value, 17, true);
-        NativeUi.styleLabel(label);
-        NativeUi.addGap(page, this, 10);
+        TextView label = text(value, 18, true);
+        label.setTextColor(Color.rgb(105, 29, 39));
+        label.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        label.setPadding(0, dp(13), 0, dp(7));
+        NativeUi.addGap(page, this, 8);
         page.addView(label);
     }
 
     private void addActionButton(LinearLayout parent, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
-        NativeUi.styleButton(button);
+        styleHoroscopeButton(button);
         button.setOnClickListener(view -> action.run());
         parent.addView(button, params());
     }
