@@ -288,7 +288,7 @@ const DASHBOARD_SIGNAL_PATHS=new Set([
   '/astrologer/change-payout','/admin/payout-change-status','/admin/astrologer-quiz/load-defaults',
   '/admin/astrologer-quiz/questions','/admin/astrologer-quiz/questions/delete',
   '/admin/astrologer-auto-approval/settings','/webhooks/google-form/astrologer-qualification',
-  '/astrologer/withdrawal-request','/admin/withdrawal-mark-paid','/admin/dashboard-touch',
+  '/astrologer/withdrawal-request','/admin/withdrawal-mark-paid','/admin/dashboard-touch','/admin/horoscope-feature-settings',
   '/appointment-booking','/razorpay/webhook'
 ]);
 
