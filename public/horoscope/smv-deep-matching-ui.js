@@ -22,9 +22,11 @@ async function loadBundle(){
  const chunks=await Promise.all(PARTS.map(async f=>{const r=await fetch(urlFor(f),{credentials:'same-origin'});if(!r.ok)throw new Error(f+' could not be loaded (HTTP '+r.status+').');return (await r.text()).trim()}));
  const binary=atob(chunks.join('')),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
  const code=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
- const blobUrl=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
- try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=blobUrl;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error('Deep matching calculation module did not initialise.'));document.head.appendChild(s)})}
- finally{URL.revokeObjectURL(blobUrl)}
+ // The Horoscope CSP deliberately does not allow blob: in script-src.
+ // Execute this same-origin, repository-bundled source using the existing
+ // 'unsafe-eval' allowance rather than creating a blocked blob: script URL.
+ const execute=new Function(code+'\n//# sourceURL=smv-deep-matching-engine.bundle.js');
+ execute.call(window);
 }
 function compose(b,g,opts){
  const hooks=window.SMVDeep?.hooks,base=hooks?.mangal;
