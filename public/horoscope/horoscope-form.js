@@ -397,7 +397,7 @@ if(lat===''||lon===''){
             // calculation. Save/generate ONLY that language now; never recalculate or build both languages.
             if(completedFull){
               window.__smvSetReportContext?.('advanced_analysis',{...originalBirth,language:next});
-              window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'advanced_analysis',root:target,generationLanguage:next,birthIdentity:window.__smvGetReportContext('advanced_analysis')||originalBirth,name:reportName,calculation:completedFull}}));
+              window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'advanced_analysis',fullReport:true,root:target,generationLanguage:next,birthIdentity:window.__smvGetReportContext('advanced_analysis')||originalBirth,name:reportName,calculation:completedFull}}));
             }
           }finally{busy=false;}
         };
@@ -443,7 +443,7 @@ if(lat===''||lon===''){
             completedFull=window.__smvLastFullReport;
             window.__smvLocalizeTamilResult?.(target,generationLanguage);if(generationLanguage==='en')window.__smvApplyEnglishToHoroscope?.(target);target.dataset.resultLanguage=generationLanguage;target.dataset.generationLanguage=generationLanguage;
             target.classList.remove('hidden'); target.setAttribute('aria-busy','false');
-            window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'advanced_analysis',root:target,generationLanguage,prepareViews:buildViews,birthIdentity:window.__smvGetReportContext('advanced_analysis'),name:($('englishAstroName')?.value||'Horoscope').trim(),calculation:window.__smvLastFullReport||generated}}));
+            window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'advanced_analysis',fullReport:true,root:target,generationLanguage,prepareViews:buildViews,birthIdentity:window.__smvGetReportContext('advanced_analysis'),name:($('englishAstroName')?.value||'Horoscope').trim(),calculation:window.__smvLastFullReport||generated}}));
           };
           window.__smvPaidFullReportLaunch=fullReportLaunch;
           const allowed=await window.__smvRequireHoroscopeFeatureAccess('advanced_analysis',englishAdvancedRoot,runEnglishAdvanced);
