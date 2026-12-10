@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -1169,6 +1168,86 @@ public final class NativeHoroscopeActivity extends Activity {
                         ? "Time Zone பெற முடியவில்லை." : error.getMessage()));
             }
         });
+    }
+
+    private void addHoroscopeHeader(LinearLayout parent) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(dp(18), dp(20), dp(18), dp(20));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(111, 12, 35), Color.rgb(166, 24, 52)});
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(2), Color.rgb(224, 177, 71));
+        header.setBackground(bg);
+
+        TextView brand = text("✦  SMV • ஜாதகம்", 14, true);
+        brand.setTextColor(Color.rgb(255, 219, 130));
+        brand.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER);
+        header.addView(brand, params());
+
+        TextView title = text("SMV HOROSCOPE", 27, true);
+        title.setTextColor(Color.WHITE);
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(7), 0, dp(5));
+        header.addView(title, params());
+
+        TextView subtitle = text("அடிப்படை ஜாதகம் • Website Basic Calculation • Native Offline", 14, false);
+        subtitle.setTextColor(Color.rgb(255, 231, 181));
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setLineSpacing(dp(2), 1.02f);
+        header.addView(subtitle, params());
+
+        View accent = new View(this);
+        accent.setBackgroundColor(Color.rgb(224, 177, 71));
+        LinearLayout.LayoutParams accentLp = new LinearLayout.LayoutParams(dp(50), dp(3));
+        accentLp.topMargin = dp(13);
+        header.addView(accent, accentLp);
+
+        LinearLayout.LayoutParams headerLp = params();
+        headerLp.bottomMargin = dp(17);
+        parent.addView(header, headerLp);
+    }
+
+    private void styleHoroscopeButton(Button button) {
+        button.setAllCaps(false);
+        button.setTextColor(Color.rgb(255, 238, 196));
+        button.setTextSize(16);
+        button.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        button.setMinHeight(dp(52));
+        button.setPadding(dp(15), dp(10), dp(15), dp(10));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(119, 16, 39), Color.rgb(171, 26, 55)});
+        bg.setCornerRadius(dp(15));
+        bg.setStroke(dp(2), Color.rgb(220, 173, 69));
+        button.setBackground(bg);
+        button.setElevation(dp(2));
+    }
+
+    private void styleHoroscopeStatus(TextView view) {
+        view.setTextColor(Color.rgb(101, 47, 34));
+        view.setTextSize(14);
+        view.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        view.setPadding(dp(13), dp(11), dp(13), dp(11));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(255, 239, 197));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Color.rgb(216, 174, 89));
+        view.setBackground(bg);
+    }
+
+    private void styleHoroscopePanel(TextView view) {
+        view.setTextColor(Color.rgb(76, 49, 37));
+        view.setTextSize(14);
+        view.setLineSpacing(dp(3), 1.04f);
+        view.setPadding(dp(14), dp(13), dp(14), dp(13));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(255, 253, 247));
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), Color.rgb(216, 181, 118));
+        view.setBackground(bg);
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
