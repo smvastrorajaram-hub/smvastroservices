@@ -2943,18 +2943,16 @@ app.post("/razorpay/webhook", express.raw({ type: "application/json" }), async (
 // the backend only supplies Admin pricing, creates/verifies Razorpay orders and
 // records a per-customer/per-report entitlement.
 const HOROSCOPE_FEATURES=new Set(["advanced_analysis","marriage_matching"]);
-function horoscopeFeatureDefaults(){return {advancedAnalysisEnabled:false,advancedAnalysisPrice:0,marriageMatchingEnabled:false,marriageMatchingPrice:0};}
-function normalizeHoroscopeFeature(enabled,price){
+function horoscopeFeatureDefaults(){return {advancedAnalysisEnabled:true,advancedAnalysisPrice:0,marriageMatchingEnabled:true,marriageMatchingPrice:0};}
+function normalizeHoroscopeFeature(price){
   const p=Math.round(Number(price)*100)/100;
-  // Preserve the Admin toggle as a separate dashboard setting.
-  // Full access and payment rules are driven by configured price + Login.
   const savedPrice=Number.isFinite(p)&&p>=0?p:0;
-  return {enabled:enabled===true,price:savedPrice};
+  return {enabled:true,price:savedPrice};
 }
 function normalizeHoroscopeSettings(raw={}){
-  const a=normalizeHoroscopeFeature(raw.advancedAnalysisEnabled,raw.advancedAnalysisPrice);
-  const m=normalizeHoroscopeFeature(raw.marriageMatchingEnabled,raw.marriageMatchingPrice);
-  return {...raw,advancedAnalysisEnabled:a.enabled,advancedAnalysisPrice:a.price,marriageMatchingEnabled:m.enabled,marriageMatchingPrice:m.price};
+  const a=normalizeHoroscopeFeature(raw.advancedAnalysisPrice);
+  const m=normalizeHoroscopeFeature(raw.marriageMatchingPrice);
+  return {...raw,advancedAnalysisEnabled:true,advancedAnalysisPrice:a.price,marriageMatchingEnabled:true,marriageMatchingPrice:m.price};
 }
 async function getHoroscopePaymentSettings(){
   try{const snap=await db.collection("smv_settings").doc("horoscopePayment").get();return normalizeHoroscopeSettings({...horoscopeFeatureDefaults(),...(snap.exists?snap.data():{})});}
@@ -2963,8 +2961,7 @@ async function getHoroscopePaymentSettings(){
 function horoscopeFeaturePrice(cfg,feature){
   const raw=feature==="advanced_analysis"?cfg.advancedAnalysisPrice:cfg.marriageMatchingPrice;
   const p=Math.round(Number(raw)*100)/100,price=Number.isFinite(p)&&p>=0?p:0;
-  // Payment is available only for a configured positive price. Admin ON/OFF
-  // is retained for display but never creates a separate access rule.
+  // A positive price triggers the Payment flow; zero means Login unlocks Full.
   return {enabled:price>=1,price};
 }
 function cleanReportKey(v){const s=String(v||"").trim();return /^[a-f0-9]{64}$/i.test(s)?s:"";}
@@ -2977,11 +2974,11 @@ app.get("/horoscope-auth/session",async(req,res)=>{const user=await requireUser(
 app.get("/horoscope-feature-config",async(_req,res)=>{res.set("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.set("Pragma","no-cache");res.set("Expires","0");const c=await getHoroscopePaymentSettings(),a=horoscopeFeaturePrice(c,"advanced_analysis"),m=horoscopeFeaturePrice(c,"marriage_matching");return res.json({success:true,advanced_analysis:{...a,mode:a.enabled?"paid":"free_login"},marriage_matching:{...m,mode:m.enabled?"paid":"free_login"}});});
 app.post("/admin/horoscope-feature-settings",async(req,res)=>{
   const user=await requireUser(req,res);if(!user)return;if(!(await isAdminUser(user)))return res.status(403).json({error:"Admin access denied."});
-  const b=req.body||{},ae=b.advancedAnalysisEnabled===true,me=b.marriageMatchingEnabled===true;
+  const b=req.body||{};
   const ap=Math.round(Number(b.advancedAnalysisPrice)*100)/100,mp=Math.round(Number(b.marriageMatchingPrice)*100)/100;
   if(!Number.isFinite(ap)||ap<0||!Number.isFinite(mp)||mp<0)return res.status(400).json({error:"Horoscope prices must be zero or a positive number."});
-  // Preserve the selected price independently of the Admin toggle.
-  const data={advancedAnalysisEnabled:ae,advancedAnalysisPrice:ap,marriageMatchingEnabled:me,marriageMatchingPrice:mp,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid};
+  // Both Horoscope services stay Admin ON; only their configured prices vary.
+  const data={advancedAnalysisEnabled:true,advancedAnalysisPrice:ap,marriageMatchingEnabled:true,marriageMatchingPrice:mp,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid};
   await db.collection("smv_settings").doc("horoscopePayment").set(data,{merge:true});return res.json({success:true,settings:data});
 });
 app.post("/horoscope-payment/create-order",async(req,res)=>{
