@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const dir = new URL('../public/horoscope/', import.meta.url).pathname;
 globalThis.SMVDeep = {};
 for (const f of ['smv-deep-core.js', 'smv-deep-common.js', 'smv-deep-ingress.js', 'smv-deep-bank.js', 'smv-deep-domains.js', 'smv-deep-engine.js', 'smv-deep-hooks.js', 'smv-deep-timing.js']) require(dir + f);
-const engineB64 = Array.from({ length: 8 }, (_, i) => readFileSync(dir + `smv-deep-matching-engine-${String(i + 1).padStart(2, '0')}.txt`, 'utf8').trim()).join('');
+const engineB64 = Array.from({ length: 12 }, (_, i) => readFileSync(dir + `smv-deep-matching-engine-${String(i + 1).padStart(2, '0')}.txt`, 'utf8').trim()).join('');
 const matchingSource = gunzipSync(Buffer.from(engineB64, 'base64')).toString('utf8');
 runInThisContext(matchingSource, { filename: 'smv-deep-matching-engine.bundle.js' });
 const NS = globalThis.SMVDeep;
