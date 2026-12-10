@@ -41,7 +41,8 @@ function lang(){
   if(v==='ta'||v==='en')return v;
   return 'ta';
  }
- const contextLanguage=String(window.__smvGetReportContext?.('advanced_analysis')?.language||'').toLowerCase();
+ let contextLanguage='';
+ try{contextLanguage=String(window.__smvGetReportContext?.('advanced_analysis')?.language||'').toLowerCase();}catch(_){}
  if(contextLanguage==='ta'||contextLanguage==='en')return contextLanguage;
  return document.documentElement.lang==='ta'?'ta':'en';
 }
