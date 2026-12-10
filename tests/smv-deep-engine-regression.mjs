@@ -70,8 +70,8 @@ test('predictAll returns all 43 reports and the English renderer localises repor
     assert.match(html, /<h3>/, areaId + ' should have a report heading');
   }
   const career = NS.engine.renderHTML(all.areas.career, { translate: true, idPrefix: 'career-' });
-  assert.match(career, /<h3>Career &amp; Employment<\\/h3>/);
-  assert.match(career, /<summary>Horoscope Summary<\\/summary>/);
+  assert.match(career, /<h3>Career &amp; Employment<\/h3>/);
+  assert.match(career, /<summary>Horoscope Summary<\/summary>/);
   assert.match(career, /Calculation Evidence/);
   assert.doesNotMatch(career, /தொழில் & வேலை/);
   assert.match(deepEnglishSource, /const ACTIONS=/);
