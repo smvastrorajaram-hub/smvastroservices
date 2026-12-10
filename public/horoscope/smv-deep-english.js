@@ -128,7 +128,7 @@ const PAIRS=[
 ["சந்திரனுக்கு இருபுறமும் துணைக் கிரகங்கள் இல்லாத கேமத்ரும அமைப்பு மன உறுதியைச் சோதிக்கும்; நம்பகமான ஆதரவு வட்டம் {n} விஷயங்களில் பாதுகாப்பைத் தரும்","Kemadruma Yoga, when the Moon has no planets on either side, can test emotional resilience; a reliable support network provides protection in {n}."],
 ["சந்திரனுக்கு 2-ஆம் இடத்தில் கிரகம் இருப்பதால் (சுனபா) {n} சார்ந்த விஷயங்களில் சுய முயற்சியால் ஈட்டும் பலம் கூடும்","Sunapha Yoga, formed by a planet in the 2nd house from the Moon, supports gains through self-effort in {n}."],
 ["சந்திரனுக்கு 12-ஆம் இடத்தில் கிரகம் இருப்பதால் (அனபா) {n} விஷயங்களில் நற்குணமும் மன நிறைவும் உங்களுக்குப் பெயர் சேர்க்கும்","Anapha Yoga, formed by a planet in the 12th house from the Moon, supports good character and inner fulfilment in {n}."],
-["சந்திரனுக்கு இருபுறமும் கிரகங்கள் இருப்பதால் (துருதுரா) {n} விஷயங்களில் இருபுறத்திலிருந்தும் உதவி வரும்","Durudhara Yoga, formed by planets on both sides of the Moon, can bring support from multiple directions in {n}."]
+["சந்திரனுக்கு இருபுறமும் கிரகங்கள் இருப்பதால் (துருதுரா) {n} விஷயங்களில் இருபுறத்திலிருந்தும் உதவி வரும்","Durudhara Yoga, formed by planets on both sides of the Moon, can bring support from multiple directions in {n}."],
 ["கஜகேசரி யோகம்","Gajakesari Yoga"],
 ["புதாதித்ய யோகம்","Budha Aditya Yoga"],
 ["தர்மகர்மாதிபதி யோகம்","Dharma-Karmadhipati Yoga"],
