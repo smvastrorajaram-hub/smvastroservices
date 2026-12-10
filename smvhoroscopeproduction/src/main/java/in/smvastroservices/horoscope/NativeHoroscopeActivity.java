@@ -302,11 +302,142 @@ public final class NativeHoroscopeActivity extends Activity {
         addBhavaBala(chart.optJSONObject("bhavaBala"));
         addPanchangSection("இன்றைய உள்ளூர் பஞ்சாங்கம் / Current Local Panchang", result.optJSONObject("dailyPanchang"));
         addTransitSummary(result.optJSONObject("transit"));
+        addVimshottariDasa(chart.optJSONObject("dashas"));
         addResultSection("கணக்கீட்டு முறை / Calculation Engine",
                 "Local Swiss Ephemeris WASM + bundled ephemeris files\n" +
                 "Internet is not used for horoscope calculation.\n" +
-                "Basic Calculation only • D1 / D9 / Graha / Bhava / Shadbala / Panchang.\n" +
-                "Advanced Analysis, Vimshottari Dasa and prediction reports are not run in this APK flow.");
+                "Basic Calculation: D1 / D9 / Graha / Sripati Bhava / Shadbala / Bhava Bala / Panchang / Vimshottari Dasa.\n" +
+                "Advanced Analysis and Special Dasa / prediction reports are excluded.");
+    }
+
+    private void addVimshottariDasa(JSONObject dashas) {
+        LinearLayout card = newResultCard("விம்சோத்தரி தசா / Vimshottari Dasha");
+        if (dashas == null) {
+            addResultRow(card, "நிலை / Status", "விம்சோத்தரி தசா தரவு கிடைக்கவில்லை / Dasha data is unavailable.");
+            return;
+        }
+
+        addResultRow(card, "பிறப்பு தசை இருப்பு / Balance at birth",
+                dashas.optString("balanceYears", "—") + " years");
+        addResultRow(card, "ஆண்டு கணக்கீடு / Year convention",
+                dashas.optString("yearConvention", "—"));
+
+        JSONObject current = dashas.optJSONObject("current");
+        if (current != null) {
+            addResultRow(card, "தற்போதைய மகாதசை / Current Mahadasha",
+                    dasaCurrentLabel(current.optJSONObject("mahadasha")));
+            addResultRow(card, "தற்போதைய புக்தி / Current Antardasha",
+                    dasaCurrentLabel(current.optJSONObject("antardasha")));
+            addResultRow(card, "தற்போதைய அந்தரம் / Current Pratyantardasha",
+                    dasaCurrentLabel(current.optJSONObject("pratyantardasha")));
+            addResultRow(card, "கணக்கீட்டு தேதி / Reference date",
+                    current.optString("referenceDate", "—"));
+        }
+
+        JSONArray periods = dashas.optJSONArray("periods");
+        if (periods == null || periods.length() == 0) {
+            addResultRow(card, "மகாதசைகள் / Mahadashas", "தசைக் கால அட்டவணை கிடைக்கவில்லை / No periods available.");
+            return;
+        }
+
+        TextView hint = text("ஒவ்வொரு மகாதசையையும் தொட்டால் புக்திகள் திறக்கும். புக்தியைத் தொட்டால் பிரத்யந்தர்தசை விவரங்கள் தெரியும்.",
+                12, false);
+        hint.setTextColor(Color.rgb(91, 106, 124));
+        hint.setPadding(0, dp(4), 0, dp(10));
+        card.addView(hint, params());
+
+        for (int i = 0; i < periods.length(); i++) {
+            JSONObject period = periods.optJSONObject(i);
+            if (period == null) continue;
+            String lord = displayDasaLord(period.optString("lord"));
+            String start = period.optString("start", "—");
+            String end = period.optString("end", "—");
+            TextView mahadashaHeader = text("＋  " + (i + 1) + ". " + lord + "  •  " + start + " – " + end, 14, true);
+            mahadashaHeader.setTextColor(Color.rgb(25, 66, 98));
+            mahadashaHeader.setPadding(dp(11), dp(12), dp(11), dp(12));
+            mahadashaHeader.setBackground(chartCellBackground(false));
+            mahadashaHeader.setClickable(true);
+            mahadashaHeader.setFocusable(true);
+
+            LinearLayout mahadashaDetails = new LinearLayout(this);
+            mahadashaDetails.setOrientation(LinearLayout.VERTICAL);
+            mahadashaDetails.setPadding(dp(10), dp(7), dp(5), dp(8));
+            mahadashaDetails.setVisibility(View.GONE);
+
+            JSONArray antardashas = period.optJSONArray("antardashas");
+            if (antardashas == null || antardashas.length() == 0) {
+                addResultRow(mahadashaDetails, "புக்தி / Antardasha", "தரவு இல்லை / Unavailable");
+            } else {
+                for (int j = 0; j < antardashas.length(); j++) {
+                    JSONObject antar = antardashas.optJSONObject(j);
+                    if (antar == null) continue;
+                    String antarLord = displayDasaLord(antar.optString("lord"));
+                    TextView antarHeader = text("＋  " + antarLord + "  •  " +
+                            antar.optString("start", "—") + " – " + antar.optString("end", "—"), 13, true);
+                    antarHeader.setTextColor(Color.rgb(104, 63, 39));
+                    antarHeader.setPadding(dp(9), dp(9), dp(8), dp(9));
+                    antarHeader.setBackground(chartCellBackground(true));
+                    antarHeader.setClickable(true);
+                    antarHeader.setFocusable(true);
+
+                    LinearLayout pratyantarDetails = new LinearLayout(this);
+                    pratyantarDetails.setOrientation(LinearLayout.VERTICAL);
+                    pratyantarDetails.setPadding(dp(10), dp(3), dp(4), dp(7));
+                    pratyantarDetails.setVisibility(View.GONE);
+                    JSONArray pratyantars = antar.optJSONArray("pratyantars");
+                    if (pratyantars == null || pratyantars.length() == 0) {
+                        addResultRow(pratyantarDetails, "பிரத்யந்தரம் / Pratyantardasha", "தரவு இல்லை / Unavailable");
+                    } else {
+                        for (int k = 0; k < pratyantars.length(); k++) {
+                            JSONObject sub = pratyantars.optJSONObject(k);
+                            if (sub == null) continue;
+                            addResultRow(pratyantarDetails, displayDasaLord(sub.optString("lord")),
+                                    sub.optString("start", "—") + " – " + sub.optString("end", "—"));
+                        }
+                    }
+                    antarHeader.setOnClickListener(view -> {
+                        boolean show = pratyantarDetails.getVisibility() != View.VISIBLE;
+                        pratyantarDetails.setVisibility(show ? View.VISIBLE : View.GONE);
+                        antarHeader.setText((show ? "－  " : "＋  ") + antarLord + "  •  " +
+                                antar.optString("start", "—") + " – " + antar.optString("end", "—"));
+                    });
+                    mahadashaDetails.addView(antarHeader, params());
+                    mahadashaDetails.addView(pratyantarDetails, params());
+                }
+            }
+
+            mahadashaHeader.setOnClickListener(view -> {
+                boolean show = mahadashaDetails.getVisibility() != View.VISIBLE;
+                mahadashaDetails.setVisibility(show ? View.VISIBLE : View.GONE);
+                mahadashaHeader.setText((show ? "－  " : "＋  ") + (i + 1) + ". " + lord + "  •  " + start + " – " + end);
+            });
+            LinearLayout.LayoutParams headerLp = params();
+            headerLp.bottomMargin = dp(4);
+            card.addView(mahadashaHeader, headerLp);
+            card.addView(mahadashaDetails, params());
+        }
+    }
+
+    private String dasaCurrentLabel(JSONObject period) {
+        if (period == null) return "—";
+        return displayDasaLord(period.optString("lord")) + "  •  " +
+                period.optString("start", "—") + " – " + period.optString("end", "—");
+    }
+
+    private String displayDasaLord(String lord) {
+        if (lord == null) return "—";
+        switch (lord.trim()) {
+            case "சூரியன்": case "Sun": return "சூரியன் / Sun";
+            case "சந்திரன்": case "Moon": return "சந்திரன் / Moon";
+            case "செவ்வாய்": case "Mars": return "செவ்வாய் / Mars";
+            case "புதன்": case "Mercury": return "புதன் / Mercury";
+            case "குரு": case "Jupiter": return "குரு / Jupiter";
+            case "சுக்கிரன்": case "Venus": return "சுக்கிரன் / Venus";
+            case "சனி": case "Saturn": return "சனி / Saturn";
+            case "ராகு": case "Rahu": return "ராகு / Rahu";
+            case "கேது": case "Ketu": return "கேது / Ketu";
+            default: return lord;
+        }
     }
 
     private LinearLayout newResultCard(String heading) {
