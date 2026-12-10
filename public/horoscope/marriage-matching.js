@@ -656,14 +656,23 @@ function renderPublicPorutham(b,g,out){
  out.dataset.resultLanguage=lang();
 }
 async function matchingViews(b,g,out){
- const original=lang(),views={[original]:out.innerHTML},other=original==='ta'?'en':'ta';
- // Never overwrite the real result during Save: it contains the live Save/Print controls.
+ const original=lang(),other=original==='ta'?'en':'ta',deepUI=window.SMVDeepMatchingUI;
+ if(typeof deepUI?.renderSnapshot!=='function')throw Error(T('The Deep Marriage Matching Save / Print module is not ready.','ஆழ்ந்த திருமணப் பொருத்த Save / Print பகுதி இன்னும் தயாராகவில்லை.'));
+ // Save the same 15-year forecast that is currently shown, including a chosen start date.
+ const liveDeep=out.querySelector('#smvDeepMatching');
+ const refMs=Number(liveDeep?.dataset?.refMs)||Date.now();
+ const startMs=Number(liveDeep?.dataset?.startMs)||undefined;
+ const cleanBase=document.createElement('div');
+ cleanBase.innerHTML=out.innerHTML;
+ cleanBase.querySelector('#smvDeepMatching')?.remove();
+ const views={[original]:cleanBase.innerHTML+await deepUI.renderSnapshot(b,g,original,{refMs,startMs})};
+ // Never overwrite the real result during Save: the live report contains Save / Print controls.
  const detached=document.createElement('div');
  window.__smvSnapshotBusy=true;
  try{
   document.documentElement.lang=other;
   await renderMatching(b,g,detached,true);
-  views[other]=detached.innerHTML;
+  views[other]=detached.innerHTML+await deepUI.renderSnapshot(b,g,other,{refMs,startMs});
  }finally{
   document.documentElement.lang=original;
   window.__smvSnapshotBusy=false;
