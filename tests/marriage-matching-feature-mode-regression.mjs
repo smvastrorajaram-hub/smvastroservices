@@ -6,6 +6,8 @@ const matching=readFileSync(new URL('../public/horoscope/marriage-matching.js',i
 const policy=readFileSync(new URL('../public/horoscope/config.js',import.meta.url),'utf8');
 const form=readFileSync(new URL('../public/horoscope/horoscope-form.js',import.meta.url),'utf8');
 const reportStore=readFileSync(new URL('../public/horoscope/report-store.mjs',import.meta.url),'utf8');
+const server=readFileSync(new URL('../server.js',import.meta.url),'utf8');
+const adminHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/horoscope/index.html',import.meta.url),'utf8');
 const workers=[
  readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),
@@ -154,6 +156,14 @@ yes(reportStore.includes("window.addEventListener('smv:marriage-matching-rendere
 yes(reportStore.includes('if(owner()&&!detail?.basicOnly&&!detail?.noSavePrint&&!detail?.saveRequiresLogin)'),'Save/Print only attaches to logged-in, Full reports');
 no(/off_public_basic|off_free_full|off_full_no_export|off_full_export/.test(policy),'The Admin OFF access-policy branches are removed');
 no(/adminOffPositive|adminOffZero|adminOnPositive/.test(matching),'Marriage Matching no longer has separate Admin ON/OFF access branches');
+yes(server.includes('return {enabled:enabled===true,price:savedPrice};'),'Backend preserves Admin ON with ₹0 as a valid stored setting');
+yes(server.includes('return {enabled:price>=1,price};'),'Backend payment availability is derived from price only');
+no(server.includes('if(ae&&(!Number.isFinite(ap)||ap<1))'),'Backend allows Admin ON + ₹0 for Advanced Analysis');
+no(server.includes('if(me&&(!Number.isFinite(mp)||mp<1))'),'Backend allows Admin ON + ₹0 for Marriage Matching');
+yes(server.includes('if(!Number.isFinite(f.price)||Number(f.price)<1)'), 'Server payment order requires a configured positive price');
+no(server.includes('if(!f.enabled||!Number.isFinite(f.price)'), 'Server payment does not use Admin ON/OFF as a payment gate');
+yes(adminHtml.includes('At ₹0, visitors receive Basic and Customer Login unlocks Full free.'),'Admin panel explains the ₹0 Login-to-Full flow');
+
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
 yes(matching.includes("function mmReportValue(value){return lang()==='en'?mmEnglishReportText(value):mmTamilReportText(value);}"),'Full Matching dynamic report values select the correct English or Tamil formatter');
