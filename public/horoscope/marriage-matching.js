@@ -2169,7 +2169,7 @@ function mount(){
  const runPublicPorutham=()=>withMatchingRun('public',async out=>{out.innerHTML=`<p>${T('Calculating Nakshatra Porutham…','நட்சத்திரப் பொருத்தம் கணக்கிடப்படுகிறது…')}</p>`;try{await prepareContext();const b=await getChart('mmBride',true);const g=await getChart('mmGroom',true);matchingSnapshot={b,g};matchingTransit=null;matchingRenderMode='public';renderPublicPorutham(b,g,out);}catch(e){out.innerHTML=`<p class="mm-error">${esc(e.message||e)}</p>`;}});
  const runFull=()=>withMatchingRun('full',async out=>{if(!mmFullAccess){out.textContent=T('Full-report access is not available.','முழு அறிக்கை அனுமதி கிடைக்கவில்லை.');return;}out.innerHTML=`<p>${T('Calculating both horoscopes…','இரு ஜாதகங்களும் கணக்கிடப்படுகின்றன…')}</p>`;try{await prepareContext();const b=await getChart('mmBride',false,true);const g=await getChart('mmGroom',false,true);matchingSnapshot={b,g};matchingTransit=null;matchingRenderMode='full';await renderMatching(b,g,out);}catch(e){out.innerHTML=`<p class="mm-error">${esc(e.message||e)}</p>`;}});
  document.getElementById('mmCheck').onclick=async()=>{const b=document.getElementById('mmCheck');
-  // Admin ON with a paid price: start Customer login, NOT a calculation or payment.
+  // A positive-price visitor must sign in before entering the Full Matching flow.
   // The existing DOB/place inputs remain mounted until auth succeeds. On login,
   // remount() snapshots every birth input and restores it before revealing pay.
   if(b?.dataset.loginToContinue==='1'){
