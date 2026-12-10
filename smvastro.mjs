@@ -3237,8 +3237,11 @@ async function loadAdminPanelData(background=false){
   if($('saveHoroscopePaymentSettings'))$('saveHoroscopePaymentSettings').onclick=async()=>{
     const b=$('saveHoroscopePaymentSettings'),msg=$('horoscopePaymentSettingsMsg');b.disabled=true;
     try{
-      const ap=Math.round(Number($('advancedAnalysisPrice').value)*100)/100;
-      const mp=Math.round(Number($('marriageMatchingPrice').value)*100)/100;
+      const apText=String($('advancedAnalysisPrice').value||'').trim();
+      const mpText=String($('marriageMatchingPrice').value||'').trim();
+      if(!apText||!mpText)throw new Error('Enter both prices as ₹0 or at least ₹1.');
+      const ap=Math.round(Number(apText)*100)/100;
+      const mp=Math.round(Number(mpText)*100)/100;
       if(!Number.isFinite(ap)||ap<0||(ap>0&&ap<1)||!Number.isFinite(mp)||mp<0||(mp>0&&mp<1)){
         throw new Error('Each price must be ₹0 or at least ₹1.');
       }
@@ -3252,10 +3255,8 @@ async function loadAdminPanelData(background=false){
       if(!Number.isFinite(savedA)||!Number.isFinite(savedM)||Math.abs(savedA-ap)>0.001||Math.abs(savedM-mp)>0.001){
         throw new Error('Saved Horoscope prices could not be verified. Refresh settings and try again.');
       }
-      try{localStorage.setItem('smv-horoscope-feature-config',JSON.stringify({
-        advanced_analysis:{enabled:savedA>=1,price:savedA},
-        marriage_matching:{enabled:savedM>=1,price:savedM}
-      }));}catch(_){}
+      $('advancedAnalysisPrice').value=savedA;
+      $('marriageMatchingPrice').value=savedM;
       msg.innerHTML='<span class="success">Horoscope settings saved and verified. Advanced Analysis: ₹'+savedA.toFixed(2)+' · Marriage Matching: ₹'+savedM.toFixed(2)+'</span>';
     }catch(e){msg.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>';}
     finally{b.disabled=false;}
