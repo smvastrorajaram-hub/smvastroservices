@@ -294,6 +294,7 @@ public final class NativeHoroscopeActivity extends Activity {
         addPanchangSection("பிறப்பு பஞ்சாங்கம் / Birth Panchang", result.optJSONObject("birthPanchang"));
         addSouthIndianChart("ராசிக் கட்டம் (D-1) / Rasi Chart", chart, false);
         addSouthIndianChart("நவாம்சக் கட்டம் (D-9) / Navamsa Chart", chart, true);
+        addBhavaChart(chart);
         addPlanetPositions(chart.optJSONArray("planets"));
         addBhavaTable(chart.optJSONArray("bhavas"), chart.optJSONArray("planets"));
         addShadbala(chart.optJSONArray("planets"));
@@ -494,6 +495,106 @@ public final class NativeHoroscopeActivity extends Activity {
         LinearLayout.LayoutParams gridLp = params();
         gridLp.height = dp(320);
         card.addView(grid, gridLp);
+    }
+
+    private void addBhavaChart(JSONObject chart) {
+        JSONArray bhavas = chart.optJSONArray("bhavas");
+        JSONArray planets = chart.optJSONArray("planets");
+        if (bhavas == null) return;
+        String[] signs = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
+                "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+        int[] order = {11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5};
+        int[] signByHouse = new int[13];
+        java.util.Arrays.fill(signByHouse, -1);
+        String[] housesBySign = new String[12];
+        String[] planetsBySign = new String[12];
+        for (int i = 0; i < 12; i++) {
+            housesBySign[i] = "";
+            planetsBySign[i] = "";
+        }
+        for (int i = 0; i < bhavas.length(); i++) {
+            JSONObject bhava = bhavas.optJSONObject(i);
+            if (bhava == null) continue;
+            int house = bhava.optInt("house", i + 1);
+            int sign = bhava.has("rasiIndex") ? bhava.optInt("rasiIndex", -1) : rasiIndex(bhava.optString("rasi"));
+            if (house < 1 || house > 12 || sign < 0 || sign > 11) continue;
+            signByHouse[house] = sign;
+            if (!housesBySign[sign].isEmpty()) housesBySign[sign] += " / ";
+            housesBySign[sign] += romanHouse(house);
+        }
+        if (planets != null) {
+            for (int i = 0; i < planets.length(); i++) {
+                JSONObject planet = planets.optJSONObject(i);
+                if (planet == null) continue;
+                int house = planet.optInt("bhava", -1);
+                int sign = house >= 1 && house <= 12 ? signByHouse[house] : -1;
+                if (sign < 0) continue;
+                if (!planetsBySign[sign].isEmpty()) planetsBySign[sign] += "  ";
+                planetsBySign[sign] += shortPlanetName(planet.optString("name"));
+                if (planet.optBoolean("retrograde")) planetsBySign[sign] += "வ";
+            }
+        }
+        JSONObject lagna = chart.optJSONObject("lagna");
+        int lagnaHouseSign = signByHouse[1] >= 0 ? signByHouse[1] : rasiIndex(lagna == null ? "" : lagna.optString("rasi"));
+
+        LinearLayout card = newResultCard("பாவகக் கட்டம் / Bhava Chalit Chart");
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setRowCount(4);
+        grid.setUseDefaultMargins(false);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        for (int pos = 0; pos < order.length; pos++) {
+            int row = pos / 4, column = pos % 4;
+            if (pos == 5) {
+                TextView centre = text("SMV\nபாவம்\nSRIPATI", 14, true);
+                centre.setGravity(Gravity.CENTER);
+                centre.setTextColor(Color.rgb(123, 62, 40));
+                centre.setBackground(chartCellBackground(true));
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                        GridLayout.spec(1, 2, 1f), GridLayout.spec(1, 2, 1f));
+                lp.width = 0;
+                lp.height = dp(154);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                grid.addView(centre, lp);
+                continue;
+            }
+            int sign = order[pos];
+            if (sign < 0) continue;
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
+            cell.setBackground(chartCellBackground(false));
+            TextView signLabel = text(signs[sign], 10, true);
+            signLabel.setTextColor(Color.rgb(93, 65, 42));
+            signLabel.setGravity(Gravity.CENTER);
+            cell.addView(signLabel, params());
+            TextView houses = text(housesBySign[sign].isEmpty() ? "—" : housesBySign[sign], 9, true);
+            houses.setTextColor(sign == lagnaHouseSign ? Color.rgb(220, 0, 105) : Color.rgb(113, 104, 92));
+            houses.setGravity(Gravity.CENTER);
+            cell.addView(houses, params());
+            if (!planetsBySign[sign].isEmpty()) {
+                TextView grahas = text(planetsBySign[sign], 10, true);
+                grahas.setTextColor(Color.rgb(166, 35, 35));
+                grahas.setGravity(Gravity.CENTER);
+                cell.addView(grahas, params());
+            }
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(row, 1, 1f), GridLayout.spec(column, 1, 1f));
+            lp.width = 0;
+            lp.height = dp(77);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            grid.addView(cell, lp);
+        }
+        LinearLayout.LayoutParams gridLp = params();
+        gridLp.height = dp(320);
+        card.addView(grid, gridLp);
+    }
+
+    private String romanHouse(int house) {
+        String[] romans = {"I", "II", "III", "IV", "V", "VI",
+                "VII", "VIII", "IX", "X", "XI", "XII"};
+        return house >= 1 && house <= 12 ? romans[house - 1] : "—";
     }
 
     private GradientDrawable chartCellBackground(boolean centre) {
