@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { runInThisContext } from 'node:vm';
+
 
 const require = createRequire(import.meta.url);
 const dir = new URL('../public/horoscope/', import.meta.url).pathname;
@@ -11,7 +11,7 @@ globalThis.SMVDeep = {};
 for (const f of ['smv-deep-core.js', 'smv-deep-common.js', 'smv-deep-ingress.js', 'smv-deep-bank.js', 'smv-deep-domains.js', 'smv-deep-engine.js', 'smv-deep-hooks.js', 'smv-deep-timing.js']) require(dir + f);
 const engineB64 = Array.from({ length: 12 }, (_, i) => readFileSync(dir + `smv-deep-matching-engine-${String(i + 1).padStart(2, '0')}.txt`, 'utf8').trim()).join('');
 const matchingSource = gunzipSync(Buffer.from(engineB64, 'base64')).toString('utf8');
-runInThisContext(matchingSource, { filename: 'smv-deep-matching-engine.bundle.js' });
+new Function(matchingSource + '\n//# sourceURL=smv-deep-matching-engine.bundle.js').call(globalThis);
 const NS = globalThis.SMVDeep;
 const A = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-perambalur.json', import.meta.url), 'utf8'));
 const partnerB64 = readFileSync(new URL('./fixtures/smv-deep-match-partner.json.gz.b64', import.meta.url), 'utf8').trim();
