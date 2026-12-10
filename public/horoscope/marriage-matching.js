@@ -665,6 +665,14 @@ async function matchingViews(b,g,out){
  try{
   document.documentElement.lang=other;
   await renderMatching(b,g,detached,true);
+  if(other==='ta'){
+   const deepUI=window.SMVDeepMatchingUI;
+   if(!deepUI||typeof deepUI.run!=='function')throw Error('The new deep Marriage Matching engine is not ready.');
+   detached.dataset.resultLanguage='ta';
+   await deepUI.run({root:detached,calculation:{bride:b,groom:g}});
+   const deepOutput=detached.querySelector('#smvDeepMatching .out');
+   if(!deepOutput||/உருவாக்க இயலவில்லை/.test(deepOutput.textContent||''))throw Error('The new 15-year Marriage Matching forecast could not be prepared.');
+  }
   views[other]=detached.innerHTML;
  }finally{
   document.documentElement.lang=original;
