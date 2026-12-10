@@ -2085,7 +2085,7 @@ async function renderMatching(b,g,out,quiet=false){
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
-  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',generationLanguage:lang(),root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
+  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',fullReport:true,generationLanguage:lang(),root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
 }
 function mount(){
  const host=document.getElementById('smvMarriageMatching');if(!host)return;
@@ -2192,18 +2192,17 @@ function mount(){
   if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
   const visitor=!state.loggedIn;
   const actualAmount=Number(state.actualPrice??state.price??0);
-  const adminOnPositive=state.mode==='paid'&&actualAmount>=1;
-  const adminOffPositive=state.mode==='off_public_basic'&&actualAmount>=1;
-  const adminOffZero=state.mode==='off_free_full'&&actualAmount<1;
-  const showBasicManual=adminOnPositive||(visitor&&(adminOffPositive||adminOffZero));
-  const hideBirthBasedForm=visitor&&(adminOnPositive||adminOffPositive);
+  const positivePrice=actualAmount>=1;
+  const hideBirthBasedForm=visitor&&positivePrice;
   mmFullAccess=state.fullAllowed===true;
-  // Basic Rasi/Nakshatra is displayed above Full Matching for the requested
-  // modes; positive-price guests do not see the full birth-detail form.
-  if(manualSection)manualSection.hidden=!showBasicManual;
-  if(manualEntry)manualEntry.hidden=!showBasicManual;
+  // Manual Rasi + Nakshatra Porutham remains a Basic-only route in every
+  // state, including after Login and after Full Matching payment.
+  if(manualSection)manualSection.hidden=false;
+  if(manualEntry)manualEntry.hidden=false;
+  // Positive-price visitors can use the manual Basic route; the full
+  // birth-detail form is available after Customer Login.
   if(dobEntry)dobEntry.hidden=hideBirthBasedForm;
-  if(fullSection)fullSection.hidden=visitor&&adminOffPositive;
+  if(fullSection)fullSection.hidden=false;
   applyChoice();
   host.hidden=false;
 
@@ -2224,9 +2223,9 @@ function mount(){
    if(paidRoot){paidRoot.replaceChildren();paidRoot.hidden=true;}
    document.getElementById('mmPaidFeaturePreview')?.remove();
 
-   // Admin ON + positive price: Basic stays free while the paid benefits,
-   // Full Matching price and Login/Pay CTA are visible before Login.
-   if(state.mode==='paid'&&cfg.enabled&&cfg.price>0&&gate&&typeof window.__smvRenderFeatureLock==='function'){
+   // A positive price shows the Full Matching index and Login-to-Pay CTA
+   // before Login; the manual Rasi + Nakshatra Basic route stays available.
+   if(positivePrice&&state.mode==='paid'&&gate&&typeof window.__smvRenderFeatureLock==='function'){
     const preview=document.createElement('div');preview.id='mmPaidFeaturePreview';gate.appendChild(preview);
     window.__smvRenderFeatureLock('marriage_matching',preview,cfg,()=>{},()=>{},state);
    }
