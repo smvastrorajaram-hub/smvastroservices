@@ -175,11 +175,12 @@ yes(server.includes('if(!Number.isFinite(f.price)||Number(f.price)<1)'), 'Server
 no(server.includes('if(!f.enabled||!Number.isFinite(f.price)'), 'Server payment does not use an Admin OFF switch');
 no(/id="advancedAnalysisPaymentEnabled"|id="marriageMatchingPaymentEnabled"/.test(adminHtml),'Admin dashboard removes the old OFF/ON dropdown controls');
 no(/id="advancedAnalysisPaymentEnabled"|id="marriageMatchingPaymentEnabled"/.test(publicAdminHtml),'Public Admin dashboard removes the old OFF/ON dropdown controls');
-yes(adminHtml.includes('Horoscope Admin ON — Price Set')&&adminHtml.includes('ADMIN ON'),'Admin dashboard keeps the Admin ON price box');
+yes(adminHtml.includes('Horoscope Price Set')&&!/ADMIN ON/.test(adminHtml),'Admin dashboard shows only the two price settings, with no Admin ON labels');
 yes(adminHtml.includes('id="advancedAnalysisPrice"')&&adminHtml.includes('id="marriageMatchingPrice"'),'Admin dashboard keeps both Payment price inputs');
-yes(publicAdminHtml.includes('Horoscope Admin ON — Price Set')&&publicAdminHtml.includes('ADMIN ON'),'Public Admin dashboard keeps the Admin ON price box');
+yes(publicAdminHtml.includes('Horoscope Price Set')&&!/ADMIN ON/.test(publicAdminHtml),'Public Admin dashboard shows only the two price settings, with no Admin ON labels');
 no(/advancedAnalysisPaymentEnabled|marriageMatchingPaymentEnabled/.test(adminJs),'Admin dashboard JavaScript no longer reads removed OFF controls');
 yes(adminJs.includes('advancedAnalysisEnabled:true')&&adminJs.includes('marriageMatchingEnabled:true'),'Admin dashboard always saves both features as ON');
+yes(/DASHBOARD_SIGNAL_PATHS=new Set\\(\\[[\\s\\S]*?['\"]\\/admin\\/horoscope-feature-settings['\"]/.test(server),'Saving Horoscope prices invalidates the cached Admin settings immediately');
 
 yes(matching.includes('function mmTamilReportText(value)'),'Full Matching has a shared Tamil formatter for dynamic chart facts');
 yes(matching.includes("window.__smvLocalizeTamilResult(holder,'ta')"),'Full Matching reuses the published Horoscope Tamil localization service rather than a report-only word list');
