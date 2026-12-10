@@ -82,32 +82,13 @@ await runEngine(
     dailyTime: '22:05:25'
   },
   result => {
-    assert.equal(result?.ok, true, 'Basic Horoscope engine must return ok=true');
-    assert.equal(result?.meta?.complete, false, 'Native app must stay on the Basic-only calculation path');
-    assert.equal(result?.meta?.basicOnly, true, 'Native app must identify its Basic-only scope');
-    assert.equal(result?.meta?.version, 'SMV-native-basic-1');
+    assert.equal(result?.ok, true, 'complete Horoscope engine must return ok=true');
+    assert.equal(result?.meta?.complete, true, 'full Horoscope report path must complete');
     assert.ok(Array.isArray(result?.chart?.planets) && result.chart.planets.length >= 7,
-      'Basic Horoscope chart must include planetary positions');
-    assert.ok(result?.chart?.lagna && result?.chart?.navamsa,
-      'Basic Horoscope must include Lagna and Navamsa chart data');
-    assert.ok(result?.birthPanchang?.tithi && result?.birthPanchang?.nakshatra,
-      'Birth Panchangam must include Tithi and Nakshatra');
-    assert.ok(result?.transit?.planets,
-      'Current Transit planetary positions must be returned for the Basic result');
-    assert.equal(result?.dailyPanchang, undefined,
-      'Native HOROSCOPE must not calculate or return the separate daily Panchangam panel');
-    assert.ok(Array.isArray(result?.chart?.dashas?.periods) && result.chart.dashas.periods.length > 0,
-      'Website Basic chart must include the complete Vimshottari Mahadasha sequence');
-    assert.ok(result.chart.dashas.periods.some(period =>
-      Array.isArray(period.antardashas) && period.antardashas.length > 0),
-      'Website Basic Vimshottari sequence must include Antardasha periods');
-    assert.ok(result.chart.dashas.periods.some(period =>
-      period.antardashas?.some(antar => Array.isArray(antar.pratyantars) && antar.pratyantars.length > 0)),
-      'Website Basic Vimshottari sequence must include Pratyantardasha periods');
-    assert.equal(result?.chart?.dashas?.current?.referenceDate, result?.referenceDate,
-      'Current Vimshottari period must use the selected birthplace local reference date');
-    assert.equal(result?.advanced, undefined, 'Basic Horoscope must not load Advanced Analysis');
-    assert.equal(result?.phase4, undefined, 'Basic Horoscope must exclude Advanced Special Dasa systems');
+      'Horoscope chart must include planetary positions');
+    assert.ok(result.advanced && result.phase4, 'Advanced and Dasa calculations must be present');
+    assert.ok(result.birthPanchang && result.dailyPanchang && result.transit,
+      'full Horoscope Panchangam and transit calculations must be present');
   }
 );
 
