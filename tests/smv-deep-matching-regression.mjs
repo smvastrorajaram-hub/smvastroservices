@@ -17,10 +17,10 @@ const A = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-peramb
 const partnerB64 = readFileSync(new URL('./fixtures/smv-deep-match-partner.json.gz.b64', import.meta.url), 'utf8').trim();
 const B = JSON.parse(gunzipSync(Buffer.from(partnerB64, 'base64')).toString('utf8'));
 const REF = Date.UTC(2026, 11, 9);
-const run = (a, b) => {
+const run = (a, b, opts = {}) => {
   const hooks = NS.hooks, base = hooks.mangal;
   hooks.mangal = M => { const r = base(M); return { ...r, hits: (r?.hits || []).map(x => ({ ...x, abl: x.abl || ({ 'லக்னம்': 'லக்னத்திலிருந்து', 'சந்திரன்': 'சந்திரனிலிருந்து', 'சுக்கிரன்': 'சுக்கிரனிலிருந்து' })[x.from] || x.from })) }; };
-  try { return NS.matching.compose(a, b, { refMs: REF, names: { B: 'மணமகள்', G: 'மணமகன்' } }); }
+  try { return NS.matching.compose(a, b, { refMs: REF, names: { B: 'Bride', G: 'Groom' }, ...opts }); }
   finally { hooks.mangal = base; }
 };
 const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
@@ -72,6 +72,25 @@ test('works in both directions and with the same chart twice', () => {
   }
 });
 
+test('English mode produces a fully English report with the same calculations and all 15 forecast years', () => {
+  const tamil = run(A, B, { names: { B: 'Bride', G: 'Groom' } });
+  const english = run(A, B, { language: 'en', names: { B: 'Bride', G: 'Groom' } });
+  assert.equal(english.language, 'en');
+  assert.equal(english.title, 'Deep Marriage Matching Analysis');
+  assert.equal(english.poruthams.pass, tamil.poruthams.pass);
+  assert.equal(english.poruthams.total, tamil.poruthams.total);
+  assert.deepEqual(english.pillars.map(p => p.score), tamil.pillars.map(p => p.score));
+  assert.deepEqual(english.years15, tamil.years15);
+  assert.equal(english.sections.find(s => s.id === 'f15_years').paragraphs.length, 30);
+  const visible = [english.title, english.verdict.name, ...english.pillars.map(p => p.name),
+    ...english.sections.flatMap(s => [s.title, ...s.paragraphs])].join('\\n');
+  assert.doesNotMatch(visible, /[\\u0B80-\\u0BFF]/);
+  assert.match(visible, /Dasa/);
+  assert.match(visible, /Bhukti/);
+  assert.match(NS.matching.renderHTML(english), /Overall assessment:/);
+  assert.doesNotMatch(NS.matching.renderHTML(english), /[\\u0B80-\\u0BFF]/);
+});
+
 test('renderers produce HTML and Markdown', () => {
   const r = run(A, B);
   assert.match(NS.matching.renderHTML(r), /smv-deep-sec/);
@@ -117,7 +136,7 @@ test('integration keeps the existing matching report and removes only its old 15
   assert.match(sw, /\|txt/);
   assert.ok(ui.includes('function compose('));
   assert.ok(ui.includes('Deep Marriage Matching Analysis'));
-  assert.ok(ui.includes('Detailed interpretive text below is currently in Tamil.'));
+  assert.ok(ui.includes("language:english?'en':'ta'"));
   assert.ok(!ui.includes("if(document.documentElement.lang&&document.documentElement.lang!=='ta')return;"));
   assert.match(ui, /smv:report-ready/);
   assert.match(ui, /smv:marriage-matching-rendered/);
