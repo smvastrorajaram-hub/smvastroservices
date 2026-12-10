@@ -26,7 +26,26 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const validLongitude=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v));
 const norm=n=>((Number(n)%360)+360)%360, si=lon=>Math.floor(norm(lon)/30), house=(lon,ref)=>((si(lon)-si(ref)+12)%12)+1;
 const planet=(c,n)=>(c?.planets||[]).find(x=>x.name===n);
-function lang(){return document.documentElement.lang==='ta'?'ta':'en'}
+function lang(){
+ const forced=window.__smvMatchingLanguageOverride;
+ if(forced==='ta'||forced==='en')return forced;
+ const englishRoot=document.getElementById('englishHoroscopeResult');
+ if(englishRoot&&!englishRoot.classList.contains('hidden')){
+  const v=englishRoot.dataset.resultLanguage||englishRoot.dataset.generationLanguage||'en';
+  if(v==='ta'||v==='en')return v;
+  return 'en';
+ }
+ const tamilRoot=document.getElementById('tamilHoroscopeResult');
+ if(tamilRoot&&!tamilRoot.classList.contains('hidden')){
+  const v=tamilRoot.dataset.resultLanguage||tamilRoot.dataset.generationLanguage||'ta';
+  if(v==='ta'||v==='en')return v;
+  return 'ta';
+ }
+ let contextLanguage='';
+ try{contextLanguage=String(window.__smvGetReportContext?.('advanced_analysis')?.language||'').toLowerCase();}catch(_){}
+ if(contextLanguage==='ta'||contextLanguage==='en')return contextLanguage;
+ return document.documentElement.lang==='ta'?'ta':'en';
+}
 function T(en,ta){return lang()==='ta'?ta:en} function sign(i){return (lang()==='ta'?SIGNS_TA:SIGNS_EN)[(i+12)%12]}
 function dignity(name,lon){const s=si(lon); if(EXALT[name]===s)return T('Exalted','உச்சம்'); if(DEBIL[name]===s)return T('Debilitated','நீசம்'); if((OWN[name]||[]).includes(s))return T('Own sign','சொந்த ராசி'); return T('Ordinary sign','சாதாரண ராசி');}
 function getD9Sign(v){
@@ -656,16 +675,29 @@ function renderPublicPorutham(b,g,out){
  out.dataset.resultLanguage=lang();
 }
 async function matchingViews(b,g,out){
- const original=lang(),views={[original]:out.innerHTML},other=original==='ta'?'en':'ta';
- // Never overwrite the real result during Save: it contains the live Save/Print controls.
+ const original=String(out?.dataset?.resultLanguage||lang())==='ta'?'ta':'en',other=original==='ta'?'en':'ta',deepUI=window.SMVDeepMatchingUI;
+ if(typeof deepUI?.renderSnapshot!=='function')throw Error(T('The Deep Marriage Matching Save / Print module is not ready.','ஆழ்ந்த திருமணப் பொருத்த Save / Print பகுதி இன்னும் தயாராகவில்லை.'));
+ // Save the same 15-year forecast that is currently shown, including a chosen start date.
+ const liveDeep=out.querySelector('#smvDeepMatching');
+ const refMs=Number(liveDeep?.dataset?.refMs)||Date.now();
+ const startMs=Number(liveDeep?.dataset?.startMs)||undefined;
+ const cleanBase=document.createElement('div');
+ cleanBase.innerHTML=out.innerHTML;
+ cleanBase.querySelector('#smvDeepMatching')?.remove();
+ const views={[original]:cleanBase.innerHTML+await deepUI.renderSnapshot(b,g,original,{refMs,startMs})};
+ // Never overwrite the real result during Save: the live report contains Save / Print controls.
  const detached=document.createElement('div');
  window.__smvSnapshotBusy=true;
+ const previousLanguageOverride=window.__smvMatchingLanguageOverride;
  try{
+  window.__smvMatchingLanguageOverride=other;
   document.documentElement.lang=other;
   await renderMatching(b,g,detached,true);
-  views[other]=detached.innerHTML;
+  views[other]=detached.innerHTML+await deepUI.renderSnapshot(b,g,other,{refMs,startMs});
  }finally{
   document.documentElement.lang=original;
+  if(previousLanguageOverride==null)delete window.__smvMatchingLanguageOverride;
+  else window.__smvMatchingLanguageOverride=previousLanguageOverride;
   window.__smvSnapshotBusy=false;
  }
  return views;
@@ -2037,7 +2069,7 @@ async function mm308Timing(b,g,out){const ref=mmIsoDate(mmAnalysisDate());let ro
 
 async function renderMatching(b,g,out,quiet=false){
  await import('./d9-reading.js');
- let timing;try{timing=await mm308Timing(b,g,out);}catch(e){console.error('V308 matching timeline',e);timing=`<section class="mm-person-result mm-v308-timing-incomplete"><h3>${T('15-year timing is incomplete','15 வருட காலப் பலன் முழுமையடையவில்லை')}</h3><p>${T('The required period or offline transit data could not be calculated. Natal results remain available; run the full report again to retry.','தேவையான தசை அல்லது offline கோச்சாரத் தரவை கணிக்க முடியவில்லை. பிறப்பு ஜாதகப் பலன்கள் கீழே உள்ளன; முழு அறிக்கையை மீண்டும் கணித்து முயற்சிக்கவும்.')}</p></section>`;}
+ let timing='';
 
  const bf=chartFacts(b),gf=chartFacts(g),pr=porutham(b,g),ks=kujaSamyam(b,g),ds=dashaSandhi(b,g),sync=dashaDoshaSync(b,g),v=fullVerdict(pr,ks,ds,bf,gf,sync,b,g),gochar=await gocharPanel(b,g,matchingTransit),por=mmFrontPoruthamPanel(pr),doshaFront=mmFrontDoshaSummaryPanel(b,g,pr,ks,sync,ds);const ku=`<section class="mm-person-result"><h3>${T('Dosha balance / cancellation review','தோஷ சமநிலை / விலக்கு ஆய்வு')}</h3><div class="mm-facts"><div><b>${T('Bride Kuja','பெண் செவ்வாய் தோஷம்')}</b><span>${esc(ks.B.text)}</span></div><div><b>${T('Groom Kuja','ஆண் செவ்வாய் தோஷம்')}</b><span>${esc(ks.G.text)}</span></div></div></section>`,sand=`<section class="mm-person-result"><h3>${T('Dasha Sandhi','தசா சந்தி')}</h3><p>${ds.length?ds.map(x=>`${esc(x.a.lord)} → ${esc(x.a.end)} / ${esc(x.b.lord)} → ${esc(x.b.end)} · ${x.days} ${T('days apart','நாட்கள் இடைவெளி')}`).join('<br>'):T('No Mahadasha endings within one year of each other in the available range.','கிடைத்த காலவரம்பில் இருவரின் மகாதசை முடிவுகள் ஒரு வருடத்திற்குள் அருகில் இல்லை.')}</p></section>`;
  // Prepare the additive technical appendix first; then render the full report in its final reading order.
@@ -2053,7 +2085,7 @@ async function renderMatching(b,g,out,quiet=false){
  if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);window.__smvLocalizeTamilResult?.(out,lang());
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);localizeMatchingResult(out);
   if(lang()==='en')window.__smvApplyEnglishToHoroscope?.(out);
-  out.dataset.resultLanguage=lang();if(!quiet)window.dispatchEvent(new CustomEvent('smv:report-ready',{detail:{feature:'marriage_matching',root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}}}));
+  out.dataset.resultLanguage=lang();const detail={feature:'marriage_matching',generationLanguage:lang(),root:out,prepareViews:()=>matchingViews(b,g,out),birthIdentity:window.__smvGetReportContext('marriage_matching'),name:(b.birthName||b.nativeName||'')+' / '+(g.birthName||g.nativeName||''),calculation:{bride:b,groom:g,transit:matchingTransit}};window.dispatchEvent(new CustomEvent(quiet?'smv:marriage-matching-rendered':'smv:report-ready',{detail}));
 }
 function mount(){
  const host=document.getElementById('smvMarriageMatching');if(!host)return;

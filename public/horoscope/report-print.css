@@ -618,3 +618,18 @@ body{position:relative}
 #printReport #smvDeepPredictions .smv-deep-section p{margin:1.5mm 0!important;padding:0!important;line-height:1.58!important;background:transparent!important;border:0!important}
 #printReport #smvDeepPredictions .smv-deep table{width:100%!important;border-collapse:collapse!important;background:transparent!important}
 #printReport #smvDeepPredictions .smv-deep td{padding:1mm 2mm!important;border-bottom:.2mm solid #ddd!important}
+
+/* Deep Marriage Matching: same unboxed, single-layer report layout as Advanced Analysis. */
+#printReport #smvDeepMatching{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:6mm 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important;line-height:1.65!important;break-inside:auto!important}
+#printReport #smvDeepMatching>h2{display:block!important;margin:0 0 2mm!important;padding:0!important;color:#493726!important;background:transparent!important;border:0!important;border-radius:0!important;font-size:14pt!important;break-after:avoid!important}
+#printReport #smvDeepMatching>.sub{display:block!important;margin:0 0 3mm!important;padding:0!important;color:#383129!important;line-height:1.55!important;background:transparent!important;border:0!important}
+#printReport #smvDeepMatching .smv-deep{display:block!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#28231d!important}
+#printReport #smvDeepMatching .smv-deep-report-head{display:block!important;margin:0 0 3mm!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important;box-shadow:none!important;break-inside:avoid!important}
+#printReport #smvDeepMatching .smv-deep-report-head .band{margin:1mm 0 2mm!important;padding:0!important;color:#383129!important;background:transparent!important;border:0!important}
+#printReport #smvDeepMatching .smv-deep-pillars{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;background:transparent!important}
+#printReport #smvDeepMatching .smv-deep-pillars td{padding:1.2mm!important;border:0!important;border-bottom:.3pt solid #d9d1c2!important;background:transparent!important;color:#28231d!important;text-align:left!important;vertical-align:middle!important}
+#printReport #smvDeepMatching .smv-deep-section{display:block!important;width:100%!important;margin:3mm 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#28231d!important;break-inside:auto!important;page-break-inside:auto!important}
+#printReport #smvDeepMatching .smv-deep-section h4{display:block!important;margin:0 0 1.5mm!important;padding:0!important;color:#493726!important;background:transparent!important;border:0!important;border-radius:0!important;break-after:avoid!important;page-break-after:avoid!important}
+#printReport #smvDeepMatching .smv-deep-section p{display:block!important;margin:1.5mm 0!important;padding:0!important;color:#28231d!important;background:transparent!important;border:0!important;line-height:1.6!important;white-space:normal!important;orphans:2;widows:2}
+#printReport #smvDeepMatching table{width:100%!important;border-collapse:collapse!important;background:transparent!important}
+#printReport #smvDeepMatching th,#printReport #smvDeepMatching td{padding:1.2mm!important;border-bottom:.3pt solid #d9d1c2!important;text-align:left!important;vertical-align:top!important}
