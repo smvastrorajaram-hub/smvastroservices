@@ -288,9 +288,8 @@ protect('__smvRenderFeatureLock',renderPolicyLock,v=>{
 });
 
 /*
-  Preserve the previously locked Admin-ON + Rs.0 no-export behavior.
-  Admin OFF + Rs.0 is public Full mode and must never be marked basicOnly.
-  Admin OFF + Rs.1+ after Login remains a full, no-payment report.
+  Central report-export guard: only a signed-in, currently entitled Full report
+  can attach Save / Print. All Basic entry paths remain available without it.
 */
 window.addEventListener('smv:report-ready',event=>{
   const feature=event?.detail?.feature;
@@ -353,7 +352,11 @@ function horoscopePaymentCallbacks(item,paymentRoots){
     }
     await window.__smvPrepareHoroscopePaymentContext(item.language);
   };
-  const onUnlock=()=>{
+  const onUnlock=async()=>{
+    // Payment verification updates the local entitlement in horoscope-auth.
+    // Refresh this central policy snapshot before the Full report emits its
+    // Save / Print event.
+    await stateFor('advanced_analysis');
     for(const root of paymentRoots)clearGate(root);
     if(typeof window.__smvGenerateHoroscopeFromCurrentFields!=='function'){
       throw Error(T('Horoscope calculation is not ready. Reload the page and try again.','ஜாதகக் கணிப்பு தயாராகவில்லை. பக்கத்தை மீண்டும் திறந்து முயற்சிக்கவும்.'));
@@ -429,10 +432,9 @@ window.__smvOnlineAccessPolicy={
 window.addEventListener('smv:horoscope-local-auth',event=>{
   if(event?.detail?.loggedIn){
     /*
-      Matching remounts on this same event. Its applyFeatureMode() will now see:
-      OFF + Rs.1 logged in => synthetic price 0 => Full Matching button.
-      OFF + Rs.0 => synthetic price 1 => Nakshatra-only button.
-      ON + paid => existing payment state.
+      Matching remounts on this event. Its applyFeatureMode() reads the
+      current price-only policy: ₹0 Login unlocks Full; ₹1+ retains the
+      Basic route and the Login-to-Pay flow until verification.
     */
     queueMicrotask(syncAllPaidButtons);
     setTimeout(syncAllPaidButtons,0);
