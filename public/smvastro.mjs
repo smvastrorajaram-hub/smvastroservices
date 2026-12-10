@@ -94,6 +94,8 @@ function smvApiBackend(path) {
 }
 // SMV ASTRO application APIs with an implemented Cloudflare route use one Worker origin; Auth, Registration, Horoscope/Calendar and unported APIs are intentionally excluded.
 const BACKEND=RAZORPAY_BACKEND_URL; window.SMV_BACKEND_URL=RAZORPAY_BACKEND_URL;
+// Render Free may take about a minute to wake after idle. Keep Admin's first read alive long enough for that cold start.
+const SMV_ADMIN_DASHBOARD_TIMEOUT_MS=80000;
 
 const SMV_TURNSTILE_ENABLED = location.hostname === "smvastroservices.pages.dev";
 const SMV_TURNSTILE_SITE_KEY = "0x4AAAAAAGSBcHExPqAmMvym";
@@ -3729,7 +3731,7 @@ async function loadAdminPanelData(background=false){
  try{
   const adminLoadUid=currentUser.uid;
   const adminReads=await Promise.allSettled([
-   withTimeout(renderApi('/admin-data',{method:'GET'}),20000)
+   withTimeout(renderApi('/admin-data',{method:'GET',timeoutMs:SMV_ADMIN_DASHBOARD_TIMEOUT_MS}),SMV_ADMIN_DASHBOARD_TIMEOUT_MS+5000)
   ]);
   const adminRead=i=>{if(adminReads[i].status==='rejected')throw adminReads[i].reason;return adminReads[i].value;};
   const adminData=adminRead(0);
