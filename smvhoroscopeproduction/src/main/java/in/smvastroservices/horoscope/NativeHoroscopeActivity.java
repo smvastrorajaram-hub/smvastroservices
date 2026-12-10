@@ -486,6 +486,16 @@ public final class NativeHoroscopeActivity extends Activity {
                     graha.setGravity(Gravity.CENTER);
                     cell.addView(graha, params());
                 }
+                if (!navamsa) {
+                    JSONObject upagrahas = chart.optJSONObject("upagrahas");
+                    JSONObject maandi = upagrahas == null ? null : upagrahas.optJSONObject("maandi");
+                    if (maandi != null && rasiIndex(valueText(maandi, "rasi")) == signIndex) {
+                        TextView graha = text("மா", 10, true);
+                        graha.setTextColor(Color.rgb(166, 35, 35));
+                        graha.setGravity(Gravity.CENTER);
+                        cell.addView(graha, params());
+                    }
+                }
             }
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(row, 1, 1f), GridLayout.spec(column, 1, 1f));
@@ -846,7 +856,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void addTransitSummary(JSONObject transit) {
         if (transit == null) return;
         LinearLayout card = newResultCard("தற்போதைய கிரக நிலை / Current Transit");
-        addResultRow(card, "சூரியன் / Lagna", valueText(transit.optJSONObject("lagna"), "rasi"));
+        addResultRow(card, "தற்போதைய லக்னம் / Transit Lagna", valueText(transit.optJSONObject("lagna"), "rasi"));
         JSONArray planets = transit.optJSONArray("planets");
         if (planets == null) return;
         for (int i = 0; i < planets.length(); i++) {
