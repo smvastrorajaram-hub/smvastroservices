@@ -2971,7 +2971,9 @@ app.get("/horoscope-auth/session",async(req,res)=>{const user=await requireUser(
 app.get("/horoscope-feature-config",async(_req,res)=>{res.set("Cache-Control","no-store, no-cache, must-revalidate, proxy-revalidate");res.set("Pragma","no-cache");res.set("Expires","0");const c=await getHoroscopePaymentSettings(),a=horoscopeFeaturePrice(c,"advanced_analysis"),m=horoscopeFeaturePrice(c,"marriage_matching");return res.json({success:true,advanced_analysis:{...a,mode:a.enabled?"paid":"free_login"},marriage_matching:{...m,mode:m.enabled?"paid":"free_login"}});});
 app.post("/admin/horoscope-feature-settings",async(req,res)=>{
   const user=await requireUser(req,res);if(!user)return;if(!(await isAdminUser(user)))return res.status(403).json({error:"Admin access denied."});
-  const b=req.body||{},ap=Math.round(Number(b.advancedAnalysisPrice)*100)/100,mp=Math.round(Number(b.marriageMatchingPrice)*100)/100;
+  const b=req.body||{},apText=String(b.advancedAnalysisPrice??'').trim(),mpText=String(b.marriageMatchingPrice??'').trim();
+  if(!apText||!mpText)return res.status(400).json({error:"Enter both Horoscope prices as ₹0 or at least ₹1."});
+  const ap=Math.round(Number(apText)*100)/100,mp=Math.round(Number(mpText)*100)/100;
   if(!Number.isFinite(ap)||ap<0||(ap>0&&ap<1)||!Number.isFinite(mp)||mp<0||(mp>0&&mp<1)){
     return res.status(400).json({error:"Each Horoscope price must be ₹0 or at least ₹1."});
   }
