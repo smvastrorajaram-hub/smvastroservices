@@ -15,6 +15,8 @@ const LEGACY_KEYS=[
 
 let legacyRenderLock=null;
 const modeCache=new Map();
+const stateCache=new Map();
+function rememberState(state){modeCache.set(state.feature,state.mode);stateCache.set(state.feature,state);return state;}
 
 for(const key of LEGACY_KEYS){
   try{localStorage.removeItem(key)}catch(_){}
@@ -105,14 +107,12 @@ async function stateFor(feature){
   const loggedIn=await restoreLogin();
 
   if(!FEATURES.has(feature)){
-    const state={
+    return rememberState({
       feature,mode:'online_unavailable',
-      enabled:true,price:1,actualPrice:0,
+      enabled:false,price:0,actualPrice:0,
       loggedIn,entitled:false,fullAllowed:false,
-      exportAllowed:false
-    };
-    modeCache.set(feature,state.mode);
-    return state;
+      exportAllowed:false,saveRequiresLogin:true
+    });
   }
 
   let config;
@@ -120,98 +120,41 @@ async function stateFor(feature){
     config=await getOnlineConfig();
   }catch(error){
     console.warn('Current Admin Horoscope setting could not be read online.',error);
-    const state={
+    return rememberState({
       feature,mode:'online_unavailable',
-      enabled:true,price:1,actualPrice:0,
+      enabled:false,price:0,actualPrice:0,
       loggedIn,entitled:false,fullAllowed:false,
-      exportAllowed:false
-    };
-    modeCache.set(feature,state.mode);
-    return state;
+      exportAllowed:false,saveRequiresLogin:true
+    });
   }
 
-  const raw=config[feature];
-  const actualPrice=Number(raw?.price||0);
-  const adminEnabled=raw?.enabled===true;
-  const paidMode=adminEnabled&&actualPrice>=1;
+  // Admin switch state is intentionally not part of the client access logic.
+  // Only the price saved by Admin decides whether a feature is free or paid.
+  const actualPrice=Number(config?.[feature]?.price||0);
+  const paidMode=actualPrice>=1;
 
-  /*
-    The Admin switch and stored Rupee amount are independent policy inputs.
-
-    ADMIN OFF + Rs.0:
-      Full Horoscope / Advanced Analysis and Full Marriage Matching are free
-      before and after Login. No Basic-only downgrade or payment gate.
-
-    ADMIN OFF + Rs.1+:
-      Before Login: public Basic Horoscope / Basic Nakshatra Matching.
-      After Customer Login: free Full Horoscope and Full Matching, including
-      the existing Save / browser-native PDF path.
-
-    ADMIN ON + Rs.1+:
-      Basic remains free; Full Horoscope and Full Matching use Razorpay.
-
-    Keep the actual Admin price in actualPrice. Synthetic price is retained
-    only for legacy callers; state.fullAllowed is the authoritative decision.
-  */
-  if(!adminEnabled){
-    let state;
-    if(actualPrice<1){
-      state={
-        feature,mode:loggedIn?'off_free_full_no_export':'off_free_full',enabled:true,
-        price:0,actualPrice,loggedIn,
-        entitled:true,fullAllowed:true,exportAllowed:false
-      };
-    }else if(loggedIn){
-      state={
-        feature,mode:'off_full_export',enabled:true,
-        price:0,actualPrice,loggedIn:true,
-        entitled:true,fullAllowed:true,exportAllowed:true
-      };
-    }else{
-      state={
-        feature,mode:'off_public_basic',enabled:true,
-        price:1,actualPrice,loggedIn:false,
-        entitled:false,fullAllowed:false,exportAllowed:false
-      };
-    }
-    modeCache.set(feature,state.mode);
-    return state;
-  }
-
-  // ADMIN ON + Rs.0: preserve the existing V259 behavior unchanged.
   if(!paidMode){
-    const state=loggedIn
-      ? {
-          feature,mode:'off_full_no_export',
-          enabled:true,price:0,actualPrice:0,
-          loggedIn:true,entitled:true,fullAllowed:true,
-          exportAllowed:false
-        }
-      : {
-          feature,mode:'off_public_basic',
-          enabled:true,price:1,actualPrice:0,
-          loggedIn:false,entitled:false,fullAllowed:false,
-          exportAllowed:false
-        };
-    modeCache.set(feature,state.mode);
-    return state;
+    // Admin price ₹0: full calculation is available without payment.
+    // Save/Print controls are visible to guests, but report-store asks them
+    // to Customer Login before persisting or opening the PDF.
+    return rememberState({
+      feature,mode:'free_full',
+      enabled:true,price:0,actualPrice:0,
+      loggedIn,entitled:true,fullAllowed:true,
+      basicAllowed:false,exportAllowed:loggedIn,
+      saveRequiresLogin:!loggedIn
+    });
   }
 
-  /*
-    ADMIN ON + Rs.1+:
-    Login before/after still begins with Basic/Nakshatra + paid benefits lock.
-    Only verified payment unlocks Full and permits Save/Print.
-  */
+  // Admin price ₹1 or above: Basic is available; verified payment unlocks Full.
   const entitled=loggedIn ? await paidEntitled(feature) : false;
-  const state={
+  return rememberState({
     feature,mode:'paid',
     enabled:true,price:actualPrice,actualPrice,
     loggedIn,entitled,fullAllowed:entitled,
-    exportAllowed:entitled
-  };
-
-  modeCache.set(feature,state.mode);
-  return state;
+    basicAllowed:!entitled,exportAllowed:entitled,
+    saveRequiresLogin:false
+  });
 }
 
 function clearGate(root){
@@ -266,14 +209,8 @@ async function renderPolicyLock(feature,root,_legacyFeature,onUnlock,beforePay,s
     return;
   }
 
-  // Admin OFF with Rs.1+ and before Login keeps the free Basic route.
-  if(state.mode==='off_public_basic'){
-    clearGate(root);
-    return;
-  }
-
-  // Public or authenticated free Full modes never enter the payment renderer.
-  if(state.mode==='off_free_full'||state.mode==='off_free_full_no_export'||state.mode==='off_full_no_export'||state.mode==='off_full_export'||state.fullAllowed){
+  // Free or already-paid features do not display a payment gate.
+  if(state.fullAllowed){
     clearGate(root);
     return;
   }
@@ -307,26 +244,15 @@ async function requireAccess(feature,gateRoot,onUnlock){
     return false;
   }
 
-  if(state.mode==='off_public_basic'){
-    clearGate(gateRoot);
-    return false;
-  }
-
-  // Admin ON + a positive configured price + Customer Login keeps the
-  // Generate button Basic-only even after a previous payment. Only a
-  // payment-button launch may open the complete Advanced Analysis report.
+  // A positive-price feature remains Basic-only until verified payment.
+  // The paid button launches the same report again with paidFullReportLaunch set.
   if(feature==='advanced_analysis'&&state.mode==='paid'&&state.loggedIn===true&&
      Number(state.actualPrice||0)>=1&&!paidFullReportLaunch){
     clearGate(gateRoot);
     return false;
   }
 
-  if(state.mode==='off_full_no_export'){
-    clearGate(gateRoot);
-    return true;
-  }
-
-  if(state.fullAllowed){
+    if(state.fullAllowed){
     clearGate(gateRoot);
     return true;
   }
@@ -366,32 +292,26 @@ protect('__smvRenderFeatureLock',renderPolicyLock,v=>{
   if(typeof v==='function')legacyRenderLock=v;
 });
 
-/*
-  Preserve the previously locked Admin-ON + Rs.0 no-export behavior.
-  Admin OFF + Rs.0 is public Full mode and must never be marked basicOnly.
-  Admin OFF + Rs.1+ after Login remains a full, no-payment report.
-*/
-window.addEventListener('smv:report-ready',event=>{
-  const feature=event?.detail?.feature;
-  if(!FEATURES.has(feature))return;
+function applyFeatureReportPolicy(event){
+  const detail=event?.detail,feature=detail?.feature;
+  if(!detail||!FEATURES.has(feature))return;
+  const state=stateCache.get(feature);
 
-  const mode=modeCache.get(feature);
-  if(mode==='off_full_no_export'){
-    // Preserve the existing Admin ON + ₹0 handling exactly.
-    event.detail.basicOnly=true;
-    event.detail.noSavePrint=true;
-  }else if(mode==='off_free_full_no_export'){
-    // Admin OFF + ₹0 keeps the complete result, but never mounts Save/Print.
-    event.detail.noSavePrint=true;
-  }
+  // Do not expose Full export actions for Basic-only or fail-closed results.
+  const blocked=!state||state.mode==='online_unavailable'||
+    (state.mode==='paid'&&state.fullAllowed!==true)||detail.basicOnly===true;
+  detail.basicOnly=blocked;
+  detail.noSavePrint=blocked;
+  detail.saveRequiresLogin=!blocked&&state.loggedIn!==true;
 
-  if(event.detail?.noSavePrint){
+  if(blocked){
     queueMicrotask(()=>{
-      const root=event?.detail?.root;
-      root?.querySelectorAll?.('.smv-manual-save-actions').forEach(el=>el.remove());
+      detail.root?.querySelectorAll?.('.smv-manual-save-actions').forEach(el=>el.remove());
     });
   }
-},true);
+}
+window.addEventListener('smv:report-ready',applyFeatureReportPolicy,true);
+window.addEventListener('smv:marriage-matching-rendered',applyFeatureReportPolicy,true);
 
 function clearCurrentResults(){
   for(const id of [
@@ -467,8 +387,9 @@ function syncHoroscopePaidEntry(){
     {root:document.getElementById('smvHoroscopeQuickPaidEntryTamil'),language:'ta'}
   ].filter(item=>item.root);
   return stateFor('advanced_analysis').then(state=>{
-    const paidCustomerMode=state.mode==='paid'&&state.loggedIn===true&&Number(state.actualPrice||0)>=1;
-    const showPaymentMirror=paidCustomerMode&&state.entitled!==true;
+    const paidCustomerMode=state.mode==='paid'&&Number(state.actualPrice||0)>=1;
+    const loggedInPaidCustomer=paidCustomerMode&&state.loggedIn===true;
+    const showPaymentMirror=loggedInPaidCustomer&&state.entitled!==true;
     const allPaymentRoots=[...benefitsRoots,...quickRoots].map(item=>item.root);
     setPaidModeGenerateLabels(paidCustomerMode);
 
@@ -510,9 +431,7 @@ window.addEventListener('smv:horoscope-local-auth',event=>{
   if(event?.detail?.loggedIn){
     /*
       Matching remounts on this same event. Its applyFeatureMode() will now see:
-      OFF + Rs.1 logged in => synthetic price 0 => Full Matching button.
-      OFF + Rs.0 => synthetic price 1 => Nakshatra-only button.
-      ON + paid => existing payment state.
+      Paid mode remains Basic until verified payment; ₹0 stays Full and free.
     */
     queueMicrotask(syncAllPaidButtons);
     setTimeout(syncAllPaidButtons,0);
@@ -522,6 +441,7 @@ window.addEventListener('smv:horoscope-local-auth',event=>{
 
   // Logout closes any Full/current calculation and returns to public/basic mode.
   modeCache.clear();
+  stateCache.clear();
   clearAfterAuthRemount();
   syncHoroscopePaidEntry().catch(()=>{});
 });
