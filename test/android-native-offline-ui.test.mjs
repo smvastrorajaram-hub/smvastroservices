@@ -123,6 +123,39 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(text, /"உத்திரட்டாதி"/);
 });
 
+test('Website and Native Android translate every Rasi dignity label consistently', async () => {
+  const dir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+  const text = await read(dir + 'HoroscopeText.java');
+  const report = await read(dir + 'HoroscopeReport.java');
+  const website = await read('public/horoscope/horoscope.js');
+  const labels = [
+    ['உச்சம்', 'Exaltation'],
+    ['நீசம்', 'Debilitation'],
+    ['சமம்', 'Neutral'],
+    ['ஆட்சி', 'Own Sign'],
+    ['மூலத்திரிகோணம்', 'Moolatrikona'],
+    ['நட்பு', 'Friend'],
+    ['பகை', 'Enemy'],
+    ['உச்ச ராசி', 'Exalted Sign'],
+    ['நீச ராசி', 'Debilitated Sign'],
+    ['நடுநிலை', 'Neutral'],
+    ['சுய ராசி', 'Own Sign']
+  ];
+  for (const [tamil, english] of labels) {
+    assert.ok(text.includes(`put("${tamil}", "${english}")`),
+      'Native Android translation missing: ' + tamil + ' → ' + english);
+    assert.ok(website.includes(`'${tamil}':'${english}'`),
+      'Website translation missing: ' + tamil + ' → ' + english);
+  }
+  // The Native report reads primaryStatus first and translates it through word().
+  assert.match(report, /String status = s\.optString\("primaryStatus", ""\)/);
+  assert.match(report, /HoroscopeText\.number\(s\.optDouble\("sunDistance"\), 2\) \+ "°", w\(status\)/);
+  assert.match(text, /return english \? pairValue\[1\] : pairValue\[0\]/);
+  // The Website applies its English dictionary to the rendered result text.
+  assert.match(website, /if\(s\.primaryStatus\)return s\.primaryStatus/);
+  assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
+});
+
 test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
