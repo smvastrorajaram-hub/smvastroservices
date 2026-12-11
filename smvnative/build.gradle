@@ -34,10 +34,6 @@ tasks.register("prepareNativeEngineAssets", Exec) {
         include "offline/vendor/wasm/swisseph.wasm"
         include "offline/ephe/*.se1"
     })
-    inputs.files(fileTree("${repoRoot}/public/horoscope/offline/places") {
-        include "india-manifest.json"
-        include "india/*.json"
-    })
     inputs.files(
         file("${repoRoot}/scripts/build-native-engine-bundles.mjs"),
         file("${repoRoot}/package.json"),
