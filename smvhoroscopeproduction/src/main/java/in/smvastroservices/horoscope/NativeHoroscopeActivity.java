@@ -49,7 +49,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout page;
     private EditText name, date, time, latitude, longitude, timezone;
     private EditText locationSearch;
-    private TextView locationStatus;
+    private TextView locationStatus, utcStatus;
     private ScrollView locationResultsScroll;
     private LinearLayout locationResults;
     private final List<JSONObject> offlineLocationResults = new ArrayList<>();
@@ -58,6 +58,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private String indiaOfflineLocationError;
     private String worldwideOfflineLocationError;
     private Runnable pendingLocationSearch;
+    private Runnable pendingUtcDisplayUpdate;
+    private long utcDisplayGeneration;
     private long locationSearchGeneration;
     private boolean suppressLocationWatcher;
     private Button calculate;
@@ -226,7 +228,22 @@ public final class NativeHoroscopeActivity extends Activity {
         locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
         NativeUi.styleStatus(locationStatus);
         page.addView(locationStatus, params());
+
+        heading("UTC நேர மாற்றம் / UTC Time");
+        utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
+        NativeUi.styleOutput(utcStatus);
+        page.addView(utcStatus, params());
+
         timezone = hiddenValue("");
+        TextWatcher utcInputWatcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                scheduleUtcTimeDisplayUpdate();
+            }
+        };
+        date.addTextChangedListener(utcInputWatcher);
+        time.addTextChangedListener(utcInputWatcher);
         attachBirthLocationAutocomplete();
         calculate = new Button(this);
         calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
@@ -711,6 +728,45 @@ public final class NativeHoroscopeActivity extends Activity {
         timezone.setText(zoneId);
         selectedPlace = place.optString("place", "");
         locationStatus.setText("தேர்வு செய்த இடம்: " + selectedPlace + "\nTime Zone: " + zoneId);
+        updateUtcTimeDisplay();
+    }
+
+    private void scheduleUtcTimeDisplayUpdate() {
+        if (pendingUtcDisplayUpdate != null) {
+            locationHandler.removeCallbacks(pendingUtcDisplayUpdate);
+        }
+        pendingUtcDisplayUpdate = this::updateUtcTimeDisplay;
+        locationHandler.postDelayed(pendingUtcDisplayUpdate, 350);
+    }
+
+    private void updateUtcTimeDisplay() {
+        if (runtime == null || timezone == null || timezone.getText().toString().trim().isEmpty()
+                || date == null || time == null || utcStatus == null) return;
+        final long generation = ++utcDisplayGeneration;
+        final String dateValue = date.getText().toString();
+        final String timeValue = time.getText().toString();
+        final String zoneValue = timezone.getText().toString().trim();
+        try {
+            JSONObject input = NativeInputParser.createInput(dateValue, timeValue,
+                    latitude.getText().toString(), longitude.getText().toString(),
+                    zoneValue, resultLanguage(), name.getText().toString());
+            runtime.resolveBirthTime(input).whenComplete((resolved, error) -> runOnUiThread(() -> {
+                if (generation != utcDisplayGeneration || error != null
+                        || !dateValue.equals(date.getText().toString())
+                        || !timeValue.equals(time.getText().toString())
+                        || !zoneValue.equals(timezone.getText().toString().trim())) return;
+                renderUtcTimeDisplay(resolved);
+            }));
+        } catch (Exception ignored) {
+            // Keep the last valid UTC display while the user is editing a date or time.
+        }
+    }
+
+    private void renderUtcTimeDisplay(JSONObject utc) {
+        if (utcStatus == null || utc == null) return;
+        utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
+                "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
+                "\nUTC Date & Time: " + utc.optString("utcDateTime"));
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
@@ -753,6 +809,8 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onDestroy() {
         locationHandler.removeCallbacksAndMessages(null);
+        utcDisplayGeneration++;
+        pendingUtcDisplayUpdate = null;
         locationWorker.shutdownNow();
         locationWorldwideWorker.shutdownNow();
         locationOnlineWorker.shutdownNow();
