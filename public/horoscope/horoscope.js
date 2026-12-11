@@ -571,6 +571,7 @@
   function smvV339Dignity(p){
     const names={'சூரியன்':'Sun','சந்திரன்':'Moon','செவ்வாய்':'Mars','புதன்':'Mercury','குரு':'Jupiter','சுக்கிரன்':'Venus','சனி':'Saturn'};
     const name=names[p?.name], s=p?.strength||{},lon=Number(p?.longitude);
+    if(s.primaryStatus)return s.primaryStatus;
     const exalt={Sun:0,Moon:1,Mars:9,Mercury:5,Jupiter:3,Venus:11,Saturn:6};
     const owns={Sun:[4],Moon:[3],Mars:[0,7],Mercury:[2,5],Jupiter:[8,11],Venus:[1,6],Saturn:[9,10]};
     const mula={Sun:[4,0,20],Moon:[1,4,30],Mars:[0,0,12],Mercury:[5,15,20],Jupiter:[8,0,10],Venus:[6,0,15],Saturn:[10,0,20]};
