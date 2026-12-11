@@ -255,3 +255,58 @@ test('Calendar Today • Now button is centred below Calculate instead of under 
   assert.doesNotMatch(activity.slice(activity.indexOf('time = field'), activity.indexOf('place = field')),
     /now[.]setText/);
 });
+
+
+test('Calendar chart-style buttons keep the same three-column row and show compact Tamil plus English labels', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  assert.match(activity, /styleEast = choice\(styleRow, "கிழக்கு\\\\nEast"/);
+  assert.match(activity, /styleSouth = choice\(styleRow, "தெற்கு\\\\nSouth"/);
+  assert.match(activity, /styleNorth = choice\(styleRow, "வடக்கு\\\\nNorth"/);
+  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
+    activity.indexOf('monthCard = NativeUi.addSectionCard'));
+  assert.equal((styleRow.match(/choice\(styleRow/g) || []).length, 3);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleSouth/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleNorth/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleEast/);
+  const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
+  assert.match(compact, /setTextSize\(11\)/);
+  assert.match(compact, /setSingleLine\(false\)/);
+  assert.match(compact, /setMaxLines\(2\)/);
+  assert.match(compact, /setGravity\(Gravity[.]CENTER\)/);
+  assert.match(compact, /setMinWidth\(0\)/);
+  assert.match(compact, /setMinimumWidth\(0\)/);
+});
+
+test('Calendar header shows only a centred SMV CALENDAR title', async () => {
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  const header = ui.slice(ui.indexOf('public static void addHeader'), ui.indexOf('public static void styleLabel'));
+  assert.match(header, /heading[.]setText\(title\)/);
+  assert.match(header, /heading[.]setGravity\(Gravity[.]CENTER\)/);
+  assert.match(header, /heading[.]setTextAlignment\(View[.]TEXT_ALIGNMENT_CENTER\)/);
+  assert.match(header, /ViewGroup[.]LayoutParams[.]MATCH_PARENT/);
+  assert.doesNotMatch(header, /BRAND_TEXT|TextView brand|TextView detail|setText\(subtitle\)|பஞ்சாங்கம்|Offline கணக்கீடு/);
+});
+
+test('Calendar Today button has enough row and bottom spacing so its full pill remains visible', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const start = activity.indexOf('LinearLayout nowRow = new LinearLayout(this)');
+  const end = activity.indexOf('status = text("கணக்கீட்டு இயந்திரம்', start);
+  const block = activity.slice(start, end);
+  assert.match(block, /nowRow[.]setMinimumHeight\(dp\(60\)\)/);
+  assert.match(block, /now[.]setMinHeight\(dp\(50\)\)/);
+  assert.match(block, /now[.]setMaxLines\(1\)/);
+  assert.match(block, /nowRowParams[.]bottomMargin = dp\(8\)/);
+  assert.match(block, /inputs[.]addView\(nowRow, nowRowParams\)/);
+});
+
+test('Calendar date input formats existing digits and refreshes today only for live-mode sessions', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
+  assert.match(activity, /date = field\(inputs, "தேதி \/ Date \(DD\/MM\/YYYY\)", today\)/);
+  assert.match(activity, /NativeInputParser[.]attachDateMask\(date\)/);
+  assert.match(activity, /if \(state == null \|\| liveMode\) goLive\(\); else loadAll\(\)/);
+  assert.match(parser, /String initial = field[.]getText\(\)[.]toString\(\)/);
+  assert.match(parser, /if \(!initial[.]isEmpty\(\)\) field[.]setText\(initial\)/);
+  assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
+});
