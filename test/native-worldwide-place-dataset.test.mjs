@@ -86,7 +86,8 @@ test('worldwide full location records are stored once; alternate names use refer
   const unitedKingdom = findAdmin('u', 'united kingdom');
   assert.ok(unitedKingdom, 'country remains searchable through the grouped lower-priority index');
   assert.equal(unitedKingdom[1], 5);
-  assert.ok(unitedKingdom[2].some(reference => reference[0] === '1'));
+  assert.ok(unitedKingdom[2].some(reference => reference[0] === 'l' && reference[1] === 0),
+    'country index points to London master row instead of repeating the full location record');
   const northRhine = findAdmin('n', 'north rhine westphalia');
   assert.ok(northRhine, 'state/admin-area names remain searchable');
   assert.equal(northRhine[1], 4);
