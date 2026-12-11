@@ -65,11 +65,13 @@
 
       const code = Number(release.versionCode);
       const version = String(release.versionName || '');
-      const expectedPath = '/download/' + appId + '/' + String(code);
+      const releaseId = Number(release.releaseId);
+      const expectedPath = '/download/' + appId + '/' + String(code) + '/' + String(releaseId);
       let url;
       try { url = new URL(String(release.downloadUrl || '')); } catch (_) { url = null; }
       if (!/^v[1-9][0-9]*\.[0-9]{1,3}$/.test(version) ||
-          !Number.isSafeInteger(code) || code < 1000 ||
+          !Number.isSafeInteger(code) || code < 1 ||
+          !Number.isSafeInteger(releaseId) || releaseId < 1 ||
           release.appId !== appId ||
           release.packageName !== expectedPackage ||
           !url || url.protocol !== 'https:' || url.origin !== origin ||

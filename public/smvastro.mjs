@@ -3259,7 +3259,7 @@ async function smvAndroidApkWorkerRequest(worker,path,options={}){
       response=await fetch(worker.base+path,{...request,headers,cache:'no-store',signal:controller.signal});
     }catch(error){
       if(String(request.method||'GET').toUpperCase()==='GET'&&/\/versions$/.test(path)){
-        throw new Error('Could not reach the Cloudflare APK history endpoint. Check that the Worker is deployed and its ALLOWED_ORIGINS includes the Admin Dashboard domain ('+(error?.message||'network/CORS failure')+').');
+        throw new Error('Could not reach the Cloudflare APK history endpoint. Dashboard origin: '+location.origin+'. Worker: '+worker.base+'. Check that this Worker is deployed and its ALLOWED_ORIGINS permits the dashboard origin ('+(error?.message||'network/CORS failure')+').');
       }
       throw error;
     }
@@ -3292,7 +3292,7 @@ function smvAndroidApkSafeDownloadUrl(value,workerBase){
   let url;
   try{url=new URL(String(value||''));}catch(_){return null;}
   if(url.protocol!=='https:'||url.username||url.password||url.hash)return null;
-  if(workerBase&&url.origin===workerBase&&/^\/(?:api\/android-app\/)?download\/(?:(?:astro|horoscope|calendar)\/)?[1-9][0-9]{2,9}$/.test(url.pathname)&&!url.search)return url;
+  if(workerBase&&url.origin===workerBase&&/^\/(?:api\/android-app\/)?download\/(?:(?:astro|horoscope|calendar)\/)?[1-9][0-9]{0,9}(?:\/[1-9][0-9]{0,15})?$/.test(url.pathname)&&!url.search)return url;
   if(url.hostname!=='firebasestorage.googleapis.com')return null;
   let decodedPath;
   try{decodedPath=decodeURIComponent(url.pathname);}catch(_){return null;}
@@ -3315,8 +3315,8 @@ function smvAdminAndroidAppElement(appId,suffix){
 function smvAdminAndroidAppHistoryPath(appId){
   return appId==='astro'?'/admin/android-app/versions':app.workerPath+'/versions';
 }
-function smvAdminAndroidAppDeletePath(appId,versionCode){
-  return (appId==='astro'?'/admin/android-app/versions':app.workerPath+'/versions')+'/'+encodeURIComponent(String(versionCode));
+function smvAdminAndroidAppDeletePath(appId,versionCode,releaseId){
+  return (appId==='astro'?'/admin/android-app/versions':app.workerPath+'/versions')+'/'+encodeURIComponent(String(versionCode))+'/'+encodeURIComponent(String(releaseId));
 }
 async function loadAdminAndroidAppHistoryFor(appId='astro'){
   const app=SMV_ADMIN_ANDROID_APPS[appId];if(!app)return;
@@ -3346,7 +3346,7 @@ async function loadAdminAndroidAppHistoryFor(appId='astro'){
       const date=release.uploadedAt?smvDateTime(new Date(Number(release.uploadedAt))):'';
       const link=safeUrl?'<a class="btn gray" href="'+escapeHtml(safeUrl.href)+'" rel="noopener" download>DOWNLOAD APK</a>':'<span class="small">Download link unavailable</span>';
       const deleteAction=release.canDelete===true&&workerStatus?.deletesEnabled===true
-        ?'<button class="btn gray smv-admin-apk-delete" type="button" data-app-id="'+appId+'" data-version-code="'+escapeHtml(String(release.versionCode))+'">DELETE OLD APK</button>'
+        ?'<button class="btn gray smv-admin-apk-delete" type="button" data-app-id="'+appId+'" data-version-code="'+escapeHtml(String(release.versionCode))+'" data-release-id="'+escapeHtml(String(release.releaseId))+'">DELETE OLD APK</button>'
         :release.isCurrent===true
           ?'<span class="small">Current release · protected</span>'
           :release.storageProvider==='r2'
@@ -3355,21 +3355,21 @@ async function loadAdminAndroidAppHistoryFor(appId='astro'){
       return '<div class="card" style="margin-top:8px"><div><b>'+escapeHtml(label)+'</b></div><div class="small">'+escapeHtml(date)+' · '+escapeHtml(String(release.storageProvider||'stored release'))+'</div><div class="action-row">'+link+deleteAction+'</div></div>';
     }).join('');
     container.querySelectorAll('.smv-admin-apk-delete').forEach(button=>{
-      button.addEventListener('click',()=>deleteAdminAndroidAppVersionFor(button.dataset.appId,button.dataset.versionCode,button));
+      button.addEventListener('click',()=>deleteAdminAndroidAppVersionFor(button.dataset.appId,button.dataset.versionCode,button.dataset.releaseId,button));
     });
   }catch(error){
     container.innerHTML='<div class="small">Unable to load '+escapeHtml(app.label)+' APK history: '+escapeHtml(error?.message||String(error))+'</div>';
   }
 }
-async function deleteAdminAndroidAppVersionFor(appId,versionCode,button){
-  const app=SMV_ADMIN_ANDROID_APPS[appId],code=String(versionCode||'').trim();
-  if(!app||!/^[1-9][0-9]{2,9}$/.test(code))return;
+async function deleteAdminAndroidAppVersionFor(appId,versionCode,releaseId,button){
+  const app=SMV_ADMIN_ANDROID_APPS[appId],code=String(versionCode||'').trim(),id=String(releaseId||'').trim();
+  if(!app||!/^[1-9][0-9]{0,9}$/.test(code)||!/^[1-9][0-9]{0,15}$/.test(id))return;
   if(!window.confirm('Permanently delete archived '+app.label+' APK versionCode '+code+'? The current published version cannot be deleted.'))return;
   const msg=smvAdminAndroidAppElement(appId,'Msg');
   if(button){button.disabled=true;button.textContent='DELETING…';}
   if(msg)msg.textContent='Removing archived '+app.label+' APK '+code+' from Cloudflare R2 and release history…';
   try{
-    const result=await smvAndroidApkApi(smvAdminAndroidAppDeletePath(appId,code),{method:'DELETE'},true);
+    const result=await smvAndroidApkApi(smvAdminAndroidAppDeletePath(appId,code,id),{method:'DELETE'},true);
     if(result?.success!==true||result.deleted!==true)throw new Error(result?.error||'APK deletion was not confirmed.');
     if(msg)msg.textContent='Archived '+app.label+' APK versionCode '+code+' was deleted. The current version remains unchanged.';
     await loadAdminAndroidAppReleaseFor(appId);
@@ -3415,9 +3415,7 @@ async function loadAdminAndroidAppReleaseFor(appId='astro'){
     if(release?.success!==true)throw new Error(release?.error||'Unable to load '+app.label+' Android app release.');
     if(release.available!==true){
       current.innerHTML='<div class="empty">No '+escapeHtml(app.label)+' production APK has been published yet.</div>';
-      msg.textContent=app.fallback
-        ?'The first ASTRO release must use a versionCode above the permanent v1.0 baseline.'
-        :'Upload the first '+app.label+' signed production APK as v1.0 / versionCode 1000.';
+      msg.textContent='Upload any valid signed '+app.label+' production APK. Any positive versionCode is accepted; previous upload versions do not restrict the next upload.';
       await loadAdminAndroidAppHistoryFor(appId);
       return;
     }
@@ -3431,7 +3429,7 @@ async function loadAdminAndroidAppReleaseFor(appId='astro'){
       '<div class="card"><b>APK size</b><div>'+escapeHtml(sizeLabel)+'</div></div>'+
       '<div class="card"><b>Storage</b><div>'+escapeHtml(provider)+'</div></div>'+
       '</div><p class="small">Uploaded: '+escapeHtml(uploaded)+'</p>';
-    msg.textContent=app.label+' signed APK is published. New uploads may use a higher or lower unique versionCode; the most recently uploaded APK becomes current. The same permanent Release signing key is required.';
+    msg.textContent=app.label+' signed APK is published. Any positive versionCode can be uploaded, including a versionCode already used before. Every upload is saved as a separate history entry; the latest upload becomes current. The same permanent Release signing key is required.';
     await loadAdminAndroidAppHistoryFor(appId);
   }catch(error){
     current.innerHTML='<div class="empty error">Unable to load '+escapeHtml(app.label)+' Android release.</div>';

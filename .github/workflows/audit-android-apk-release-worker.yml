@@ -212,10 +212,11 @@ jobs:
           }
           if (data.available === true) {
             const download = new URL(data.downloadUrl);
-            const expectedPath = '/download/' + app + '/' + String(data.versionCode);
+            const expectedPath = '/download/' + app + '/' + String(data.versionCode) + '/' + String(data.releaseId);
             if (data.appId !== app || data.packageName !== expectedPackage ||
                 !Number.isSafeInteger(Number(data.versionCode)) ||
-                Number(data.versionCode) < 1000 ||
+                Number(data.versionCode) < 1 ||
+                !Number.isSafeInteger(Number(data.releaseId)) || Number(data.releaseId) < 1 ||
                 !/^v[1-9][0-9]*\.[0-9]{1,3}$/.test(String(data.versionName || '')) ||
                 download.origin !== new URL(process.env.WORKER_URL).origin ||
                 download.pathname !== expectedPath) {

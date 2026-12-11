@@ -112,6 +112,7 @@ jobs:
 
           db.executescript((migrations / "0002_multi_product_android_app_releases.sql").read_text())
           db.executescript((migrations / "0003_allow_horoscope_calendar_rollbacks.sql").read_text())
+          db.executescript((migrations / "0004_allow_any_apk_version_reuse.sql").read_text())
           columns = {row[1] for row in db.execute("PRAGMA table_info(android_app_releases)")}
           assert {"app_id", "package_name", "version_code", "storage_provider", "object_key", "external_download_url"} <= columns
 
@@ -151,15 +152,32 @@ jobs:
               "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY id DESC LIMIT 1"
           ).fetchone()[0] == 1000
 
+          # Reusing an existing code is allowed; the second upload receives a new D1 id.
           for app, package, code, version in [
               ("horoscope", "in.smvastroservices.horoscope", 1001, "v1.1"),
               ("astro", "in.smvastroservices.smvastro", 1000, "v1.0"),
+              ("calendar", "in.smvastroservices.calendar", 1000, "v1.0"),
           ]:
-              try:
-                  app_release(app, package, code, version, app + "/1001/duplicate.apk")
-                  raise AssertionError("D1 allowed a duplicate versionCode for " + app.upper())
-              except sqlite3.IntegrityError as exc:
-                  assert "UNIQUE constraint failed: android_app_releases.app_id, android_app_releases.version_code" in str(exc), str(exc)
+              before = db.execute(
+                  "SELECT COUNT(*) FROM android_app_releases WHERE app_id=? AND version_code=?",
+                  (app, code),
+              ).fetchone()[0]
+              app_release(app, package, code, version, app + "/reused/" + str(code) + ".apk")
+              after = db.execute(
+                  "SELECT COUNT(*) FROM android_app_releases WHERE app_id=? AND version_code=?",
+                  (app, code),
+              ).fetchone()[0]
+              assert after == before + 1, (app, code, before, after)
+          assert db.execute(
+              "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY id DESC LIMIT 1"
+          ).fetchone()[0] == 1000
+          unique_version_index = False
+          for index in db.execute("PRAGMA index_list('android_app_releases')"):
+              if index[2]:
+                  names = [row[2] for row in db.execute("PRAGMA index_info('" + index[1] + "')")]
+                  if names == ["app_id", "version_code"]:
+                      unique_version_index = True
+          assert not unique_version_index, "D1 still has a unique app/versionCode constraint"
 
           try:
               app_release("horoscope", "in.smvastroservices.calendar", 1001, "v1.1", "horoscope/1001/bad-package.apk")
@@ -178,15 +196,15 @@ jobs:
 
           assert db.execute("SELECT COUNT(*) FROM android_apk_upload_attempts").fetchone()[0] == 5
           assert db.execute(
-              "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY version_code DESC LIMIT 1"
-          ).fetchone()[0] == 1003
+              "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY id DESC LIMIT 1"
+          ).fetchone()[0] == 1000
           assert db.execute(
               "SELECT name FROM sqlite_master WHERE type='trigger' AND name='android_app_releases_astro_monotonic_version'"
           ).fetchone() is None
           assert db.execute(
               "SELECT name FROM sqlite_master WHERE type='trigger' AND name='android_app_releases_monotonic_version'"
           ).fetchone() is None
-          print("PASS: all three D1 migrations apply; all three apps accept rollback uploads while retaining unique version codes, package validation and the hourly upload cap.")
+          print("PASS: all four D1 migrations apply; all three apps accept lower, higher and previously used versionCodes as separate release rows; package validation and hourly upload cap remain active.")
           PY
 
       - name: Validate Wrangler Worker bundle without deploying

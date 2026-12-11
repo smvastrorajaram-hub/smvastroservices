@@ -414,7 +414,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <p class="admin-workgroup-description">Upload a new permanent signed Android APK. The website checks the installed app version and shows DOWNLOAD APP or UPDATE APP automatically.</p>
 <div class="card" id="adminAndroidAppManagementCard">
   <h3>SMV ASTRO APK Install &amp; Update Manager</h3>
-  <p class="small">Select the production Release APK only. The service verifies the SMV ASTRO package name, increasing versionCode and permanent Release signing certificate before publishing. Once the Cloudflare Worker is ready, the latest version and saved history use the dedicated R2 bucket and D1 database.</p>
+  <p class="small">Select a signed production APK. Any valid versionCode can be uploaded, including lower or previously used codes. The service verifies the SMV ASTRO package name, APK version metadata and permanent Release signing certificate before publishing. Once the Cloudflare Worker is ready, the latest version and saved history use the dedicated R2 bucket and D1 database.</p>
   <div class="small" id="adminAndroidApkBackendStatus" role="status" aria-live="polite">Checking Cloudflare APK publishing service…</div>
   <div class="grid">
     <label><b>Select signed production APK</b><input id="adminAndroidAppFile" type="file" accept=".apk,application/vnd.android.package-archive"/></label>
@@ -530,7 +530,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
 <script src="./dashboard-window.js"></script>
 <script id="smv-apk-release-api-config">window.SMV_APK_RELEASE_API_URL = window.SMV_APK_RELEASE_API_URL || "https://smv-astro-apk-release-api.astroservices.workers.dev"; window.SMV_APK_RELEASE_ADMIN_API_URL = window.SMV_APK_RELEASE_ADMIN_API_URL || "https://smv-astro-apk-release-api.astroservices.workers.dev";</script>
 <script id="smv-financial-backend-routing-config">window.SMV_CLOUDFLARE_FINANCIAL_API_ENABLED = true;</script>
-<script src="./smvastro.mjs?v=20261211-apk-admin-history-rollback-v1" type="module"></script>
+<script src="./smvastro.mjs?v=20261211-apk-any-version-release-id-v1" type="module"></script>
 <!-- Legacy fallback authentication block removed in V109. Main Firebase auth is the single login system. -->
 <script>
 (function(){

@@ -6,9 +6,9 @@ import androidReleaseModule from '../../android-app-release.js';
 
 const { inspectSmvAndroidApk, MAX_APK_BYTES, SMV_ANDROID_PACKAGE } = androidReleaseModule;
 const ANDROID_APPS = Object.freeze({
-  astro: { appId: 'astro', label: 'SMV ASTRO', packageName: SMV_ANDROID_PACKAGE, firstVersionCode: 1001 },
-  horoscope: { appId: 'horoscope', label: 'SMV HOROSCOPE', packageName: 'in.smvastroservices.horoscope', firstVersionCode: 1000 },
-  calendar: { appId: 'calendar', label: 'SMV CALENDAR', packageName: 'in.smvastroservices.calendar', firstVersionCode: 1000 }
+  astro: { appId: 'astro', label: 'SMV ASTRO', packageName: SMV_ANDROID_PACKAGE },
+  horoscope: { appId: 'horoscope', label: 'SMV HOROSCOPE', packageName: 'in.smvastroservices.horoscope' },
+  calendar: { appId: 'calendar', label: 'SMV CALENDAR', packageName: 'in.smvastroservices.calendar' }
 });
 const DEFAULT_WORKER_ADMIN_UID = 'TwjeEIFS3Zcf1SxboLZoujm91Ky2';
 const FIREBASE_BUCKETS = new Set([
@@ -35,6 +35,27 @@ function allowedOrigins(env) {
   ].join(',')));
 }
 
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  let parsed;
+  try {
+    parsed = new URL(String(origin));
+  } catch (_) {
+    return false;
+  }
+  if (parsed.origin !== String(origin) || parsed.username || parsed.password) return false;
+  if (allowedOrigins(env).has(parsed.origin)) return true;
+  if (parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  // Align with the site's established first-party CORS policy. Only HTTPS
+  // SMV domains and previews in the owned Pages namespace are accepted.
+  return host === 'smvastroservices.in' ||
+    host.endsWith('.smvastroservices.in') ||
+    host === 'smvastroservices.pages.dev' ||
+    host.endsWith('.smvastroservices.pages.dev');
+}
+
 function normalizedPath(url) {
   const prefix = '/api/android-app';
   if (url.pathname === prefix) return '/';
@@ -53,7 +74,7 @@ function respond(request, env, body, status = 200, suppliedHeaders = {}) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
   headers.append('Vary', 'Origin');
-  if (origin && allowedOrigins(env).has(origin)) {
+  if (origin && isAllowedOrigin(origin, env)) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
@@ -180,8 +201,14 @@ async function latestRow(db, appId = 'astro') {
 
 async function rowByVersion(db, versionCode, appId = 'astro') {
   return db.prepare(
-    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? AND version_code = ? LIMIT 1'
+    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? AND version_code = ? ORDER BY id DESC LIMIT 1'
   ).bind(appId, versionCode).first();
+}
+
+async function rowById(db, releaseId, appId = 'astro') {
+  return db.prepare(
+    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? AND id = ? LIMIT 1'
+  ).bind(appId, releaseId).first();
 }
 
 function safeLegacyDownloadUrl(value, expectedVersionCode) {
@@ -196,11 +223,11 @@ function safeLegacyDownloadUrl(value, expectedVersionCode) {
 }
 
 
-function publicDownloadUrl(request, appId, versionCode) {
+function publicDownloadUrl(request, appId, versionCode, releaseId) {
   const url = new URL(request.url);
   const path = appId === 'astro'
-    ? '/download/' + String(versionCode)
-    : '/download/' + appId + '/' + String(versionCode);
+    ? '/download/' + String(versionCode) + '/' + String(releaseId)
+    : '/download/' + appId + '/' + String(versionCode) + '/' + String(releaseId);
   return url.origin + routePrefix(url) + path;
 }
 
@@ -214,7 +241,8 @@ function publicReleaseFromRow(row, request, includeAdminFields = false, appId = 
     packageName: String(row.package_name || ANDROID_APPS[appId]?.packageName || SMV_ANDROID_PACKAGE),
     versionName: String(row.version_name || ''),
     versionCode: Number(row.version_code),
-    downloadUrl: publicDownloadUrl(request, appId, row.version_code),
+    releaseId: Number(row.id),
+    downloadUrl: publicDownloadUrl(request, appId, row.version_code, row.id),
     size: Number(row.size_bytes || 0),
     uploadedAt: Number(row.uploaded_at || 0),
     storageProvider: String(row.storage_provider || 'r2')
@@ -282,12 +310,17 @@ function safeMaximumBytes(env) {
     ? configured : MAX_APK_BYTES;
 }
 
-async function handleDownload(request, env, versionCode, appId = 'astro') {
-  if (!/^[1-9][0-9]{2,9}$/.test(versionCode)) {
+async function handleDownload(request, env, versionCode, appId = 'astro', releaseId = null) {
+  if (!/^[1-9][0-9]{0,9}$/.test(versionCode)) {
     return json(request, env, { success: false, error: 'Invalid Android versionCode.' }, 400);
   }
-  const row = await rowByVersion(env.DB, Number(versionCode), appId);
-  if (!row) {
+  if (releaseId !== null && (!/^[1-9][0-9]{0,15}$/.test(String(releaseId)) || !Number.isSafeInteger(Number(releaseId)))) {
+    return json(request, env, { success: false, error: 'Invalid APK release ID.' }, 400);
+  }
+  const row = releaseId === null
+    ? await rowByVersion(env.DB, Number(versionCode), appId)
+    : await rowById(env.DB, Number(releaseId), appId);
+  if (!row || Number(row.version_code) !== Number(versionCode)) {
     return json(request, env, { success: false, error: 'This Android APK version was not found.' }, 404);
   }
   // Existing Firebase rows are served only when explicitly present in D1 as
@@ -365,8 +398,8 @@ export function createAndroidApkReleaseWorker({
           });
         }
 
-        const multiDownloadMatch = /^\/download\/(astro|horoscope|calendar)\/([1-9][0-9]{2,9})$/.exec(path);
-        const astroDownloadMatch = /^\/download\/([1-9][0-9]{2,9})$/.exec(path);
+        const multiDownloadMatch = /^\/download\/(astro|horoscope|calendar)\/([1-9][0-9]{0,9})(?:\/([1-9][0-9]{0,15}))?$/.exec(path);
+        const astroDownloadMatch = /^\/download\/([1-9][0-9]{0,9})(?:\/([1-9][0-9]{0,15}))?$/.exec(path);
         if ((multiDownloadMatch || astroDownloadMatch) && request.method === 'GET') {
           if (!(await hasReleaseSchema(env))) {
             return json(request, env, { success: false, error: 'Cloudflare APK storage is not configured.' }, 503);
@@ -375,7 +408,8 @@ export function createAndroidApkReleaseWorker({
           const gated = multiAppGateResponse(request, env, appId);
           if (gated) return gated;
           const versionCode = multiDownloadMatch ? multiDownloadMatch[2] : astroDownloadMatch[1];
-          return await handleDownload(request, env, versionCode, appId);
+          const releaseId = multiDownloadMatch ? (multiDownloadMatch[3] || null) : (astroDownloadMatch[2] || null);
+          return await handleDownload(request, env, versionCode, appId, releaseId);
         }
 
         const adminAppMatch = /^\/admin\/android-apps\/(astro|horoscope|calendar)$/.exec(path);
@@ -411,8 +445,8 @@ export function createAndroidApkReleaseWorker({
           });
         }
 
-        const deleteMultiMatch = /^\/admin\/android-apps\/(astro|horoscope|calendar)\/versions\/([1-9][0-9]{2,9})$/.exec(path);
-        const deleteAstroMatch = /^\/admin\/android-app\/versions\/([1-9][0-9]{2,9})$/.exec(path);
+        const deleteMultiMatch = /^\/admin\/android-apps\/(astro|horoscope|calendar)\/versions\/([1-9][0-9]{0,9})(?:\/([1-9][0-9]{0,15}))?$/.exec(path);
+        const deleteAstroMatch = /^\/admin\/android-app\/versions\/([1-9][0-9]{0,9})(?:\/([1-9][0-9]{0,15}))?$/.exec(path);
         if ((deleteMultiMatch || deleteAstroMatch) && request.method === 'DELETE') {
           const auth = await requireAdmin(request, env, verifyToken);
           if (auth.response) return auth.response;
@@ -422,8 +456,14 @@ export function createAndroidApkReleaseWorker({
           const gated = multiAppGateResponse(request, env, appId);
           if (gated) return gated;
           const versionCode = Number(deleteMultiMatch ? deleteMultiMatch[2] : deleteAstroMatch[1]);
-          const row = await rowByVersion(env.DB, versionCode, appId);
-          if (!row) return json(request, env, { success: false, error: 'This archived Android APK version was not found.' }, 404);
+          const releaseId = deleteMultiMatch ? deleteMultiMatch[3] : deleteAstroMatch[2];
+          if (releaseId && (!/^[1-9][0-9]{0,15}$/.test(releaseId) || !Number.isSafeInteger(Number(releaseId)))) {
+            return json(request, env, { success: false, error: 'Invalid APK release ID.' }, 400);
+          }
+          const row = releaseId
+            ? await rowById(env.DB, Number(releaseId), appId)
+            : await rowByVersion(env.DB, versionCode, appId);
+          if (!row || Number(row.version_code) !== versionCode) return json(request, env, { success: false, error: 'This archived Android APK history entry was not found.' }, 404);
           const latest = await latestRow(env.DB, appId);
           const deletingCurrent = Number(latest?.id || 0) === Number(row.id || 0);
           if (deletingCurrent) return json(request, env, { success: false, error: 'The current published APK is protected and cannot be deleted.' }, 409);
@@ -433,8 +473,8 @@ export function createAndroidApkReleaseWorker({
           if (!objectKey.startsWith(expectedPrefix) || !objectKey.endsWith('.apk')) return json(request, env, { success: false, error: 'The archived APK storage path failed validation; nothing was deleted.' }, 409);
           try {
             await env.APK_RELEASES.delete(objectKey);
-            const deleteSql = "DELETE FROM android_app_releases WHERE app_id = ? AND version_code = ? AND storage_provider = 'r2' AND id < (SELECT MAX(id) FROM android_app_releases WHERE app_id = ?)";
-            const deleted = await env.DB.prepare(deleteSql).bind(appId, versionCode, appId).run();
+            const deleteSql = "DELETE FROM android_app_releases WHERE app_id = ? AND id = ? AND storage_provider = 'r2' AND id < (SELECT MAX(id) FROM android_app_releases WHERE app_id = ?)";
+            const deleted = await env.DB.prepare(deleteSql).bind(appId, Number(row.id), appId).run();
             const changes = Number(deleted?.meta?.changes ?? deleted?.changes ?? 0);
             if (changes !== 1) return json(request, env, { success: false, error: 'The release changed while deletion was processing. Refresh the history and try again.' }, 409);
           } catch (error) {
@@ -486,30 +526,9 @@ export function createAndroidApkReleaseWorker({
             return json(request, env, { success: false, error: 'This APK is not the ' + appSpec.label + ' Production app.' }, 400);
           }
 
-          let current;
-          try {
-            current = await latestRow(env.DB, appId);
-          } catch (error) {
-            return json(request, env, { success: false, error: error?.message || 'Unable to establish the current APK version.' }, 503);
-          }
-          const currentCode = Math.max(appSpec.firstVersionCode - 1, Number(current?.version_code || 0));
-          // All three apps accept rollback or upgrade to any unused versionCode.
-          // Their first published release must still meet the app-specific baseline.
-          if (!current && Number(apk.versionCode) < appSpec.firstVersionCode) {
-            return json(request, env, {
-              success: false,
-              error: 'The first ' + appSpec.label + ' APK must meet its initial versionCode baseline (' + appSpec.firstVersionCode + ').',
-              currentVersionCode: appSpec.firstVersionCode - 1,
-              uploadedVersionCode: Number(apk.versionCode)
-            }, 409);
-          }
-          if (Number(apk.versionCode) < 1000) {
-            return json(request, env, {
-              success: false,
-              error: 'Android versionCode must be at least 1000 for this release store.',
-              uploadedVersionCode: Number(apk.versionCode)
-            }, 400);
-          }
+          // APK inspection already validates that Android's versionCode is a
+          // positive integer. No comparison with current/history is applied:
+          // lower, higher, and previously-used codes are all accepted.
 
           const objectKey = 'smv-' + appId + '/android/releases/' + String(apk.versionCode) + '/' + globalThis.crypto.randomUUID() + '.apk';
           let stored = false;
@@ -550,25 +569,16 @@ export function createAndroidApkReleaseWorker({
             }
             const message = String(error?.message || error);
             if (/VERSION_CODE_NOT_INCREASING/i.test(message)) {
-              const latest = await latestRow(env.DB, appId);
               return json(request, env, {
                 success: false,
-                error: 'The APK database is still enforcing the previous version-order rule. Apply the APK rollback migration, then retry this upload.',
-                currentVersionCode: Math.max(appSpec.firstVersionCode - 1, Number(latest?.version_code || 0)),
+                error: 'The APK D1 database still has the old version restriction. Apply all pending APK migrations, then retry.',
                 uploadedVersionCode: Number(apk.versionCode)
               }, 503);
-            }
-            if (/UNIQUE constraint failed: android_app_releases\.app_id, android_app_releases\.version_code|UNIQUE constraint failed: android_app_releases\.app_id|UNIQUE constraint failed: android_app_releases\.version_code/i.test(message)) {
-              return json(request, env, {
-                success: false,
-                error: 'This ' + appSpec.label + ' versionCode is already present in its history. Upload a different unused versionCode.',
-                uploadedVersionCode: Number(apk.versionCode)
-              }, 409);
             }
             return json(request, env, { success: false, error: 'The ' + appSpec.label + ' APK could not be stored in Cloudflare R2 and D1.' }, 503);
           }
 
-          const row = await rowByVersion(env.DB, Number(apk.versionCode), appId);
+          const row = await latestRow(env.DB, appId);
           return json(request, env, publicReleaseFromRow(row, request, true, appId), 200, { 'Cache-Control': 'no-store' });
         }
 
