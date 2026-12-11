@@ -601,16 +601,58 @@ test('Public Horoscope and Calendar APK metadata are CORS-accessible only from t
   assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
 });
 
-test('versionCode 1000 is rejected as the pre-release baseline without writing D1 or R2', async () => {
+test('APK Worker CORS permits HTTPS SMV subdomains and Pages previews but rejects lookalike domains', async () => {
+  const env = envFor();
+  const { worker } = makeWorker(env);
+  for (const origin of [
+    'https://admin.smvastroservices.in',
+    'https://preview-833.smvastroservices.pages.dev'
+  ]) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'
+      }
+    }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+    assert.match(response.headers.get('Access-Control-Allow-Methods') || '', /GET/);
+    assert.match(response.headers.get('Access-Control-Allow-Headers') || '', /Authorization/i);
+  }
+  for (const origin of [
+    'https://smvastroservices.in.attacker.example',
+    'https://preview.smvastroservices.pages.dev.attacker.example',
+    'http://preview-833.smvastroservices.pages.dev',
+    'https://smvastroservices.pages.dev.evil'
+  ]) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'
+      }
+    }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+  }
+});
+
+test('SMV ASTRO accepts its historical v1.0 versionCode as the first release', async () => {
   const env = envFor();
   const { worker } = makeWorker(env);
   const response = await upload(worker, env, 'v1.0', 1000);
-  assert.equal(response.status, 409);
-  assert.equal((await response.json()).currentVersionCode, 1000);
-  assert.equal(env.DB.releases.size, 0);
-  assert.equal(env.APK_RELEASES.objects.size, 0);
-  const download = await worker.fetch(new Request('https://apk.example/download/1005'), env);
-  assert.equal(download.status, 404);
+  assert.equal(response.status, 200);
+  const release = await response.json();
+  assert.equal(release.versionCode, 1000);
+  assert.equal(release.releaseId, 1);
+  assert.match(release.downloadUrl, /\/download\/1000\/1$/);
+  assert.equal(env.DB.releases.size, 1);
+  assert.equal(env.APK_RELEASES.objects.size, 1);
+  const download = await worker.fetch(new Request(release.downloadUrl), env);
+  assert.equal(download.status, 200);
 });
 
 test('first Cloudflare APK upload writes only an R2 object and its D1 release record', async () => {
