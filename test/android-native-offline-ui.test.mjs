@@ -451,7 +451,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
     || (Array.isArray(row[8]) && row[8].some(alias => String(alias).toLowerCase() === 'perambalur'))),
     'The bundled P-shard contains Perambalur for offline-only search.');
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
-  assert.match(gradle, /include "[*][.]json"/);
+  assert.match(gradle, /inputs[.]dir\("\$\{repoRoot\}\/public\/horoscope\/offline\/places\/india"\)/);
   assert.match(gradle, /native\/places\/india/);
 });
 
