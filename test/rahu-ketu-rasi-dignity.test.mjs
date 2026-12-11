@@ -71,7 +71,7 @@ test('native adapter copies the shared full dignity state without touching other
   };
   const returned = applyNativeNodeRelationships(chart);
   assert.equal(returned, chart);
-  assert.equal(chart.planets[0].strength.dignity, 'சுய ராசி');
+  assert.equal(chart.planets[0].strength.dignity, 'ஆட்சி');
   assert.equal(chart.planets[0].strength.primaryStatus, 'ஆட்சி');
   assert.equal(chart.planets[0].strength.relationship, 'நட்பு');
   assert.equal(chart.planets[0].strength.combustion, false);
