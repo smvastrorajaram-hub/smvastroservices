@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -80,6 +80,81 @@ jobs:
         run: |
           set -euo pipefail
           gradle --no-daemon --no-build-cache :smvcalendarproduction:processReleaseResources :smvcalendarproduction:compileReleaseJavaWithJavac
+
+      - name: Build CALENDAR release APK for pull-request asset validation
+        if: ${{ env.SMV_SIGNED_RELEASE != 'true' }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease
+
+      - name: Verify packaged CALENDAR offline India, worldwide and Swiss Ephemeris assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          output_dir = Path("smvcalendarproduction/build/outputs/apk/release")
+          candidates = sorted(output_dir.glob("*.apk")) if output_dir.is_dir() else []
+          if len(candidates) != 1:
+              found = ", ".join(str(item) for item in candidates) or "none"
+              raise SystemExit(
+                  f"Expected exactly one CALENDAR APK in {output_dir}; found: {found}"
+              )
+          apk = candidates[0]
+          print(f"Validating CALENDAR APK: {apk}")
+
+          root = "assets/native/places/"
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+
+              india = json.loads(archive.read(root + "india-manifest.json"))
+              assert india["records"] == 557995, f"Unexpected India place count: {india.get('records')}"
+              india_ids = set()
+              for key, meta in india["shards"].items():
+                  asset = root + "india/" + meta["file"]
+                  assert asset in names, f"India place shard missing: {asset}"
+                  rows = json.loads(archive.read(asset))
+                  assert len(rows) == meta["records"], f"India row count mismatch for shard {key}"
+                  india_ids.update(str(row[0]) for row in rows if row and row[0])
+              assert len(india_ids) == 557995, f"India unique place IDs: {len(india_ids)}"
+
+              world = json.loads(archive.read(root + "worldwide/manifest.json"))
+              assert world["records"] >= 100000, "Worldwide place manifest is incomplete"
+              assert world["license"] == "CC BY 4.0", "Worldwide data attribution metadata is invalid"
+              assert world["packagedAssetFormat"] == "plain-json", "World assets are not declared as plain JSON"
+              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
+              world_ids = set()
+              world_rows = 0
+              for key, meta in world["shards"].items():
+                  filename = meta["file"]
+                  assert filename.endswith(".json") and not filename.endswith(".json.gz"), (
+                      f"Expected plain JSON shard for {key}: {filename}"
+                  )
+                  asset = root + "worldwide/" + filename
+                  assert asset in names, f"Worldwide place shard missing: {asset}"
+                  rows = json.loads(archive.read(asset))
+                  assert len(rows) == meta["records"], f"Worldwide row count mismatch for shard {key}"
+                  world_rows += len(rows)
+                  for row in rows:
+                      assert row[10] != "IN", f"India record leaked into worldwide dataset: {row[1]}"
+                      world_ids.add(str(row[0]))
+              assert world_rows == world["shardRecords"], "Worldwide shard rows differ from manifest"
+              assert len(world_ids) == world["records"], "Worldwide unique place IDs differ from manifest"
+
+              for year in ("06", "12", "18", "24"):
+                  for prefix in ("sepl_", "semo_"):
+                      asset = "assets/native/" + prefix + year + ".se1"
+                      assert asset in names, f"Swiss Ephemeris data file is missing: {asset}"
+              assert "assets/native/swisseph.wasm" in names, "Swiss Ephemeris WASM runtime is missing"
+
+              print(
+                  f"PASS: CALENDAR APK includes {len(india_ids):,} India places, "
+                  f"{len(world_ids):,} worldwide places, attribution and all Swiss Ephemeris files."
+              )
+          PY
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash

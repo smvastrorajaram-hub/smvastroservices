@@ -39,6 +39,9 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
@@ -72,10 +75,18 @@ public final class NativeCalendarActivity extends Activity {
     private static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
     private static final String LOCATION_BACKEND = "https://smvastroservices.astroservices.workers.dev";
     private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService worldwideLocationWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService onlineLocationWorker = Executors.newSingleThreadExecutor();
     private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private volatile HttpURLConnection activeLocationConnection;
     private Future<?> locationTask;
-    private Runnable pendingPlaceSearch;
+    private Future<?> indiaPlaceSearchTask, worldwidePlaceSearchTask, onlinePlaceSearchTask;
+    private Runnable pendingPlaceSearch, pendingOnlinePlaceSearch;
+    private final List<JSONObject> indiaPlaceResults = new ArrayList<>();
+    private final List<JSONObject> worldwidePlaceResults = new ArrayList<>();
+    private final List<JSONObject> onlinePlaceResults = new ArrayList<>();
+    private String indiaPlaceSearchError = "", worldwidePlaceSearchError = "", onlinePlaceSearchError = "";
+    private boolean indiaPlaceSearchComplete, worldwidePlaceSearchComplete, onlinePlaceSearchComplete;
     private int locationRequest;
     private boolean suppressPlaceWatcher, suppressLocationFields, suppressLiveInputWatcher;
     private String selectedPlace = "Perambalur";
@@ -105,6 +116,7 @@ public final class NativeCalendarActivity extends Activity {
 
     private String muhurthamCategory = "subha", muhurthamEvent = "";
     private JSONObject profileValues = new JSONObject();
+    private View muhurthamPanel;
     private int palanRasi = -1, palanPeriod, palanOffset;
 
     @Override protected void onCreate(Bundle state) {
@@ -148,9 +160,12 @@ public final class NativeCalendarActivity extends Activity {
         languageEnglish = choice(languageRow, "English", () -> setLanguage(true));
         caption("கோச்சாரக் கட்ட அமைப்பு / Chart Style");
         LinearLayout styleRow = choiceRow();
-        styleSouth = choice(styleRow, "தென் / South", () -> setStyle(CalendarChartView.Style.SOUTH));
-        styleNorth = choice(styleRow, "வட / North", () -> setStyle(CalendarChartView.Style.NORTH));
         styleEast = choice(styleRow, "கிழக்கு / East", () -> setStyle(CalendarChartView.Style.EAST));
+        styleSouth = choice(styleRow, "தெற்கு / South", () -> setStyle(CalendarChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வடக்கு / North", () -> setStyle(CalendarChartView.Style.NORTH));
+        styleChartChoice(styleEast);
+        styleChartChoice(styleSouth);
+        styleChartChoice(styleNorth);
         refreshChoices();
 
         monthCard = NativeUi.addSectionCard(page, this, "");
@@ -300,6 +315,16 @@ public final class NativeCalendarActivity extends Activity {
                 timezone.setText("");
                 suppressLocationFields = false;
                 refreshCalculateEnabled();
+
+                indiaPlaceResults.clear();
+                worldwidePlaceResults.clear();
+                onlinePlaceResults.clear();
+                indiaPlaceSearchError = "";
+                worldwidePlaceSearchError = "";
+                onlinePlaceSearchError = "";
+                indiaPlaceSearchComplete = false;
+                worldwidePlaceSearchComplete = false;
+                onlinePlaceSearchComplete = false;
                 locationSuggestions.removeAllViews();
                 locationSuggestions.setVisibility(View.GONE);
 
@@ -308,12 +333,17 @@ public final class NativeCalendarActivity extends Activity {
                     locationStatus.setText("குறைந்தது 2 எழுத்துகள் உள்ளிடவும். / Enter at least 2 characters.");
                     return;
                 }
-                locationStatus.setText("இடங்கள் தேடப்படுகின்றன… / Searching places online…");
+                locationStatus.setText("Offline இந்தியா மற்றும் உலக இடங்களில் தேடுகிறது… / Searching offline India and worldwide places…");
                 pendingPlaceSearch = () -> {
                     pendingPlaceSearch = null;
+                    searchOfflinePlaceSuggestions(query, request);
+                };
+                locationHandler.post(pendingPlaceSearch);
+                pendingOnlinePlaceSearch = () -> {
+                    pendingOnlinePlaceSearch = null;
                     searchPlaceSuggestions(query, request);
                 };
-                locationHandler.postDelayed(pendingPlaceSearch, 250L);
+                locationHandler.postDelayed(pendingOnlinePlaceSearch, 280L);
             }
         });
     }
@@ -346,48 +376,123 @@ public final class NativeCalendarActivity extends Activity {
         time.addTextChangedListener(watcher);
     }
 
-    private void searchPlaceSuggestions(String query, int request) {
-        locationTask = locationWorker.submit(() -> {
+    private void searchOfflinePlaceSuggestions(String query, int request) {
+        indiaPlaceSearchTask = locationWorker.submit(() -> {
+            List<JSONObject> rows;
+            String errorMessage = "";
             try {
-                String address = LOCATION_BACKEND + "/api/locations/search?q="
-                        + URLEncoder.encode(query, StandardCharsets.UTF_8.name())
-                        + "&limit=12&lang=en";
-                JSONObject response = getLocationJson(address);
-                JSONArray rows = response.optJSONArray("rows");
-                if (!response.optBoolean("ok") || rows == null) {
-                    throw new IllegalStateException("Location search returned no results.");
-                }
-                List<JSONObject> matches = new ArrayList<>();
-                for (int i = 0; i < rows.length() && matches.size() < 12; i++) {
-                    JSONObject row = rows.optJSONObject(i);
-                    if (row == null) continue;
-                    double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
-                    double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
-                    String name = row.optString("place", row.optString("name", "")).trim();
-                    if (name.isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon)
-                            || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-                    matches.add(row);
-                }
-                runOnUiThread(() -> showPlaceSuggestions(query, request, matches, ""));
+                rows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
-                String message = error.getMessage() == null ? "Network unavailable." : error.getMessage();
-                runOnUiThread(() -> showPlaceSuggestions(query, request, new ArrayList<>(), message));
+                rows = new ArrayList<>();
+                errorMessage = error.getClass().getSimpleName() + ": "
+                        + (error.getMessage() == null ? "India offline place data could not be opened." : error.getMessage());
             }
+            List<JSONObject> result = rows;
+            String failure = errorMessage;
+            runOnUiThread(() -> updateOfflinePlaceSuggestions(query, request, true, result, failure));
+        });
+        worldwidePlaceSearchTask = worldwideLocationWorker.submit(() -> {
+            List<JSONObject> rows;
+            String errorMessage = "";
+            try {
+                rows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
+            } catch (Exception error) {
+                rows = new ArrayList<>();
+                errorMessage = error.getClass().getSimpleName() + ": "
+                        + (error.getMessage() == null ? "Worldwide offline place data could not be opened." : error.getMessage());
+            }
+            List<JSONObject> result = rows;
+            String failure = errorMessage;
+            runOnUiThread(() -> updateOfflinePlaceSuggestions(query, request, false, result, failure));
         });
     }
 
-    private void showPlaceSuggestions(String query, int request, List<JSONObject> rows, String error) {
+    /** Online worldwide search is only an enrichment path; bundled results work without it. */
+    private void searchPlaceSuggestions(String query, int request) {
+        onlinePlaceSearchTask = onlineLocationWorker.submit(() -> {
+            List<JSONObject> matches = new ArrayList<>();
+            String errorMessage = "";
+            try {
+                String address = LOCATION_BACKEND + "/api/locations/search?q="
+                        + URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+                        + "&limit=30&lang=en";
+                JSONObject response = getLocationJson(address);
+                JSONArray rows = response.optJSONArray("rows");
+                if (response.optBoolean("ok") && rows != null) {
+                    for (int i = 0; i < rows.length() && matches.size() < 30; i++) {
+                        JSONObject row = rows.optJSONObject(i);
+                        if (row == null) continue;
+                        double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
+                        double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
+                        String name = row.optString("place", row.optString("name", "")).trim();
+                        if (name.isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon)
+                                || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+                        matches.add(row);
+                    }
+                }
+            } catch (Exception error) {
+                errorMessage = error.getMessage() == null ? "Network unavailable." : error.getMessage();
+            }
+            List<JSONObject> result = matches;
+            String failure = errorMessage;
+            runOnUiThread(() -> {
+                if (!isActivityActive() || request != locationRequest
+                        || !query.equals(place.getText().toString().trim())) return;
+                onlinePlaceResults.clear();
+                onlinePlaceResults.addAll(result);
+                onlinePlaceSearchError = failure;
+                onlinePlaceSearchComplete = true;
+                renderPlaceSuggestions(query, request);
+            });
+        });
+    }
+
+    private void updateOfflinePlaceSuggestions(String query, int request, boolean india,
+                                                List<JSONObject> rows, String error) {
         if (!isActivityActive() || request != locationRequest
                 || !query.equals(place.getText().toString().trim())) return;
-        locationSuggestions.removeAllViews();
-        if (rows.isEmpty()) {
-            locationSuggestions.setVisibility(View.GONE);
-            locationStatus.setText(error.isEmpty()
-                    ? "பொருத்தமான இடம் கிடைக்கவில்லை. / No matching places found."
-                    : "Online place search கிடைக்கவில்லை. coordinates / IANA timezone-ஐ கைமுறையாக உள்ளிடலாம். / " + error);
-            return;
+        if (india) {
+            indiaPlaceResults.clear();
+            if (rows != null) indiaPlaceResults.addAll(rows);
+            indiaPlaceSearchError = error == null ? "" : error;
+            indiaPlaceSearchComplete = true;
+        } else {
+            worldwidePlaceResults.clear();
+            if (rows != null) worldwidePlaceResults.addAll(rows);
+            worldwidePlaceSearchError = error == null ? "" : error;
+            worldwidePlaceSearchComplete = true;
         }
-        for (JSONObject row : rows) {
+        renderPlaceSuggestions(query, request);
+    }
+
+    private void renderPlaceSuggestions(String query, int request) {
+        if (!isActivityActive() || request != locationRequest
+                || !query.equals(place.getText().toString().trim())) return;
+
+        List<JSONObject> all = new ArrayList<>();
+        all.addAll(indiaPlaceResults);
+        all.addAll(worldwidePlaceResults);
+        all.addAll(onlinePlaceResults);
+        all.sort(Comparator
+                .comparingInt((JSONObject row) -> row.optInt("_searchScore", 99))
+                .thenComparing(Comparator.comparingLong((JSONObject row) -> row.optLong("_population", 0L)).reversed())
+                .thenComparing(row -> row.optString("place", ""), String.CASE_INSENSITIVE_ORDER));
+
+        Map<String, JSONObject> unique = new LinkedHashMap<>();
+        for (JSONObject row : all) {
+            if (row == null || unique.size() >= 70) break;
+            double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
+            double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
+            String name = row.optString("place", row.optString("name", "")).trim();
+            if (name.isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon)
+                    || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+            String key = String.format(Locale.ROOT, "%.6f|%.6f", lat, lon);
+            unique.putIfAbsent(key, row);
+        }
+
+        locationSuggestions.removeAllViews();
+        int shown = 0;
+        for (JSONObject row : unique.values()) {
             String name = row.optString("place", row.optString("name", "")).trim();
             TextView item = text(name, 13, true);
             item.setTextColor(NativeUi.INK);
@@ -400,9 +505,29 @@ public final class NativeCalendarActivity extends Activity {
             LinearLayout.LayoutParams itemParams = CalendarReportView.matchWrap();
             itemParams.bottomMargin = dp(4);
             locationSuggestions.addView(item, itemParams);
+            shown++;
         }
-        locationSuggestions.setVisibility(View.VISIBLE);
-        locationStatus.setText(rows.size() + " இடங்கள். சரியான இடத்தைத் தேர்வு செய்யவும். / Select the matching place.");
+
+        if (shown > 0) {
+            locationSuggestions.setVisibility(View.VISIBLE);
+            locationStatus.setText(shown + " இடங்கள். Offline இந்தியா/உலகத் தரவிலிருந்து முடிவுகள் முதலில் காட்டப்படுகின்றன. / Select a place; offline India and worldwide results are prioritised.");
+            return;
+        }
+
+        locationSuggestions.setVisibility(View.GONE);
+        if (!indiaPlaceSearchComplete || !worldwidePlaceSearchComplete) {
+            locationStatus.setText("Offline இந்தியா மற்றும் உலக இடத் தரவுகளில் தேடுகிறது… / Searching offline place datasets…");
+        } else if (!onlinePlaceSearchComplete) {
+            locationStatus.setText("Offline-ல் பொருத்தமான இடம் இல்லை. Online worldwide search தொடர்கிறது… / No offline match; online search is continuing…");
+        } else if (!indiaPlaceSearchError.isEmpty() || !worldwidePlaceSearchError.isEmpty()) {
+            locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை. / Offline data error: "
+                    + indiaPlaceSearchError + " " + worldwidePlaceSearchError + " " + onlinePlaceSearchError);
+        } else if (!onlinePlaceSearchError.isEmpty()) {
+            locationStatus.setText("பொருத்தமான இடம் கிடைக்கவில்லை; இணையத் தேடலும் கிடைக்கவில்லை. / No matching place; online search unavailable. "
+                    + onlinePlaceSearchError);
+        } else {
+            locationStatus.setText("பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும். / No matching places found; try another name.");
+        }
     }
 
     private void selectSearchedPlace(JSONObject row, int previousRequest) {
@@ -527,6 +652,13 @@ public final class NativeCalendarActivity extends Activity {
             locationHandler.removeCallbacks(pendingPlaceSearch);
             pendingPlaceSearch = null;
         }
+        if (pendingOnlinePlaceSearch != null) {
+            locationHandler.removeCallbacks(pendingOnlinePlaceSearch);
+            pendingOnlinePlaceSearch = null;
+        }
+        if (indiaPlaceSearchTask != null) { indiaPlaceSearchTask.cancel(true); indiaPlaceSearchTask = null; }
+        if (worldwidePlaceSearchTask != null) { worldwidePlaceSearchTask.cancel(true); worldwidePlaceSearchTask = null; }
+        if (onlinePlaceSearchTask != null) { onlinePlaceSearchTask.cancel(true); onlinePlaceSearchTask = null; }
         if (locationTask != null) {
             locationTask.cancel(true);
             locationTask = null;
@@ -675,13 +807,13 @@ public final class NativeCalendarActivity extends Activity {
                     catalog = result.optJSONObject("catalog");
                     catalogError = "";
                 }
-                if (reportModel != null) renderReport();
+                if (reportModel != null) refreshMuhurthamPanel();
             }));
         } catch (Exception error) {
             catalogLoading = false;
             catalog = null;
             catalogError = rootMessage(error);
-            if (reportModel != null) renderReport();
+            if (reportModel != null) refreshMuhurthamPanel();
         }
     }
 
@@ -755,6 +887,8 @@ public final class NativeCalendarActivity extends Activity {
     private void renderReport() {
         if (reportModel == null) return;
         int previousScrollY = restoredScrollY >= 0 ? restoredScrollY : (scrollView == null ? 0 : scrollView.getScrollY());
+        muhurthamPanel = null;
+        muhurthamResultBox = null;
         JSONArray sections = reportModel.optJSONArray(englishResult ? "en" : "ta");
         reportView.render(reportHost, sections, chartStyle, englishResult, new CalendarReportView.Slots() {
             @Override public View muhurtham() { return buildMuhurthamPanel(); }
@@ -800,9 +934,46 @@ public final class NativeCalendarActivity extends Activity {
         selectDate(String.format(Locale.US, "%04d-%02d-%02d", ny, nm, Math.min(d, last)));
     }
 
+    /**
+     * Replace only the Muhurtham controls inside their existing lazy section.
+     * Rebuilding the entire report resets the outer ScrollView while sections
+     * are being materialised and was the cause of the selection-time jump.
+     */
+    private void refreshMuhurthamPanel() {
+        View current = muhurthamPanel;
+        if (current == null || !(current.getParent() instanceof ViewGroup)) return;
+        ViewGroup parent = (ViewGroup) current.getParent();
+        int index = parent.indexOfChild(current);
+        if (index < 0) return;
+        int[] previousLocation = new int[2];
+        current.getLocationOnScreen(previousLocation);
+        parent.removeView(current);
+        muhurthamPanel = null;
+        muhurthamResultBox = null;
+        View replacement = buildMuhurthamPanel();
+        parent.addView(replacement, index, CalendarReportView.matchWrap());
+        if (scrollView != null) {
+            // Wait for the replacement's first layout. A plain post can run
+            // before ScrollView clamps/re-measures its viewport.
+            replacement.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                                     int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    replacement.removeOnLayoutChangeListener(this);
+                    scrollView.post(() -> {
+                        if (!isActivityActive() || scrollView == null) return;
+                        int[] nextLocation = new int[2];
+                        replacement.getLocationOnScreen(nextLocation);
+                        scrollView.scrollBy(0, nextLocation[1] - previousLocation[1]);
+                    });
+                }
+            });
+        }
+    }
+
     private View buildMuhurthamPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
+        muhurthamPanel = panel;
         JSONObject cat = catalog == null ? null : catalog.optJSONObject(englishResult ? "en" : "ta");
         if (cat == null) {
             String message = catalogLoading
@@ -854,7 +1025,7 @@ public final class NativeCalendarActivity extends Activity {
             muhurthamCategory = id;
             muhurthamEvent = "";
             profileValues = new JSONObject();
-            renderReport();
+            refreshMuhurthamPanel();
             loadMuhurtham();
         }));
         event.setOnItemSelectedListener(listener(position -> {
@@ -862,7 +1033,7 @@ public final class NativeCalendarActivity extends Activity {
             if (id.equals(muhurthamEvent)) return;
             muhurthamEvent = id;
             profileValues = new JSONObject();
-            renderReport();
+            refreshMuhurthamPanel();
             loadMuhurtham();
         }));
         return panel;
@@ -881,10 +1052,13 @@ public final class NativeCalendarActivity extends Activity {
         for (String[] f : fields) {
             List<String> values = new ArrayList<>(), labels = new ArrayList<>();
             values.add("");
-            labels.add(f[1] + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+            labels.add(englishResult ? "Select" : "தேர்ந்தெடுக்கவும்");
             List<String> source = "signs".equals(f[2]) ? signs : stars;
-            for (int i = 0; i < source.size(); i++) { values.add(String.valueOf(i)); labels.add(f[1] + " — " + source.get(i)); }
-            profileSpinner(panel, f[0], values, labels);
+            for (int i = 0; i < source.size(); i++) {
+                values.add(String.valueOf(i));
+                labels.add(source.get(i));
+            }
+            profileSpinner(panel, f[0], f[1], values, labels);
         }
         profileCheck(panel, "brideEldest", englishResult ? "Eldest daughter" : "மூத்த புத்திரி");
         profileCheck(panel, "groomEldest", englishResult ? "Eldest son" : "மூத்த புத்திரன்");
@@ -898,26 +1072,26 @@ public final class NativeCalendarActivity extends Activity {
             JSONObject f = fields.optJSONObject(i);
             if ("checkbox".equals(f.optString("type"))) { profileCheck(panel, f.optString("id"), f.optString("label")); continue; }
             boolean starField = "star".equals(f.optString("type"));
-            if (starField) panelCaption(panel, f.optString("label"));
             List<String> values = new ArrayList<>(), labels = new ArrayList<>();
             values.add("");
             labels.add(starField
                     ? (englishResult ? "Select Nakshatra" : "நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்")
-                    : f.optString("label") + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+                    : (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
             JSONArray options = f.optJSONArray("options");
             for (int k = 0; options != null && k < options.length(); k++) {
                 values.add(options.optJSONObject(k).optString("value"));
-                String optionLabel = options.optJSONObject(k).optString("label");
-                labels.add(starField ? optionLabel : f.optString("label") + " — " + optionLabel);
+                labels.add(options.optJSONObject(k).optString("label"));
             }
-            profileSpinner(panel, f.optString("id"), values, labels);
+            profileSpinner(panel, f.optString("id"), f.optString("label"), values, labels);
         }
         TextView note = text(spec.optString("note"), 12, false);
         note.setTextColor(NativeUi.MUTED);
         panel.addView(note);
     }
 
-    private void profileSpinner(LinearLayout panel, String key, List<String> values, List<String> labels) {
+    private void profileSpinner(LinearLayout panel, String key, String label,
+                                List<String> values, List<String> labels) {
+        if (label != null && !label.trim().isEmpty()) panelCaption(panel, label);
         Spinner s = spinner(panel);
         setItems(s, labels, Math.max(0, values.indexOf(profileValues.optString(key, ""))));
         s.setOnItemSelectedListener(listener(position -> {
@@ -1145,6 +1319,16 @@ public final class NativeCalendarActivity extends Activity {
         return button;
     }
 
+    private void styleChartChoice(Button button) {
+        button.setAllCaps(false);
+        button.setTextSize(11);
+        button.setSingleLine(true);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(1), dp(8), dp(1), dp(8));
+        button.setIncludeFontPadding(false);
+    }
+
     private EditText field(LinearLayout parent, String label, String initial) {
         TextView caption = text(label, 13, true);
         NativeUi.styleLabel(caption);
@@ -1269,6 +1453,8 @@ public final class NativeCalendarActivity extends Activity {
         if (pendingReportRefresh != null && scrollView != null) scrollView.removeCallbacks(pendingReportRefresh);
         cancelPlaceSearchTask();
         locationWorker.shutdownNow();
+        worldwideLocationWorker.shutdownNow();
+        onlineLocationWorker.shutdownNow();
         if (runtime != null) {
             runtime.close();
             runtime = null;

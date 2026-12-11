@@ -287,16 +287,29 @@ public final class NativeUi {
     }
 
     public static TextView tableCell(Context context, String value, boolean header, String tone) {
+        return tableCell(context, value, header, tone, false);
+    }
+
+    /** Responsive variant used by the Hora and Saturn tables that must fit the phone width. */
+    public static TextView tableCell(Context context, String value, boolean header, String tone, boolean fullWidth) {
         TextView cell = new TextView(context);
         cell.setText(value == null ? "—" : value);
         cell.setTextSize(header ? 13 : 14);
         cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
         cell.setTextColor(header ? BUTTON_TEXT : toneText(tone));
-        cell.setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 7));
-        cell.setMinWidth(dp(context, 82));
-        cell.setMaxWidth(dp(context, 220));
-        cell.setMaxLines(5);
-        cell.setEllipsize(TextUtils.TruncateAt.END);
+        cell.setPadding(dp(context, fullWidth ? 5 : 8), dp(context, 7),
+                dp(context, fullWidth ? 5 : 8), dp(context, 7));
+        if (fullWidth) {
+            cell.setMinWidth(0);
+            cell.setMaxWidth(Integer.MAX_VALUE);
+            cell.setMaxLines(Integer.MAX_VALUE);
+            cell.setEllipsize(null);
+        } else {
+            cell.setMinWidth(dp(context, 82));
+            cell.setMaxWidth(dp(context, 220));
+            cell.setMaxLines(5);
+            cell.setEllipsize(TextUtils.TruncateAt.END);
+        }
         cell.setIncludeFontPadding(false);
         cell.setContentDescription(value == null ? "—" : value);
         GradientDrawable d = new GradientDrawable();

@@ -7,6 +7,10 @@ def releaseKeyPassword = providers.environmentVariable("SMV_ANDROID_KEY_PASSWORD
 def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword]
         .every { value -> value != null && !value.trim().isEmpty() }
 
+def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
+def generatedOfflineIndiaPlaceAssets = layout.buildDirectory.dir("generated/offlineIndiaPlaceAssets")
+def generatedOfflineWorldwidePlaceAssets = layout.buildDirectory.dir("generated/offlineWorldwidePlaceAssets")
+
 def appVersionName = providers.gradleProperty("smvCalendarVersionName")
         .orElse(providers.environmentVariable("SMV_CALENDAR_ANDROID_VERSION_NAME"))
         .orElse("v8.1")
@@ -29,6 +33,8 @@ android {
             java {
                 exclude "**/MainActivity.java"
             }
+            assets.srcDir(generatedOfflineIndiaPlaceAssets.get().asFile)
+            assets.srcDir(generatedOfflineWorldwidePlaceAssets.get().asFile)
         }
     }
 
@@ -75,4 +81,151 @@ android {
 
 dependencies {
     implementation project(":smvnative")
+}
+
+tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
+    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
+        into "native/places"
+    }
+    from("${repoRoot}/public/horoscope/offline/places/india") {
+        include "*.json"
+        into "native/places/india"
+    }
+    into generatedOfflineIndiaPlaceAssets.get().asFile
+}
+
+tasks.register("verifyOfflineIndiaPlaceAssets") {
+    dependsOn("prepareOfflineIndiaPlaceAssets")
+    doLast {
+        def placesRoot = new File(generatedOfflineIndiaPlaceAssets.get().asFile, "native/places")
+        def manifestFile = new File(placesRoot, "india-manifest.json")
+        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
+            throw new GradleException("Offline India place manifest was not packaged in CALENDAR APK: " + manifestFile)
+        }
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+        long expectedRecords = (manifest.records ?: 0) as long
+        if (expectedRecords < 500000L || manifest.license != "CC BY 4.0") {
+            throw new GradleException("Offline India place manifest is incomplete or has unexpected attribution.")
+        }
+        long foundBytes = 0L
+        manifest.shards.each { key, shard ->
+            def shardFile = new File(new File(placesRoot, "india"), shard.file.toString())
+            if (!shardFile.isFile() || shardFile.length() == 0L) {
+                throw new GradleException("Offline India place shard is missing or empty: " + shardFile)
+            }
+            foundBytes += shardFile.length()
+        }
+        if (manifest.shards.size() < 20) {
+            throw new GradleException("Offline India place shard manifest is incomplete.")
+        }
+        logger.lifecycle("Verified CALENDAR offline India places: " + manifest.shards.size() +
+                " shards, " + expectedRecords + " records, " + foundBytes + " bytes.")
+    }
+}
+
+tasks.register("prepareOfflineWorldwidePlaceAssets", Exec) {
+    inputs.file("${repoRoot}/scripts/build-native-worldwide-places.mjs")
+    outputs.dir(generatedOfflineWorldwidePlaceAssets)
+    outputs.upToDateWhen { false }
+    commandLine "node", "${repoRoot}/scripts/build-native-worldwide-places.mjs",
+            generatedOfflineWorldwidePlaceAssets.get().asFile.absolutePath
+}
+
+/**
+ * The native reader opens JSON assets directly. Expand each generated gzip
+ * shard during the APK build, and point the bundled manifest at that JSON file.
+ */
+tasks.register("expandOfflineWorldwidePlaceAssets") {
+    dependsOn("prepareOfflineWorldwidePlaceAssets")
+    doLast {
+        def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+                "native/places/worldwide")
+        def manifestFile = new File(placesRoot, "manifest.json")
+        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
+            throw new GradleException("Worldwide GeoNames manifest is missing: " + manifestFile)
+        }
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+        long generatedGzipBytes = (manifest.compressedBytes ?: 0) as long
+        manifest.shards.each { key, shard ->
+            String gzipName = shard.file.toString()
+            if (!gzipName.endsWith(".json.gz")) {
+                throw new GradleException("Expected a gzip source shard for " + key + ": " + gzipName)
+            }
+            File gzipFile = new File(placesRoot, gzipName)
+            File jsonFile = new File(placesRoot, gzipName.replace(".json.gz", ".json"))
+            if (!gzipFile.isFile() || gzipFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames gzip shard is missing: " + gzipFile)
+            }
+            gzipFile.withInputStream { raw ->
+                new java.util.zip.GZIPInputStream(raw).withCloseable { input ->
+                    jsonFile.withOutputStream { output -> input.transferTo(output) }
+                }
+            }
+            if (!jsonFile.isFile() || jsonFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames JSON shard expansion failed: " + jsonFile)
+            }
+            shard.generatedGzipFile = gzipName
+            shard.generatedGzipBytes = (shard.bytes ?: 0) as long
+            shard.file = jsonFile.name
+            shard.remove("bytes")
+            if (!gzipFile.delete()) {
+                throw new GradleException("Could not remove temporary gzip shard after expansion: " + gzipFile)
+            }
+        }
+        manifest.remove("compressedBytes")
+        manifest.generatedGzipBytes = generatedGzipBytes
+        manifest.packagedAssetFormat = "plain-json"
+        manifest.packagedAssetCompression = "APK ZIP compression"
+        manifestFile.setText(
+                groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest))
+                        + System.lineSeparator(),
+                "UTF-8")
+    }
+}
+
+tasks.register("verifyOfflineWorldwidePlaceAssets") {
+    dependsOn("expandOfflineWorldwidePlaceAssets")
+    doLast {
+        def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+                "native/places/worldwide")
+        def manifestFile = new File(placesRoot, "manifest.json")
+        def attributionFile = new File(placesRoot, "ATTRIBUTION.txt")
+        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
+            throw new GradleException("Worldwide GeoNames place manifest was not generated: " + manifestFile)
+        }
+        if (!attributionFile.isFile() || attributionFile.length() == 0L) {
+            throw new GradleException("Worldwide GeoNames attribution is missing from CALENDAR APK assets.")
+        }
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+        long expectedRecords = (manifest.records ?: 0) as long
+        if (expectedRecords < 100000L || manifest.license != "CC BY 4.0"
+                || !(manifest.excludedCountryCodes ?: []).contains("IN")) {
+            throw new GradleException("Worldwide GeoNames pack is incomplete or its licence/India exclusion is invalid.")
+        }
+        long foundBytes = 0L
+        long indexedRows = 0L
+        manifest.shards.each { key, shard ->
+            String assetName = shard.file.toString()
+            File shardFile = new File(placesRoot, assetName)
+            if (!assetName.endsWith(".json") || !shardFile.isFile() || shardFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames plain JSON shard is missing or invalid: " + shardFile)
+            }
+            def rows = new groovy.json.JsonSlurper().parse(shardFile)
+            if (!(rows instanceof List) || rows.size() != (shard.records as int)) {
+                throw new GradleException("Worldwide GeoNames row count does not match manifest for shard " + key)
+            }
+            indexedRows += rows.size()
+            foundBytes += shardFile.length()
+        }
+        if (!manifest.shards || manifest.shards.isEmpty() || indexedRows != (manifest.shardRecords as long)) {
+            throw new GradleException("Worldwide GeoNames shard totals do not match the manifest.")
+        }
+        logger.lifecycle("Verified CALENDAR worldwide places: " + expectedRecords +
+                " non-India records, " + manifest.shards.size() +
+                " plain JSON shards, " + foundBytes + " expanded bytes.")
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
 }
