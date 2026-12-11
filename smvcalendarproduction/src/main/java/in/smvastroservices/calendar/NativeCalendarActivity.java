@@ -897,13 +897,18 @@ public final class NativeCalendarActivity extends Activity {
         for (int i = 0; fields != null && i < fields.length(); i++) {
             JSONObject f = fields.optJSONObject(i);
             if ("checkbox".equals(f.optString("type"))) { profileCheck(panel, f.optString("id"), f.optString("label")); continue; }
+            boolean starField = "star".equals(f.optString("type"));
+            if (starField) panelCaption(panel, f.optString("label"));
             List<String> values = new ArrayList<>(), labels = new ArrayList<>();
             values.add("");
-            labels.add(f.optString("label") + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+            labels.add(starField
+                    ? (englishResult ? "Select Nakshatra" : "நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்")
+                    : f.optString("label") + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
             JSONArray options = f.optJSONArray("options");
             for (int k = 0; options != null && k < options.length(); k++) {
                 values.add(options.optJSONObject(k).optString("value"));
-                labels.add(f.optString("label") + " — " + options.optJSONObject(k).optString("label"));
+                String optionLabel = options.optJSONObject(k).optString("label");
+                labels.add(starField ? optionLabel : f.optString("label") + " — " + optionLabel);
             }
             profileSpinner(panel, f.optString("id"), values, labels);
         }
