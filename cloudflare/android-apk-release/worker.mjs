@@ -35,6 +35,27 @@ function allowedOrigins(env) {
   ].join(',')));
 }
 
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  let parsed;
+  try {
+    parsed = new URL(String(origin));
+  } catch (_) {
+    return false;
+  }
+  if (parsed.origin !== String(origin) || parsed.username || parsed.password) return false;
+  if (allowedOrigins(env).has(parsed.origin)) return true;
+  if (parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  // Align with the site's established first-party CORS policy. Only HTTPS
+  // SMV domains and previews in the owned Pages namespace are accepted.
+  return host === 'smvastroservices.in' ||
+    host.endsWith('.smvastroservices.in') ||
+    host === 'smvastroservices.pages.dev' ||
+    host.endsWith('.smvastroservices.pages.dev');
+}
+
 function normalizedPath(url) {
   const prefix = '/api/android-app';
   if (url.pathname === prefix) return '/';
@@ -53,7 +74,7 @@ function respond(request, env, body, status = 200, suppliedHeaders = {}) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
   headers.append('Vary', 'Origin');
-  if (origin && allowedOrigins(env).has(origin)) {
+  if (origin && isAllowedOrigin(origin, env)) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
