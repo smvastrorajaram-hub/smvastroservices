@@ -85,21 +85,29 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
   return records;
 }
 
-function searchableWords(value) {
-  return normalizeName(value).split(/\s+/u).filter(word =>
-    word && !['of','the','state','province','territory'].includes(word)
-  );
-}
 export function buildWorldPlaceShards(records) {
   const shards = new Map();
   for (const place of records) {
-    const fields = [place.name, place.asciiName, place.admin1, place.country, ...place.aliases];
-    const keys = new Set(fields.flatMap(value => searchableWords(value).map(chooseWorldShardKey)));
-    const row = [place.id,place.name,place.asciiName,place.aliases,place.country,place.admin1,
-      place.latitude,place.longitude,place.timezone,place.population,place.countryCode];
+    const keys = new Set([
+      chooseWorldShardKey(place.name),
+      chooseWorldShardKey(place.asciiName),
+      ...place.aliases.map(chooseWorldShardKey)
+    ]);
     for (const key of keys) {
       if (!shards.has(key)) shards.set(key, []);
-      shards.get(key).push(row);
+      shards.get(key).push([
+        place.id,
+        place.name,
+        place.asciiName,
+        place.aliases,
+        place.country,
+        place.admin1,
+        place.latitude,
+        place.longitude,
+        place.timezone,
+        place.population,
+        place.countryCode
+      ]);
     }
   }
   return shards;
