@@ -11,25 +11,23 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Fast on-device India birthplace lookup for the standalone Horoscope APK.
- * The packaged GeoNames data remains complete (557,995 records). Only the
- * first-letter shard needed by the query is read, normalized and indexed once.
- * Subsequent keystrokes use a two-character inverted index rather than
- * normalizing and scanning every JSON row again.
+ * The complete 557,995-record database remains packaged. Only the first-letter
+ * shard required by the query is loaded and normalized, then reused for later
+ * keystrokes. When the query grows, the previous match set is narrowed instead
+ * of rescanning the complete shard.
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
     private static final Object CACHE_LOCK = new Object();
     private static volatile IndexedShard cachedShard;
+    private static volatile CachedSearch cachedSearch;
 
     private NativeIndiaPlaceSearch() {}
 
@@ -39,11 +37,21 @@ final class NativeIndiaPlaceSearch {
 
         IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<IndexedPlace> candidates = shard.byBigram.get(needle.substring(0, 2));
-        if (candidates == null || candidates.isEmpty()) return new ArrayList<>();
 
+        List<IndexedPlace> candidates = shard.places;
+        CachedSearch previous = cachedSearch;
+        if (previous != null && previous.shardKey.equals(shard.key)
+                && needle.length() > previous.query.length()
+                && needle.startsWith(previous.query)) {
+            candidates = previous.matches;
+        }
+
+        List<IndexedPlace> matchingPlaces = new ArrayList<>();
         List<Match> matches = new ArrayList<>();
         for (IndexedPlace place : candidates) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Location search superseded.");
+            }
             int score = score(place.name, needle);
             for (String alias : place.aliases) {
                 if (score == 0) break;
@@ -54,8 +62,12 @@ final class NativeIndiaPlaceSearch {
                 score = Math.min(score, score(place.district, needle) + 3);
                 score = Math.min(score, score(place.state, needle) + 4);
             }
-            if (score < 99) matches.add(new Match(place, score));
+            if (score < 99) {
+                matchingPlaces.add(place);
+                matches.add(new Match(place, score));
+            }
         }
+        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
 
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
@@ -92,7 +104,7 @@ final class NativeIndiaPlaceSearch {
                 rows = new JSONArray(output.toString(StandardCharsets.UTF_8.name()));
             }
 
-            Map<String, List<IndexedPlace>> byBigram = new HashMap<>();
+            List<IndexedPlace> places = new ArrayList<>(rows.length());
             for (int i = 0; i < rows.length(); i++) {
                 if ((i & 1023) == 0 && Thread.currentThread().isInterrupted()) {
                     throw new InterruptedException("Location search superseded.");
@@ -109,7 +121,6 @@ final class NativeIndiaPlaceSearch {
                 String timezone = row.optString(6, "").trim();
                 if (timezone.isEmpty()) continue;
 
-                String normalizedName = normalize(name);
                 List<String> aliases = new ArrayList<>();
                 JSONArray aliasRows = row.optJSONArray(8);
                 if (aliasRows != null) {
@@ -118,43 +129,22 @@ final class NativeIndiaPlaceSearch {
                         if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
                     }
                 }
+
                 String rawState = row.optString(2, "");
                 String rawDistrict = row.optString(3, "");
                 String state = normalize(rawState);
                 String district = normalize(rawDistrict);
                 String displayName = joinUnique(name, cleanAdmin(rawDistrict), cleanAdmin(rawState), "India");
 
-                IndexedPlace place = new IndexedPlace(
-                        normalizedName, aliases, district, state, displayName,
-                        latitude, longitude, timezone, row.optLong(7, 0L));
-
-                // A query can match anywhere in a place name/alias/admin field.
-                // Index each distinct bigram once per place to retrieve only candidates.
-                Set<String> grams = new LinkedHashSet<>();
-                addBigrams(grams, normalizedName);
-                for (String alias : aliases) addBigrams(grams, alias);
-                addBigrams(grams, district);
-                addBigrams(grams, state);
-                for (String gram : grams) {
-                    List<IndexedPlace> bucket = byBigram.get(gram);
-                    if (bucket == null) {
-                        bucket = new ArrayList<>();
-                        byBigram.put(gram, bucket);
-                    }
-                    bucket.add(place);
-                }
+                places.add(new IndexedPlace(
+                        normalize(name), aliases, district, state, displayName,
+                        latitude, longitude, timezone, row.optLong(7, 0L)));
             }
 
-            current = new IndexedShard(key, byBigram);
+            current = new IndexedShard(key, places);
             cachedShard = current;
+            cachedSearch = null;
             return current;
-        }
-    }
-
-    private static void addBigrams(Set<String> target, String value) {
-        if (value == null || value.length() < 2) return;
-        for (int i = 0; i < value.length() - 1; i++) {
-            target.add(value.substring(i, i + 2));
         }
     }
 
@@ -206,11 +196,23 @@ final class NativeIndiaPlaceSearch {
 
     private static final class IndexedShard {
         final String key;
-        final Map<String, List<IndexedPlace>> byBigram;
+        final List<IndexedPlace> places;
 
-        IndexedShard(String key, Map<String, List<IndexedPlace>> byBigram) {
+        IndexedShard(String key, List<IndexedPlace> places) {
             this.key = key;
-            this.byBigram = byBigram;
+            this.places = places;
+        }
+    }
+
+    private static final class CachedSearch {
+        final String shardKey;
+        final String query;
+        final List<IndexedPlace> matches;
+
+        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
+            this.shardKey = shardKey;
+            this.query = query;
+            this.matches = matches;
         }
     }
 
