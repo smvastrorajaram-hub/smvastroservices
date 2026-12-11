@@ -29,8 +29,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  // HOROSCOPE has native Firebase login/registration and therefore must retain
-  // Android network permission; this is not a WebView dependency.
+  // HOROSCOPE retains Android network permission only for worldwide place
+  // suggestions and timezone lookup; native email/account login is not included.
   assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
@@ -149,7 +149,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /பெயர் \/ Name/);
+  assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
@@ -242,19 +242,23 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
   assert.match(astro, /background\.setColor\(fillColor\)/);
 });
 
-test('SMV HOROSCOPE login initially shows only Email and Password; registration fields are opened separately', async () => {
-  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const start = horoscope.indexOf('heading("Firebase கணக்கு / Firebase Account")');
-  const end = horoscope.indexOf('NativeUi.addGap(page, this, 16)', start);
-  const authUi = horoscope.slice(start, end);
-  const visibleLogin = authUi.slice(0, authUi.indexOf('registrationFields = new LinearLayout(this)'));
-  assert.match(visibleLogin, /accountEmail = field\(page, "Email/);
-  assert.match(visibleLogin, /accountPassword = field\(page, "Password/);
-  assert.doesNotMatch(visibleLogin, /accountName|accountPhone|Registration/);
-  assert.match(authUi, /registrationFields\.setVisibility\(android[.]view[.]View\.VISIBLE\)/);
-  assert.match(authUi, /accountName = field\(registrationFields/);
-  assert.match(authUi, /accountPhone = field\(registrationFields/);
-  assert.match(authUi, /registerSubmit\.setOnClickListener/);
+test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
+  const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const gradle = await read('smvhoroscopeproduction/build.gradle');
+
+  const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
+  const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope")');
+  assert.ok(header >= 0 && create > header, 'Create Horoscope begins immediately after the app header.');
+  assert.doesNotMatch(source, /Firebase|Email|Password|Register|Login|Logout|accountEmail|accountPassword|accountName|accountPhone|registrationFields|authStatus/i);
+  assert.doesNotMatch(source, /signInWithPassword|signUp|send-verification-email|send-password-reset-email|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker|AUTH_PREFS|SMV_FIREBASE_API_KEY/);
+  assert.match(source, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/,
+    'Previously saved native login credentials are removed when upgrading.');
+  assert.match(source, /locationSearch[.]addTextChangedListener/);
+  assert.match(source, /NativeInputParser[.]createInput/);
+  assert.match(source, /runtime[.]calculate\(input\)/);
+  assert.doesNotMatch(gradle, /SMV_FIREBASE_API_KEY|SMV_FIREBASE_PROJECT_ID|buildConfig true/);
+  assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /android[.]permission[.]INTERNET/,
+    'Internet remains enabled for worldwide location search and timezone lookup.');
 });
 
 test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', async () => {
