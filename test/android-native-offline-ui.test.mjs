@@ -400,6 +400,8 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /NativeIndiaPlaceSearch\.search/);
   assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
   assert.match(activity, /offlineRows\.sort/);
+  assert.match(activity, /GeoNames\.org/);
+  assert.match(activity, /CC BY 4\.0/);
   assert.match(generator, /cities500\.zip/);
   assert.match(generator, /countryCode === INDIA_COUNTRY_CODE/);
   assert.match(generator, /gzipSync/);
