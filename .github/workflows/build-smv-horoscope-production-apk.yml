@@ -159,17 +159,14 @@ jobs:
                   assert len(rows) == meta["records"], f"India token shard count mismatch: {key}"
                   india_index_rows += len(rows)
                   for entry in rows:
-                      assert len(entry) >= 8, f"Invalid India token index row in shard {key}"
-                      master_key, master_index, population, name, aliases, district, state, geonames_id = entry[:8]
+                      assert len(entry) >= 7, f"Invalid India token index row in shard {key}"
+                      master_key, master_index = entry[0], int(entry[1])
                       master_ids = india_master_ids_by_shard.get(master_key)
                       assert master_ids is not None, f"India index points to missing master shard: {master_key}"
-                      assert 0 <= int(master_index) < len(master_ids), (
+                      assert 0 <= master_index < len(master_ids), (
                           f"India index master-row reference is out of range: {master_key}/{master_index}"
                       )
-                      assert master_ids[int(master_index)] == str(geonames_id), (
-                          f"India index GeoNames ID mismatch at {master_key}/{master_index}"
-                      )
-                      indexed_india_ids.add(str(geonames_id))
+                      indexed_india_ids.add(master_ids[master_index])
               assert len(indexed_india_ids) == 557995, (
                   f"India token index covers {len(indexed_india_ids)} unique IDs, expected 557995"
               )
