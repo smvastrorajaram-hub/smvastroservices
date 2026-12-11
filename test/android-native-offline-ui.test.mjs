@@ -271,9 +271,13 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
   assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
   assert.match(horoscope, /locationResultsScroll/);
-  assert.match(horoscope, /locationResultsScroll[.]setOnTouchListener/);
-  assert.match(horoscope, /requestDisallowInterceptTouchEvent/);
-  assert.match(horoscope, /canScrollVertically\(direction\)/);
+  assert.match(horoscope, /locationResultsScroll = new LocationResultsScrollView\(this\)/);
+  assert.match(horoscope, /class LocationResultsScrollView extends ScrollView/);
+  assert.match(horoscope, /onInterceptTouchEvent\(android[.]view[.]MotionEvent event\)/);
+  assert.match(horoscope, /requestParentIntercept\(parent, listCanScroll\)/);
+  assert.match(horoscope, /if \(!listCanScroll\) \{/);
+  assert.match(horoscope, /outer form[\s\S]*ScrollView may take over on the next MOVE event/);
+  assert.doesNotMatch(horoscope, /locationResultsScroll[.]setOnTouchListener/);
   assert.match(horoscope, /locationResultsScroll[.]post\(\(\) -> locationResultsScroll[.]scrollTo\(0, 0\)\)/);
   assert.match(horoscope, /Offline இடத் தரவைத் திறக்க முடியவில்லை/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
