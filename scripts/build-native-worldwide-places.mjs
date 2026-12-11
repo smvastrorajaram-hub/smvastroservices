@@ -85,29 +85,51 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
   return records;
 }
 
+const WORLD_SEARCH_STOP_WORDS = new Set([
+  'of', 'the', 'state', 'province', 'territory'
+]);
+
+function searchableWorldWords(value) {
+  return normalizeName(value).split(/\\s+/u).filter(word =>
+    word && !WORLD_SEARCH_STOP_WORDS.has(word)
+  );
+}
+
 export function buildWorldPlaceShards(records) {
   const shards = new Map();
   for (const place of records) {
-    const keys = new Set([
-      chooseWorldShardKey(place.name),
-      chooseWorldShardKey(place.asciiName),
-      ...place.aliases.map(chooseWorldShardKey)
-    ]);
+    // A query is routed to the shard matching its first character. Index every
+    // meaningful word from every searchable field in that word's shard, not
+    // only the first word of the canonical place name. This lets "York" find
+    // "New York", and country/state searches find places by those labels.
+    const searchableFields = [
+      place.name,
+      place.asciiName,
+      ...place.aliases,
+      place.admin1,
+      place.country
+    ];
+    const keys = new Set(
+      searchableFields.flatMap(value =>
+        searchableWorldWords(value).map(chooseWorldShardKey)
+      )
+    );
+    const row = [
+      place.id,
+      place.name,
+      place.asciiName,
+      place.aliases,
+      place.country,
+      place.admin1,
+      place.latitude,
+      place.longitude,
+      place.timezone,
+      place.population,
+      place.countryCode
+    ];
     for (const key of keys) {
       if (!shards.has(key)) shards.set(key, []);
-      shards.get(key).push([
-        place.id,
-        place.name,
-        place.asciiName,
-        place.aliases,
-        place.country,
-        place.admin1,
-        place.latitude,
-        place.longitude,
-        place.timezone,
-        place.population,
-        place.countryCode
-      ]);
+      shards.get(key).push(row);
     }
   }
   return shards;
