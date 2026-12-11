@@ -154,6 +154,20 @@ test('Website and Native Android translate every Rasi dignity label consistently
   // The Website applies its English dictionary to the rendered result text.
   assert.match(website, /if\(s\.primaryStatus\)return s\.primaryStatus/);
   assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
+test('native Antaram table is horizontally centred within its full-width viewport', async () => {
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const fill = report.slice(report.indexOf('private void fillBhuktis'), report.indexOf('// ---------------------------------------------------------------- helpers'));
+  assert.match(fill, /centeredTable\(antara, rows\)/);
+  const start = report.indexOf('private void centeredTable(');
+  const end = report.indexOf('private void subTitle(', start);
+  assert.ok(start >= 0 && end > start, 'The dedicated centred-table helper must exist');
+  const helper = report.slice(start, end);
+  assert.match(helper, /scroll\.setFillViewport\(true\)/);
+  assert.match(helper, /viewport\.setGravity\(Gravity\.CENTER_HORIZONTAL\)/);
+  assert.match(helper, /ViewGroup\.LayoutParams\.MATCH_PARENT/);
+  assert.match(helper, /ViewGroup\.LayoutParams\.WRAP_CONTENT/);
+  // Other report tables continue to use the original non-centering helper.
+  assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
 });
 
 test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
