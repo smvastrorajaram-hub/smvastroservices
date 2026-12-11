@@ -147,7 +147,7 @@ if(location.hostname==='smvastroservices.pages.dev'){
       icon.src=icon.dataset.src;
       icon.removeAttribute('data-src');
     }
-    pending=import('../android-apk-download.mjs?v=20261110-icon-png-v3').catch(error=>{
+    pending=import('../android-apk-download.mjs?v=20261211-any-version-release-id-v1').catch(error=>{
       pending=null;
       console.warn('SMV CALENDAR APK card assets will retry when revisited:',error?.message||error);
     });
