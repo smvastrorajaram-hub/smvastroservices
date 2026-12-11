@@ -132,20 +132,28 @@ final class CalendarReportView {
     private void renderSection(LazySection section) {
         if (section.rendered) return;
         section.body.removeAllViews();
+        String sectionId = section.data.optString("id");
+        boolean fullWidthTables = "hora".equals(sectionId) || "saturn".equals(sectionId);
         renderBlocks(section.body, section.data.optJSONArray("blocks"),
-                activeStyle, activeEnglish, activeSlots);
+                activeStyle, activeEnglish, activeSlots, fullWidthTables);
         section.rendered = true;
     }
 
     void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style, boolean english, Slots slots) {
+        renderBlocks(card, blocks, style, english, slots, false);
+    }
+
+    private void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style,
+                              boolean english, Slots slots, boolean fullWidthTables) {
         if (blocks == null) return;
         for (int j = 0; j < blocks.length(); j++) {
             JSONObject block = blocks.optJSONObject(j);
             if (block == null) continue;
             switch (block.optString("type")) {
-                case "kv": keyValue(card, block.optJSONArray("rows")); break;
+                case "kv": keyValue(card, block.optJSONArray("rows"), fullWidthTables); break;
                 case "cards": tiles(card, block.optJSONArray("items")); break;
-                case "table": table(card, block.optJSONArray("head"), block.optJSONArray("rows"), block.optJSONArray("rowTones")); break;
+                case "table": table(card, block.optJSONArray("head"), block.optJSONArray("rows"),
+                        block.optJSONArray("rowTones"), fullWidthTables); break;
                 case "subtitle": subtitle(card, block.optString("text")); break;
                 case "tags": tags(card, block.optJSONArray("items")); break;
                 case "chart": chart(card, block, style, english); break;
@@ -156,22 +164,37 @@ final class CalendarReportView {
         }
     }
 
-    private void keyValue(LinearLayout card, JSONArray rows) {
+    private void keyValue(LinearLayout card, JSONArray rows, boolean fullWidth) {
         if (rows == null) return;
         TableLayout table = new TableLayout(context);
         table.setColumnStretchable(1, true);
         table.setColumnShrinkable(1, true);
+        if (fullWidth) {
+            table.setStretchAllColumns(true);
+            table.setShrinkAllColumns(true);
+            table.setColumnStretchable(0, true);
+            table.setColumnShrinkable(0, true);
+        }
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
             TableRow tr = new TableRow(context);
             TextView key = NativeUi.tableCell(context, row.optString("label"), false, "");
             key.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            key.setMinWidth(dp(78));
-            key.setMaxWidth(dp(132));
-            key.setMaxLines(3);
-            key.setEllipsize(TextUtils.TruncateAt.END);
-            tr.addView(key, cell());
+            if (fullWidth) {
+                key.setMinWidth(0);
+                key.setMaxWidth(Integer.MAX_VALUE);
+                key.setMaxLines(4);
+                key.setEllipsize(null);
+                tr.addView(key, weightedCell(2, 0));
+            } else {
+                key.setMinWidth(dp(78));
+                key.setMaxWidth(dp(132));
+                key.setMaxLines(3);
+                key.setEllipsize(TextUtils.TruncateAt.END);
+                tr.addView(key, cell());
+            }
+
             LinearLayout value = new LinearLayout(context);
             value.setOrientation(LinearLayout.VERTICAL);
             value.setPadding(dp(8), dp(7), dp(8), dp(7));
@@ -182,9 +205,15 @@ final class CalendarReportView {
             TextView main = new TextView(context);
             main.setText(row.optString("value", "—"));
             main.setTextSize(14);
-            main.setMaxWidth(dp(220));
-            main.setMaxLines(5);
-            main.setEllipsize(TextUtils.TruncateAt.END);
+            if (fullWidth) {
+                main.setMaxWidth(Integer.MAX_VALUE);
+                main.setMaxLines(Integer.MAX_VALUE);
+                main.setEllipsize(null);
+            } else {
+                main.setMaxWidth(dp(220));
+                main.setMaxLines(5);
+                main.setEllipsize(TextUtils.TruncateAt.END);
+            }
             main.setTextColor(NativeUi.toneText(row.optString("tone")));
             value.addView(main);
             String tag = row.optString("tag");
@@ -208,14 +237,21 @@ final class CalendarReportView {
                 TextView detail = new TextView(context);
                 detail.setText(sub);
                 detail.setTextSize(12);
-                detail.setMaxWidth(dp(220));
-                detail.setMaxLines(4);
-                detail.setEllipsize(TextUtils.TruncateAt.END);
+                if (fullWidth) {
+                    detail.setMaxWidth(Integer.MAX_VALUE);
+                    detail.setMaxLines(Integer.MAX_VALUE);
+                    detail.setEllipsize(null);
+                } else {
+                    detail.setMaxWidth(dp(220));
+                    detail.setMaxLines(4);
+                    detail.setEllipsize(TextUtils.TruncateAt.END);
+                }
                 detail.setTextColor(NativeUi.MUTED);
                 detail.setPadding(0, dp(3), 0, 0);
                 value.addView(detail);
             }
-            tr.addView(value, cell());
+            if (fullWidth) tr.addView(value, weightedCell(2, 1));
+            else tr.addView(value, cell());
             table.addView(tr);
         }
         card.addView(table, matchWrap());
@@ -234,16 +270,28 @@ final class CalendarReportView {
     }
 
     void table(LinearLayout card, JSONArray head, JSONArray rows, JSONArray tones) {
-        HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setHorizontalScrollBarEnabled(true);
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        table(card, head, rows, tones, false);
+    }
+
+    private void table(LinearLayout card, JSONArray head, JSONArray rows, JSONArray tones, boolean fullWidth) {
         TableLayout table = new TableLayout(context);
         table.setShrinkAllColumns(false);
+        if (fullWidth) {
+            table.setStretchAllColumns(true);
+            table.setShrinkAllColumns(true);
+            int columns = head == null ? 0 : head.length();
+            for (int c = 0; c < columns; c++) {
+                table.setColumnStretchable(c, true);
+                table.setColumnShrinkable(c, true);
+            }
+        }
+
         if (head != null) {
             TableRow tr = new TableRow(context);
-            for (int c = 0; c < head.length(); c++) tr.addView(NativeUi.tableCell(context, head.optString(c), true, ""), cell());
+            for (int c = 0; c < head.length(); c++) {
+                TextView cellView = NativeUi.tableCell(context, head.optString(c), true, "", fullWidth);
+                tr.addView(cellView, fullWidth ? weightedCell(head.length(), c) : cell());
+            }
             table.addView(tr);
         }
         for (int r = 0; rows != null && r < rows.length(); r++) {
@@ -252,17 +300,41 @@ final class CalendarReportView {
             String tone = tones == null ? "" : tones.optString(r, "");
             TableRow tr = new TableRow(context);
             for (int c = 0; c < row.length(); c++) {
-                TextView cellView = NativeUi.tableCell(context, row.optString(c), false, tone);
+                TextView cellView = NativeUi.tableCell(context, row.optString(c), false, tone, fullWidth);
                 if ("current".equals(tone)) cellView.setTypeface(Typeface.DEFAULT_BOLD);
-                tr.addView(cellView, cell());
+                tr.addView(cellView, fullWidth ? weightedCell(row.length(), c) : cell());
             }
             table.addView(tr);
         }
-        scroll.addView(table, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.topMargin = dp(4);
-        card.addView(scroll, lp);
+
+        if (fullWidth) {
+            LinearLayout.LayoutParams lp = matchWrap();
+            lp.topMargin = dp(4);
+            card.addView(table, lp);
+        } else {
+            HorizontalScrollView scroll = new HorizontalScrollView(context);
+            scroll.setFillViewport(true);
+            scroll.setClipToPadding(false);
+            scroll.setHorizontalScrollBarEnabled(true);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            scroll.addView(table, new HorizontalScrollView.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams lp = matchWrap();
+            lp.topMargin = dp(4);
+            card.addView(scroll, lp);
+        }
+    }
+
+    private TableRow.LayoutParams weightedCell(int columns, int column) {
+        float weight;
+        if (columns == 2) {
+            weight = column == 0 ? 0.42f : 0.58f;
+        } else if (columns == 3) {
+            weight = column == 0 ? 0.13f : (column == 1 ? 0.34f : 0.53f);
+        } else {
+            weight = columns <= 0 ? 1f : 1f / columns;
+        }
+        return new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
     }
 
     private void tags(LinearLayout card, JSONArray items) {
