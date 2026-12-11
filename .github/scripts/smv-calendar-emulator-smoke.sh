@@ -60,7 +60,7 @@ import xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 for node in root.iter("node"):
     if node.attrib.get("resource-id") == "android:id/aerr_wait":
-        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
                              node.attrib.get("bounds", ""))
         if match:
             left, top, right, bottom = map(int, match.groups())
