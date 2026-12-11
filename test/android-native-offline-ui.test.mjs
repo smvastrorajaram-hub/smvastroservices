@@ -459,7 +459,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
     'The bundled P-shard contains Perambalur for offline-only search.');
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
   assert.match(gradle, /build-native-india-multitoken-index[.]mjs/);
-  assert.match(gradle, /native\/places\/india/);
+  assert.match(gradle, /new File\(placesRoot, "india"\)/);
 });
 
 test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row without literal slash-n text', async () => {
