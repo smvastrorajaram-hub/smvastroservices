@@ -614,9 +614,7 @@ public final class NativeHoroscopeActivity extends Activity {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
-        List<JSONObject> allOfflineRows = new ArrayList<>(offlineLocationResults);
-        allOfflineRows.addAll(worldwideOfflineLocationResults);
-        allOfflineRows.sort((left, right) -> {
+        Comparator<JSONObject> rankLocations = (left, right) -> {
             int score = Integer.compare(
                     left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
             if (score != 0) return score;
@@ -625,11 +623,22 @@ public final class NativeHoroscopeActivity extends Activity {
             if (population != 0) return population;
             return left.optString("place", "").compareToIgnoreCase(
                     right.optString("place", ""));
-        });
+        };
+
+        // Do not let a full India match list hide every Worldwide suggestion.
+        // Reserve up to 35 slots for each offline source first, then backfill
+        // unused slots from either source while preserving the 70-row limit.
+        List<JSONObject> indiaRows = new ArrayList<>(offlineLocationResults);
+        List<JSONObject> worldwideRows = new ArrayList<>(worldwideOfflineLocationResults);
+        indiaRows.sort(rankLocations);
+        worldwideRows.sort(rankLocations);
 
         Map<String, JSONObject> merged = new LinkedHashMap<>();
-        addUniqueLocationRows(merged, allOfflineRows);
-        addUniqueLocationRows(merged, onlineLocationResults);
+        addUniqueLocationRows(merged, indiaRows, 35);
+        addUniqueLocationRows(merged, worldwideRows, 35);
+        addUniqueLocationRows(merged, indiaRows, 70);
+        addUniqueLocationRows(merged, worldwideRows, 70);
+        addUniqueLocationRows(merged, onlineLocationResults, 70);
 
         locationResults.removeAllViews();
         int shown = 0;
@@ -673,9 +682,10 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
+    private void addUniqueLocationRows(Map<String, JSONObject> target,
+                                       List<JSONObject> rows, int targetLimit) {
         for (JSONObject place : rows) {
-            if (place == null || target.size() >= 70) break;
+            if (place == null || target.size() >= targetLimit) break;
             String key = locationResultKey(place);
             if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
