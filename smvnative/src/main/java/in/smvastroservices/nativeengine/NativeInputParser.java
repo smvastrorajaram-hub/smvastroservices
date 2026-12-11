@@ -69,6 +69,11 @@ public final class NativeInputParser {
                 }
             }
         });
+        // The initial value (including a value restored by Android) is set before
+        // this watcher is attached. Re-apply it once so DD/MM/YYYY is formatted on
+        // first display as well as during subsequent typing.
+        String initial = field.getText().toString();
+        if (!initial.isEmpty()) field.setText(initial);
     }
 
     public static JSONObject createInput(String dateText, String timeText, String latitudeText,

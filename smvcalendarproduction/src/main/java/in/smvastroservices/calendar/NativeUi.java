@@ -34,8 +34,6 @@ public final class NativeUi {
     private static final int HEADER_START = Color.parseColor("#1B5E20");
     private static final int HEADER_END = Color.parseColor("#388E3C");
     private static final int HEADER_STROKE = Color.parseColor("#00000000");
-    private static final int HEADER_BRAND = Color.parseColor("#C8E6C9");
-    private static final int HEADER_DETAIL = Color.parseColor("#E8F5E9");
     private static final int HEADER_BAR = Color.parseColor("#FFD54F");
     private static final int BUTTON_START = Color.parseColor("#2E7D32");
     private static final int BUTTON_END = Color.parseColor("#43A047");
@@ -45,8 +43,7 @@ public final class NativeUi {
     private static final int STATUS_STROKE = Color.parseColor("#FFE082");
     private static final int STATUS_TEXT = Color.parseColor("#5D4037");
 
-    private static final String BRAND_TEXT = "▦  SMV • பஞ்சாங்கம்";
-    private static final boolean HEADER_CENTERED = false;
+    private static final boolean HEADER_CENTERED = true;
     private static final boolean HEADER_HAS_BAR = true;
     private static final boolean BUTTON_CAPS = false;
     private static final int HEADER_RADIUS_DP = 12;
@@ -74,9 +71,9 @@ public final class NativeUi {
     }
 
     public static void addHeader(LinearLayout page, Context context, String title, String subtitle) {
-        int gravity = HEADER_CENTERED ? Gravity.CENTER_HORIZONTAL : Gravity.START;
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
         header.setPadding(dp(header, 20), dp(header, HEADER_PAD_V_DP), dp(header, 20), dp(header, HEADER_PAD_V_DP));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{HEADER_START, HEADER_END});
@@ -84,37 +81,25 @@ public final class NativeUi {
         if (HEADER_STROKE_DP > 0) bg.setStroke(dp(header, HEADER_STROKE_DP), HEADER_STROKE);
         header.setBackground(bg);
 
-        TextView brand = new TextView(context);
-        brand.setText(BRAND_TEXT);
-        brand.setTextColor(HEADER_BRAND);
-        brand.setTextSize(12);
-        brand.setTypeface(bold());
-        brand.setLetterSpacing(0.08f);
-        brand.setGravity(gravity);
-        header.addView(brand);
-
+        // Keep the app identity as one clear, centred title without the old brand
+        // symbol, secondary brand line or descriptive subtitle.
         TextView heading = new TextView(context);
         heading.setText(title);
         heading.setTextColor(Color.WHITE);
         heading.setTextSize(TITLE_SP);
         heading.setTypeface(bold());
-        heading.setPadding(0, dp(header, 8), 0, dp(header, 5));
-        heading.setGravity(gravity);
-        header.addView(heading);
-
-        TextView detail = new TextView(context);
-        detail.setText(subtitle);
-        detail.setTextColor(HEADER_DETAIL);
-        detail.setTextSize(13);
-        detail.setGravity(gravity);
-        header.addView(detail);
+        heading.setGravity(Gravity.CENTER);
+        heading.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        header.addView(heading, titleParams);
 
         if (HEADER_HAS_BAR) {
             View bar = new View(context);
             bar.setBackgroundColor(HEADER_BAR);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(header, 46), dp(header, 3));
             barParams.topMargin = dp(header, 12);
-            if (HEADER_CENTERED) barParams.gravity = Gravity.CENTER_HORIZONTAL;
+            barParams.gravity = Gravity.CENTER_HORIZONTAL;
             header.addView(bar, barParams);
         }
 
@@ -244,6 +229,22 @@ public final class NativeUi {
             button.setTextColor(INK);
         }
         button.setElevation(0);
+    }
+
+    /** Single-line compact selector; Tamil and English stay inside one box. */
+    public static void styleCompactChoice(Button button, boolean selected) {
+        styleChoice(button, selected);
+        button.setTextSize(10);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setEllipsize(null);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setMinHeight(dp(button, 42));
+        button.setMinimumHeight(dp(button, 42));
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(0, dp(button, 3), 0, dp(button, 3));
     }
 
     /** Small outlined action button (month navigation, Now). */

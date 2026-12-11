@@ -138,7 +138,9 @@ public final class NativeCalendarActivity extends Activity {
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     refreshCalculateEnabled();
                     loadCatalog();
-                    if (state == null) goLive(); else loadAll();
+                    // A saved live-mode session must refresh the date/time to the current moment.
+        // Explicitly selected historical dates remain untouched when liveMode is false.
+        if (state == null || liveMode) goLive(); else loadAll();
                 }));
     }
 
@@ -162,12 +164,9 @@ public final class NativeCalendarActivity extends Activity {
         languageEnglish = choice(languageRow, "English", () -> setLanguage(true));
         caption("கோச்சாரக் கட்ட அமைப்பு / Chart Style");
         LinearLayout styleRow = choiceRow();
-        styleEast = choice(styleRow, "கிழக்கு / East", () -> setStyle(CalendarChartView.Style.EAST));
-        styleSouth = choice(styleRow, "தெற்கு / South", () -> setStyle(CalendarChartView.Style.SOUTH));
-        styleNorth = choice(styleRow, "வடக்கு / North", () -> setStyle(CalendarChartView.Style.NORTH));
-        styleChartChoice(styleEast);
-        styleChartChoice(styleSouth);
-        styleChartChoice(styleNorth);
+        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setStyle(CalendarChartView.Style.EAST));
+        styleSouth = choice(styleRow, "தெற்கு\nSouth", () -> setStyle(CalendarChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வடக்கு\nNorth", () -> setStyle(CalendarChartView.Style.NORTH));
         refreshChoices();
 
         monthCard = NativeUi.addSectionCard(page, this, "");
@@ -249,13 +248,22 @@ public final class NativeCalendarActivity extends Activity {
         LinearLayout nowRow = new LinearLayout(this);
         nowRow.setOrientation(LinearLayout.HORIZONTAL);
         nowRow.setGravity(Gravity.CENTER);
+        nowRow.setMinimumHeight(dp(60));
+        nowRow.setClipChildren(false);
+        nowRow.setClipToPadding(false);
         Button now = new Button(this);
         now.setText("இன்று / Today • Now");
         NativeUi.styleSmallButton(now);
+        now.setMinHeight(dp(50));
+        now.setMinimumHeight(dp(50));
+        now.setGravity(Gravity.CENTER);
+        now.setMaxLines(1);
         now.setOnClickListener(v -> goLive());
-        nowRow.addView(now, wrap());
+        nowRow.addView(now, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams nowRowParams = CalendarReportView.matchWrap();
-        nowRowParams.topMargin = dp(8);
+        nowRowParams.topMargin = dp(10);
+        nowRowParams.bottomMargin = dp(8);
         inputs.addView(nowRow, nowRowParams);
 
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
@@ -1283,9 +1291,9 @@ public final class NativeCalendarActivity extends Activity {
     private void refreshChoices() {
         NativeUi.styleChoice(languageTamil, !englishResult);
         NativeUi.styleChoice(languageEnglish, englishResult);
-        NativeUi.styleChoice(styleSouth, chartStyle == CalendarChartView.Style.SOUTH);
-        NativeUi.styleChoice(styleNorth, chartStyle == CalendarChartView.Style.NORTH);
-        NativeUi.styleChoice(styleEast, chartStyle == CalendarChartView.Style.EAST);
+        NativeUi.styleCompactChoice(styleSouth, chartStyle == CalendarChartView.Style.SOUTH);
+        NativeUi.styleCompactChoice(styleNorth, chartStyle == CalendarChartView.Style.NORTH);
+        NativeUi.styleCompactChoice(styleEast, chartStyle == CalendarChartView.Style.EAST);
     }
 
     private void refreshJanmaSpinners() {
@@ -1391,16 +1399,6 @@ public final class NativeCalendarActivity extends Activity {
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         row.addView(button, lp);
         return button;
-    }
-
-    private void styleChartChoice(Button button) {
-        button.setAllCaps(false);
-        button.setTextSize(11);
-        button.setSingleLine(true);
-        button.setMinWidth(0);
-        button.setMinimumWidth(0);
-        button.setPadding(dp(1), dp(8), dp(1), dp(8));
-        button.setIncludeFontPadding(false);
     }
 
     private EditText field(LinearLayout parent, String label, String initial) {
