@@ -204,7 +204,7 @@ async function main() {
   const index = await writeCompressedShards(path.join(root, 'index'), built.indexShards);
   const admin = await writeCompressedShards(path.join(root, 'admin'), built.adminShards);
   const adminReferenceCount = [...built.adminShards.values()].flat()
-    .reduce((total, group) => total + group[2].length, 0);
+    .reduce((total, group) => total + group[3].length, 0);
   const compressedBytes = master.compressedBytes + index.compressedBytes + admin.compressedBytes;
 
   const outputManifest = {
