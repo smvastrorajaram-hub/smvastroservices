@@ -9,6 +9,7 @@ class FakeD1 {
   constructor() {
     this.releases = new Map();
     this.attempts = [];
+    this.nextId = 1;
   }
 
   key(appId, versionCode) {
@@ -54,6 +55,10 @@ class FakeD1 {
           const appId = args[0] || 'astro';
           return db.rowsFor(appId).sort((a, b) => b.version_code - a.version_code)[0] || null;
         }
+        if (sql.includes('ORDER BY id DESC LIMIT 1')) {
+          const appId = args[0] || 'astro';
+          return db.rowsFor(appId).sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0] || null;
+        }
         if (sql.includes('WHERE app_id = ? AND version_code = ?')) {
           const [appId, versionCode] = args;
           return db.releases.get(db.key(appId, versionCode)) || null;
@@ -65,6 +70,10 @@ class FakeD1 {
         if (sql.includes('ORDER BY version_code DESC LIMIT 100')) {
           const appId = args[0] || 'astro';
           return { results: db.rowsFor(appId).sort((a, b) => b.version_code - a.version_code).slice(0, 100) };
+        }
+        if (sql.includes('ORDER BY id DESC LIMIT 100')) {
+          const appId = args[0] || 'astro';
+          return { results: db.rowsFor(appId).sort((a, b) => Number(b.id || 0) - Number(a.id || 0)).slice(0, 100) };
         }
         throw new Error('Unsupported FakeD1 all() SQL: ' + sql);
       },
@@ -84,6 +93,7 @@ class FakeD1 {
           const current = Math.max(1000, db.latestCode('astro'));
           if (Number(version_code) <= current) throw new Error('VERSION_CODE_NOT_INCREASING');
           db.releases.set(key, {
+            id: db.nextId++,
             app_id: 'astro', package_name, version_name, version_code: Number(version_code),
             storage_provider: 'firebase', object_key: null, external_download_url,
             sha256: null, certificate_sha256: null, size_bytes: Number(size_bytes),
@@ -95,8 +105,11 @@ class FakeD1 {
           const [appId, versionCode] = args;
           const key = db.key(appId, versionCode);
           const row = db.releases.get(key);
-          const latest = db.latestCode(appId);
-          if (row && row.storage_provider === 'r2' && Number(versionCode) < latest) {
+          const latestId = Math.max(0, ...db.rowsFor(appId).map(item => Number(item.id || 0)));
+          const isOlder = appId === 'astro'
+            ? Number(versionCode) < db.latestCode(appId)
+            : Number(row?.id || 0) < latestId;
+          if (row && row.storage_provider === 'r2' && isOlder) {
             db.releases.delete(key);
             return { success: true, meta: { changes: 1 } };
           }
@@ -105,11 +118,13 @@ class FakeD1 {
         if (sql.startsWith('INSERT INTO android_app_releases')) {
           const [app_id, package_name, version_name, version_code, object_key, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at] = args;
           const key = db.key(app_id, version_code);
-          const baseline = app_id === 'astro' ? 1000 : 999;
-          const current = Math.max(baseline, db.latestCode(app_id));
-          if (Number(version_code) <= current) throw new Error('VERSION_CODE_NOT_INCREASING');
+          if (Number(version_code) < 1000) throw new Error('CHECK constraint failed: version_code >= 1000');
+          if (app_id === 'astro' && Number(version_code) <= Math.max(1000, db.latestCode('astro'))) {
+            throw new Error('VERSION_CODE_NOT_INCREASING');
+          }
           if (db.releases.has(key)) throw new Error('UNIQUE constraint failed: android_app_releases.app_id, android_app_releases.version_code');
           db.releases.set(key, {
+            id: db.nextId++,
             app_id, package_name, version_name, version_code: Number(version_code),
             storage_provider: 'r2', object_key, external_download_url: null,
             sha256, certificate_sha256, size_bytes: Number(size_bytes), uploaded_by, uploaded_at: Number(uploaded_at)
@@ -455,25 +470,59 @@ test('Each Admin app manager can upload only its assigned package and protects o
   const mismatch = await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, 'in.smvastroservices.horoscope');
   assert.equal(mismatch.status, 400);
 
-  assert.equal((await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope')).status, 200);
+  // Publish a higher version, then deliberately roll HOROSCOPE back to a lower one.
   assert.equal((await uploadProduct(worker, env, 'horoscope', 'v1.1', 1001, 'in.smvastroservices.horoscope')).status, 200);
+  assert.equal((await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope')).status, 200);
   assert.equal((await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, 'in.smvastroservices.calendar')).status, 200);
+
+  const historyPreflight = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://smvastroservices.in', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' }
+  }), env);
+  assert.equal(historyPreflight.status, 204);
+  assert.equal(historyPreflight.headers.get('Access-Control-Allow-Origin'), 'https://smvastroservices.in');
+  assert.match(historyPreflight.headers.get('Access-Control-Allow-Methods') || '', /GET/);
+  assert.match(historyPreflight.headers.get('Access-Control-Allow-Headers') || '', /Authorization/i);
+
+  const historyResponse = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+    headers: { Authorization: 'Bearer admin-token', Origin: 'https://smvastroservices.in' }
+  }), env);
+  assert.equal(historyResponse.status, 200);
+  assert.equal(historyResponse.headers.get('Access-Control-Allow-Origin'), 'https://smvastroservices.in');
+  const historyRows = (await historyResponse.json()).versions;
+  assert.deepEqual(historyRows.map(row => row.versionCode), [1000, 1001]);
+  assert.equal(historyRows[0].isCurrent, true);
+  assert.equal(historyRows[0].canDelete, false);
+  assert.equal(historyRows[1].isCurrent, false);
+  assert.equal(historyRows[1].canDelete, true);
+
+  const duplicateVersion = await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope');
+  assert.equal(duplicateVersion.status, 409);
+  assert.equal(env.APK_RELEASES.objects.size, 3);
 
   const protectedCalendar = await worker.fetch(new Request('https://apk.example/admin/android-apps/calendar/versions/1000', {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
   assert.equal(protectedCalendar.status, 409);
 
-  const deletedHoroscope = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1000', {
+  const protectedHoroscopeCurrent = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1000', {
+    method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
+  }), env);
+  assert.equal(protectedHoroscopeCurrent.status, 409);
+
+  const deletedHoroscope = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1001', {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
   assert.equal(deletedHoroscope.status, 200);
-  assert.equal(env.DB.releases.has('horoscope:1000'), false);
-  assert.equal(env.DB.releases.has('horoscope:1001'), true);
+  assert.equal(env.DB.releases.has('horoscope:1000'), true);
+  assert.equal(env.DB.releases.has('horoscope:1001'), false);
   assert.equal(env.DB.releases.has('calendar:1000'), true);
 
   const calendarLatest = await worker.fetch(new Request('https://apk.example/public/android-apps/calendar'), env);
   assert.equal((await calendarLatest.json()).versionCode, 1000);
+
+  const horoscopeLatest = await worker.fetch(new Request('https://apk.example/public/android-apps/horoscope'), env);
+  assert.equal((await horoscopeLatest.json()).versionCode, 1000);
 });
 
 test('Public Horoscope and Calendar APK metadata are CORS-accessible only from their own approved origins', async () => {
