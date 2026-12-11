@@ -134,8 +134,9 @@ final class CalendarReportView {
         section.body.removeAllViews();
         String sectionId = section.data.optString("id");
         boolean fullWidthTables = "hora".equals(sectionId) || "saturn".equals(sectionId);
+        boolean plainSaturnKeyValues = "saturn".equals(sectionId);
         renderBlocks(section.body, section.data.optJSONArray("blocks"),
-                activeStyle, activeEnglish, activeSlots, fullWidthTables);
+                activeStyle, activeEnglish, activeSlots, fullWidthTables, plainSaturnKeyValues);
         section.rendered = true;
     }
 
@@ -145,12 +146,18 @@ final class CalendarReportView {
 
     private void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style,
                               boolean english, Slots slots, boolean fullWidthTables) {
+        renderBlocks(card, blocks, style, english, slots, fullWidthTables, false);
+    }
+
+    private void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style,
+                              boolean english, Slots slots, boolean fullWidthTables,
+                              boolean plainKeyValues) {
         if (blocks == null) return;
         for (int j = 0; j < blocks.length(); j++) {
             JSONObject block = blocks.optJSONObject(j);
             if (block == null) continue;
             switch (block.optString("type")) {
-                case "kv": keyValue(card, block.optJSONArray("rows"), fullWidthTables); break;
+                case "kv": keyValue(card, block.optJSONArray("rows"), fullWidthTables, plainKeyValues); break;
                 case "cards": tiles(card, block.optJSONArray("items")); break;
                 case "table": table(card, block.optJSONArray("head"), block.optJSONArray("rows"),
                         block.optJSONArray("rowTones"), fullWidthTables); break;
@@ -164,8 +171,12 @@ final class CalendarReportView {
         }
     }
 
-    private void keyValue(LinearLayout card, JSONArray rows, boolean fullWidth) {
+    private void keyValue(LinearLayout card, JSONArray rows, boolean fullWidth, boolean plainRows) {
         if (rows == null) return;
+        if (plainRows) {
+            plainKeyValue(card, rows);
+            return;
+        }
         TableLayout table = new TableLayout(context);
         table.setColumnStretchable(1, true);
         table.setColumnShrinkable(1, true);
@@ -257,6 +268,38 @@ final class CalendarReportView {
         card.addView(table, matchWrap());
     }
 
+    /** Saturn transit's four summary values stay in the same order without bordered boxes. */
+    private void plainKeyValue(LinearLayout card, JSONArray rows) {
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            LinearLayout line = new LinearLayout(context);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView label = new TextView(context);
+            label.setText(row.optString("label"));
+            label.setTextSize(14);
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            label.setTextColor(NativeUi.INK);
+            label.setPadding(0, dp(5), dp(8), dp(5));
+            label.setMaxLines(3);
+            line.addView(label, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.42f));
+
+            TextView value = new TextView(context);
+            value.setText(row.optString("value", "—"));
+            value.setTextSize(14);
+            value.setTextColor(NativeUi.INK);
+            value.setPadding(dp(4), dp(5), 0, dp(5));
+            value.setMaxLines(4);
+            line.addView(value, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.58f));
+
+            card.addView(line, matchWrap());
+        }
+    }
+
     private void tiles(LinearLayout card, JSONArray items) {
         if (items == null) return;
         for (int i = 0; i < items.length(); i++) {
@@ -330,7 +373,8 @@ final class CalendarReportView {
         if (columns == 2) {
             weight = column == 0 ? 0.42f : 0.58f;
         } else if (columns == 3) {
-            weight = column == 0 ? 0.13f : (column == 1 ? 0.34f : 0.53f);
+            // The Tamil "எண்" Hora header needs enough width to remain on one line.
+            weight = column == 0 ? 0.18f : (column == 1 ? 0.34f : 0.48f);
         } else {
             weight = columns <= 0 ? 1f : 1f / columns;
         }
