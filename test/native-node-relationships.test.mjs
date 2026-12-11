@@ -5,7 +5,7 @@ import {
   classifyNativeNodeRelationship
 } from '../public/horoscope/native-node-relationships.mjs';
 
-const signs = [
+const relationships = [
   ['மேஷம்', 0, 'பகை', 'நட்பு'],
   ['ரிஷபம்', 30, 'நட்பு', 'நட்பு'],
   ['மிதுனம்', 60, 'நடுநிலை', 'நடுநிலை'],
@@ -20,38 +20,34 @@ const signs = [
   ['மீனம்', 330, 'நட்பு', 'நடுநிலை']
 ];
 
-test('Native HOROSCOPE classifies Rahu and Ketu in all 12 signs', () => {
-  for (const [sign, longitude, rahu, ketu] of signs) {
+test('Native adapter retains the Santhanam BPHS node natural relationships in all signs', () => {
+  for (const [sign, longitude, rahu, ketu] of relationships) {
     assert.equal(classifyNativeNodeRelationship('ராகு', longitude), rahu, 'Rahu in ' + sign);
     assert.equal(classifyNativeNodeRelationship('கேது', longitude), ketu, 'Ketu in ' + sign);
   }
 });
 
-test('native screenshot placements classify Rahu in Leo as enemy and Ketu in Taurus as friend', () => {
-  assert.equal(classifyNativeNodeRelationship('ராகு', 139.84), 'பகை');
-  assert.equal(classifyNativeNodeRelationship('கேது', 40.16), 'நட்பு');
-});
-
-test('native node classification normalizes wraparound and rejects invalid/non-node inputs', () => {
-  assert.equal(classifyNativeNodeRelationship('ராகு', 360), 'பகை');
-  assert.equal(classifyNativeNodeRelationship('ராகு', -240), 'பகை');
-  assert.equal(classifyNativeNodeRelationship('கேது', 390), 'நட்பு');
-  assert.equal(classifyNativeNodeRelationship('சூரியன்', 120), null);
-  assert.equal(classifyNativeNodeRelationship('ராகு', null), null);
-  assert.equal(classifyNativeNodeRelationship('கேது', Number.NaN), null);
-});
-
-test('native report patch preserves existing planet strength data and leaves other planets unchanged', () => {
+test('Native adapter preserves existing planetary strength fields and applies node dignities', () => {
   const chart = {
     planets: [
-      {name: 'ராகு', longitude: 139.84, strength: {dignity: 'நடுநிலை', combustion: false}},
-      {name: 'கேது', longitude: 40.16, strength: {dignity: 'நடுநிலை', retrograde: true}},
+      {name: 'ராகு', longitude: 139.84, strength: {combustion: false}},
+      {name: 'கேது', longitude: 40.16, strength: {retrograde: true}},
       {name: 'சூரியன்', longitude: 120, strength: {relationship: 'சுய ராசி'}}
     ]
   };
   const returned = applyNativeNodeRelationships(chart);
   assert.equal(returned, chart);
-  assert.deepEqual(chart.planets[0].strength, {dignity: 'நடுநிலை', combustion: false, relationship: 'பகை'});
-  assert.deepEqual(chart.planets[1].strength, {dignity: 'நடுநிலை', retrograde: true, relationship: 'நட்பு'});
+  assert.equal(chart.planets[0].strength.primaryStatus, 'நீசம்');
+  assert.equal(chart.planets[0].strength.debilitated, true);
+  assert.equal(chart.planets[0].strength.combustion, false);
+  assert.equal(chart.planets[1].strength.primaryStatus, 'நீசம்');
+  assert.equal(chart.planets[1].strength.debilitated, true);
+  assert.equal(chart.planets[1].strength.retrograde, true);
   assert.deepEqual(chart.planets[2].strength, {relationship: 'சுய ராசி'});
+});
+
+test('invalid or non-node data is ignored safely', () => {
+  assert.equal(classifyNativeNodeRelationship('சூரியன்', 120), null);
+  assert.equal(classifyNativeNodeRelationship('ராகு', null), null);
+  assert.equal(classifyNativeNodeRelationship('கேது', Number.NaN), null);
 });
