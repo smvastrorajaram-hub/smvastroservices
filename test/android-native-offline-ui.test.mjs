@@ -271,6 +271,10 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
   assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
   assert.match(horoscope, /locationResultsScroll/);
+  assert.match(horoscope, /locationResultsScroll[.]setOnTouchListener/);
+  assert.match(horoscope, /requestDisallowInterceptTouchEvent\(keepWithResults\)/);
+  assert.match(horoscope, /setVerticalScrollBarEnabled\(true\)/);
+  assert.match(horoscope, /Preserve ScrollView's normal touch\/scroll handling/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
   assert.match(horoscope, /locationOnlineWorker[.]execute/);
   assert.match(horoscope, /locationWorker[.]execute/);
