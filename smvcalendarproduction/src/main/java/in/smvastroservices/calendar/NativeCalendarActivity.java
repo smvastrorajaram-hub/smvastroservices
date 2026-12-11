@@ -953,11 +953,19 @@ public final class NativeCalendarActivity extends Activity {
         View replacement = buildMuhurthamPanel();
         parent.addView(replacement, index, CalendarReportView.matchWrap());
         if (scrollView != null) {
-            replacement.post(() -> {
-                if (!isActivityActive() || scrollView == null) return;
-                int[] nextLocation = new int[2];
-                replacement.getLocationOnScreen(nextLocation);
-                scrollView.scrollBy(0, nextLocation[1] - previousLocation[1]);
+            // Wait for the replacement's first layout. A plain post can run
+            // before ScrollView clamps/re-measures its viewport.
+            replacement.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                                     int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    replacement.removeOnLayoutChangeListener(this);
+                    scrollView.post(() -> {
+                        if (!isActivityActive() || scrollView == null) return;
+                        int[] nextLocation = new int[2];
+                        replacement.getLocationOnScreen(nextLocation);
+                        scrollView.scrollBy(0, nextLocation[1] - previousLocation[1]);
+                    });
+                }
             });
         }
     }
