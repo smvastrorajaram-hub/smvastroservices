@@ -59,15 +59,24 @@ final class CalendarChartView extends View {
         center.setTextAlign(Paint.Align.CENTER);
     }
 
+    void setStyle(Style style) {
+        this.style = style == null ? Style.SOUTH : style;
+        invalidate();
+    }
+
     void setChart(Style style, int lagnaSign, String title, boolean english, List<String>[] bySign) {
         this.style = style == null ? Style.SOUTH : style;
         this.lagnaSign = lagnaSign;
         this.title = title == null ? "" : title;
         this.english = english;
+        StringBuilder description = new StringBuilder(this.title);
         for (int i = 0; i < 12; i++) {
             entries[i].clear();
             if (bySign != null && bySign[i] != null) entries[i].addAll(bySign[i]);
+            if (!entries[i].isEmpty()) description.append(". Rasi ").append(i + 1).append(": ").append(android.text.TextUtils.join(", ", entries[i]));
         }
+        setContentDescription(description.length() == 0 ? "Transit chart" : description.toString());
+        setFocusable(true);
         requestLayout();
         invalidate();
     }
@@ -80,12 +89,14 @@ final class CalendarChartView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         float density = getResources().getDisplayMetrics().density;
+        float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+        float fontScale = scaledDensity / density;
         float size = Math.min(getWidth(), getHeight()) - 2 * density;
         float left = (getWidth() - size) / 2f, top = density;
         line.setStrokeWidth(Math.max(1.5f, 1.6f * density));
-        text.setTextSize(Math.max(10f * density, size / 30f));
-        small.setTextSize(Math.max(8f * density, size / 40f));
-        center.setTextSize(Math.max(12f * density, size / 22f));
+        text.setTextSize(Math.max(10f * scaledDensity, size / 30f * fontScale));
+        small.setTextSize(Math.max(8f * scaledDensity, size / 40f * fontScale));
+        center.setTextSize(Math.max(12f * scaledDensity, size / 22f * fontScale));
         canvas.save();
         canvas.translate(left, top);
         if (style == Style.NORTH) drawNorth(canvas, size);

@@ -13,6 +13,9 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Month grid: Gregorian day, Tamil solar day, sunrise Tithi number(s) (green waxing,
  * pink waning) and the first listed festival / vrat — the same cells as the website.
@@ -111,6 +114,17 @@ final class CalendarMonthView {
         bg.setStroke(dp(selected || isToday ? 2 : 1), selected ? NativeUi.SELECTED_DAY_STROKE
                 : isToday ? NativeUi.ACCENT : android.graphics.Color.parseColor("#C5E1A5"));
         box.setBackground(bg);
+        box.setFocusable(true);
+        StringBuilder accessibilityLabel = new StringBuilder("Date ").append(day.optInt("day"));
+        String tamilDayForA11y = day.optString("tamilDay");
+        if (!tamilDayForA11y.isEmpty()) accessibilityLabel.append(", Tamil day ").append(tamilDayForA11y);
+        JSONArray a11yTithis = day.optJSONArray("tithis");
+        if (a11yTithis != null && a11yTithis.length() > 0) accessibilityLabel.append(", Tithi ").append(TextUtils.join(", ", toStringList(a11yTithis)));
+        JSONArray a11yEvents = day.optJSONArray("events");
+        if (a11yEvents != null && a11yEvents.length() > 0) accessibilityLabel.append(", ").append(TextUtils.join(", ", toStringList(a11yEvents)));
+        if (selected) accessibilityLabel.append(", selected");
+        if (isToday) accessibilityLabel.append(", today");
+        box.setContentDescription(accessibilityLabel.toString());
         box.setOnClickListener(v -> listener.onDate(iso));
 
         TextView number = new TextView(context);
@@ -153,6 +167,12 @@ final class CalendarMonthView {
             box.addView(ev);
         }
         return box;
+    }
+
+    private List<String> toStringList(JSONArray values) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length(); i++) result.add(values.optString(i));
+        return result;
     }
 
     private LinearLayout row() {

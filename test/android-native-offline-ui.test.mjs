@@ -323,3 +323,61 @@ test('SMV CUSTOMER home shows one colored Register box instead of the Create Acc
   assert.match(customer, /private void registrationCard\(String title, Runnable action\)/);
   assert.match(customer, /background\.setColor\(0xFF1769AA\)/);
 });
+
+
+test('Calendar Native UI applies Android system-bar and keyboard insets and restores user state', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(activity, /setDecorFitsSystemWindows\(false\)/);
+  assert.match(activity, /WindowInsets\.Type\.systemBars\(\)/);
+  assert.match(activity, /WindowInsets\.Type\.displayCutout\(\)/);
+  assert.match(activity, /WindowInsets\.Type\.ime\(\)/);
+  assert.match(activity, /setOnApplyWindowInsetsListener/);
+  assert.match(activity, /onSaveInstanceState\(Bundle outState\)/);
+  assert.match(activity, /restoreUiState\(Bundle state\)/);
+  assert.match(activity, /calendar\.scrollY/);
+  assert.match(activity, /isActivityActive\(\)/);
+});
+
+test('Calendar Native UI clears stale results and exposes retry states for failed sub-calculations', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(activity, /clearStaleReportResults\(\)/);
+  assert.match(activity, /muhurthamLoading/);
+  assert.match(activity, /muhurthamError/);
+  assert.match(activity, /palanLoading/);
+  assert.match(activity, /palanError/);
+  assert.match(activity, /Retry Muhurtham/);
+  assert.match(activity, /Retry predictions/);
+  assert.match(activity, /Retry catalogue/);
+  assert.match(activity, /request != muhurthamRequest/);
+  assert.match(activity, /request != palanRequest/);
+});
+
+test('Calendar Native UI updates chart styles without rebuilding every report section', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const report = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarReportView.java');
+  const chart = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarChartView.java');
+  const styleMethod = activity.slice(activity.indexOf('private void setStyle'), activity.indexOf('private void refreshChoices'));
+  assert.match(styleMethod, /updateChartStyle\(chartStyle\)/);
+  assert.doesNotMatch(styleMethod, /renderReport\(\)/);
+  assert.match(report, /List<CalendarChartView> chartViews/);
+  assert.match(report, /void updateChartStyle/);
+  assert.match(chart, /void setStyle\(Style style\)/);
+  assert.match(activity, /scrollView\.scrollTo\(0, restoreY\)/);
+});
+
+test('Calendar Native UI uses the selected timezone for Today and appropriate numeric keyboards', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(activity, /formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\)/);
+  assert.match(activity, /formatNow\("hh:mm:ss a", zoneId\)/);
+  assert.match(activity, /date\.setInputType\(InputType\.TYPE_CLASS_NUMBER\)/);
+  assert.match(activity, /TYPE_NUMBER_FLAG_DECIMAL \| InputType\.TYPE_NUMBER_FLAG_SIGNED/);
+});
+
+test('Calendar month cells and custom charts expose accessible labels and respect font scaling', async () => {
+  const month = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarMonthView.java');
+  const chart = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarChartView.java');
+  assert.match(month, /box\.setContentDescription\(/);
+  assert.match(month, /box\.setFocusable\(true\)/);
+  assert.match(chart, /setContentDescription\(/);
+  assert.match(chart, /getDisplayMetrics\(\)\.scaledDensity/);
+});

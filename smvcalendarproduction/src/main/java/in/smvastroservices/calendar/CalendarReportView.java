@@ -31,11 +31,21 @@ final class CalendarReportView {
     }
 
     private final Context context;
+    private final List<CalendarChartView> chartViews = new ArrayList<>();
 
     CalendarReportView(Context context) { this.context = context; }
 
+    void updateChartStyle(CalendarChartView.Style style) {
+        for (java.util.Iterator<CalendarChartView> it = chartViews.iterator(); it.hasNext();) {
+            CalendarChartView chart = it.next();
+            if (chart.getParent() == null) it.remove();
+            else chart.setStyle(style);
+        }
+    }
+
     void render(LinearLayout host, JSONArray sections, CalendarChartView.Style style, boolean english, Slots slots) {
         host.removeAllViews();
+        chartViews.clear();
         if (sections == null) return;
         for (int i = 0; i < sections.length(); i++) {
             JSONObject section = sections.optJSONObject(i);
@@ -190,6 +200,7 @@ final class CalendarReportView {
         }
         CalendarChartView view = new CalendarChartView(context);
         view.setChart(style, block.optInt("lagna", -1), block.optString("title"), english, signs);
+        chartViews.add(view);
         card.addView(view, matchWrap());
     }
 

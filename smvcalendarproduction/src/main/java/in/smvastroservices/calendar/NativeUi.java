@@ -1,7 +1,9 @@
 package in.smvastroservices.calendar;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -27,7 +29,7 @@ public final class NativeUi {
     private static final int SURFACE_STROKE = Color.parseColor("#C5E1A5");
     private static final int FIELD_FILL = Color.parseColor("#FFFFFF");
     private static final int FIELD_STROKE = Color.parseColor("#A5D6A7");
-    private static final int HINT = Color.parseColor("#7C9A7E");
+    private static final int HINT = Color.parseColor("#536B55");
     private static final int HEADER_START = Color.parseColor("#1B5E20");
     private static final int HEADER_END = Color.parseColor("#388E3C");
     private static final int HEADER_STROKE = Color.parseColor("#00000000");
@@ -159,7 +161,7 @@ public final class NativeUi {
                 new int[]{BUTTON_START, BUTTON_END});
         bg.setCornerRadius(dp(button, BUTTON_RADIUS_DP));
         if (BUTTON_STROKE_DP > 0) bg.setStroke(dp(button, BUTTON_STROKE_DP), BUTTON_STROKE);
-        button.setBackground(bg);
+        button.setBackground(ripple(bg, Color.WHITE));
         button.setElevation(dp(button, BUTTON_ELEVATION_DP));
     }
 
@@ -205,8 +207,8 @@ public final class NativeUi {
     public static final int SELECTED_DAY_FILL = Color.parseColor("#F7D87A");
     public static final int SELECTED_DAY_STROKE = Color.parseColor("#A66A00");
     public static final int SUNDAY_TEXT = Color.parseColor("#C62828");
-    public static final int SHUKLA_TEXT = Color.parseColor("#00A651");
-    public static final int KRISHNA_TEXT = Color.parseColor("#E91E63");
+    public static final int SHUKLA_TEXT = Color.parseColor("#007A3D");
+    public static final int KRISHNA_TEXT = Color.parseColor("#B0004B");
 
     public static int toneText(String tone) {
         if ("good".equals(tone)) return TONE_GOOD_TEXT;
@@ -234,10 +236,10 @@ public final class NativeUi {
         if (selected) {
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{BUTTON_START, BUTTON_END});
             bg.setCornerRadius(dp(button, BUTTON_RADIUS_DP));
-            button.setBackground(bg);
+            button.setBackground(ripple(bg, Color.WHITE));
             button.setTextColor(BUTTON_TEXT);
         } else {
-            button.setBackground(surface(button, STATUS_FILL, STATUS_STROKE, BUTTON_RADIUS_DP, 1));
+            button.setBackground(ripple(surface(button, STATUS_FILL, STATUS_STROKE, BUTTON_RADIUS_DP, 1), ACCENT));
             button.setTextColor(INK);
         }
         button.setElevation(0);
@@ -254,7 +256,7 @@ public final class NativeUi {
         button.setMinWidth(dp(button, 44));
         button.setMinimumWidth(dp(button, 44));
         button.setPadding(dp(button, 10), dp(button, 4), dp(button, 10), dp(button, 4));
-        button.setBackground(surface(button, SURFACE, FIELD_STROKE, 22, 1));
+        button.setBackground(ripple(surface(button, SURFACE, FIELD_STROKE, 22, 1), ACCENT));
         button.setElevation(0);
     }
 
@@ -346,6 +348,11 @@ public final class NativeUi {
     }
 
     public static int dpValue(Context context, float value) { return dp(context, value); }
+
+    private static RippleDrawable ripple(GradientDrawable content, int color) {
+        int rippleColor = Color.argb(42, Color.red(color), Color.green(color), Color.blue(color));
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, null);
+    }
 
     private static GradientDrawable surface(View view, int fill, int stroke, int radiusDp, int strokeDp) {
         GradientDrawable d = new GradientDrawable();

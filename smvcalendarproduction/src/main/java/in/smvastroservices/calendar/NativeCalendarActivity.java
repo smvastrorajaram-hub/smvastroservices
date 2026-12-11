@@ -2,8 +2,12 @@ package in.smvastroservices.calendar;
 
 import android.app.Activity;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsets;
+import android.graphics.Insets;
+import android.text.InputType;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -52,7 +56,9 @@ public final class NativeCalendarActivity extends Activity {
             "மூலம்", "பூராடம்", "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்", "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி"};
     private static final String[] PALAN_PERIODS = {"daily", "weekly", "monthlyTamil", "monthlyEnglish", "tamilNewYear", "englishNewYear", "ingress"};
 
+    private static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
     private SmvNativeCalculationRuntime runtime;
+    private ScrollView scrollView;
     private EditText date, time, place, latitude, longitude, timezone;
     private Spinner rasiSpinner, starSpinner, padaSpinner;
     private Button calculate, languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
@@ -67,7 +73,12 @@ public final class NativeCalendarActivity extends Activity {
     private int janmaRasi, janmaStar, janmaPada;
     private JSONObject reportModel, monthModel, catalog, muhurthamModel, palanModel;
     private String monthKey = "", selectedIso = "";
-    private int reportRequest, monthRequest, muhurthamRequest, palanRequest;
+    private int reportRequest, monthRequest, muhurthamRequest, palanRequest, catalogRequest;
+    private boolean destroyed;
+    private boolean catalogLoading, muhurthamLoading, palanLoading;
+    private String catalogError = "", muhurthamError = "", palanError = "";
+    private int restoredScrollY = -1;
+    private Runnable pendingReportRefresh;
 
     private String muhurthamCategory = "subha", muhurthamEvent = "";
     private JSONObject profileValues = new JSONObject();
@@ -76,11 +87,12 @@ public final class NativeCalendarActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
+        if (state != null) restoreUiState(state);
         status.setText("பஞ்சாங்கக் கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.CALENDAR)
                 .whenComplete((value, error) -> runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) { if (value != null) value.close(); return; }
+                    if (!isActivityActive()) { if (value != null) value.close(); return; }
                     if (error != null) {
                         status.setText("கணக்கீட்டு இயந்திரம் கிடைக்கவில்லை: " + rootMessage(error));
                         return;
@@ -89,14 +101,18 @@ public final class NativeCalendarActivity extends Activity {
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
                     loadCatalog();
-                    goLive();
+                    if (state == null) goLive(); else loadAll();
                 }));
     }
 
     // ------------------------------------------------------------------ layout
 
     private void buildUi() {
-        ScrollView scroll = new ScrollView(this);
+        scrollView = new ScrollView(this);
+        ScrollView scroll = scrollView;
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        applyWindowInsets(scroll);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
@@ -120,10 +136,12 @@ public final class NativeCalendarActivity extends Activity {
         monthCard.addView(loading);
 
         LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
-        String today = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date());
-        String currentTime = new SimpleDateFormat("hh:mm:ss a", Locale.US).format(new Date()).toUpperCase(Locale.US);
+        String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE);
+        String currentTime = formatNow("hh:mm:ss a", DEFAULT_TIMEZONE).toUpperCase(Locale.US);
         date = field(inputs, "தேதி / Date (DD/MM/YYYY)", today);
         time = field(inputs, "நேரம் / Time (hh:mm:ss AM/PM)", currentTime);
+        date.setInputType(InputType.TYPE_CLASS_NUMBER);
+        time.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
         Button now = new Button(this);
@@ -134,7 +152,9 @@ public final class NativeCalendarActivity extends Activity {
         place = field(inputs, "இடம் / Place", "Perambalur");
         latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342");
         longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808");
-        timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", "Asia/Kolkata");
+        latitude.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        longitude.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", DEFAULT_TIMEZONE);
 
         janmaCaption = text("ஜென்ம ராசி / நட்சத்திரம் / பாதம் — Moon Sign / Nakshatra / Pada", 13, true);
         NativeUi.styleLabel(janmaCaption);
@@ -149,14 +169,14 @@ public final class NativeCalendarActivity extends Activity {
             List<Integer> stars = starsInRasi(janmaRasi);
             if (!stars.contains(janmaStar)) janmaStar = stars.get(0);
             refreshJanmaSpinners();
-            loadReport();
+            scheduleReportRefresh();
         }));
         starSpinner.setOnItemSelectedListener(listener(position -> {
             List<Integer> stars = starsInRasi(janmaRasi);
             if (position < 0 || position >= stars.size() || stars.get(position) == janmaStar) return;
             janmaStar = stars.get(position); janmaPada = 0; autoJanma = false;
             refreshJanmaSpinners();
-            loadReport();
+            scheduleReportRefresh();
         }));
         padaSpinner.setOnItemSelectedListener(listener(position -> {
             List<Integer> padas = padasInRasi(janmaStar, janmaRasi);
@@ -164,7 +184,7 @@ public final class NativeCalendarActivity extends Activity {
             if (pada == janmaPada) return;
             janmaPada = pada;
             autoJanma = false;
-            loadReport();
+            scheduleReportRefresh();
         }));
 
         calculate = new Button(this);
@@ -191,12 +211,24 @@ public final class NativeCalendarActivity extends Activity {
         setContentView(scroll);
     }
 
+    private void applyWindowInsets(ScrollView scroll) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        getWindow().setDecorFitsSystemWindows(false);
+        scroll.setOnApplyWindowInsetsListener((view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets ime = windowInsets.getInsets(WindowInsets.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return windowInsets;
+        });
+        scroll.requestApplyInsets();
+    }
+
     // ------------------------------------------------------------------ loading
 
     private void goLive() {
-        Date now = new Date();
-        date.setText(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(now));
-        time.setText(new SimpleDateFormat("hh:mm:ss a", Locale.US).format(now).toUpperCase(Locale.US));
+        String zoneId = timezone == null ? DEFAULT_TIMEZONE : timezone.getText().toString().trim();
+        date.setText(formatNow("dd/MM/yyyy", zoneId));
+        time.setText(formatNow("hh:mm:ss a", zoneId).toUpperCase(Locale.US));
         liveMode = true;
         autoJanma = true;
         useSunrise = false;
@@ -206,6 +238,16 @@ public final class NativeCalendarActivity extends Activity {
     private void loadAll() {
         loadReport();
         loadMonth(false);
+    }
+
+    private void scheduleReportRefresh() {
+        reportRequest++;
+        if (pendingReportRefresh != null && scrollView != null) scrollView.removeCallbacks(pendingReportRefresh);
+        pendingReportRefresh = () -> {
+            pendingReportRefresh = null;
+            if (isActivityActive()) loadReport();
+        };
+        scrollView.postDelayed(pendingReportRefresh, 160);
     }
 
     private JSONObject baseInput() throws Exception {
@@ -232,28 +274,60 @@ public final class NativeCalendarActivity extends Activity {
             input.put("starPada", janmaPada);
             selectedIso = input.optString("date");
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                if (request != reportRequest) return;
+                if (!isActivityActive() || request != reportRequest) return;
                 calculate.setEnabled(true);
                 if (error != null) {
-                    status.setText(englishResult ? "Unable to calculate. Check the location and retry." : "கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.");
+                    clearStaleReportResults();
+                    status.setText(englishResult ? "Unable to calculate. Check the date, time, location and timezone, then retry." : "கணக்கிட முடியவில்லை. தேதி, நேரம், இடம் மற்றும் நேர மண்டலத்தைச் சரிபார்த்து மீண்டும் முயலவும்.");
                     output.setVisibility(View.VISIBLE);
                     output.setText(rootMessage(error));
                     return;
                 }
                 output.setVisibility(View.GONE);
+                output.setText("");
+                muhurthamModel = null;
+                muhurthamError = "";
+                muhurthamLoading = false;
+                muhurthamRequest++;
+                palanModel = null;
+                palanError = "";
+                palanLoading = false;
+                palanRequest++;
                 reportModel = result;
                 applyReportState(result);
                 status.setText(place.getText().toString().trim() + " · " + date.getText().toString() + " · " +
                         result.optString("time") + " · UTC " + (result.optInt("utcOffsetMinutes", 330) / 60.0) + " • Offline");
                 renderReport();
-                muhurthamModel = null;
                 loadMuhurtham();
                 if (monthModel != null) renderMonth();
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
-            Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
+            clearStaleReportResults();
+            output.setVisibility(View.VISIBLE);
+            output.setText(rootMessage(error));
             status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும் / Check the inputs.");
+        }
+    }
+
+    private void clearStaleReportResults() {
+        reportModel = null;
+        muhurthamModel = null;
+        palanModel = null;
+        muhurthamLoading = false;
+        palanLoading = false;
+        muhurthamError = "";
+        palanError = "";
+        muhurthamRequest++;
+        palanRequest++;
+        if (reportHost != null) reportHost.removeAllViews();
+        if (monthModel != null) {
+            monthModel = null;
+            monthKey = "";
+            if (monthCard != null) {
+                monthCard.removeAllViews();
+                monthCard.addView(text(englishResult ? "Calendar is unavailable for these inputs." : "இந்த உள்ளீடுகளுக்கு நாட்காட்டி கிடைக்கவில்லை.", 13, false));
+            }
         }
     }
 
@@ -280,7 +354,7 @@ public final class NativeCalendarActivity extends Activity {
             input.put("operation", "monthGrid");
             input.put("selectedDate", input.optString("date"));
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                if (request != monthRequest) return;
+                if (!isActivityActive() || request != monthRequest) return;
                 if (error != null) {
                     monthCard.removeAllViews();
                     monthCard.addView(text((englishResult ? "Unable to load the monthly calendar: " : "மாத நாட்காட்டியை ஏற்ற முடியவில்லை: ") + rootMessage(error), 13, false));
@@ -290,26 +364,49 @@ public final class NativeCalendarActivity extends Activity {
                 monthModel = result;
                 renderMonth();
             }));
-        } catch (Exception ignored) {
-            // Input errors are reported by loadReport().
+        } catch (Exception error) {
+            monthKey = "";
+            monthModel = null;
+            monthCard.removeAllViews();
+            monthCard.addView(text(rootMessage(error), 13, false));
         }
     }
 
     private void loadCatalog() {
+        if (runtime == null) return;
+        final int request = ++catalogRequest;
+        catalogLoading = true;
+        catalogError = "";
         try {
             JSONObject input = baseInput();
             input.put("operation", "muhurthamCatalog");
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                if (error == null) catalog = result.optJSONObject("catalog");
+                if (!isActivityActive() || request != catalogRequest) return;
+                catalogLoading = false;
+                if (error != null || result == null || result.optJSONObject("catalog") == null) {
+                    catalog = null;
+                    catalogError = error == null ? "Muhurtham catalogue is empty." : rootMessage(error);
+                } else {
+                    catalog = result.optJSONObject("catalog");
+                    catalogError = "";
+                }
                 if (reportModel != null) renderReport();
             }));
-        } catch (Exception ignored) {
+        } catch (Exception error) {
+            catalogLoading = false;
+            catalog = null;
+            catalogError = rootMessage(error);
+            if (reportModel != null) renderReport();
         }
     }
 
     private void loadMuhurtham() {
         if (runtime == null || reportModel == null) return;
         final int request = ++muhurthamRequest;
+        muhurthamModel = null;
+        muhurthamError = "";
+        muhurthamLoading = true;
+        renderMuhurthamResult();
         try {
             JSONObject input = baseInput();
             input.put("time", reportModel.optString("time", input.optString("time")));
@@ -318,11 +415,17 @@ public final class NativeCalendarActivity extends Activity {
             input.put("eventId", muhurthamEvent);
             input.put("profileValues", profileValues);
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                if (request != muhurthamRequest) return;
+                if (!isActivityActive() || request != muhurthamRequest) return;
+                muhurthamLoading = false;
                 muhurthamModel = error == null ? result : null;
+                muhurthamError = error == null ? "" : rootMessage(error);
                 renderMuhurthamResult();
             }));
-        } catch (Exception ignored) {
+        } catch (Exception error) {
+            muhurthamLoading = false;
+            muhurthamModel = null;
+            muhurthamError = rootMessage(error);
+            renderMuhurthamResult();
         }
     }
 
@@ -337,15 +440,26 @@ public final class NativeCalendarActivity extends Activity {
             input.put("offset", palanOffset);
             input.put("today", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()));
             palanModel = null;
-            renderPalanResult(englishResult ? "Calculating predictions…" : "பலன்கள் கணக்கிடப்படுகின்றன…");
+            palanError = "";
+            palanLoading = true;
+            renderPalanResult();
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                if (request != palanRequest) return;
-                if (error != null) { renderPalanResult(rootMessage(error)); return; }
-                palanModel = result;
-                renderPalanResult(null);
+                if (!isActivityActive() || request != palanRequest) return;
+                palanLoading = false;
+                if (error != null) {
+                    palanModel = null;
+                    palanError = rootMessage(error);
+                } else {
+                    palanModel = result;
+                    palanError = "";
+                }
+                renderPalanResult();
             }));
         } catch (Exception error) {
-            renderPalanResult(error.getMessage());
+            palanLoading = false;
+            palanModel = null;
+            palanError = rootMessage(error);
+            renderPalanResult();
         }
     }
 
@@ -355,11 +469,19 @@ public final class NativeCalendarActivity extends Activity {
 
     private void renderReport() {
         if (reportModel == null) return;
+        int previousScrollY = restoredScrollY >= 0 ? restoredScrollY : (scrollView == null ? 0 : scrollView.getScrollY());
         JSONArray sections = reportModel.optJSONArray(englishResult ? "en" : "ta");
         reportView.render(reportHost, sections, chartStyle, englishResult, new CalendarReportView.Slots() {
             @Override public View muhurtham() { return buildMuhurthamPanel(); }
             @Override public View rasiPalan() { return buildPalanPanel(); }
         });
+        if (scrollView != null) {
+            final int restoreY = previousScrollY;
+            scrollView.post(() -> {
+                if (isActivityActive()) scrollView.scrollTo(0, restoreY);
+                restoredScrollY = -1;
+            });
+        }
     }
 
     private void renderMonth() {
@@ -398,7 +520,11 @@ public final class NativeCalendarActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         JSONObject cat = catalog == null ? null : catalog.optJSONObject(englishResult ? "en" : "ta");
         if (cat == null) {
-            panel.addView(text(englishResult ? "Muhurtham planner is loading…" : "முகூர்த்தப் பகுதி ஏற்றப்படுகிறது…", 13, false));
+            String message = catalogLoading
+                    ? (englishResult ? "Loading Muhurtham catalogue…" : "முகூர்த்தப் பட்டியல் ஏற்றப்படுகிறது…")
+                    : (catalogError.isEmpty() ? (englishResult ? "Muhurtham catalogue is unavailable." : "முகூர்த்தப் பட்டியல் கிடைக்கவில்லை.") : catalogError);
+            panel.addView(text(message, 13, false));
+            if (!catalogLoading) addRetryButton(panel, englishResult ? "Retry catalogue" : "முகூர்த்தப் பட்டியலை மீண்டும் ஏற்று", this::loadCatalog);
             muhurthamResultBox = null;
             return panel;
         }
@@ -527,9 +653,18 @@ public final class NativeCalendarActivity extends Activity {
     private void renderMuhurthamResult() {
         if (muhurthamResultBox == null) return;
         muhurthamResultBox.removeAllViews();
-        if (muhurthamModel == null) {
+        if (muhurthamLoading) {
             muhurthamResultBox.addView(text(englishResult ? "Calculating Muhurtham times for the selected date…"
                     : "தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…", 13, false));
+            return;
+        }
+        if (!muhurthamError.isEmpty()) {
+            muhurthamResultBox.addView(text(muhurthamError, 13, false));
+            addRetryButton(muhurthamResultBox, englishResult ? "Retry Muhurtham" : "மீண்டும் கணக்கிடு", this::loadMuhurtham);
+            return;
+        }
+        if (muhurthamModel == null) {
+            muhurthamResultBox.addView(text(englishResult ? "Choose an event to calculate Muhurtham times." : "முகூர்த்த நேரங்களைக் கணக்கிட நிகழ்ச்சியைத் தேர்ந்தெடுக்கவும்.", 13, false));
             return;
         }
         reportView.renderBlocks(muhurthamResultBox, muhurthamModel.optJSONArray(englishResult ? "en" : "ta"), chartStyle, englishResult, null);
@@ -564,17 +699,31 @@ public final class NativeCalendarActivity extends Activity {
         palanResultBox = new LinearLayout(this);
         palanResultBox.setOrientation(LinearLayout.VERTICAL);
         panel.addView(palanResultBox, CalendarReportView.matchWrap());
-        renderPalanResult(null);
+        renderPalanResult();
         return panel;
     }
 
-    private void renderPalanResult(String message) {
+    private void renderPalanResult() {
         if (palanResultBox == null) return;
         palanResultBox.removeAllViews();
-        if (message != null) { palanResultBox.addView(text(message, 13, false)); return; }
-        if (palanModel != null) {
+        if (palanLoading) {
+            palanResultBox.addView(text(englishResult ? "Calculating predictions…" : "பலன்கள் கணக்கிடப்படுகின்றன…", 13, false));
+        } else if (!palanError.isEmpty()) {
+            palanResultBox.addView(text(palanError, 13, false));
+            addRetryButton(palanResultBox, englishResult ? "Retry predictions" : "மீண்டும் கணக்கிடு", this::loadPalan);
+        } else if (palanModel != null) {
             reportView.renderBlocks(palanResultBox, palanModel.optJSONArray(englishResult ? "en" : "ta"), chartStyle, englishResult, null);
+        } else {
+            palanResultBox.addView(text(englishResult ? "Choose the Rasi and period, then show predictions." : "ராசி மற்றும் காலத்தைத் தேர்ந்தெடுத்து பலன்களைக் காண்க.", 13, false));
         }
+    }
+
+    private void addRetryButton(LinearLayout parent, String label, Runnable action) {
+        Button retry = new Button(this);
+        retry.setText(label);
+        NativeUi.styleSmallButton(retry);
+        retry.setOnClickListener(view -> action.run());
+        parent.addView(retry, CalendarReportView.matchWrap());
     }
 
     // ------------------------------------------------------------------ selectors
@@ -590,7 +739,7 @@ public final class NativeCalendarActivity extends Activity {
     private void setStyle(CalendarChartView.Style style) {
         chartStyle = style;
         refreshChoices();
-        renderReport();
+        reportView.updateChartStyle(chartStyle);
     }
 
     private void refreshChoices() {
@@ -738,6 +887,19 @@ public final class NativeCalendarActivity extends Activity {
         return String.format(Locale.US, "%02d", h % 12 == 0 ? 12 : h % 12) + rest + (h >= 12 ? " PM" : " AM");
     }
 
+    private String formatNow(String pattern, String zoneId) {
+        String id = zoneId == null || zoneId.trim().isEmpty() ? DEFAULT_TIMEZONE : zoneId.trim();
+        TimeZone selectedZone = TimeZone.getTimeZone(id);
+        if ("GMT".equals(selectedZone.getID()) && !"GMT".equalsIgnoreCase(id)) selectedZone = TimeZone.getTimeZone(DEFAULT_TIMEZONE);
+        SimpleDateFormat formatter = new SimpleDateFormat(pattern, Locale.US);
+        formatter.setTimeZone(selectedZone);
+        return formatter.format(new Date());
+    }
+
+    private boolean isActivityActive() {
+        return !destroyed && !isFinishing() && !isDestroyed();
+    }
+
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     private String rootMessage(Throwable error) {
@@ -746,8 +908,70 @@ public final class NativeCalendarActivity extends Activity {
         return String.valueOf(value.getMessage());
     }
 
+    private void restoreUiState(Bundle state) {
+        date.setText(state.getString("calendar.date", date.getText().toString()));
+        time.setText(state.getString("calendar.time", time.getText().toString()));
+        place.setText(state.getString("calendar.place", place.getText().toString()));
+        latitude.setText(state.getString("calendar.latitude", latitude.getText().toString()));
+        longitude.setText(state.getString("calendar.longitude", longitude.getText().toString()));
+        timezone.setText(state.getString("calendar.timezone", timezone.getText().toString()));
+        englishResult = state.getBoolean("calendar.english", false);
+        String savedStyle = state.getString("calendar.chartStyle", CalendarChartView.Style.SOUTH.name());
+        try { chartStyle = CalendarChartView.Style.valueOf(savedStyle); } catch (IllegalArgumentException ignored) { chartStyle = CalendarChartView.Style.SOUTH; }
+        liveMode = state.getBoolean("calendar.liveMode", true);
+        autoJanma = state.getBoolean("calendar.autoJanma", true);
+        useSunrise = state.getBoolean("calendar.useSunrise", false);
+        janmaRasi = state.getInt("calendar.janmaRasi", janmaRasi);
+        janmaStar = state.getInt("calendar.janmaStar", janmaStar);
+        janmaPada = state.getInt("calendar.janmaPada", janmaPada);
+        muhurthamCategory = state.getString("calendar.muhurthamCategory", muhurthamCategory);
+        muhurthamEvent = state.getString("calendar.muhurthamEvent", muhurthamEvent);
+        palanRasi = state.getInt("calendar.palanRasi", palanRasi);
+        palanPeriod = Math.max(0, Math.min(PALAN_PERIODS.length - 1, state.getInt("calendar.palanPeriod", palanPeriod)));
+        palanOffset = Math.max(-1, Math.min(1, state.getInt("calendar.palanOffset", palanOffset)));
+        try { profileValues = new JSONObject(state.getString("calendar.profileValues", "{}")); } catch (Exception ignored) { profileValues = new JSONObject(); }
+        restoredScrollY = state.getInt("calendar.scrollY", 0);
+        refreshChoices();
+        refreshJanmaSpinners();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (date != null) outState.putString("calendar.date", date.getText().toString());
+        if (time != null) outState.putString("calendar.time", time.getText().toString());
+        if (place != null) outState.putString("calendar.place", place.getText().toString());
+        if (latitude != null) outState.putString("calendar.latitude", latitude.getText().toString());
+        if (longitude != null) outState.putString("calendar.longitude", longitude.getText().toString());
+        if (timezone != null) outState.putString("calendar.timezone", timezone.getText().toString());
+        outState.putBoolean("calendar.english", englishResult);
+        outState.putString("calendar.chartStyle", chartStyle.name());
+        outState.putBoolean("calendar.liveMode", liveMode);
+        outState.putBoolean("calendar.autoJanma", autoJanma);
+        outState.putBoolean("calendar.useSunrise", useSunrise);
+        outState.putInt("calendar.janmaRasi", janmaRasi);
+        outState.putInt("calendar.janmaStar", janmaStar);
+        outState.putInt("calendar.janmaPada", janmaPada);
+        outState.putString("calendar.muhurthamCategory", muhurthamCategory);
+        outState.putString("calendar.muhurthamEvent", muhurthamEvent);
+        outState.putString("calendar.profileValues", profileValues.toString());
+        outState.putInt("calendar.palanRasi", palanRasi);
+        outState.putInt("calendar.palanPeriod", palanPeriod);
+        outState.putInt("calendar.palanOffset", palanOffset);
+        outState.putInt("calendar.scrollY", scrollView == null ? 0 : scrollView.getScrollY());
+    }
+
     @Override protected void onDestroy() {
-        if (runtime != null) runtime.close();
+        destroyed = true;
+        reportRequest++;
+        monthRequest++;
+        catalogRequest++;
+        muhurthamRequest++;
+        palanRequest++;
+        if (pendingReportRefresh != null && scrollView != null) scrollView.removeCallbacks(pendingReportRefresh);
+        if (runtime != null) {
+            runtime.close();
+            runtime = null;
+        }
         super.onDestroy();
     }
 }

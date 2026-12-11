@@ -12,7 +12,7 @@ on:
     paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -45,7 +45,7 @@ jobs:
       # HOROSCOPE-specific UI and Firebase assertions stay in the independent HOROSCOPE workflow.
       - name: Run shared and CALENDAR native UI regression tests
         run: |
-          node --test --test-name-pattern='all three production APKs exclude WebView Activities|native date and time input supports year|native Calendar renders every SMV CALENDAR website section with native views' test/android-native-offline-ui.test.mjs
+          node --test --test-name-pattern='all three production APKs exclude WebView Activities|native date and time input supports year|native Calendar renders every SMV CALENDAR website section with native views|Calendar Native UI|Calendar month cells' test/android-native-offline-ui.test.mjs
       - name: Run shared and CALENDAR native engine regression tests
         run: |
           node --test --test-name-pattern='native engine entrypoints parse without browser UI dependencies|native Calendar entrypoint reuses the full existing worker and unchanged Pancha Pakshi source|all Swiss Ephemeris year groups required by the|native production manifests launch static Activities with no WebView MainActivity component|native Android calculation bridge exposes typed JSON input/output and local assets only|native Calendar entrypoint exposes the website calculation worker operation set through Native JSON calls' test/native-engine-bundle-contract.test.mjs
