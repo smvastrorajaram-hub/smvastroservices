@@ -16,6 +16,12 @@ class FakeD1 {
     return appId === 'astro' ? Number(versionCode) : appId + ':' + Number(versionCode);
   }
 
+  putRelease(row) {
+    const base = this.key(row.app_id || 'astro', row.version_code);
+    const key = this.releases.has(base) ? String(base) + '#' + String(row.id) : base;
+    this.releases.set(key, row);
+  }
+
   rowsFor(appId) {
     return [...this.releases.values()].filter(row => (row.app_id || 'astro') === appId);
   }
@@ -51,6 +57,15 @@ class FakeD1 {
           const [uid, after] = args;
           return { count: db.attempts.filter(row => row.uid === uid && row.attempted_at >= after).length };
         }
+        if (sql.includes('WHERE app_id = ? AND version_code = ?')) {
+          const [appId, versionCode] = args;
+          return db.rowsFor(appId).filter(row => Number(row.version_code) === Number(versionCode))
+            .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0] || null;
+        }
+        if (sql.includes('WHERE app_id = ? AND id = ?')) {
+          const [appId, releaseId] = args;
+          return db.rowsFor(appId).find(row => Number(row.id) === Number(releaseId)) || null;
+        }
         if (sql.includes('ORDER BY version_code DESC LIMIT 1')) {
           const appId = args[0] || 'astro';
           return db.rowsFor(appId).sort((a, b) => b.version_code - a.version_code)[0] || null;
@@ -58,10 +73,6 @@ class FakeD1 {
         if (sql.includes('ORDER BY id DESC LIMIT 1')) {
           const appId = args[0] || 'astro';
           return db.rowsFor(appId).sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0] || null;
-        }
-        if (sql.includes('WHERE app_id = ? AND version_code = ?')) {
-          const [appId, versionCode] = args;
-          return db.releases.get(db.key(appId, versionCode)) || null;
         }
         if (sql.includes('WHERE version_code = ?')) return db.releases.get(Number(args[0])) || null;
         throw new Error('Unsupported FakeD1 first() SQL: ' + sql);
@@ -88,11 +99,11 @@ class FakeD1 {
         }
         if (sql.startsWith('INSERT OR IGNORE INTO android_app_releases')) {
           const [package_name, version_name, version_code, external_download_url, size_bytes, uploaded_at] = args;
-          const key = db.key('astro', version_code);
-          if (db.releases.has(key)) return { success: true, meta: { changes: 0 } };
-          const current = Math.max(1000, db.latestCode('astro'));
-          if (Number(version_code) <= current) throw new Error('VERSION_CODE_NOT_INCREASING');
-          db.releases.set(key, {
+          const alreadyStored = db.rowsFor('astro').some(row =>
+            row.storage_provider === 'firebase' && row.external_download_url === external_download_url
+          );
+          if (alreadyStored) return { success: true, meta: { changes: 0 } };
+          db.putRelease({
             id: db.nextId++,
             app_id: 'astro', package_name, version_name, version_code: Number(version_code),
             storage_provider: 'firebase', object_key: null, external_download_url,
@@ -102,23 +113,23 @@ class FakeD1 {
           return { success: true, meta: { changes: 1 } };
         }
         if (sql.startsWith('DELETE FROM android_app_releases')) {
-          const [appId, versionCode] = args;
-          const key = db.key(appId, versionCode);
-          const row = db.releases.get(key);
+          const [appId, releaseId] = args;
+          const entry = [...db.releases.entries()].find(([, row]) =>
+            (row.app_id || 'astro') === appId && Number(row.id) === Number(releaseId)
+          );
+          const row = entry?.[1];
           const latestId = Math.max(0, ...db.rowsFor(appId).map(item => Number(item.id || 0)));
           const isOlder = Number(row?.id || 0) < latestId;
           if (row && row.storage_provider === 'r2' && isOlder) {
-            db.releases.delete(key);
+            db.releases.delete(entry[0]);
             return { success: true, meta: { changes: 1 } };
           }
           return { success: true, meta: { changes: 0 } };
         }
         if (sql.startsWith('INSERT INTO android_app_releases')) {
           const [app_id, package_name, version_name, version_code, object_key, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at] = args;
-          const key = db.key(app_id, version_code);
-          if (Number(version_code) < 1000) throw new Error('CHECK constraint failed: version_code >= 1000');
-          if (db.releases.has(key)) throw new Error('UNIQUE constraint failed: android_app_releases.app_id, android_app_releases.version_code');
-          db.releases.set(key, {
+          if (!Number.isSafeInteger(Number(version_code)) || Number(version_code) < 1) throw new Error('CHECK constraint failed: version_code >= 1');
+          db.putRelease({
             id: db.nextId++,
             app_id, package_name, version_name, version_code: Number(version_code),
             storage_provider: 'r2', object_key, external_download_url: null,
