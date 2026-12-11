@@ -472,7 +472,7 @@ final class HoroscopeReport {
                 JSONObject a = list.optJSONObject(k);
                 if (a != null) rows.add(new String[]{w(a.optString("lord")) + (isActive(a, today) ? " ●" : ""), a.optString("start"), a.optString("end")});
             }
-            centeredTable(antara, rows);
+            table(antara, rows);
             bar.setOnClickListener(v -> antara.setVisibility(antara.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         }
     }
@@ -655,36 +655,6 @@ final class HoroscopeReport {
             table.addView(tr);
         }
         scroll.addView(table);
-        card.addView(scroll, matchWrap());
-    }
-
-    /**
-     * Centres the compact Antaram grid inside the available screen width.
-     * The fill-viewport wrapper gives the child a full-width area; its gravity
-     * centres the wrap-content table without stretching the columns.
-     */
-    private void centeredTable(LinearLayout card, List<String[]> rows) {
-        HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.setHorizontalScrollBarEnabled(true);
-        scroll.setFillViewport(true);
-
-        LinearLayout viewport = new LinearLayout(context);
-        viewport.setOrientation(LinearLayout.VERTICAL);
-        viewport.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        TableLayout table = new TableLayout(context);
-        for (int r = 0; r < rows.size(); r++) {
-            TableRow tr = new TableRow(context);
-            for (String value : rows.get(r)) {
-                tr.addView(NativeUi.tableCell(context, value, r == 0), cellParams());
-            }
-            table.addView(tr);
-        }
-
-        viewport.addView(table, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        scroll.addView(viewport, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(scroll, matchWrap());
     }
 
