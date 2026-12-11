@@ -92,3 +92,21 @@ test('Calendar event star selectors display only the selected Nakshatra name', a
   assert.match(activity, /labels[.]add\(starField \? optionLabel : f[.]optString\("label"\) \+ " — " \+ optionLabel\)/);
   assert.match(activity, /panelCaption\(panel, f[.]optString\("label"\)\)/);
 });
+
+
+test('Android emulator smoke workflow boots without KVM and resolves the generated debug APK', async () => {
+  const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
+  assert.match(workflow, /cancel-in-progress: true/);
+  assert.match(workflow, /Enable KVM group permissions or configure TCG fallback/);
+  assert.match(workflow, /99-kvm4all[.]rules/);
+  assert.match(workflow, /ANDROID_I_WANT_MY_TCG=yes/);
+  assert.match(workflow, /disable-linux-hw-accel: auto/);
+  assert.match(workflow, /emulator-boot-timeout: 900/);
+  assert.ok(workflow.includes('working-directory: ${{ github.workspace }}'));
+  assert.ok(workflow.includes("find smvcalendarproduction/build -type f -name '*.apk'"));
+  assert.match(workflow, /Calendar debug APK was not found under smvcalendarproduction\/build/);
+  assert.match(workflow, /adb wait-for-device/);
+  assert.match(workflow, /sys[.]boot_completed/);
+  assert.match(workflow, /screencap -p > calendar-native-smoke[.]png/);
+  assert.match(workflow, /trap .*calendar-native-smoke-logcat[.]txt/);
+});
