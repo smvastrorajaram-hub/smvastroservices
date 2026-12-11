@@ -576,6 +576,48 @@ test('Public Horoscope and Calendar APK metadata are CORS-accessible only from t
   assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
 });
 
+test('APK Worker CORS supports first-party custom subdomains and Cloudflare Pages previews only', async () => {
+  const env = envFor();
+  const { worker } = makeWorker(env);
+  const allowedOrigins = [
+    'https://admin.smvastroservices.in',
+    'https://preview-833.smvastroservices.pages.dev'
+  ];
+
+  for (const origin of allowedOrigins) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'
+      }
+    }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+    assert.match(response.headers.get('Access-Control-Allow-Methods') || '', /GET/);
+    assert.match(response.headers.get('Access-Control-Allow-Headers') || '', /Authorization/i);
+  }
+
+  for (const origin of [
+    'https://smvastroservices.in.attacker.example',
+    'https://preview.smvastroservices.pages.dev.attacker.example',
+    'http://preview-833.smvastroservices.pages.dev',
+    'https://smvastroservices.pages.dev.evil'
+  ]) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'
+      }
+    }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+  }
+});
+
 test('versionCode 1000 is rejected as the pre-release baseline without writing D1 or R2', async () => {
   const env = envFor();
   const { worker } = makeWorker(env);
