@@ -446,19 +446,44 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void searchBirthLocation(String query, long generation) {
         locationWorker.execute(() -> {
-            List<JSONObject> offlineRows;
-            String offlineError = null;
+            List<JSONObject> offlineRows = new ArrayList<>();
+            String indiaError = null;
+            String worldwideError = null;
             try {
-                offlineRows = NativeIndiaPlaceSearch.search(
-                        getApplicationContext(), query, 70);
+                offlineRows.addAll(NativeIndiaPlaceSearch.search(
+                        getApplicationContext(), query, 70));
             } catch (Exception error) {
-                offlineRows = new ArrayList<>();
-                offlineError = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "Offline India data could not be opened." : error.getMessage());
+                indiaError = error.getClass().getSimpleName() + ": " +
+                        (error.getMessage() == null ? "India offline place data could not be opened." : error.getMessage());
+            }
+            try {
+                offlineRows.addAll(NativeWorldwidePlaceSearch.search(
+                        getApplicationContext(), query, 70));
+            } catch (Exception error) {
+                worldwideError = error.getClass().getSimpleName() + ": " +
+                        (error.getMessage() == null ? "Worldwide offline place data could not be opened." : error.getMessage());
+            }
+            // Rank India and worldwide offline matches together. Both local
+            // databases are searched before the optional online fallback updates
+            // the same result list.
+            offlineRows.sort((left, right) -> {
+                int score = Integer.compare(
+                        left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
+                if (score != 0) return score;
+                int population = Long.compare(
+                        right.optLong("_population", 0L), left.optLong("_population", 0L));
+                if (population != 0) return population;
+                return left.optString("place", "").compareToIgnoreCase(
+                        right.optString("place", ""));
+            });
+            String failure = null;
+            if (offlineRows.isEmpty() && indiaError != null && worldwideError != null) {
+                failure = "India: " + indiaError + " • Worldwide: " + worldwideError;
             }
             List<JSONObject> result = offlineRows;
-            String failure = offlineError;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, failure));
+            String offlineFailure = failure;
+            runOnUiThread(() -> updateBirthLocationSuggestions(
+                    query, generation, true, result, offlineFailure));
         });
 
         // The online worldwide request runs independently. A slow or unavailable
