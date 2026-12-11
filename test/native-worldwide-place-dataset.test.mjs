@@ -42,7 +42,7 @@ test('worldwide GeoNames pack excludes India and preserves coordinates, IANA zon
   assert.equal(tokyo.timezone, 'Asia/Tokyo');
 });
 
-test('worldwide GeoNames records are sharded by every searchable word token', () => {
+test('worldwide GeoNames records are sharded by searchable canonical and ASCII names', () => {
   const records = [
     {id:'1',name:'London',asciiName:'London',aliases:[],country:'United Kingdom',admin1:'England',latitude:51,longitude:0,timezone:'Europe/London',population:1000,countryCode:'GB'},
     {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
@@ -55,10 +55,6 @@ test('worldwide GeoNames records are sharded by every searchable word token', ()
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.ok(shards.get('k').some(row => row[1] === 'Cologne'), 'alternate name should be found from its own leading character');
   assert.ok(shards.get('c').some(row => row[1] === 'Cologne'));
-  assert.ok(shards.get('n').some(row => row[1] === 'Cologne'),
-    'North in the admin-area label is independently searchable.');
-  assert.ok(shards.get('r').some(row => row[1] === 'Cologne'),
-    'Rhine in the admin-area label is independently searchable.');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });
 

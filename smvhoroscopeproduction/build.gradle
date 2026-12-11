@@ -88,15 +88,15 @@ dependencies {
 }
 
 
-// Generates APK assets under native/places/india/*.json.gz without modifying the source GeoNames shards.
-tasks.register("prepareOfflineIndiaPlaceAssets", Exec) {
-    inputs.file("${repoRoot}/scripts/build-native-india-place-tokens.mjs")
-    inputs.file("${repoRoot}/public/horoscope/offline/places/india-manifest.json")
-    inputs.dir("${repoRoot}/public/horoscope/offline/places/india")
-    outputs.dir(generatedOfflinePlaceAssets)
-    outputs.upToDateWhen { false }
-    commandLine "node", "${repoRoot}/scripts/build-native-india-place-tokens.mjs",
-            generatedOfflinePlaceAssets.get().asFile.absolutePath
+tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
+    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
+        into "native/places"
+    }
+    from("${repoRoot}/public/horoscope/offline/places/india") {
+        include "*.json"
+        into "native/places/india"
+    }
+    into generatedOfflinePlaceAssets.get().asFile
 }
 
 tasks.register("verifyOfflineIndiaPlaceAssets") {
@@ -117,9 +117,9 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
             }
             foundBytes += shardFile.length()
         }
-        def pShard = new File(new File(placesRoot, "india"), "p.json.gz")
+        def pShard = new File(new File(placesRoot, "india"), "p.json")
         if (!pShard.isFile() || pShard.length() == 0L) {
-            throw new GradleException("Required English P token shard for Perambalur is missing from HOROSCOPE APK assets.")
+            throw new GradleException("Required English P-shard for Perambalur is missing from HOROSCOPE APK assets.")
         }
         logger.lifecycle("Verified offline India place assets: " + manifest.shards.size() +
                 " shards, " + expectedRecords + " records, " + foundBytes + " bytes.")

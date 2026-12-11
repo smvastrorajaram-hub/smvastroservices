@@ -431,19 +431,18 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /bundled-india-place-data/);
 
   assert.match(offline, /native\/places\/india\//);
-  assert.match(offline, /row[.]optString\(6,\s*""\)/);
+  assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
   assert.match(offline, /complete 557,995-record GeoNames dataset/);
-  assert.match(offline, /SHARD_CACHE/);
-  assert.match(offline, /MAX_CACHED_SHARDS/);
-  assert.match(offline, /for\(String key:keys[.]keySet\(\)\)/);
-  assert.match(offline, /GZIPInputStream/);
-  assert.match(offline, /scorePlace/);
+  assert.match(offline, /cachedShard/);
+  assert.match(offline, /cachedSearch/);
+  assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
+  assert.match(offline, /isAsciiSearch/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
+  assert.match(offline, /scoreNormalized/);
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
   assert.match(gradle, /manifest[.]shards[.]each/);
-  assert.match(gradle, /Required English P token shard for Perambalur/);
-  assert.match(gradle, /build-native-india-place-tokens[.]mjs/);
+  assert.match(gradle, /Required English P-shard for Perambalur/);
   const manifest = JSON.parse(await read('public/horoscope/offline/places/india-manifest.json'));
   const pRows = JSON.parse(await read('public/horoscope/offline/places/india/p.json'));
   assert.equal(manifest.records, 557995);
@@ -451,7 +450,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
     || (Array.isArray(row[8]) && row[8].some(alias => String(alias).toLowerCase() === 'perambalur'))),
     'The bundled P-shard contains Perambalur for offline-only search.');
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
-  assert.match(gradle, /inputs[.]dir\("\$\{repoRoot\}\/public\/horoscope\/offline\/places\/india"\)/);
+  assert.match(gradle, /include "[*][.]json"/);
   assert.match(gradle, /native\/places\/india/);
 });
 
@@ -561,10 +560,7 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /locationWorldwideWorker\.submit/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
-  assert.match(activity, /indiaRows[.]sort\(rankLocations\)/);
-  assert.match(activity, /worldwideRows[.]sort\(rankLocations\)/);
-  assert.match(activity, /addUniqueLocationRows\(merged, indiaRows, 35\)/);
-  assert.match(activity, /addUniqueLocationRows\(merged, worldwideRows, 35\)/);
+  assert.match(activity, /allOfflineRows\.sort/);
   // The location-data credit card is intentionally not rendered in the native UI.
   // Keep attribution in the worldwide dataset generator/source metadata.
   assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
