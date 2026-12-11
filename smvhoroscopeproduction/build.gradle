@@ -129,8 +129,8 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
             throw new GradleException("Native India four-word search index manifest is missing.")
         }
         def indexManifest = new groovy.json.JsonSlurper().parse(indexManifestFile)
-        if ((indexManifest.records ?: 0) as long != expectedRecords
-                || (indexManifest.maxQueryWords ?: 0) as int != 4) {
+        if (((indexManifest.records ?: 0) as long) != expectedRecords
+                || ((indexManifest.maxQueryWords ?: 0) as int) != 4) {
             throw new GradleException("Native India search index record count or four-word limit is invalid.")
         }
         long indexRows = 0L
@@ -142,7 +142,7 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
                 throw new GradleException("Native India search token shard is missing or empty: " + indexFile)
             }
             def rows = new groovy.json.JsonSlurper().parse(indexFile)
-            if (rows.size() != (shard.records ?: 0) as int) {
+            if (rows.size() != ((shard.records ?: 0) as int)) {
                 throw new GradleException("Native India search token shard row count mismatch: " + key)
             }
             rows.each { row ->
