@@ -107,7 +107,8 @@ export function buildWorldPlaceShards(records) {
       place.asciiName,
       ...place.aliases,
       place.admin1,
-      place.country
+      place.country,
+      place.countryCode
     ];
     const keys = new Set(
       searchableFields.flatMap(value =>
