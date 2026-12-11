@@ -143,18 +143,17 @@ jobs:
           # All three apps may roll back to lower unused codes. Latest upload wins.
           app_release("horoscope", "in.smvastroservices.horoscope", 1002, "v1.2", "horoscope/1002/a.apk")
           app_release("horoscope", "in.smvastroservices.horoscope", 1001, "v1.1", "horoscope/1001/a.apk")
-          app_release("astro", "in.smvastroservices.smvastro", 1002, "v1.2", "astro/1002/a.apk")
           assert db.execute(
               "SELECT version_code FROM android_app_releases WHERE app_id='horoscope' ORDER BY id DESC LIMIT 1"
           ).fetchone()[0] == 1001
-          app_release("astro", "in.smvastroservices.smvastro", 1001, "v1.1", "astro/1001/a.apk")
+          app_release("astro", "in.smvastroservices.smvastro", 1000, "v1.0", "astro/1000/rollback.apk")
           assert db.execute(
               "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY id DESC LIMIT 1"
-          ).fetchone()[0] == 1001
+          ).fetchone()[0] == 1000
 
           for app, package, code, version in [
               ("horoscope", "in.smvastroservices.horoscope", 1001, "v1.1"),
-              ("astro", "in.smvastroservices.smvastro", 1001, "v1.1"),
+              ("astro", "in.smvastroservices.smvastro", 1000, "v1.0"),
           ]:
               try:
                   app_release(app, package, code, version, app + "/1001/duplicate.apk")
