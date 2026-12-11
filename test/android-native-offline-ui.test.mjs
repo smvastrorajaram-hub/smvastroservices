@@ -282,10 +282,9 @@ test('SMV HOROSCOPE uses bundled offline India place search before the online wo
   assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
   assert.match(offline, /557,995-record database/);
-  assert.match(gradle, /offline\/places/);
-  assert.match(gradle, /india\/[*][.]json/);
-  assert.match(builder, /placesManifest[.]shards/);
-  assert.match(builder, /placesManifest[.]records/);
+  assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
+  assert.match(gradle, /include "[*][.]json"/);
+  assert.match(gradle, /native\/places\/india/);
 });
 
 test('SMV HOROSCOPE keeps South, North and East chart-style buttons in one compact horizontal row', async () => {
@@ -297,9 +296,12 @@ test('SMV HOROSCOPE keeps South, North and East chart-style buttons in one compa
   assert.match(row, /styleSouth = choice\(styleRow/);
   assert.match(row, /styleNorth = choice\(styleRow/);
   assert.match(row, /styleEast = choice\(styleRow/);
-  assert.match(row, /compactChartStyleChoice\(styleSouth\)/);
-  assert.match(row, /compactChartStyleChoice\(styleNorth\)/);
-  assert.match(row, /compactChartStyleChoice\(styleEast\)/);
+  const refreshStart = horoscope.indexOf('private void refreshChoices()');
+  const refreshEnd = horoscope.indexOf('private LinearLayout choiceRow()', refreshStart);
+  const refresh = horoscope.slice(refreshStart, refreshEnd);
+  assert.match(refresh, /compactChartStyleChoice\(styleSouth\)/);
+  assert.match(refresh, /compactChartStyleChoice\(styleNorth\)/);
+  assert.match(refresh, /compactChartStyleChoice\(styleEast\)/);
   assert.match(horoscope, /button[.]setMinWidth\(0\)/);
   assert.match(horoscope, /button[.]setMinimumWidth\(0\)/);
   assert.match(horoscope, /button[.]setMaxLines\(2\)/);
