@@ -158,6 +158,8 @@ export const EVENT_PROFILE_SPECS = Object.freeze({
   }
 });
 const EVENT_PROFILE_IDS = new Set(Object.keys(EVENT_PROFILE_SPECS));
+// Shared with the native SMV CALENDAR report (no DOM): same catalogue, same eligibility.
+export { COMPUTED_EVENT_IDS, EVENT_PROFILE_IDS, DERIVED_EVENTS, CATEGORY_BY_ID };
 
 
 function escapeHtml(value) {

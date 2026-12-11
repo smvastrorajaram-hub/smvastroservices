@@ -2,6 +2,13 @@ import * as Astronomy from 'astronomy-engine';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {buildPakshiDay, pakshaKey} from './calendar-pancha-pakshi.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
+import {buildDaily, buildMonth, buildMuhurtham, muhurthamCatalog, buildRasiPalan} from './native-calendar-report.mjs';
+
+// JavaScriptSandbox isolates have no timer API; shared modules yield with setTimeout(0).
+if (typeof globalThis.setTimeout !== 'function') {
+  globalThis.setTimeout = (callback, _delay, ...args) => { Promise.resolve().then(() => callback(...args)); return 0; };
+}
+if (typeof globalThis.clearTimeout !== 'function') globalThis.clearTimeout = () => {};
 
 const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
 let initialization = null;
@@ -54,22 +61,34 @@ export async function initialize() {
   return initialization;
 }
 
+// One shared message dispatcher keyed by request id, so several Calendar worker
+// calls can be in flight together (the full report runs them concurrently).
+const pendingWorkerCalls = new Map();
+function workerDispatch(message) {
+  const pending = message && pendingWorkerCalls.get(message.id);
+  if (!pending) return;
+  if (message.error) {
+    pendingWorkerCalls.delete(message.id);
+    pending.reject(new Error(String(message.error)));
+  } else if (Object.prototype.hasOwnProperty.call(message, 'result')) {
+    pendingWorkerCalls.delete(message.id);
+    pending.resolve(message.result);
+  }
+}
+
 function runCalendarWorker(kind, input) {
   const id = 'smv-native-calendar-' + (++requestSequence);
   return new Promise((resolve, reject) => {
-    globalThis.postMessage = message => {
-      if (!message || message.id !== id) return;
-      if (message.error) {
-        reject(new Error(String(message.error)));
-      } else if (Object.prototype.hasOwnProperty.call(message, 'result')) {
-        resolve(message.result);
-      }
-    };
+    pendingWorkerCalls.set(id, {resolve, reject});
+    globalThis.postMessage = workerDispatch;
     try {
       const handler = globalThis.onmessage;
       if (typeof handler !== 'function') throw new Error('SMV Calendar worker handler is unavailable.');
-      Promise.resolve(handler({data: {id, kind, input}})).catch(reject);
+      Promise.resolve(handler({data: {id, kind, input}})).catch(error => {
+        if (pendingWorkerCalls.delete(id)) reject(error);
+      });
     } catch (error) {
+      pendingWorkerCalls.delete(id);
       reject(error);
     }
   });
@@ -100,6 +119,14 @@ const OPERATION_KIND = Object.freeze({
   solarSignRasiMana: 'solar-sign-rasi-mana'
 });
 
+const REPORT_OPERATIONS = Object.freeze({
+  report: (call, input) => buildDaily(call, input),
+  monthGrid: (call, input) => buildMonth(call, input),
+  muhurthamSelect: (call, input) => buildMuhurtham(call, input),
+  muhurthamCatalog: async () => ({catalog: muhurthamCatalog()}),
+  rasiPalan: (_call, input) => buildRasiPalan(input)
+});
+
 function normalizeInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Calendar input must be a JSON object.');
@@ -124,6 +151,14 @@ export async function execute(input) {
   await initialize();
   const normalized = normalizeInput(input);
   const requestedOperation = String(normalized.operation || 'daily');
+  // Full SMV CALENDAR report: every website section as a native-renderable model.
+  const reportOperation = REPORT_OPERATIONS[requestedOperation];
+  if (reportOperation) {
+    const call = (kind, value) => runCalendarWorker(kind, value);
+    const model = await reportOperation(call, normalized);
+    return {engine: 'SMV_NATIVE_CALENDAR_SWIEPH', calculationSource: 'existing-calendar-worker',
+      operation: requestedOperation, ...model, ok: true};
+  }
   const kind = OPERATION_KIND[requestedOperation];
   if (!kind) {
     throw new RangeError('Unsupported Native Calendar operation: ' + requestedOperation);
