@@ -69,7 +69,7 @@ test('India native index finds locations through later name words, aliases, dist
   assert.equal(delhiEntry[1], 0);
   assert.deepEqual(delhiEntry[3], ['delhi'],
     'The d-shard stores only name tokens beginning with d.');
-  assert.deepEqual(delhiEntry[4], ['dilli'],
+  assert.deepEqual(delhiEntry[4], ['dilli', 'delhi'],
     'The d-shard stores only alias tokens beginning with d.');
   const oldAliasEntry = records.indexShards.get('o').find(entry => String(entry[7]) === '101');
   assert.deepEqual(oldAliasEntry[4], ['old']);
