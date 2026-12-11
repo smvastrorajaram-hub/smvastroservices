@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public final class NativeHoroscopeActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
@@ -49,6 +50,9 @@ public final class NativeHoroscopeActivity extends Activity {
     private final ExecutorService authWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationOnlineWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService locationTimezoneWorker = Executors.newSingleThreadExecutor();
+    private volatile HttpURLConnection activeOnlineLocationConnection;
+    private Future<?> activeOfflineLocationSearch;
     private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private SmvNativeCalculationRuntime runtime;
     private LinearLayout page;
@@ -414,7 +418,11 @@ public final class NativeHoroscopeActivity extends Activity {
                 locationResults.removeAllViews();
                 locationResultsScroll.setVisibility(android.view.View.GONE);
 
-                locationHandler.removeCallbacks(pendingLocationSearch);
+                if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
+                if (activeOfflineLocationSearch != null) activeOfflineLocationSearch.cancel(true);
+                HttpURLConnection onlineConnection = activeOnlineLocationConnection;
+                activeOnlineLocationConnection = null;
+                if (onlineConnection != null) onlineConnection.disconnect();
                 if (query.length() < 2) {
                     locationStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும்.");
                     return;
@@ -430,7 +438,7 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void searchBirthLocation(String query, long generation) {
-        locationWorker.execute(() -> {
+        activeOfflineLocationSearch = locationWorker.submit(() -> {
             List<JSONObject> offlineRows;
             try {
                 offlineRows = NativeIndiaPlaceSearch.search(
@@ -461,6 +469,7 @@ public final class NativeHoroscopeActivity extends Activity {
         String address = LOCATION_BACKEND + "/api/locations/search?q="
                 + URLEncoder.encode(query, "UTF-8") + "&limit=70&lang=en";
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        activeOnlineLocationConnection = connection;
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(2500);
         connection.setReadTimeout(3500);
@@ -490,6 +499,7 @@ public final class NativeHoroscopeActivity extends Activity {
             return places;
         } finally {
             connection.disconnect();
+            if (activeOnlineLocationConnection == connection) activeOnlineLocationConnection = null;
         }
     }
 
@@ -563,7 +573,11 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void selectBirthLocation(JSONObject place) {
         locationSearchGeneration++;
-        locationHandler.removeCallbacks(pendingLocationSearch);
+        if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
+        if (activeOfflineLocationSearch != null) activeOfflineLocationSearch.cancel(true);
+        HttpURLConnection onlineConnection = activeOnlineLocationConnection;
+        activeOnlineLocationConnection = null;
+        if (onlineConnection != null) onlineConnection.disconnect();
         suppressLocationWatcher = true;
         locationSearch.setText(place.optString("place", ""));
         suppressLocationWatcher = false;
@@ -590,21 +604,50 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
+        final long selectedGeneration = locationSearchGeneration;
+        final String selectedName = place.optString("place", "");
         locationStatus.setText("இடத்தின் Time Zone உறுதிப்படுத்தப்படுகிறது…");
-        locationWorker.execute(() -> {
+        // Keep timezone lookups separate from the offline search executor. A slow
+        // worldwide provider can therefore never block the next offline keystroke.
+        locationTimezoneWorker.execute(() -> {
             try {
                 String address = LOCATION_BACKEND + "/api/locations/timezone?lat="
                         + URLEncoder.encode(String.valueOf(lat), "UTF-8") + "&lng="
                         + URLEncoder.encode(String.valueOf(lon), "UTF-8");
-                JSONObject zone = get(address, null);
+                HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(2500);
+                connection.setReadTimeout(3500);
+                connection.setRequestProperty("Accept", "application/json");
+                JSONObject zone;
+                try {
+                    int code = connection.getResponseCode();
+                    if (code < 200 || code >= 300) throw new Exception("Timezone HTTP " + code);
+                    StringBuilder raw = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) raw.append(line);
+                    }
+                    zone = new JSONObject(raw.toString());
+                } finally {
+                    connection.disconnect();
+                }
                 String zoneId = zone.optString("timezoneId", zone.optString("timezone", "")).trim();
                 if (!zone.optBoolean("ok") || zoneId.isEmpty()) {
-                    throw new Exception("இந்த இடத்திற்கான Time Zone கிடைக்கவில்லை. மீண்டும் தேடவும்.");
+                    throw new Exception("Selected-place timezone unavailable.");
                 }
-                runOnUiThread(() -> applyBirthLocation(place, lat, lon, zoneId));
+                runOnUiThread(() -> {
+                    if (selectedGeneration != locationSearchGeneration
+                            || !locationSearch.getText().toString().trim().equals(selectedName)) return;
+                    applyBirthLocation(place, lat, lon, zoneId);
+                });
             } catch (Exception error) {
-                runOnUiThread(() -> locationStatus.setText(
-                        "இந்த இடத்திற்கான Time Zone பெற இணைய இணைப்பு தேவைப்படுகிறது."));
+                runOnUiThread(() -> {
+                    if (selectedGeneration != locationSearchGeneration
+                            || !locationSearch.getText().toString().trim().equals(selectedName)) return;
+                    locationStatus.setText("இந்த இடத்திற்கான Time Zone பெற இணைய இணைப்பு தேவைப்படுகிறது.");
+                });
             }
         });
     }
@@ -852,6 +895,10 @@ public final class NativeHoroscopeActivity extends Activity {
         locationHandler.removeCallbacksAndMessages(null);
         locationWorker.shutdownNow();
         locationOnlineWorker.shutdownNow();
+        locationTimezoneWorker.shutdownNow();
+        HttpURLConnection activeConnection = activeOnlineLocationConnection;
+        activeOnlineLocationConnection = null;
+        if (activeConnection != null) activeConnection.disconnect();
         if (runtime != null) runtime.close();
         super.onDestroy();
     }
