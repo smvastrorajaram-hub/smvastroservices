@@ -9,6 +9,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -17,15 +19,20 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Compact worldwide offline birthplace lookup for the standalone HOROSCOPE APK.
- * The GeoNames cities500 export is converted at build time into gzip-compressed
- * first-letter shards. India is deliberately excluded because its larger,
- * existing 557,995-record offline database remains the primary India source.
+ *
+ * Complete place records are stored once in canonical-name master shards.
+ * First-letter search shards hold only normalized terms and references to
+ * those master rows, so alternate names do not duplicate coordinates,
+ * timezone, country, population and other full-record fields.
  */
 final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
     private static final Object CACHE_LOCK = new Object();
-    private static volatile IndexedShard cachedShard;
+    private static final int MASTER_CACHE_LIMIT = 8;
+    private static volatile IndexedShard cachedIndexShard;
     private static volatile CachedSearch cachedSearch;
+    private static final LinkedHashMap<String, JSONArray> MASTER_SHARD_CACHE =
+            new LinkedHashMap<>(16, 0.75f, true);
 
     private NativeWorldwidePlaceSearch() {}
 
@@ -33,9 +40,9 @@ final class NativeWorldwidePlaceSearch {
         String needle = normalize(query);
         if (needle.length() < 2) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
+        IndexedShard shard = loadIndexShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<IndexedPlace> candidates = shard.places;
+        List<IndexedSearchEntry> candidates = shard.entries;
         CachedSearch previous = cachedSearch;
         if (previous != null && previous.shardKey.equals(shard.key)
                 && needle.length() > previous.query.length()
@@ -44,35 +51,41 @@ final class NativeWorldwidePlaceSearch {
         }
 
         List<Match> matches = new ArrayList<>();
-        List<IndexedPlace> matchingPlaces = new ArrayList<>();
-        for (IndexedPlace place : candidates) {
+        List<IndexedSearchEntry> matchingEntries = new ArrayList<>();
+        for (IndexedSearchEntry entry : candidates) {
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException("Worldwide location search superseded.");
             }
-            int score = Math.min(score(place.name, needle), score(place.asciiName, needle));
-            for (String alias : place.aliases) {
-                score = Math.min(score, score(alias, needle));
-                if (score == 0) break;
-            }
-            if (score > 2) {
-                score = Math.min(score, score(place.admin1, needle) + 4);
-                score = Math.min(score, score(place.country, needle) + 5);
-            }
+            int score = entry.score(needle);
             if (score < 99) {
-                matches.add(new Match(place, score));
-                matchingPlaces.add(place);
+                matches.add(new Match(entry, score));
+                matchingEntries.add(entry);
             }
         }
-        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
+        cachedSearch = new CachedSearch(shard.key, needle, matchingEntries);
 
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
-                .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
-                .thenComparing(item -> item.place.name));
+                .thenComparing(Comparator.comparingLong((Match item) -> item.entry.population).reversed())
+                .thenComparing(item -> item.entry.sortName));
 
-        List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
-        for (int i = 0; i < Math.min(limit, matches.size()); i++) {
+        int resultCount = Math.min(limit, matches.size());
+        Map<String, JSONArray> loadedMasterShards = new HashMap<>();
+        for (int i = 0; i < resultCount; i++) {
             Match match = matches.get(i);
-            IndexedPlace place = match.place;
+            String masterKey = match.entry.masterShardKey;
+            if (!loadedMasterShards.containsKey(masterKey)) {
+                loadedMasterShards.put(masterKey, loadMasterShard(context, masterKey));
+            }
+        }
+
+        List<JSONObject> result = new ArrayList<>(resultCount);
+        for (int i = 0; i < resultCount; i++) {
+            Match match = matches.get(i);
+            JSONArray masterRows = loadedMasterShards.get(match.entry.masterShardKey);
+            JSONArray row = masterRows == null ? null : masterRows.optJSONArray(match.entry.masterRowIndex);
+            if (row == null || row.length() < 11) continue;
+
+            IndexedPlace place = IndexedPlace.fromRow(row);
             result.add(new JSONObject()
                     .put("place", place.displayName)
                     .put("latitude", place.latitude)
@@ -87,62 +100,76 @@ final class NativeWorldwidePlaceSearch {
         return result;
     }
 
-    private static IndexedShard loadShard(Context context, String key) throws Exception {
-        IndexedShard current = cachedShard;
+    private static IndexedShard loadIndexShard(Context context, String key) throws Exception {
+        IndexedShard current = cachedIndexShard;
         if (current != null && current.key.equals(key)) return current;
         synchronized (CACHE_LOCK) {
-            current = cachedShard;
+            current = cachedIndexShard;
             if (current != null && current.key.equals(key)) return current;
 
-            JSONArray rows;
-            try (InputStream raw = context.getAssets().open(ASSET_ROOT + key + ".json.gz");
-                 GZIPInputStream input = new GZIPInputStream(raw);
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[32 * 1024];
-                int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                rows = new JSONArray(output.toString("UTF-8"));
-            }
-
-            List<IndexedPlace> places = new ArrayList<>(rows.length());
+            JSONArray rows = readGzipJsonArray(context, ASSET_ROOT + "index/" + key + ".json.gz");
+            List<IndexedSearchEntry> entries = new ArrayList<>(rows.length());
             for (int i = 0; i < rows.length(); i++) {
                 if ((i & 1023) == 0 && Thread.currentThread().isInterrupted()) {
                     throw new InterruptedException("Worldwide location search superseded.");
                 }
                 JSONArray row = rows.optJSONArray(i);
-                if (row == null || row.length() < 11) continue;
+                if (row == null || row.length() < 5) continue;
 
-                String name = row.optString(1, "").trim();
-                String asciiName = row.optString(2, "").trim();
-                String country = row.optString(4, "").trim();
-                if (name.isEmpty() || country.isEmpty()) continue;
-                double latitude = row.optDouble(6, Double.NaN);
-                double longitude = row.optDouble(7, Double.NaN);
-                if (!Double.isFinite(latitude) || Math.abs(latitude) > 90
-                        || !Double.isFinite(longitude) || Math.abs(longitude) > 180) continue;
-                String timezone = row.optString(8, "").trim();
-                if (timezone.isEmpty()) continue;
+                String masterKey = row.optString(0, "").trim();
+                int masterRowIndex = row.optInt(1, -1);
+                if (masterKey.isEmpty() || masterRowIndex < 0) continue;
+                long population = Math.max(0L, row.optLong(2, 0L));
+                String sortName = row.optString(3, "").trim();
+                JSONArray termRows = row.optJSONArray(4);
+                if (termRows == null || termRows.length() == 0) continue;
 
-                List<String> aliases = new ArrayList<>();
-                JSONArray aliasRows = row.optJSONArray(3);
-                if (aliasRows != null) {
-                    for (int j = 0; j < aliasRows.length(); j++) {
-                        String alias = normalize(aliasRows.optString(j, ""));
-                        if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
-                    }
+                List<SearchTerm> terms = new ArrayList<>(termRows.length());
+                for (int j = 0; j < termRows.length(); j++) {
+                    JSONArray termRow = termRows.optJSONArray(j);
+                    if (termRow == null || termRow.length() < 2) continue;
+                    String term = termRow.optString(0, "").trim();
+                    int weight = Math.max(0, Math.min(5, termRow.optInt(1, 0)));
+                    if (!term.isEmpty()) terms.add(new SearchTerm(term, weight));
                 }
-                places.add(new IndexedPlace(
-                        normalize(name), normalize(asciiName), aliases,
-                        normalize(row.optString(5, "")), normalize(country),
-                        joinUnique(name, row.optString(5, ""), country),
-                        latitude, longitude, timezone,
-                        Math.max(0L, row.optLong(9, 0L)), row.optString(10, "").trim()));
+                if (!terms.isEmpty()) {
+                    entries.add(new IndexedSearchEntry(masterKey, masterRowIndex,
+                            population, sortName, terms));
+                }
             }
 
-            current = new IndexedShard(key, places);
-            cachedShard = current;
+            current = new IndexedShard(key, entries);
+            cachedIndexShard = current;
             cachedSearch = null;
             return current;
+        }
+    }
+
+    private static JSONArray loadMasterShard(Context context, String key) throws Exception {
+        synchronized (CACHE_LOCK) {
+            JSONArray cached = MASTER_SHARD_CACHE.get(key);
+            if (cached != null) return cached;
+
+            JSONArray rows = readGzipJsonArray(context, ASSET_ROOT + "records/" + key + ".json.gz");
+            MASTER_SHARD_CACHE.put(key, rows);
+            while (MASTER_SHARD_CACHE.size() > MASTER_CACHE_LIMIT) {
+                Iterator<Map.Entry<String, JSONArray>> iterator = MASTER_SHARD_CACHE.entrySet().iterator();
+                if (!iterator.hasNext()) break;
+                iterator.next();
+                iterator.remove();
+            }
+            return rows;
+        }
+    }
+
+    private static JSONArray readGzipJsonArray(Context context, String assetPath) throws Exception {
+        try (InputStream raw = context.getAssets().open(assetPath);
+             GZIPInputStream input = new GZIPInputStream(raw);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            return new JSONArray(output.toString("UTF-8"));
         }
     }
 
@@ -186,30 +213,61 @@ final class NativeWorldwidePlaceSearch {
 
     private static final class IndexedShard {
         final String key;
-        final List<IndexedPlace> places;
-        IndexedShard(String key, List<IndexedPlace> places) {
+        final List<IndexedSearchEntry> entries;
+        IndexedShard(String key, List<IndexedSearchEntry> entries) {
             this.key = key;
-            this.places = places;
+            this.entries = entries;
         }
     }
 
     private static final class CachedSearch {
         final String shardKey;
         final String query;
-        final List<IndexedPlace> matches;
-        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
+        final List<IndexedSearchEntry> matches;
+        CachedSearch(String shardKey, String query, List<IndexedSearchEntry> matches) {
             this.shardKey = shardKey;
             this.query = query;
             this.matches = matches;
         }
     }
 
+    private static final class SearchTerm {
+        final String value;
+        final int weight;
+        SearchTerm(String value, int weight) {
+            this.value = value;
+            this.weight = weight;
+        }
+    }
+
+    private static final class IndexedSearchEntry {
+        final String masterShardKey;
+        final int masterRowIndex;
+        final long population;
+        final String sortName;
+        final List<SearchTerm> terms;
+
+        IndexedSearchEntry(String masterShardKey, int masterRowIndex, long population,
+                           String sortName, List<SearchTerm> terms) {
+            this.masterShardKey = masterShardKey;
+            this.masterRowIndex = masterRowIndex;
+            this.population = population;
+            this.sortName = sortName;
+            this.terms = terms;
+        }
+
+        int score(String query) {
+            int best = 99;
+            for (SearchTerm term : terms) {
+                int termScore = NativeWorldwidePlaceSearch.score(term.value, query);
+                if (termScore < 99) best = Math.min(best, termScore + term.weight);
+                if (best == 0) break;
+            }
+            return best;
+        }
+    }
+
     private static final class IndexedPlace {
-        final String name;
-        final String asciiName;
-        final List<String> aliases;
-        final String admin1;
-        final String country;
         final String displayName;
         final double latitude;
         final double longitude;
@@ -217,15 +275,8 @@ final class NativeWorldwidePlaceSearch {
         final long population;
         final String countryCode;
 
-        IndexedPlace(String name, String asciiName, List<String> aliases,
-                     String admin1, String country, String displayName,
-                     double latitude, double longitude, String timezone,
-                     long population, String countryCode) {
-            this.name = name;
-            this.asciiName = asciiName;
-            this.aliases = aliases;
-            this.admin1 = admin1;
-            this.country = country;
+        IndexedPlace(String displayName, double latitude, double longitude,
+                     String timezone, long population, String countryCode) {
             this.displayName = displayName;
             this.latitude = latitude;
             this.longitude = longitude;
@@ -233,13 +284,26 @@ final class NativeWorldwidePlaceSearch {
             this.population = population;
             this.countryCode = countryCode;
         }
+
+        static IndexedPlace fromRow(JSONArray row) {
+            String name = row.optString(1, "").trim();
+            String admin1 = row.optString(5, "").trim();
+            String country = row.optString(4, "").trim();
+            return new IndexedPlace(
+                    joinUnique(name, admin1, country),
+                    row.optDouble(6, Double.NaN),
+                    row.optDouble(7, Double.NaN),
+                    row.optString(8, "").trim(),
+                    Math.max(0L, row.optLong(9, 0L)),
+                    row.optString(10, "").trim());
+        }
     }
 
     private static final class Match {
-        final IndexedPlace place;
+        final IndexedSearchEntry entry;
         final int score;
-        Match(IndexedPlace place, int score) {
-            this.place = place;
+        Match(IndexedSearchEntry entry, int score) {
+            this.entry = entry;
             this.score = score;
         }
     }

@@ -1,5 +1,8 @@
 plugins { id "com.android.application" }
 
+def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
+def generatedNativeCalendarEngineAssets = layout.buildDirectory.dir("generated/nativeCalendarEngineAssets")
+
 def releaseKeystorePath = providers.environmentVariable("SMV_ANDROID_KEYSTORE_PATH").orNull
 def releaseKeystorePassword = providers.environmentVariable("SMV_ANDROID_KEYSTORE_PASSWORD").orNull
 def releaseKeyAlias = providers.environmentVariable("SMV_ANDROID_KEY_ALIAS").orNull
@@ -29,6 +32,8 @@ android {
             java {
                 exclude "**/MainActivity.java"
             }
+            // Only the Calendar calculation bundle belongs in the Calendar APK.
+            assets.srcDir(generatedNativeCalendarEngineAssets.get().asFile)
         }
     }
 
@@ -75,4 +80,18 @@ android {
 
 dependencies {
     implementation project(":smvnative")
+}
+
+tasks.register("prepareNativeCalendarEngineAssets", Exec) {
+    inputs.files(fileTree("${repoRoot}/public/horoscope") {
+        include "**/*.mjs"
+    })
+    inputs.file("${repoRoot}/scripts/build-native-engine-bundles.mjs")
+    outputs.dir(generatedNativeCalendarEngineAssets)
+    commandLine "node", "${repoRoot}/scripts/build-native-engine-bundles.mjs",
+            generatedNativeCalendarEngineAssets.get().asFile.absolutePath, "calendar"
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareNativeCalendarEngineAssets")
 }

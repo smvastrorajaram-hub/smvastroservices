@@ -140,3 +140,21 @@ test('SMV HOROSCOPE Native opens Create Horoscope without native email or Fireba
     'Internet permission remains for worldwide location search and timezone lookup.');
   assert.equal(activity.includes('WebView'), false);
 });
+
+
+test('the shared native library packages only Swiss data and each production APK packages only its own engine bundle', async () => {
+  const shared = await read('smvnative/build.gradle');
+  const horoscope = await read('smvhoroscopeproduction/build.gradle');
+  const calendar = await read('smvcalendarproduction/build.gradle');
+  const builder = await read('scripts/build-native-engine-bundles.mjs');
+
+  assert.ok(shared.includes('generatedNativeAssets.get().asFile.absolutePath, "shared"'));
+  assert.doesNotMatch(shared, /native-horoscope-engine\.mjs|native-calendar-engine\.mjs/);
+  assert.ok(horoscope.includes('generatedNativeHoroscopeEngineAssets'));
+  assert.ok(horoscope.includes('generatedNativeHoroscopeEngineAssets.get().asFile.absolutePath, "horoscope"'));
+  assert.ok(calendar.includes('generatedNativeCalendarEngineAssets'));
+  assert.ok(calendar.includes('generatedNativeCalendarEngineAssets.get().asFile.absolutePath, "calendar"'));
+  assert.ok(builder.includes("['all', 'shared', 'horoscope', 'calendar']"));
+  assert.ok(builder.includes('smv-native-horoscope.js'));
+  assert.ok(builder.includes('smv-native-calendar.js'));
+});

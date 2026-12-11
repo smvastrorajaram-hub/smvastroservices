@@ -85,32 +85,71 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
   return records;
 }
 
+/**
+ * Build a record-once master store plus compact per-initial search indexes.
+ * A master record is stored only in the shard keyed by its canonical name.
+ * Each search-index row stores a master-shard/row reference, sort metadata,
+ * and normalized terms. Alternate names never copy full location records.
+ */
 export function buildWorldPlaceShards(records) {
-  const shards = new Map();
+  const masterShards = new Map();
+  const indexShards = new Map();
+
   for (const place of records) {
-    const keys = new Set([
-      chooseWorldShardKey(place.name),
-      chooseWorldShardKey(place.asciiName),
-      ...place.aliases.map(chooseWorldShardKey)
+    const masterKey = chooseWorldShardKey(place.name);
+    if (!masterShards.has(masterKey)) masterShards.set(masterKey, []);
+    const masterRows = masterShards.get(masterKey);
+    const masterRowIndex = masterRows.length;
+
+    masterRows.push([
+      place.id,
+      place.name,
+      place.asciiName,
+      place.aliases,
+      place.country,
+      place.admin1,
+      place.latitude,
+      place.longitude,
+      place.timezone,
+      place.population,
+      place.countryCode
     ]);
-    for (const key of keys) {
-      if (!shards.has(key)) shards.set(key, []);
-      shards.get(key).push([
-        place.id,
-        place.name,
-        place.asciiName,
-        place.aliases,
-        place.country,
-        place.admin1,
-        place.latitude,
-        place.longitude,
-        place.timezone,
-        place.population,
-        place.countryCode
+
+    const termsByInitial = new Map();
+    const addTerm = (raw, weight) => {
+      const term = normalizeName(raw);
+      if (!term) return;
+      const initial = chooseWorldShardKey(term);
+      if (!termsByInitial.has(initial)) termsByInitial.set(initial, new Map());
+      const terms = termsByInitial.get(initial);
+      const previousWeight = terms.get(term);
+      if (previousWeight === undefined || weight < previousWeight) {
+        terms.set(term, weight);
+      }
+    };
+
+    addTerm(place.name, 0);
+    addTerm(place.asciiName, 0);
+    for (const alias of place.aliases) addTerm(alias, 0);
+    addTerm(place.admin1, 4);
+    addTerm(place.country, 5);
+
+    for (const [initial, terms] of termsByInitial) {
+      if (!indexShards.has(initial)) indexShards.set(initial, []);
+      const weightedTerms = [...terms.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([term, weight]) => [term, weight]);
+      indexShards.get(initial).push([
+        masterKey,
+        masterRowIndex,
+        Math.max(0, Number(place.population) || 0),
+        normalizeName(place.name),
+        weightedTerms
       ]);
     }
   }
-  return shards;
+
+  return {masterShards, indexShards};
 }
 
 export function parseCountryNames(text) {
@@ -198,6 +237,22 @@ async function fetchCachedText(url, cachePath) {
   return cached.bytes.toString('utf8');
 }
 
+async function writeCompressedShards(directory, shards) {
+  await mkdir(directory, {recursive: true});
+  const inventory = {};
+  let compressedBytes = 0;
+  let totalRows = 0;
+  for (const [key, rows] of shards) {
+    const file = key + '.json.gz';
+    const compressed = gzipSync(Buffer.from(JSON.stringify(rows)), {level: 9});
+    await writeFile(path.join(directory, file), compressed);
+    compressedBytes += compressed.length;
+    totalRows += rows.length;
+    inventory[key] = {file, records: rows.length, bytes: compressed.length};
+  }
+  return {inventory, compressedBytes, totalRows};
+}
+
 async function main() {
   const outputRoot = path.resolve(process.argv[2] || 'smvhoroscopeproduction/build/generated/offlineWorldwidePlaceAssets');
   const cacheRoot = process.env.SMV_GEONAMES_CACHE_DIR
@@ -219,45 +274,45 @@ async function main() {
       + ' usable non-India places; expected at least ' + MINIMUM_WORLD_RECORDS + '.');
   }
 
-  const shards = buildWorldPlaceShards(records);
+  const {masterShards, indexShards} = buildWorldPlaceShards(records);
   await rm(outputRoot, {recursive: true, force: true});
   const outputDir = path.join(outputRoot, 'native', 'places', 'worldwide');
-  await mkdir(outputDir, {recursive: true});
-  const shardManifest = {};
-  let compressedBytes = 0;
-  for (const [key, rows] of shards) {
-    const file = key + '.json.gz';
-    const compressed = gzipSync(Buffer.from(JSON.stringify(rows)), {level: 9});
-    await writeFile(path.join(outputDir, file), compressed);
-    compressedBytes += compressed.length;
-    shardManifest[key] = {file, records: rows.length, bytes: compressed.length};
-  }
+  const master = await writeCompressedShards(path.join(outputDir, 'records'), masterShards);
+  const index = await writeCompressedShards(path.join(outputDir, 'index'), indexShards);
+  const compressedBytes = master.compressedBytes + index.compressedBytes;
 
   const manifest = {
-    version: 1,
+    version: 2,
     source: 'GeoNames cities500 daily export',
     sourceUrl: SOURCES.cities,
     sourceLastModified: archive.lastModified,
     generatedAt: new Date().toISOString(),
     records: records.length,
-    shardRecords: Object.values(shardManifest).reduce((total, item) => total + item.records, 0),
+    masterRecordCount: master.totalRows,
+    indexEntryCount: index.totalRows,
+    masterCompressedBytes: master.compressedBytes,
+    indexCompressedBytes: index.compressedBytes,
     compressedBytes,
     excludedCountryCodes: [INDIA_COUNTRY_CODE],
     timezoneField: 'GeoNames IANA timezone',
     license: GEO_NAMES_LICENSE,
-    shards: shardManifest
+    masterShards: master.inventory,
+    indexShards: index.inventory
   };
   await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(path.join(outputDir, 'ATTRIBUTION.txt'),
     'Worldwide geographic data: GeoNames (https://www.geonames.org/), ' + GEO_NAMES_LICENSE + '.\n'
     + 'Source extract: ' + SOURCES.cities + '\n'
     + 'Includes populated-place records with population greater than 500 or supported administrative seats.\n'
-    + 'Converted to compact, first-letter-indexed, gzip-compressed JSON shards for SMV HOROSCOPE.\n'
+    + 'Each complete location record is stored exactly once in a canonical-name master shard.\n'
+    + 'A separate first-letter search index stores normalized names and references to master rows.\n'
     + 'India (IN) is excluded because the app separately bundles its existing India offline place database.\n'
     + 'GeoNames data is provided as-is; see https://creativecommons.org/licenses/by/4.0/.\n');
 
   console.log('Prepared GeoNames worldwide offline places: ' + records.length
-    + ' records, ' + shards.size + ' shards, ' + compressedBytes + ' compressed bytes.');
+    + ' records; ' + masterShards.size + ' master shards (' + master.compressedBytes
+    + ' bytes) + ' + indexShards.size + ' search-index shards (' + index.compressedBytes
+    + ' bytes) = ' + compressedBytes + ' compressed bytes.');
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

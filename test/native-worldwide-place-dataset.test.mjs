@@ -42,19 +42,45 @@ test('worldwide GeoNames pack excludes India and preserves coordinates, IANA zon
   assert.equal(tokyo.timezone, 'Asia/Tokyo');
 });
 
-test('worldwide GeoNames records are sharded by searchable canonical and ASCII names', () => {
+test('worldwide full location records are stored once; alternate names use reference-only search entries', () => {
   const records = [
     {id:'1',name:'London',asciiName:'London',aliases:[],country:'United Kingdom',admin1:'England',latitude:51,longitude:0,timezone:'Europe/London',population:1000,countryCode:'GB'},
     {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
     {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'}
   ];
-  const shards = buildWorldPlaceShards(records);
-  assert.ok(shards.get('l').some(row => row[1] === 'London'));
-  assert.ok(shards.get('other').some(row => row[1] === '東京'));
-  assert.ok(shards.get('t').some(row => row[1] === '東京'));
+  const {masterShards, indexShards} = buildWorldPlaceShards(records);
+  const masterRows = [...masterShards.values()].flat();
+  assert.equal(masterRows.length, records.length, 'each full location row must occur exactly once');
+  assert.equal(new Set(masterRows.map(row => row[0])).size, records.length, 'master IDs must be unique');
+
+  const masterFor = id => {
+    for (const [key, rows] of masterShards) {
+      const index = rows.findIndex(row => row[0] === id);
+      if (index >= 0) return {key, index, row:rows[index]};
+    }
+    return null;
+  };
+  const cologne = masterFor('3');
+  assert.equal(cologne.key, 'c');
+  assert.equal(cologne.row[6], 50);
+  assert.equal(cologne.row[7], 6);
+
+  const findIndex = (initial, term) => (indexShards.get(initial) || []).find(row =>
+    row[4].some(pair => pair[0] === term));
+  const aliasReference = findIndex('k', 'koln');
+  assert.ok(aliasReference, 'alternate-name search must have its own initial-letter index');
+  assert.equal(aliasReference[0], 'c', 'alternate-name index points to canonical master shard');
+  assert.equal(aliasReference[1], cologne.index, 'alternate-name index points to the one master row');
+  assert.equal(findIndex('c', 'cologne')[0], 'c');
+  assert.equal(findIndex('t', 'tokyo')[0], 'other', 'ASCII names point to a non-Latin canonical master record');
+  assert.equal(findIndex('other', '東京')[0], 'other');
+
+  assert.equal(aliasReference.length, 5);
+  assert.equal(aliasReference.some(value => value === 50 || value === 6 || value === 'Europe/Berlin'), false);
+  assert.ok(aliasReference[4].some(pair => pair[0] === 'koln' && pair[1] === 0));
+  assert.ok(findIndex('u', 'united kingdom')[4].some(pair => pair[1] === 5),
+    'country search terms retain their lower ranking weight');
   assert.equal(chooseWorldShardKey('München'), 'm');
-  assert.ok(shards.get('k').some(row => row[1] === 'Cologne'), 'alternate name should be found from its own leading character');
-  assert.ok(shards.get('c').some(row => row[1] === 'Cologne'));
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });
 

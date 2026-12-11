@@ -41,7 +41,7 @@ tasks.register("prepareNativeEngineAssets", Exec) {
     )
     outputs.dir(generatedNativeAssets)
     commandLine "node", "${repoRoot}/scripts/build-native-engine-bundles.mjs",
-        generatedNativeAssets.get().asFile.absolutePath
+        generatedNativeAssets.get().asFile.absolutePath, "shared"
 }
 
 tasks.named("preBuild").configure {
