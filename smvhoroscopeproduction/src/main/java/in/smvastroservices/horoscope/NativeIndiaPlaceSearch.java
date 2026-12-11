@@ -85,7 +85,9 @@ final class NativeIndiaPlaceSearch {
                     .put("longitude", place.longitude)
                     .put("timezone", place.timezone)
                     .put("timezoneSource", "bundled-india-place-data")
-                    .put("locationSource", "offline-india"));
+                    .put("locationSource", "offline-india")
+                    .put("_searchScore", matches.get(i).score)
+                    .put("_population", place.population));
         }
         return result;
     }
