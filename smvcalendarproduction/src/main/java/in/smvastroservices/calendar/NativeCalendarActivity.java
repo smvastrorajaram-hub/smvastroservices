@@ -97,7 +97,7 @@ public final class NativeCalendarActivity extends Activity {
     private Spinner rasiSpinner, starSpinner, padaSpinner;
     private Button calculate, languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
     private TextView status, output, janmaCaption, locationStatus;
-    private LinearLayout page, monthCard, reportHost, locationSuggestions;
+    private LinearLayout page, monthCard, festivalHost, reportHost, locationSuggestions;
     private CalendarReportView reportView;
     private CalendarMonthView monthView;
 
@@ -106,6 +106,7 @@ public final class NativeCalendarActivity extends Activity {
     private boolean liveMode = true, autoJanma = true, useSunrise, suppressSpinners;
     private int janmaRasi, janmaStar, janmaPada;
     private JSONObject reportModel, monthModel, catalog, muhurthamModel, palanModel;
+    private final Map<String, JSONObject> monthCache = new LinkedHashMap<>();
     private String monthKey = "", selectedIso = "";
     private int reportRequest, monthRequest, muhurthamRequest, palanRequest, catalogRequest;
     private boolean destroyed;
@@ -170,8 +171,12 @@ public final class NativeCalendarActivity extends Activity {
 
         monthCard = NativeUi.addSectionCard(page, this, "");
         monthView = new CalendarMonthView(this);
-        TextView loading = text("மாத நாட்காட்டி தயாராகிறது… / Loading monthly calendar…", 13, false);
-        monthCard.addView(loading);
+        selectedIso = formatNow("yyyy-MM-dd", DEFAULT_TIMEZONE);
+        renderMonthPlaceholder(selectedIso);
+
+        festivalHost = new LinearLayout(this);
+        festivalHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(festivalHost, CalendarReportView.matchWrap());
 
         LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
         String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE);
@@ -182,11 +187,6 @@ public final class NativeCalendarActivity extends Activity {
         time.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        Button now = new Button(this);
-        now.setText("இன்று / Today • Now");
-        NativeUi.styleSmallButton(now);
-        now.setOnClickListener(v -> goLive());
-        inputs.addView(now, wrap());
         place = field(inputs, "இடம் தேடல் / Search Place", "Perambalur");
         place.setHint("Type city, town or village");
         locationStatus = text("இரண்டு எழுத்துகளுக்கு மேல் உள்ளிட்டு இடத்தைத் தேடவும். இணையம் இல்லாவிட்டால் கீழே coordinates / timezone-ஐ கைமுறையாக உள்ளிடலாம்.", 11, false);
@@ -245,6 +245,18 @@ public final class NativeCalendarActivity extends Activity {
         cp.topMargin = dp(12);
         inputs.addView(calculate, cp);
 
+        LinearLayout nowRow = new LinearLayout(this);
+        nowRow.setOrientation(LinearLayout.HORIZONTAL);
+        nowRow.setGravity(Gravity.CENTER);
+        Button now = new Button(this);
+        now.setText("இன்று / Today • Now");
+        NativeUi.styleSmallButton(now);
+        now.setOnClickListener(v -> goLive());
+        nowRow.addView(now, wrap());
+        LinearLayout.LayoutParams nowRowParams = CalendarReportView.matchWrap();
+        nowRowParams.topMargin = dp(8);
+        inputs.addView(nowRow, nowRowParams);
+
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
@@ -286,8 +298,9 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private void loadAll() {
-        loadReport();
+        // Queue monthGrid before the heavier daily report so the calendar changes first.
         loadMonth(false);
+        loadReport();
     }
 
     private void scheduleReportRefresh() {
@@ -730,6 +743,7 @@ public final class NativeCalendarActivity extends Activity {
 
     private void clearStaleReportResults() {
         reportModel = null;
+        if (festivalHost != null) festivalHost.removeAllViews();
         muhurthamModel = null;
         palanModel = null;
         muhurthamLoading = false;
@@ -764,12 +778,25 @@ public final class NativeCalendarActivity extends Activity {
         if (runtime == null) return;
         try {
             JSONObject input = baseInput();
-            String key = input.optString("date").substring(0, 7) + "|" + latitude.getText() + "|" + longitude.getText() + "|" + timezone.getText();
+            String selectedDate = input.optString("date");
+            selectedIso = selectedDate;
+            String key = selectedDate.substring(0, 7) + "|" + latitude.getText() + "|" + longitude.getText() + "|" + timezone.getText();
             if (!force && key.equals(monthKey) && monthModel != null) { renderMonth(); return; }
             monthKey = key;
+            if (!force) {
+                JSONObject cached = monthCache.get(key);
+                if (cached != null) {
+                    monthModel = cached;
+                    renderMonth();
+                    return;
+                }
+            }
+            // Show the new month's date grid synchronously; replace placeholders with
+            // Tamil day, Tithi and festival details when the offline monthGrid is ready.
+            renderMonthPlaceholder(selectedDate);
             final int request = ++monthRequest;
             input.put("operation", "monthGrid");
-            input.put("selectedDate", input.optString("date"));
+            input.put("selectedDate", selectedDate);
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 if (!isActivityActive() || request != monthRequest) return;
                 if (error != null) {
@@ -779,6 +806,13 @@ public final class NativeCalendarActivity extends Activity {
                     return;
                 }
                 monthModel = result;
+                if (result != null) {
+                    monthCache.put(key, result);
+                    while (monthCache.size() > 6) {
+                        String oldest = monthCache.keySet().iterator().next();
+                        monthCache.remove(oldest);
+                    }
+                }
                 renderMonth();
             }));
         } catch (Exception error) {
@@ -889,7 +923,21 @@ public final class NativeCalendarActivity extends Activity {
         int previousScrollY = restoredScrollY >= 0 ? restoredScrollY : (scrollView == null ? 0 : scrollView.getScrollY());
         muhurthamPanel = null;
         muhurthamResultBox = null;
-        JSONArray sections = reportModel.optJSONArray(englishResult ? "en" : "ta");
+        JSONArray sourceSections = reportModel.optJSONArray(englishResult ? "en" : "ta");
+        JSONArray sections = new JSONArray();
+        JSONObject festivalSection = null;
+        for (int i = 0; sourceSections != null && i < sourceSections.length(); i++) {
+            JSONObject section = sourceSections.optJSONObject(i);
+            if (section == null) continue;
+            String id = section.optString("id");
+            if ("festivals".equals(id)) {
+                festivalSection = section;
+            } else if (!"status".equals(id)) {
+                // The separate "இன்று / Today" report card is intentionally hidden.
+                sections.put(section);
+            }
+        }
+        renderFestivalSection(festivalSection);
         reportView.render(reportHost, sections, chartStyle, englishResult, new CalendarReportView.Slots() {
             @Override public View muhurtham() { return buildMuhurthamPanel(); }
             @Override public View rasiPalan() { return buildPalanPanel(); }
@@ -903,18 +951,43 @@ public final class NativeCalendarActivity extends Activity {
         }
     }
 
+    private CalendarMonthView.Listener monthListener() {
+        return new CalendarMonthView.Listener() {
+            @Override public void onDate(String iso) { selectDate(iso); }
+            @Override public void onShift(int months) { shiftMonth(months); }
+        };
+    }
+
     private void renderMonth() {
         if (monthModel == null) return;
         String today = formatNow("yyyy-MM-dd", timezone.getText().toString());
-        monthView.render(monthCard, monthModel.optJSONObject(englishResult ? "en" : "ta"), selectedIso, today,
-                new CalendarMonthView.Listener() {
-                    @Override public void onDate(String iso) { selectDate(iso); }
-                    @Override public void onShift(int months) { shiftMonth(months); }
-                });
+        monthView.render(monthCard, monthModel.optJSONObject(englishResult ? "en" : "ta"),
+                selectedIso, today, monthListener());
+    }
+
+    private void renderMonthPlaceholder(String isoDate) {
+        if (monthView == null || monthCard == null || isoDate == null || isoDate.length() < 10) return;
+        try {
+            int year = Integer.parseInt(isoDate.substring(0, 4));
+            int month = Integer.parseInt(isoDate.substring(5, 7));
+            String today = timezone == null ? formatNow("yyyy-MM-dd", DEFAULT_TIMEZONE)
+                    : formatNow("yyyy-MM-dd", timezone.getText().toString());
+            monthView.renderPlaceholder(monthCard, year, month, isoDate, today,
+                    englishResult, monthListener());
+        } catch (NumberFormatException ignored) {}
+    }
+
+    private void renderFestivalSection(JSONObject section) {
+        if (festivalHost == null) return;
+        festivalHost.removeAllViews();
+        if (section == null) return;
+        LinearLayout card = NativeUi.addSectionCard(festivalHost, this, section.optString("title"));
+        reportView.renderBlocks(card, section.optJSONArray("blocks"), chartStyle, englishResult, null);
     }
 
     private void selectDate(String iso) {
         if (iso == null || iso.length() != 10) return;
+        selectedIso = iso;
         date.setText(iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + Integer.parseInt(iso.substring(0, 4)));
         liveMode = false;
         useSunrise = true;
