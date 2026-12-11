@@ -115,7 +115,7 @@
 
     if (source.cloudflare) {
       if (url.origin !== source.base ||
-          !/^\/(?:api\/android-app\/)?download\/[1-9][0-9]{2,9}$/.test(url.pathname) ||
+          !/^\/(?:api\/android-app\/)?download\/[1-9][0-9]{0,9}(?:\/[1-9][0-9]{0,15})?$/.test(url.pathname) ||
           url.search) return null;
       return url;
     }
