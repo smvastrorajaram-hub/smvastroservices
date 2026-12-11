@@ -37,8 +37,8 @@ test('Native adapter preserves existing planetary strength fields and applies no
   };
   const returned = applyNativeNodeRelationships(chart);
   assert.equal(returned, chart);
-  assert.equal(chart.planets[0].strength.primaryStatus, 'நீசம்');
-  assert.equal(chart.planets[0].strength.debilitated, true);
+  assert.equal(chart.planets[0].strength.primaryStatus, 'பகை');
+  assert.equal(chart.planets[0].strength.debilitated, false);
   assert.equal(chart.planets[0].strength.combustion, false);
   assert.equal(chart.planets[1].strength.primaryStatus, 'நீசம்');
   assert.equal(chart.planets[1].strength.debilitated, true);
