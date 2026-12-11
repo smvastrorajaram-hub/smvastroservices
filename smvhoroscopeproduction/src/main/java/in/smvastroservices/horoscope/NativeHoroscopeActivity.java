@@ -167,9 +167,26 @@ public final class NativeHoroscopeActivity extends Activity {
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);
         locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.setVerticalScrollBarEnabled(true);
+        locationResultsScroll.setSmoothScrollingEnabled(true);
         locationResultsScroll.addView(locationResults,
                 new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
+        // The whole form is already inside an outer ScrollView. Keep drag
+        // gestures that start in this bounded results panel with the child
+        // ScrollView, otherwise the parent steals the gesture and the list
+        // appears frozen after the first few matches.
+        locationResultsScroll.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            boolean keepWithResults = action == android.view.MotionEvent.ACTION_DOWN
+                    || action == android.view.MotionEvent.ACTION_MOVE;
+            android.view.ViewParent parent = view.getParent();
+            while (parent != null) {
+                parent.requestDisallowInterceptTouchEvent(keepWithResults);
+                parent = parent.getParent();
+            }
+            return false; // Preserve ScrollView's normal touch/scroll handling.
+        });
         locationResultsScroll.setVisibility(android.view.View.GONE);
         LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
