@@ -3,11 +3,16 @@ package in.smvastroservices.calendar;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -18,17 +23,55 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
+/**
+ * SMV CALENDAR — standalone native Android app.
+ * Shows every SMV CALENDAR website result section (month calendar, festivals, Panchang,
+ * day timings, Lagna times, activities, Muhurtham selection, Chandrashtama, Tara Bala,
+ * Pancha Pakshi, Hora, transit chart, Saturn transit, planetary periods and Rasi Palan)
+ * with native views. Results come from the bundled offline Calendar engine
+ * (operations "report", "monthGrid", "muhurthamCatalog", "muhurthamSelect", "rasiPalan").
+ */
 public final class NativeCalendarActivity extends Activity {
+    private static final String[] RASI_EN = {"Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio",
+            "Sagittarius", "Capricorn", "Aquarius", "Pisces"};
+    private static final String[] RASI_TA = {"மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி", "துலாம்", "விருச்சிகம்",
+            "தனுசு", "மகரம்", "கும்பம்", "மீனம்"};
+    private static final String[] STAR_EN = {"Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya",
+            "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
+            "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"};
+    private static final String[] STAR_TA = {"அசுவினி", "பரணி", "கார்த்திகை", "ரோகிணி", "மிருகசீரிடம்", "திருவாதிரை", "புனர்பூசம்", "பூசம்",
+            "ஆயில்யம்", "மகம்", "பூரம்", "உத்திரம்", "ஹஸ்தம்", "சித்திரை", "சுவாதி", "விசாகம்", "அனுஷம்", "கேட்டை",
+            "மூலம்", "பூராடம்", "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்", "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி"};
+    private static final String[] PALAN_PERIODS = {"daily", "weekly", "monthlyTamil", "monthlyEnglish", "tamilNewYear", "englishNewYear", "ingress"};
+
     private SmvNativeCalculationRuntime runtime;
-    private EditText date, time, latitude, longitude, timezone, janmaRasi;
-    private Button calculate;
-    private TextView status, output;
-    private String currentOperation = "daily";
+    private EditText date, time, place, latitude, longitude, timezone;
+    private Spinner rasiSpinner, starSpinner, padaSpinner;
+    private Button calculate, languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
+    private TextView status, output, janmaCaption;
+    private LinearLayout page, monthCard, reportHost;
+    private CalendarReportView reportView;
+    private CalendarMonthView monthView;
+
+    private boolean englishResult;
+    private CalendarChartView.Style chartStyle = CalendarChartView.Style.SOUTH;
+    private boolean liveMode = true, autoJanma = true, useSunrise, suppressSpinners;
+    private int janmaRasi, janmaStar, janmaPada;
+    private JSONObject reportModel, monthModel, catalog, muhurthamModel, palanModel;
+    private String monthKey = "", selectedIso = "";
+    private int reportRequest, monthRequest, muhurthamRequest, palanRequest;
+
+    private String muhurthamCategory = "subha", muhurthamEvent = "";
+    private JSONObject profileValues = new JSONObject();
+    private int palanRasi = -1, palanPeriod, palanOffset;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,282 +88,632 @@ public final class NativeCalendarActivity extends Activity {
                     runtime = value;
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
+                    loadCatalog();
+                    goLive();
                 }));
     }
 
+    // ------------------------------------------------------------------ layout
+
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout page = new LinearLayout(this);
+        page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
         scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV CALENDAR", "தினசரி பஞ்சாங்கம் • Daily Panchangam  |  முழுமையான Offline கணக்கீடு");
+        NativeUi.addHeader(page, this, "SMV CALENDAR", "தமிழ் பஞ்சாங்கம் & நாட்காட்டி • Tamil Panchang and Calendar  |  முழுமையான Offline கணக்கீடு");
+
+        caption("பலன் மொழி / Result Language");
+        LinearLayout languageRow = choiceRow();
+        languageTamil = choice(languageRow, "தமிழ்", () -> setLanguage(false));
+        languageEnglish = choice(languageRow, "English", () -> setLanguage(true));
+        caption("கோச்சாரக் கட்ட அமைப்பு / Chart Style");
+        LinearLayout styleRow = choiceRow();
+        styleSouth = choice(styleRow, "தென் / South", () -> setStyle(CalendarChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வட / North", () -> setStyle(CalendarChartView.Style.NORTH));
+        styleEast = choice(styleRow, "கிழக்கு / East", () -> setStyle(CalendarChartView.Style.EAST));
+        refreshChoices();
+
+        monthCard = NativeUi.addSectionCard(page, this, "");
+        monthView = new CalendarMonthView(this);
+        TextView loading = text("மாத நாட்காட்டி தயாராகிறது… / Loading monthly calendar…", 13, false);
+        monthCard.addView(loading);
+
+        LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
         String today = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date());
         String currentTime = new SimpleDateFormat("hh:mm:ss a", Locale.US).format(new Date()).toUpperCase(Locale.US);
-        date = field(page, "தேதி / Date (DD/MM/YYYY)", today);
-        time = field(page, "உள்ளூர் நேரம் / Local time", currentTime);
+        date = field(inputs, "தேதி / Date (DD/MM/YYYY)", today);
+        time = field(inputs, "நேரம் / Time (hh:mm:ss AM/PM)", currentTime);
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        latitude = field(page, "அட்சரேகை / Latitude", "11.23");
-        longitude = field(page, "தீர்க்கரேகை / Longitude", "78.88");
-        timezone = field(page, "நேர மண்டலம் / Time zone", TimeZone.getDefault().getID());
-        janmaRasi = field(page, "ஜென்ம ராசி எண் / Janma Rasi index (0–11; மேஷம்=0)", "0");
-        heading(page, "Native Calendar பகுதிகள் / Calendar sections");
-        operationButton(page, "தினசரி பஞ்சாங்கம் + பஞ்சபட்சி", "daily");
-        operationButton(page, "மாதாந்திர நாட்காட்டி / Monthly Calendar", "monthly");
-        operationButton(page, "முகூர்த்தம் + லக்ன நேரங்கள் / Muhurtham", "muhurtham");
-        operationButton(page, "சந்திராஷ்டம காலங்கள் / Chandrashtama", "chandrashtama");
-        operationButton(page, "சனி கோச்சார காலங்கள் / Shani Transit", "shaniGochara");
-        operationButton(page, "தேர்ந்தெடுத்த நேர பஞ்சாங்கம் / Panchang at time", "panchangAt");
-        operationButton(page, "சூரிய ராசி மானம் / Solar Rasi Mana", "solarSignRasiMana");
+        Button now = new Button(this);
+        now.setText("இன்று / Today • Now");
+        NativeUi.styleSmallButton(now);
+        now.setOnClickListener(v -> goLive());
+        inputs.addView(now, wrap());
+        place = field(inputs, "இடம் / Place", "Perambalur");
+        latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342");
+        longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808");
+        timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", "Asia/Kolkata");
+
+        janmaCaption = text("ஜென்ம ராசி / நட்சத்திரம் / பாதம் — Moon Sign / Nakshatra / Pada", 13, true);
+        NativeUi.styleLabel(janmaCaption);
+        inputs.addView(janmaCaption);
+        rasiSpinner = spinner(inputs);
+        starSpinner = spinner(inputs);
+        padaSpinner = spinner(inputs);
+        refreshJanmaSpinners();
+        rasiSpinner.setOnItemSelectedListener(listener(position -> {
+            if (position == janmaRasi) return;
+            janmaRasi = position; janmaPada = 0; autoJanma = false;
+            List<Integer> stars = starsInRasi(janmaRasi);
+            if (!stars.contains(janmaStar)) janmaStar = stars.get(0);
+            refreshJanmaSpinners();
+            loadReport();
+        }));
+        starSpinner.setOnItemSelectedListener(listener(position -> {
+            List<Integer> stars = starsInRasi(janmaRasi);
+            if (position < 0 || position >= stars.size() || stars.get(position) == janmaStar) return;
+            janmaStar = stars.get(position); janmaPada = 0; autoJanma = false;
+            refreshJanmaSpinners();
+            loadReport();
+        }));
+        padaSpinner.setOnItemSelectedListener(listener(position -> {
+            List<Integer> padas = padasInRasi(janmaStar, janmaRasi);
+            int pada = position == 0 || position > padas.size() ? 0 : padas.get(position - 1);
+            if (pada == janmaPada) return;
+            janmaPada = pada;
+            autoJanma = false;
+            loadReport();
+        }));
+
         calculate = new Button(this);
         calculate.setText("கணக்கிடு  •  Calculate");
         NativeUi.styleButton(calculate);
-        calculate.setEnabled(false);
-        page.addView(calculate, params());
+        calculate.setOnClickListener(view -> { liveMode = false; useSunrise = false; loadAll(); });
+        LinearLayout.LayoutParams cp = CalendarReportView.matchWrap();
+        cp.topMargin = dp(12);
+        inputs.addView(calculate, cp);
+
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
         page.addView(status);
-        output = text("ஒரு Calendar பகுதியைத் தேர்ந்தெடுத்து கணக்கிடவும்.", 14, false);
+        output = text("", 14, false);
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
+        output.setVisibility(View.GONE);
         page.addView(output);
-        calculate.setOnClickListener(view -> calculate());
+        reportHost = new LinearLayout(this);
+        reportHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(reportHost, CalendarReportView.matchWrap());
+        reportView = new CalendarReportView(this);
         setContentView(scroll);
     }
 
-    private void calculate() {
+    // ------------------------------------------------------------------ loading
+
+    private void goLive() {
+        Date now = new Date();
+        date.setText(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(now));
+        time.setText(new SimpleDateFormat("hh:mm:ss a", Locale.US).format(now).toUpperCase(Locale.US));
+        liveMode = true;
+        autoJanma = true;
+        useSunrise = false;
+        loadAll();
+    }
+
+    private void loadAll() {
+        loadReport();
+        loadMonth(false);
+    }
+
+    private JSONObject baseInput() throws Exception {
+        JSONObject input = NativeInputParser.createInput(date.getText().toString(),
+                useSunrise ? "12:00:00" : time.getText().toString(), latitude.getText().toString(),
+                longitude.getText().toString(), timezone.getText().toString(), englishResult ? "en" : "ta", "");
+        if (useSunrise) input.remove("time");
+        input.put("place", place.getText().toString().trim());
+        input.put("nowTimestamp", System.currentTimeMillis());
+        return input;
+    }
+
+    private void loadReport() {
         if (runtime == null) return;
+        final int request = ++reportRequest;
         calculate.setEnabled(false);
-        String selectedOperation = currentOperation;
-        status.setText(operationLabel(selectedOperation) + " கணக்கிடப்படுகிறது…");
+        status.setText(englishResult ? "Calculating Panchang, Hora and transits…" : "பஞ்சாங்கம், ஹோரை மற்றும் கோச்சாரக் கணக்கீடு நடைபெறுகிறது…");
         try {
-            JSONObject input = NativeInputParser.createInput(date.getText().toString(),
-                    time.getText().toString(), latitude.getText().toString(),
-                    longitude.getText().toString(), timezone.getText().toString(), "ta", "");
-            input.put("operation", selectedOperation);
-            if ("chandrashtama".equals(selectedOperation) || "shaniGochara".equals(selectedOperation)) {
-                int rasi = Integer.parseInt(janmaRasi.getText().toString().trim());
-                if (rasi < 0 || rasi > 11) throw new IllegalArgumentException("ஜென்ம ராசி எண் 0 முதல் 11 வரை இருக்க வேண்டும்.");
-                input.put("janmaRasiIndex", rasi);
-                input.put("horizonDays", 90);
-            }
+            JSONObject input = baseInput();
+            input.put("operation", "report");
+            input.put("autoJanma", autoJanma);
+            input.put("rasi", janmaRasi);
+            input.put("star", janmaStar);
+            input.put("starPada", janmaPada);
+            selectedIso = input.optString("date");
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                if (request != reportRequest) return;
                 calculate.setEnabled(true);
                 if (error != null) {
-                    status.setText("கணக்கீடு தோல்வியடைந்தது");
+                    status.setText(englishResult ? "Unable to calculate. Check the location and retry." : "கணக்கிட முடியவில்லை. இட விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.");
+                    output.setVisibility(View.VISIBLE);
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText(operationLabel(selectedOperation) + " முடிந்தது • Offline");
-                output.setText(formatOperationResult(result, input, selectedOperation));
+                output.setVisibility(View.GONE);
+                reportModel = result;
+                applyReportState(result);
+                status.setText(place.getText().toString().trim() + " · " + date.getText().toString() + " · " +
+                        result.optString("time") + " · UTC " + (result.optInt("utcOffsetMinutes", 330) / 60.0) + " • Offline");
+                renderReport();
+                muhurthamModel = null;
+                loadMuhurtham();
+                if (monthModel != null) renderMonth();
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
             Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-            status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.");
+            status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும் / Check the inputs.");
         }
     }
 
-    private void operationButton(LinearLayout page, String title, String operation) {
-        Button button = new Button(this);
-        button.setText(title);
-        NativeUi.styleButton(button);
-        button.setOnClickListener(view -> {
-            currentOperation = operation;
-            calculate.setText("கணக்கிடு • " + title);
-            status.setText("தேர்ந்தெடுக்கப்பட்டது: " + title);
+    private void applyReportState(JSONObject result) {
+        String resolvedTime = result.optString("time");
+        if (useSunrise && resolvedTime.matches("\\d{2}:\\d{2}(:\\d{2})?")) time.setText(to12(resolvedTime));
+        JSONObject janma = result.optJSONObject("janma");
+        if (janma != null) {
+            janmaRasi = janma.optInt("rasi", janmaRasi);
+            janmaStar = janma.optInt("star", janmaStar);
+            janmaPada = janma.optInt("pada", janmaPada);
+            refreshJanmaSpinners();
+        }
+    }
+
+    private void loadMonth(boolean force) {
+        if (runtime == null) return;
+        try {
+            JSONObject input = baseInput();
+            String key = input.optString("date").substring(0, 7) + "|" + latitude.getText() + "|" + longitude.getText() + "|" + timezone.getText();
+            if (!force && key.equals(monthKey) && monthModel != null) { renderMonth(); return; }
+            monthKey = key;
+            final int request = ++monthRequest;
+            input.put("operation", "monthGrid");
+            input.put("selectedDate", input.optString("date"));
+            runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                if (request != monthRequest) return;
+                if (error != null) {
+                    monthCard.removeAllViews();
+                    monthCard.addView(text((englishResult ? "Unable to load the monthly calendar: " : "மாத நாட்காட்டியை ஏற்ற முடியவில்லை: ") + rootMessage(error), 13, false));
+                    monthKey = "";
+                    return;
+                }
+                monthModel = result;
+                renderMonth();
+            }));
+        } catch (Exception ignored) {
+            // Input errors are reported by loadReport().
+        }
+    }
+
+    private void loadCatalog() {
+        try {
+            JSONObject input = baseInput();
+            input.put("operation", "muhurthamCatalog");
+            runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                if (error == null) catalog = result.optJSONObject("catalog");
+                if (reportModel != null) renderReport();
+            }));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void loadMuhurtham() {
+        if (runtime == null || reportModel == null) return;
+        final int request = ++muhurthamRequest;
+        try {
+            JSONObject input = baseInput();
+            input.put("time", reportModel.optString("time", input.optString("time")));
+            input.put("operation", "muhurthamSelect");
+            input.put("category", muhurthamCategory);
+            input.put("eventId", muhurthamEvent);
+            input.put("profileValues", profileValues);
+            runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                if (request != muhurthamRequest) return;
+                muhurthamModel = error == null ? result : null;
+                renderMuhurthamResult();
+            }));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void loadPalan() {
+        if (runtime == null) return;
+        final int request = ++palanRequest;
+        try {
+            JSONObject input = baseInput();
+            input.put("operation", "rasiPalan");
+            input.put("rasiIndex", palanRasi < 0 ? janmaRasi : palanRasi);
+            input.put("period", PALAN_PERIODS[palanPeriod]);
+            input.put("offset", palanOffset);
+            input.put("today", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()));
+            palanModel = null;
+            renderPalanResult(englishResult ? "Calculating predictions…" : "பலன்கள் கணக்கிடப்படுகின்றன…");
+            runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
+                if (request != palanRequest) return;
+                if (error != null) { renderPalanResult(rootMessage(error)); return; }
+                palanModel = result;
+                renderPalanResult(null);
+            }));
+        } catch (Exception error) {
+            renderPalanResult(error.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------ rendering
+
+    private LinearLayout muhurthamResultBox, palanResultBox;
+
+    private void renderReport() {
+        if (reportModel == null) return;
+        JSONArray sections = reportModel.optJSONArray(englishResult ? "en" : "ta");
+        reportView.render(reportHost, sections, chartStyle, englishResult, new CalendarReportView.Slots() {
+            @Override public View muhurtham() { return buildMuhurthamPanel(); }
+            @Override public View rasiPalan() { return buildPalanPanel(); }
         });
-        page.addView(button, params());
     }
 
-    private void heading(LinearLayout page, String value) {
-        TextView heading = text(value, 17, true);
-        NativeUi.styleLabel(heading);
-        NativeUi.addGap(page, this, 8);
-        page.addView(heading);
+    private void renderMonth() {
+        if (monthModel == null) return;
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        monthView.render(monthCard, monthModel.optJSONObject(englishResult ? "en" : "ta"), selectedIso, today,
+                new CalendarMonthView.Listener() {
+                    @Override public void onDate(String iso) { selectDate(iso); }
+                    @Override public void onShift(int months) { shiftMonth(months); }
+                });
     }
 
-    private String operationLabel(String operation) {
-        switch (operation) {
-            case "monthly": return "மாதாந்திர நாட்காட்டி";
-            case "muhurtham": return "முகூர்த்தம்";
-            case "chandrashtama": return "சந்திராஷ்டமம்";
-            case "shaniGochara": return "சனி கோச்சாரம்";
-            case "panchangAt": return "தேர்ந்தெடுத்த நேர பஞ்சாங்கம்";
-            case "solarSignRasiMana": return "சூரிய ராசி மானம்";
-            default: return "தினசரி பஞ்சாங்கம் + பஞ்சபட்சி";
+    private void selectDate(String iso) {
+        if (iso == null || iso.length() != 10) return;
+        date.setText(iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + Integer.parseInt(iso.substring(0, 4)));
+        liveMode = false;
+        useSunrise = true;
+        loadAll();
+    }
+
+    private void shiftMonth(int delta) {
+        String iso = selectedIso.isEmpty() ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) : selectedIso;
+        int y = Integer.parseInt(iso.substring(0, 4)), m = Integer.parseInt(iso.substring(5, 7)), d = Integer.parseInt(iso.substring(8, 10));
+        int total = y * 12 + (m - 1) + delta;
+        int ny = Math.floorDiv(total, 12), nm = Math.floorMod(total, 12) + 1;
+        if (ny < 600 || ny > 2999) return;
+        GregorianCalendar cal = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+        cal.clear();
+        cal.set(ny, nm - 1, 1);
+        int last = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        selectDate(String.format(Locale.US, "%04d-%02d-%02d", ny, nm, Math.min(d, last)));
+    }
+
+    private View buildMuhurthamPanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        JSONObject cat = catalog == null ? null : catalog.optJSONObject(englishResult ? "en" : "ta");
+        if (cat == null) {
+            panel.addView(text(englishResult ? "Muhurtham planner is loading…" : "முகூர்த்தப் பகுதி ஏற்றப்படுகிறது…", 13, false));
+            muhurthamResultBox = null;
+            return panel;
         }
+        JSONArray categories = cat.optJSONArray("categories");
+        List<String> categoryIds = new ArrayList<>(), categoryLabels = new ArrayList<>();
+        for (int i = 0; categories != null && i < categories.length(); i++) {
+            categoryIds.add(categories.optJSONObject(i).optString("id"));
+            categoryLabels.add(categories.optJSONObject(i).optString("label"));
+        }
+        panelCaption(panel, englishResult ? "Event category" : "நிகழ்ச்சி வகை");
+        Spinner category = spinner(panel);
+        setItems(category, categoryLabels, Math.max(0, categoryIds.indexOf(muhurthamCategory)));
+
+        JSONArray events = cat.optJSONArray("events");
+        List<String> eventIds = new ArrayList<>(), eventLabels = new ArrayList<>();
+        eventIds.add("");
+        eventLabels.add(englishResult ? "Select a sub-category" : "துணை நிகழ்ச்சியைத் தேர்ந்தெடுக்கவும்");
+        String profileKind = "";
+        for (int i = 0; events != null && i < events.length(); i++) {
+            JSONObject e = events.optJSONObject(i);
+            if (!muhurthamCategory.equals(e.optString("category"))) continue;
+            eventIds.add(e.optString("id"));
+            eventLabels.add(e.optString("label"));
+            if (e.optString("id").equals(muhurthamEvent)) profileKind = e.optString("profile");
+        }
+        if (!eventIds.contains(muhurthamEvent)) muhurthamEvent = "";
+        panelCaption(panel, englishResult ? "Sub-category" : "துணை நிகழ்ச்சி");
+        Spinner event = spinner(panel);
+        setItems(event, eventLabels, Math.max(0, eventIds.indexOf(muhurthamEvent)));
+
+        if ("wedding".equals(profileKind)) weddingFields(panel, cat);
+        else if ("event".equals(profileKind)) eventFields(panel, cat.optJSONObject("profiles").optJSONObject(muhurthamEvent));
+
+        muhurthamResultBox = new LinearLayout(this);
+        muhurthamResultBox.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(muhurthamResultBox, CalendarReportView.matchWrap());
+        renderMuhurthamResult();
+
+        category.setOnItemSelectedListener(listener(position -> {
+            String id = categoryIds.get(position);
+            if (id.equals(muhurthamCategory)) return;
+            muhurthamCategory = id;
+            muhurthamEvent = "";
+            profileValues = new JSONObject();
+            renderReport();
+            loadMuhurtham();
+        }));
+        event.setOnItemSelectedListener(listener(position -> {
+            String id = eventIds.get(position);
+            if (id.equals(muhurthamEvent)) return;
+            muhurthamEvent = id;
+            profileValues = new JSONObject();
+            renderReport();
+            loadMuhurtham();
+        }));
+        return panel;
     }
 
-    private String formatOperationResult(JSONObject result, JSONObject input, String operation) {
-        if ("daily".equals(operation)) return formatResult(result, input);
-        StringBuilder text = new StringBuilder(operationLabel(operation)).append("\n");
-        text.append("தேதி: ").append(input.optString("date")).append("\n")
-                .append("இடம்: ").append(input.optDouble("lat")).append(", ").append(input.optDouble("lon")).append("\n\n");
-        Object payload = result.opt("result");
-        if (payload == null || payload == JSONObject.NULL) payload = result;
-        appendNativeValue(payload, text, 0);
-        return text.toString();
+    private void weddingFields(LinearLayout panel, JSONObject cat) {
+        List<String> signs = list(cat.optJSONArray("signs")), stars = list(cat.optJSONArray("stars"));
+        String[][] fields = {
+                {"brideRasi", englishResult ? "Bride · Birth Rasi" : "மணமகள் · ஜன்ம ராசி", "signs"},
+                {"brideLagna", englishResult ? "Bride · Birth Lagna" : "மணமகள் · ஜன்ம லக்னம்", "signs"},
+                {"brideStar", englishResult ? "Bride · Birth Nakshatra" : "மணமகள் · ஜன்ம நட்சத்திரம்", "stars"},
+                {"groomRasi", englishResult ? "Groom · Birth Rasi" : "மணமகன் · ஜன்ம ராசி", "signs"},
+                {"groomLagna", englishResult ? "Groom · Birth Lagna" : "மணமகன் · ஜன்ம லக்னம்", "signs"},
+                {"groomStar", englishResult ? "Groom · Birth Nakshatra" : "மணமகன் · ஜன்ம நட்சத்திரம்", "stars"}};
+        panelCaption(panel, englishResult ? "Bride / groom birth details" : "மணமகன் / மணமகள் ஜாதக விவரங்கள்");
+        for (String[] f : fields) {
+            List<String> values = new ArrayList<>(), labels = new ArrayList<>();
+            values.add("");
+            labels.add(f[1] + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+            List<String> source = "signs".equals(f[2]) ? signs : stars;
+            for (int i = 0; i < source.size(); i++) { values.add(String.valueOf(i)); labels.add(f[1] + " — " + source.get(i)); }
+            profileSpinner(panel, f[0], values, labels);
+        }
+        profileCheck(panel, "brideEldest", englishResult ? "Eldest daughter" : "மூத்த புத்திரி");
+        profileCheck(panel, "groomEldest", englishResult ? "Eldest son" : "மூத்த புத்திரன்");
     }
 
-    private void appendNativeValue(Object value, StringBuilder out, int depth) {
-        StringBuilder spaces = new StringBuilder();
-        for (int i = 0; i < Math.min(depth, 6); i++) spaces.append(' ');
-        String indent = spaces.toString();
-        if (value instanceof JSONObject) {
-            JSONObject object = (JSONObject) value;
-            java.util.Iterator<String> keys = object.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                Object child = object.opt(key);
-                if (child == null || child == JSONObject.NULL) continue;
-                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2").replace('_', ' ');
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append(label).append("\n");
-                    appendNativeValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
-                }
+    private void eventFields(LinearLayout panel, JSONObject spec) {
+        if (spec == null) return;
+        panelCaption(panel, spec.optString("title"));
+        JSONArray fields = spec.optJSONArray("fields");
+        for (int i = 0; fields != null && i < fields.length(); i++) {
+            JSONObject f = fields.optJSONObject(i);
+            if ("checkbox".equals(f.optString("type"))) { profileCheck(panel, f.optString("id"), f.optString("label")); continue; }
+            List<String> values = new ArrayList<>(), labels = new ArrayList<>();
+            values.add("");
+            labels.add(f.optString("label") + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+            JSONArray options = f.optJSONArray("options");
+            for (int k = 0; options != null && k < options.length(); k++) {
+                values.add(options.optJSONObject(k).optString("value"));
+                labels.add(f.optString("label") + " — " + options.optJSONObject(k).optString("label"));
             }
-        } else if (value instanceof JSONArray) {
-            JSONArray array = (JSONArray) value;
-            for (int i = 0; i < array.length(); i++) {
-                Object child = array.opt(i);
-                if (child == null || child == JSONObject.NULL) continue;
-                out.append(indent).append("• ").append(i + 1).append("\n");
-                appendNativeValue(child, out, depth + 1);
-                out.append("\n");
+            profileSpinner(panel, f.optString("id"), values, labels);
+        }
+        TextView note = text(spec.optString("note"), 12, false);
+        note.setTextColor(NativeUi.MUTED);
+        panel.addView(note);
+    }
+
+    private void profileSpinner(LinearLayout panel, String key, List<String> values, List<String> labels) {
+        Spinner s = spinner(panel);
+        setItems(s, labels, Math.max(0, values.indexOf(profileValues.optString(key, ""))));
+        s.setOnItemSelectedListener(listener(position -> {
+            String value = values.get(position);
+            if (value.equals(profileValues.optString(key, ""))) return;
+            try { if (value.isEmpty()) profileValues.remove(key); else profileValues.put(key, value); } catch (Exception ignored) { }
+            loadMuhurtham();
+        }));
+    }
+
+    private void profileCheck(LinearLayout panel, String key, String label) {
+        CheckBox box = new CheckBox(this);
+        box.setText(label);
+        box.setTextColor(NativeUi.INK);
+        box.setChecked(profileValues.optBoolean(key, false));
+        box.setOnCheckedChangeListener((view, checked) -> {
+            try { profileValues.put(key, checked); } catch (Exception ignored) { }
+            loadMuhurtham();
+        });
+        panel.addView(box);
+    }
+
+    private void renderMuhurthamResult() {
+        if (muhurthamResultBox == null) return;
+        muhurthamResultBox.removeAllViews();
+        if (muhurthamModel == null) {
+            muhurthamResultBox.addView(text(englishResult ? "Calculating Muhurtham times for the selected date…"
+                    : "தேர்ந்தெடுத்த நாளுக்கான முகூர்த்த நேரங்கள் கணக்கிடப்படுகின்றன…", 13, false));
+            return;
+        }
+        reportView.renderBlocks(muhurthamResultBox, muhurthamModel.optJSONArray(englishResult ? "en" : "ta"), chartStyle, englishResult, null);
+    }
+
+    private View buildPalanPanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panelCaption(panel, englishResult ? "Your Moon Rasi" : "உங்கள் சந்திர ராசி");
+        Spinner rasi = spinner(panel);
+        List<String> rasiLabels = new ArrayList<>();
+        for (int i = 0; i < 12; i++) rasiLabels.add(englishResult ? RASI_EN[i] : RASI_TA[i]);
+        setItems(rasi, rasiLabels, palanRasi < 0 ? janmaRasi : palanRasi);
+        panelCaption(panel, englishResult ? "Period" : "காலம்");
+        Spinner period = spinner(panel);
+        setItems(period, englishResult
+                ? list("Daily", "Weekly", "Tamil month", "English month", "Tamil New Year", "English New Year", "Jupiter / Saturn / Rahu–Ketu")
+                : list("தினசரி", "வாராந்திரம்", "தமிழ் மாதம்", "ஆங்கில மாதம்", "தமிழ் வருடப் பிறப்பு", "ஆங்கில வருடப் பிறப்பு", "குரு / சனி / ராகு–கேது"), palanPeriod);
+        panelCaption(panel, englishResult ? "Which one" : "எது");
+        Spinner offset = spinner(panel);
+        setItems(offset, englishResult ? list("Previous", "Current", "Next") : list("முந்தையது", "தற்போதையது", "அடுத்தது"), palanOffset + 1);
+        rasi.setOnItemSelectedListener(listener(position -> palanRasi = position));
+        period.setOnItemSelectedListener(listener(position -> palanPeriod = position));
+        offset.setOnItemSelectedListener(listener(position -> palanOffset = position - 1));
+        Button show = new Button(this);
+        show.setText(englishResult ? "Show predictions" : "பலன்களைக் காட்டு");
+        NativeUi.styleButton(show);
+        show.setOnClickListener(v -> loadPalan());
+        LinearLayout.LayoutParams lp = CalendarReportView.matchWrap();
+        lp.topMargin = dp(10);
+        panel.addView(show, lp);
+        palanResultBox = new LinearLayout(this);
+        palanResultBox.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(palanResultBox, CalendarReportView.matchWrap());
+        renderPalanResult(null);
+        return panel;
+    }
+
+    private void renderPalanResult(String message) {
+        if (palanResultBox == null) return;
+        palanResultBox.removeAllViews();
+        if (message != null) { palanResultBox.addView(text(message, 13, false)); return; }
+        if (palanModel != null) {
+            reportView.renderBlocks(palanResultBox, palanModel.optJSONArray(englishResult ? "en" : "ta"), chartStyle, englishResult, null);
+        }
+    }
+
+    // ------------------------------------------------------------------ selectors
+
+    private void setLanguage(boolean english) {
+        englishResult = english;
+        refreshChoices();
+        refreshJanmaSpinners();
+        renderReport();
+        renderMonth();
+    }
+
+    private void setStyle(CalendarChartView.Style style) {
+        chartStyle = style;
+        refreshChoices();
+        renderReport();
+    }
+
+    private void refreshChoices() {
+        NativeUi.styleChoice(languageTamil, !englishResult);
+        NativeUi.styleChoice(languageEnglish, englishResult);
+        NativeUi.styleChoice(styleSouth, chartStyle == CalendarChartView.Style.SOUTH);
+        NativeUi.styleChoice(styleNorth, chartStyle == CalendarChartView.Style.NORTH);
+        NativeUi.styleChoice(styleEast, chartStyle == CalendarChartView.Style.EAST);
+    }
+
+    private void refreshJanmaSpinners() {
+        suppressSpinners = true;
+        List<String> rasis = new ArrayList<>();
+        for (int i = 0; i < 12; i++) rasis.add(englishResult ? RASI_EN[i] : RASI_TA[i]);
+        setItems(rasiSpinner, rasis, janmaRasi);
+        List<Integer> stars = starsInRasi(janmaRasi);
+        List<String> starLabels = new ArrayList<>();
+        for (int s : stars) starLabels.add(englishResult ? STAR_EN[s] : STAR_TA[s]);
+        setItems(starSpinner, starLabels, Math.max(0, stars.indexOf(janmaStar)));
+        List<Integer> padas = padasInRasi(janmaStar, janmaRasi);
+        List<String> padaLabels = new ArrayList<>();
+        padaLabels.add(englishResult ? "All padas" : "அனைத்து பாதங்களும்");
+        for (int p : padas) padaLabels.add((englishResult ? "Pada " : "பாதம் ") + p);
+        setItems(padaSpinner, padaLabels, janmaPada == 0 ? 0 : Math.max(0, padas.indexOf(janmaPada) + 1));
+        rasiSpinner.post(() -> suppressSpinners = false);
+    }
+
+    /** Nakshatras that have at least one pada inside the Rasi (each pada is 3°20′). */
+    private static List<Integer> starsInRasi(int rasi) {
+        List<Integer> out = new ArrayList<>();
+        for (int star = 0; star < 27; star++) if (!padasInRasi(star, rasi).isEmpty()) out.add(star);
+        return out;
+    }
+
+    private static List<Integer> padasInRasi(int star, int rasi) {
+        List<Integer> out = new ArrayList<>();
+        for (int pada = 1; pada <= 4; pada++) {
+            int startUnits = star * 4 + (pada - 1); // units of 3°20′; one Rasi = 9 units
+            if (startUnits / 9 == rasi) out.add(pada);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ widgets
+
+    private interface Pick { void on(int position); }
+
+    private AdapterView.OnItemSelectedListener listener(Pick pick) {
+        return new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // Programmatic adapter refreshes are ignored; every handler also ignores an unchanged value.
+                if (suppressSpinners) return;
+                pick.on(position);
             }
-        } else {
-            out.append(indent).append(String.valueOf(value)).append("\n");
-        }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        };
     }
 
-    private String formatResult(JSONObject result, JSONObject input) {
-        JSONObject p = result.optJSONObject("panchang");
-        JSONObject pakshi = result.optJSONObject("panchaPakshi");
-        StringBuilder text = new StringBuilder("தினசரி பஞ்சாங்கம்\n");
-        if (p != null) {
-            JSONObject tithi = p.optJSONObject("tithi");
-            JSONObject nakshatra = p.optJSONObject("nakshatra");
-            JSONObject yoga = p.optJSONObject("yoga");
-            JSONObject karana = p.optJSONObject("karana");
-            text.append("வாரம்: ").append(p.optString("vara")).append("\n")
-                    .append("திதி: ").append(tithi == null ? "—" : tithi.optString("name")).append("\n")
-                    .append("நட்சத்திரம்: ").append(nakshatra == null ? "—" : nakshatra.optString("name"))
-                    .append("  பாதம்: ").append(nakshatra == null ? "—" : nakshatra.optString("pada")).append("\n")
-                    .append("யோகம்: ").append(yoga == null ? "—" : yoga.optString("name")).append("\n")
-                    .append("கரணம்: ").append(karana == null ? "—" : karana.optString("name")).append("\n")
-                    .append("சூரிய உதயம்: ").append(result.optString("sunrise")).append("\n")
-                    .append("சூரிய அஸ்தமனம்: ").append(result.optString("sunset")).append("\n");
-        }
-
-        text.append("\nபஞ்சபட்சி நிலை\n");
-        if (pakshi == null) {
-            text.append("பஞ்சபட்சி விவரம் கிடைக்கவில்லை.\n");
-            return text.toString();
-        }
-        text.append("பக்ஷம்: ").append("valar".equals(pakshi.optString("paksha")) ? "வளர்பிறை" : "தேய்பிறை").append("\n");
-        JSONObject model = pakshi.optJSONObject("model");
-        if (model == null) {
-            text.append("பஞ்சபட்சி அட்டவணை கிடைக்கவில்லை.\n");
-            return text.toString();
-        }
-        int padu = model.optInt("paduPakshi", -1);
-        text.append("படுபட்சி: ").append(birdName(padu)).append("\n");
-        long selectedTs = selectedTimestamp(input);
-        text.append("தேர்ந்தெடுத்த நேரம்: ").append(formatLocalTime(selectedTs, input.optInt("utcOffsetMinutes", 330))).append("\n");
-        text.append("\nதற்போதைய பறவைத் தொழில்கள்\n");
-        JSONArray birds = model.optJSONArray("birds");
-        if (birds != null) {
-            for (int i = 0; i < birds.length(); i++) {
-                JSONObject bird = birds.optJSONObject(i);
-                if (bird == null) continue;
-                int birdIndex = bird.optInt("bird", -1);
-                JSONObject current = currentPeriod(bird.optJSONArray("periods"), selectedTs);
-                if (current == null) continue;
-                JSONObject sub = currentSub(current.optJSONArray("sub"), selectedTs);
-                text.append(birdName(birdIndex)).append(": ")
-                        .append(activityName(current.optInt("activity", -1)));
-                if (sub != null) {
-                    text.append(" / ").append(activityName(sub.optInt("activity", -1)));
-                }
-                text.append("  (")
-                        .append(formatLocalTime((long) current.optDouble("startTs"), input.optInt("utcOffsetMinutes", 330)))
-                        .append(" – ")
-                        .append(formatLocalTime((long) current.optDouble("endTs"), input.optInt("utcOffsetMinutes", 330)))
-                        .append(")\n");
-            }
-        }
-        text.append("\nகுறிப்பு: முக்கியத் தொழில் / சூட்சுமத் தொழில் வரிசை மட்டும் காட்டப்படுகிறது; மூல பஞ்சபட்சி கணக்கீடு மாற்றப்படவில்லை.");
-        return text.toString();
+    private Spinner spinner(LinearLayout parent) {
+        Spinner s = new Spinner(this);
+        NativeUi.styleSpinnerBox(s);
+        LinearLayout.LayoutParams lp = CalendarReportView.matchWrap();
+        lp.topMargin = dp(4);
+        parent.addView(s, lp);
+        return s;
     }
 
-    private JSONObject currentPeriod(JSONArray periods, long timestamp) {
-        if (periods == null) return null;
-        for (int i = 0; i < periods.length(); i++) {
-            JSONObject period = periods.optJSONObject(i);
-            if (period == null) continue;
-            long start = (long) period.optDouble("startTs", Long.MAX_VALUE);
-            long end = (long) period.optDouble("endTs", Long.MIN_VALUE);
-            if (timestamp >= start && timestamp < end) {
-                return period;
-            }
-        }
-        return null;
+    private void setItems(Spinner s, List<String> items, int selection) {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, items);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        s.setAdapter(adapter);
+        if (selection >= 0 && selection < items.size()) s.setSelection(selection, false);
     }
 
-    private JSONObject currentSub(JSONArray subs, long timestamp) {
-        if (subs == null) return null;
-        for (int i = 0; i < subs.length(); i++) {
-            JSONObject candidate = subs.optJSONObject(i);
-            if (candidate == null) continue;
-            long start = (long) candidate.optDouble("startTs", Long.MAX_VALUE);
-            long end = (long) candidate.optDouble("endTs", Long.MIN_VALUE);
-            if (timestamp >= start && timestamp < end) return candidate;
-        }
-        return null;
+    private static List<String> list(JSONArray array) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; array != null && i < array.length(); i++) out.add(array.optString(i));
+        return out;
     }
 
-    private long selectedTimestamp(JSONObject input) {
-        String[] dateParts = input.optString("date").split("-");
-        String[] timeParts = input.optString("time").split(":");
-        GregorianCalendar utc = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
-        utc.setGregorianChange(new Date(Long.MIN_VALUE));
-        utc.setLenient(false);
-        utc.clear();
-        utc.set(Integer.parseInt(dateParts[0]), Integer.parseInt(dateParts[1]) - 1,
-                Integer.parseInt(dateParts[2]), Integer.parseInt(timeParts[0]),
-                Integer.parseInt(timeParts[1]), Integer.parseInt(timeParts[2]));
-        return utc.getTimeInMillis() - input.optInt("utcOffsetMinutes", 330) * 60000L;
+    private static List<String> list(String... values) {
+        List<String> out = new ArrayList<>();
+        for (String v : values) out.add(v);
+        return out;
     }
 
-    private String formatLocalTime(long timestamp, int offsetMinutes) {
-        SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date(timestamp + offsetMinutes * 60000L));
+    private void caption(String value) {
+        TextView c = text(value, 13, true);
+        NativeUi.styleLabel(c);
+        page.addView(c);
     }
 
-    private String birdName(int bird) {
-        String[] names = {"வல்லூறு", "ஆந்தை", "காகம்", "கோழி", "மயில்"};
-        return bird >= 0 && bird < names.length ? names[bird] : "—";
+    private void panelCaption(LinearLayout panel, String value) {
+        TextView c = text(value, 13, true);
+        NativeUi.styleLabel(c);
+        panel.addView(c);
     }
 
-    private String activityName(int activity) {
-        String[] names = {"ஊண்", "நடை", "அரசு", "துயில்", "சாவு"};
-        return activity >= 0 && activity < names.length ? names[activity] : "—";
+    private LinearLayout choiceRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        page.addView(row, CalendarReportView.matchWrap());
+        return row;
     }
 
-    private EditText field(LinearLayout page, String label, String initial) {
+    private Button choice(LinearLayout row, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        row.addView(button, lp);
+        return button;
+    }
+
+    private EditText field(LinearLayout parent, String label, String initial) {
         TextView caption = text(label, 13, true);
         NativeUi.styleLabel(caption);
-        page.addView(caption);
+        parent.addView(caption);
         EditText input = new EditText(this);
         NativeUi.styleField(input);
         input.setText(initial);
-        page.addView(input, params());
+        parent.addView(input, CalendarReportView.matchWrap());
         return input;
     }
 
@@ -333,11 +726,20 @@ public final class NativeCalendarActivity extends Activity {
         return view;
     }
 
-    private LinearLayout.LayoutParams params() {
-        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    private LinearLayout.LayoutParams wrap() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        return lp;
+    }
+
+    private static String to12(String clock) {
+        int h = Integer.parseInt(clock.substring(0, 2));
+        String rest = clock.length() >= 8 ? clock.substring(2, 8) : clock.substring(2, 5) + ":00";
+        return String.format(Locale.US, "%02d", h % 12 == 0 ? 12 : h % 12) + rest + (h >= 12 ? " PM" : " AM");
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
     private String rootMessage(Throwable error) {
         Throwable value = error;
         while (value.getCause() != null) value = value.getCause();

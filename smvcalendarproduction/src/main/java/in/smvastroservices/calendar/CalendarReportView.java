@@ -1,0 +1,233 @@
+package in.smvastroservices.calendar;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TableLayout;
+import android.widget.TableRow;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Draws the SMV CALENDAR report model (built by native-calendar-report.mjs) with native views.
+ * Block types: kv, cards, table, text, subtitle, tags, chart, plus the interactive
+ * Muhurtham and Rasi Palan slots that the Activity supplies.
+ */
+final class CalendarReportView {
+    interface Slots {
+        View muhurtham();
+        View rasiPalan();
+    }
+
+    private final Context context;
+
+    CalendarReportView(Context context) { this.context = context; }
+
+    void render(LinearLayout host, JSONArray sections, CalendarChartView.Style style, boolean english, Slots slots) {
+        host.removeAllViews();
+        if (sections == null) return;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject section = sections.optJSONObject(i);
+            if (section == null) continue;
+            LinearLayout card = NativeUi.addSectionCard(host, context, section.optString("title"));
+            renderBlocks(card, section.optJSONArray("blocks"), style, english, slots);
+        }
+    }
+
+    void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style, boolean english, Slots slots) {
+        if (blocks == null) return;
+        for (int j = 0; j < blocks.length(); j++) {
+            JSONObject block = blocks.optJSONObject(j);
+            if (block == null) continue;
+            switch (block.optString("type")) {
+                case "kv": keyValue(card, block.optJSONArray("rows")); break;
+                case "cards": tiles(card, block.optJSONArray("items")); break;
+                case "table": table(card, block.optJSONArray("head"), block.optJSONArray("rows"), block.optJSONArray("rowTones")); break;
+                case "subtitle": subtitle(card, block.optString("text")); break;
+                case "tags": tags(card, block.optJSONArray("items")); break;
+                case "chart": chart(card, block, style, english); break;
+                case "muhurtham": if (slots != null) addFull(card, slots.muhurtham()); break;
+                case "rasiPalan": if (slots != null) addFull(card, slots.rasiPalan()); break;
+                default: text(card, block.optString("text"), block.optString("tone")); break;
+            }
+        }
+    }
+
+    private void keyValue(LinearLayout card, JSONArray rows) {
+        if (rows == null) return;
+        TableLayout table = new TableLayout(context);
+        table.setColumnStretchable(1, true);
+        table.setColumnShrinkable(1, true);
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            TableRow tr = new TableRow(context);
+            TextView key = NativeUi.tableCell(context, row.optString("label"), false, "");
+            key.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tr.addView(key, cell());
+            LinearLayout value = new LinearLayout(context);
+            value.setOrientation(LinearLayout.VERTICAL);
+            value.setPadding(dp(8), dp(7), dp(8), dp(7));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(NativeUi.toneFill(row.optString("tone")));
+            bg.setStroke(dp(1), android.graphics.Color.parseColor("#A5D6A7"));
+            value.setBackground(bg);
+            TextView main = new TextView(context);
+            main.setText(row.optString("value", "—"));
+            main.setTextSize(14);
+            main.setTextColor(NativeUi.toneText(row.optString("tone")));
+            value.addView(main);
+            String tag = row.optString("tag");
+            if (!tag.isEmpty()) {
+                TextView badge = new TextView(context);
+                badge.setText(tag);
+                badge.setTextSize(11);
+                badge.setTypeface(Typeface.DEFAULT_BOLD);
+                badge.setTextColor(NativeUi.toneText(row.optString("tagTone")));
+                badge.setPadding(dp(6), dp(1), dp(6), dp(1));
+                GradientDrawable chip = new GradientDrawable();
+                chip.setColor(NativeUi.toneFill(row.optString("tagTone")));
+                chip.setCornerRadius(dp(10));
+                badge.setBackground(chip);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(3);
+                value.addView(badge, lp);
+            }
+            String sub = row.optString("sub");
+            if (!sub.isEmpty()) {
+                TextView detail = new TextView(context);
+                detail.setText(sub);
+                detail.setTextSize(12);
+                detail.setTextColor(NativeUi.MUTED);
+                detail.setPadding(0, dp(3), 0, 0);
+                value.addView(detail);
+            }
+            tr.addView(value, cell());
+            table.addView(tr);
+        }
+        card.addView(table, matchWrap());
+    }
+
+    private void tiles(LinearLayout card, JSONArray items) {
+        if (items == null) return;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            LinearLayout tile = NativeUi.tile(context, item.optString("label"), item.optString("value"), item.optString("sub"), item.optString("tone"));
+            LinearLayout.LayoutParams lp = matchWrap();
+            lp.topMargin = dp(6);
+            card.addView(tile, lp);
+        }
+    }
+
+    void table(LinearLayout card, JSONArray head, JSONArray rows, JSONArray tones) {
+        HorizontalScrollView scroll = new HorizontalScrollView(context);
+        TableLayout table = new TableLayout(context);
+        if (head != null) {
+            TableRow tr = new TableRow(context);
+            for (int c = 0; c < head.length(); c++) tr.addView(NativeUi.tableCell(context, head.optString(c), true, ""), cell());
+            table.addView(tr);
+        }
+        for (int r = 0; rows != null && r < rows.length(); r++) {
+            JSONArray row = rows.optJSONArray(r);
+            if (row == null) continue;
+            String tone = tones == null ? "" : tones.optString(r, "");
+            TableRow tr = new TableRow(context);
+            for (int c = 0; c < row.length(); c++) {
+                TextView cellView = NativeUi.tableCell(context, row.optString(c), false, tone);
+                if ("current".equals(tone)) cellView.setTypeface(Typeface.DEFAULT_BOLD);
+                tr.addView(cellView, cell());
+            }
+            table.addView(tr);
+        }
+        scroll.addView(table);
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(4);
+        card.addView(scroll, lp);
+    }
+
+    private void tags(LinearLayout card, JSONArray items) {
+        if (items == null) return;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            boolean holiday = "holiday".equals(item.optString("kind"));
+            TextView chip = new TextView(context);
+            chip.setText(item.optString("label"));
+            chip.setTextSize(14);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setTextColor(holiday ? NativeUi.TONE_BAD_TEXT : NativeUi.TONE_GOOD_TEXT);
+            chip.setPadding(dp(12), dp(6), dp(12), dp(6));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(holiday ? NativeUi.TONE_BAD_FILL : NativeUi.TONE_GOOD_FILL);
+            bg.setCornerRadius(dp(16));
+            chip.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(4);
+            card.addView(chip, lp);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void chart(LinearLayout card, JSONObject block, CalendarChartView.Style style, boolean english) {
+        JSONArray bySign = block.optJSONArray("signs");
+        List<String>[] signs = new List[12];
+        for (int i = 0; i < 12; i++) {
+            signs[i] = new ArrayList<>();
+            JSONArray list = bySign == null ? null : bySign.optJSONArray(i);
+            for (int k = 0; list != null && k < list.length(); k++) signs[i].add(list.optString(k));
+        }
+        CalendarChartView view = new CalendarChartView(context);
+        view.setChart(style, block.optInt("lagna", -1), block.optString("title"), english, signs);
+        card.addView(view, matchWrap());
+    }
+
+    void subtitle(LinearLayout card, String value) {
+        TextView view = new TextView(context);
+        view.setText(value);
+        NativeUi.styleLabel(view);
+        view.setTextSize(15);
+        view.setPadding(0, dp(12), 0, dp(4));
+        card.addView(view, matchWrap());
+    }
+
+    void text(LinearLayout card, String value, String tone) {
+        if (TextUtils.isEmpty(value)) return;
+        TextView view = new TextView(context);
+        view.setText(value);
+        view.setTextSize(14);
+        boolean emphasised = "good".equals(tone) || "bad".equals(tone);
+        view.setTypeface(emphasised ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        view.setTextColor("info".equals(tone) ? NativeUi.MUTED : NativeUi.toneText(tone));
+        view.setGravity(Gravity.START);
+        view.setPadding(0, dp(4), 0, dp(4));
+        card.addView(view, matchWrap());
+    }
+
+    private void addFull(LinearLayout card, View view) {
+        if (view == null) return;
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+        card.addView(view, matchWrap());
+    }
+
+    private TableRow.LayoutParams cell() {
+        return new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    static LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private int dp(float value) { return NativeUi.dpValue(context, value); }
+}

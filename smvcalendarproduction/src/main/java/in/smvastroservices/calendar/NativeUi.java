@@ -193,6 +193,160 @@ public final class NativeUi {
         page.addView(gap, new LinearLayout.LayoutParams(1, dp(gap, heightDp)));
     }
 
+
+    // ---- SMV CALENDAR full-report helpers (same Panchangam Almanac palette) ----
+    public static final int TONE_GOOD_TEXT = Color.parseColor("#1B5E20");
+    public static final int TONE_GOOD_FILL = Color.parseColor("#E8F5E9");
+    public static final int TONE_BAD_TEXT = Color.parseColor("#B71C1C");
+    public static final int TONE_BAD_FILL = Color.parseColor("#FFEBEE");
+    public static final int TONE_INFO_TEXT = Color.parseColor("#0D47A1");
+    public static final int TONE_INFO_FILL = Color.parseColor("#E3F2FD");
+    public static final int TONE_CURRENT_FILL = Color.parseColor("#FFF59D");
+    public static final int SELECTED_DAY_FILL = Color.parseColor("#F7D87A");
+    public static final int SELECTED_DAY_STROKE = Color.parseColor("#A66A00");
+    public static final int SUNDAY_TEXT = Color.parseColor("#C62828");
+    public static final int SHUKLA_TEXT = Color.parseColor("#00A651");
+    public static final int KRISHNA_TEXT = Color.parseColor("#E91E63");
+
+    public static int toneText(String tone) {
+        if ("good".equals(tone)) return TONE_GOOD_TEXT;
+        if ("bad".equals(tone)) return TONE_BAD_TEXT;
+        if ("info".equals(tone)) return TONE_INFO_TEXT;
+        return INK;
+    }
+
+    public static int toneFill(String tone) {
+        if ("good".equals(tone)) return TONE_GOOD_FILL;
+        if ("bad".equals(tone)) return TONE_BAD_FILL;
+        if ("info".equals(tone)) return TONE_INFO_FILL;
+        if ("current".equals(tone)) return TONE_CURRENT_FILL;
+        return FIELD_FILL;
+    }
+
+    /** Segmented selector (language / chart style). */
+    public static void styleChoice(Button button, boolean selected) {
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(bold());
+        button.setMinHeight(dp(button, 46));
+        button.setMinimumHeight(dp(button, 46));
+        button.setPadding(dp(button, 6), dp(button, 6), dp(button, 6), dp(button, 6));
+        if (selected) {
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{BUTTON_START, BUTTON_END});
+            bg.setCornerRadius(dp(button, BUTTON_RADIUS_DP));
+            button.setBackground(bg);
+            button.setTextColor(BUTTON_TEXT);
+        } else {
+            button.setBackground(surface(button, STATUS_FILL, STATUS_STROKE, BUTTON_RADIUS_DP, 1));
+            button.setTextColor(INK);
+        }
+        button.setElevation(0);
+    }
+
+    /** Small outlined action button (month navigation, Now). */
+    public static void styleSmallButton(Button button) {
+        button.setAllCaps(false);
+        button.setTextSize(15);
+        button.setTypeface(bold());
+        button.setTextColor(HEADER_START);
+        button.setMinHeight(dp(button, 44));
+        button.setMinimumHeight(dp(button, 44));
+        button.setMinWidth(dp(button, 44));
+        button.setMinimumWidth(dp(button, 44));
+        button.setPadding(dp(button, 10), dp(button, 4), dp(button, 10), dp(button, 4));
+        button.setBackground(surface(button, SURFACE, FIELD_STROKE, 22, 1));
+        button.setElevation(0);
+    }
+
+    public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 14));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(SURFACE);
+        d.setCornerRadius(dp(context, CARD_RADIUS_DP));
+        d.setStroke(dp(context, CARD_STROKE_DP), SURFACE_STROKE);
+        card.setBackground(d);
+        if (title != null && !title.isEmpty()) {
+            TextView heading = new TextView(context);
+            heading.setText(title);
+            heading.setTextColor(HEADER_START);
+            heading.setTextSize(17);
+            heading.setTypeface(bold());
+            heading.setPadding(0, 0, 0, dp(context, 4));
+            card.addView(heading);
+            View bar = new View(context);
+            bar.setBackgroundColor(HEADER_BAR);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(context, 46), dp(context, 3));
+            barParams.bottomMargin = dp(context, 10);
+            card.addView(bar, barParams);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(context, 12);
+        parent.addView(card, lp);
+        return card;
+    }
+
+    public static TextView tableCell(Context context, String value, boolean header, String tone) {
+        TextView cell = new TextView(context);
+        cell.setText(value == null ? "—" : value);
+        cell.setTextSize(header ? 13 : 14);
+        cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
+        cell.setTextColor(header ? BUTTON_TEXT : toneText(tone));
+        cell.setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 7));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(header ? HEADER_START : toneFill(tone));
+        d.setStroke(dp(context, 1), FIELD_STROKE);
+        cell.setBackground(d);
+        return cell;
+    }
+
+    /** Bordered result tile: small label, bold value and an optional detail line. */
+    public static LinearLayout tile(Context context, String label, String value, String sub, String tone) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(toneFill(tone));
+        d.setCornerRadius(dp(context, FIELD_RADIUS_DP));
+        d.setStroke(dp(context, 1), FIELD_STROKE);
+        box.setBackground(d);
+        if (label != null && !label.isEmpty()) {
+            TextView l = new TextView(context);
+            l.setText(label);
+            l.setTextSize(12);
+            l.setTypeface(bold());
+            l.setTextColor(MUTED);
+            box.addView(l);
+        }
+        if (value != null && !value.isEmpty()) {
+            TextView v = new TextView(context);
+            v.setText(value);
+            v.setTextSize(15);
+            v.setTypeface(bold());
+            v.setTextColor(toneText(tone));
+            v.setPadding(0, dp(context, 2), 0, 0);
+            box.addView(v);
+        }
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = new TextView(context);
+            s.setText(sub);
+            s.setTextSize(12);
+            s.setTextColor(MUTED);
+            s.setPadding(0, dp(context, 3), 0, 0);
+            box.addView(s);
+        }
+        return box;
+    }
+
+    public static void styleSpinnerBox(View spinner) {
+        spinner.setBackground(inputBackground(spinner.getContext()));
+        spinner.setPadding(dp(spinner, 8), dp(spinner, 6), dp(spinner, 8), dp(spinner, 6));
+        spinner.setMinimumHeight(dp(spinner, 48));
+    }
+
+    public static int dpValue(Context context, float value) { return dp(context, value); }
+
     private static GradientDrawable surface(View view, int fill, int stroke, int radiusDp, int strokeDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
