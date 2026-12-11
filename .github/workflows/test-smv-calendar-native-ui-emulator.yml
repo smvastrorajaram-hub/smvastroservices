@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: smv-calendar-native-ui-emulator-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   emulator-smoke:
     runs-on: ubuntu-latest
