@@ -357,7 +357,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
   const language = activity.indexOf('TextView languageCaption = text("பலன் மொழி / Result Language"');
   assert.ok(create >= 0 && language > create);
-  assert.match(activity.slice(create, language), /NativeUi\.addGap\(page, this, 5\)/,
+  assert.match(activity.slice(create, language), /NativeUi\.addGap\(page, this, 8\)/,
     'The spacing after Create Horoscope offsets its upward adjustment so Result Language keeps its position.');
   assert.match(activity, /private void heading\(String value, int textColor, int textSize\)/);
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
