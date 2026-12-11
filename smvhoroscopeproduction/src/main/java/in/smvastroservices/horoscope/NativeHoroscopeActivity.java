@@ -39,7 +39,6 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 public final class NativeHoroscopeActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
@@ -52,7 +51,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private final ExecutorService locationOnlineWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationTimezoneWorker = Executors.newSingleThreadExecutor();
     private volatile HttpURLConnection activeOnlineLocationConnection;
-    private Future<?> activeOfflineLocationSearch;
     private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private SmvNativeCalculationRuntime runtime;
     private LinearLayout page;
@@ -419,7 +417,6 @@ public final class NativeHoroscopeActivity extends Activity {
                 locationResultsScroll.setVisibility(android.view.View.GONE);
 
                 if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
-                if (activeOfflineLocationSearch != null) activeOfflineLocationSearch.cancel(true);
                 HttpURLConnection onlineConnection = activeOnlineLocationConnection;
                 activeOnlineLocationConnection = null;
                 if (onlineConnection != null) onlineConnection.disconnect();
@@ -438,7 +435,7 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void searchBirthLocation(String query, long generation) {
-        activeOfflineLocationSearch = locationWorker.submit(() -> {
+        locationWorker.execute(() -> {
             List<JSONObject> offlineRows;
             try {
                 offlineRows = NativeIndiaPlaceSearch.search(
@@ -574,7 +571,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private void selectBirthLocation(JSONObject place) {
         locationSearchGeneration++;
         if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
-        if (activeOfflineLocationSearch != null) activeOfflineLocationSearch.cancel(true);
         HttpURLConnection onlineConnection = activeOnlineLocationConnection;
         activeOnlineLocationConnection = null;
         if (onlineConnection != null) onlineConnection.disconnect();
