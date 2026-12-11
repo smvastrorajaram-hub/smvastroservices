@@ -880,10 +880,16 @@ public final class NativeCalendarActivity extends Activity {
         panelCaption(panel, englishResult ? "Bride / groom birth details" : "மணமகன் / மணமகள் ஜாதக விவரங்கள்");
         for (String[] f : fields) {
             List<String> values = new ArrayList<>(), labels = new ArrayList<>();
+            boolean starField = "stars".equals(f[2]);
             values.add("");
-            labels.add(f[1] + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
+            labels.add(starField
+                    ? (englishResult ? "Select Nakshatra" : "நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்")
+                    : f[1] + " — " + (englishResult ? "Select" : "தேர்ந்தெடுக்கவும்"));
             List<String> source = "signs".equals(f[2]) ? signs : stars;
-            for (int i = 0; i < source.size(); i++) { values.add(String.valueOf(i)); labels.add(f[1] + " — " + source.get(i)); }
+            for (int i = 0; i < source.size(); i++) {
+                values.add(String.valueOf(i));
+                labels.add(starField ? source.get(i) : f[1] + " — " + source.get(i));
+            }
             profileSpinner(panel, f[0], values, labels);
         }
         profileCheck(panel, "brideEldest", englishResult ? "Eldest daughter" : "மூத்த புத்திரி");
