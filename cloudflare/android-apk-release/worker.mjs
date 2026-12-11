@@ -320,7 +320,7 @@ async function handleDownload(request, env, versionCode, appId = 'astro', releas
   const row = releaseId === null
     ? await rowByVersion(env.DB, Number(versionCode), appId)
     : await rowById(env.DB, Number(releaseId), appId);
-  if (!row) {
+  if (!row || Number(row.version_code) !== Number(versionCode)) {
     return json(request, env, { success: false, error: 'This Android APK version was not found.' }, 404);
   }
   // Existing Firebase rows are served only when explicitly present in D1 as
@@ -463,7 +463,7 @@ export function createAndroidApkReleaseWorker({
           const row = releaseId
             ? await rowById(env.DB, Number(releaseId), appId)
             : await rowByVersion(env.DB, versionCode, appId);
-          if (!row) return json(request, env, { success: false, error: 'This archived Android APK version was not found.' }, 404);
+          if (!row || Number(row.version_code) !== versionCode) return json(request, env, { success: false, error: 'This archived Android APK history entry was not found.' }, 404);
           const latest = await latestRow(env.DB, appId);
           const deletingCurrent = Number(latest?.id || 0) === Number(row.id || 0);
           if (deletingCurrent) return json(request, env, { success: false, error: 'The current published APK is protected and cannot be deleted.' }, 409);
