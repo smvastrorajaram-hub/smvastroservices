@@ -103,6 +103,9 @@ test('Android emulator CI enables KVM and explicitly opts into TCG only as fallb
   assert.match(workflow, /ANDROID_I_WANT_MY_TCG=yes/);
   assert.match(workflow, /disable-linux-hw-accel: auto/);
   assert.match(workflow, /emulator-boot-timeout: 900/);
+  assert.match(workflow, /working-directory: \\?\$\\?\{?\$\{\{ github[.]workspace \}\}/);
+  assert.match(workflow, /find smvcalendarproduction\\/build\\/outputs -type f -name '\\*?[.]apk'/);
+  assert.match(workflow, /Calendar debug APK was not found in Gradle build outputs/);
   assert.match(workflow, /adb wait-for-device/);
   assert.match(workflow, /sys[.]boot_completed/);
 });
