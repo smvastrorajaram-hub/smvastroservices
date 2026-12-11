@@ -263,12 +263,12 @@ test('Calendar Today • Now button is centred below Calculate instead of under 
 });
 
 
-test('Calendar chart-style buttons keep the same three-column row and show Tamil plus English labels in one box', async () => {
+test('Calendar chart-style buttons keep one three-column row with two-line Tamil and English labels inside each box', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
-  assert.ok(activity.includes('styleEast = choice(styleRow, "கிழக்கு / East"'));
-  assert.ok(activity.includes('styleSouth = choice(styleRow, "தெற்கு / South"'));
-  assert.ok(activity.includes('styleNorth = choice(styleRow, "வடக்கு / North"'));
+  assert.ok(activity.includes('styleEast = choice(styleRow, "கிழக்கு\\nEast"'));
+  assert.ok(activity.includes('styleSouth = choice(styleRow, "தெற்கு\\nSouth"'));
+  assert.ok(activity.includes('styleNorth = choice(styleRow, "வடக்கு\\nNorth"'));
   const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
   assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
@@ -277,10 +277,9 @@ test('Calendar chart-style buttons keep the same three-column row and show Tamil
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleEast'));
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
   assert.ok(compact.includes('button.setTextSize(10)'));
-  assert.ok(compact.includes('button.setSingleLine(true)'));
-  assert.ok(compact.includes('button.setMaxLines(1)'));
+  assert.ok(compact.includes('button.setSingleLine(false)'));
+  assert.ok(compact.includes('button.setMaxLines(2)'));
   assert.ok(compact.includes('button.setGravity(Gravity.CENTER)'));
-  assert.ok(compact.includes('button.setMinWidth(0)'));
   assert.ok(compact.includes('button.setMinimumWidth(0)'));
 });
 
