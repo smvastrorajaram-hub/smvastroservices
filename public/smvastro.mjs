@@ -3415,9 +3415,7 @@ async function loadAdminAndroidAppReleaseFor(appId='astro'){
     if(release?.success!==true)throw new Error(release?.error||'Unable to load '+app.label+' Android app release.');
     if(release.available!==true){
       current.innerHTML='<div class="empty">No '+escapeHtml(app.label)+' production APK has been published yet.</div>';
-      msg.textContent=app.fallback
-        ?'The first ASTRO release must use a versionCode above the permanent v1.0 baseline.'
-        :'Upload the first '+app.label+' signed production APK as v1.0 / versionCode 1000.';
+      msg.textContent='Upload any valid signed '+app.label+' production APK. Any positive versionCode is accepted; previous upload versions do not restrict the next upload.';
       await loadAdminAndroidAppHistoryFor(appId);
       return;
     }
