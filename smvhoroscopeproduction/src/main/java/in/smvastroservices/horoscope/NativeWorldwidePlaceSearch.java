@@ -24,6 +24,7 @@ import java.util.Map;
  */
 final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
+    private static final int MAX_QUERY_WORDS = 4;
     private static final Object CACHE_LOCK = new Object();
     private static volatile IndexedShard cachedShard;
     private static volatile CachedSearch cachedSearch;
@@ -31,10 +32,15 @@ final class NativeWorldwidePlaceSearch {
     private NativeWorldwidePlaceSearch() {}
 
     static List<JSONObject> search(Context context, String query, int requestedLimit) throws Exception {
-        String needle = normalize(query);
-        if (needle.length() < 2) return new ArrayList<>();
+        String normalizedQuery = normalize(query);
+        if (normalizedQuery.length() < 2) return new ArrayList<>();
+        List<String> queryWords = queryWords(normalizedQuery);
+        if (queryWords.isEmpty()) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
+        // Route by the first meaningful word. The build step indexes up to
+        // every searchable word in its own initial-letter shard.
+        String needle = joinWords(queryWords);
+        IndexedShard shard = loadShard(context, shardKey(queryWords.get(0)));
         int limit = Math.max(1, Math.min(70, requestedLimit));
         List<IndexedPlace> candidates = shard.places;
         CachedSearch previous = cachedSearch;
@@ -50,15 +56,7 @@ final class NativeWorldwidePlaceSearch {
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException("Worldwide location search superseded.");
             }
-            int score = Math.min(score(place.name, needle), score(place.asciiName, needle));
-            for (String alias : place.aliases) {
-                score = Math.min(score, score(alias, needle));
-                if (score == 0) break;
-            }
-            if (score > 2) {
-                score = Math.min(score, score(place.admin1, needle) + 4);
-                score = Math.min(score, score(place.country, needle) + 5);
-            }
+            int score = scorePlace(place, queryWords);
             if (score < 99) {
                 matches.add(new Match(place, score));
                 matchingPlaces.add(place);
@@ -152,6 +150,59 @@ final class NativeWorldwidePlaceSearch {
     private static String shardKey(String value) {
         int first = value.codePointAt(0);
         return first >= 'a' && first <= 'z' ? new String(Character.toChars(first)) : "other";
+    }
+
+    private static List<String> queryWords(String normalizedQuery) {
+        List<String> words = new ArrayList<>(MAX_QUERY_WORDS);
+        for (String word : normalizedQuery.split("\\s+")) {
+            if (word.isEmpty() || isIgnoredSearchWord(word)) continue;
+            words.add(word);
+            if (words.size() == MAX_QUERY_WORDS) break;
+        }
+        return words;
+    }
+
+    private static boolean isIgnoredSearchWord(String word) {
+        return "of".equals(word) || "the".equals(word)
+                || "state".equals(word) || "province".equals(word)
+                || "territory".equals(word);
+    }
+
+    private static String joinWords(List<String> words) {
+        StringBuilder value = new StringBuilder();
+        for (String word : words) {
+            if (value.length() > 0) value.append(' ');
+            value.append(word);
+        }
+        return value.toString();
+    }
+
+    /**
+     * Every meaningful query word (up to four) must match. Words can match
+     * across the place name, ASCII spelling, aliases, admin area and country.
+     * Keep scores in the existing 0-8 range so India/Worldwide ranking remains
+     * comparable in the shared suggestion list.
+     */
+    private static int scorePlace(IndexedPlace place, List<String> words) {
+        int worstWordScore = 0;
+        for (String word : words) {
+            int wordScore = Math.min(score(place.name, word), score(place.asciiName, word));
+            for (String alias : place.aliases) {
+                wordScore = Math.min(wordScore, score(alias, word));
+                if (wordScore == 0) break;
+            }
+            if (wordScore > 2) {
+                int adminScore = score(place.admin1, word);
+                int countryScore = score(place.country, word);
+                int countryCodeScore = score(place.countryCode, word);
+                if (adminScore < 99) wordScore = Math.min(wordScore, adminScore + 4);
+                if (countryScore < 99) wordScore = Math.min(wordScore, countryScore + 5);
+                if (countryCodeScore < 99) wordScore = Math.min(wordScore, countryCodeScore + 6);
+            }
+            if (wordScore >= 99) return 99;
+            worstWordScore = Math.max(worstWordScore, wordScore);
+        }
+        return worstWordScore;
     }
 
     private static int score(String candidate, String query) {
