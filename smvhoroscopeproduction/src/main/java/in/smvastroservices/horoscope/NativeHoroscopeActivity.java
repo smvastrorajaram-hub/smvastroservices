@@ -863,6 +863,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void heading(String value, int textColor, int textSize) {
         TextView label = text(value, textSize, true);
         NativeUi.styleLabel(label);
+        label.setTextSize(textSize);
         label.setTextColor(textColor);
         NativeUi.addGap(page, this, 10);
         page.addView(label);
