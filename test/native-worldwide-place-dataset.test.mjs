@@ -42,16 +42,27 @@ test('worldwide GeoNames pack excludes India and preserves coordinates, IANA zon
   assert.equal(tokyo.timezone, 'Asia/Tokyo');
 });
 
-test('worldwide GeoNames records are sharded by searchable canonical and ASCII names', () => {
+test('worldwide GeoNames records are indexed by every searchable word and country/admin label', () => {
   const records = [
     {id:'1',name:'London',asciiName:'London',aliases:[],country:'United Kingdom',admin1:'England',latitude:51,longitude:0,timezone:'Europe/London',population:1000,countryCode:'GB'},
     {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
-    {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'}
+    {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'},
+    {id:'4',name:'New York City',asciiName:'New York City',aliases:['City of New York'],country:'United States',admin1:'New York',latitude:40.7,longitude:-74,timezone:'America/New_York',population:8000000,countryCode:'US'}
   ];
   const shards = buildWorldPlaceShards(records);
-  assert.ok(shards.get('l').some(row => row[1] === 'London'));
-  assert.ok(shards.get('other').some(row => row[1] === '東京'));
-  assert.ok(shards.get('t').some(row => row[1] === '東京'));
+  const hasPlace = (key, name) => shards.get(key)?.some(row => row[1] === name) ?? false;
+
+  assert.ok(hasPlace('l', 'London'), 'canonical first-word search remains available');
+  assert.ok(hasPlace('y', 'New York City'), 'a later name word must be available from its own initial shard');
+  assert.ok(hasPlace('c', 'New York City'), 'an alias word must be available from its own initial shard');
+  assert.ok(hasPlace('u', 'London'), 'country-name search must be available from the country initial');
+  assert.ok(hasPlace('k', 'London'), 'every country-name word must be indexed');
+  assert.ok(hasPlace('e', 'London'), 'administrative-area search must be available from the admin initial');
+  assert.ok(hasPlace('g', 'Cologne'), 'country search must find Cologne through Germany');
+  assert.ok(hasPlace('n', 'Cologne'), 'multi-word administrative-area search must find Cologne');
+  assert.ok(hasPlace('y', 'New York City'), 'state search must find New York');
+  assert.ok(shards.get('other')?.some(row => row[1] === '東京'));
+  assert.ok(shards.get('t')?.some(row => row[1] === '東京'));
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.ok(shards.get('k').some(row => row[1] === 'Cologne'), 'alternate name should be found from its own leading character');
   assert.ok(shards.get('c').some(row => row[1] === 'Cologne'));
