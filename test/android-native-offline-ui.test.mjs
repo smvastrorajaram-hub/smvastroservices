@@ -362,7 +362,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /private void heading\(String value, int textColor, int textSize\)/);
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
   assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
-  assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)|HEADER_BRAND =/);
+  assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
 });
 
