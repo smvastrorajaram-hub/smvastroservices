@@ -164,9 +164,9 @@ public final class NativeCalendarActivity extends Activity {
         languageEnglish = choice(languageRow, "English", () -> setLanguage(true));
         caption("கோச்சாரக் கட்ட அமைப்பு / Chart Style");
         LinearLayout styleRow = choiceRow();
-        styleEast = choice(styleRow, "கிழக்கு / East", () -> setStyle(CalendarChartView.Style.EAST));
-        styleSouth = choice(styleRow, "தெற்கு / South", () -> setStyle(CalendarChartView.Style.SOUTH));
-        styleNorth = choice(styleRow, "வடக்கு / North", () -> setStyle(CalendarChartView.Style.NORTH));
+        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setStyle(CalendarChartView.Style.EAST));
+        styleSouth = choice(styleRow, "தெற்கு\nSouth", () -> setStyle(CalendarChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வடக்கு\nNorth", () -> setStyle(CalendarChartView.Style.NORTH));
         refreshChoices();
 
         monthCard = NativeUi.addSectionCard(page, this, "");
