@@ -106,8 +106,8 @@ final class CalendarMonthView {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(2), dp(5), dp(2), dp(5));
-        box.setMinimumHeight(dp(86));
+        box.setPadding(dp(2), dp(3), dp(2), dp(3));
+        box.setMinimumHeight(dp(82));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(8));
         bg.setColor(selected ? NativeUi.SELECTED_DAY_FILL : android.graphics.Color.WHITE);
@@ -132,6 +132,7 @@ final class CalendarMonthView {
         number.setTextSize(17);
         number.setTypeface(Typeface.DEFAULT_BOLD);
         number.setGravity(Gravity.CENTER);
+        number.setIncludeFontPadding(false);
         number.setTextColor(day.optBoolean("sunday") || day.optBoolean("holiday") ? NativeUi.SUNDAY_TEXT : NativeUi.INK);
         box.addView(number);
 
@@ -139,6 +140,9 @@ final class CalendarMonthView {
         tamil.setText(day.optString("tamilDay", "—"));
         tamil.setTextSize(12);
         tamil.setGravity(Gravity.CENTER);
+        tamil.setMaxLines(1);
+        tamil.setEllipsize(TextUtils.TruncateAt.END);
+        tamil.setIncludeFontPadding(false);
         tamil.setTextColor(NativeUi.INK);
         box.addView(tamil);
 
@@ -150,6 +154,7 @@ final class CalendarMonthView {
             TextView t = new TextView(context);
             t.setText((i > 0 ? "·" : "") + n);
             t.setTextSize(11);
+            t.setIncludeFontPadding(false);
             t.setTextColor(n >= 16 ? NativeUi.KRISHNA_TEXT : NativeUi.SHUKLA_TEXT);
             tithiRow.addView(t);
         }
@@ -159,7 +164,8 @@ final class CalendarMonthView {
         if (events != null && events.length() > 0) {
             TextView ev = new TextView(context);
             ev.setText(events.optString(0) + (events.length() > 1 ? " +" + (events.length() - 1) : ""));
-            ev.setTextSize(9);
+            ev.setTextSize(10);
+            ev.setIncludeFontPadding(false);
             ev.setMaxLines(2);
             ev.setEllipsize(TextUtils.TruncateAt.END);
             ev.setGravity(Gravity.CENTER);

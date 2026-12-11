@@ -11,6 +11,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TableLayout;
 import android.widget.TableRow;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -32,10 +33,30 @@ final class CalendarReportView {
 
     private final Context context;
     private final List<CalendarChartView> chartViews = new ArrayList<>();
+    private final List<LazySection> lazySections = new ArrayList<>();
+    private LinearLayout activeHost;
+    private ScrollView activeViewport;
+    private CalendarChartView.Style activeStyle = CalendarChartView.Style.SOUTH;
+    private boolean activeEnglish;
+    private Slots activeSlots;
+
+    private static final class LazySection {
+        final LinearLayout card;
+        final LinearLayout body;
+        final JSONObject data;
+        boolean rendered;
+
+        LazySection(LinearLayout card, LinearLayout body, JSONObject data) {
+            this.card = card;
+            this.body = body;
+            this.data = data;
+        }
+    }
 
     CalendarReportView(Context context) { this.context = context; }
 
     void updateChartStyle(CalendarChartView.Style style) {
+        activeStyle = style;
         for (java.util.Iterator<CalendarChartView> it = chartViews.iterator(); it.hasNext();) {
             CalendarChartView chart = it.next();
             if (chart.getParent() == null) it.remove();
@@ -43,16 +64,77 @@ final class CalendarReportView {
         }
     }
 
-    void render(LinearLayout host, JSONArray sections, CalendarChartView.Style style, boolean english, Slots slots) {
+    void render(LinearLayout host, JSONArray sections, CalendarChartView.Style style,
+                boolean english, Slots slots, ScrollView viewport) {
         host.removeAllViews();
         chartViews.clear();
+        lazySections.clear();
+        activeHost = host;
+        activeViewport = viewport;
+        activeStyle = style;
+        activeEnglish = english;
+        activeSlots = slots;
         if (sections == null) return;
+
         for (int i = 0; i < sections.length(); i++) {
             JSONObject section = sections.optJSONObject(i);
             if (section == null) continue;
             LinearLayout card = NativeUi.addSectionCard(host, context, section.optString("title"));
-            renderBlocks(card, section.optJSONArray("blocks"), style, english, slots);
+            LinearLayout body = new LinearLayout(context);
+            body.setOrientation(LinearLayout.VERTICAL);
+            card.addView(body, matchWrap());
+            lazySections.add(new LazySection(card, body, section));
         }
+
+        if (activeViewport != null) {
+            activeViewport.setOnScrollChangeListener((view, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                    renderVisibleSections(scrollY));
+        }
+        host.post(() -> renderVisibleSections(activeViewport == null ? 0 : activeViewport.getScrollY()));
+    }
+
+    /** Only materialize report blocks near the visible part of the outer ScrollView. */
+    void renderVisibleSections(int scrollY) {
+        if (activeHost == null) return;
+        if (activeViewport == null) {
+            for (LazySection section : lazySections) renderSection(section);
+            return;
+        }
+        int viewportHeight = Math.max(activeViewport.getHeight(), dp(420));
+        int visibleTop = Math.max(0, scrollY - dp(72));
+        int visibleBottom = scrollY + viewportHeight + dp(144);
+        int[] hostWindowPosition = new int[2];
+        int[] viewportWindowPosition = new int[2];
+        activeHost.getLocationInWindow(hostWindowPosition);
+        activeViewport.getLocationInWindow(viewportWindowPosition);
+        int hostTop = hostWindowPosition[1] - viewportWindowPosition[1] + scrollY;
+        boolean changed = false;
+        for (LazySection section : lazySections) {
+            if (section.rendered) continue;
+            int top = hostTop + section.card.getTop();
+            int bottom = top + Math.max(section.card.getHeight(), dp(54));
+            if (top <= visibleBottom && bottom >= visibleTop) {
+                renderSection(section);
+                changed = true;
+            }
+        }
+        if (changed) {
+            LinearLayout host = activeHost;
+            ScrollView viewport = activeViewport;
+            host.post(() -> {
+                if (host == activeHost && viewport == activeViewport) {
+                    renderVisibleSections(viewport.getScrollY());
+                }
+            });
+        }
+    }
+
+    private void renderSection(LazySection section) {
+        if (section.rendered) return;
+        section.body.removeAllViews();
+        renderBlocks(section.body, section.data.optJSONArray("blocks"),
+                activeStyle, activeEnglish, activeSlots);
+        section.rendered = true;
     }
 
     void renderBlocks(LinearLayout card, JSONArray blocks, CalendarChartView.Style style, boolean english, Slots slots) {
@@ -85,6 +167,10 @@ final class CalendarReportView {
             TableRow tr = new TableRow(context);
             TextView key = NativeUi.tableCell(context, row.optString("label"), false, "");
             key.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            key.setMinWidth(dp(78));
+            key.setMaxWidth(dp(132));
+            key.setMaxLines(3);
+            key.setEllipsize(TextUtils.TruncateAt.END);
             tr.addView(key, cell());
             LinearLayout value = new LinearLayout(context);
             value.setOrientation(LinearLayout.VERTICAL);
@@ -96,6 +182,9 @@ final class CalendarReportView {
             TextView main = new TextView(context);
             main.setText(row.optString("value", "—"));
             main.setTextSize(14);
+            main.setMaxWidth(dp(220));
+            main.setMaxLines(5);
+            main.setEllipsize(TextUtils.TruncateAt.END);
             main.setTextColor(NativeUi.toneText(row.optString("tone")));
             value.addView(main);
             String tag = row.optString("tag");
@@ -119,6 +208,9 @@ final class CalendarReportView {
                 TextView detail = new TextView(context);
                 detail.setText(sub);
                 detail.setTextSize(12);
+                detail.setMaxWidth(dp(220));
+                detail.setMaxLines(4);
+                detail.setEllipsize(TextUtils.TruncateAt.END);
                 detail.setTextColor(NativeUi.MUTED);
                 detail.setPadding(0, dp(3), 0, 0);
                 value.addView(detail);
@@ -143,7 +235,12 @@ final class CalendarReportView {
 
     void table(LinearLayout card, JSONArray head, JSONArray rows, JSONArray tones) {
         HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setHorizontalScrollBarEnabled(true);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         TableLayout table = new TableLayout(context);
+        table.setShrinkAllColumns(false);
         if (head != null) {
             TableRow tr = new TableRow(context);
             for (int c = 0; c < head.length(); c++) tr.addView(NativeUi.tableCell(context, head.optString(c), true, ""), cell());
@@ -161,7 +258,8 @@ final class CalendarReportView {
             }
             table.addView(tr);
         }
-        scroll.addView(table);
+        scroll.addView(table, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(4);
         card.addView(scroll, lp);
