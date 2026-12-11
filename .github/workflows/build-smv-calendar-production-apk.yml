@@ -87,6 +87,45 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --no-build-cache :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease
 
+      - name: Validate existing permanent signing secrets
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        shell: bash
+        env:
+          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret_name in SMV_ANDROID_KEYSTORE_BASE64 SMV_ANDROID_KEYSTORE_PASSWORD SMV_ANDROID_KEY_ALIAS SMV_ANDROID_KEY_PASSWORD; do
+            [[ -n "$(printenv "$secret_name" || true)" ]] || { echo "::error::Missing signing secret: $secret_name"; exit 1; }
+          done
+          [[ "$SMV_ANDROID_KEY_ALIAS" == "smvastro-release" ]] || { echo "::error::Permanent key alias mismatch"; exit 1; }
+      - name: Restore existing permanent PKCS12 keystore
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        shell: bash
+        env:
+          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          keystore_path="$RUNNER_TEMP/smv-astro-release.p12"
+          printf '%s' "$SMV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          test -s "$keystore_path"
+          keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$SMV_ANDROID_KEYSTORE_PASSWORD" -alias "$SMV_ANDROID_KEY_ALIAS" >/dev/null
+          echo "SMV_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
+      - name: Build and sign SMV CALENDAR Release APK only
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        env:
+          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
+          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
+          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease
       - name: Verify packaged CALENDAR offline India, worldwide and Swiss Ephemeris assets
         shell: bash
         run: |
@@ -155,45 +194,6 @@ jobs:
                   f"{len(world_ids):,} worldwide places, attribution and all Swiss Ephemeris files."
               )
           PY
-      - name: Validate existing permanent signing secrets
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
-        shell: bash
-        env:
-          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
-          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
-          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
-          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for secret_name in SMV_ANDROID_KEYSTORE_BASE64 SMV_ANDROID_KEYSTORE_PASSWORD SMV_ANDROID_KEY_ALIAS SMV_ANDROID_KEY_PASSWORD; do
-            [[ -n "$(printenv "$secret_name" || true)" ]] || { echo "::error::Missing signing secret: $secret_name"; exit 1; }
-          done
-          [[ "$SMV_ANDROID_KEY_ALIAS" == "smvastro-release" ]] || { echo "::error::Permanent key alias mismatch"; exit 1; }
-      - name: Restore existing permanent PKCS12 keystore
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
-        shell: bash
-        env:
-          SMV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SMV_ANDROID_KEYSTORE_BASE64 }}
-          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
-          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          set +x
-          umask 077
-          keystore_path="$RUNNER_TEMP/smv-astro-release.p12"
-          printf '%s' "$SMV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
-          test -s "$keystore_path"
-          keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$SMV_ANDROID_KEYSTORE_PASSWORD" -alias "$SMV_ANDROID_KEY_ALIAS" >/dev/null
-          echo "SMV_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
-      - name: Build and sign SMV CALENDAR Release APK only
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
-        env:
-          SMV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SMV_ANDROID_KEYSTORE_PASSWORD }}
-          SMV_ANDROID_KEY_ALIAS: ${{ secrets.SMV_ANDROID_KEY_ALIAS }}
-          SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          gradle --no-daemon --no-build-cache -PsmvCalendarVersionName="$SMV_CALENDAR_ANDROID_VERSION_NAME" :smvcalendarproduction:clean :smvcalendarproduction:assembleRelease
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
