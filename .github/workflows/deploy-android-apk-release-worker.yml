@@ -227,10 +227,12 @@ jobs:
             const download = new URL(data.downloadUrl);
             if (data.packageName !== 'in.smvastroservices.smvastro' ||
                 !Number.isSafeInteger(Number(data.versionCode)) ||
-                Number(data.versionCode) < 1001 ||
+                Number(data.versionCode) < 1 ||
+                !Number.isSafeInteger(Number(data.releaseId)) ||
+                Number(data.releaseId) < 1 ||
                 !/^v[1-9][0-9]*\.[0-9]{1,3}$/.test(String(data.versionName || '')) ||
                 download.origin !== expectedOrigin ||
-                download.pathname !== '/download/' + String(data.versionCode)) {
+                download.pathname !== '/download/' + String(data.versionCode) + '/' + String(data.releaseId)) {
               throw new Error('Public APK release metadata failed package, version or download-origin validation.');
             }
           }
