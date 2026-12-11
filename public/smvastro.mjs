@@ -3431,9 +3431,7 @@ async function loadAdminAndroidAppReleaseFor(appId='astro'){
       '<div class="card"><b>APK size</b><div>'+escapeHtml(sizeLabel)+'</div></div>'+
       '<div class="card"><b>Storage</b><div>'+escapeHtml(provider)+'</div></div>'+
       '</div><p class="small">Uploaded: '+escapeHtml(uploaded)+'</p>';
-    msg.textContent=appId==='astro'
-      ?'SMV ASTRO signed APK is published. New uploads must use a higher versionCode and the same permanent Release signing key.'
-      :app.label+' signed APK is published. New uploads may use a higher or lower unique versionCode; the most recently uploaded APK becomes current. The same permanent Release signing key is required.';
+    msg.textContent=app.label+' signed APK is published. New uploads may use a higher or lower unique versionCode; the most recently uploaded APK becomes current. The same permanent Release signing key is required.';
     await loadAdminAndroidAppHistoryFor(appId);
   }catch(error){
     current.innerHTML='<div class="empty error">Unable to load '+escapeHtml(app.label)+' Android release.</div>';
