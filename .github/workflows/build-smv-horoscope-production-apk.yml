@@ -9,7 +9,7 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvhoroscopeproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
   push:
     branches: [main]
     paths: ["smvhoroscopeproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
@@ -41,7 +41,7 @@ jobs:
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run permanent signing and native runtime regression tests
-        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs
       - name: Verify independent signed-only workflow separation
         run: node --test --test-name-pattern="HOROSCOPE and CALENDAR have two independent signed-only production workflows" test/android-horoscope-calendar-production.test.mjs
       - name: Normalize manually entered HOROSCOPE version
