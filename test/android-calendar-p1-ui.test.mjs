@@ -263,7 +263,7 @@ test('Calendar Today • Now button is centred below Calculate instead of under 
 });
 
 
-test('Calendar chart-style buttons keep the same three-column row and show compact Tamil plus English labels', async () => {
+test('Calendar chart-style buttons keep the same three-column row and show Tamil plus English labels in one box', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
   assert.ok(activity.includes('styleEast = choice(styleRow, "கிழக்கு / East"'));
@@ -271,17 +271,17 @@ test('Calendar chart-style buttons keep the same three-column row and show compa
   assert.ok(activity.includes('styleNorth = choice(styleRow, "வடக்கு / North"'));
   const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
-  assert.equal((styleRow.match(/choice\(styleRow/g) || []).length, 3);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleSouth/);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleNorth/);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleEast/);
+  assert.equal((styleRow.match(/choice\\(styleRow/g) || []).length, 3);
+  assert.ok(activity.includes('NativeUi.styleCompactChoice(styleSouth'));
+  assert.ok(activity.includes('NativeUi.styleCompactChoice(styleNorth'));
+  assert.ok(activity.includes('NativeUi.styleCompactChoice(styleEast'));
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
-  assert.match(compact, /setTextSize\(11\)/);
-  assert.match(compact, /setSingleLine\(false\)/);
-  assert.match(compact, /setMaxLines\(2\)/);
-  assert.match(compact, /setGravity\(Gravity[.]CENTER\)/);
-  assert.match(compact, /setMinWidth\(0\)/);
-  assert.match(compact, /setMinimumWidth\(0\)/);
+  assert.ok(compact.includes('button.setTextSize(10)'));
+  assert.ok(compact.includes('button.setSingleLine(true)'));
+  assert.ok(compact.includes('button.setMaxLines(1)'));
+  assert.ok(compact.includes('button.setGravity(Gravity.CENTER)'));
+  assert.ok(compact.includes('button.setMinWidth(0)'));
+  assert.ok(compact.includes('button.setMinimumWidth(0)'));
 });
 
 test('Calendar header shows only a centred SMV CALENDAR title', async () => {
