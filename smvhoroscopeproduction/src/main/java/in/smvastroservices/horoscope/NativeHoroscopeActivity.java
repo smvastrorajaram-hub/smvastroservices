@@ -63,6 +63,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout locationResults;
     private final List<JSONObject> offlineLocationResults = new ArrayList<>();
     private final List<JSONObject> onlineLocationResults = new ArrayList<>();
+    private final float[] locationResultsTouchStartY = new float[1];
     private Runnable pendingLocationSearch;
     private long locationSearchGeneration;
     private boolean suppressLocationWatcher;
@@ -167,6 +168,28 @@ public final class NativeHoroscopeActivity extends Activity {
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);
         locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.setVerticalScrollBarEnabled(true);
+        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        locationResultsScroll.setOnTouchListener((view, event) -> {
+            android.view.ViewParent parent = view.getParent();
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    locationResultsTouchStartY[0] = event.getY();
+                    parent.requestDisallowInterceptTouchEvent(
+                            view.canScrollVertically(-1) || view.canScrollVertically(1));
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    float deltaY = event.getY() - locationResultsTouchStartY[0];
+                    int direction = deltaY > 0 ? -1 : 1;
+                    parent.requestDisallowInterceptTouchEvent(view.canScrollVertically(direction));
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    parent.requestDisallowInterceptTouchEvent(false);
+                    break;
+            }
+            return false;
+        });
         locationResultsScroll.addView(locationResults,
                 new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -437,14 +460,18 @@ public final class NativeHoroscopeActivity extends Activity {
     private void searchBirthLocation(String query, long generation) {
         locationWorker.execute(() -> {
             List<JSONObject> offlineRows;
+            String offlineError = null;
             try {
                 offlineRows = NativeIndiaPlaceSearch.search(
                         getApplicationContext(), query, 70);
             } catch (Exception error) {
                 offlineRows = new ArrayList<>();
+                offlineError = error.getClass().getSimpleName() + ": " +
+                        (error.getMessage() == null ? "Offline India data could not be opened." : error.getMessage());
             }
             List<JSONObject> result = offlineRows;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result));
+            String failure = offlineError;
+            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, failure));
         });
 
         // The online worldwide request runs independently. A slow or unavailable
@@ -458,7 +485,7 @@ public final class NativeHoroscopeActivity extends Activity {
             }
             if (onlineRows.isEmpty()) return;
             List<JSONObject> result = onlineRows;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, false, result));
+            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, false, result, null));
         });
     }
 
@@ -501,7 +528,7 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void updateBirthLocationSuggestions(String query, long generation,
-                                                boolean offline, List<JSONObject> rows) {
+                                                boolean offline, List<JSONObject> rows, String offlineError) {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
@@ -538,9 +565,14 @@ public final class NativeHoroscopeActivity extends Activity {
 
         if (shown == 0) {
             locationResultsScroll.setVisibility(android.view.View.GONE);
-            locationStatus.setText("பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
+            if (offline && offlineError != null) {
+                locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை: " + offlineError);
+            } else {
+                locationStatus.setText("Offline-ல் பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
+            }
         } else {
             locationResultsScroll.setVisibility(android.view.View.VISIBLE);
+            locationResultsScroll.post(() -> locationResultsScroll.scrollTo(0, 0));
             locationStatus.setText(shown + " இடங்கள் கிடைத்துள்ளன. சரியான ஊரைத் தேர்வு செய்யவும்.");
         }
     }
