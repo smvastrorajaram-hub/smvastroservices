@@ -354,7 +354,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
 
   assert.match(activity, /NativeUi\.addHeader\(page, this, "SMV HOROSCOPE", "ஜாதகம் \/ Horoscope"\)/);
   assert.doesNotMatch(activity, /Website Horoscope|Native Offline Engine|ஜாதகம் •/);
-  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BORDER_GOLD, 17)');
+  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
   const language = activity.indexOf('TextView languageCaption = text("பலன் மொழி / Result Language"');
   assert.ok(create >= 0 && language > create);
   assert.match(activity.slice(create, language), /NativeUi\.addGap\(page, this, 5\)/,
@@ -362,6 +362,9 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /private void heading\(String value, int textColor, int textSize\)/);
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
   assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
+  assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
+  assert.match(activity, /NativeUi\.addGap\(page, this, 4\);\s*heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\);\s*NativeUi\.addGap\(page, this, 8\)/);
+  assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
 });
@@ -371,7 +374,7 @@ test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Fire
   const gradle = await read('smvhoroscopeproduction/build.gradle');
 
   const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BORDER_GOLD, 17)');
+  const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
   assert.ok(header >= 0 && create > header, 'Create Horoscope begins immediately after the app header.');
   assert.doesNotMatch(source, /Firebase|Email|Password|Register|Login|Logout|accountEmail|accountPassword|accountName|accountPhone|registrationFields|authStatus/i);
   assert.doesNotMatch(source, /signInWithPassword|signUp|send-verification-email|send-password-reset-email|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker|AUTH_PREFS|SMV_FIREBASE_API_KEY/);

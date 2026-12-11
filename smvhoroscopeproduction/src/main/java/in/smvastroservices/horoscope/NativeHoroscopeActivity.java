@@ -161,9 +161,9 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.stylePage(page);
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
+        NativeUi.addGap(page, this, 4);
+        heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20);
         NativeUi.addGap(page, this, 8);
-        heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BORDER_GOLD, 17);
-        NativeUi.addGap(page, this, 5);
         TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
         NativeUi.styleLabel(languageCaption);
         page.addView(languageCaption);
@@ -865,7 +865,7 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleLabel(label);
         label.setTextSize(textSize);
         label.setTextColor(textColor);
-        NativeUi.addGap(page, this, 10);
+        NativeUi.addGap(page, this, 8);
         page.addView(label);
     }
 

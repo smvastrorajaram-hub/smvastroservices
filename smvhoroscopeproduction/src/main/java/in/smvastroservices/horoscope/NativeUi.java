@@ -21,6 +21,7 @@ public final class NativeUi {
     public static final int MUTED = Color.parseColor("#8A6A55");
     public static final int ACCENT = Color.parseColor("#B8860B");
     public static final int BORDER_GOLD = Color.parseColor("#E8B64C");
+    public static final int BRIGHT_BOLD_GOLD = Color.parseColor("#996100");
 
     private static final String FONT = "serif";
     private static final int PAGE_BG = Color.parseColor("#FFF6E3");
