@@ -216,16 +216,13 @@ public final class NativeUi {
         button.setElevation(0);
     }
 
-    /** Framed result card that holds a section title and its native content. */
+    /** Unframed result section that holds a section title and its native content. */
     public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 14));
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(SURFACE);
-        d.setCornerRadius(dp(context, CARD_RADIUS_DP));
-        d.setStroke(dp(context, CARD_STROKE_DP), SURFACE_STROKE);
-        card.setBackground(d);
+        // Report sections flow directly on the page; only the section heading
+        // and its contents remain, without a rounded outer card or border.
+        card.setPadding(0, dp(context, 8), 0, dp(context, 6));
         if (title != null && !title.isEmpty()) {
             TextView heading = new TextView(context);
             heading.setText(title);
@@ -244,7 +241,7 @@ public final class NativeUi {
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(context, 12);
+        lp.topMargin = dp(context, 10);
         parent.addView(card, lp);
         return card;
     }
