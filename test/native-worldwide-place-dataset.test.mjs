@@ -66,7 +66,7 @@ test('worldwide full location records are stored once; alternate names use refer
   assert.equal(cologne.row[7], 6);
 
   const findIndex = (initial, term) => (indexShards.get(initial) || []).find(row =>
-    row[4].some(pair => pair[0] === term));
+    row[3].includes(term));
   const aliasReference = findIndex('k', 'koln');
   assert.ok(aliasReference, 'alternate-name search must have its own initial-letter index');
   assert.equal(aliasReference[0], 'c', 'alternate-name index points to canonical master shard');
@@ -75,11 +75,13 @@ test('worldwide full location records are stored once; alternate names use refer
   assert.equal(findIndex('t', 'tokyo')[0], 'other', 'ASCII names point to a non-Latin canonical master record');
   assert.equal(findIndex('other', '東京')[0], 'other');
 
-  assert.equal(aliasReference.length, 5);
+  assert.equal(aliasReference.length, 4);
   assert.equal(aliasReference.some(value => value === 50 || value === 6 || value === 'Europe/Berlin'), false);
-  assert.ok(aliasReference[4].some(pair => pair[0] === 'koln' && pair[1] === 0));
-  assert.ok(findIndex('u', 'united kingdom')[4].some(pair => pair[1] === 5),
-    'country search terms retain their lower ranking weight');
+  assert.ok(aliasReference[3].includes('koln'));
+  assert.equal(masterFor('3').row[4], 'Germany', 'country remains present in the full master record');
+  assert.equal(masterFor('3').row[5], 'North Rhine-Westphalia', 'state remains present in the full master record');
+  assert.equal(findIndex('u', 'united kingdom'), undefined,
+    'country/state display data is not duplicated in each first-letter search shard');
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });

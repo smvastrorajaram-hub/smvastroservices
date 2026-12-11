@@ -116,35 +116,26 @@ export function buildWorldPlaceShards(records) {
     ]);
 
     const termsByInitial = new Map();
-    const addTerm = (raw, weight) => {
+    const addTerm = raw => {
       const term = normalizeName(raw);
       if (!term) return;
       const initial = chooseWorldShardKey(term);
-      if (!termsByInitial.has(initial)) termsByInitial.set(initial, new Map());
-      const terms = termsByInitial.get(initial);
-      const previousWeight = terms.get(term);
-      if (previousWeight === undefined || weight < previousWeight) {
-        terms.set(term, weight);
-      }
+      if (!termsByInitial.has(initial)) termsByInitial.set(initial, new Set());
+      termsByInitial.get(initial).add(term);
     };
 
-    addTerm(place.name, 0);
-    addTerm(place.asciiName, 0);
-    for (const alias of place.aliases) addTerm(alias, 0);
-    addTerm(place.admin1, 4);
-    addTerm(place.country, 5);
+    addTerm(place.name);
+    addTerm(place.asciiName);
+    for (const alias of place.aliases) addTerm(alias);
 
     for (const [initial, terms] of termsByInitial) {
       if (!indexShards.has(initial)) indexShards.set(initial, []);
-      const weightedTerms = [...terms.entries()]
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([term, weight]) => [term, weight]);
+      const normalizedTerms = [...terms].sort((a, b) => a.localeCompare(b));
       indexShards.get(initial).push([
         masterKey,
         masterRowIndex,
         Math.max(0, Number(place.population) || 0),
-        normalizeName(place.name),
-        weightedTerms
+        normalizedTerms
       ]);
     }
   }

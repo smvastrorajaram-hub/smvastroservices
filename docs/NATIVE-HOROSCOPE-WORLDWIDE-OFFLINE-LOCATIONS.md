@@ -11,9 +11,9 @@ The worldwide pack is a separate build-generated asset under native/places/world
 The worldwide data is split into two logically separate gzip-compressed stores:
 
 - records/ contains the full location rows. Each GeoNames location appears exactly once, in the shard keyed by its canonical place-name initial.
-- index/ contains compact search entries keyed by the initial of a searchable term. Each entry stores only the master shard key, row index, population/sort metadata, and normalized weighted terms.
+- index/ contains compact search entries keyed by the initial of a searchable term. Each entry stores only the master shard key, row index, population metadata and normalized name/ASCII/alternate-name terms.
 
-Canonical names, ASCII spellings and up to six alternate names point back to the same master record. State and country names remain available as lower-priority search terms. They are not copied as full location rows into multiple files.
+Canonical names, ASCII spellings and up to six alternate names point back to the same master record. Country and administrative-area values remain in the master record for result display, but are not repeated throughout the search index.
 
 A selected master record retains its canonical and ASCII names, aliases, country, first-level administrative area, WGS84 latitude/longitude, IANA timezone, population and country code.
 

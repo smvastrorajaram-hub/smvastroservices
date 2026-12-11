@@ -66,7 +66,8 @@ final class NativeWorldwidePlaceSearch {
 
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.entry.population).reversed())
-                .thenComparing(item -> item.entry.sortName));
+                .thenComparing(item -> item.entry.masterShardKey)
+                .thenComparingInt(item -> item.entry.masterRowIndex));
 
         int resultCount = Math.min(limit, matches.size());
         Map<String, JSONArray> loadedMasterShards = new HashMap<>();
@@ -114,27 +115,23 @@ final class NativeWorldwidePlaceSearch {
                     throw new InterruptedException("Worldwide location search superseded.");
                 }
                 JSONArray row = rows.optJSONArray(i);
-                if (row == null || row.length() < 5) continue;
+                if (row == null || row.length() < 4) continue;
 
                 String masterKey = row.optString(0, "").trim();
                 int masterRowIndex = row.optInt(1, -1);
                 if (masterKey.isEmpty() || masterRowIndex < 0) continue;
                 long population = Math.max(0L, row.optLong(2, 0L));
-                String sortName = row.optString(3, "").trim();
-                JSONArray termRows = row.optJSONArray(4);
+                JSONArray termRows = row.optJSONArray(3);
                 if (termRows == null || termRows.length() == 0) continue;
 
-                List<SearchTerm> terms = new ArrayList<>(termRows.length());
+                List<String> terms = new ArrayList<>(termRows.length());
                 for (int j = 0; j < termRows.length(); j++) {
-                    JSONArray termRow = termRows.optJSONArray(j);
-                    if (termRow == null || termRow.length() < 2) continue;
-                    String term = termRow.optString(0, "").trim();
-                    int weight = Math.max(0, Math.min(5, termRow.optInt(1, 0)));
-                    if (!term.isEmpty()) terms.add(new SearchTerm(term, weight));
+                    String term = termRows.optString(j, "").trim();
+                    if (!term.isEmpty()) terms.add(term);
                 }
                 if (!terms.isEmpty()) {
                     entries.add(new IndexedSearchEntry(masterKey, masterRowIndex,
-                            population, sortName, terms));
+                            population, terms));
                 }
             }
 
@@ -231,36 +228,24 @@ final class NativeWorldwidePlaceSearch {
         }
     }
 
-    private static final class SearchTerm {
-        final String value;
-        final int weight;
-        SearchTerm(String value, int weight) {
-            this.value = value;
-            this.weight = weight;
-        }
-    }
-
     private static final class IndexedSearchEntry {
         final String masterShardKey;
         final int masterRowIndex;
         final long population;
-        final String sortName;
-        final List<SearchTerm> terms;
+        final List<String> terms;
 
         IndexedSearchEntry(String masterShardKey, int masterRowIndex, long population,
-                           String sortName, List<SearchTerm> terms) {
+                           List<String> terms) {
             this.masterShardKey = masterShardKey;
             this.masterRowIndex = masterRowIndex;
             this.population = population;
-            this.sortName = sortName;
             this.terms = terms;
         }
 
         int score(String query) {
             int best = 99;
-            for (SearchTerm term : terms) {
-                int termScore = NativeWorldwidePlaceSearch.score(term.value, query);
-                if (termScore < 99) best = Math.min(best, termScore + term.weight);
+            for (String term : terms) {
+                best = Math.min(best, NativeWorldwidePlaceSearch.score(term, query));
                 if (best == 0) break;
             }
             return best;
