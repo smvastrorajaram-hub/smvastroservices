@@ -32,6 +32,7 @@ public final class NativeUi {
     private static final int HEADER_START = Color.parseColor("#6D1020");
     private static final int HEADER_END = Color.parseColor("#9B1B30");
     private static final int HEADER_STROKE = Color.parseColor("#E8B64C");
+    private static final int HEADER_BRAND = Color.parseColor("#F5D78E");
     private static final int HEADER_DETAIL = Color.parseColor("#FBE9C0");
     private static final int HEADER_BAR = Color.parseColor("#E8B64C");
     private static final int BUTTON_START = Color.parseColor("#8E1B2E");
