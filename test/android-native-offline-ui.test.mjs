@@ -431,7 +431,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /bundled-india-place-data/);
 
   assert.match(offline, /native\/places\/india\//);
-  assert.match(offline, /row[.]optString\(6, ""\)/);
+  assert.match(offline, /row[.]optString\(6,\s*""\)/);
   assert.match(offline, /offline-india/);
   assert.match(offline, /complete 557,995-record GeoNames dataset/);
   assert.match(offline, /SHARD_CACHE/);
