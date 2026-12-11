@@ -36,9 +36,54 @@ if [ -z "$pid" ]; then
 fi
 
 sleep 10
-adb exec-out screencap -p > calendar-native-smoke.png
-test -s calendar-native-smoke.png
-timeout 120s adb shell uiautomator dump /sdcard/calendar-window.xml >/dev/null
-adb pull /sdcard/calendar-window.xml calendar-native-smoke-window.xml
-grep -q "SMV CALENDAR" calendar-native-smoke-window.xml
+
+# Capture the app first, then inspect the active accessibility window. Some
+# emulator boots surface a Pixel Launcher ANR dialog over a successfully
+# resumed Calendar Activity. Dismiss that system-only dialog with Wait and
+# retry before deciding that the native app itself failed to launch.
+for attempt in $(seq 1 3); do
+  adb exec-out screencap -p > calendar-native-smoke.png
+  test -s calendar-native-smoke.png
+  timeout 120s adb shell uiautomator dump /sdcard/calendar-window.xml >/dev/null
+  adb pull /sdcard/calendar-window.xml calendar-native-smoke-window.xml >/dev/null
+
+  if grep -Fq "SMV CALENDAR" calendar-native-smoke-window.xml; then
+    break
+  fi
+
+  if grep -Fq "Pixel Launcher isn't responding" calendar-native-smoke-window.xml; then
+    wait_point="$(python3 - calendar-native-smoke-window.xml <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+for node in root.iter("node"):
+    if node.attrib.get("resource-id") == "android:id/aerr_wait":
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
+                             node.attrib.get("bounds", ""))
+        if match:
+            left, top, right, bottom = map(int, match.groups())
+            print((left + right) // 2, (top + bottom) // 2)
+            raise SystemExit(0)
+raise SystemExit(1)
+PY
+)"
+    if [ -n "$wait_point" ]; then
+      read -r wait_x wait_y <<< "$wait_point"
+      echo "Dismissing transient Pixel Launcher ANR dialog with Wait (attempt $attempt)."
+      adb shell input tap "$wait_x" "$wait_y"
+      sleep 5
+      continue
+    fi
+  fi
+
+  break
+done
+
 test -s calendar-native-smoke-window.xml
+if ! grep -Fq "SMV CALENDAR" calendar-native-smoke-window.xml; then
+  echo "Calendar Activity launch completed, but the expected app title is not present in the active UI hierarchy."
+  adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|NativeCalendarActivity" || true
+  exit 1
+fi

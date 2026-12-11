@@ -14,7 +14,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Month grid: Gregorian day, Tamil solar day, sunrise Tithi number(s) (green waxing,
@@ -29,6 +33,60 @@ final class CalendarMonthView {
     private final Context context;
 
     CalendarMonthView(Context context) { this.context = context; }
+
+    /**
+     * Draw the target month immediately while its Panchang details are being
+     * calculated. The real monthGrid result replaces these date-only cells.
+     */
+    void renderPlaceholder(LinearLayout card, int year, int month, String selectedDate,
+                           String today, boolean english, Listener listener) {
+        try {
+            String[] months = english
+                    ? new String[]{"January", "February", "March", "April", "May", "June",
+                        "July", "August", "September", "October", "November", "December"}
+                    : new String[]{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
+                        "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"};
+            String[] weekdays = english
+                    ? new String[]{"SU", "MO", "TU", "WE", "TH", "FR", "SA"}
+                    : new String[]{"ஞா", "தி", "செ", "பு", "வி", "வெ", "ச"};
+            GregorianCalendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+            calendar.clear();
+            calendar.set(year, month - 1, 1);
+            int firstWeekday = calendar.get(Calendar.DAY_OF_WEEK) - 1;
+            int totalDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
+
+            JSONObject placeholder = new JSONObject();
+            placeholder.put("title", months[month - 1] + " " + year);
+            placeholder.put("subtitle", "");
+            JSONArray weekdayRows = new JSONArray();
+            for (String weekday : weekdays) weekdayRows.put(weekday);
+            placeholder.put("weekdays", weekdayRows);
+            placeholder.put("firstWeekday", firstWeekday);
+
+            JSONArray days = new JSONArray();
+            for (int day = 1; day <= totalDays; day++) {
+                String iso = String.format(Locale.US, "%04d-%02d-%02d", year, month, day);
+                JSONObject item = new JSONObject();
+                item.put("date", iso);
+                item.put("day", day);
+                item.put("tamilDay", "—");
+                item.put("tithis", new JSONArray());
+                item.put("events", new JSONArray());
+                item.put("holiday", false);
+                item.put("sunday", (firstWeekday + day - 1) % 7 == 0);
+                days.put(item);
+            }
+            placeholder.put("days", days);
+            render(card, placeholder, selectedDate, today, listener);
+        } catch (Exception error) {
+            card.removeAllViews();
+            TextView fallback = new TextView(context);
+            fallback.setText(month + "/" + year);
+            fallback.setTextColor(NativeUi.INK);
+            fallback.setTextSize(16);
+            card.addView(fallback, CalendarReportView.matchWrap());
+        }
+    }
 
     void render(LinearLayout card, JSONObject month, String selectedDate, String today, Listener listener) {
         card.removeAllViews();

@@ -185,3 +185,73 @@ test('Android emulator smoke workflow boots without KVM and resolves the generat
   assert.match(smoke, /uiautomator dump/);
   assert.match(smoke, /SMV CALENDAR/);
 });
+
+
+test('Calendar emulator smoke retries the transient Pixel Launcher ANR dialog before failing UI capture', async () => {
+  const smoke = await read('.github/scripts/smv-calendar-emulator-smoke.sh');
+  assert.match(smoke, /Pixel Launcher isn't responding/);
+  assert.match(smoke, /android:id\/aerr_wait/);
+  assert.match(smoke, /re[.]fullmatch\(r"\\\[/);
+  assert.match(smoke, /adb shell input tap "\$wait_x" "\$wait_y"/);
+  assert.match(smoke, /for attempt in \$\(seq 1 3\)/);
+  assert.match(smoke, /grep -Fq "SMV CALENDAR" calendar-native-smoke-window[.]xml/);
+  assert.match(smoke, /dumpsys activity activities/);
+});
+
+test('Calendar Tamil Hora number header stays on one line on narrow phones', async () => {
+  const report = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarReportView.java');
+  const nativeReport = await read('public/horoscope/native-calendar-report.mjs');
+  assert.ok(nativeReport.includes("L(tamil, 'No.', 'எண்')"));
+  assert.match(report, /weight = column == 0 \? 0[.]18f : \(column == 1 \? 0[.]34f : 0[.]48f\)/);
+});
+
+test('Calendar Saturn Transit summary keeps its four rows but removes their bordered boxes only', async () => {
+  const report = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarReportView.java');
+  assert.match(report, /boolean plainSaturnKeyValues = "saturn"[.]equals\(sectionId\)/);
+  assert.match(report, /case "kv": keyValue\(card, block[.]optJSONArray\("rows"\), fullWidthTables, plainKeyValues\)/);
+  const plain = report.slice(report.indexOf('private void plainKeyValue'), report.indexOf('void table('));
+  assert.ok(plain.length > 0);
+  assert.doesNotMatch(plain, /setBackground|setStroke|GradientDrawable/);
+  assert.match(plain, /row[.]optString\("label"\)/);
+  assert.match(plain, /row[.]optString\("value", "—"\)/);
+  assert.match(report, /table\(card, block[.]optJSONArray\("head"\), block[.]optJSONArray\("rows"\)/);
+});
+
+test('Calendar shows the selected month grid immediately before offline month calculation finishes', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const monthView = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarMonthView.java');
+  const loadAll = activity.slice(activity.indexOf('private void loadAll'), activity.indexOf('private void scheduleReportRefresh'));
+  assert.ok(loadAll.indexOf('loadMonth(false)') < loadAll.indexOf('loadReport()'));
+  const selectDate = activity.slice(activity.indexOf('private void selectDate'), activity.indexOf('private void shiftMonth'));
+  assert.ok(selectDate.indexOf('selectedIso = iso') < selectDate.indexOf('date.setText'));
+  const loadMonth = activity.slice(activity.indexOf('private void loadMonth'), activity.indexOf('private void loadCatalog'));
+  assert.ok(loadMonth.indexOf('renderMonthPlaceholder(selectedDate)') < loadMonth.indexOf('runtime.calculate(input)'));
+  assert.match(activity, /monthCache[.]put\(key, result\)/);
+  assert.match(monthView, /void renderPlaceholder\(LinearLayout card, int year, int month/);
+  assert.match(monthView, /placeholder[.]put\("days", days\)/);
+  assert.match(monthView, /render\(card, placeholder, selectedDate, today, listener\)/);
+});
+
+test('Calendar moves Festivals and Holidays immediately below the month grid and removes the Today report card', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const monthCard = activity.indexOf('monthCard = NativeUi.addSectionCard');
+  const festivalsHost = activity.indexOf('festivalHost = new LinearLayout');
+  const inputs = activity.indexOf('LinearLayout inputs = NativeUi.addSectionCard');
+  assert.ok(monthCard >= 0 && monthCard < festivalsHost && festivalsHost < inputs);
+  assert.match(activity, /if \("festivals"[.]equals\(id\)\) \{[\s\S]*festivalSection = section/);
+  assert.match(activity, /renderFestivalSection\(festivalSection\)/);
+  assert.match(activity, /else if \(!"status"[.]equals\(id\)\)/);
+});
+
+test('Calendar Today • Now button is centred below Calculate instead of under Time', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const calculate = activity.indexOf('calculate.setText("கணக்கிடு');
+  const now = activity.indexOf('now.setText("இன்று / Today');
+  const status = activity.indexOf('status = text("கணக்கீட்டு இயந்திரம்');
+  assert.ok(calculate >= 0 && calculate < now && now < status);
+  assert.match(activity, /import android[.]view[.]Gravity;/);
+  assert.match(activity, /nowRow[.]setGravity\(Gravity[.]CENTER\)/);
+  assert.match(activity, /inputs[.]addView\(nowRow, nowRowParams\)/);
+  assert.doesNotMatch(activity.slice(activity.indexOf('time = field'), activity.indexOf('place = field')),
+    /now[.]setText/);
+});
