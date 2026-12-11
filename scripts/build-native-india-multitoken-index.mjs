@@ -83,32 +83,46 @@ export function buildIndiaSearchIndex(sourceShards) {
   const indexShards = new Map();
   for (const [id, entry] of byId) {
     const row = entry.row;
-    const name = normalizeIndiaSearchName(row[1]);
-    const state = normalizeIndiaSearchName(row[2]);
-    const district = normalizeIndiaSearchName(row[3]);
-    const aliases = Array.isArray(row[8])
-      ? [...new Set(row[8].map(normalizeIndiaSearchName).filter(Boolean))]
-      : [];
-    const indexKeys = new Set([
-      ...searchableWords(name).map(chooseIndiaSearchShardKey),
-      ...searchableWords(state).map(chooseIndiaSearchShardKey),
-      ...searchableWords(district).map(chooseIndiaSearchShardKey),
-      ...aliases.flatMap(searchableWords).map(chooseIndiaSearchShardKey)
-    ]);
+    const nameWords = searchableWords(row[1]);
+    const stateWords = searchableWords(row[2]);
+    const districtWords = searchableWords(row[3]);
+    const aliases = Array.isArray(row[8]) ? row[8] : [];
+    const aliasWords = [...new Set(aliases.flatMap(searchableWords))];
 
-    const indexRow = [
-      entry.masterShard,
-      entry.masterRowIndex,
-      Math.max(0, Number(row[7]) || 0),
-      name,
-      aliases,
-      district,
-      state,
-      id
-    ];
-    for (const key of indexKeys) {
+    // Store only the terms whose first character belongs to this shard.
+    // The complete source record stays in its original India shard.
+    const termsByInitial = new Map();
+    const addTerms = (terms, field) => {
+      for (const term of terms) {
+        const key = chooseIndiaSearchShardKey(term);
+        if (!termsByInitial.has(key)) {
+          termsByInitial.set(key, {
+            name: new Set(),
+            aliases: new Set(),
+            district: new Set(),
+            state: new Set()
+          });
+        }
+        termsByInitial.get(key)[field].add(term);
+      }
+    };
+    addTerms(nameWords, 'name');
+    addTerms(aliasWords, 'aliases');
+    addTerms(districtWords, 'district');
+    addTerms(stateWords, 'state');
+
+    for (const [key, terms] of termsByInitial) {
       if (!indexShards.has(key)) indexShards.set(key, []);
-      indexShards.get(key).push(indexRow);
+      indexShards.get(key).push([
+        entry.masterShard,
+        entry.masterRowIndex,
+        Math.max(0, Number(row[7]) || 0),
+        [...terms.name],
+        [...terms.aliases],
+        [...terms.district],
+        [...terms.state],
+        id
+      ]);
     }
   }
 
@@ -173,7 +187,9 @@ async function main() {
   let indexBytes = 0;
   for (const [key, rows] of [...built.indexShards.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const filename = key + '.json';
-    const serialized = JSON.stringify(rows);
+    // The final ID field is retained for unit tests, not packaged; the APK
+    // audit resolves each source-shard/row reference to its GeoNames ID.
+    const serialized = JSON.stringify(rows.map(row => row.slice(0, 7)));
     await writeFile(path.join(indexRoot, filename), serialized);
     shardManifest[key] = {
       file: filename,
