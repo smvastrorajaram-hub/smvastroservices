@@ -95,6 +95,7 @@ test('Calendar Event star choices display only the Nakshatra name', async () => 
 
 test('Android emulator CI enables KVM and explicitly opts into TCG only as fallback', async () => {
   const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
+  assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /Enable KVM group permissions for Android emulator/);
   assert.match(workflow, /99-kvm4all[.]rules/);
   assert.match(workflow, /sudo udevadm control --reload-rules/);
