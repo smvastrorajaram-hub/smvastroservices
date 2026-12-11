@@ -122,13 +122,13 @@ test('Calendar chart directions are arranged East, South and North in one compac
   const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு\\nSouth"');
   const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு\\nNorth"');
   assert.ok(east >= 0 && east < south && south < north);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleEast/);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleSouth/);
-  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleNorth/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleEast/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleSouth/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\(styleNorth/);
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
-  assert.match(compact, /setSingleLine\\(false\\)/);
-  assert.match(compact, /setMaxLines\\(2\\)/);
-  assert.match(compact, /setMinimumWidth\\(0\\)/);
+  assert.match(compact, /setSingleLine\(false\)/);
+  assert.match(compact, /setMaxLines\(2\)/);
+  assert.match(compact, /setMinimumWidth\(0\)/);
 });
 
 test('Calendar packages both offline location datasets with licence metadata and retains Swiss Ephemeris offline assets', async () => {
