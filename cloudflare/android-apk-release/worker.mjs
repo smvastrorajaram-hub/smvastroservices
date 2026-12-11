@@ -575,7 +575,7 @@ export function createAndroidApkReleaseWorker({
                 uploadedVersionCode: Number(apk.versionCode)
               }, appId === 'astro' ? 409 : 503);
             }
-            if (/UNIQUE constraint failed: android_app_releases\\.app_id, android_app_releases\\.version_code|UNIQUE constraint failed: android_app_releases\\.app_id|UNIQUE constraint failed: android_app_releases\\.version_code/i.test(message)) {
+            if (/UNIQUE constraint failed: android_app_releases\.app_id, android_app_releases\.version_code|UNIQUE constraint failed: android_app_releases\.app_id|UNIQUE constraint failed: android_app_releases\.version_code/i.test(message)) {
               return json(request, env, {
                 success: false,
                 error: 'This ' + appSpec.label + ' versionCode is already present in its history. Upload a different unused versionCode.',
