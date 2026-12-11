@@ -4,14 +4,14 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {deflateRawSync} from 'node:zlib';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
 import {
   buildWorldPlaceRecords,
   buildWorldPlaceShards,
   chooseWorldShardKey,
   readZipEntry
 } from '../scripts/build-native-worldwide-places.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function geonameRow({
   id, name, asciiName = name, aliases = '', latitude = '0', longitude = '0',
@@ -61,6 +61,7 @@ test('worldwide GeoNames records are indexed by every searchable word and countr
   assert.ok(hasPlace('y', 'New York City'), 'a later name word must be available from its own initial shard');
   assert.ok(hasPlace('c', 'New York City'), 'an alias word must be available from its own initial shard');
   assert.ok(hasPlace('u', 'London'), 'country-name search must be available from the country initial');
+  assert.ok(hasPlace('u', 'New York City'), 'four-word search candidate must be indexed by its fourth country word');
   assert.ok(hasPlace('k', 'London'), 'every country-name word must be indexed');
   assert.ok(hasPlace('e', 'London'), 'administrative-area search must be available from the admin initial');
   assert.ok(hasPlace('g', 'Cologne'), 'country search must find Cologne through Germany');
