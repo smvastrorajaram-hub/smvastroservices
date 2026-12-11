@@ -179,7 +179,7 @@ test('HOROSCOPE and CALENDAR keep independent signed release workflows with Cale
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug/i);
   assert.match(calendar, /Build unsigned CALENDAR APK for pull-request asset validation/);
-  assert.match(calendar, /if: \$\{\{ env[.]SMV_SIGNED_RELEASE != 'true' \}\});
+  assert.ok(calendar.includes("if: ${{ env.SMV_SIGNED_RELEASE != 'true' }}"));
   for (const workflow of [horoscope, calendar]) {
     assert.match(workflow, /SMV_ANDROID_KEYSTORE_BASE64/);
     assert.match(workflow, /smvastro-release/);
