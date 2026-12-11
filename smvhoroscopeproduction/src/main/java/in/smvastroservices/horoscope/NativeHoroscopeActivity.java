@@ -29,6 +29,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,6 +53,13 @@ public final class NativeHoroscopeActivity extends Activity {
     private Button utcPreviewButton;
     private Button calculate, authLogout;
     private TextView status, output, authStatus;
+    private LinearLayout resultHost;
+    private HoroscopeReport report;
+    private boolean englishResult;
+    private HoroscopeChartView.Style chartStyle = HoroscopeChartView.Style.SOUTH;
+    private Button languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
+    private JSONObject lastResult, lastGochara;
+    private String selectedPlace = "";
     private String sessionToken = "", sessionUid = "", sessionRole = "";
 
     @Override protected void onCreate(Bundle state) {
@@ -115,6 +124,20 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(authLogout, params());
         NativeUi.addGap(page, this, 16);
         heading("ஜாதகக் கணிப்பு / Create Horoscope");
+        TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
+        NativeUi.styleLabel(languageCaption);
+        page.addView(languageCaption);
+        LinearLayout languageRow = choiceRow();
+        languageTamil = choice(languageRow, "தமிழ்", () -> setResultLanguage(false));
+        languageEnglish = choice(languageRow, "English", () -> setResultLanguage(true));
+        TextView styleCaption = text("ஜாதகக் கட்ட அமைப்பு / Chart Style", 13, true);
+        NativeUi.styleLabel(styleCaption);
+        page.addView(styleCaption);
+        LinearLayout styleRow = choiceRow();
+        styleSouth = choice(styleRow, "தென் / South", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வட / North", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleEast = choice(styleRow, "கிழக்கு / East", () -> setChartStyle(HoroscopeChartView.Style.EAST));
+        refreshChoices();
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
         time = field(page, "பிறந்த நேரம் / Birth time", "10:05:25 PM");
@@ -166,6 +189,10 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
+        resultHost = new LinearLayout(this);
+        resultHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(resultHost, params());
+        report = new HoroscopeReport(this, resultHost);
         calculate.setOnClickListener(view -> calculate());
         setContentView(scroll);
     }
@@ -210,27 +237,33 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         calculate.setEnabled(false);
-        status.setText("முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
+        status.setText(englishResult ? "Calculating the complete horoscope…" : "முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                     time.getText().toString(), latitude.getText().toString(),
-                    longitude.getText().toString(), timezone.getText().toString(), "ta",
+                    longitude.getText().toString(), timezone.getText().toString(), resultLanguage(),
                     name.getText().toString());
+            // Transit chart uses the device's present date/time; birth data is unchanged.
+            Date now = new Date();
+            input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
+            input.put("dailyTime", new SimpleDateFormat("HH:mm:ss", Locale.US).format(now));
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
-                calculate.setEnabled(true);
                 if (error != null) {
-                    status.setText("கணக்கீடு தோல்வியடைந்தது");
+                    calculate.setEnabled(true);
+                    status.setText(englishResult ? "Calculation failed" : "கணக்கீடு தோல்வியடைந்தது");
+                    output.setVisibility(android.view.View.VISIBLE);
                     output.setText(rootMessage(error));
                     return;
                 }
-                status.setText("ஜாதகக் கணக்கீடு முடிந்தது • Offline");
                 JSONObject utc = result.optJSONObject("utcContext");
                 if (utc != null) {
                     utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
                             "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
                             "\nUTC Date & Time: " + utc.optString("utcDateTime"));
                 }
-                output.setText(formatResult(result));
+                lastResult = result;
+                lastGochara = null;
+                loadGochara(input, result);
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -239,117 +272,77 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private String formatResult(JSONObject result) {
+    /** Special Saturn periods and Jupiter favourable window from the natal Moon Rasi. */
+    private void loadGochara(JSONObject input, JSONObject result) {
         JSONObject chart = result.optJSONObject("chart");
-        StringBuilder text = new StringBuilder("SMV HOROSCOPE REPORT\n");
-        if (chart == null) {
-            text.append("Complete horoscope chart is unavailable.\n");
-            appendJsonValue(result, text, 0);
-            return text.toString();
+        int moonRasi = chart == null ? -1 : HoroscopeText.rasiIndex(chart.optString("moonRasi"));
+        if (moonRasi < 0) { finishCalculation(); return; }
+        try {
+            JSONObject gocharaInput = new JSONObject()
+                    .put("date", input.optString("dailyDate"))
+                    .put("time", input.optString("dailyTime"))
+                    .put("timezone", input.optString("timezone"))
+                    .put("janmaRasiIndex", moonRasi)
+                    .put("nowTimestamp", System.currentTimeMillis());
+            runtime.gochara(gocharaInput).whenComplete((value, error) -> runOnUiThread(() -> {
+                lastGochara = error == null ? value : null;
+                finishCalculation();
+            }));
+        } catch (Exception error) {
+            finishCalculation();
         }
-
-        String nativeName = chart.optString("nativeName");
-        if (!nativeName.isEmpty()) text.append("பெயர்: ").append(nativeName).append("\n");
-        JSONObject lagna = chart.optJSONObject("lagna");
-        text.append("\nலக்னம்\n");
-        if (lagna != null) {
-            text.append("ராசி: ").append(lagna.optString("rasi")).append("\n")
-                    .append("பாகை: ").append(lagna.optString("degree")).append("\n")
-                    .append("நட்சத்திரம்: ").append(lagna.optString("nakshatra"))
-                    .append("  பாதம்: ").append(lagna.optString("pada")).append("\n")
-                    .append("நவாம்சம்: ").append(lagna.optString("navamsa")).append("\n");
-        }
-
-        text.append("\nகிரக நிலைகள்\n");
-        JSONArray planets = chart.optJSONArray("planets");
-        if (planets != null) {
-            for (int i = 0; i < planets.length(); i++) {
-                JSONObject planet = planets.optJSONObject(i);
-                if (planet == null) continue;
-                text.append(planet.optString("name")).append("  ")
-                        .append(planet.optString("rasi")).append("  ")
-                        .append(planet.optString("degree")).append("  ")
-                        .append(planet.optString("nakshatra")).append(" ")
-                        .append(planet.optString("pada")).append("  ")
-                        .append("பாவம் ").append(planet.optString("bhava"));
-                if (planet.optBoolean("retrograde")) text.append("  (வ) ");
-                text.append("\n");
-            }
-        }
-
-        text.append("\nசட்பலம்\n");
-        if (planets != null) {
-            for (int i = 0; i < planets.length(); i++) {
-                JSONObject planet = planets.optJSONObject(i);
-                if (planet == null) continue;
-                JSONObject strength = planet.optJSONObject("strength6");
-                if (strength == null || !strength.optBoolean("available")) continue;
-                text.append(planet.optString("name")).append(": ")
-                        .append("விரூபம் ").append(strength.optString("totalVirupa"))
-                        .append("  ரூபம் ").append(strength.optString("totalRupa"))
-                        .append("  விகிதம் ").append(strength.optString("ratio"));
-                if (!strength.isNull("rankText")) text.append("  ").append(strength.optString("rankText"));
-                text.append("\n");
-                JSONObject components = strength.optJSONObject("components");
-                if (components != null) appendJsonValue(components, text, 1);
-            }
-        }
-
-        JSONObject bhavaBala = chart.optJSONObject("bhavaBala");
-        if (bhavaBala != null) {
-            text.append("\nபாவ பலம் (ஸ்ரீபதி)\n");
-            appendJsonValue(bhavaBala, text, 0);
-        }
-
-        JSONObject birthPanchang = result.optJSONObject("birthPanchang");
-        if (birthPanchang != null) {
-            text.append("\nபிறப்பு பஞ்சாங்கம்\n");
-            appendJsonValue(birthPanchang, text, 0);
-        }
-
-        JSONObject phase4 = result.optJSONObject("phase4");
-        if (phase4 != null) {
-            text.append("\nவிம்சோத்தரி தசை விவரங்கள்\n");
-            appendJsonValue(phase4, text, 0);
-        }
-
-        text.append("\nமுழு கணக்கீட்டு விவரங்கள்\n");
-        appendJsonValue(result, text, 0);
-        return text.toString();
     }
 
-    // Render every field returned by the existing full calculation engine as
-    // readable native text; do not dump a single opaque JSON string.
-    private void appendJsonValue(Object value, StringBuilder out, int depth) {
-        String indent = new String(new char[Math.min(depth, 8)]).replace('\0', ' ');
-        if (value instanceof JSONObject) {
-            JSONObject object = (JSONObject) value;
-            java.util.Iterator<String> keys = object.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                Object child = object.opt(key);
-                if (child == null || child == JSONObject.NULL) continue;
-                String label = key.replaceAll("([a-z])([A-Z])", "$1 $2");
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append("\n").append(indent).append(label).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append(label).append(": ").append(String.valueOf(child)).append("\n");
-                }
-            }
-        } else if (value instanceof JSONArray) {
-            JSONArray array = (JSONArray) value;
-            for (int i = 0; i < array.length(); i++) {
-                Object child = array.opt(i);
-                if (child == null || child == JSONObject.NULL) continue;
-                if (child instanceof JSONObject || child instanceof JSONArray) {
-                    out.append(indent).append("• ").append(i + 1).append("\n");
-                    appendJsonValue(child, out, depth + 1);
-                } else {
-                    out.append(indent).append("• ").append(String.valueOf(child)).append("\n");
-                }
-            }
-        }
+    private void finishCalculation() {
+        calculate.setEnabled(true);
+        status.setText(englishResult ? "Horoscope calculation complete • Offline" : "ஜாதகக் கணக்கீடு முடிந்தது • Offline");
+        renderReport();
+    }
+
+    private void renderReport() {
+        if (lastResult == null || report == null) return;
+        output.setVisibility(android.view.View.GONE);
+        report.render(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name.getText().toString());
+    }
+
+    private String resultLanguage() { return englishResult ? "en" : "ta"; }
+
+    private void setResultLanguage(boolean english) {
+        englishResult = english;
+        refreshChoices();
+        renderReport();
+    }
+
+    private void setChartStyle(HoroscopeChartView.Style style) {
+        chartStyle = style;
+        refreshChoices();
+        renderReport();
+    }
+
+    private void refreshChoices() {
+        NativeUi.styleChoice(languageTamil, !englishResult);
+        NativeUi.styleChoice(languageEnglish, englishResult);
+        NativeUi.styleChoice(styleSouth, chartStyle == HoroscopeChartView.Style.SOUTH);
+        NativeUi.styleChoice(styleNorth, chartStyle == HoroscopeChartView.Style.NORTH);
+        NativeUi.styleChoice(styleEast, chartStyle == HoroscopeChartView.Style.EAST);
+    }
+
+    private LinearLayout choiceRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        page.addView(row, params());
+        return row;
+    }
+
+    private Button choice(LinearLayout row, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        int gap = dp(4);
+        lp.setMargins(gap, gap, gap, gap);
+        row.addView(button, lp);
+        return button;
     }
 
     private EditText hiddenValue(String value) {
@@ -425,8 +418,9 @@ public final class NativeHoroscopeActivity extends Activity {
                     latitude.setText(String.valueOf(lat));
                     longitude.setText(String.valueOf(lon));
                     timezone.setText(zoneId);
+                    selectedPlace = place.optString("place", "");
                     locationStatus.setText("தேர்வு செய்த இடம்: " + place.optString("place", "")
-                            + "\\nTime Zone: " + zoneId);
+                            + "\nTime Zone: " + zoneId);
                     previewUtcBirthTime();
                 });
             } catch (Exception error) {

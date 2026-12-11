@@ -193,6 +193,96 @@ public final class NativeUi {
         page.addView(gap, new LinearLayout.LayoutParams(1, dp(gap, heightDp)));
     }
 
+
+    /** Segmented selector button (language / chart style) in the Temple Parchment palette. */
+    public static void styleChoice(Button button, boolean selected) {
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(bold());
+        button.setMinHeight(dp(button, 46));
+        button.setMinimumHeight(dp(button, 46));
+        button.setPadding(dp(button, 8), dp(button, 6), dp(button, 8), dp(button, 6));
+        if (selected) {
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{BUTTON_START, BUTTON_END});
+            bg.setCornerRadius(dp(button, 23));
+            bg.setStroke(dp(button, 2), BUTTON_STROKE);
+            button.setBackground(bg);
+            button.setTextColor(BUTTON_TEXT);
+        } else {
+            button.setBackground(surface(button, STATUS_FILL, SURFACE_STROKE, 23, 1));
+            button.setTextColor(INK);
+        }
+        button.setElevation(0);
+    }
+
+    /** Framed result card that holds a section title and its native content. */
+    public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 14));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(SURFACE);
+        d.setCornerRadius(dp(context, CARD_RADIUS_DP));
+        d.setStroke(dp(context, CARD_STROKE_DP), SURFACE_STROKE);
+        card.setBackground(d);
+        if (title != null && !title.isEmpty()) {
+            TextView heading = new TextView(context);
+            heading.setText(title);
+            heading.setTextColor(Color.parseColor("#8E1B2E"));
+            heading.setTextSize(17);
+            heading.setTypeface(bold());
+            heading.setGravity(Gravity.CENTER_HORIZONTAL);
+            heading.setPadding(0, 0, 0, dp(context, 4));
+            card.addView(heading);
+            View bar = new View(context);
+            bar.setBackgroundColor(HEADER_BAR);
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(context, 46), dp(context, 3));
+            barParams.gravity = Gravity.CENTER_HORIZONTAL;
+            barParams.bottomMargin = dp(context, 10);
+            card.addView(bar, barParams);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(context, 12);
+        parent.addView(card, lp);
+        return card;
+    }
+
+    /** Table cell; header cells use the maroon band like the website tables. */
+    public static TextView tableCell(Context context, String value, boolean header) {
+        TextView cell = new TextView(context);
+        cell.setText(value == null ? "—" : value);
+        cell.setTextSize(header ? 13 : 14);
+        cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
+        cell.setTextColor(header ? BUTTON_TEXT : INK);
+        cell.setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 7));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(header ? HEADER_START : FIELD_FILL);
+        d.setStroke(dp(context, 1), FIELD_STROKE);
+        cell.setBackground(d);
+        return cell;
+    }
+
+    /** Dasha period bar (maroon with gold text), mirrors the website Mahadasha buttons. */
+    public static void styleDashaBar(TextView view, boolean level2) {
+        view.setTextColor(level2 ? INK : HEADER_BRAND);
+        view.setTextSize(level2 ? 14 : 15);
+        view.setTypeface(bold());
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(view, 12), dp(view, 12), dp(view, 12), dp(view, 12));
+        if (level2) {
+            view.setBackground(surface(view, STATUS_FILL, STATUS_STROKE, 8, 1));
+        } else {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(Color.parseColor("#A80000"));
+            bg.setCornerRadius(dp(view, 8));
+            view.setBackground(bg);
+        }
+    }
+
+    public static int dpValue(Context context, float value) { return dp(context, value); }
+
     private static GradientDrawable surface(View view, int fill, int stroke, int radiusDp, int strokeDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
