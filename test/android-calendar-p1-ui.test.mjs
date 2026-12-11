@@ -126,8 +126,9 @@ test('Calendar chart directions are arranged East, South and North in one compac
   assert.match(activity, /NativeUi[.]styleCompactChoice\(styleSouth/);
   assert.match(activity, /NativeUi[.]styleCompactChoice\(styleNorth/);
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
-  assert.match(compact, /setSingleLine\(false\)/);
-  assert.match(compact, /setMaxLines\(2\)/);
+  assert.match(compact, /setTextSize\\(10\\)/);
+  assert.match(compact, /setSingleLine\\(true\\)/);
+  assert.match(compact, /setMaxLines\\(1\\)/);
   assert.match(compact, /setMinimumWidth\(0\)/);
 });
 
