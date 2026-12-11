@@ -163,7 +163,7 @@ async function main() {
 
   // Preserve the original source manifest and data files byte-for-byte in APK assets.
   await writeFile(path.join(placesRoot, 'india-manifest.json'),
-    JSON.stringify(sourceManifest, null, 2) + '\\n');
+    JSON.stringify(sourceManifest, null, 2) + '\n');
   for (const [filename, raw] of sourceFiles) {
     await writeFile(path.join(originalRoot, filename), raw);
   }
@@ -198,7 +198,7 @@ async function main() {
     shards: shardManifest
   };
   await writeFile(path.join(indexRoot, 'manifest.json'),
-    JSON.stringify(indexManifest, null, 2) + '\\n');
+    JSON.stringify(indexManifest, null, 2) + '\n');
 
   console.log('Prepared India native four-word search index: '
     + built.records + ' unique places, ' + indexRows
