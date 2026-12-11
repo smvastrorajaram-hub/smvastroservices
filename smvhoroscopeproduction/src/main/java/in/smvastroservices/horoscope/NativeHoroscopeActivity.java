@@ -171,6 +171,10 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
+        TextView locationDataCredit = text("உலக இடத் தரவு: GeoNames.org • CC BY 4.0", 10, false);
+        NativeUi.styleStatus(locationDataCredit);
+        page.addView(locationDataCredit, params());
+
         locationResultsScroll = new LocationResultsScrollView(this);
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);
