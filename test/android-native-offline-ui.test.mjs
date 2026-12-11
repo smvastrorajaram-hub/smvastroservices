@@ -93,7 +93,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(horoscope, /setResultLanguage\(true\)/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.NORTH/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.EAST/);
-  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), resultLanguage\(\)/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), calculationDataLanguage\(\)/);
   assert.match(horoscope, /runtime\.gochara\(gocharaInput\)/);
   assert.match(horoscope, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
   assert.doesNotMatch(horoscope, /appendJsonValue/);
@@ -360,7 +360,8 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
 
   assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
-  assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
+  assert.match(horoscope, /locationHandler\.post\(pendingLocationSearch\)/);
+  assert.match(horoscope, /postDelayed\(pendingOnlineLocationSearch, 240L\)/);
   assert.match(horoscope, /locationResultsScroll/);
   assert.match(horoscope, /locationResultsScroll = new LocationResultsScrollView\(this\)/);
   assert.match(horoscope, /class LocationResultsScrollView extends ScrollView/);
@@ -516,7 +517,7 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(worldwideSearch, /bundled-world-geonames/);
   assert.match(activity, /NativeIndiaPlaceSearch\.search/);
   assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
-  assert.match(activity, /locationWorldwideWorker\.execute/);
+  assert.match(activity, /locationWorldwideWorker\.submit/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
   assert.match(activity, /allOfflineRows\.sort/);
