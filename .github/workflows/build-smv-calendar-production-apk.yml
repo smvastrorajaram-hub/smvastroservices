@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --no-build-cache :smvcalendarproduction:processReleaseResources :smvcalendarproduction:compileReleaseJavaWithJavac
 
-      - name: Build unsigned CALENDAR APK for pull-request asset validation
+      - name: Build CALENDAR release APK for pull-request asset validation
         if: ${{ env.SMV_SIGNED_RELEASE != 'true' }}
         run: |
           set -euo pipefail
@@ -96,9 +96,15 @@ jobs:
           import zipfile
           from pathlib import Path
 
-          apk = Path("smvcalendarproduction/build/outputs/apk/release/smvcalendarproduction-release.apk")
-          if not apk.is_file():
-              raise SystemExit(f"CALENDAR APK is missing: {apk}")
+          output_dir = Path("smvcalendarproduction/build/outputs/apk/release")
+          candidates = sorted(output_dir.glob("*.apk")) if output_dir.is_dir() else []
+          if len(candidates) != 1:
+              found = ", ".join(str(item) for item in candidates) or "none"
+              raise SystemExit(
+                  f"Expected exactly one CALENDAR APK in {output_dir}; found: {found}"
+              )
+          apk = candidates[0]
+          print(f"Validating CALENDAR APK: {apk}")
 
           root = "assets/native/places/"
           with zipfile.ZipFile(apk) as archive:
