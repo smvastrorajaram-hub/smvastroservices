@@ -1,4 +1,4 @@
-import { mkdir, copyFile } from 'node:fs/promises';
+import { mkdir, copyFile, readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,3 +35,19 @@ for (const suffix of ['06', '12', '18', '24']) {
     path.join(nativeDir, 'semo_' + suffix + '.se1'));
 }
 console.log('Prepared native Horoscope and Calendar bundles with Swiss Ephemeris data for years 600–2999.');
+const placesSource = path.join(root, 'public/horoscope/offline/places');
+const placesOutput = path.join(nativeDir, 'places', 'india');
+const placesManifest = JSON.parse(await readFile(path.join(placesSource, 'india-manifest.json'), 'utf8'));
+await mkdir(placesOutput, {recursive: true});
+await copyFile(path.join(placesSource, 'india-manifest.json'),
+  path.join(nativeDir, 'places', 'india-manifest.json'));
+for (const metadata of Object.values(placesManifest.shards || {})) {
+  if (!metadata?.file || !/^[a-z]+\\.json$/.test(metadata.file)) {
+    throw new Error('Invalid offline India place-shard manifest entry.');
+  }
+  await copyFile(path.join(placesSource, 'india', metadata.file),
+    path.join(placesOutput, metadata.file));
+}
+
+console.log('Packaged all ' + placesManifest.records + ' offline India place records in ' +
+  Object.keys(placesManifest.shards || {}).length + ' native asset shards.');
