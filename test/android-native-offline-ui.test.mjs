@@ -402,7 +402,7 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /locationWorldwideWorker\.execute/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
-  assert.match(activity, /offlineRows\.sort/);
+  assert.match(activity, /allOfflineRows\.sort/);
   assert.match(activity, /GeoNames\.org/);
   assert.match(activity, /CC BY 4\.0/);
   assert.match(generator, /cities500\.zip/);
