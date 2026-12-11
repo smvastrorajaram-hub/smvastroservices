@@ -87,8 +87,9 @@ final class NativeIndiaPlaceSearch {
             if (commonMatches.isEmpty()) return new ArrayList<>();
         }
 
-        List<Match> matches = new ArrayList<>(
-                commonMatches == null ? 0 : commonMatches.values());
+        List<Match> matches = commonMatches == null
+                ? new ArrayList<>()
+                : new ArrayList<>(commonMatches.values());
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong(
                         (Match item) -> item.place.population).reversed())
