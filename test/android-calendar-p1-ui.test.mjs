@@ -92,3 +92,16 @@ test('Calendar Event star choices display only the Nakshatra name', async () => 
   assert.match(activity, /"Select Nakshatra"/);
   assert.match(activity, /"நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்"/);
 });
+
+test('Android emulator CI enables KVM and explicitly opts into TCG only as fallback', async () => {
+  const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
+  assert.match(workflow, /Enable KVM group permissions for Android emulator/);
+  assert.match(workflow, /99-kvm4all[.]rules/);
+  assert.match(workflow, /sudo udevadm control --reload-rules/);
+  assert.match(workflow, /sudo udevadm trigger --name-match=kvm/);
+  assert.match(workflow, /ANDROID_I_WANT_MY_TCG=yes/);
+  assert.match(workflow, /disable-linux-hw-accel: auto/);
+  assert.match(workflow, /emulator-boot-timeout: 900/);
+  assert.match(workflow, /adb wait-for-device/);
+  assert.match(workflow, /sys[.]boot_completed/);
+});
