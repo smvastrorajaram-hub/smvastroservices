@@ -175,11 +175,7 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /Build and sign SMV HOROSCOPE Release APK only/);
   assert.match(calendar, /Build and sign SMV CALENDAR Release APK only/);
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
-  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug/i);
-  const prUnsignedBuild = horoscope.indexOf('Build unsigned HOROSCOPE APK for pull-request dataset verification');
-  const prUnsignedGuard = horoscope.indexOf("if: ${{ github.event_name == 'pull_request' }}", prUnsignedBuild);
-  assert.ok(prUnsignedBuild >= 0 && prUnsignedGuard > prUnsignedBuild,
-    'Unsigned APK assembly is allowed only for pull-request dataset verification.');
+  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug|unsigned/i);
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
   for (const workflow of [horoscope, calendar]) {

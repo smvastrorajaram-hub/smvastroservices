@@ -29,7 +29,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -615,24 +614,9 @@ public final class NativeHoroscopeActivity extends Activity {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
-        // Do not show an India-only partial list while the separate Worldwide
-        // worker is still reading its bundled offline shard. Wait for both
-        // offline sources, then render their results together.
-        if (!indiaOfflineSearchComplete || !worldwideOfflineSearchComplete) {
-            locationResults.removeAllViews();
-            locationResultsScroll.setVisibility(android.view.View.GONE);
-            String indiaState = indiaOfflineSearchComplete
-                    ? "India: " + offlineLocationResults.size()
-                    : "India: தேடுகிறது…";
-            String worldwideState = worldwideOfflineSearchComplete
-                    ? "Worldwide: " + worldwideOfflineLocationResults.size()
-                    : "Worldwide: தேடுகிறது…";
-            locationStatus.setText("Offline இடத் தரவு தேடப்படுகிறது…  " +
-                    indiaState + " • " + worldwideState);
-            return;
-        }
-
-        Comparator<JSONObject> rankLocations = (left, right) -> {
+        List<JSONObject> allOfflineRows = new ArrayList<>(offlineLocationResults);
+        allOfflineRows.addAll(worldwideOfflineLocationResults);
+        allOfflineRows.sort((left, right) -> {
             int score = Integer.compare(
                     left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
             if (score != 0) return score;
@@ -641,33 +625,15 @@ public final class NativeHoroscopeActivity extends Activity {
             if (population != 0) return population;
             return left.optString("place", "").compareToIgnoreCase(
                     right.optString("place", ""));
-        };
-
-        List<JSONObject> indiaRows = new ArrayList<>(offlineLocationResults);
-        List<JSONObject> worldwideRows = new ArrayList<>(worldwideOfflineLocationResults);
-        indiaRows.sort(rankLocations);
-        worldwideRows.sort(rankLocations);
+        });
 
         Map<String, JSONObject> merged = new LinkedHashMap<>();
-        // Reserve up to 35 suggestions for each offline source. Then backfill
-        // any unused slots from whichever source still has more matches.
-        addUniqueLocationRows(merged, indiaRows, 35, 70);
-        addUniqueLocationRows(merged, worldwideRows, 35, 70);
-
-        List<JSONObject> allOfflineRows = new ArrayList<>(indiaRows);
-        allOfflineRows.addAll(worldwideRows);
-        allOfflineRows.sort(rankLocations);
-        addUniqueLocationRows(merged, allOfflineRows, 70, 70);
-        addUniqueLocationRows(merged, onlineLocationResults, 70, 70);
-
-        List<JSONObject> displayedRows = new ArrayList<>(merged.values());
-        displayedRows.sort(rankLocations);
+        addUniqueLocationRows(merged, allOfflineRows);
+        addUniqueLocationRows(merged, onlineLocationResults);
 
         locationResults.removeAllViews();
         int shown = 0;
-        int shownIndia = 0;
-        int shownWorldwide = 0;
-        for (JSONObject place : displayedRows) {
+        for (JSONObject place : merged.values()) {
             if (shown >= 70) break;
             TextView item = new TextView(this);
             item.setText(place.optString("place", query));
@@ -685,50 +651,33 @@ public final class NativeHoroscopeActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             itemParams.bottomMargin = dp(4);
             locationResults.addView(item, itemParams);
-            String source = place.optString("locationSource", "");
-            if ("offline-india".equals(source)) shownIndia++;
-            else if ("offline-world".equals(source)) shownWorldwide++;
             shown++;
-        }
-
-        String sourceCounts = "India: " + shownIndia + " • Worldwide: " + shownWorldwide;
-        String sourceErrors = "";
-        if (indiaOfflineLocationError != null) {
-            sourceErrors += "India offline error: " + indiaOfflineLocationError;
-        }
-        if (worldwideOfflineLocationError != null) {
-            if (!sourceErrors.isEmpty()) sourceErrors += " • ";
-            sourceErrors += "Worldwide offline error: " + worldwideOfflineLocationError;
         }
 
         if (shown == 0) {
             locationResultsScroll.setVisibility(android.view.View.GONE);
-            if (!sourceErrors.isEmpty()) {
-                locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை: " + sourceErrors);
+            if (!indiaOfflineSearchComplete || !worldwideOfflineSearchComplete) {
+                locationStatus.setText("Offline இடத் தரவு தேடப்படுகிறது…");
+                return;
+            }
+            if (indiaOfflineLocationError != null && worldwideOfflineLocationError != null) {
+                locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை: "
+                        + indiaOfflineLocationError + " • " + worldwideOfflineLocationError);
             } else {
-                locationStatus.setText("Offline-ல் பொருத்தமான இடம் கிடைக்கவில்லை. " +
-                        sourceCounts + ". வேறு பெயரை முயற்சிக்கவும்.");
+                locationStatus.setText("Offline-ல் பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
             }
         } else {
             locationResultsScroll.setVisibility(android.view.View.VISIBLE);
             locationResultsScroll.post(() -> locationResultsScroll.scrollTo(0, 0));
-            locationStatus.setText(shown + " இடங்கள் கிடைத்துள்ளன. " + sourceCounts +
-                    ". சரியான ஊரைத் தேர்வு செய்யவும்." +
-                    (sourceErrors.isEmpty() ? "" : " • " + sourceErrors));
+            locationStatus.setText(shown + " இடங்கள் கிடைத்துள்ளன. சரியான ஊரைத் தேர்வு செய்யவும்.");
         }
     }
 
-    private void addUniqueLocationRows(Map<String, JSONObject> target,
-                                       List<JSONObject> rows, int maxRowsToAdd,
-                                       int targetLimit) {
-        int added = 0;
+    private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
         for (JSONObject place : rows) {
-            if (place == null || target.size() >= targetLimit || added >= maxRowsToAdd) break;
+            if (place == null || target.size() >= 70) break;
             String key = locationResultKey(place);
-            if (!key.isEmpty() && !target.containsKey(key)) {
-                target.put(key, place);
-                added++;
-            }
+            if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
     }
 

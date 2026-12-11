@@ -110,18 +110,6 @@ jobs:
         run: |
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
-      - name: Build unsigned HOROSCOPE APK for pull-request dataset verification
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          set -euo pipefail
-          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
-          apk_dir="smvhoroscopeproduction/build/outputs/apk/release"
-          release_apk="$apk_dir/smvhoroscopeproduction-release.apk"
-          if [[ ! -s "$release_apk" ]]; then
-            unsigned_apk="$(find "$apk_dir" -maxdepth 1 -type f -name '*-unsigned.apk' -print -quit)"
-            [[ -n "$unsigned_apk" && -s "$unsigned_apk" ]] || { echo "::error::Unsigned HOROSCOPE APK was not produced"; exit 1; }
-            cp "$unsigned_apk" "$release_apk"
-          fi
       - name: Verify packaged India and worldwide offline location datasets
         shell: bash
         run: |
