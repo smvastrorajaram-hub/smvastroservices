@@ -25,6 +25,7 @@ import java.util.Map;
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
+    private static final int MAX_QUERY_WORDS = 4;
     private static final Object CACHE_LOCK = new Object();
     private static volatile IndexedShard cachedShard;
     private static volatile CachedSearch cachedSearch;
@@ -102,7 +103,7 @@ final class NativeIndiaPlaceSearch {
         for (String word : needle.split("\\s+")) {
             if (word.isEmpty() || words.contains(word)) continue;
             words.add(word);
-            if (words.size() >= 4) break;
+            if (words.size() >= MAX_QUERY_WORDS) break;
         }
         return words;
     }
