@@ -76,9 +76,12 @@ final class HoroscopeText {
         put("அமாவாசை", "Amavasya");
         put("சுக்ல பக்ஷம்", "Shukla Paksha");
         put("கிருஷ்ண பக்ஷம்", "Krishna Paksha");
-        put("நடுநிலை", "Neutral");
+        // Current dignity labels; legacy aliases remain for saved older reports.
+        put("சமம்", "Neutral");
         put("நட்பு", "Friend");
         put("பகை", "Enemy");
+        put("ஆட்சி", "Own Sign");
+        put("நடுநிலை", "Neutral");
         put("சுய ராசி", "Own Sign");
         put("உச்ச ராசி", "Exalted");
         put("நீச ராசி", "Debilitated");
