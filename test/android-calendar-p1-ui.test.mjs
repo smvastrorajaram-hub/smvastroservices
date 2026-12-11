@@ -238,6 +238,7 @@ test('Calendar Today • Now button is centred below Calculate instead of under 
   const now = activity.indexOf('now.setText("இன்று / Today');
   const status = activity.indexOf('status = text("கணக்கீட்டு இயந்திரம்');
   assert.ok(calculate >= 0 && calculate < now && now < status);
+  assert.match(activity, /import android[.]view[.]Gravity;/);
   assert.match(activity, /nowRow[.]setGravity\(Gravity[.]CENTER\)/);
   assert.match(activity, /inputs[.]addView\(nowRow, nowRowParams\)/);
   assert.doesNotMatch(activity.slice(activity.indexOf('time = field'), activity.indexOf('place = field')),
