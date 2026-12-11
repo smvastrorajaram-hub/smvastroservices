@@ -8,7 +8,7 @@ The worldwide pack is a separate build-generated asset under native/places/world
 
 ## Worldwide coverage and compact format
 
-The source export includes populated places with population above 500 and supported administrative seats. At build time, the source is converted into first-character JSON arrays, split by canonical/ASCII name and compressed as independent gzip shards. Each place retains its name, ASCII name, a bounded set of alternate names, country, first-level administrative area, WGS84 latitude/longitude, population, country code and IANA timezone.
+The source export includes populated places with population above 500 and supported administrative seats. At build time, the source is converted into first-character JSON arrays, split by canonical, ASCII and alternate-name initial and compressed as independent gzip shards. Each place retains its name, ASCII name, a bounded set of alternate names, country, first-level administrative area, WGS84 latitude/longitude, population, country code and IANA timezone.
 
 Only the relevant first-letter shard is decompressed and parsed for a query. Search is local and works in airplane mode; the existing online GeoNames search remains an optional fallback and enrichment path. A selected bundled worldwide place already carries its IANA timezone, so selecting it does not need a network timezone request.
 
