@@ -139,9 +139,6 @@ public final class NativeHoroscopeActivity extends Activity {
         styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
         styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
         styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
-        compactChartStyleChoice(styleSouth);
-        compactChartStyleChoice(styleNorth);
-        compactChartStyleChoice(styleEast);
         refreshChoices();
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
@@ -330,6 +327,10 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleChoice(styleSouth, chartStyle == HoroscopeChartView.Style.SOUTH);
         NativeUi.styleChoice(styleNorth, chartStyle == HoroscopeChartView.Style.NORTH);
         NativeUi.styleChoice(styleEast, chartStyle == HoroscopeChartView.Style.EAST);
+        // Re-apply compact sizing after NativeUi styles the selected/unselected state.
+        compactChartStyleChoice(styleSouth);
+        compactChartStyleChoice(styleNorth);
+        compactChartStyleChoice(styleEast);
     }
 
     private LinearLayout choiceRow() {
