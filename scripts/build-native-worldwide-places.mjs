@@ -158,6 +158,14 @@ export function buildWorldPlaceShards(records) {
     addAdminReference(place.country, 5);
   }
 
+  // Runtime search always opens the shard for the query's first character.
+  // Keep an explicit empty gzip shard for initials with no current records so
+  // those ordinary queries return "no matches" instead of a missing-asset error.
+  for (const initial of [...'abcdefghijklmnopqrstuvwxyz', 'other']) {
+    if (!indexShards.has(initial)) indexShards.set(initial, []);
+    if (!adminShards.has(initial)) adminShards.set(initial, new Map());
+  }
+
   const compactAdminShards = new Map();
   for (const [initial, groups] of adminShards) {
     compactAdminShards.set(initial, [...groups.values()]
