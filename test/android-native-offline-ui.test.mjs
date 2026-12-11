@@ -375,3 +375,35 @@ test('SMV CUSTOMER home shows one colored Register box instead of the Create Acc
   assert.match(customer, /private void registrationCard\(String title, Runnable action\)/);
   assert.match(customer, /background\.setColor\(0xFF1769AA\)/);
 });
+
+test('Native HOROSCOPE preserves all existing India offline places and adds a separate compressed worldwide database', async () => {
+  const appDir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+  const gradle = await read('smvhoroscopeproduction/build.gradle');
+  const indiaManifest = await read('public/horoscope/offline/places/india-manifest.json');
+  const indiaSearch = await read(appDir + 'NativeIndiaPlaceSearch.java');
+  const worldwideSearch = await read(appDir + 'NativeWorldwidePlaceSearch.java');
+  const activity = await read(appDir + 'NativeHoroscopeActivity.java');
+  const generator = await read('scripts/build-native-worldwide-places.mjs');
+  const workflow = await read('.github/workflows/build-smv-horoscope-production-apk.yml');
+
+  assert.match(indiaManifest, /"records":557995/);
+  assert.ok(gradle.includes('public/horoscope/offline/places/india-manifest.json'));
+  assert.ok(gradle.includes('public/horoscope/offline/places/india'));
+  assert.ok(gradle.includes('generatedOfflineWorldwidePlaceAssets'));
+  assert.ok(gradle.includes('verifyOfflineIndiaPlaceAssets'));
+  assert.ok(gradle.includes('verifyOfflineWorldwidePlaceAssets'));
+  assert.match(indiaSearch, /native\/places\/india\//);
+  assert.match(indiaSearch, /offline-india/);
+  assert.match(worldwideSearch, /native\/places\/worldwide\//);
+  assert.match(worldwideSearch, /GZIPInputStream/);
+  assert.match(worldwideSearch, /bundled-world-geonames/);
+  assert.match(activity, /NativeIndiaPlaceSearch\.search/);
+  assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
+  assert.match(activity, /offlineRows\.sort/);
+  assert.match(generator, /cities500\.zip/);
+  assert.match(generator, /countryCode === INDIA_COUNTRY_CODE/);
+  assert.match(generator, /gzipSync/);
+  assert.match(generator, /CC BY 4\.0/);
+  assert.match(workflow, /scripts\/build-native-worldwide-places\.mjs/);
+  assert.match(workflow, /test\/native-worldwide-place-dataset\.test\.mjs/);
+});
