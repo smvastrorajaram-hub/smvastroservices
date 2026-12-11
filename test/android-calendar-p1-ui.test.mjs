@@ -143,5 +143,13 @@ test('Calendar packages both offline location datasets with licence metadata and
     assert.ok(runtime.includes('native/sepl_' + year + '.se1'));
     assert.ok(runtime.includes('native/semo_' + year + '.se1'));
   }
+  assert.match(runtime, /native\/swisseph[.]wasm/);
+  assert.match(runtime, /SUFFIXES = \{"06", "12", "18", "24"\}/);
+  assert.match(runtime, /provideAsset\("native\/sepl_" \+ suffix \+ "[.]se1"/);
+  assert.match(runtime, /provideAsset\("native\/semo_" \+ suffix \+ "[.]se1"/);
   assert.match(runtime, /forceOffline/);
+  assert.match(gradle, /expandOfflineWorldwidePlaceAssets/);
+  assert.match(gradle, /GZIPInputStream/);
+  assert.match(gradle, /transferTo\(output\)/);
+  assert.match(gradle, /packagedAssetFormat = "plain-json"/);
 });
