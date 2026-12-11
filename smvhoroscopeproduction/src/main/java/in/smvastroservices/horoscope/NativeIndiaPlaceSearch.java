@@ -145,7 +145,12 @@ final class NativeIndiaPlaceSearch {
             String key = normalize(clean);
             if (!clean.isEmpty() && !key.isEmpty()) unique.putIfAbsent(key, clean);
         }
-        return String.join(", ", unique.values());
+        StringBuilder joined = new StringBuilder();
+        for (String value : unique.values()) {
+            if (joined.length() > 0) joined.append(", ");
+            joined.append(value);
+        }
+        return joined.toString();
     }
 
     private static final class Match {
