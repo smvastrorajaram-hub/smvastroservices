@@ -38,7 +38,7 @@ test('Admin release UI explains rollback uploads and protects the latest publish
 
 test('The updated Admin APK controller is not served from the previous main-site cache', () => {
   const sw = read('public/sw.js');
-  assert.match(html, /smvastro\\.mjs\\?v=20261211-apk-admin-history-rollback-v1/);
+  assert.match(html, /smvastro\.mjs\?v=20261211-apk-admin-history-rollback-v1/);
   assert.match(sw, /smv-20261211-apk-admin-history-v1/);
   assert.match(sw, /smv-20261211-apk-admin-history-prod-v1/);
 });
