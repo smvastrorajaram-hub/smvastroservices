@@ -171,14 +171,17 @@ async function hasR2Connection(env) {
 }
 
 async function latestRow(db, appId = 'astro') {
+  // Keep ASTRO's existing highest-version policy. For HOROSCOPE/CALENDAR,
+  // the latest uploaded unique version is the active release, even on rollback.
+  const order = appId === 'astro' ? 'version_code DESC' : 'id DESC';
   return db.prepare(
-    'SELECT app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? ORDER BY version_code DESC LIMIT 1'
+    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? ORDER BY ' + order + ' LIMIT 1'
   ).bind(appId).first();
 }
 
 async function rowByVersion(db, versionCode, appId = 'astro') {
   return db.prepare(
-    'SELECT app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? AND version_code = ? LIMIT 1'
+    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? AND version_code = ? LIMIT 1'
   ).bind(appId, versionCode).first();
 }
 
@@ -231,8 +234,11 @@ async function currentRelease(env, request, appId = 'astro') {
 }
 
 async function listReleaseHistory(env, request, appId = 'astro') {
+  // ASTRO history remains ordered by versionCode; the other two apps are
+  // ordered by upload sequence so a lower-version rollback appears as current.
+  const order = appId === 'astro' ? 'version_code DESC' : 'id DESC';
   const result = await env.DB.prepare(
-    'SELECT app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? ORDER BY version_code DESC LIMIT 100'
+    'SELECT id, app_id, package_name, version_name, version_code, storage_provider, object_key, external_download_url, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at FROM android_app_releases WHERE app_id = ? ORDER BY ' + order + ' LIMIT 100'
   ).bind(appId).all();
   const rows = Array.isArray(result?.results) ? result.results : [];
   return rows.map((row, index) => ({
@@ -422,15 +428,20 @@ export function createAndroidApkReleaseWorker({
           const row = await rowByVersion(env.DB, versionCode, appId);
           if (!row) return json(request, env, { success: false, error: 'This archived Android APK version was not found.' }, 404);
           const latest = await latestRow(env.DB, appId);
-          if (Number(latest?.version_code || 0) <= versionCode) return json(request, env, { success: false, error: 'The current published APK is protected and cannot be deleted.' }, 409);
+          const deletingCurrent = appId === 'astro'
+            ? Number(latest?.version_code || 0) <= versionCode
+            : Number(latest?.id || 0) === Number(row.id || 0);
+          if (deletingCurrent) return json(request, env, { success: false, error: 'The current published APK is protected and cannot be deleted.' }, 409);
           if (row.storage_provider !== 'r2') return json(request, env, { success: false, error: 'This legacy Firebase APK is protected from deletion in the R2 manager.' }, 409);
           const objectKey = String(row.object_key || '');
           const expectedPrefix = 'smv-' + appId + '/android/releases/' + versionCode + '/';
           if (!objectKey.startsWith(expectedPrefix) || !objectKey.endsWith('.apk')) return json(request, env, { success: false, error: 'The archived APK storage path failed validation; nothing was deleted.' }, 409);
           try {
             await env.APK_RELEASES.delete(objectKey);
-            const deleted = await env.DB.prepare("DELETE FROM android_app_releases WHERE app_id = ? AND version_code = ? AND storage_provider = 'r2' AND version_code < (SELECT MAX(version_code) FROM android_app_releases WHERE app_id = ?)")
-              .bind(appId, versionCode, appId).run();
+            const deleteSql = appId === 'astro'
+              ? "DELETE FROM android_app_releases WHERE app_id = ? AND version_code = ? AND storage_provider = 'r2' AND version_code < (SELECT MAX(version_code) FROM android_app_releases WHERE app_id = ?)"
+              : "DELETE FROM android_app_releases WHERE app_id = ? AND version_code = ? AND storage_provider = 'r2' AND id < (SELECT MAX(id) FROM android_app_releases WHERE app_id = ?)";
+            const deleted = await env.DB.prepare(deleteSql).bind(appId, versionCode, appId).run();
             const changes = Number(deleted?.meta?.changes ?? deleted?.changes ?? 0);
             if (changes !== 1) return json(request, env, { success: false, error: 'The release changed while deletion was processing. Refresh the history and try again.' }, 409);
           } catch (error) {
@@ -489,13 +500,30 @@ export function createAndroidApkReleaseWorker({
             return json(request, env, { success: false, error: error?.message || 'Unable to establish the current APK version.' }, 503);
           }
           const currentCode = Math.max(appSpec.firstVersionCode - 1, Number(current?.version_code || 0));
-          if (Number(apk.versionCode) <= currentCode) {
+          // Keep ASTRO's original increasing-only policy. HOROSCOPE and CALENDAR
+          // accept rollback or upgrade to any unused versionCode after first publish.
+          if (appId === 'astro' && Number(apk.versionCode) <= currentCode) {
             return json(request, env, {
               success: false,
               error: 'The uploaded APK must have a higher versionCode than the current published version for ' + appSpec.label + '.',
               currentVersionCode: currentCode,
               uploadedVersionCode: Number(apk.versionCode)
             }, 409);
+          }
+          if (!current && Number(apk.versionCode) < appSpec.firstVersionCode) {
+            return json(request, env, {
+              success: false,
+              error: 'The first ' + appSpec.label + ' APK must meet its initial versionCode baseline (' + appSpec.firstVersionCode + ').',
+              currentVersionCode: appSpec.firstVersionCode - 1,
+              uploadedVersionCode: Number(apk.versionCode)
+            }, 409);
+          }
+          if (Number(apk.versionCode) < 1000) {
+            return json(request, env, {
+              success: false,
+              error: 'Android versionCode must be at least 1000 for this release store.',
+              uploadedVersionCode: Number(apk.versionCode)
+            }, 400);
           }
 
           const objectKey = 'smv-' + appId + '/android/releases/' + String(apk.versionCode) + '/' + globalThis.crypto.randomUUID() + '.apk';
@@ -536,12 +564,21 @@ export function createAndroidApkReleaseWorker({
               try { await env.APK_RELEASES.delete(objectKey); } catch (_) {}
             }
             const message = String(error?.message || error);
-            if (/VERSION_CODE_NOT_INCREASING|UNIQUE constraint failed: android_app_releases\\.app_id, android_app_releases\\.version_code|UNIQUE constraint failed: android_app_releases\\.app_id|UNIQUE constraint failed: android_app_releases\\.version_code/i.test(message)) {
+            if (/VERSION_CODE_NOT_INCREASING/i.test(message)) {
               const latest = await latestRow(env.DB, appId);
               return json(request, env, {
                 success: false,
-                error: 'A newer or equal ' + appSpec.label + ' APK version was published while this upload was processing.',
+                error: appId === 'astro'
+                  ? 'A newer or equal SMV ASTRO APK version was published while this upload was processing.'
+                  : 'The APK database is still enforcing the previous version-order rule. Apply the APK rollback migration, then retry this upload.',
                 currentVersionCode: Math.max(appSpec.firstVersionCode - 1, Number(latest?.version_code || 0)),
+                uploadedVersionCode: Number(apk.versionCode)
+              }, appId === 'astro' ? 409 : 503);
+            }
+            if (/UNIQUE constraint failed: android_app_releases\\.app_id, android_app_releases\\.version_code|UNIQUE constraint failed: android_app_releases\\.app_id|UNIQUE constraint failed: android_app_releases\\.version_code/i.test(message)) {
+              return json(request, env, {
+                success: false,
+                error: 'This ' + appSpec.label + ' versionCode is already present in its history. Upload a different unused versionCode.',
                 uploadedVersionCode: Number(apk.versionCode)
               }, 409);
             }
