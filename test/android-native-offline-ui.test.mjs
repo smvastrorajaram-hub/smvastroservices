@@ -350,21 +350,42 @@ test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row w
   assert.match(horoscope, /button[.]setMaxLines\(2\)/);
 });
 
-test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time in native UI', async () => {
+test('SMV HOROSCOPE displays birthplace coordinates below the place field and removes the manual UTC preview box', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
-  assert.match(horoscope, /UTC நேர மாற்றம் \/ UTC Time/);
-  assert.match(horoscope, /Show UTC Time \/ UTC நேரத்தைக் காட்டு/);
-  assert.match(horoscope, /runtime\.resolveBirthTime\(input\)/);
-  assert.match(horoscope, /utc\.optString\("utcOffsetLabel"\)/);
-  assert.match(horoscope, /utc\.optString\("utcDateTime"\)/);
+  const placeField = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம் / Birth Place", "")');
+  const latitudeField = horoscope.indexOf('latitude = field(latitudeColumn, "Latitude", "")');
+  const longitudeField = horoscope.indexOf('longitude = field(longitudeColumn, "Longitude", "")');
+  assert.ok(placeField >= 0 && latitudeField > placeField && longitudeField > latitudeField,
+    'Latitude and Longitude boxes must appear immediately below the Birth Place field, in that order.');
+  assert.match(horoscope, /latitude\.setFocusable\(false\)/);
+  assert.match(horoscope, /longitude\.setFocusable\(false\)/);
+  assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
+  assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
+  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime|UTC நேர மாற்றம் \/ UTC Time/,
+    'The manual Show UTC Time UI must be completely removed.');
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
   assert.match(engine, /export function resolveBirthTime\(input\)/);
   assert.ok(engine.includes("const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);"), "UTC resolver must use digit regexes rather than literal backslashes");
   assert.match(engine, /offsetMinutesAt\(timezone, date, time\)/);
   assert.match(engine, /utcDateTime: new Date\(utcMs\)\.toISOString\(\)/);
   assert.match(engine, /result\.utcContext = utcContext/);
+});
+
+test('Native HOROSCOPE calculation result sections have no rounded outer card border', async () => {
+  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const start = nativeUi.indexOf('public static LinearLayout addSectionCard(');
+  const end = nativeUi.indexOf('/** Table cell;', start);
+  const section = nativeUi.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(section, /card\.setPadding\(0,/);
+  assert.doesNotMatch(section, /setBackground\(|setStroke\(|GradientDrawable/,
+    'Report section containers must not draw an outer card or border.');
+  assert.match(section, /heading\.setText\(title\)/);
+  assert.match(section, /card\.addView\(bar, barParams\)/);
+  assert.match(report, /NativeUi\.addSectionCard\(host, context/);
 });
 
 test('SMV CUSTOMER home shows one colored Register box instead of the Create Account section', async () => {
