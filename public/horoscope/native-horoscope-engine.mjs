@@ -2,6 +2,19 @@ import * as Astronomy from 'astronomy-engine';
 import {full as calculateFullHoroscope} from './offline/offline-engine.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
+import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
+
+// The Android JavaScriptSandbox isolate is a bare V8 context. The shared
+// Saturn timeline yields with setTimeout(0) between search steps; provide a
+// microtask-based fallback only when the host has no timer API.
+if (typeof globalThis.setTimeout !== 'function') {
+  globalThis.setTimeout = (callback, _delay, ...args) => {
+    Promise.resolve().then(() => callback(...args));
+    return 0;
+  };
+}
+if (typeof globalThis.clearTimeout !== 'function') globalThis.clearTimeout = () => {};
 
 const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
 let initialization = null;
@@ -88,4 +101,44 @@ export async function calculate(input) {
   return result;
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime});
+// Birth-chart Gochara periods used by the native Basic Calculation report:
+// Saturn special periods (Sade Sati / Ashtama / Ardhashtama / Kantaka) from
+// the natal Moon Rasi, plus the next favourable Jupiter transit period.
+export async function gochara(input) {
+  await initialize();
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new TypeError('Gochara input must be a JSON object.');
+  }
+  const janmaRasiIndex = Number(input.janmaRasiIndex);
+  if (!Number.isInteger(janmaRasiIndex) || janmaRasiIndex < 0 || janmaRasiIndex > 11) {
+    throw new RangeError('Janma Rasi index must be 0–11.');
+  }
+  const timezone = String(input.timezone || input.timeZone || '').trim();
+  const date = String(input.date || '');
+  const time = String(input.time || '12:00:00');
+  const saturnWindow = await calculateSaturnTransitWindow({date, time, timezone, janmaRasiIndex});
+  const selected = selectSaturnSpecialTransitPeriods(saturnWindow.periods || [], saturnWindow.currentPeriodIndex);
+  let jupiter = null;
+  try {
+    jupiter = await calculateJupiterFavourablePeriods({
+      nowTimestamp: Number(input.nowTimestamp) || Date.now(), janmaRasiIndex, lookAheadDays: 1460
+    });
+  } catch (error) {
+    jupiter = {available: false, error: String(error?.message || error)};
+  }
+  return {
+    ok: true,
+    saturn: {
+      transitRasiIndex: saturnWindow.transitRasiIndex,
+      retrograde: saturnWindow.retrograde,
+      houseFromMoon: saturnWindow.houseFromMoon,
+      classification: saturnWindow.classification,
+      current: selected.current || null,
+      previous: selected.previous || [],
+      next: selected.next || []
+    },
+    jupiter
+  };
+}
+
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara});
