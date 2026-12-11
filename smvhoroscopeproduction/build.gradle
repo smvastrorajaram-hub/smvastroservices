@@ -9,6 +9,9 @@ def releaseKeyPassword = providers.environmentVariable("SMV_ANDROID_KEY_PASSWORD
 def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword]
         .every { value -> value != null && !value.trim().isEmpty() }
 
+def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
+def generatedOfflinePlaceAssets = layout.buildDirectory.dir("generated/offlinePlaceAssets")
+
 def appVersionName = providers.gradleProperty("smvHoroscopeVersionName")
         .orElse(providers.environmentVariable("SMV_HOROSCOPE_ANDROID_VERSION_NAME"))
         .orElse("v8.1")
@@ -32,6 +35,9 @@ android {
             java {
                 exclude "**/MainActivity.java"
             }
+            // Keep the large India-place pack in HOROSCOPE only, not the shared
+            // native calculation library or the separate CALENDAR APK.
+            assets.srcDir(generatedOfflinePlaceAssets.get().asFile)
         }
     }
 
@@ -80,4 +86,20 @@ android {
 
 dependencies {
     implementation project(":smvnative")
+}
+
+
+tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
+    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
+        into "native/places"
+    }
+    from("${repoRoot}/public/horoscope/offline/places/india") {
+        include "*.json"
+        into "native/places/india"
+    }
+    into generatedOfflinePlaceAssets.get().asFile
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareOfflineIndiaPlaceAssets")
 }
