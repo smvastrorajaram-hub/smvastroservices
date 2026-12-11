@@ -257,7 +257,7 @@ test('SMV HOROSCOPE login initially shows only Email and Password; registration 
   assert.match(authUi, /registerSubmit\.setOnClickListener/);
 });
 
-test('SMV HOROSCOPE uses bundled offline India place search before the online worldwide fallback', async () => {
+test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', async () => {
   const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
   const horoscope = await read(base + 'NativeHoroscopeActivity.java');
   const offline = await read(base + 'NativeIndiaPlaceSearch.java');
@@ -268,8 +268,19 @@ test('SMV HOROSCOPE uses bundled offline India place search before the online wo
   const calculateIndex = horoscope.indexOf('calculate = new Button(this)', locationIndex);
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
 
-  assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 30\)/);
-  assert.match(horoscope, /LOCATION_BACKEND \+ "\/api\/locations\/search\?q="/);
+  assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
+  assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
+  assert.match(horoscope, /locationResultsScroll/);
+  assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
+  assert.match(horoscope, /locationOnlineWorker[.]execute/);
+  assert.match(horoscope, /locationWorker[.]execute/);
+  assert.doesNotMatch(horoscope, /activeOfflineLocationSearch/);
+  assert.match(horoscope, /onlineConnection[.]disconnect\(\)/);
+  assert.match(horoscope, /locationTimezoneWorker[.]execute/);
+  assert.match(horoscope, /setConnectTimeout\(2500\)/);
+  assert.match(horoscope, /setReadTimeout\(3500\)/);
+  assert.match(horoscope, /"&limit=70&lang=en"/);
+  assert.doesNotMatch(horoscope, /locationSearchButton|new AlertDialog[.]Builder/);
   assert.match(horoscope, /String bundledZone = place[.]optString\("timezone"/);
   assert.match(horoscope, /applyBirthLocation\(place, lat, lon, bundledZone\)/);
   assert.match(horoscope, /\/api\/locations\/timezone\?lat=/);
@@ -282,20 +293,27 @@ test('SMV HOROSCOPE uses bundled offline India place search before the online wo
   assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
   assert.match(offline, /557,995-record database/);
+  assert.match(offline, /cachedShard/);
+  assert.match(offline, /cachedSearch/);
+  assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
   assert.match(gradle, /include "[*][.]json"/);
   assert.match(gradle, /native\/places\/india/);
 });
 
-test('SMV HOROSCOPE keeps South, North and East chart-style buttons in one compact horizontal row', async () => {
+test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row without literal slash-n text', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const start = horoscope.indexOf('LinearLayout styleRow = choiceRow()');
   const end = horoscope.indexOf('refreshChoices();', start);
   const row = horoscope.slice(start, end);
   assert.match(row, /styleRow[.]setWeightSum\(3f\)/);
-  assert.match(row, /styleSouth = choice\(styleRow/);
-  assert.match(row, /styleNorth = choice\(styleRow/);
-  assert.match(row, /styleEast = choice\(styleRow/);
+  const north = row.indexOf('styleNorth = choice(styleRow');
+  const south = row.indexOf('styleSouth = choice(styleRow');
+  const east = row.indexOf('styleEast = choice(styleRow');
+  assert.ok(north >= 0 && south > north && east > south, 'North, South and East choices stay in that horizontal order.');
+  assert.ok(row.includes('"வட\\nNorth"') && row.includes('"தென்\\nSouth"') && row.includes('"கிழக்கு\\nEast"'),
+    'Each bilingual button uses a real Java newline escape.');
+  assert.doesNotMatch(row, /\\\\n/, 'No double-escaped slash-n is shown to the user.');
   const refreshStart = horoscope.indexOf('private void refreshChoices()');
   const refreshEnd = horoscope.indexOf('private LinearLayout choiceRow()', refreshStart);
   const refresh = horoscope.slice(refreshStart, refreshEnd);

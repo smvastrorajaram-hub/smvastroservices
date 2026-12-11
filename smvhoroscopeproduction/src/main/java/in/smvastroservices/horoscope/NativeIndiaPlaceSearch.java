@@ -15,16 +15,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * On-device India birthplace lookup for the standalone Horoscope APK.
- * It reads only the first-letter GeoNames shard needed by the current query;
- * the complete 557,995-record database is packaged as app assets at build time.
+ * Fast on-device India birthplace lookup for the standalone Horoscope APK.
+ * The complete 557,995-record database remains packaged. Only the first-letter
+ * shard required by the query is loaded and normalized, then reused for later
+ * keystrokes. When the query grows, the previous match set is narrowed instead
+ * of rescanning the complete shard.
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
-    private static final Map<String, JSONArray> SHARDS = new ConcurrentHashMap<>();
+    private static final Object CACHE_LOCK = new Object();
+    private static volatile IndexedShard cachedShard;
+    private static volatile CachedSearch cachedSearch;
 
     private NativeIndiaPlaceSearch() {}
 
@@ -32,78 +35,116 @@ final class NativeIndiaPlaceSearch {
         String needle = normalize(query);
         if (needle.length() < 2) return new ArrayList<>();
 
-        String shardKey = shardKey(needle);
-        JSONArray rows = loadShard(context, shardKey);
+        IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<Match> matches = new ArrayList<>();
 
-        for (int i = 0; i < rows.length(); i++) {
-            JSONArray row = rows.optJSONArray(i);
-            if (row == null || row.length() < 8) continue;
-            String name = row.optString(1, "").trim();
-            if (name.isEmpty()) continue;
-
-            int score = score(normalize(name), needle);
-            JSONArray aliases = row.optJSONArray(8);
-            if (aliases != null) {
-                for (int j = 0; j < aliases.length() && score > 0; j++) {
-                    score = Math.min(score, score(normalize(aliases.optString(j, "")), needle));
-                }
-            }
-            // District/state searches are useful too, but remain below exact locality matches.
-            if (score > 2) {
-                score = Math.min(score, score(normalize(row.optString(3, "")), needle) + 3);
-                score = Math.min(score, score(normalize(row.optString(2, "")), needle) + 4);
-            }
-            if (score >= 99) continue;
-
-            double latitude = row.optDouble(4, Double.NaN);
-            double longitude = row.optDouble(5, Double.NaN);
-            if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
-                    || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
-
-            String timezone = row.optString(6, "").trim();
-            if (timezone.isEmpty()) continue;
-
-            String state = cleanAdmin(row.optString(2, ""));
-            String district = cleanAdmin(row.optString(3, ""));
-            String place = joinUnique(name, district, state, "India");
-            JSONObject value = new JSONObject()
-                    .put("place", place)
-                    .put("latitude", latitude)
-                    .put("longitude", longitude)
-                    .put("timezone", timezone)
-                    .put("timezoneSource", "bundled-india-place-data")
-                    .put("locationSource", "offline-india");
-            matches.add(new Match(value, score, row.optLong(7, 0L), name));
+        List<IndexedPlace> candidates = shard.places;
+        CachedSearch previous = cachedSearch;
+        if (previous != null && previous.shardKey.equals(shard.key)
+                && needle.length() > previous.query.length()
+                && needle.startsWith(previous.query)) {
+            candidates = previous.matches;
         }
 
+        List<IndexedPlace> matchingPlaces = new ArrayList<>();
+        List<Match> matches = new ArrayList<>();
+        for (IndexedPlace place : candidates) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Location search superseded.");
+            }
+            int score = score(place.name, needle);
+            for (String alias : place.aliases) {
+                if (score == 0) break;
+                score = Math.min(score, score(alias, needle));
+            }
+            // Keep district/state matches, but rank them below locality-name matches.
+            if (score > 2) {
+                score = Math.min(score, score(place.district, needle) + 3);
+                score = Math.min(score, score(place.state, needle) + 4);
+            }
+            if (score < 99) {
+                matchingPlaces.add(place);
+                matches.add(new Match(place, score));
+            }
+        }
+        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
+
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
-                .thenComparing(Comparator.comparingLong((Match item) -> item.population).reversed())
-                .thenComparing(item -> item.name.toLowerCase(Locale.ROOT)));
-        List<JSONObject> result = new ArrayList<>();
+                .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
+                .thenComparing(item -> item.place.name.toLowerCase(Locale.ROOT)));
+
+        List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
         for (int i = 0; i < Math.min(limit, matches.size()); i++) {
-            result.add(matches.get(i).value);
+            IndexedPlace place = matches.get(i).place;
+            result.add(new JSONObject()
+                    .put("place", place.displayName)
+                    .put("latitude", place.latitude)
+                    .put("longitude", place.longitude)
+                    .put("timezone", place.timezone)
+                    .put("timezoneSource", "bundled-india-place-data")
+                    .put("locationSource", "offline-india"));
         }
         return result;
     }
 
-    private static JSONArray loadShard(Context context, String key) throws Exception {
-        JSONArray cached = SHARDS.get(key);
-        if (cached != null) return cached;
-        synchronized (SHARDS) {
-            cached = SHARDS.get(key);
-            if (cached != null) return cached;
+    private static IndexedShard loadShard(Context context, String key) throws Exception {
+        IndexedShard current = cachedShard;
+        if (current != null && current.key.equals(key)) return current;
+        synchronized (CACHE_LOCK) {
+            current = cachedShard;
+            if (current != null && current.key.equals(key)) return current;
+
             String asset = ASSET_ROOT + key + ".json";
+            JSONArray rows;
             try (InputStream input = context.getAssets().open(asset);
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[32 * 1024];
                 int count;
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                JSONArray loaded = new JSONArray(output.toString(StandardCharsets.UTF_8.name()));
-                SHARDS.put(key, loaded);
-                return loaded;
+                rows = new JSONArray(output.toString(StandardCharsets.UTF_8.name()));
             }
+
+            List<IndexedPlace> places = new ArrayList<>(rows.length());
+            for (int i = 0; i < rows.length(); i++) {
+                if ((i & 1023) == 0 && Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Location search superseded.");
+                }
+                JSONArray row = rows.optJSONArray(i);
+                if (row == null || row.length() < 8) continue;
+
+                String name = row.optString(1, "").trim();
+                if (name.isEmpty()) continue;
+                double latitude = row.optDouble(4, Double.NaN);
+                double longitude = row.optDouble(5, Double.NaN);
+                if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                        || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
+                String timezone = row.optString(6, "").trim();
+                if (timezone.isEmpty()) continue;
+
+                List<String> aliases = new ArrayList<>();
+                JSONArray aliasRows = row.optJSONArray(8);
+                if (aliasRows != null) {
+                    for (int j = 0; j < aliasRows.length(); j++) {
+                        String alias = normalize(aliasRows.optString(j, ""));
+                        if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
+                    }
+                }
+
+                String rawState = row.optString(2, "");
+                String rawDistrict = row.optString(3, "");
+                String state = normalize(rawState);
+                String district = normalize(rawDistrict);
+                String displayName = joinUnique(name, cleanAdmin(rawDistrict), cleanAdmin(rawState), "India");
+
+                places.add(new IndexedPlace(
+                        normalize(name), aliases, district, state, displayName,
+                        latitude, longitude, timezone, row.optLong(7, 0L)));
+            }
+
+            current = new IndexedShard(key, places);
+            cachedShard = current;
+            cachedSearch = null;
+            return current;
         }
     }
 
@@ -115,7 +156,7 @@ final class NativeIndiaPlaceSearch {
     }
 
     private static int score(String candidate, String query) {
-        if (candidate.isEmpty()) return 99;
+        if (candidate == null || candidate.isEmpty()) return 99;
         if (candidate.equals(query)) return 0;
         if (candidate.startsWith(query)) return 1;
         if (candidate.contains(" " + query)) return 2;
@@ -153,17 +194,61 @@ final class NativeIndiaPlaceSearch {
         return joined.toString();
     }
 
-    private static final class Match {
-        final JSONObject value;
-        final int score;
-        final long population;
-        final String name;
+    private static final class IndexedShard {
+        final String key;
+        final List<IndexedPlace> places;
 
-        Match(JSONObject value, int score, long population, String name) {
-            this.value = value;
-            this.score = score;
-            this.population = population;
+        IndexedShard(String key, List<IndexedPlace> places) {
+            this.key = key;
+            this.places = places;
+        }
+    }
+
+    private static final class CachedSearch {
+        final String shardKey;
+        final String query;
+        final List<IndexedPlace> matches;
+
+        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
+            this.shardKey = shardKey;
+            this.query = query;
+            this.matches = matches;
+        }
+    }
+
+    private static final class IndexedPlace {
+        final String name;
+        final List<String> aliases;
+        final String district;
+        final String state;
+        final String displayName;
+        final double latitude;
+        final double longitude;
+        final String timezone;
+        final long population;
+
+        IndexedPlace(String name, List<String> aliases, String district, String state,
+                     String displayName, double latitude, double longitude,
+                     String timezone, long population) {
             this.name = name;
+            this.aliases = aliases;
+            this.district = district;
+            this.state = state;
+            this.displayName = displayName;
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.timezone = timezone;
+            this.population = population;
+        }
+    }
+
+    private static final class Match {
+        final IndexedPlace place;
+        final int score;
+
+        Match(IndexedPlace place, int score) {
+            this.place = place;
+            this.score = score;
         }
     }
 }

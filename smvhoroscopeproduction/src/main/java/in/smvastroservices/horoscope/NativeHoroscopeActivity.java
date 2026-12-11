@@ -1,10 +1,11 @@
 package in.smvastroservices.horoscope;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.ViewGroup;
@@ -30,8 +31,11 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -44,13 +48,24 @@ public final class NativeHoroscopeActivity extends Activity {
     private static final String AUTH_PREFS = "smv-horoscope-native-auth";
     private final ExecutorService authWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService locationOnlineWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService locationTimezoneWorker = Executors.newSingleThreadExecutor();
+    private volatile HttpURLConnection activeOnlineLocationConnection;
+    private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private SmvNativeCalculationRuntime runtime;
     private LinearLayout page;
     private EditText name, date, time, latitude, longitude, timezone;
     private EditText accountName, accountPhone, accountEmail, accountPassword, locationSearch;
     private LinearLayout registrationFields;
-    private Button registerAction, registerSubmit, locationSearchButton;
+    private Button registerAction, registerSubmit;
     private TextView locationStatus, utcStatus;
+    private ScrollView locationResultsScroll;
+    private LinearLayout locationResults;
+    private final List<JSONObject> offlineLocationResults = new ArrayList<>();
+    private final List<JSONObject> onlineLocationResults = new ArrayList<>();
+    private Runnable pendingLocationSearch;
+    private long locationSearchGeneration;
+    private boolean suppressLocationWatcher;
     private Button utcPreviewButton;
     private Button calculate, authLogout;
     private TextView status, output, authStatus;
@@ -136,23 +151,32 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(styleCaption);
         LinearLayout styleRow = choiceRow();
         styleRow.setWeightSum(3f);
-        styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
-        styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
-        styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
+        styleNorth = choice(styleRow, "வட\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleSouth = choice(styleRow, "தென்\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
         refreshChoices();
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
         time = field(page, "பிறந்த நேரம் / Birth time", "10:05:25 PM");
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
-        locationSearch = field(page, "பிறந்த இடம் / Search Birth Location", "");
+        locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
-        locationSearchButton = new Button(this);
-        locationSearchButton.setText("Search Location / இடத்தைத் தேடு");
-        NativeUi.styleButton(locationSearchButton);
-        locationSearchButton.setOnClickListener(view -> searchBirthLocation());
-        page.addView(locationSearchButton, params());
-        locationStatus = text("பிறந்த இடத்தைத் தேடி தேர்வு செய்யவும்.", 13, false);
+
+        locationResultsScroll = new ScrollView(this);
+        locationResults = new LinearLayout(this);
+        locationResults.setOrientation(LinearLayout.VERTICAL);
+        locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.addView(locationResults,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        locationResultsScroll.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+        locationResultsParams.bottomMargin = dp(6);
+        page.addView(locationResultsScroll, locationResultsParams);
+
+        locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
         NativeUi.styleStatus(locationStatus);
         page.addView(locationStatus, params());
         heading("UTC நேர மாற்றம் / UTC Time");
@@ -178,6 +202,7 @@ public final class NativeHoroscopeActivity extends Activity {
         latitude = hiddenValue("");
         longitude = hiddenValue("");
         timezone = hiddenValue("");
+        attachBirthLocationAutocomplete();
         calculate = new Button(this);
         calculate.setText("ஜாதகம் கணக்கிடு  •  Calculate");
         NativeUi.styleButton(calculate);
@@ -370,70 +395,193 @@ public final class NativeHoroscopeActivity extends Activity {
         return input;
     }
 
-    private void searchBirthLocation() {
-        String query = locationSearch.getText().toString().trim();
-        if (query.length() < 2) {
-            locationStatus.setText("குறைந்தது 2 எழுத்துகள் உள்ளிடவும்.");
-            return;
-        }
-        locationStatus.setText("இந்தியாவின் Offline இடங்கள் தேடப்படுகின்றன…");
-        locationSearchButton.setEnabled(false);
-        locationWorker.execute(() -> {
-            // Prefer the bundled India database. It works without DNS, mobile data or Wi-Fi.
-            try {
-                List<JSONObject> offlineRows = NativeIndiaPlaceSearch.search(
-                        getApplicationContext(), query, 30);
-                if (!offlineRows.isEmpty()) {
-                    runOnUiThread(() -> showBirthLocationChoices(offlineRows));
+    private void attachBirthLocationAutocomplete() {
+        locationSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override public void afterTextChanged(Editable value) {
+                if (suppressLocationWatcher) return;
+
+                locationSearchGeneration++;
+                long generation = locationSearchGeneration;
+                String query = value == null ? "" : value.toString().trim();
+                selectedPlace = "";
+                latitude.setText("");
+                longitude.setText("");
+                timezone.setText("");
+                offlineLocationResults.clear();
+                onlineLocationResults.clear();
+                locationResults.removeAllViews();
+                locationResultsScroll.setVisibility(android.view.View.GONE);
+
+                if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
+                HttpURLConnection onlineConnection = activeOnlineLocationConnection;
+                activeOnlineLocationConnection = null;
+                if (onlineConnection != null) onlineConnection.disconnect();
+                if (query.length() < 2) {
+                    locationStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும்.");
                     return;
                 }
-            } catch (Exception ignored) {
-                // Continue to the online worldwide provider when it is available.
-            }
 
-            // The bundled place database covers India. Worldwide search remains online-only.
-            try {
-                String address = LOCATION_BACKEND + "/api/locations/search?q="
-                        + URLEncoder.encode(query, "UTF-8") + "&limit=30&lang=en";
-                JSONObject response = get(address, null);
-                JSONArray rows = response.optJSONArray("rows");
-                if (!response.optBoolean("ok") || rows == null || rows.length() == 0) {
-                    throw new Exception("No online matches");
-                }
-                List<JSONObject> onlineRows = new java.util.ArrayList<>();
-                for (int i = 0; i < rows.length(); i++) {
-                    JSONObject row = rows.optJSONObject(i);
-                    if (row != null) onlineRows.add(row);
-                }
-                runOnUiThread(() -> showBirthLocationChoices(onlineRows));
-            } catch (Exception error) {
-                runOnUiThread(() -> {
-                    locationSearchButton.setEnabled(true);
-                    locationStatus.setText("இந்திய Offline தரவில் பொருத்தமான இடம் கிடைக்கவில்லை. " +
-                            "இந்தியாவுக்கு வெளியேயுள்ள இடங்களைத் தேட இணைய இணைப்பு தேவைப்படும்.");
-                });
+                locationStatus.setText("Offline இடங்கள் தேடப்படுகின்றன…");
+                pendingLocationSearch = () -> searchBirthLocation(query, generation);
+                // Wait briefly for the user to finish the current word; each new
+                // query then uses the already-normalized offline shard cache.
+                locationHandler.postDelayed(pendingLocationSearch, 240L);
             }
         });
     }
 
-    private void showBirthLocationChoices(List<JSONObject> places) {
-        locationSearchButton.setEnabled(true);
-        if (places == null || places.isEmpty()) {
+    private void searchBirthLocation(String query, long generation) {
+        locationWorker.execute(() -> {
+            List<JSONObject> offlineRows;
+            try {
+                offlineRows = NativeIndiaPlaceSearch.search(
+                        getApplicationContext(), query, 70);
+            } catch (Exception error) {
+                offlineRows = new ArrayList<>();
+            }
+            List<JSONObject> result = offlineRows;
+            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result));
+        });
+
+        // The online worldwide request runs independently. A slow or unavailable
+        // network can never delay the bundled offline suggestions.
+        locationOnlineWorker.execute(() -> {
+            List<JSONObject> onlineRows;
+            try {
+                onlineRows = searchOnlineBirthLocations(query);
+            } catch (Exception error) {
+                onlineRows = new ArrayList<>();
+            }
+            if (onlineRows.isEmpty()) return;
+            List<JSONObject> result = onlineRows;
+            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, false, result));
+        });
+    }
+
+    private List<JSONObject> searchOnlineBirthLocations(String query) throws Exception {
+        String address = LOCATION_BACKEND + "/api/locations/search?q="
+                + URLEncoder.encode(query, "UTF-8") + "&limit=70&lang=en";
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        activeOnlineLocationConnection = connection;
+        connection.setRequestMethod("GET");
+        connection.setConnectTimeout(2500);
+        connection.setReadTimeout(3500);
+        connection.setRequestProperty("Accept", "application/json");
+        try {
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) return new ArrayList<>();
+            StringBuilder raw = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) raw.append(line);
+            }
+            JSONObject response = new JSONObject(raw.toString());
+            JSONArray rows = response.optJSONArray("rows");
+            if (!response.optBoolean("ok") || rows == null) return new ArrayList<>();
+            List<JSONObject> places = new ArrayList<>();
+            for (int i = 0; i < rows.length() && places.size() < 70; i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
+                double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
+                if (!Double.isFinite(lat) || !Double.isFinite(lon)
+                        || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+                places.add(row);
+            }
+            return places;
+        } finally {
+            connection.disconnect();
+            if (activeOnlineLocationConnection == connection) activeOnlineLocationConnection = null;
+        }
+    }
+
+    private void updateBirthLocationSuggestions(String query, long generation,
+                                                boolean offline, List<JSONObject> rows) {
+        if (generation != locationSearchGeneration
+                || !locationSearch.getText().toString().trim().equals(query)) return;
+
+        List<JSONObject> target = offline ? offlineLocationResults : onlineLocationResults;
+        target.clear();
+        if (rows != null) target.addAll(rows);
+
+        Map<String, JSONObject> merged = new LinkedHashMap<>();
+        addUniqueLocationRows(merged, offlineLocationResults);
+        addUniqueLocationRows(merged, onlineLocationResults);
+
+        locationResults.removeAllViews();
+        int shown = 0;
+        for (JSONObject place : merged.values()) {
+            if (shown >= 70) break;
+            TextView item = new TextView(this);
+            item.setText(place.optString("place", query));
+            item.setTextColor(NativeUi.INK);
+            item.setTextSize(14);
+            item.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+            item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(14), dp(10), dp(14), dp(10));
+            item.setMinHeight(dp(42));
+            item.setBackground(NativeUi.inputBackground(this));
+            item.setClickable(true);
+            item.setFocusable(true);
+            item.setOnClickListener(view -> selectBirthLocation(place));
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            itemParams.bottomMargin = dp(4);
+            locationResults.addView(item, itemParams);
+            shown++;
+        }
+
+        if (shown == 0) {
+            locationResultsScroll.setVisibility(android.view.View.GONE);
             locationStatus.setText("பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
-            return;
+        } else {
+            locationResultsScroll.setVisibility(android.view.View.VISIBLE);
+            locationStatus.setText(shown + " இடங்கள் கிடைத்துள்ளன. சரியான ஊரைத் தேர்வு செய்யவும்.");
         }
-        String[] labels = new String[places.size()];
-        for (int i = 0; i < places.size(); i++) {
-            labels[i] = places.get(i).optString("place", "");
+    }
+
+    private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
+        for (JSONObject place : rows) {
+            if (place == null || target.size() >= 70) break;
+            String key = locationResultKey(place);
+            if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Select Birth Location / பிறந்த இடத்தைத் தேர்வு செய்க")
-                .setItems(labels, (dialog, which) -> {
-                    if (which >= 0 && which < places.size()) resolveBirthLocation(places.get(which));
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-        locationStatus.setText("பட்டியலில் சரியான நகரம் / ஊரைத் தேர்வு செய்யவும்.");
+    }
+
+    private String locationResultKey(JSONObject place) {
+        String latitudeValue = place.optString("latitude", place.optString("lat", "")).trim();
+        String longitudeValue = place.optString("longitude", place.optString("lon", "")).trim();
+        if (!latitudeValue.isEmpty() && !longitudeValue.isEmpty()) {
+            try {
+                double lat = Double.parseDouble(latitudeValue);
+                double lon = Double.parseDouble(longitudeValue);
+                return String.format(Locale.ROOT, "%.6f|%.6f", lat, lon);
+            } catch (NumberFormatException ignored) {
+                // Use the displayed place name when a provider returns invalid coordinates.
+            }
+        }
+        return place.optString("place", "").trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void selectBirthLocation(JSONObject place) {
+        locationSearchGeneration++;
+        if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
+        HttpURLConnection onlineConnection = activeOnlineLocationConnection;
+        activeOnlineLocationConnection = null;
+        if (onlineConnection != null) onlineConnection.disconnect();
+        suppressLocationWatcher = true;
+        locationSearch.setText(place.optString("place", ""));
+        suppressLocationWatcher = false;
+        offlineLocationResults.clear();
+        onlineLocationResults.clear();
+        locationResults.removeAllViews();
+        locationResultsScroll.setVisibility(android.view.View.GONE);
+        resolveBirthLocation(place);
     }
 
     private void resolveBirthLocation(JSONObject place) {
@@ -452,21 +600,50 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
 
+        final long selectedGeneration = locationSearchGeneration;
+        final String selectedName = place.optString("place", "");
         locationStatus.setText("இடத்தின் Time Zone உறுதிப்படுத்தப்படுகிறது…");
-        locationWorker.execute(() -> {
+        // Keep timezone lookups separate from the offline search executor. A slow
+        // worldwide provider can therefore never block the next offline keystroke.
+        locationTimezoneWorker.execute(() -> {
             try {
                 String address = LOCATION_BACKEND + "/api/locations/timezone?lat="
                         + URLEncoder.encode(String.valueOf(lat), "UTF-8") + "&lng="
                         + URLEncoder.encode(String.valueOf(lon), "UTF-8");
-                JSONObject zone = get(address, null);
+                HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(2500);
+                connection.setReadTimeout(3500);
+                connection.setRequestProperty("Accept", "application/json");
+                JSONObject zone;
+                try {
+                    int code = connection.getResponseCode();
+                    if (code < 200 || code >= 300) throw new Exception("Timezone HTTP " + code);
+                    StringBuilder raw = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) raw.append(line);
+                    }
+                    zone = new JSONObject(raw.toString());
+                } finally {
+                    connection.disconnect();
+                }
                 String zoneId = zone.optString("timezoneId", zone.optString("timezone", "")).trim();
                 if (!zone.optBoolean("ok") || zoneId.isEmpty()) {
-                    throw new Exception("இந்த இடத்திற்கான Time Zone கிடைக்கவில்லை. மீண்டும் தேடவும்.");
+                    throw new Exception("Selected-place timezone unavailable.");
                 }
-                runOnUiThread(() -> applyBirthLocation(place, lat, lon, zoneId));
+                runOnUiThread(() -> {
+                    if (selectedGeneration != locationSearchGeneration
+                            || !locationSearch.getText().toString().trim().equals(selectedName)) return;
+                    applyBirthLocation(place, lat, lon, zoneId);
+                });
             } catch (Exception error) {
-                runOnUiThread(() -> locationStatus.setText(
-                        "இந்த இடத்திற்கான Time Zone பெற இணைய இணைப்பு தேவைப்படுகிறது."));
+                runOnUiThread(() -> {
+                    if (selectedGeneration != locationSearchGeneration
+                            || !locationSearch.getText().toString().trim().equals(selectedName)) return;
+                    locationStatus.setText("இந்த இடத்திற்கான Time Zone பெற இணைய இணைப்பு தேவைப்படுகிறது.");
+                });
             }
         });
     }
@@ -476,7 +653,7 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setText(String.valueOf(lon));
         timezone.setText(zoneId);
         selectedPlace = place.optString("place", "");
-        locationStatus.setText("தேர்வு செய்த இடம்: " + selectedPlace + "\\nTime Zone: " + zoneId);
+        locationStatus.setText("தேர்வு செய்த இடம்: " + selectedPlace + "\nTime Zone: " + zoneId);
         previewUtcBirthTime();
     }
 
@@ -711,7 +888,13 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onDestroy() {
         authWorker.shutdownNow();
+        locationHandler.removeCallbacksAndMessages(null);
         locationWorker.shutdownNow();
+        locationOnlineWorker.shutdownNow();
+        locationTimezoneWorker.shutdownNow();
+        HttpURLConnection activeConnection = activeOnlineLocationConnection;
+        activeOnlineLocationConnection = null;
+        if (activeConnection != null) activeConnection.disconnect();
         if (runtime != null) runtime.close();
         super.onDestroy();
     }
