@@ -476,7 +476,7 @@ test('Horoscope and Calendar have independent package identities, version sequen
   assert.equal(horoscopeRelease.appId, 'horoscope');
   assert.equal(horoscopeRelease.packageName, horoscopePackage);
   assert.equal(horoscopeRelease.versionCode, 1000);
-  assert.ok(horoscopeRelease.downloadUrl.endsWith('/download/horoscope/1000'));
+  assert.match(horoscopeRelease.downloadUrl, /\/download\/horoscope\/1000\/[1-9][0-9]*$/);
 
   const calendarUpload = await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, calendarPackage);
   assert.equal(calendarUpload.status, 200);
@@ -484,7 +484,7 @@ test('Horoscope and Calendar have independent package identities, version sequen
   assert.equal(calendarRelease.appId, 'calendar');
   assert.equal(calendarRelease.packageName, calendarPackage);
   assert.equal(calendarRelease.versionCode, 1000);
-  assert.ok(calendarRelease.downloadUrl.endsWith('/download/calendar/1000'));
+  assert.match(calendarRelease.downloadUrl, /\/download\/calendar\/1000\/[1-9][0-9]*$/);
 
   const [horoscopePublic, calendarPublic] = await Promise.all([
     worker.fetch(new Request('https://apk.example/public/android-apps/horoscope'), env),
@@ -710,7 +710,7 @@ test('an explicitly archived Firebase row in D1 remains available as historical 
   assert.equal(current.status, 200);
   const metadata = await current.json();
   assert.equal(metadata.versionCode, 1005);
-  assert.ok(metadata.downloadUrl.endsWith('/download/1005'));
+  assert.match(metadata.downloadUrl, /\/download\/1005\/[1-9][0-9]*$/);
   const download = await worker.fetch(new Request(metadata.downloadUrl), env);
   assert.equal(download.status, 302);
   assert.equal(download.headers.get('location'), LEGACY_URL);
@@ -758,7 +758,8 @@ test('Homepage uses the dedicated Android APK icon/card and hides Download when 
     packageName: PACKAGE,
     versionName: 'v1.1',
     versionCode: 1001,
-    downloadUrl: 'https://smv-astro-apk-release-api.astroservices.workers.dev/download/1001',
+    releaseId: 1,
+    downloadUrl: 'https://smv-astro-apk-release-api.astroservices.workers.dev/download/1001/1',
     size: 2996276,
     uploadedAt: 1793451612279
   };
