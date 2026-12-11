@@ -50,7 +50,7 @@ export function versionNameFromAndroidReleaseTag(tag, appId) {
     return match?.[1] || null;
   }
   if (appId === 'calendar') {
-    match = /^smv-calendar-apk-(v[1-9][0-9]*\.[0-9]{1,3})-run-[0-9]+$/.exec(value);
+    match = /^smv-calendar(?:-apk)?-(v[1-9][0-9]*\.[0-9]{1,3})-run-[0-9]+$/.exec(value);
     if (match) return match[1];
     match = /^smv-horoscope-calendar-apks-v[1-9][0-9]*\.[0-9]{1,3}-(v[1-9][0-9]*\.[0-9]{1,3})-run-[0-9]+$/.exec(value);
     return match?.[1] || null;

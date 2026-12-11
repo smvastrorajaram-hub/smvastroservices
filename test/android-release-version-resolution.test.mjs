@@ -60,9 +60,21 @@ test('release tag parsing keeps the app identity and the correct half of combine
   assert.equal(versionNameFromAndroidReleaseTag('smv-astro-apk-v1.22-run-871', 'astro'), 'v1.22');
   assert.equal(versionNameFromAndroidReleaseTag('smv-horoscope-apk-v1.2-run-456', 'horoscope'), 'v1.2');
   assert.equal(versionNameFromAndroidReleaseTag('smv-calendar-apk-v1.2-run-456', 'calendar'), 'v1.2');
+  assert.equal(versionNameFromAndroidReleaseTag('smv-calendar-v8.3-run-76', 'calendar'), 'v8.3');
+  assert.equal(versionNameFromAndroidReleaseTag('smv-calendar-v8.3-run-75', 'calendar'), 'v8.3');
   assert.equal(versionNameFromAndroidReleaseTag('smv-horoscope-calendar-apks-v1.2-v1.3-run-415', 'horoscope'), 'v1.2');
   assert.equal(versionNameFromAndroidReleaseTag('smv-horoscope-calendar-apks-v1.2-v1.3-run-415', 'calendar'), 'v1.3');
   assert.equal(versionNameFromAndroidReleaseTag('unrelated-release-v9.9', 'astro'), null);
+});
+
+test('Calendar version allocation advances beyond the tag shape published by its signed workflow', () => {
+  assert.deepEqual(nextAndroidReleaseVersion(
+    current('calendar', 'v8.2', 8002),
+    'calendar',
+    ['smv-calendar-v8.3-run-75', 'smv-calendar-v8.3-run-76']
+  ), {
+    appId: 'calendar', versionName: 'v8.4', versionCode: 8004
+  });
 });
 
 test('version allocation carries to the next major at minor 999', () => {

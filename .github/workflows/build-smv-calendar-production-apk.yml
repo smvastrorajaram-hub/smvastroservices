@@ -9,7 +9,7 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
     paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
@@ -41,7 +41,7 @@ jobs:
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run shared release-signing and version regression tests
-        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/horoscope-calendar-release-version-retry.test.mjs
       # HOROSCOPE-specific UI and Firebase assertions stay in the independent HOROSCOPE workflow.
       - name: Run shared and CALENDAR native UI regression tests
         run: |
