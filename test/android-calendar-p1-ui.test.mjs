@@ -150,6 +150,20 @@ test('Calendar packages both offline location datasets with licence metadata and
 });
 
 
+test('Calendar APK package validation runs after the release APK build for both PR and signed-release workflows', async () => {
+  const workflow = await read('.github/workflows/build-smv-calendar-production-apk.yml');
+  const prBuild = workflow.indexOf('Build CALENDAR release APK for pull-request asset validation');
+  const signedBuild = workflow.indexOf('Build and sign SMV CALENDAR Release APK only');
+  const packageValidation = workflow.indexOf('Verify packaged CALENDAR offline India, worldwide and Swiss Ephemeris assets');
+  const signatureValidation = workflow.indexOf('Verify signed APK and existing permanent certificate');
+  assert.ok(prBuild >= 0 && prBuild < packageValidation,
+    'PR APK must be assembled before package validation.');
+  assert.ok(signedBuild >= 0 && signedBuild < packageValidation,
+    'Signed APK must be assembled before package validation on main.');
+  assert.ok(packageValidation < signatureValidation,
+    'Packaged assets must be validated before the certificate verification step.');
+});
+
 test('Android emulator smoke workflow boots without KVM and resolves the generated debug APK', async () => {
   const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
   const smoke = await read('.github/scripts/smv-calendar-emulator-smoke.sh');
