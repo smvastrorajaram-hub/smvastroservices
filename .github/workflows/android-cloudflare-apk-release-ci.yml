@@ -14,6 +14,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'test/android-cloudflare-apk-release-worker.test.mjs'
+      - 'test/android-horoscope-calendar-production.test.mjs'
       - 'test/android-apk-browser-fallback.test.mjs'
       - 'test/live-push-notifications.test.js'
       - 'test/cream-theme-audit.test.mjs'
@@ -57,7 +58,7 @@ jobs:
           node --check public/smvastro.mjs
 
       - name: Run APK release and existing permanent-signing regression tests
-        run: node --test test/android-cloudflare-apk-release-worker.test.mjs test/android-permanent-release.test.mjs test/live-push-notifications.test.js test/cream-theme-audit.test.mjs test/android-apk-browser-fallback.test.mjs
+        run: node --test test/android-cloudflare-apk-release-worker.test.mjs test/android-horoscope-calendar-production.test.mjs test/android-permanent-release.test.mjs test/live-push-notifications.test.js test/cream-theme-audit.test.mjs test/android-apk-browser-fallback.test.mjs
 
       - name: Apply and validate the full D1 migration chain in SQLite
         run: |
@@ -93,6 +94,7 @@ jobs:
               )
 
           db.executescript((migrations / "0002_multi_product_android_app_releases.sql").read_text())
+          db.executescript((migrations / "0003_allow_horoscope_calendar_rollbacks.sql").read_text())
           columns = {row[1] for row in db.execute("PRAGMA table_info(android_app_releases)")}
           assert {"app_id", "package_name", "version_code", "storage_provider", "object_key", "external_download_url"} <= columns
 
@@ -116,14 +118,27 @@ jobs:
                    2048, "admin-test", 1700000000001),
               )
 
-          # Independent products must be allowed to start at the same v1.0/versionCode 1000.
+          # Each app starts at v1.0 / versionCode 1000 independently.
           app_release("horoscope", "in.smvastroservices.horoscope", 1000, "v1.0", "horoscope/1000/a.apk")
           app_release("calendar", "in.smvastroservices.calendar", 1000, "v1.0", "calendar/1000/a.apk")
           app_release("astro", "in.smvastroservices.smvastro", 1003, "v1.3", "astro/1003/a.apk")
 
+          # HOROSCOPE/CALENDAR may roll back to lower unused codes. Latest upload wins.
+          app_release("horoscope", "in.smvastroservices.horoscope", 1002, "v1.2", "horoscope/1002/a.apk")
+          app_release("horoscope", "in.smvastroservices.horoscope", 1001, "v1.1", "horoscope/1001/a.apk")
+          assert db.execute(
+              "SELECT version_code FROM android_app_releases WHERE app_id='horoscope' ORDER BY id DESC LIMIT 1"
+          ).fetchone()[0] == 1001
+
           try:
-              app_release("horoscope", "in.smvastroservices.horoscope", 1000, "v1.0", "horoscope/1000/b.apk")
-              raise AssertionError("D1 allowed a duplicate/non-increasing versionCode for HOROSCOPE")
+              app_release("horoscope", "in.smvastroservices.horoscope", 1001, "v1.1", "horoscope/1001/duplicate.apk")
+              raise AssertionError("D1 allowed a duplicate versionCode for HOROSCOPE")
+          except sqlite3.IntegrityError as exc:
+              assert "UNIQUE constraint failed: android_app_releases.app_id, android_app_releases.version_code" in str(exc), str(exc)
+
+          try:
+              app_release("astro", "in.smvastroservices.smvastro", 1002, "v1.2", "astro/1002/rollback.apk")
+              raise AssertionError("D1 allowed SMV ASTRO to roll back its versionCode")
           except sqlite3.IntegrityError as exc:
               assert "VERSION_CODE_NOT_INCREASING" in str(exc), str(exc)
 
@@ -146,7 +161,13 @@ jobs:
           assert db.execute(
               "SELECT version_code FROM android_app_releases WHERE app_id='astro' ORDER BY version_code DESC LIMIT 1"
           ).fetchone()[0] == 1003
-          print("PASS: both D1 migrations apply in order; ASTRO R2/Firebase history is preserved; per-app version gates, package matching and hourly rate limit work.")
+          assert db.execute(
+              "SELECT name FROM sqlite_master WHERE type='trigger' AND name='android_app_releases_astro_monotonic_version'"
+          ).fetchone() is not None
+          assert db.execute(
+              "SELECT name FROM sqlite_master WHERE type='trigger' AND name='android_app_releases_monotonic_version'"
+          ).fetchone() is None
+          print("PASS: all three D1 migrations apply; ASTRO remains increasing-only; HOROSCOPE/CALENDAR accept rollback uploads while retaining unique version codes and package validation.")
           PY
 
       - name: Validate Wrangler Worker bundle without deploying
