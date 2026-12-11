@@ -106,7 +106,10 @@ test('Android emulator smoke workflow boots without KVM and resolves the generat
   assert.ok(workflow.includes("find smvcalendarproduction/build -type f -name '*.apk'"));
   assert.match(workflow, /Calendar debug APK was not found under smvcalendarproduction\/build/);
   assert.match(workflow, /adb wait-for-device/);
-  assert.match(workflow, /sys[.]boot_completed/);
+  assert.match(workflow, /adb install "\$apk"/);
+  assert.match(workflow, /am start -W -n in[.]smvastroservices[.]calendar\/[.]NativeCalendarActivity/);
   assert.match(workflow, /screencap -p > calendar-native-smoke[.]png/);
+  assert.match(workflow, /android-emulator-runner@v2/);
+  assert.doesNotMatch(workflow, /boot_state=\$\(adb shell getprop sys[.]boot_completed/);
   assert.match(workflow, /trap .*calendar-native-smoke-logcat[.]txt/);
 });
