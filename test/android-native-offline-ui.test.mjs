@@ -392,6 +392,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
   const horoscope = await read(base + 'NativeHoroscopeActivity.java');
   const offline = await read(base + 'NativeIndiaPlaceSearch.java');
+  const indiaIndexBuilder = await read('scripts/build-native-india-multitoken-index.mjs');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
 
   const timeIndex = horoscope.indexOf('time = field(page, "பிறந்த நேரம்');
@@ -433,13 +434,20 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /native\/places\/india\//);
   assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
-  assert.match(offline, /complete 557,995-record GeoNames dataset/);
+  assert.match(offline, /original 557,995-record GeoNames source shards remain packaged unchanged/);
   assert.match(offline, /cachedShard/);
   assert.match(offline, /cachedSearch/);
   assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
   assert.match(offline, /isAsciiSearch/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
   assert.match(offline, /scoreNormalized/);
+  assert.match(offline, /MAX_QUERY_WORDS = 4/);
+  assert.match(offline, /INDEX_ROOT/);
+  assert.match(offline, /india-search/);
+  assert.match(offline, /loadMasterShard/);
+  assert.match(indiaIndexBuilder, /masterRowIndex/);
+  assert.match(indiaIndexBuilder, /maxQueryWords: 4/);
+  assert.match(indiaIndexBuilder, /Conflicting source rows for India GeoNames ID/);
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
   assert.match(gradle, /manifest[.]shards[.]each/);
   assert.match(gradle, /Required English P-shard for Perambalur/);
@@ -450,7 +458,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
     || (Array.isArray(row[8]) && row[8].some(alias => String(alias).toLowerCase() === 'perambalur'))),
     'The bundled P-shard contains Perambalur for offline-only search.');
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
-  assert.match(gradle, /include "[*][.]json"/);
+  assert.match(gradle, /build-native-india-multitoken-index[.]mjs/);
   assert.match(gradle, /native\/places\/india/);
 });
 
