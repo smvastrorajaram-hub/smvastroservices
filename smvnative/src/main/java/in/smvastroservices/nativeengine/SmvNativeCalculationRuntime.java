@@ -195,6 +195,35 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /**
+     * Birth-chart Gochara for the native Basic Calculation report: special Saturn
+     * periods from the natal Moon Rasi and the next favourable Jupiter period.
+     */
+    public CompletableFuture<JSONObject> gochara(JSONObject input) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException("Gochara periods are available only for the Horoscope engine.");
+        }
+        if (input == null) throw new IllegalArgumentException("Gochara input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "(async()=>JSON.stringify(await globalThis.SMVNativeHoroscope.gochara(JSON.parse(" +
+                        JSONObject.quote(input.toString()) + "))))()";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native Gochara calculation returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE Gochara calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     @Override
     public void close() {
         closed = true;
