@@ -58,7 +58,7 @@ public final class NativeUi {
     private static final int FIELD_RADIUS_DP = 8;
     private static final int CARD_RADIUS_DP = 10;
     private static final int CARD_STROKE_DP = 1;
-    private static final int PAGE_PAD_DP = 16;
+    private static final int PAGE_PAD_DP = 6;
     private static final int TITLE_SP = 24;
     private static final int LABEL_SP = 13;
     private static final int BODY_SP = 15;
@@ -70,7 +70,7 @@ public final class NativeUi {
 
     public static void stylePage(LinearLayout page) {
         page.setBackgroundColor(PAGE_BG);
-        page.setPadding(dp(page, PAGE_PAD_DP), dp(page, PAGE_PAD_DP), dp(page, PAGE_PAD_DP), dp(page, 30));
+        page.setPadding(dp(page, PAGE_PAD_DP), dp(page, 8), dp(page, PAGE_PAD_DP), dp(page, 20));
     }
 
     public static void addHeader(LinearLayout page, Context context, String title, String subtitle) {
@@ -170,8 +170,8 @@ public final class NativeUi {
         view.setTextColor(STATUS_TEXT);
         view.setTextSize(13);
         view.setTypeface(bold());
-        view.setPadding(dp(view, 13), dp(view, 11), dp(view, 13), dp(view, 11));
-        view.setBackground(surface(view, STATUS_FILL, STATUS_STROKE, FIELD_RADIUS_DP, 1));
+        view.setPadding(0, dp(view, 2), 0, dp(view, 2));
+        view.setBackgroundColor(Color.TRANSPARENT);
     }
 
     public static void styleOutput(TextView view) {
@@ -179,16 +179,16 @@ public final class NativeUi {
         view.setTextSize(BODY_SP);
         view.setTypeface(Typeface.create(FONT, Typeface.NORMAL));
         view.setLineSpacing(dp(view, 3), 1.05f);
-        view.setPadding(dp(view, 16), dp(view, 16), dp(view, 16), dp(view, 18));
-        view.setBackground(surface(view, SURFACE, SURFACE_STROKE, CARD_RADIUS_DP, CARD_STROKE_DP));
+        view.setPadding(0, dp(view, 4), 0, dp(view, 4));
+        view.setBackgroundColor(Color.TRANSPARENT);
     }
 
     public static void styleCard(TextView view) {
         view.setTextColor(INK);
         view.setTextSize(BODY_SP);
         view.setTypeface(Typeface.create(FONT, Typeface.NORMAL));
-        view.setPadding(dp(view, 16), dp(view, 15), dp(view, 16), dp(view, 15));
-        view.setBackground(surface(view, SURFACE, SURFACE_STROKE, CARD_RADIUS_DP, CARD_STROKE_DP));
+        view.setPadding(0, dp(view, 4), 0, dp(view, 4));
+        view.setBackgroundColor(Color.TRANSPARENT);
     }
 
     public static void addGap(LinearLayout page, Context context, int heightDp) {
@@ -264,12 +264,8 @@ public final class NativeUi {
     public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 14));
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(SURFACE);
-        d.setCornerRadius(dp(context, CARD_RADIUS_DP));
-        d.setStroke(dp(context, CARD_STROKE_DP), SURFACE_STROKE);
-        card.setBackground(d);
+        card.setPadding(dp(context, 2), dp(context, 8), dp(context, 2), dp(context, 10));
+        card.setBackgroundColor(Color.TRANSPARENT);
         if (title != null && !title.isEmpty()) {
             TextView heading = new TextView(context);
             heading.setText(title);
@@ -285,7 +281,7 @@ public final class NativeUi {
             card.addView(bar, barParams);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(context, 12);
+        lp.topMargin = dp(context, 10);
         parent.addView(card, lp);
         return card;
     }
