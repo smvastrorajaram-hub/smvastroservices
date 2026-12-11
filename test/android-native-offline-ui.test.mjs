@@ -363,7 +363,7 @@ test('SMV HOROSCOPE displays birthplace coordinates below the place field and re
   assert.match(horoscope, /longitude\.setFocusable\(false\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime|UTC நேர மாற்றம் \/ UTC Time/,
+  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime|utcStatus|UTC நேர மாற்றம் \/ UTC Time/,
     'The manual Show UTC Time UI must be completely removed.');
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
   assert.match(engine, /export function resolveBirthTime\(input\)/);
