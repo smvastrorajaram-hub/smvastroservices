@@ -13,12 +13,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 
 /**
  * Compact worldwide offline birthplace lookup for the standalone HOROSCOPE APK.
- * The GeoNames cities500 export is converted at build time into gzip-compressed
- * first-letter shards. India is deliberately excluded because its larger,
+ * The build generator emits gzip first-letter shards. During APK packaging,
+ * Android expands those inputs and stores them as plain .json assets, so this
+ * reader opens the packaged .json path directly. India is deliberately excluded
+ * because its larger,
  * existing 557,995-record offline database remains the primary India source.
  */
 final class NativeWorldwidePlaceSearch {
@@ -95,8 +96,10 @@ final class NativeWorldwidePlaceSearch {
             if (current != null && current.key.equals(key)) return current;
 
             JSONArray rows;
-            try (InputStream raw = context.getAssets().open(ASSET_ROOT + key + ".json.gz");
-                 GZIPInputStream input = new GZIPInputStream(raw);
+            // The signed APK contains plain .json assets: its Android asset
+            // packaging step expands the generated .json.gz files and removes
+            // the .gz suffix. Read the exact path present in the installed APK.
+            try (InputStream input = context.getAssets().open(ASSET_ROOT + key + ".json");
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[32 * 1024];
                 int count;

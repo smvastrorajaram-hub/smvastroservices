@@ -553,7 +553,9 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(indiaSearch, /native\/places\/india\//);
   assert.match(indiaSearch, /offline-india/);
   assert.match(worldwideSearch, /native\/places\/worldwide\//);
-  assert.match(worldwideSearch, /GZIPInputStream/);
+  assert.match(worldwideSearch, /getAssets\(\)\.open\(ASSET_ROOT \+ key \+ "\.json"\)/);
+  assert.doesNotMatch(worldwideSearch, /GZIPInputStream/,
+    'The packaged APK expands generated .json.gz inputs into plain .json assets.');
   assert.match(worldwideSearch, /bundled-world-geonames/);
   assert.match(activity, /NativeIndiaPlaceSearch\.search/);
   assert.match(activity, /NativeWorldwidePlaceSearch\.search/);

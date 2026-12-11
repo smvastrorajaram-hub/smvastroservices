@@ -110,6 +110,70 @@ jobs:
         run: |
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
+      - name: Verify packaged India and worldwide offline location datasets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          apk = Path("smvhoroscopeproduction/build/outputs/apk/release/smvhoroscopeproduction-release.apk")
+          if not apk.is_file():
+              raise SystemExit(f"Signed HOROSCOPE APK is missing: {apk}")
+
+          root = "assets/native/places/"
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+
+              india = json.loads(archive.read(root + "india-manifest.json"))
+              assert india["records"] == 557995, f"Unexpected India place count: {india.get('records')}"
+              india_ids = set()
+              india_rows = 0
+              for key, meta in india["shards"].items():
+                  asset = root + "india/" + meta["file"]
+                  assert asset in names, f"India shard missing from APK: {asset}"
+                  rows = json.loads(archive.read(asset))
+                  assert len(rows) == meta["records"], f"India shard count mismatch: {key}"
+                  india_rows += len(rows)
+                  india_ids.update(str(row[0]) for row in rows if row and row[0])
+              assert len(india_ids) == 557995, f"India unique GeoNames IDs: {len(india_ids)}"
+              # Some India records are intentionally indexed in multiple initial-letter shards
+              # to preserve alternate-name and Tamil transliteration search.
+              assert india_rows >= len(india_ids)
+
+              world = json.loads(archive.read(root + "worldwide/manifest.json"))
+              assert world["records"] >= 100000, "Worldwide place manifest is incomplete"
+              assert world["packagedAssetFormat"] == "plain-json", "World manifest does not describe APK assets"
+              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
+              world_ids = set()
+              world_rows = 0
+              for key, meta in world["shards"].items():
+                  filename = meta["file"]
+                  assert filename.endswith(".json") and not filename.endswith(".json.gz"), (
+                      f"Expected packaged JSON asset name for {key}: {filename}"
+                  )
+                  asset = root + "worldwide/" + filename
+                  assert asset in names, f"Worldwide shard missing from APK: {asset}"
+                  rows = json.loads(archive.read(asset))
+                  assert len(rows) == meta["records"], f"Worldwide shard count mismatch: {key}"
+                  world_rows += len(rows)
+                  for row in rows:
+                      assert row[10] != "IN", f"India row leaked into worldwide pack: {row[1]}"
+                      world_ids.add(str(row[0]))
+              assert world_rows == world["shardRecords"], "Worldwide shard row total differs from manifest"
+              assert len(world_ids) == world["records"], (
+                  f"Worldwide unique place IDs {len(world_ids)} != manifest {world['records']}"
+              )
+              print(
+                  f"PASS: APK contains {len(india_ids):,} unique India places across "
+                  f"{len(india['shards'])} shards and {len(world_ids):,} unique non-India "
+                  f"world places across {len(world['shards'])} packaged JSON shards."
+              )
+
+          PY
+
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
