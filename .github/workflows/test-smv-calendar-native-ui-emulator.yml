@@ -73,8 +73,9 @@ jobs:
             echo "Connected emulator:"
             adb devices -l
             adb wait-for-device
-            boot_state="$(adb shell getprop sys.boot_completed | tr -d '\r')"
-            test "$boot_state" = "1"
+            # android-emulator-runner waits for sys.boot_completed before this script.
+            # Do not repeat the property probe here; some adb shell sessions return
+            # an empty value even though the action has reported "Emulator booted".
             apk="$(find smvcalendarproduction/build -type f -name '*.apk' -print -quit)"
             if [ -z "$apk" ] || [ ! -s "$apk" ]; then
               echo "Calendar debug APK was not found under smvcalendarproduction/build."
