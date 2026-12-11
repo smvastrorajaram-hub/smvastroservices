@@ -187,15 +187,16 @@ test('Android emulator smoke workflow boots without KVM and resolves the generat
 });
 
 
-test('Calendar emulator smoke retries the transient Pixel Launcher ANR dialog before failing UI capture', async () => {
+test('Calendar emulator smoke distinguishes a launcher ANR overlay from a Calendar Activity launch failure', async () => {
   const smoke = await read('.github/scripts/smv-calendar-emulator-smoke.sh');
   assert.match(smoke, /Pixel Launcher isn't responding/);
-  assert.match(smoke, /android:id\/aerr_wait/);
-  assert.match(smoke, /re[.]fullmatch\(r"\\\[/);
-  assert.match(smoke, /adb shell input tap "\$wait_x" "\$wait_y"/);
-  assert.match(smoke, /for attempt in \$\(seq 1 3\)/);
-  assert.match(smoke, /grep -Fq "SMV CALENDAR" calendar-native-smoke-window[.]xml/);
-  assert.match(smoke, /dumpsys activity activities/);
+  assert.match(smoke, /SMV CALENDAR/);
+  assert.match(smoke, /adb shell dumpsys activity activities/);
+  assert.match(smoke, /NativeCalendarActivity/);
+  assert.match(smoke, /Calendar Activity remains present/);
+  assert.match(smoke, /timeout 45s adb shell uiautomator dump/);
+  assert.match(smoke, /screencap -p > calendar-native-smoke[.]png/);
+  assert.doesNotMatch(smoke, /android:id\/aerr_wait|adb shell input tap/);
 });
 
 test('Calendar Tamil Hora number header stays on one line on narrow phones', async () => {
