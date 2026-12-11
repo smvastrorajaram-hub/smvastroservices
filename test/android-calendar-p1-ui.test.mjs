@@ -96,6 +96,7 @@ test('Calendar event star selectors display only the selected Nakshatra name', a
 
 test('Android emulator smoke workflow boots without KVM and resolves the generated debug APK', async () => {
   const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
+  const smoke = await read('.github/scripts/smv-calendar-emulator-smoke.sh');
   assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /Enable KVM group permissions or configure TCG fallback/);
   assert.match(workflow, /99-kvm4all[.]rules/);
@@ -104,12 +105,13 @@ test('Android emulator smoke workflow boots without KVM and resolves the generat
   assert.match(workflow, /emulator-boot-timeout: 900/);
   assert.ok(workflow.includes('working-directory: ${{ github.workspace }}'));
   assert.ok(workflow.includes("find smvcalendarproduction/build -type f -name '*.apk'"));
-  assert.match(workflow, /Calendar debug APK was not found under smvcalendarproduction\/build/);
-  assert.match(workflow, /adb wait-for-device/);
-  assert.match(workflow, /adb install "\$apk"/);
-  assert.match(workflow, /am start -W -n in[.]smvastroservices[.]calendar\/[.]NativeCalendarActivity/);
-  assert.match(workflow, /screencap -p > calendar-native-smoke[.]png/);
-  assert.match(workflow, /android-emulator-runner@v2/);
-  assert.doesNotMatch(workflow, /boot_state=\$\(adb shell getprop sys[.]boot_completed/);
-  assert.match(workflow, /trap .*calendar-native-smoke-logcat[.]txt/);
+  assert.match(workflow, /script: bash [.]github\/scripts\/smv-calendar-emulator-smoke[.]sh/);
+  assert.match(smoke, /Calendar debug APK was not found under smvcalendarproduction\/build/);
+  assert.match(smoke, /adb wait-for-device/);
+  assert.match(smoke, /adb install "\$apk"/);
+  assert.match(smoke, /am start -W -n in[.]smvastroservices[.]calendar\/[.]NativeCalendarActivity/);
+  assert.match(smoke, /screencap -p > calendar-native-smoke[.]png/);
+  assert.match(smoke, /trap .*calendar-native-smoke-logcat[.]txt/);
+  assert.match(smoke, /uiautomator dump/);
+  assert.match(smoke, /SMV CALENDAR/);
 });
