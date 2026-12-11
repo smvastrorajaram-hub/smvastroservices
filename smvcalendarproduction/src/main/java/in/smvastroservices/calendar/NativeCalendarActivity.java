@@ -77,7 +77,7 @@ public final class NativeCalendarActivity extends Activity {
     private Future<?> locationTask;
     private Runnable pendingPlaceSearch;
     private int locationRequest;
-    private boolean suppressPlaceWatcher, suppressLocationFields;
+    private boolean suppressPlaceWatcher, suppressLocationFields, suppressLiveInputWatcher;
     private String selectedPlace = "Perambalur";
 
     private SmvNativeCalculationRuntime runtime;
@@ -122,7 +122,7 @@ public final class NativeCalendarActivity extends Activity {
                     }
                     runtime = value;
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
-                    calculate.setEnabled(true);
+                    refreshCalculateEnabled();
                     loadCatalog();
                     if (state == null) goLive(); else loadAll();
                 }));
@@ -299,6 +299,7 @@ public final class NativeCalendarActivity extends Activity {
                 longitude.setText("");
                 timezone.setText("");
                 suppressLocationFields = false;
+                refreshCalculateEnabled();
                 locationSuggestions.removeAllViews();
                 locationSuggestions.setVisibility(View.GONE);
 
@@ -324,6 +325,7 @@ public final class NativeCalendarActivity extends Activity {
             @Override public void afterTextChanged(Editable value) {
                 if (suppressLocationFields) return;
                 selectedPlace = "";
+                refreshCalculateEnabled();
                 locationStatus.setText("கைமுறை location override. Place, coordinates மற்றும் IANA timezone ஒன்றுக்கொன்று பொருந்துகிறதா சரிபார்க்கவும். / Manual location values — verify they match.");
             }
         };
@@ -335,7 +337,9 @@ public final class NativeCalendarActivity extends Activity {
     private void attachLiveInputWatchers() {
         TextWatcher watcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { liveMode = false; }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (!suppressLiveInputWatcher) liveMode = false;
+            }
             @Override public void afterTextChanged(Editable value) {}
         };
         date.addTextChangedListener(watcher);
@@ -455,7 +459,7 @@ public final class NativeCalendarActivity extends Activity {
                 runOnUiThread(() -> {
                     if (!isActivityActive() || request != locationRequest
                             || !name.equals(place.getText().toString().trim())) return;
-                    calculate.setEnabled(true);
+                    refreshCalculateEnabled();
                     locationStatus.setText("IANA timezone பெற முடியவில்லை. கைமுறையாக timezone உள்ளிடவும். / " + message);
                 });
             }
@@ -464,13 +468,28 @@ public final class NativeCalendarActivity extends Activity {
 
     private void finishPlaceSelection(int request, String name, String zone) {
         if (request != locationRequest || !isActivityActive()) return;
-        calculate.setEnabled(true);
         selectedPlace = name;
         locationStatus.setText("தேர்ந்தெடுத்த இடம்: " + name + "\nCoordinates + IANA timezone இணைக்கப்பட்டன: " + zone);
         if (liveMode) {
+            suppressLiveInputWatcher = true;
             date.setText(formatNow("dd/MM/yyyy", zone));
             time.setText(formatNow("hh:mm:ss a", zone).toUpperCase(Locale.US));
+            suppressLiveInputWatcher = false;
         }
+        refreshCalculateEnabled();
+    }
+
+    private void refreshCalculateEnabled() {
+        if (calculate == null) return;
+        boolean validCoordinates = false;
+        try {
+            double lat = Double.parseDouble(latitude.getText().toString().trim());
+            double lon = Double.parseDouble(longitude.getText().toString().trim());
+            validCoordinates = Double.isFinite(lat) && lat >= -90 && lat <= 90
+                    && Double.isFinite(lon) && lon >= -180 && lon <= 180;
+        } catch (NumberFormatException ignored) {}
+        calculate.setEnabled(runtime != null && validCoordinates
+                && isValidIanaTimezone(timezone.getText().toString()));
     }
 
     private boolean isValidIanaTimezone(String value) {
@@ -1175,12 +1194,18 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private void restoreUiState(Bundle state) {
+        suppressPlaceWatcher = true;
+        suppressLocationFields = true;
+        suppressLiveInputWatcher = true;
         date.setText(state.getString("calendar.date", date.getText().toString()));
         time.setText(state.getString("calendar.time", time.getText().toString()));
         place.setText(state.getString("calendar.place", place.getText().toString()));
         latitude.setText(state.getString("calendar.latitude", latitude.getText().toString()));
         longitude.setText(state.getString("calendar.longitude", longitude.getText().toString()));
         timezone.setText(state.getString("calendar.timezone", timezone.getText().toString()));
+        suppressPlaceWatcher = false;
+        suppressLocationFields = false;
+        suppressLiveInputWatcher = false;
         englishResult = state.getBoolean("calendar.english", false);
         String savedStyle = state.getString("calendar.chartStyle", CalendarChartView.Style.SOUTH.name());
         try { chartStyle = CalendarChartView.Style.valueOf(savedStyle); } catch (IllegalArgumentException ignored) { chartStyle = CalendarChartView.Style.SOUTH; }
@@ -1200,6 +1225,7 @@ public final class NativeCalendarActivity extends Activity {
         restoredScrollY = state.getInt("calendar.scrollY", 0);
         refreshChoices();
         refreshJanmaSpinners();
+        refreshCalculateEnabled();
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
