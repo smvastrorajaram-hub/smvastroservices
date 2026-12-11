@@ -169,7 +169,7 @@ test('Public Horoscope and Calendar APK cards point to the verified Cloudflare r
   assert.ok(calendarHtml.includes('calendar-pwa.mjs'));
 });
 
-test('HOROSCOPE and CALENDAR have two independent signed-only production workflows', () => {
+test('HOROSCOPE and CALENDAR keep independent signed release workflows with Calendar PR-only asset validation', () => {
   const horoscope = read('.github/workflows/build-smv-horoscope-production-apk.yml');
   const calendar = read('.github/workflows/build-smv-calendar-production-apk.yml');
   assert.match(horoscope, /Build and sign SMV HOROSCOPE Release APK only/);
@@ -177,7 +177,9 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
   assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug|unsigned/i);
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
-  assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
+  assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug/i);
+  assert.match(calendar, /Build unsigned CALENDAR APK for pull-request asset validation/);
+  assert.match(calendar, /if: \\$\\{\\{ env[.]SMV_SIGNED_RELEASE != 'true' \\}\\}/);
   for (const workflow of [horoscope, calendar]) {
     assert.match(workflow, /SMV_ANDROID_KEYSTORE_BASE64/);
     assert.match(workflow, /smvastro-release/);
@@ -186,7 +188,7 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
     assert.match(workflow, /PERMANENT-RELEASE-APK/);
     assert.match(workflow, /if-no-files-found: error/);
     assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS/);
-    assert.ok(!workflow.includes('outputs/apk/debug'), 'Debug APK output paths must not appear in signed-only workflows.');
+    assert.ok(!workflow.includes('outputs/apk/debug'), 'Debug APK output paths must not appear in signed production workflows.');
   }
   assert.doesNotMatch(horoscope, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /:smvhoroscopeproduction:assembleRelease/);
