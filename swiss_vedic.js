@@ -67,30 +67,61 @@ const COMBUSTION = {
   'குரு':11, 'சுக்கிரன்':{direct:10,retrograde:8}, 'சனி':15
 };
 
+const NODE_RASI_RULES = Object.freeze({
+  'ராகு':{exalted:1, debilitated:7, moolatrikona:2, own:[10],
+    friends:['குரு','சுக்கிரன்','சனி'], enemies:['சூரியன்','சந்திரன்','செவ்வாய்']},
+  'கேது':{exalted:7, debilitated:1, moolatrikona:8, own:[7],
+    friends:['செவ்வாய்','சுக்கிரன்','சனி'], enemies:['சூரியன்','சந்திரன்']}
+});
+function classifyNodeState(name, signIndex, signLord){
+  const rule=NODE_RASI_RULES[name];
+  if(!rule)return null;
+  let relationship='நடுநிலை';
+  if(rule.friends.includes(signLord))relationship='நட்பு';
+  else if(rule.enemies.includes(signLord))relationship='பகை';
+  const exalted=signIndex===rule.exalted;
+  const debilitated=signIndex===rule.debilitated;
+  const moolatrikona=signIndex===rule.moolatrikona;
+  const ownSign=rule.own.includes(signIndex);
+  const dignity=exalted?'உச்ச ராசி':debilitated?'நீச ராசி':moolatrikona?'மூலத்திரிகோணம்':ownSign?'சுய ராசி':'நடுநிலை';
+  const primaryStatus=exalted?'உச்சம்':debilitated?'நீசம்':moolatrikona?'மூலத்திரிகோணம்':ownSign?'ஆட்சி':relationship;
+  return {scheme:'BPHS-Santhanam',dignity,relationship,primaryStatus,
+    additionalStatuses:exalted&&ownSign?['ஆட்சி']:[],exalted,debilitated,ownSign,moolatrikona};
+}
 function angularDistance(a,b){ const d=Math.abs(norm360(a)-norm360(b)); return Math.min(d,360-d); }
 function planetaryState(name, lon, speed, sunLon){
   const z=zodiac(lon), r=z.index, retro=(name==='ராகு'||name==='கேது') ? true : Number(speed)<-1e-7;
   const ex=EXALTATION[name], deb=DEBILITATION[name], mt=MOOLATRIKONA[name];
   const mtActive=!!(mt && r===mt.rasi && z.degree>=mt.from && z.degree<mt.to);
-  let dignity='நடுநிலை';
-  if(ex && r===ex.rasi) dignity='உச்ச ராசி';
-  else if(deb && r===deb.rasi) dignity='நீச ராசி';
-  else if(mtActive) dignity='மூலத்திரிகோணம்';
-  else if((OWN_SIGNS[name]||[]).includes(r)) dignity='சுய ராசி';
   const rel=NATURAL_RELATIONSHIPS[name]||{friends:[],enemies:[]};
   const signLord=[ 'செவ்வாய்','சுக்கிரன்','புதன்','சந்திரன்','சூரியன்','புதன்','சுக்கிரன்','செவ்வாய்','குரு','சனி','சனி','குரு' ][r];
-  let relationship='நடுநிலை';
-  if(signLord===name) relationship='சுய ராசி';
-  else if(rel.friends.includes(signLord)) relationship='நட்பு';
-  else if(rel.enemies.includes(signLord)) relationship='பகை';
+  const nodeState=classifyNodeState(name,r,signLord);
+  let dignity=nodeState?.dignity??'நடுநிலை';
+  if(!nodeState){
+    if(ex && r===ex.rasi) dignity='உச்ச ராசி';
+    else if(deb && r===deb.rasi) dignity='நீச ராசி';
+    else if(mtActive) dignity='மூலத்திரிகோணம்';
+    else if((OWN_SIGNS[name]||[]).includes(r)) dignity='சுய ராசி';
+  }
+  let relationship=nodeState?.relationship??'நடுநிலை';
+  if(!nodeState){
+    if(signLord===name) relationship='சுய ராசி';
+    else if(rel.friends.includes(signLord)) relationship='நட்பு';
+    else if(rel.enemies.includes(signLord)) relationship='பகை';
+  }
   const dist=angularDistance(lon,sunLon);
   let combustion=false, combustionLimit=null;
   const rule=COMBUSTION[name];
   if(rule!==null && rule!==undefined){ combustionLimit=typeof rule==='number'?rule:(retro?rule.retrograde:rule.direct); combustion=dist<=combustionLimit; }
   return {
     retrograde:retro, combustion, sunDistance:Number(dist.toFixed(6)),
-    combustionLimit:combustionLimit, dignity, relationship, exalted:!!(ex&&r===ex.rasi), debilitated:!!(deb&&r===deb.rasi),
-    ownSign:(OWN_SIGNS[name]||[]).includes(r), moolatrikona:mtActive, signLord
+    combustionLimit:combustionLimit, dignity, relationship,
+    exalted:nodeState?nodeState.exalted:!!(ex&&r===ex.rasi),
+    debilitated:nodeState?nodeState.debilitated:!!(deb&&r===deb.rasi),
+    ownSign:nodeState?nodeState.ownSign:(OWN_SIGNS[name]||[]).includes(r),
+    moolatrikona:nodeState?nodeState.moolatrikona:mtActive,
+    signLord,
+    ...(nodeState?{scheme:nodeState.scheme,primaryStatus:nodeState.primaryStatus,additionalStatuses:nodeState.additionalStatuses}:{})
   };
 }
 function enrichPlanetaryStates(planets){
