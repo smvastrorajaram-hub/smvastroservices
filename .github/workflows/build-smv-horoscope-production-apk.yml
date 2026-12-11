@@ -131,6 +131,7 @@ jobs:
               india = json.loads(archive.read(root + "india-manifest.json"))
               assert india["records"] == 557995, f"Unexpected India place count: {india.get('records')}"
               india_ids = set()
+              india_master_ids_by_shard = {}
               india_rows = 0
               for key, meta in india["shards"].items():
                   asset = root + "india/" + meta["file"]
@@ -138,11 +139,40 @@ jobs:
                   rows = json.loads(archive.read(asset))
                   assert len(rows) == meta["records"], f"India shard count mismatch: {key}"
                   india_rows += len(rows)
+                  india_master_ids_by_shard[key] = [str(row[0]) for row in rows if row and row[0]]
                   india_ids.update(str(row[0]) for row in rows if row and row[0])
               assert len(india_ids) == 557995, f"India unique GeoNames IDs: {len(india_ids)}"
               # Some India records are intentionally indexed in multiple initial-letter shards
               # to preserve alternate-name and Tamil transliteration search.
               assert india_rows >= len(india_ids)
+
+              # The native four-word index must resolve to the unchanged India source rows.
+              india_search = json.loads(archive.read(root + "india-search/manifest.json"))
+              assert india_search["records"] == 557995, "India token index has the wrong unique-record count"
+              assert india_search["maxQueryWords"] == 4, "India search is not configured for four words"
+              indexed_india_ids = set()
+              india_index_rows = 0
+              for key, meta in india_search["shards"].items():
+                  asset = root + "india-search/" + meta["file"]
+                  assert asset in names, f"India search token shard missing from APK: {asset}"
+                  rows = json.loads(archive.read(asset))
+                  assert len(rows) == meta["records"], f"India token shard count mismatch: {key}"
+                  india_index_rows += len(rows)
+                  for entry in rows:
+                      assert len(entry) >= 8, f"Invalid India token index row in shard {key}"
+                      master_key, master_index, population, name, aliases, district, state, geonames_id = entry[:8]
+                      master_ids = india_master_ids_by_shard.get(master_key)
+                      assert master_ids is not None, f"India index points to missing master shard: {master_key}"
+                      assert 0 <= int(master_index) < len(master_ids), (
+                          f"India index master-row reference is out of range: {master_key}/{master_index}"
+                      )
+                      assert master_ids[int(master_index)] == str(geonames_id), (
+                          f"India index GeoNames ID mismatch at {master_key}/{master_index}"
+                      )
+                      indexed_india_ids.add(str(geonames_id))
+              assert len(indexed_india_ids) == 557995, (
+                  f"India token index covers {len(indexed_india_ids)} unique IDs, expected 557995"
+              )
 
               world = json.loads(archive.read(root + "worldwide/manifest.json"))
               assert world["records"] >= 100000, "Worldwide place manifest is incomplete"
