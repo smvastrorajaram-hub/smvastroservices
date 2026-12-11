@@ -375,6 +375,9 @@ test('SMV ASTRO accepts higher and lower unused versionCodes and protects the la
   assert.equal(versions[0].canDelete, false);
   assert.equal(versions[1].canDelete, true);
 
+  const duplicateCode = await upload(worker, env, 'v1.2', 1002);
+  assert.equal(duplicateCode.status, 409);
+
   const protectedCurrent = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1000', {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
@@ -385,9 +388,6 @@ test('SMV ASTRO accepts higher and lower unused versionCodes and protects the la
   }), env);
   assert.equal(deletedOlder.status, 200);
   assert.equal(env.DB.releases.has(1002), false);
-
-  const duplicateCode = await upload(worker, env, 'v1.2', 1002);
-  assert.equal(duplicateCode.status, 409);
   const stillCurrent = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
   assert.equal((await stillCurrent.json()).versionCode, 1000);
 });
