@@ -61,8 +61,8 @@ const OWN_SIGNS = {
 };
 // Classical Moolatrikona spans, in degrees from the beginning of the sign.
 const MOOLATRIKONA = {
-  'சூரியன்':{rasi:4,from:0,to:20}, 'சந்திரன்':{rasi:1,from:4,to:30},
-  'செவ்வாய்':{rasi:0,from:0,to:12}, 'புதன்':{rasi:5,from:16,to:20},
+  'சூரியன்':{rasi:4,from:0,to:20}, 'சந்திரன்':{rasi:1,from:3,to:30},
+  'செவ்வாய்':{rasi:0,from:0,to:12}, 'புதன்':{rasi:5,from:15,to:20},
   'குரு':{rasi:8,from:0,to:10}, 'சுக்கிரன்':{rasi:6,from:0,to:15},
   'சனி':{rasi:10,from:0,to:20}
 };
@@ -85,36 +85,44 @@ function angularDistance(a,b){ const d=Math.abs(norm360(a)-norm360(b)); return M
 function planetaryState(name, lon, speed, sunLon){
   const z=zodiac(lon), r=z.index, retro=(name==='ராகு'||name==='கேது') ? true : Number(speed)<-1e-7;
   const ex=EXALTATION[name], deb=DEBILITATION[name], mt=MOOLATRIKONA[name];
+  // BPHS Ch. 3, vv. 51–54: Taurus after the Moon's first 3° is
+  // Moolatrikona; Mercury's Virgo spans are exaltation <15°, Moola 15°–20°,
+  // and own sign 20°–30°. These ranges must override sign-only exaltation.
   const mtActive=!!(mt && r===mt.rasi && z.degree>=mt.from && z.degree<mt.to);
   const rel=NATURAL_RELATIONSHIPS[name]||{friends:[],enemies:[]};
   const signLord=[ 'செவ்வாய்','சுக்கிரன்','புதன்','சந்திரன்','சூரியன்','புதன்','சுக்கிரன்','செவ்வாய்','குரு','சனி','சனி','குரு' ][r];
   const nodeState=classifyNodeRasiDignity(name,lon);
-  let dignity=nodeState?.dignity??'நடுநிலை';
+  const ownSign=nodeState?nodeState.ownSign:(OWN_SIGNS[name]||[]).includes(r);
+  const exalted=nodeState?nodeState.exalted:!!(ex&&r===ex.rasi&&
+    !(name==='சந்திரன்'&&r===1&&z.degree>=3)&&
+    !(name==='புதன்'&&r===5&&z.degree>=15));
+  const debilitated=nodeState?nodeState.debilitated:!!(deb&&r===deb.rasi);
+  const moolatrikona=nodeState?nodeState.moolatrikona:mtActive;
+  let relationship=nodeState?.relationship??'சமம்';
   if(!nodeState){
-    if(ex && r===ex.rasi) dignity='உச்ச ராசி';
-    else if(deb && r===deb.rasi) dignity='நீச ராசி';
-    else if(mtActive) dignity='மூலத்திரிகோணம்';
-    else if((OWN_SIGNS[name]||[]).includes(r)) dignity='சுய ராசி';
-  }
-  let relationship=nodeState?.relationship??'நடுநிலை';
-  if(!nodeState){
-    if(signLord===name) relationship='சுய ராசி';
+    if(signLord===name) relationship='ஆட்சி';
     else if(rel.friends.includes(signLord)) relationship='நட்பு';
     else if(rel.enemies.includes(signLord)) relationship='பகை';
   }
+  const dignity=nodeState?.dignity??(exalted?'உச்ச ராசி'
+    :debilitated?'நீச ராசி'
+    :moolatrikona?'மூலத்திரிகோணம்'
+    :ownSign?'ஆட்சி'
+    :'சமம்');
+  const primaryStatus=nodeState?.primaryStatus??(exalted?'உச்சம்'
+    :debilitated?'நீசம்'
+    :moolatrikona?'மூலத்திரிகோணம்'
+    :ownSign?'ஆட்சி'
+    :relationship);
   const dist=angularDistance(lon,sunLon);
   let combustion=false, combustionLimit=null;
   const rule=COMBUSTION[name];
   if(rule!==null && rule!==undefined){ combustionLimit=typeof rule==='number'?rule:(retro?rule.retrograde:rule.direct); combustion=dist<=combustionLimit; }
   return {
     retrograde:retro, combustion, sunDistance:Number(dist.toFixed(6)),
-    combustionLimit:combustionLimit, dignity, relationship,
-    exalted:nodeState?nodeState.exalted:!!(ex&&r===ex.rasi),
-    debilitated:nodeState?nodeState.debilitated:!!(deb&&r===deb.rasi),
-    ownSign:nodeState?nodeState.ownSign:(OWN_SIGNS[name]||[]).includes(r),
-    moolatrikona:nodeState?nodeState.moolatrikona:mtActive,
-    signLord,
-    ...(nodeState?{scheme:nodeState.scheme,primaryStatus:nodeState.primaryStatus,additionalStatuses:nodeState.additionalStatuses}:{})
+    combustionLimit:combustionLimit, dignity, relationship, primaryStatus,
+    exalted, debilitated, ownSign, moolatrikona, signLord,
+    ...(nodeState?{scheme:nodeState.scheme,additionalStatuses:nodeState.additionalStatuses}:{})
   };
 }
 function enrichPlanetaryStates(planets){
