@@ -31,6 +31,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -134,9 +135,10 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleLabel(styleCaption);
         page.addView(styleCaption);
         LinearLayout styleRow = choiceRow();
-        styleSouth = choice(styleRow, "தென் / South", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
-        styleNorth = choice(styleRow, "வட / North", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
-        styleEast = choice(styleRow, "கிழக்கு / East", () -> setChartStyle(HoroscopeChartView.Style.EAST));
+        styleRow.setWeightSum(3f);
+        styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
         refreshChoices();
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
@@ -325,13 +327,28 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleChoice(styleSouth, chartStyle == HoroscopeChartView.Style.SOUTH);
         NativeUi.styleChoice(styleNorth, chartStyle == HoroscopeChartView.Style.NORTH);
         NativeUi.styleChoice(styleEast, chartStyle == HoroscopeChartView.Style.EAST);
+        // Re-apply compact sizing after NativeUi styles the selected/unselected state.
+        compactChartStyleChoice(styleSouth);
+        compactChartStyleChoice(styleNorth);
+        compactChartStyleChoice(styleEast);
     }
 
     private LinearLayout choiceRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         page.addView(row, params());
         return row;
+    }
+
+    private void compactChartStyleChoice(Button button) {
+        // Three equal-width choices must remain on one horizontal row on narrow phones.
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setTextSize(12);
+        button.setMaxLines(2);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setPadding(dp(2), dp(5), dp(2), dp(5));
     }
 
     private Button choice(LinearLayout row, String label, Runnable action) {
@@ -359,41 +376,64 @@ public final class NativeHoroscopeActivity extends Activity {
             locationStatus.setText("குறைந்தது 2 எழுத்துகள் உள்ளிடவும்.");
             return;
         }
-        locationStatus.setText("இடங்கள் தேடப்படுகின்றன…");
+        locationStatus.setText("இந்தியாவின் Offline இடங்கள் தேடப்படுகின்றன…");
         locationSearchButton.setEnabled(false);
         locationWorker.execute(() -> {
+            // Prefer the bundled India database. It works without DNS, mobile data or Wi-Fi.
+            try {
+                List<JSONObject> offlineRows = NativeIndiaPlaceSearch.search(
+                        getApplicationContext(), query, 30);
+                if (!offlineRows.isEmpty()) {
+                    runOnUiThread(() -> showBirthLocationChoices(offlineRows));
+                    return;
+                }
+            } catch (Exception ignored) {
+                // Continue to the online worldwide provider when it is available.
+            }
+
+            // The bundled place database covers India. Worldwide search remains online-only.
             try {
                 String address = LOCATION_BACKEND + "/api/locations/search?q="
                         + URLEncoder.encode(query, "UTF-8") + "&limit=30&lang=en";
                 JSONObject response = get(address, null);
                 JSONArray rows = response.optJSONArray("rows");
                 if (!response.optBoolean("ok") || rows == null || rows.length() == 0) {
-                    throw new Exception("இந்த இடத்திற்கு முடிவுகள் இல்லை. வேறு பெயரைத் தேடவும்.");
+                    throw new Exception("No online matches");
                 }
-                String[] labels = new String[rows.length()];
+                List<JSONObject> onlineRows = new java.util.ArrayList<>();
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.optJSONObject(i);
-                    labels[i] = row == null ? "" : row.optString("place", "");
+                    if (row != null) onlineRows.add(row);
                 }
-                runOnUiThread(() -> {
-                    locationSearchButton.setEnabled(true);
-                    new AlertDialog.Builder(this)
-                            .setTitle("Select Birth Location / பிறந்த இடத்தைத் தேர்வு செய்க")
-                            .setItems(labels, (dialog, which) -> {
-                                JSONObject selected = rows.optJSONObject(which);
-                                if (selected != null) resolveBirthLocation(selected);
-                            })
-                            .setNegativeButton("Cancel", null)
-                            .show();
-                    locationStatus.setText("பட்டியலில் சரியான நகரம் / ஊரைத் தேர்வு செய்யவும்.");
-                });
+                runOnUiThread(() -> showBirthLocationChoices(onlineRows));
             } catch (Exception error) {
                 runOnUiThread(() -> {
                     locationSearchButton.setEnabled(true);
-                    locationStatus.setText(error.getMessage() == null ? "இடத்தைத் தேட முடியவில்லை." : error.getMessage());
+                    locationStatus.setText("இந்திய Offline தரவில் பொருத்தமான இடம் கிடைக்கவில்லை. " +
+                            "இந்தியாவுக்கு வெளியேயுள்ள இடங்களைத் தேட இணைய இணைப்பு தேவைப்படும்.");
                 });
             }
         });
+    }
+
+    private void showBirthLocationChoices(List<JSONObject> places) {
+        locationSearchButton.setEnabled(true);
+        if (places == null || places.isEmpty()) {
+            locationStatus.setText("பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
+            return;
+        }
+        String[] labels = new String[places.size()];
+        for (int i = 0; i < places.size(); i++) {
+            labels[i] = places.get(i).optString("place", "");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Select Birth Location / பிறந்த இடத்தைத் தேர்வு செய்க")
+                .setItems(labels, (dialog, which) -> {
+                    if (which >= 0 && which < places.size()) resolveBirthLocation(places.get(which));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        locationStatus.setText("பட்டியலில் சரியான நகரம் / ஊரைத் தேர்வு செய்யவும்.");
     }
 
     private void resolveBirthLocation(JSONObject place) {
@@ -403,6 +443,15 @@ public final class NativeHoroscopeActivity extends Activity {
             locationStatus.setText("தேர்ந்தெடுத்த இடத்தின் coordinates சரியாக இல்லை.");
             return;
         }
+
+        // Bundled India rows already carry their IANA timezone; never call a server
+        // to resolve the timezone of an offline-selected Indian place.
+        String bundledZone = place.optString("timezone", "").trim();
+        if (!bundledZone.isEmpty()) {
+            applyBirthLocation(place, lat, lon, bundledZone);
+            return;
+        }
+
         locationStatus.setText("இடத்தின் Time Zone உறுதிப்படுத்தப்படுகிறது…");
         locationWorker.execute(() -> {
             try {
@@ -414,20 +463,21 @@ public final class NativeHoroscopeActivity extends Activity {
                 if (!zone.optBoolean("ok") || zoneId.isEmpty()) {
                     throw new Exception("இந்த இடத்திற்கான Time Zone கிடைக்கவில்லை. மீண்டும் தேடவும்.");
                 }
-                runOnUiThread(() -> {
-                    latitude.setText(String.valueOf(lat));
-                    longitude.setText(String.valueOf(lon));
-                    timezone.setText(zoneId);
-                    selectedPlace = place.optString("place", "");
-                    locationStatus.setText("தேர்வு செய்த இடம்: " + place.optString("place", "")
-                            + "\nTime Zone: " + zoneId);
-                    previewUtcBirthTime();
-                });
+                runOnUiThread(() -> applyBirthLocation(place, lat, lon, zoneId));
             } catch (Exception error) {
-                runOnUiThread(() -> locationStatus.setText(error.getMessage() == null
-                        ? "Time Zone பெற முடியவில்லை." : error.getMessage()));
+                runOnUiThread(() -> locationStatus.setText(
+                        "இந்த இடத்திற்கான Time Zone பெற இணைய இணைப்பு தேவைப்படுகிறது."));
             }
         });
+    }
+
+    private void applyBirthLocation(JSONObject place, double lat, double lon, String zoneId) {
+        latitude.setText(String.valueOf(lat));
+        longitude.setText(String.valueOf(lon));
+        timezone.setText(zoneId);
+        selectedPlace = place.optString("place", "");
+        locationStatus.setText("தேர்வு செய்த இடம்: " + selectedPlace + "\\nTime Zone: " + zoneId);
+        previewUtcBirthTime();
     }
 
     private EditText field(LinearLayout page, String label, String initial) {

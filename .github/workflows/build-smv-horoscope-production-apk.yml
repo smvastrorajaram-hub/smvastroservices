@@ -70,7 +70,7 @@ jobs:
       - name: Validate HOROSCOPE Android release resources
         run: |
           set -euo pipefail
-          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources
+          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash

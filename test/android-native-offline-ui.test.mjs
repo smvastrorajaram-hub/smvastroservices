@@ -257,20 +257,54 @@ test('SMV HOROSCOPE login initially shows only Email and Password; registration 
   assert.match(authUi, /registerSubmit\.setOnClickListener/);
 });
 
-test('SMV HOROSCOPE birth location is selected through native text search and resolves coordinates plus IANA timezone', async () => {
-  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+test('SMV HOROSCOPE uses bundled offline India place search before the online worldwide fallback', async () => {
+  const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+  const horoscope = await read(base + 'NativeHoroscopeActivity.java');
+  const offline = await read(base + 'NativeIndiaPlaceSearch.java');
+  const gradle = await read('smvhoroscopeproduction/build.gradle');
+
   const timeIndex = horoscope.indexOf('time = field(page, "பிறந்த நேரம்');
   const locationIndex = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம்');
   const calculateIndex = horoscope.indexOf('calculate = new Button(this)', locationIndex);
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
-  assert.ok(horoscope.includes('LOCATION_BACKEND + "/api/locations/search?q="'));
-  assert.ok(horoscope.includes("/api/locations/timezone?lat="));
-  assert.match(horoscope, /setItems\(labels/);
-  assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
-  assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.match(horoscope, /timezone\.setText\(zoneId\)/);
-  assert.match(horoscope, /Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்/);
-  assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
+
+  assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 30\)/);
+  assert.match(horoscope, /LOCATION_BACKEND \+ "\/api\/locations\/search\?q="/);
+  assert.match(horoscope, /String bundledZone = place[.]optString\("timezone"/);
+  assert.match(horoscope, /applyBirthLocation\(place, lat, lon, bundledZone\)/);
+  assert.match(horoscope, /\/api\/locations\/timezone\?lat=/);
+  assert.match(horoscope, /latitude[.]setText\(String[.]valueOf\(lat\)\)/);
+  assert.match(horoscope, /longitude[.]setText\(String[.]valueOf\(lon\)\)/);
+  assert.match(horoscope, /timezone[.]setText\(zoneId\)/);
+  assert.match(offline, /bundled-india-place-data/);
+
+  assert.match(offline, /native\/places\/india\//);
+  assert.match(offline, /row[.]optString\(6, ""\)/);
+  assert.match(offline, /offline-india/);
+  assert.match(offline, /557,995-record database/);
+  assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
+  assert.match(gradle, /include "[*][.]json"/);
+  assert.match(gradle, /native\/places\/india/);
+});
+
+test('SMV HOROSCOPE keeps South, North and East chart-style buttons in one compact horizontal row', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const start = horoscope.indexOf('LinearLayout styleRow = choiceRow()');
+  const end = horoscope.indexOf('refreshChoices();', start);
+  const row = horoscope.slice(start, end);
+  assert.match(row, /styleRow[.]setWeightSum\(3f\)/);
+  assert.match(row, /styleSouth = choice\(styleRow/);
+  assert.match(row, /styleNorth = choice\(styleRow/);
+  assert.match(row, /styleEast = choice\(styleRow/);
+  const refreshStart = horoscope.indexOf('private void refreshChoices()');
+  const refreshEnd = horoscope.indexOf('private LinearLayout choiceRow()', refreshStart);
+  const refresh = horoscope.slice(refreshStart, refreshEnd);
+  assert.match(refresh, /compactChartStyleChoice\(styleSouth\)/);
+  assert.match(refresh, /compactChartStyleChoice\(styleNorth\)/);
+  assert.match(refresh, /compactChartStyleChoice\(styleEast\)/);
+  assert.match(horoscope, /button[.]setMinWidth\(0\)/);
+  assert.match(horoscope, /button[.]setMinimumWidth\(0\)/);
+  assert.match(horoscope, /button[.]setMaxLines\(2\)/);
 });
 
 test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time in native UI', async () => {
