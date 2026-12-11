@@ -103,7 +103,11 @@ final class CalendarReportView {
         int viewportHeight = Math.max(activeViewport.getHeight(), dp(420));
         int visibleTop = Math.max(0, scrollY - dp(72));
         int visibleBottom = scrollY + viewportHeight + dp(144);
-        int hostTop = activeHost.getTop();
+        int[] hostWindowPosition = new int[2];
+        int[] viewportWindowPosition = new int[2];
+        activeHost.getLocationInWindow(hostWindowPosition);
+        activeViewport.getLocationInWindow(viewportWindowPosition);
+        int hostTop = hostWindowPosition[1] - viewportWindowPosition[1] + scrollY;
         boolean changed = false;
         for (LazySection section : lazySections) {
             if (section.rendered) continue;
