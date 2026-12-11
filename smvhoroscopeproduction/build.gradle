@@ -129,6 +129,7 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
 tasks.register("prepareOfflineWorldwidePlaceAssets", Exec) {
     inputs.file("${repoRoot}/scripts/build-native-worldwide-places.mjs")
     outputs.dir(generatedOfflineWorldwidePlaceAssets)
+    outputs.upToDateWhen { false }
     commandLine "node", "${repoRoot}/scripts/build-native-worldwide-places.mjs",
             generatedOfflineWorldwidePlaceAssets.get().asFile.absolutePath
 }
