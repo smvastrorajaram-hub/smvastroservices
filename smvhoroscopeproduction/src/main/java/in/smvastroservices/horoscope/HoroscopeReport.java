@@ -266,8 +266,16 @@ final class HoroscopeReport {
             if (pl == null) continue;
             JSONObject s = pl.optJSONObject("strength");
             if (s == null) s = new JSONObject();
-            String dignity = s.optString("dignity", "நடுநிலை");
-            String status = "நடுநிலை".equals(dignity) || "சுய ராசி".equals(dignity) ? s.optString("relationship", dignity) : dignity;
+            String status = s.optString("primaryStatus", "");
+            if (status.isEmpty()) {
+                String dignity = s.optString("dignity", "சமம்");
+                String relationship = s.optString("relationship", dignity);
+                if ("நடுநிலை".equals(dignity)) dignity = "சமம்";
+                if ("சுய ராசி".equals(dignity)) dignity = "ஆட்சி";
+                if ("நடுநிலை".equals(relationship)) relationship = "சமம்";
+                if ("சுய ராசி".equals(relationship)) relationship = "ஆட்சி";
+                status = "சமம்".equals(dignity) ? relationship : dignity;
+            }
             rows.add(new String[]{w(pl.optString("name")), yes(retro(pl)), yes(s.optBoolean("combustion")),
                     HoroscopeText.number(s.optDouble("sunDistance"), 2) + "°", w(status)});
         }

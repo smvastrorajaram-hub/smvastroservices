@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261208-content-calendar-v1' : 'smv-20261208-content-calendar-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261211-node-rasi-dignity-calendar-v1' : 'smv-20261211-node-rasi-dignity-calendar-prod-v1';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -13,7 +13,7 @@ const CORE=[
  '../assets/pwa-calendar-192.svg','../assets/pwa-calendar-512.png','../assets/pwa-calendar-maskable-192.svg','../assets/pwa-calendar-maskable.svg',
  '../assets/android-app-icon-calendar.svg','../assets/android-app-icon-calendar-source.png',
  '../android-apk-download.mjs','../android-apk-icons.css',
- '../offline/wasm-provider.mjs','../offline/saturn-transit.browser.mjs?v=20261205-shani-gochara-v1','../offline/swiss_vedic.browser.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1','../offline/rasi-mana.browser.mjs',
+ '../offline/wasm-provider.mjs','../offline/saturn-transit.browser.mjs?v=20261205-shani-gochara-v1','../offline/swiss_vedic.browser.mjs','../offline/node-rasi-dignity.mjs','../offline/swiss-solar-events.browser.mjs','../offline/transit_panchang.browser.mjs?v=20261203-yoga-karana-names-v1','../offline/rasi-mana.browser.mjs',
  
  '../offline/bphs-shadbala-rectification.browser.mjs','../offline/bphs-sputa-drishti.browser.mjs',
  '../offline/bphs-swiss-solar-cheshta.browser.mjs',

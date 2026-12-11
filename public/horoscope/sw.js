@@ -4,11 +4,11 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261210-marriage-form-init-v6' : 'smv-20261210-marriage-form-init-prod-v6';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261211-rahu-ketu-rasi-dignity-v1' : 'smv-20261211-rahu-ketu-rasi-dignity-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
-const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v372-marriage-form-init-20261210' : 'v372-marriage-form-init-prod-20261210';
+const RUNTIME_REVISION = IS_PAGES_DEV_HOST ? 'v373-rahu-ketu-rasi-dignity-20261211' : 'v373-rahu-ketu-rasi-dignity-prod-20261211';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../pages-dev-host-independence.js','../pages-dev-apk-pwa-icons.js']:[];
 
 const CORE=[
@@ -61,7 +61,7 @@ const CORE=[
   
   
   
-  './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
+  './offline/swiss_vedic.browser.mjs','./offline/node-rasi-dignity.mjs','./offline/swiss-solar-events.browser.mjs','./offline/wasm-provider.mjs',
   './offline/transit_panchang.browser.mjs','./offline/astro_advanced.browser.mjs',
   './offline/dasa_engine.browser.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/pvr-longevity-sodhya-timing.browser.mjs',
   './offline/cg-rajan-ayurdaya-pinda.browser.mjs','./offline/cg-rajan-ayurdaya-research.browser.mjs',

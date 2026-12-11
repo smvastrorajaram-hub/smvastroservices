@@ -98,8 +98,9 @@ export async function calculate(input) {
   if (!result || result.ok !== true || !result.chart) {
     throw new Error('Horoscope engine did not return a complete chart result.');
   }
-  // Correct the native app's Rahu/Ketu natural sign relationships without
-  // changing the shared website/PWA engine or any ephemeris calculations.
+  // Re-apply the shared BPHS-Santhanam Rahu/Ketu relationship and dignity
+  // contract at the native boundary. The Website/PWA Swiss engine uses the
+  // same helper directly; this adapter does not alter longitudes or ephemeris.
   applyNativeNodeRelationships(result.chart);
   result.utcContext = utcContext;
   return result;

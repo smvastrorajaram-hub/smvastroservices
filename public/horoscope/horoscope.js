@@ -571,17 +571,23 @@
   function smvV339Dignity(p){
     const names={'சூரியன்':'Sun','சந்திரன்':'Moon','செவ்வாய்':'Mars','புதன்':'Mercury','குரு':'Jupiter','சுக்கிரன்':'Venus','சனி':'Saturn'};
     const name=names[p?.name], s=p?.strength||{},lon=Number(p?.longitude);
+    if(s.primaryStatus)return s.primaryStatus;
     const exalt={Sun:0,Moon:1,Mars:9,Mercury:5,Jupiter:3,Venus:11,Saturn:6};
     const owns={Sun:[4],Moon:[3],Mars:[0,7],Mercury:[2,5],Jupiter:[8,11],Venus:[1,6],Saturn:[9,10]};
-    const mula={Sun:[4,0,20],Moon:[1,4,30],Mars:[0,0,12],Mercury:[5,15,20],Jupiter:[8,0,10],Venus:[6,0,15],Saturn:[10,0,20]};
+    const mula={Sun:[4,0,20],Moon:[1,3,30],Mars:[0,0,12],Mercury:[5,15,20],Jupiter:[8,0,10],Venus:[6,0,15],Saturn:[10,0,20]};
     if(name&&Number.isFinite(lon)){
       const sign=Math.floor(((lon%360)+360)%360/30),degree=((lon%30)+30)%30,m=mula[name];
       if(m&&sign===m[0]&&degree>=m[1]&&degree<m[2])return 'மூலத்திரிகோணம்';
-      if(sign===exalt[name])return 'உச்சம்';
+      if(sign===exalt[name]){
+        if(name==='புதன்'&&degree>=20)return 'ஆட்சி';
+        if(name==='சந்திரன்'&&degree>=3)return 'மூலத்திரிகோணம்';
+        return 'உச்சம்';
+      }
       if(sign===(exalt[name]+6)%12)return 'நீசம்';
       if(owns[name]?.includes(sign))return 'ஆட்சி';
     }
-    return s.exalted?'உச்சம்':s.debilitated?'நீசம்':s.moolatrikona?'மூலத்திரிகோணம்':s.ownSign?'ஆட்சி':s.relationship||'—';
+    const legacyRelationship=s.relationship==='நடுநிலை'?'சமம்':s.relationship==='சுய ராசி'?'ஆட்சி':s.relationship;
+    return s.primaryStatus|| (s.exalted?'உச்சம்':s.debilitated?'நீசம்':s.moolatrikona?'மூலத்திரிகோணம்':s.ownSign?'ஆட்சி':legacyRelationship||'—');
   }
   function smvShadbalaDisplayRows(planets){
     const data=(planets||[]).filter(p=>p?.strength6?.available===true&&p.strength6?.components)
