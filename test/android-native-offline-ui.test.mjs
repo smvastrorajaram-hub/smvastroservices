@@ -444,8 +444,11 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
     'India offline search must support up to four query words.');
   assert.match(offline, /queryWords\(needle\)/);
   assert.match(offline, /searchMultipleWords\(context, needle, queryWords, requestedLimit\)/);
-  assert.match(offline, /candidates\.putIfAbsent\(place\.id, place\)/,
-    'Multi-word India candidates are combined by GeoNames ID without changing source records.');
+  assert.match(offline, /Map<String, Match> matchesById = new LinkedHashMap<>\(\)/);
+  assert.match(offline, /matchesById\.put\(place\.id, new Match\(place, score\)\)/,
+    'Multi-word India matches are deduplicated by GeoNames ID without changing source records.');
+  assert.match(offline, /Evaluate one source shard at a time/,
+    'Multi-word India search must avoid retaining several full shards at once.');
   assert.match(offline, /score\(place\.district, word, accentFallback\) \+ 3/);
   assert.match(offline, /score\(place\.state, word, accentFallback\) \+ 4/);
   assert.match(offline, /"india"[.]equals\(word\)/,
