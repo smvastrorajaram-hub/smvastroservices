@@ -49,7 +49,7 @@ elif grep -Fq "Pixel Launcher isn't responding" calendar-native-smoke-window.xml
   # the already visible Calendar screen. Confirm that Calendar itself remains
   # the resumed Activity and preserve the screenshot; this is not an app crash.
   echo "A transient Pixel Launcher ANR overlay covers the UI hierarchy; verifying the resumed Calendar Activity."
-  activity_state="$(adb shell dumpsys activity activities | tr -d '\\r')"
+  activity_state="$(adb shell dumpsys activity activities | tr -d '\r')"
   echo "$activity_state" | grep -E "mResumedActivity|topResumedActivity|NativeCalendarActivity" || true
   if ! grep -Fq "NativeCalendarActivity" <<< "$activity_state"; then
     echo "Calendar is not present in the resumed Activity state."
