@@ -235,8 +235,8 @@ public final class NativeUi {
     public static void styleCompactChoice(Button button, boolean selected) {
         styleChoice(button, selected);
         button.setTextSize(10);
-        button.setSingleLine(true);
-        button.setMaxLines(1);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
         button.setEllipsize(null);
         button.setGravity(Gravity.CENTER);
         button.setIncludeFontPadding(false);
