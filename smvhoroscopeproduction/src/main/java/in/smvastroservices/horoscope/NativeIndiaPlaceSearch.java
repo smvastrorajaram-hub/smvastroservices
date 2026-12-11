@@ -97,6 +97,103 @@ final class NativeIndiaPlaceSearch {
         return result;
     }
 
+    private static List<String> queryWords(String needle) {
+        List<String> words = new ArrayList<>();
+        for (String word : needle.split("\\s+")) {
+            if (word.isEmpty() || words.contains(word)) continue;
+            words.add(word);
+            if (words.size() >= 4) break;
+        }
+        return words;
+    }
+
+    /**
+     * Additive multi-word path: leave the proven single-word India search intact.
+     * Each query word opens its existing first-letter/alias shard; the union of
+     * those rows is then filtered so every entered word matches the same place
+     * name, alias, district or state. This avoids rewriting or regenerating the
+     * 557,995-record India source database.
+     */
+    private static List<JSONObject> searchMultipleWords(Context context, String phrase,
+                                                         List<String> words, int requestedLimit)
+            throws Exception {
+        Map<String, IndexedPlace> candidates = new LinkedHashMap<>();
+        List<String> shardKeys = new ArrayList<>();
+        for (String word : words) {
+            String key = shardKey(word);
+            if (!shardKeys.contains(key)) shardKeys.add(key);
+        }
+
+        for (String key : shardKeys) {
+            IndexedShard shard = loadShard(context, key);
+            for (IndexedPlace place : shard.places) {
+                candidates.putIfAbsent(place.id, place);
+            }
+        }
+
+        boolean accentFallback = !isAsciiSearch(phrase);
+        List<Match> matches = new ArrayList<>();
+        for (IndexedPlace place : candidates.values()) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("India multi-word location search superseded.");
+            }
+            int score = scoreMultipleWords(place, phrase, words, accentFallback);
+            if (score < 99) matches.add(new Match(place, score));
+        }
+
+        matches.sort(Comparator.comparingInt((Match item) -> item.score)
+                .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
+                .thenComparing(item -> item.place.name));
+
+        int limit = Math.max(1, Math.min(70, requestedLimit));
+        List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
+        for (int i = 0; i < Math.min(limit, matches.size()); i++) {
+            Match match = matches.get(i);
+            IndexedPlace place = match.place;
+            result.add(new JSONObject()
+                    .put("place", place.displayName)
+                    .put("latitude", place.latitude)
+                    .put("longitude", place.longitude)
+                    .put("timezone", place.timezone)
+                    .put("timezoneSource", "bundled-india-place-data")
+                    .put("locationSource", "offline-india")
+                    .put("_searchScore", match.score)
+                    .put("_population", place.population));
+        }
+        return result;
+    }
+
+    private static int scoreMultipleWords(IndexedPlace place, String phrase,
+                                           List<String> words, boolean accentFallback) {
+        int phraseScore = score(place.name, phrase, accentFallback);
+        for (String alias : place.aliases) {
+            phraseScore = Math.min(phraseScore, score(alias, phrase, accentFallback));
+        }
+        if (phraseScore > 2) {
+            phraseScore = Math.min(phraseScore, score(place.district, phrase, accentFallback) + 3);
+            phraseScore = Math.min(phraseScore, score(place.state, phrase, accentFallback) + 4);
+        }
+        if (phraseScore < 99) return phraseScore;
+
+        int total = 10;
+        for (String word : words) {
+            int wordScore = score(place.name, word, accentFallback);
+            for (String alias : place.aliases) {
+                wordScore = Math.min(wordScore, score(alias, word, accentFallback));
+            }
+            if (wordScore > 2) {
+                wordScore = Math.min(wordScore, score(place.district, word, accentFallback) + 3);
+                wordScore = Math.min(wordScore, score(place.state, word, accentFallback) + 4);
+            }
+            // Every record in this offline dataset is in India. Treat the
+            // country word as a low-priority match without requiring a new shard.
+            if ("india".equals(word)) wordScore = Math.min(wordScore, 5);
+            if (wordScore >= 99) return 99;
+            total += wordScore;
+        }
+        return total;
+    }
+
     private static IndexedShard loadShard(Context context, String key) throws Exception {
         IndexedShard current = cachedShard;
         if (current != null && current.key.equals(key)) return current;
@@ -122,8 +219,9 @@ final class NativeIndiaPlaceSearch {
                 JSONArray row = rows.optJSONArray(i);
                 if (row == null || row.length() < 8) continue;
 
+                String id = row.optString(0, "").trim();
                 String name = row.optString(1, "").trim();
-                if (name.isEmpty()) continue;
+                if (id.isEmpty() || name.isEmpty()) continue;
                 double latitude = row.optDouble(4, Double.NaN);
                 double longitude = row.optDouble(5, Double.NaN);
                 if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
@@ -147,7 +245,7 @@ final class NativeIndiaPlaceSearch {
                 String displayName = joinUnique(name, cleanAdmin(rawDistrict), cleanAdmin(rawState), "India");
 
                 places.add(new IndexedPlace(
-                        name.toLowerCase(Locale.ROOT), aliases, district, state, displayName,
+                        id, name.toLowerCase(Locale.ROOT), aliases, district, state, displayName,
                         latitude, longitude, timezone, row.optLong(7, 0L)));
             }
 
@@ -241,6 +339,7 @@ final class NativeIndiaPlaceSearch {
     }
 
     private static final class IndexedPlace {
+        final String id;
         final String name;
         final List<String> aliases;
         final String district;
@@ -251,9 +350,10 @@ final class NativeIndiaPlaceSearch {
         final String timezone;
         final long population;
 
-        IndexedPlace(String name, List<String> aliases, String district, String state,
+        IndexedPlace(String id, String name, List<String> aliases, String district, String state,
                      String displayName, double latitude, double longitude,
                      String timezone, long population) {
+            this.id = id;
             this.name = name;
             this.aliases = aliases;
             this.district = district;
