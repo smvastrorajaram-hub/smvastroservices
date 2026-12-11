@@ -92,7 +92,11 @@ final class HoroscopeText {
         put("சுய ராசி", "Own Sign");
         put("Maandi", "Maandi");
         // Engine Hora names arrive in English.
-        for (int i = 0; i < PLANET_EN.length; i++) WORDS.put(PLANET_EN[i], new String[]{PLANET_TA[i], PLANET_EN[i]});
+        for (int i = 0; i < PLANET_EN.length; i++) {
+            String[] pair = new String[]{PLANET_TA[i], PLANET_EN[i]};
+            WORDS.put(PLANET_EN[i], pair);
+            WORDS.put(PLANET_EN[i].toLowerCase(Locale.ROOT), pair);
+        }
         WORDS.put("Thursday", new String[]{"வியாழன்", "Thursday"});
     }
 
@@ -103,8 +107,12 @@ final class HoroscopeText {
     }
 
     private static void put(String ta, String en) {
-        String[] pair = new String[]{ta, en};
-        WORDS.put(ta, pair);
+        // Preserve an existing canonical pair when adding a Tamil spelling alias.
+        String[] pair = WORDS.get(ta);
+        if (pair == null) {
+            pair = new String[]{ta, en};
+            WORDS.put(ta, pair);
+        }
         // Engine output may already be English when an older result is re-rendered.
         // Index both spellings so every language switch works on the same result.
         WORDS.putIfAbsent(en, pair);
