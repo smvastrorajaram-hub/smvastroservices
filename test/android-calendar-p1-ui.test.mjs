@@ -88,6 +88,7 @@ test('Calendar section containers remove the redundant outer card and use the fu
 test('Calendar Event star choices display only the Nakshatra name', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(activity, /"star"[.]equals\(fieldType\) \? optionLabel : fieldLabel \+ " — " \+ optionLabel/);
+  assert.match(activity, /starField \? source[.]get\(i\) : f\[1\] \+ " — " \+ source[.]get\(i\)/);
   assert.match(activity, /"Select Nakshatra"/);
   assert.match(activity, /"நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்"/);
 });
