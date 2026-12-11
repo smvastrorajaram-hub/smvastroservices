@@ -63,7 +63,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout locationResults;
     private final List<JSONObject> offlineLocationResults = new ArrayList<>();
     private final List<JSONObject> onlineLocationResults = new ArrayList<>();
-    private final float[] locationResultsTouchStartY = new float[1];
     private Runnable pendingLocationSearch;
     private long locationSearchGeneration;
     private boolean suppressLocationWatcher;
@@ -78,6 +77,59 @@ public final class NativeHoroscopeActivity extends Activity {
     private JSONObject lastResult, lastGochara;
     private String selectedPlace = "";
     private String sessionToken = "", sessionUid = "", sessionRole = "";
+
+    /**
+     * Handles vertical gestures before result TextViews receive them. This is
+     * important because the results list is itself inside the form's outer
+     * ScrollView: putting an OnTouchListener on this ScrollView is too late
+     * when a clickable suggestion row is the initial touch target.
+     */
+    private static final class LocationResultsScrollView extends ScrollView {
+        private float lastTouchY;
+
+        LocationResultsScrollView(android.content.Context context) {
+            super(context);
+            setFillViewport(false);
+            setVerticalScrollBarEnabled(true);
+            setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            setSmoothScrollingEnabled(true);
+        }
+
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent event) {
+            android.view.ViewParent parent = getParent();
+            int action = event.getActionMasked();
+
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                lastTouchY = event.getY();
+                requestParentIntercept(parent,
+                        canScrollVertically(-1) || canScrollVertically(1));
+            } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                float deltaY = event.getY() - lastTouchY;
+                if (deltaY != 0f) {
+                    // Finger down means the list would scroll toward its top;
+                    // finger up means the list would scroll toward its bottom.
+                    int direction = deltaY > 0f ? -1 : 1;
+                    boolean listCanScroll = canScrollVertically(direction);
+                    requestParentIntercept(parent, listCanScroll);
+                    lastTouchY = event.getY();
+                    if (!listCanScroll) {
+                        // At this edge, do not consume the drag. The outer form
+                        // ScrollView may take over on the next MOVE event.
+                        return false;
+                    }
+                }
+            } else if (action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                requestParentIntercept(parent, false);
+            }
+
+            return super.onInterceptTouchEvent(event);
+        }
+
+        private void requestParentIntercept(android.view.ViewParent parent, boolean disallow) {
+            if (parent != null) parent.requestDisallowInterceptTouchEvent(disallow);
+        }
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -164,32 +216,12 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
-        locationResultsScroll = new ScrollView(this);
+        locationResultsScroll = new LocationResultsScrollView(this);
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);
         locationResultsScroll.setFillViewport(false);
         locationResultsScroll.setVerticalScrollBarEnabled(true);
         locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        locationResultsScroll.setOnTouchListener((view, event) -> {
-            android.view.ViewParent parent = view.getParent();
-            switch (event.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    locationResultsTouchStartY[0] = event.getY();
-                    parent.requestDisallowInterceptTouchEvent(
-                            view.canScrollVertically(-1) || view.canScrollVertically(1));
-                    break;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    float deltaY = event.getY() - locationResultsTouchStartY[0];
-                    int direction = deltaY > 0 ? -1 : 1;
-                    parent.requestDisallowInterceptTouchEvent(view.canScrollVertically(direction));
-                    break;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    parent.requestDisallowInterceptTouchEvent(false);
-                    break;
-            }
-            return false;
-        });
         locationResultsScroll.addView(locationResults,
                 new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
