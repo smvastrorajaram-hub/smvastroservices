@@ -12,9 +12,9 @@ const STOP_WORDS = new Set([
 
 export function normalizeIndiaSearchName(value) {
   return String(value ?? '').normalize('NFKD')
-    .replace(/\\p{M}/gu, '')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -27,7 +27,7 @@ export function chooseIndiaSearchShardKey(value) {
 }
 
 function searchableWords(value) {
-  return normalizeIndiaSearchName(value).split(/\\s+/u)
+  return normalizeIndiaSearchName(value).split(/\s+/u)
     .filter(word => word && !STOP_WORDS.has(word));
 }
 
