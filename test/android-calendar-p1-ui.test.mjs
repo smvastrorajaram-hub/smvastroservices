@@ -271,7 +271,7 @@ test('Calendar chart-style buttons keep the same three-column row and show Tamil
   assert.ok(activity.includes('styleNorth = choice(styleRow, "வடக்கு / North"'));
   const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
-  assert.equal((styleRow.match(/choice\\(styleRow/g) || []).length, 3);
+  assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleSouth'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleNorth'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleEast'));
