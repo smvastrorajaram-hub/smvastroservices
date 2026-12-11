@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {deflateRawSync} from 'node:zlib';
 import {
   buildWorldPlaceRecords,
   buildWorldPlaceShards,
@@ -43,12 +44,54 @@ test('worldwide GeoNames pack excludes India and preserves coordinates, IANA zon
 test('worldwide GeoNames records are sharded by searchable canonical and ASCII names', () => {
   const records = [
     {id:'1',name:'London',asciiName:'London',aliases:[],country:'United Kingdom',admin1:'England',latitude:51,longitude:0,timezone:'Europe/London',population:1000,countryCode:'GB'},
-    {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'}
+    {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
+    {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'}
   ];
   const shards = buildWorldPlaceShards(records);
   assert.ok(shards.get('l').some(row => row[1] === 'London'));
   assert.ok(shards.get('other').some(row => row[1] === '東京'));
   assert.ok(shards.get('t').some(row => row[1] === '東京'));
   assert.equal(chooseWorldShardKey('München'), 'm');
+  assert.ok(shards.get('k').some(row => row[1] === 'Cologne'), 'alternate name should be found from its own leading character');
+  assert.ok(shards.get('c').some(row => row[1] === 'Cologne'));
   assert.equal(chooseWorldShardKey('東京'), 'other');
+});
+
+function makeDeflatedZipEntry(filename, value) {
+  const name = Buffer.from(filename, 'utf8');
+  const uncompressed = Buffer.from(value, 'utf8');
+  const compressed = deflateRawSync(uncompressed);
+  const local = Buffer.alloc(30 + name.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(compressed.length, 18);
+  local.writeUInt32LE(uncompressed.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  name.copy(local, 30);
+
+  const central = Buffer.alloc(46 + name.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(compressed.length, 20);
+  central.writeUInt32LE(uncompressed.length, 24);
+  central.writeUInt16LE(name.length, 28);
+  central.writeUInt32LE(0, 42);
+  name.copy(central, 46);
+
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length + compressed.length, 16);
+  return Buffer.concat([local, compressed, central, end]);
+}
+
+test('GeoNames ZIP reader extracts the compressed cities500 text entry', () => {
+  const expected = '1001\\tLondon\\tLondon\\t\\t51.5\\t-0.1';
+  const archive = makeDeflatedZipEntry('cities500.txt', expected);
+  assert.equal(readZipEntry(archive, 'cities500.txt').toString('utf8'), expected);
 });
