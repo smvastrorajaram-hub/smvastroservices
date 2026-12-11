@@ -88,6 +88,7 @@ dependencies {
 }
 
 
+// Generates APK assets under native/places/india/*.json.gz without modifying the source GeoNames shards.
 tasks.register("prepareOfflineIndiaPlaceAssets", Exec) {
     inputs.file("${repoRoot}/scripts/build-native-india-place-tokens.mjs")
     inputs.file("${repoRoot}/public/horoscope/offline/places/india-manifest.json")
