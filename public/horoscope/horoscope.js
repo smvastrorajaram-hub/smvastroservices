@@ -76,6 +76,7 @@
     'மூலத்திரிகோணம்':'Moolatrikona',
     'நட்பு':'Friend',
     'பகை':'Enemy',
+    'சமம்':'Neutral',
     'நடுநிலை':'Neutral',
     'ஸ்தானம்':'Sthana',
     'திசை':'Direction',
