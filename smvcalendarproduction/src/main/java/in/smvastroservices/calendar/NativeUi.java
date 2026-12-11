@@ -231,12 +231,12 @@ public final class NativeUi {
         button.setElevation(0);
     }
 
-    /** Compact two-line selector for the three equal-width chart-style buttons. */
+    /** Single-line compact selector; Tamil and English stay inside one box. */
     public static void styleCompactChoice(Button button, boolean selected) {
         styleChoice(button, selected);
-        button.setTextSize(11);
-        button.setSingleLine(false);
-        button.setMaxLines(2);
+        button.setTextSize(10);
+        button.setSingleLine(true);
+        button.setMaxLines(1);
         button.setEllipsize(null);
         button.setGravity(Gravity.CENTER);
         button.setIncludeFontPadding(false);
@@ -244,7 +244,7 @@ public final class NativeUi {
         button.setMinimumHeight(dp(button, 42));
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setPadding(dp(button, 2), dp(button, 3), dp(button, 2), dp(button, 3));
+        button.setPadding(0, dp(button, 3), 0, dp(button, 3));
     }
 
     /** Small outlined action button (month navigation, Now). */
