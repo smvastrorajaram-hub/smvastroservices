@@ -4,7 +4,8 @@ import {deflateRawSync} from 'node:zlib';
 import {
   buildWorldPlaceRecords,
   buildWorldPlaceShards,
-  chooseWorldShardKey
+  chooseWorldShardKey,
+  readZipEntry
 } from '../scripts/build-native-worldwide-places.mjs';
 
 function geonameRow({
@@ -91,7 +92,7 @@ function makeDeflatedZipEntry(filename, value) {
 }
 
 test('GeoNames ZIP reader extracts the compressed cities500 text entry', () => {
-  const expected = '1001\\tLondon\\tLondon\\t\\t51.5\\t-0.1';
+  const expected = 'sample cities500 payload';
   const archive = makeDeflatedZipEntry('cities500.txt', expected);
   assert.equal(readZipEntry(archive, 'cities500.txt').toString('utf8'), expected);
 });
