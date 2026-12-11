@@ -32,7 +32,8 @@ test('HOROSCOPE and CALENDAR history requests and delete actions use app-scoped 
 });
 
 test('Admin release UI explains rollback uploads and protects the latest published APK', () => {
-  assert.match(frontend, /New uploads may use a higher or lower unique versionCode/);
+  assert.match(frontend, /Any positive versionCode can be uploaded, including a versionCode already used before/);
+  assert.match(frontend, /data-release-id/);
   assert.match(frontend, /current published version cannot be deleted/i);
 });
 
