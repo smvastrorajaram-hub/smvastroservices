@@ -2,6 +2,7 @@
    Astrology formulas below are preserved; only Node sweph/fs/path bindings are replaced. */
 import { getSwe, C as WC } from './wasm-provider.mjs';
 import {initializeSwissSolarEvents,swissSolarEvents} from './swiss-solar-events.browser.mjs';
+import {classifyNodeRasiDignity} from './node-rasi-dignity.mjs';
 let swe=null;
 const C={SE_SUN:WC.SUN,SE_MOON:WC.MOON,SE_MERCURY:WC.MERCURY,SE_VENUS:WC.VENUS,SE_MARS:WC.MARS,SE_JUPITER:WC.JUPITER,SE_SATURN:WC.SATURN,SE_MEAN_NODE:WC.MEAN_NODE,SE_GREG_CAL:1,SE_SIDM_LAHIRI:1,SEFLG_SWIEPH:2,SEFLG_SPEED:256,SEFLG_EQUATORIAL:2048,SEFLG_SIDEREAL:65536};
 async function ensureSwe(date=null){
@@ -85,25 +86,35 @@ function planetaryState(name, lon, speed, sunLon){
   const z=zodiac(lon), r=z.index, retro=(name==='ராகு'||name==='கேது') ? true : Number(speed)<-1e-7;
   const ex=EXALTATION[name], deb=DEBILITATION[name], mt=MOOLATRIKONA[name];
   const mtActive=!!(mt && r===mt.rasi && z.degree>=mt.from && z.degree<mt.to);
-  let dignity='நடுநிலை';
-  if(ex && r===ex.rasi) dignity='உச்ச ராசி';
-  else if(deb && r===deb.rasi) dignity='நீச ராசி';
-  else if(mtActive) dignity='மூலத்திரிகோணம்';
-  else if((OWN_SIGNS[name]||[]).includes(r)) dignity='சுய ராசி';
   const rel=NATURAL_RELATIONSHIPS[name]||{friends:[],enemies:[]};
   const signLord=[ 'செவ்வாய்','சுக்கிரன்','புதன்','சந்திரன்','சூரியன்','புதன்','சுக்கிரன்','செவ்வாய்','குரு','சனி','சனி','குரு' ][r];
-  let relationship='நடுநிலை';
-  if(signLord===name) relationship='சுய ராசி';
-  else if(rel.friends.includes(signLord)) relationship='நட்பு';
-  else if(rel.enemies.includes(signLord)) relationship='பகை';
+  const nodeState=classifyNodeRasiDignity(name,lon);
+  let dignity=nodeState?.dignity??'நடுநிலை';
+  if(!nodeState){
+    if(ex && r===ex.rasi) dignity='உச்ச ராசி';
+    else if(deb && r===deb.rasi) dignity='நீச ராசி';
+    else if(mtActive) dignity='மூலத்திரிகோணம்';
+    else if((OWN_SIGNS[name]||[]).includes(r)) dignity='சுய ராசி';
+  }
+  let relationship=nodeState?.relationship??'நடுநிலை';
+  if(!nodeState){
+    if(signLord===name) relationship='சுய ராசி';
+    else if(rel.friends.includes(signLord)) relationship='நட்பு';
+    else if(rel.enemies.includes(signLord)) relationship='பகை';
+  }
   const dist=angularDistance(lon,sunLon);
   let combustion=false, combustionLimit=null;
   const rule=COMBUSTION[name];
   if(rule!==null && rule!==undefined){ combustionLimit=typeof rule==='number'?rule:(retro?rule.retrograde:rule.direct); combustion=dist<=combustionLimit; }
   return {
     retrograde:retro, combustion, sunDistance:Number(dist.toFixed(6)),
-    combustionLimit:combustionLimit, dignity, relationship, exalted:!!(ex&&r===ex.rasi), debilitated:!!(deb&&r===deb.rasi),
-    ownSign:(OWN_SIGNS[name]||[]).includes(r), moolatrikona:mtActive, signLord
+    combustionLimit:combustionLimit, dignity, relationship,
+    exalted:nodeState?nodeState.exalted:!!(ex&&r===ex.rasi),
+    debilitated:nodeState?nodeState.debilitated:!!(deb&&r===deb.rasi),
+    ownSign:nodeState?nodeState.ownSign:(OWN_SIGNS[name]||[]).includes(r),
+    moolatrikona:nodeState?nodeState.moolatrikona:mtActive,
+    signLord,
+    ...(nodeState?{scheme:nodeState.scheme,primaryStatus:nodeState.primaryStatus,additionalStatuses:nodeState.additionalStatuses}:{})
   };
 }
 function enrichPlanetaryStates(planets){
