@@ -139,11 +139,7 @@ test('Calendar packages both offline location datasets with licence metadata and
   assert.match(worldwide, /native\/places\/worldwide\//);
   assert.match(worldwide, /bundled-world-geonames/);
   assert.match(runtime, /native\/swisseph[.]wasm/);
-  for (const year of ['06', '12', '18', '24']) {
-    assert.ok(runtime.includes('native/sepl_' + year + '.se1'));
-    assert.ok(runtime.includes('native/semo_' + year + '.se1'));
-  }
-  assert.match(runtime, /native\/swisseph[.]wasm/);
+  assert.match(runtime, /native\\/swisseph[.]wasm/);
   assert.match(runtime, /SUFFIXES = \{"06", "12", "18", "24"\}/);
   assert.match(runtime, /provideAsset\("native\/sepl_" \+ suffix \+ "[.]se1"/);
   assert.match(runtime, /provideAsset\("native\/semo_" \+ suffix \+ "[.]se1"/);
