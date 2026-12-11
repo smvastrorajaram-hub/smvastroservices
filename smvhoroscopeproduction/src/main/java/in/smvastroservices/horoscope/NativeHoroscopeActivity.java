@@ -662,7 +662,10 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch.setText(place.optString("place", ""));
         suppressLocationWatcher = false;
         offlineLocationResults.clear();
+        worldwideOfflineLocationResults.clear();
         onlineLocationResults.clear();
+        indiaOfflineLocationError = null;
+        worldwideOfflineLocationError = null;
         locationResults.removeAllViews();
         locationResultsScroll.setVisibility(android.view.View.GONE);
         resolveBirthLocation(place);
