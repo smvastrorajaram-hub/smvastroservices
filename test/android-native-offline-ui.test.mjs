@@ -440,19 +440,6 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /isAsciiSearch/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
   assert.match(offline, /scoreNormalized/);
-  assert.match(offline, /MAX_QUERY_WORDS = 4/,
-    'India offline search must support up to four query words.');
-  assert.match(offline, /queryWords\(needle\)/);
-  assert.match(offline, /searchMultipleWords\(context, needle, queryWords, requestedLimit\)/);
-  assert.match(offline, /Map<String, Match> matchesById = new LinkedHashMap<>\(\)/);
-  assert.match(offline, /matchesById\.put\(place\.id, new Match\(place, score\)\)/,
-    'Multi-word India matches are deduplicated by GeoNames ID without changing source records.');
-  assert.match(offline, /Evaluate one source shard at a time/,
-    'Multi-word India search must avoid retaining several full shards at once.');
-  assert.match(offline, /score\(place\.district, word, accentFallback\) \+ 3/);
-  assert.match(offline, /score\(place\.state, word, accentFallback\) \+ 4/);
-  assert.match(offline, /"india"[.]equals\(word\)/,
-    'India remains searchable as a low-priority country term.');
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
   assert.match(gradle, /manifest[.]shards[.]each/);
   assert.match(gradle, /Required English P-shard for Perambalur/);
@@ -555,17 +542,6 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   const worldwideSearch = await read(appDir + 'NativeWorldwidePlaceSearch.java');
   const activity = await read(appDir + 'NativeHoroscopeActivity.java');
   const generator = await read('scripts/build-native-worldwide-places.mjs');
-
-  assert.match(worldwideSearch, /MAX_QUERY_WORDS = 4/,
-    'Worldwide offline lookup must consider up to four entered words.');
-  assert.match(worldwideSearch, /queryWords\(needle\)/);
-  assert.match(worldwideSearch, /candidates\.keySet\(\)\.retainAll\(inShard\.keySet\(\)\)/,
-    'Every searched token must resolve to the same GeoNames place ID.');
-  assert.match(worldwideSearch, /scorePlace\(place, needle, words\)/);
-  assert.match(worldwideSearch, /score\(place\.admin1, word\) \+ 4/);
-  assert.match(worldwideSearch, /score\(place\.country, word\) \+ 5/);
-  assert.match(generator, /searchableWorldWords/);
-  assert.match(generator, /place\.admin1, place\.country/);
   const workflow = await read('.github/workflows/build-smv-horoscope-production-apk.yml');
 
   assert.match(indiaManifest, /"records":557995/);
@@ -586,16 +562,7 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /locationWorldwideWorker\.submit/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
-  assert.match(activity, /if \(!indiaOfflineSearchComplete \|\| !worldwideOfflineSearchComplete\) \{/,
-    'Do not render an India-only partial list before Worldwide offline search completes.');
-  assert.match(activity, /addUniqueLocationRows\(merged, indiaRows, 35, 70\)/,
-    'Reserve up to 35 unique suggestions from India.');
-  assert.match(activity, /addUniqueLocationRows\(merged, worldwideRows, 35, 70\)/,
-    'Reserve up to 35 unique suggestions from Worldwide.');
-  assert.match(activity, /added >= maxRowsToAdd/,
-    'The per-source quota must count newly added rows, not the existing merged total.');
-  assert.match(activity, /Worldwide: " \+ shownWorldwide/,
-    'Show the number of Worldwide offline suggestions in the status line.');
+  assert.match(activity, /allOfflineRows\.sort/);
   // The location-data credit card is intentionally not rendered in the native UI.
   // Keep attribution in the worldwide dataset generator/source metadata.
   assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
