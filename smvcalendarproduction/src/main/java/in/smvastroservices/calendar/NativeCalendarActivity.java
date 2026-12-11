@@ -656,8 +656,8 @@ public final class NativeCalendarActivity extends Activity {
             locationHandler.removeCallbacks(pendingOnlinePlaceSearch);
             pendingOnlinePlaceSearch = null;
         }
-        if (indiaPlaceSearchTask != null) { indiaPlaceSearchTask.cancel(false); indiaPlaceSearchTask = null; }
-        if (worldwidePlaceSearchTask != null) { worldwidePlaceSearchTask.cancel(false); worldwidePlaceSearchTask = null; }
+        if (indiaPlaceSearchTask != null) { indiaPlaceSearchTask.cancel(true); indiaPlaceSearchTask = null; }
+        if (worldwidePlaceSearchTask != null) { worldwidePlaceSearchTask.cancel(true); worldwidePlaceSearchTask = null; }
         if (onlinePlaceSearchTask != null) { onlinePlaceSearchTask.cancel(true); onlinePlaceSearchTask = null; }
         if (locationTask != null) {
             locationTask.cancel(true);
