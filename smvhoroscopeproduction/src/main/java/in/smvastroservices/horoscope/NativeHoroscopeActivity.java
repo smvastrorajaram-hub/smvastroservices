@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -614,22 +615,23 @@ public final class NativeHoroscopeActivity extends Activity {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
-        List<JSONObject> allOfflineRows = new ArrayList<>(offlineLocationResults);
-        allOfflineRows.addAll(worldwideOfflineLocationResults);
-        allOfflineRows.sort((left, right) -> {
-            int score = Integer.compare(
-                    left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
+        Comparator<JSONObject> rankLocations = (left, right) -> {
+            int score = Integer.compare(left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
             if (score != 0) return score;
-            int population = Long.compare(
-                    right.optLong("_population", 0L), left.optLong("_population", 0L));
+            int population = Long.compare(right.optLong("_population", 0L), left.optLong("_population", 0L));
             if (population != 0) return population;
-            return left.optString("place", "").compareToIgnoreCase(
-                    right.optString("place", ""));
-        });
-
+            return left.optString("place", "").compareToIgnoreCase(right.optString("place"));
+        };
+        List<JSONObject> indiaRows = new ArrayList<>(offlineLocationResults);
+        List<JSONObject> worldwideRows = new ArrayList<>(worldwideOfflineLocationResults);
+        indiaRows.sort(rankLocations);
+        worldwideRows.sort(rankLocations);
         Map<String, JSONObject> merged = new LinkedHashMap<>();
-        addUniqueLocationRows(merged, allOfflineRows);
-        addUniqueLocationRows(merged, onlineLocationResults);
+        addUniqueLocationRows(merged, indiaRows, 35);
+        addUniqueLocationRows(merged, worldwideRows, 35);
+        addUniqueLocationRows(merged, indiaRows, 70);
+        addUniqueLocationRows(merged, worldwideRows, 70);
+        addUniqueLocationRows(merged, onlineLocationResults, 70);
 
         locationResults.removeAllViews();
         int shown = 0;
@@ -673,9 +675,9 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
+    private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows, int targetLimit) {
         for (JSONObject place : rows) {
-            if (place == null || target.size() >= 70) break;
+            if (place == null || target.size() >= targetLimit) break;
             String key = locationResultKey(place);
             if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
