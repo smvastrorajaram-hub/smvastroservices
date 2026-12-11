@@ -36,28 +36,54 @@ if [ -z "$pid" ]; then
 fi
 
 sleep 10
-adb exec-out screencap -p > calendar-native-smoke.png
-test -s calendar-native-smoke.png
-timeout 45s adb shell uiautomator dump /sdcard/calendar-window.xml >/dev/null
-adb pull /sdcard/calendar-window.xml calendar-native-smoke-window.xml >/dev/null
-test -s calendar-native-smoke-window.xml
 
-if grep -Fq "SMV CALENDAR" calendar-native-smoke-window.xml; then
-  echo "Calendar title is present in the active UI hierarchy."
-elif grep -Fq "Pixel Launcher isn't responding" calendar-native-smoke-window.xml; then
-  # On some TCG emulator boots, the system launcher shows an ANR dialog over
-  # the already visible Calendar screen. Confirm that Calendar itself remains
-  # the resumed Activity and preserve the screenshot; this is not an app crash.
-  echo "A transient Pixel Launcher ANR overlay covers the UI hierarchy; verifying the resumed Calendar Activity."
-  activity_state="$(adb shell dumpsys activity activities | tr -d '\r')"
-  echo "$activity_state" | grep -E "mResumedActivity|topResumedActivity|NativeCalendarActivity" || true
-  if ! grep -Fq "NativeCalendarActivity" <<< "$activity_state"; then
-    echo "Calendar is not present in the resumed Activity state."
-    exit 1
+# Capture the app first, then inspect the active accessibility window. Some
+# emulator boots surface a Pixel Launcher ANR dialog over a successfully
+# resumed Calendar Activity. Dismiss that system-only dialog with Wait and
+# retry before deciding that the native app itself failed to launch.
+for attempt in $(seq 1 3); do
+  adb exec-out screencap -p > calendar-native-smoke.png
+  test -s calendar-native-smoke.png
+  timeout 120s adb shell uiautomator dump /sdcard/calendar-window.xml >/dev/null
+  adb pull /sdcard/calendar-window.xml calendar-native-smoke-window.xml >/dev/null
+
+  if grep -Fq "SMV CALENDAR" calendar-native-smoke-window.xml; then
+    break
   fi
-  echo "Calendar Activity remains present; captured the app screen beneath the system launcher overlay."
-else
-  echo "Calendar title is missing and no known system launcher overlay explains the UI hierarchy."
+
+  if grep -Fq "Pixel Launcher isn't responding" calendar-native-smoke-window.xml; then
+    wait_point="$(python3 - calendar-native-smoke-window.xml <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+for node in root.iter("node"):
+    if node.attrib.get("resource-id") == "android:id/aerr_wait":
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
+                             node.attrib.get("bounds", ""))
+        if match:
+            left, top, right, bottom = map(int, match.groups())
+            print((left + right) // 2, (top + bottom) // 2)
+            raise SystemExit(0)
+raise SystemExit(1)
+PY
+)"
+    if [ -n "$wait_point" ]; then
+      read -r wait_x wait_y <<< "$wait_point"
+      echo "Dismissing transient Pixel Launcher ANR dialog with Wait (attempt $attempt)."
+      adb shell input tap "$wait_x" "$wait_y"
+      sleep 5
+      continue
+    fi
+  fi
+
+  break
+done
+
+test -s calendar-native-smoke-window.xml
+if ! grep -Fq "SMV CALENDAR" calendar-native-smoke-window.xml; then
+  echo "Calendar Activity launch completed, but the expected app title is not present in the active UI hierarchy."
   adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|NativeCalendarActivity" || true
   exit 1
 fi
