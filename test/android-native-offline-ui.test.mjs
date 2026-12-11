@@ -373,8 +373,8 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationResultsScroll[.]post\(\(\) -> locationResultsScroll[.]scrollTo\(0, 0\)\)/);
   assert.match(horoscope, /Offline இடத் தரவைத் திறக்க முடியவில்லை/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
-  assert.match(horoscope, /locationOnlineWorker[.]execute/);
-  assert.match(horoscope, /locationWorker[.]execute/);
+  assert.match(horoscope, /locationOnlineWorker[.]submit/);
+  assert.match(horoscope, /locationWorker[.]submit/);
   assert.doesNotMatch(horoscope, /activeOfflineLocationSearch/);
   assert.match(horoscope, /onlineConnection[.]disconnect\(\)/);
   assert.match(horoscope, /locationTimezoneWorker[.]execute/);
