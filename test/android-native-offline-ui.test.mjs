@@ -156,6 +156,44 @@ test('Website and Native Android translate every Rasi dignity label consistently
   assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
 });
 
+test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalculating', async () => {
+  const text = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeText.java');
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+
+  // Vocabulary lookup accepts either the canonical Tamil token or an English token
+  // returned by older/generated reports, and maps both to the selected language.
+  assert.match(text, /WORDS\.put\(ta, pair\)/);
+  assert.match(text, /WORDS\.putIfAbsent\(en, pair\)/);
+  assert.match(text, /WORDS\.putIfAbsent\(en\.toLowerCase\(Locale\.ROOT\), pair\)/);
+
+  // Calculation data remains canonical; the selected language is applied at render time.
+  assert.match(activity, /private String calculationDataLanguage\(\) \{ return "ta"; \}/);
+  assert.doesNotMatch(activity, /resultLanguage\(\)/);
+  assert.match(activity, /lastResult = result/);
+  assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
+  assert.match(activity, /private void setResultLanguage\(boolean english\)[\s\S]*?renderReport\(\)/);
+  assert.match(report, /private String w\(String raw\) \{ return HoroscopeText\.word\(raw, en\); \}/);
+});
+
+test('Native HOROSCOPE offline locations start immediately and do not report a miss before both local databases finish', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+
+  // Bundled India and worldwide searches start immediately; only network fallback is debounced.
+  assert.match(activity, /locationHandler\.post\(pendingLocationSearch\)/);
+  assert.match(activity, /locationHandler\.postDelayed\(pendingOnlineLocationSearch, 240L\)/);
+  assert.match(activity, /locationWorker\.submit\(\(\) ->/);
+  assert.match(activity, /locationWorldwideWorker\.submit\(\(\) ->/);
+  assert.match(activity, /indiaOfflineSearchTask\.cancel\(false\)/);
+  assert.match(activity, /worldwideOfflineSearchTask\.cancel\(false\)/);
+
+  // An empty India response must not hide results that the worldwide shard is still finding.
+  assert.match(activity, /indiaOfflineSearchComplete = true/);
+  assert.match(activity, /worldwideOfflineSearchComplete = true/);
+  assert.match(activity, /if \(!indiaOfflineSearchComplete \|\| !worldwideOfflineSearchComplete\)/);
+  assert.match(activity, /Offline இடத் தரவு தேடப்படுகிறது/);
+});
+
 test('native Antaram table is horizontally centred within its full-width viewport', async () => {
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
   const fill = report.slice(report.indexOf('private void fillBhuktis'), report.indexOf('// ---------------------------------------------------------------- helpers'));
