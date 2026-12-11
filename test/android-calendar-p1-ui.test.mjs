@@ -52,11 +52,11 @@ test('Calendar report tables remain horizontally swipeable with readable bounded
   assert.match(ui, /cell[.]setMaxLines\(5\)/);
 });
 
-test('Calendar month cells improve festival legibility without increasing row height', async () => {
+test('Calendar month cells remain compact and readable on mobile', async () => {
   const month = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarMonthView.java');
-  assert.match(month, /box[.]setMinimumHeight\(dp\(82\)\)/);
-  assert.match(month, /ev[.]setTextSize\(10\)/);
-  assert.match(month, /ev[.]setMaxLines\(2\)/);
+  assert.match(month, /box[.]setMinimumHeight\(dp\(64\)\)/);
+  assert.match(month, /ev[.]setTextSize\(9\)/);
+  assert.match(month, /ev[.]setMaxLines\(1\)/);
   assert.match(month, /accessibilityLabel[.]append\(", "/);
 });
 
@@ -73,4 +73,22 @@ test('Calendar report timezone drives Today labels and daily prediction date', a
   assert.match(activity, /formatNow\("yyyy-MM-dd", timezone[.]getText\(\)[.]toString\(\)\)/);
   assert.match(activity, /formatNow\("dd\/MM\/yyyy", zone\)/);
   assert.match(activity, /formatNow\("hh:mm:ss a", zone\)/);
+});
+
+
+test('Calendar removes section outer cards and uses the full mobile width', async () => {
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  assert.match(ui, /PAGE_PAD_DP = 6/);
+  assert.match(ui, /dp\(page, PAGE_PAD_DP\), dp\(page, 8\), dp\(page, PAGE_PAD_DP\)/);
+  const sections = ui.slice(ui.indexOf('public static LinearLayout addSectionCard'), ui.indexOf('public static TextView tableCell'));
+  assert.match(sections, /card[.]setBackgroundColor\(Color[.]TRANSPARENT\)/);
+  assert.match(sections, /card[.]setPadding\(dp\(context, 2\)/);
+  assert.doesNotMatch(sections, /setStroke/);
+});
+
+test('Calendar event star selectors display only the selected Nakshatra name', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(activity, /boolean starField = "star"[.]equals\(f[.]optString\("type"\)\)/);
+  assert.match(activity, /labels[.]add\(starField \? optionLabel : f[.]optString\("label"\) \+ " — " \+ optionLabel\)/);
+  assert.match(activity, /panelCaption\(panel, f[.]optString\("label"\)\)/);
 });

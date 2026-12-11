@@ -74,7 +74,7 @@ final class CalendarMonthView {
             w.setTypeface(Typeface.DEFAULT_BOLD);
             w.setGravity(Gravity.CENTER);
             w.setTextColor(i == 0 ? NativeUi.SUNDAY_TEXT : NativeUi.MUTED);
-            w.setPadding(0, dp(10), 0, dp(6));
+            w.setPadding(0, dp(7), 0, dp(4));
             weekRow.addView(w, weight());
         }
         card.addView(weekRow, CalendarReportView.matchWrap());
@@ -106,8 +106,8 @@ final class CalendarMonthView {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(2), dp(3), dp(2), dp(3));
-        box.setMinimumHeight(dp(82));
+        box.setPadding(dp(2), dp(2), dp(2), dp(2));
+        box.setMinimumHeight(dp(64));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(8));
         bg.setColor(selected ? NativeUi.SELECTED_DAY_FILL : android.graphics.Color.WHITE);
@@ -129,7 +129,7 @@ final class CalendarMonthView {
 
         TextView number = new TextView(context);
         number.setText(String.valueOf(day.optInt("day")));
-        number.setTextSize(17);
+        number.setTextSize(16);
         number.setTypeface(Typeface.DEFAULT_BOLD);
         number.setGravity(Gravity.CENTER);
         number.setIncludeFontPadding(false);
@@ -138,7 +138,7 @@ final class CalendarMonthView {
 
         TextView tamil = new TextView(context);
         tamil.setText(day.optString("tamilDay", "—"));
-        tamil.setTextSize(12);
+        tamil.setTextSize(10);
         tamil.setGravity(Gravity.CENTER);
         tamil.setMaxLines(1);
         tamil.setEllipsize(TextUtils.TruncateAt.END);
@@ -153,7 +153,7 @@ final class CalendarMonthView {
             int n = tithis.optInt(i);
             TextView t = new TextView(context);
             t.setText((i > 0 ? "·" : "") + n);
-            t.setTextSize(11);
+            t.setTextSize(10);
             t.setIncludeFontPadding(false);
             t.setTextColor(n >= 16 ? NativeUi.KRISHNA_TEXT : NativeUi.SHUKLA_TEXT);
             tithiRow.addView(t);
@@ -164,9 +164,9 @@ final class CalendarMonthView {
         if (events != null && events.length() > 0) {
             TextView ev = new TextView(context);
             ev.setText(events.optString(0) + (events.length() > 1 ? " +" + (events.length() - 1) : ""));
-            ev.setTextSize(10);
+            ev.setTextSize(9);
             ev.setIncludeFontPadding(false);
-            ev.setMaxLines(2);
+            ev.setMaxLines(1);
             ev.setEllipsize(TextUtils.TruncateAt.END);
             ev.setGravity(Gravity.CENTER);
             ev.setTextColor(NativeUi.MUTED);
