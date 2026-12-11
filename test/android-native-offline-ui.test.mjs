@@ -81,18 +81,46 @@ test('native date and time input supports year 600–2999 and IANA timezone offs
   assert.match(await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java'), /NativeInputParser\.attachTimeMask\(time\)/);
 });
 
-test('native Horoscope presents structured chart and Shadbala summaries', async () => {
-  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /SMV HOROSCOPE REPORT/);
-  assert.match(horoscope, /லக்னம்/);
-  assert.match(horoscope, /கிரக நிலைகள்/);
-  assert.match(horoscope, /சட்பலம்/);
-  assert.match(horoscope, /strength6/);
-  assert.match(horoscope, /totalVirupa/);
-  assert.match(horoscope, /components/);
-  assert.match(horoscope, /பாவ பலம்/);
-  assert.match(horoscope, /விம்சோத்தரி தசை விவரங்கள்/);
-  assert.match(horoscope, /appendJsonValue\(result, text, 0\)/);
+test('native Horoscope renders the Basic Calculation report from Birth Panchang to Vimshottari Dasha', async () => {
+  const dir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+  const horoscope = await read(dir + 'NativeHoroscopeActivity.java');
+  const report = await read(dir + 'HoroscopeReport.java');
+  const chartView = await read(dir + 'HoroscopeChartView.java');
+  const text = await read(dir + 'HoroscopeText.java');
+  // Input form: real result-language selector and chart-style selector.
+  assert.match(horoscope, /பலன் மொழி \/ Result Language/);
+  assert.match(horoscope, /ஜாதகக் கட்ட அமைப்பு \/ Chart Style/);
+  assert.match(horoscope, /setResultLanguage\(true\)/);
+  assert.match(horoscope, /HoroscopeChartView\.Style\.NORTH/);
+  assert.match(horoscope, /HoroscopeChartView\.Style\.EAST/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), resultLanguage\(\)/);
+  assert.match(horoscope, /runtime\.gochara\(gocharaInput\)/);
+  assert.match(horoscope, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
+  assert.doesNotMatch(horoscope, /appendJsonValue/);
+  // Report sections in website order.
+  const order = ['yearReckoning(date)', 'birthPanchang(panchang', 'rasiChart(chart', 'navamsaChart(chart', 'planetTable(chart)',
+    'bhavaChart(chart', 'bhavaTable(chart)', 'strengthTable(chart)', 'shadbala(chart)', 'bhavaBala(chart)',
+    'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"))'];
+  let last = -1;
+  for (const call of order) {
+    const index = report.indexOf(call);
+    assert.ok(index > last, 'Report section out of order or missing: ' + call);
+    last = index;
+  }
+  assert.match(report, /Traditional Year Reckoning/);
+  assert.match(report, /5128 \+ delta/);
+  assert.match(report, /strength6/);
+  assert.match(report, /totalVirupa/);
+  assert.match(report, /pratyantars/);
+  // Excluded content stays out of the native Basic Calculation report.
+  assert.doesNotMatch(report, /Vakratunda|Vinayakar|விநாயகர்|Janana Statement|Subha Janana|dailyPanchang/);
+  // Three chart styles and bilingual vocabulary.
+  assert.match(chartView, /enum Style \{ SOUTH, NORTH, EAST \}/);
+  assert.match(chartView, /private void drawSouth/);
+  assert.match(chartView, /private void drawNorth/);
+  assert.match(chartView, /private void drawEast/);
+  assert.match(text, /"Purva Phalguni"/);
+  assert.match(text, /"உத்திரட்டாதி"/);
 });
 
 test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
@@ -122,7 +150,6 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.match(horoscope, /பெயர் \/ Name/);
-  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), "ta"/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
