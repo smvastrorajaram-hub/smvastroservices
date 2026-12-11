@@ -318,3 +318,15 @@ test('Calendar date input formats existing digits and refreshes today only for l
   assert.match(parser, /if \(!initial[.]isEmpty\(\)\) field[.]setText\(initial\)/);
   assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
 });
+
+
+test('Calendar DD/MM/YYYY mask can insert slash separators with the numeric keyboard', async () => {
+  const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(parser, /import android[.]text[.]method[.]DigitsKeyListener/);
+  assert.match(parser, /if \(!time\) \{[\s\S]*?field[.]setKeyListener\(DigitsKeyListener[.]getInstance\("0123456789\/"\)\)/);
+  assert.ok(parser.indexOf('field.setKeyListener(DigitsKeyListener.getInstance("0123456789/"))')
+    < parser.indexOf('field.addTextChangedListener'));
+  assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
+  assert.match(activity, /date[.]setInputType\(InputType[.]TYPE_CLASS_NUMBER\);[\s\S]{0,220}NativeInputParser[.]attachDateMask\(date\)/);
+});

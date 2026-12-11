@@ -4,6 +4,7 @@ import org.json.JSONObject;
 
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
 import android.widget.EditText;
 
 import java.util.Calendar;
@@ -32,6 +33,12 @@ public final class NativeInputParser {
     }
 
     private static void attachMask(EditText field, boolean time) {
+        if (!time) {
+            // The default TYPE_CLASS_NUMBER key listener filters out '/' even when
+            // the TextWatcher inserts it. Keep the numeric keyboard but allow the
+            // DD/MM/YYYY separator through the input filter.
+            field.setKeyListener(DigitsKeyListener.getInstance("0123456789/"));
+        }
         final boolean[] changing = {false};
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
