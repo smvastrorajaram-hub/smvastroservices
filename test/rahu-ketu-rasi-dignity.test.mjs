@@ -9,16 +9,16 @@ import {
 const signs = [
   ['மேஷம்', 0, 'பகை', 'நட்பு'],
   ['ரிஷபம்', 30, 'உச்சம்', 'நீசம்'],
-  ['மிதுனம்', 60, 'மூலத்திரிகோணம்', 'நடுநிலை'],
+  ['மிதுனம்', 60, 'மூலத்திரிகோணம்', 'சமம்'],
   ['கடகம்', 90, 'பகை', 'பகை'],
   ['சிம்மம்', 120, 'பகை', 'பகை'],
-  ['கன்னி', 150, 'நடுநிலை', 'நடுநிலை'],
+  ['கன்னி', 150, 'சமம்', 'சமம்'],
   ['துலாம்', 180, 'நட்பு', 'நட்பு'],
   ['விருச்சிகம்', 210, 'நீசம்', 'உச்சம்'],
   ['தனுசு', 240, 'நட்பு', 'மூலத்திரிகோணம்'],
   ['மகரம்', 270, 'நட்பு', 'நட்பு'],
   ['கும்பம்', 300, 'ஆட்சி', 'நட்பு'],
-  ['மீனம்', 330, 'நட்பு', 'நடுநிலை']
+  ['மீனம்', 330, 'நட்பு', 'சமம்']
 ];
 
 test('BPHS-Santhanam primary dignity is consistent for both nodes in all twelve signs', () => {
@@ -29,8 +29,8 @@ test('BPHS-Santhanam primary dignity is consistent for both nodes in all twelve 
 });
 
 test('node natural relationship is retained separately from the primary dignity', () => {
-  const rahuExpected = ['பகை','நட்பு','நடுநிலை','பகை','பகை','நடுநிலை','நட்பு','பகை','நட்பு','நட்பு','நட்பு','நட்பு'];
-  const ketuExpected = ['நட்பு','நட்பு','நடுநிலை','பகை','பகை','நடுநிலை','நட்பு','நட்பு','நடுநிலை','நட்பு','நட்பு','நடுநிலை'];
+  const rahuExpected = ['பகை','நட்பு','சமம்','பகை','பகை','சமம்','நட்பு','பகை','நட்பு','நட்பு','நட்பு','நட்பு'];
+  const ketuExpected = ['நட்பு','நட்பு','சமம்','பகை','பகை','சமம்','நட்பு','நட்பு','சமம்','நட்பு','நட்பு','சமம்'];
   for (let i = 0; i < 12; i++) {
     assert.equal(classifyNodeRasiDignity('ராகு', i * 30).relationship, rahuExpected[i], 'Rahu relationship in sign ' + i);
     assert.equal(classifyNodeRasiDignity('கேது', i * 30).relationship, ketuExpected[i], 'Ketu relationship in sign ' + i);
