@@ -15,18 +15,19 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Compact worldwide offline birthplace lookup for the standalone HOROSCOPE APK.
- * The build generator emits gzip first-letter shards. During APK packaging,
- * Android expands those inputs and stores them as plain .json assets, so this
- * reader opens the packaged .json path directly. India is deliberately excluded
- * because its larger,
- * existing 557,995-record offline database remains the primary India source.
+ * Offline worldwide birthplace search for the standalone HOROSCOPE APK.
+ * The build creates first-letter shards for each searchable word. Android
+ * packages the generated gzip inputs as plain .json assets, so this reader
+ * opens the packaged .json path directly. India remains in its own reader
+ * and dataset.
  */
 final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
     private static final Object CACHE_LOCK = new Object();
-    private static volatile IndexedShard cachedShard;
-    private static volatile CachedSearch cachedSearch;
+    private static final int MAX_QUERY_WORDS = 4;
+    private static final int MAX_CACHED_SHARDS = 4;
+    private static final LinkedHashMap<String, IndexedShard> SHARD_CACHE =
+            new LinkedHashMap<>(8, 0.75f, true);
 
     private NativeWorldwidePlaceSearch() {}
 
@@ -34,37 +35,43 @@ final class NativeWorldwidePlaceSearch {
         String needle = normalize(query);
         if (needle.length() < 2) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
-        int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<IndexedPlace> candidates = shard.places;
-        CachedSearch previous = cachedSearch;
-        if (previous != null && previous.shardKey.equals(shard.key)
-                && needle.length() > previous.query.length()
-                && needle.startsWith(previous.query)) {
-            candidates = previous.matches;
+        List<String> words = queryWords(needle);
+        if (words.isEmpty()) return new ArrayList<>();
+
+        // A multi-word query can start with different letters (for example
+        // "Los Angeles California"). Intersect the matching place IDs from
+        // each token shard so every entered word must belong to the same place.
+        Map<String, IndexedPlace> candidates = null;
+        List<String> shardKeys = new ArrayList<>();
+        for (String word : words) {
+            String key = shardKey(word);
+            if (!shardKeys.contains(key)) shardKeys.add(key);
+        }
+        for (String key : shardKeys) {
+            IndexedShard shard = loadShard(context, key);
+            Map<String, IndexedPlace> inShard = new LinkedHashMap<>();
+            for (IndexedPlace place : shard.places) {
+                inShard.putIfAbsent(place.id, place);
+            }
+            if (candidates == null) {
+                candidates = inShard;
+            } else {
+                candidates.keySet().retainAll(inShard.keySet());
+            }
+            if (candidates.isEmpty()) return new ArrayList<>();
         }
 
+        int limit = Math.max(1, Math.min(70, requestedLimit));
         List<Match> matches = new ArrayList<>();
-        List<IndexedPlace> matchingPlaces = new ArrayList<>();
-        for (IndexedPlace place : candidates) {
-            if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedException("Worldwide location search superseded.");
-            }
-            int score = Math.min(score(place.name, needle), score(place.asciiName, needle));
-            for (String alias : place.aliases) {
-                score = Math.min(score, score(alias, needle));
-                if (score == 0) break;
-            }
-            if (score > 2) {
-                score = Math.min(score, score(place.admin1, needle) + 4);
-                score = Math.min(score, score(place.country, needle) + 5);
-            }
-            if (score < 99) {
-                matches.add(new Match(place, score));
-                matchingPlaces.add(place);
+        if (candidates != null) {
+            for (IndexedPlace place : candidates.values()) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Worldwide location search superseded.");
+                }
+                int score = scorePlace(place, needle, words);
+                if (score < 99) matches.add(new Match(place, score));
             }
         }
-        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
 
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
@@ -88,17 +95,24 @@ final class NativeWorldwidePlaceSearch {
         return result;
     }
 
+    private static List<String> queryWords(String needle) {
+        List<String> words = new ArrayList<>();
+        for (String word : needle.split("\\s+")) {
+            if (word.isEmpty() || words.contains(word)) continue;
+            words.add(word);
+            if (words.size() >= MAX_QUERY_WORDS) break;
+        }
+        return words;
+    }
+
     private static IndexedShard loadShard(Context context, String key) throws Exception {
-        IndexedShard current = cachedShard;
-        if (current != null && current.key.equals(key)) return current;
         synchronized (CACHE_LOCK) {
-            current = cachedShard;
-            if (current != null && current.key.equals(key)) return current;
+            IndexedShard cached = SHARD_CACHE.get(key);
+            if (cached != null) return cached;
 
             JSONArray rows;
-            // The signed APK contains plain .json assets: its Android asset
-            // packaging step expands the generated .json.gz files and removes
-            // the .gz suffix. Read the exact path present in the installed APK.
+            // The signed APK contains plain .json assets: Android packaging
+            // expands the generated .json.gz input and strips the .gz suffix.
             try (InputStream input = context.getAssets().open(ASSET_ROOT + key + ".json");
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[32 * 1024];
@@ -115,10 +129,11 @@ final class NativeWorldwidePlaceSearch {
                 JSONArray row = rows.optJSONArray(i);
                 if (row == null || row.length() < 11) continue;
 
+                String id = row.optString(0, "").trim();
                 String name = row.optString(1, "").trim();
                 String asciiName = row.optString(2, "").trim();
                 String country = row.optString(4, "").trim();
-                if (name.isEmpty() || country.isEmpty()) continue;
+                if (id.isEmpty() || name.isEmpty() || country.isEmpty()) continue;
                 double latitude = row.optDouble(6, Double.NaN);
                 double longitude = row.optDouble(7, Double.NaN);
                 if (!Double.isFinite(latitude) || Math.abs(latitude) > 90
@@ -134,22 +149,58 @@ final class NativeWorldwidePlaceSearch {
                         if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
                     }
                 }
+                String admin1 = normalize(row.optString(5, ""));
                 places.add(new IndexedPlace(
-                        normalize(name), normalize(asciiName), aliases,
-                        normalize(row.optString(5, "")), normalize(country),
+                        id, normalize(name), normalize(asciiName), aliases,
+                        admin1, normalize(country),
                         joinUnique(name, row.optString(5, ""), country),
                         latitude, longitude, timezone,
                         Math.max(0L, row.optLong(9, 0L)), row.optString(10, "").trim()));
             }
 
-            current = new IndexedShard(key, places);
-            cachedShard = current;
-            cachedSearch = null;
-            return current;
+            IndexedShard loaded = new IndexedShard(key, places);
+            SHARD_CACHE.put(key, loaded);
+            while (SHARD_CACHE.size() > MAX_CACHED_SHARDS) {
+                String eldest = SHARD_CACHE.keySet().iterator().next();
+                SHARD_CACHE.remove(eldest);
+            }
+            return loaded;
         }
     }
 
+    private static int scorePlace(IndexedPlace place, String phrase, List<String> words) {
+        int phraseScore = Math.min(score(place.name, phrase), score(place.asciiName, phrase));
+        for (String alias : place.aliases) {
+            phraseScore = Math.min(phraseScore, score(alias, phrase));
+            if (phraseScore == 0) break;
+        }
+        if (phraseScore > 2) {
+            phraseScore = Math.min(phraseScore, score(place.admin1, phrase) + 4);
+            phraseScore = Math.min(phraseScore, score(place.country, phrase) + 5);
+        }
+        if (phraseScore < 99) return phraseScore;
+
+        // If the complete phrase is not in one field, require every word to
+        // match the same location across its city name, aliases, admin area
+        // or country. Up to four words are considered by queryWords().
+        int total = 10;
+        for (String word : words) {
+            int wordScore = Math.min(score(place.name, word), score(place.asciiName, word));
+            for (String alias : place.aliases) {
+                wordScore = Math.min(wordScore, score(alias, word));
+            }
+            if (wordScore > 2) {
+                wordScore = Math.min(wordScore, score(place.admin1, word) + 4);
+                wordScore = Math.min(wordScore, score(place.country, word) + 5);
+            }
+            if (wordScore >= 99) return 99;
+            total += wordScore;
+        }
+        return total;
+    }
+
     private static String shardKey(String value) {
+        if (value == null || value.isEmpty()) return "other";
         int first = value.codePointAt(0);
         return first >= 'a' && first <= 'z' ? new String(Character.toChars(first)) : "other";
     }
@@ -196,18 +247,8 @@ final class NativeWorldwidePlaceSearch {
         }
     }
 
-    private static final class CachedSearch {
-        final String shardKey;
-        final String query;
-        final List<IndexedPlace> matches;
-        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
-            this.shardKey = shardKey;
-            this.query = query;
-            this.matches = matches;
-        }
-    }
-
     private static final class IndexedPlace {
+        final String id;
         final String name;
         final String asciiName;
         final List<String> aliases;
@@ -220,10 +261,11 @@ final class NativeWorldwidePlaceSearch {
         final long population;
         final String countryCode;
 
-        IndexedPlace(String name, String asciiName, List<String> aliases,
+        IndexedPlace(String id, String name, String asciiName, List<String> aliases,
                      String admin1, String country, String displayName,
                      double latitude, double longitude, String timezone,
                      long population, String countryCode) {
+            this.id = id;
             this.name = name;
             this.asciiName = asciiName;
             this.aliases = aliases;
