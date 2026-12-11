@@ -19,8 +19,6 @@ function normalizeIndiaPlaceName(value) {
     .trim();
 }
 
-}
-
 export function chooseIndiaPlaceShardKey(value) {
   const normalized = normalizeIndiaPlaceName(value);
   if (!normalized) return 'other';

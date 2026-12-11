@@ -24,8 +24,6 @@ function normalizeName(value) {
     .trim();
 }
 
-}
-
 export function chooseWorldShardKey(value) {
   const normalized = normalizeName(value);
   const first = [...normalized][0] || '';
