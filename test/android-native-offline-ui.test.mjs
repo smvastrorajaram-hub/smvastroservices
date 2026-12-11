@@ -93,7 +93,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(horoscope, /setResultLanguage\(true\)/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.NORTH/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.EAST/);
-  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), resultLanguage\(\)/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), calculationDataLanguage\(\)/);
   assert.match(horoscope, /runtime\.gochara\(gocharaInput\)/);
   assert.match(horoscope, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
   assert.doesNotMatch(horoscope, /appendJsonValue/);
@@ -154,6 +154,44 @@ test('Website and Native Android translate every Rasi dignity label consistently
   // The Website applies its English dictionary to the rendered result text.
   assert.match(website, /if\(s\.primaryStatus\)return s\.primaryStatus/);
   assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
+});
+
+test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalculating', async () => {
+  const text = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeText.java');
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+
+  // Vocabulary lookup accepts either the canonical Tamil token or an English token
+  // returned by older/generated reports, and maps both to the selected language.
+  assert.match(text, /WORDS\.put\(ta, pair\)/);
+  assert.match(text, /WORDS\.putIfAbsent\(en, pair\)/);
+  assert.match(text, /WORDS\.putIfAbsent\(en\.toLowerCase\(Locale\.ROOT\), pair\)/);
+
+  // Calculation data remains canonical; the selected language is applied at render time.
+  assert.match(activity, /private String calculationDataLanguage\(\) \{ return "ta"; \}/);
+  assert.doesNotMatch(activity, /resultLanguage\(\)/);
+  assert.match(activity, /lastResult = result/);
+  assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
+  assert.match(activity, /private void setResultLanguage\(boolean english\)[\s\S]*?renderReport\(\)/);
+  assert.match(report, /private String w\(String raw\) \{ return HoroscopeText\.word\(raw, en\); \}/);
+});
+
+test('Native HOROSCOPE offline locations start immediately and do not report a miss before both local databases finish', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+
+  // Bundled India and worldwide searches start immediately; only network fallback is debounced.
+  assert.match(activity, /locationHandler\.post\(pendingLocationSearch\)/);
+  assert.match(activity, /locationHandler\.postDelayed\(pendingOnlineLocationSearch, 240L\)/);
+  assert.match(activity, /locationWorker\.submit\(\(\) ->/);
+  assert.match(activity, /locationWorldwideWorker\.submit\(\(\) ->/);
+  assert.match(activity, /indiaOfflineSearchTask\.cancel\(false\)/);
+  assert.match(activity, /worldwideOfflineSearchTask\.cancel\(false\)/);
+
+  // An empty India response must not hide results that the worldwide shard is still finding.
+  assert.match(activity, /indiaOfflineSearchComplete = true/);
+  assert.match(activity, /worldwideOfflineSearchComplete = true/);
+  assert.match(activity, /if \(!indiaOfflineSearchComplete \|\| !worldwideOfflineSearchComplete\)/);
+  assert.match(activity, /Offline இடத் தரவு தேடப்படுகிறது/);
 });
 
 test('native Antaram table is horizontally centred within its full-width viewport', async () => {
@@ -322,7 +360,8 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
 
   assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
-  assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
+  assert.match(horoscope, /locationHandler\.post\(pendingLocationSearch\)/);
+  assert.match(horoscope, /postDelayed\(pendingOnlineLocationSearch, 240L\)/);
   assert.match(horoscope, /locationResultsScroll/);
   assert.match(horoscope, /locationResultsScroll = new LocationResultsScrollView\(this\)/);
   assert.match(horoscope, /class LocationResultsScrollView extends ScrollView/);
@@ -334,8 +373,8 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationResultsScroll[.]post\(\(\) -> locationResultsScroll[.]scrollTo\(0, 0\)\)/);
   assert.match(horoscope, /Offline இடத் தரவைத் திறக்க முடியவில்லை/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
-  assert.match(horoscope, /locationOnlineWorker[.]execute/);
-  assert.match(horoscope, /locationWorker[.]execute/);
+  assert.match(horoscope, /locationOnlineWorker[.]submit/);
+  assert.match(horoscope, /locationWorker[.]submit/);
   assert.doesNotMatch(horoscope, /activeOfflineLocationSearch/);
   assert.match(horoscope, /onlineConnection[.]disconnect\(\)/);
   assert.match(horoscope, /locationTimezoneWorker[.]execute/);
@@ -478,7 +517,7 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(worldwideSearch, /bundled-world-geonames/);
   assert.match(activity, /NativeIndiaPlaceSearch\.search/);
   assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
-  assert.match(activity, /locationWorldwideWorker\.execute/);
+  assert.match(activity, /locationWorldwideWorker\.submit/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
   assert.match(activity, /allOfflineRows\.sort/);
