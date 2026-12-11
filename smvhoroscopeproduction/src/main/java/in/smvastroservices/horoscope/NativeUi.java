@@ -20,6 +20,7 @@ public final class NativeUi {
     public static final int INK = Color.parseColor("#4A1620");
     public static final int MUTED = Color.parseColor("#8A6A55");
     public static final int ACCENT = Color.parseColor("#B8860B");
+    public static final int BORDER_GOLD = Color.parseColor("#E8B64C");
 
     private static final String FONT = "serif";
     private static final int PAGE_BG = Color.parseColor("#FFF6E3");
@@ -31,7 +32,6 @@ public final class NativeUi {
     private static final int HEADER_START = Color.parseColor("#6D1020");
     private static final int HEADER_END = Color.parseColor("#9B1B30");
     private static final int HEADER_STROKE = Color.parseColor("#E8B64C");
-    private static final int HEADER_BRAND = Color.parseColor("#F5D78E");
     private static final int HEADER_DETAIL = Color.parseColor("#FBE9C0");
     private static final int HEADER_BAR = Color.parseColor("#E8B64C");
     private static final int BUTTON_START = Color.parseColor("#8E1B2E");
@@ -42,7 +42,6 @@ public final class NativeUi {
     private static final int STATUS_STROKE = Color.parseColor("#E0B652");
     private static final int STATUS_TEXT = Color.parseColor("#6B3F00");
 
-    private static final String BRAND_TEXT = "✦  SMV • ஜாதகம்";
     private static final boolean HEADER_CENTERED = true;
     private static final boolean HEADER_HAS_BAR = true;
     private static final boolean BUTTON_CAPS = false;
@@ -80,15 +79,6 @@ public final class NativeUi {
         bg.setCornerRadius(dp(header, HEADER_RADIUS_DP));
         if (HEADER_STROKE_DP > 0) bg.setStroke(dp(header, HEADER_STROKE_DP), HEADER_STROKE);
         header.setBackground(bg);
-
-        TextView brand = new TextView(context);
-        brand.setText(BRAND_TEXT);
-        brand.setTextColor(HEADER_BRAND);
-        brand.setTextSize(12);
-        brand.setTypeface(bold());
-        brand.setLetterSpacing(0.08f);
-        brand.setGravity(gravity);
-        header.addView(brand);
 
         TextView heading = new TextView(context);
         heading.setText(title);
