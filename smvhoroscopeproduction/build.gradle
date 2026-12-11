@@ -116,7 +116,7 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
                 throw new GradleException("Offline India place shard is missing or empty: " + shardFile)
             }
             def sourceRows = new groovy.json.JsonSlurper().parse(shardFile)
-            if (sourceRows.size() != (shard.records ?: 0) as int) {
+            if (sourceRows.size() != ((shard.records ?: 0) as int)) {
                 throw new GradleException("Offline India source shard row count mismatch: " + key)
             }
             sourceIdsByShard[key.toString()] = sourceRows.collect { it[0].toString() }
