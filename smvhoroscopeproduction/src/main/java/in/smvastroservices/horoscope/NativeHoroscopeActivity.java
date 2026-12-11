@@ -76,6 +76,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private boolean englishResult;
     private HoroscopeChartView.Style chartStyle = HoroscopeChartView.Style.SOUTH;
     private Button languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
+    private Button genderMale, genderFemale;
+    private String selectedGender = "";
     private JSONObject lastResult, lastGochara;
     private String selectedPlace = "";
 
@@ -175,10 +177,22 @@ public final class NativeHoroscopeActivity extends Activity {
         styleNorth = choice(styleRow, "வட\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
         styleSouth = choice(styleRow, "தென்\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
         styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
-        refreshChoices();
+
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
-        date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "31/07/1992");
-        time = field(page, "பிறந்த நேரம் / Birth time", "10:05:25 PM");
+
+        TextView genderCaption = text("பாலினம் / Gender", 13, true);
+        NativeUi.styleLabel(genderCaption);
+        page.addView(genderCaption);
+        LinearLayout genderRow = choiceRow();
+        genderRow.setWeightSum(2f);
+        genderMale = choice(genderRow, "ஆண்\nMale", () -> setGender("M"));
+        genderFemale = choice(genderRow, "பெண்\nFemale", () -> setGender("F"));
+        refreshChoices();
+
+        date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "");
+        date.setHint("DD/MM/YYYY or DD/MM/YYY");
+        time = field(page, "பிறந்த நேரம் / Birth time", "");
+        time.setHint("HH:MM:SS");
         NativeInputParser.attachDateMask(date);
         NativeInputParser.attachTimeMask(time);
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
@@ -285,6 +299,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     time.getText().toString(), latitude.getText().toString(),
                     longitude.getText().toString(), timezone.getText().toString(), calculationDataLanguage(),
                     name.getText().toString());
+            input.put("gender", selectedGender);
             // Transit chart uses the device's present date/time; birth data is unchanged.
             Date now = new Date();
             input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
@@ -359,12 +374,19 @@ public final class NativeHoroscopeActivity extends Activity {
         renderReport();
     }
 
+    private void setGender(String gender) {
+        selectedGender = gender;
+        refreshChoices();
+    }
+
     private void refreshChoices() {
         NativeUi.styleChoice(languageTamil, !englishResult);
         NativeUi.styleChoice(languageEnglish, englishResult);
         NativeUi.styleChoice(styleSouth, chartStyle == HoroscopeChartView.Style.SOUTH);
         NativeUi.styleChoice(styleNorth, chartStyle == HoroscopeChartView.Style.NORTH);
         NativeUi.styleChoice(styleEast, chartStyle == HoroscopeChartView.Style.EAST);
+        NativeUi.styleChoice(genderMale, "M".equals(selectedGender));
+        NativeUi.styleChoice(genderFemale, "F".equals(selectedGender));
         // Re-apply compact sizing after NativeUi styles the selected/unselected state.
         compactChartStyleChoice(styleSouth);
         compactChartStyleChoice(styleNorth);
