@@ -261,8 +261,7 @@ test('SMV HOROSCOPE uses bundled offline India place search before the online wo
   const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
   const horoscope = await read(base + 'NativeHoroscopeActivity.java');
   const offline = await read(base + 'NativeIndiaPlaceSearch.java');
-  const gradle = await read('smvnative/build.gradle');
-  const builder = await read('scripts/build-native-engine-bundles.mjs');
+  const gradle = await read('smvhoroscopeproduction/build.gradle');
 
   const timeIndex = horoscope.indexOf('time = field(page, "பிறந்த நேரம்');
   const locationIndex = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம்');
@@ -271,13 +270,13 @@ test('SMV HOROSCOPE uses bundled offline India place search before the online wo
 
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 30\)/);
   assert.match(horoscope, /LOCATION_BACKEND \+ "\/api\/locations\/search\?q="/);
-  assert.match(horoscope, /timezone = place[.]optString\("timezone"/);
+  assert.match(horoscope, /String bundledZone = place[.]optString\("timezone"/);
   assert.match(horoscope, /applyBirthLocation\(place, lat, lon, bundledZone\)/);
   assert.match(horoscope, /\/api\/locations\/timezone\?lat=/);
   assert.match(horoscope, /latitude[.]setText\(String[.]valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude[.]setText\(String[.]valueOf\(lon\)\)/);
   assert.match(horoscope, /timezone[.]setText\(zoneId\)/);
-  assert.match(horoscope, /bundled-india-place-data/);
+  assert.match(offline, /bundled-india-place-data/);
 
   assert.match(offline, /native\/places\/india\//);
   assert.match(offline, /row[.]optString\(6, ""\)/);
