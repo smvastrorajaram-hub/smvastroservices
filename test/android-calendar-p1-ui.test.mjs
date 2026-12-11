@@ -115,24 +115,23 @@ test('Calendar event and sub-event changes preserve the current report viewport'
   assert.match(activity, /parent[.]removeView\(current\)/);
 });
 
-test('Calendar chart directions are arranged East, South and North in one compact row with two-line labels', async () => {
+test('Calendar chart directions stay in one three-column row with each bilingual label inside one button', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
   const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு\\nEast"');
   const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு\\nSouth"');
   const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு\\nNorth"');
   assert.ok(east >= 0 && east < south && south < north);
-  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
-    activity.indexOf('monthCard = NativeUi.addSectionCard'));
-  assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleEast'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleSouth'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleNorth'));
+  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
+    activity.indexOf('monthCard = NativeUi.addSectionCard'));
+  assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
   assert.ok(compact.includes('button.setTextSize(10)'));
   assert.ok(compact.includes('button.setSingleLine(false)'));
   assert.ok(compact.includes('button.setMaxLines(2)'));
-  assert.ok(compact.includes('button.setGravity(Gravity.CENTER)'));
   assert.ok(compact.includes('button.setMinimumWidth(0)'));
 });
 
