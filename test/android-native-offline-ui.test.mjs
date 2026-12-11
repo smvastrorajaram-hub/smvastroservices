@@ -273,6 +273,9 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationResultsScroll/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
   assert.match(horoscope, /locationOnlineWorker[.]execute/);
+  assert.match(horoscope, /activeOfflineLocationSearch[.]cancel\(true\)/);
+  assert.match(horoscope, /activeOnlineLocationConnection[.]disconnect\(\)/);
+  assert.match(horoscope, /locationTimezoneWorker[.]execute/);
   assert.match(horoscope, /setConnectTimeout\(2500\)/);
   assert.match(horoscope, /setReadTimeout\(3500\)/);
   assert.match(horoscope, /"&limit=70&lang=en"/);
@@ -309,7 +312,7 @@ test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row w
   assert.ok(north >= 0 && south > north && east > south, 'North, South and East choices stay in that horizontal order.');
   assert.ok(row.includes('"வட\\nNorth"') && row.includes('"தென்\\nSouth"') && row.includes('"கிழக்கு\\nEast"'),
     'Each bilingual button uses a real Java newline escape.');
-  assert.doesNotMatch(row, /\\\\\\\\n/, 'No double-escaped slash-n is shown to the user.');
+  assert.doesNotMatch(row, /\\\\n/, 'No double-escaped slash-n is shown to the user.');
   const refreshStart = horoscope.indexOf('private void refreshChoices()');
   const refreshEnd = horoscope.indexOf('private LinearLayout choiceRow()', refreshStart);
   const refresh = horoscope.slice(refreshStart, refreshEnd);
