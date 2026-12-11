@@ -10,6 +10,9 @@ const read = relative => readFile(path.join(root, relative), 'utf8');
 test('Calendar place selection links coordinates and IANA timezone without changing offline calculation', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(activity, /LOCATION_BACKEND = "https:\/\/smvastroservices[.]astroservices[.]workers[.]dev"/);
+  assert.match(activity, /NativeIndiaPlaceSearch[.]search/);
+  assert.match(activity, /NativeWorldwidePlaceSearch[.]search/);
+  assert.match(activity, /offline India and worldwide places/);
   assert.match(activity, /\/api\/locations\/search\?q=/);
   assert.match(activity, /\/api\/locations\/timezone\?lat=/);
   assert.match(activity, /selectSearchedPlace\(JSONObject row/);
@@ -41,15 +44,19 @@ test('Calendar report sections are created lazily near the active scroll viewpor
   assert.match(report, /section[.]rendered = true/);
 });
 
-test('Calendar report tables remain horizontally swipeable with readable bounded cell widths', async () => {
+test('Calendar Hora and Saturn tables fit the mobile screen while other dense tables remain swipeable', async () => {
   const report = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarReportView.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  assert.match(report, /"hora"[.]equals\(sectionId\) \|\| "saturn"[.]equals\(sectionId\)/);
+  assert.match(report, /private void table\([^\n]+boolean fullWidth\)/);
+  assert.match(report, /if \(fullWidth\) \{[\s\S]*?card[.]addView\(table, lp\);/);
+  assert.match(report, /weightedCell\(2, 0\)/);
+  assert.match(report, /weightedCell\(2, 1\)/);
   assert.match(report, /new HorizontalScrollView\(context\)/);
   assert.match(report, /setHorizontalScrollBarEnabled\(true\)/);
-  assert.match(report, /ViewGroup[.]LayoutParams[.]WRAP_CONTENT, ViewGroup[.]LayoutParams[.]WRAP_CONTENT/);
-  assert.match(ui, /cell[.]setMinWidth\(dp\(context, 82\)\)/);
+  assert.match(ui, /tableCell\(Context context, String value, boolean header, String tone, boolean fullWidth\)/);
   assert.match(ui, /cell[.]setMaxWidth\(dp\(context, 220\)\)/);
-  assert.match(ui, /cell[.]setMaxLines\(5\)/);
+  assert.match(ui, /cell[.]setMaxLines\(Integer[.]MAX_VALUE\)/);
 });
 
 test('Calendar month cells remain compact and readable on mobile', async () => {
@@ -86,9 +93,55 @@ test('Calendar removes section outer cards and uses the full mobile width', asyn
   assert.doesNotMatch(sections, /setStroke/);
 });
 
-test('Calendar event star selectors display only the selected Nakshatra name', async () => {
+test('Calendar bride and groom Rasi, Lagna and Nakshatra selectors show full names in compact dropdowns', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(activity, /boolean starField = "star"[.]equals\(f[.]optString\("type"\)\)/);
-  assert.match(activity, /labels[.]add\(starField \? optionLabel : f[.]optString\("label"\) \+ " — " \+ optionLabel\)/);
-  assert.match(activity, /panelCaption\(panel, f[.]optString\("label"\)\)/);
+  assert.match(activity, /private void profileSpinner\(LinearLayout panel, String key, String label/);
+  assert.match(activity, /labels[.]add\(source[.]get\(i\)\)/);
+  assert.match(activity, /profileSpinner\(panel, f\[0\], f\[1\], values, labels\)/);
+  assert.match(activity, /labels[.]add\(options[.]optJSONObject\(k\)[.]optString\("label"\)\)/);
+  assert.match(activity, /STAR_TA = \{[\s\S]*"ரேவதி"\}/);
+  assert.match(activity, /RASI_TA = \{[\s\S]*"மீனம்"\}/);
+});
+
+
+test('Calendar event and sub-event changes preserve the current report viewport', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const panel = activity.slice(activity.indexOf('private View buildMuhurthamPanel'), activity.indexOf('private void weddingFields'));
+  assert.match(panel, /refreshMuhurthamPanel\(\)/);
+  assert.doesNotMatch(panel, /renderReport\(\)/);
+  assert.match(activity, /private void refreshMuhurthamPanel\(\)/);
+  assert.match(activity, /current[.]getLocationOnScreen\(previousLocation\)/);
+  assert.match(activity, /scrollView[.]scrollBy\(0, nextLocation\[1\] - previousLocation\[1\]\)/);
+  assert.match(activity, /parent[.]removeView\(current\)/);
+});
+
+test('Calendar chart directions are arranged East, South and North in one compact row', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு / East"');
+  const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு / South"');
+  const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு / North"');
+  assert.ok(east >= 0 && east < south && south < north);
+  assert.match(activity, /private void styleChartChoice\(Button button\)/);
+  assert.match(activity, /button[.]setSingleLine\(true\)/);
+  assert.match(activity, /button[.]setMinimumWidth\(0\)/);
+});
+
+test('Calendar packages both offline location datasets with licence metadata and retains Swiss Ephemeris offline assets', async () => {
+  const gradle = await read('smvcalendarproduction/build.gradle');
+  const india = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeIndiaPlaceSearch.java');
+  const worldwide = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeWorldwidePlaceSearch.java');
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  assert.match(gradle, /assets[.]srcDir\(generatedOfflineIndiaPlaceAssets[.]get\(\)[.]asFile\)/);
+  assert.match(gradle, /assets[.]srcDir\(generatedOfflineWorldwidePlaceAssets[.]get\(\)[.]asFile\)/);
+  assert.match(gradle, /dependsOn\("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets"\)/);
+  assert.match(gradle, /manifest[.]license != "CC BY 4[.]0"/);
+  assert.match(india, /native\/places\/india\//);
+  assert.match(worldwide, /native\/places\/worldwide\//);
+  assert.match(worldwide, /bundled-world-geonames/);
+  assert.match(runtime, /native\/swisseph[.]wasm/);
+  for (const year of ['06', '12', '18', '24']) {
+    assert.ok(runtime.includes('native/sepl_' + year + '.se1'));
+    assert.ok(runtime.includes('native/semo_' + year + '.se1'));
+  }
+  assert.match(runtime, /forceOffline/);
 });
