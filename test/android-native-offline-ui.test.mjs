@@ -562,7 +562,16 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /locationWorldwideWorker\.submit/);
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
-  assert.match(activity, /allOfflineRows\.sort/);
+  assert.match(activity, /if \(!indiaOfflineSearchComplete \|\| !worldwideOfflineSearchComplete\) \{/,
+    'Do not render an India-only partial list before Worldwide offline search completes.');
+  assert.match(activity, /addUniqueLocationRows\(merged, indiaRows, 35, 70\)/,
+    'Reserve up to 35 unique suggestions from India.');
+  assert.match(activity, /addUniqueLocationRows\(merged, worldwideRows, 35, 70\)/,
+    'Reserve up to 35 unique suggestions from Worldwide.');
+  assert.match(activity, /added >= maxRowsToAdd/,
+    'The per-source quota must count newly added rows, not the existing merged total.');
+  assert.match(activity, /Worldwide: " \+ shownWorldwide/,
+    'Show the number of Worldwide offline suggestions in the status line.');
   // The location-data credit card is intentionally not rendered in the native UI.
   // Keep attribution in the worldwide dataset generator/source metadata.
   assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
