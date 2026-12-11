@@ -86,7 +86,7 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
 }
 
 function searchableWorldWords(value) {
-  return [...new Set(normalizeName(value).split(/\\s+/u).filter(Boolean))];
+  return [...new Set(normalizeName(value).split(/\s+/u).filter(Boolean))];
 }
 
 export function buildWorldPlaceShards(records) {
