@@ -586,7 +586,8 @@
       if(sign===(exalt[name]+6)%12)return 'நீசம்';
       if(owns[name]?.includes(sign))return 'ஆட்சி';
     }
-    return s.primaryStatus|| (s.exalted?'உச்சம்':s.debilitated?'நீசம்':s.moolatrikona?'மூலத்திரிகோணம்':s.ownSign?'ஆட்சி':s.relationship||'—');
+    const legacyRelationship=s.relationship==='நடுநிலை'?'சமம்':s.relationship==='சுய ராசி'?'ஆட்சி':s.relationship;
+    return s.primaryStatus|| (s.exalted?'உச்சம்':s.debilitated?'நீசம்':s.moolatrikona?'மூலத்திரிகோணம்':s.ownSign?'ஆட்சி':legacyRelationship||'—');
   }
   function smvShadbalaDisplayRows(planets){
     const data=(planets||[]).filter(p=>p?.strength6?.available===true&&p.strength6?.components)
