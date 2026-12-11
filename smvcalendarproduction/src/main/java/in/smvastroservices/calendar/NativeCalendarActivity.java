@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.WindowInsets;
 import android.graphics.Insets;
@@ -26,6 +30,12 @@ import in.smvastroservices.nativeengine.SmvNativeCalculationRuntime;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -34,6 +44,9 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * SMV CALENDAR — standalone native Android app.
@@ -57,13 +70,23 @@ public final class NativeCalendarActivity extends Activity {
     private static final String[] PALAN_PERIODS = {"daily", "weekly", "monthlyTamil", "monthlyEnglish", "tamilNewYear", "englishNewYear", "ingress"};
 
     private static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
+    private static final String LOCATION_BACKEND = "https://smvastroservices.astroservices.workers.dev";
+    private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
+    private final Handler locationHandler = new Handler(Looper.getMainLooper());
+    private volatile HttpURLConnection activeLocationConnection;
+    private Future<?> locationTask;
+    private Runnable pendingPlaceSearch;
+    private int locationRequest;
+    private boolean suppressPlaceWatcher, suppressLocationFields;
+    private String selectedPlace = "Perambalur";
+
     private SmvNativeCalculationRuntime runtime;
     private ScrollView scrollView;
     private EditText date, time, place, latitude, longitude, timezone;
     private Spinner rasiSpinner, starSpinner, padaSpinner;
     private Button calculate, languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
-    private TextView status, output, janmaCaption;
-    private LinearLayout page, monthCard, reportHost;
+    private TextView status, output, janmaCaption, locationStatus;
+    private LinearLayout page, monthCard, reportHost, locationSuggestions;
     private CalendarReportView reportView;
     private CalendarMonthView monthView;
 
@@ -149,12 +172,24 @@ public final class NativeCalendarActivity extends Activity {
         NativeUi.styleSmallButton(now);
         now.setOnClickListener(v -> goLive());
         inputs.addView(now, wrap());
-        place = field(inputs, "இடம் / Place", "Perambalur");
+        place = field(inputs, "இடம் தேடல் / Search Place", "Perambalur");
+        place.setHint("Type city, town or village");
+        locationStatus = text("இரண்டு எழுத்துகளுக்கு மேல் உள்ளிட்டு இடத்தைத் தேடவும். இணையம் இல்லாவிட்டால் கீழே coordinates / timezone-ஐ கைமுறையாக உள்ளிடலாம்.", 11, false);
+        locationStatus.setTextColor(NativeUi.MUTED);
+        inputs.addView(locationStatus, CalendarReportView.matchWrap());
+        locationSuggestions = new LinearLayout(this);
+        locationSuggestions.setOrientation(LinearLayout.VERTICAL);
+        locationSuggestions.setVisibility(View.GONE);
+        inputs.addView(locationSuggestions, CalendarReportView.matchWrap());
+
         latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342");
         longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808");
         latitude.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
         longitude.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
         timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", DEFAULT_TIMEZONE);
+        attachPlaceSearch();
+        attachManualLocationWatchers();
+        attachLiveInputWatchers();
 
         janmaCaption = text("ஜென்ம ராசி / நட்சத்திரம் / பாதம் — Moon Sign / Nakshatra / Pada", 13, true);
         NativeUi.styleLabel(janmaCaption);
@@ -250,6 +285,238 @@ public final class NativeCalendarActivity extends Activity {
         scrollView.postDelayed(pendingReportRefresh, 160);
     }
 
+    private void attachPlaceSearch() {
+        place.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                if (suppressPlaceWatcher) return;
+                int request = ++locationRequest;
+                cancelPlaceSearchTask();
+                selectedPlace = "";
+                suppressLocationFields = true;
+                latitude.setText("");
+                longitude.setText("");
+                timezone.setText("");
+                suppressLocationFields = false;
+                locationSuggestions.removeAllViews();
+                locationSuggestions.setVisibility(View.GONE);
+
+                String query = value == null ? "" : value.toString().trim();
+                if (query.length() < 2) {
+                    locationStatus.setText("குறைந்தது 2 எழுத்துகள் உள்ளிடவும். / Enter at least 2 characters.");
+                    return;
+                }
+                locationStatus.setText("இடங்கள் தேடப்படுகின்றன… / Searching places online…");
+                pendingPlaceSearch = () -> {
+                    pendingPlaceSearch = null;
+                    searchPlaceSuggestions(query, request);
+                };
+                locationHandler.postDelayed(pendingPlaceSearch, 250L);
+            }
+        });
+    }
+
+    private void attachManualLocationWatchers() {
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                if (suppressLocationFields) return;
+                selectedPlace = "";
+                locationStatus.setText("கைமுறை location override. Place, coordinates மற்றும் IANA timezone ஒன்றுக்கொன்று பொருந்துகிறதா சரிபார்க்கவும். / Manual location values — verify they match.");
+            }
+        };
+        latitude.addTextChangedListener(watcher);
+        longitude.addTextChangedListener(watcher);
+        timezone.addTextChangedListener(watcher);
+    }
+
+    private void attachLiveInputWatchers() {
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { liveMode = false; }
+            @Override public void afterTextChanged(Editable value) {}
+        };
+        date.addTextChangedListener(watcher);
+        time.addTextChangedListener(watcher);
+    }
+
+    private void searchPlaceSuggestions(String query, int request) {
+        locationTask = locationWorker.submit(() -> {
+            try {
+                String address = LOCATION_BACKEND + "/api/locations/search?q="
+                        + URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+                        + "&limit=12&lang=en";
+                JSONObject response = getLocationJson(address);
+                JSONArray rows = response.optJSONArray("rows");
+                if (!response.optBoolean("ok") || rows == null) {
+                    throw new IllegalStateException("Location search returned no results.");
+                }
+                List<JSONObject> matches = new ArrayList<>();
+                for (int i = 0; i < rows.length() && matches.size() < 12; i++) {
+                    JSONObject row = rows.optJSONObject(i);
+                    if (row == null) continue;
+                    double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
+                    double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
+                    String name = row.optString("place", row.optString("name", "")).trim();
+                    if (name.isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon)
+                            || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+                    matches.add(row);
+                }
+                runOnUiThread(() -> showPlaceSuggestions(query, request, matches, ""));
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "Network unavailable." : error.getMessage();
+                runOnUiThread(() -> showPlaceSuggestions(query, request, new ArrayList<>(), message));
+            }
+        });
+    }
+
+    private void showPlaceSuggestions(String query, int request, List<JSONObject> rows, String error) {
+        if (!isActivityActive() || request != locationRequest
+                || !query.equals(place.getText().toString().trim())) return;
+        locationSuggestions.removeAllViews();
+        if (rows.isEmpty()) {
+            locationSuggestions.setVisibility(View.GONE);
+            locationStatus.setText(error.isEmpty()
+                    ? "பொருத்தமான இடம் கிடைக்கவில்லை. / No matching places found."
+                    : "Online place search கிடைக்கவில்லை. coordinates / IANA timezone-ஐ கைமுறையாக உள்ளிடலாம். / " + error);
+            return;
+        }
+        for (JSONObject row : rows) {
+            String name = row.optString("place", row.optString("name", "")).trim();
+            TextView item = text(name, 13, true);
+            item.setTextColor(NativeUi.INK);
+            item.setPadding(dp(12), dp(8), dp(12), dp(8));
+            item.setMinHeight(dp(42));
+            item.setBackground(NativeUi.inputBackground(this));
+            item.setClickable(true);
+            item.setFocusable(true);
+            item.setOnClickListener(view -> selectSearchedPlace(row, request));
+            LinearLayout.LayoutParams itemParams = CalendarReportView.matchWrap();
+            itemParams.bottomMargin = dp(4);
+            locationSuggestions.addView(item, itemParams);
+        }
+        locationSuggestions.setVisibility(View.VISIBLE);
+        locationStatus.setText(rows.size() + " இடங்கள். சரியான இடத்தைத் தேர்வு செய்யவும். / Select the matching place.");
+    }
+
+    private void selectSearchedPlace(JSONObject row, int previousRequest) {
+        if (previousRequest != locationRequest) return;
+        double lat = row.optDouble("latitude", row.optDouble("lat", Double.NaN));
+        double lon = row.optDouble("longitude", row.optDouble("lon", Double.NaN));
+        String name = row.optString("place", row.optString("name", "")).trim();
+        if (name.isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon)
+                || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            locationStatus.setText("தேர்ந்தெடுத்த இடத்தின் coordinates தவறானவை. / Invalid location coordinates.");
+            return;
+        }
+        int request = ++locationRequest;
+        cancelPlaceSearchTask();
+        locationSuggestions.removeAllViews();
+        locationSuggestions.setVisibility(View.GONE);
+        suppressPlaceWatcher = true;
+        suppressLocationFields = true;
+        place.setText(name);
+        latitude.setText(String.format(Locale.US, "%.6f", lat));
+        longitude.setText(String.format(Locale.US, "%.6f", lon));
+        String bundledZone = row.optString("timezoneId", row.optString("timezone", "")).trim();
+        timezone.setText(isValidIanaTimezone(bundledZone) ? bundledZone : "");
+        suppressLocationFields = false;
+        suppressPlaceWatcher = false;
+        selectedPlace = name;
+        calculate.setEnabled(false);
+
+        if (isValidIanaTimezone(bundledZone)) {
+            finishPlaceSelection(request, name, bundledZone);
+            return;
+        }
+        locationStatus.setText("தேர்ந்தெடுத்த இடத்தின் IANA timezone பெறப்படுகிறது… / Resolving IANA timezone…");
+        locationTask = locationWorker.submit(() -> {
+            try {
+                String address = LOCATION_BACKEND + "/api/locations/timezone?lat="
+                        + URLEncoder.encode(String.valueOf(lat), StandardCharsets.UTF_8.name())
+                        + "&lng=" + URLEncoder.encode(String.valueOf(lon), StandardCharsets.UTF_8.name());
+                JSONObject response = getLocationJson(address);
+                String zone = response.optString("timezoneId", response.optString("timezone", "")).trim();
+                if (!response.optBoolean("ok") || !isValidIanaTimezone(zone)) {
+                    throw new IllegalStateException("The selected place has no valid IANA timezone.");
+                }
+                runOnUiThread(() -> {
+                    if (!isActivityActive() || request != locationRequest
+                            || !name.equals(place.getText().toString().trim())) return;
+                    suppressLocationFields = true;
+                    timezone.setText(zone);
+                    suppressLocationFields = false;
+                    finishPlaceSelection(request, name, zone);
+                });
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "Timezone lookup failed." : error.getMessage();
+                runOnUiThread(() -> {
+                    if (!isActivityActive() || request != locationRequest
+                            || !name.equals(place.getText().toString().trim())) return;
+                    calculate.setEnabled(true);
+                    locationStatus.setText("IANA timezone பெற முடியவில்லை. கைமுறையாக timezone உள்ளிடவும். / " + message);
+                });
+            }
+        });
+    }
+
+    private void finishPlaceSelection(int request, String name, String zone) {
+        if (request != locationRequest || !isActivityActive()) return;
+        calculate.setEnabled(true);
+        selectedPlace = name;
+        locationStatus.setText("தேர்ந்தெடுத்த இடம்: " + name + "\nCoordinates + IANA timezone இணைக்கப்பட்டன: " + zone);
+        if (liveMode) {
+            date.setText(formatNow("dd/MM/yyyy", zone));
+            time.setText(formatNow("hh:mm:ss a", zone).toUpperCase(Locale.US));
+        }
+    }
+
+    private boolean isValidIanaTimezone(String value) {
+        if (value == null || value.trim().isEmpty()) return false;
+        String zone = value.trim();
+        for (String id : TimeZone.getAvailableIDs()) if (id.equals(zone)) return true;
+        return false;
+    }
+
+    private JSONObject getLocationJson(String address) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        activeLocationConnection = connection;
+        connection.setRequestMethod("GET");
+        connection.setConnectTimeout(3000);
+        connection.setReadTimeout(4000);
+        connection.setRequestProperty("Accept", "application/json");
+        try {
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) throw new IllegalStateException("Location service HTTP " + code);
+            StringBuilder raw = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) raw.append(line);
+            }
+            return new JSONObject(raw.toString());
+        } finally {
+            if (activeLocationConnection == connection) activeLocationConnection = null;
+            connection.disconnect();
+        }
+    }
+
+    private void cancelPlaceSearchTask() {
+        if (pendingPlaceSearch != null) {
+            locationHandler.removeCallbacks(pendingPlaceSearch);
+            pendingPlaceSearch = null;
+        }
+        if (locationTask != null) {
+            locationTask.cancel(true);
+            locationTask = null;
+        }
+        HttpURLConnection connection = activeLocationConnection;
+        activeLocationConnection = null;
+        if (connection != null) connection.disconnect();
+    }
+
     private JSONObject baseInput() throws Exception {
         JSONObject input = NativeInputParser.createInput(date.getText().toString(),
                 useSunrise ? "12:00:00" : time.getText().toString(), latitude.getText().toString(),
@@ -320,14 +587,13 @@ public final class NativeCalendarActivity extends Activity {
         palanError = "";
         muhurthamRequest++;
         palanRequest++;
+        monthRequest++;
+        monthModel = null;
+        monthKey = "";
         if (reportHost != null) reportHost.removeAllViews();
-        if (monthModel != null) {
-            monthModel = null;
-            monthKey = "";
-            if (monthCard != null) {
-                monthCard.removeAllViews();
-                monthCard.addView(text(englishResult ? "Calendar is unavailable for these inputs." : "இந்த உள்ளீடுகளுக்கு நாட்காட்டி கிடைக்கவில்லை.", 13, false));
-            }
+        if (monthCard != null) {
+            monthCard.removeAllViews();
+            monthCard.addView(text(englishResult ? "Calendar is unavailable for these inputs." : "இந்த உள்ளீடுகளுக்கு நாட்காட்டி கிடைக்கவில்லை.", 13, false));
         }
     }
 
@@ -438,7 +704,7 @@ public final class NativeCalendarActivity extends Activity {
             input.put("rasiIndex", palanRasi < 0 ? janmaRasi : palanRasi);
             input.put("period", PALAN_PERIODS[palanPeriod]);
             input.put("offset", palanOffset);
-            input.put("today", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()));
+            input.put("today", formatNow("yyyy-MM-dd", timezone.getText().toString()));
             palanModel = null;
             palanError = "";
             palanLoading = true;
@@ -474,7 +740,7 @@ public final class NativeCalendarActivity extends Activity {
         reportView.render(reportHost, sections, chartStyle, englishResult, new CalendarReportView.Slots() {
             @Override public View muhurtham() { return buildMuhurthamPanel(); }
             @Override public View rasiPalan() { return buildPalanPanel(); }
-        });
+        }, scrollView);
         if (scrollView != null) {
             final int restoreY = previousScrollY;
             scrollView.post(() -> {
@@ -486,7 +752,7 @@ public final class NativeCalendarActivity extends Activity {
 
     private void renderMonth() {
         if (monthModel == null) return;
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String today = formatNow("yyyy-MM-dd", timezone.getText().toString());
         monthView.render(monthCard, monthModel.optJSONObject(englishResult ? "en" : "ta"), selectedIso, today,
                 new CalendarMonthView.Listener() {
                     @Override public void onDate(String iso) { selectDate(iso); }
@@ -503,7 +769,7 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private void shiftMonth(int delta) {
-        String iso = selectedIso.isEmpty() ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) : selectedIso;
+        String iso = selectedIso.isEmpty() ? formatNow("yyyy-MM-dd", timezone.getText().toString()) : selectedIso;
         int y = Integer.parseInt(iso.substring(0, 4)), m = Integer.parseInt(iso.substring(5, 7)), d = Integer.parseInt(iso.substring(8, 10));
         int total = y * 12 + (m - 1) + delta;
         int ny = Math.floorDiv(total, 12), nm = Math.floorMod(total, 12) + 1;
@@ -930,6 +1196,7 @@ public final class NativeCalendarActivity extends Activity {
         palanPeriod = Math.max(0, Math.min(PALAN_PERIODS.length - 1, state.getInt("calendar.palanPeriod", palanPeriod)));
         palanOffset = Math.max(-1, Math.min(1, state.getInt("calendar.palanOffset", palanOffset)));
         try { profileValues = new JSONObject(state.getString("calendar.profileValues", "{}")); } catch (Exception ignored) { profileValues = new JSONObject(); }
+        selectedPlace = state.getString("calendar.selectedPlace", "");
         restoredScrollY = state.getInt("calendar.scrollY", 0);
         refreshChoices();
         refreshJanmaSpinners();
@@ -954,6 +1221,7 @@ public final class NativeCalendarActivity extends Activity {
         outState.putString("calendar.muhurthamCategory", muhurthamCategory);
         outState.putString("calendar.muhurthamEvent", muhurthamEvent);
         outState.putString("calendar.profileValues", profileValues.toString());
+        outState.putString("calendar.selectedPlace", selectedPlace);
         outState.putInt("calendar.palanRasi", palanRasi);
         outState.putInt("calendar.palanPeriod", palanPeriod);
         outState.putInt("calendar.palanOffset", palanOffset);
@@ -968,6 +1236,8 @@ public final class NativeCalendarActivity extends Activity {
         muhurthamRequest++;
         palanRequest++;
         if (pendingReportRefresh != null && scrollView != null) scrollView.removeCallbacks(pendingReportRefresh);
+        cancelPlaceSearchTask();
+        locationWorker.shutdownNow();
         if (runtime != null) {
             runtime.close();
             runtime = null;
