@@ -58,7 +58,7 @@ public final class NativeUi {
     private static final int FIELD_RADIUS_DP = 8;
     private static final int CARD_RADIUS_DP = 10;
     private static final int CARD_STROKE_DP = 1;
-    private static final int PAGE_PAD_DP = 16;
+    private static final int PAGE_PAD_DP = 8;
     private static final int TITLE_SP = 24;
     private static final int LABEL_SP = 13;
     private static final int BODY_SP = 15;
@@ -70,7 +70,7 @@ public final class NativeUi {
 
     public static void stylePage(LinearLayout page) {
         page.setBackgroundColor(PAGE_BG);
-        page.setPadding(dp(page, PAGE_PAD_DP), dp(page, PAGE_PAD_DP), dp(page, PAGE_PAD_DP), dp(page, 30));
+        page.setPadding(dp(page, PAGE_PAD_DP), dp(page, 10), dp(page, PAGE_PAD_DP), dp(page, 24));
     }
 
     public static void addHeader(LinearLayout page, Context context, String title, String subtitle) {
@@ -262,30 +262,27 @@ public final class NativeUi {
     }
 
     public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
+        // Sections sit directly on the page: remove the extra white outer card layer.
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 14));
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(SURFACE);
-        d.setCornerRadius(dp(context, CARD_RADIUS_DP));
-        d.setStroke(dp(context, CARD_STROKE_DP), SURFACE_STROKE);
-        card.setBackground(d);
+        card.setPadding(0, dp(context, 2), 0, dp(context, 2));
+        card.setBackgroundColor(Color.TRANSPARENT);
         if (title != null && !title.isEmpty()) {
             TextView heading = new TextView(context);
             heading.setText(title);
             heading.setTextColor(HEADER_START);
             heading.setTextSize(17);
             heading.setTypeface(bold());
-            heading.setPadding(0, 0, 0, dp(context, 4));
+            heading.setPadding(0, 0, 0, dp(context, 3));
             card.addView(heading);
             View bar = new View(context);
             bar.setBackgroundColor(HEADER_BAR);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(context, 46), dp(context, 3));
-            barParams.bottomMargin = dp(context, 10);
+            barParams.bottomMargin = dp(context, 8);
             card.addView(bar, barParams);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(context, 12);
+        lp.topMargin = dp(context, title == null || title.isEmpty() ? 8 : 14);
         parent.addView(card, lp);
         return card;
     }
