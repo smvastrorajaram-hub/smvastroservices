@@ -17,11 +17,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Fast on-device India birthplace lookup for the standalone Horoscope APK.
- * The complete 557,995-record database remains packaged. Only the first-letter
- * shard required by the query is loaded and normalized, then reused for later
- * keystrokes. When the query grows, the previous match set is narrowed instead
- * of rescanning the complete shard.
+ * On-device India birthplace lookup for the standalone Horoscope APK.
+ * The complete 557,995-record GeoNames dataset remains packaged. Only the
+ * relevant first-letter shard is parsed. The parsed rows are cached, and
+ * ordinary English searches use lowercase comparisons (without running
+ * Unicode normalization and regular expressions over every row).
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
@@ -37,6 +37,7 @@ final class NativeIndiaPlaceSearch {
 
         IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
+        boolean accentFallback = !isAsciiSearch(needle);
 
         List<IndexedPlace> candidates = shard.places;
         CachedSearch previous = cachedSearch;
@@ -52,15 +53,17 @@ final class NativeIndiaPlaceSearch {
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException("Location search superseded.");
             }
-            int score = score(place.name, needle);
-            for (String alias : place.aliases) {
-                if (score == 0) break;
-                score = Math.min(score, score(alias, needle));
+            int score = score(place.name, needle, accentFallback);
+            if (score > 1) {
+                for (String alias : place.aliases) {
+                    score = Math.min(score, score(alias, needle, accentFallback));
+                    if (score == 0) break;
+                }
             }
-            // Keep district/state matches, but rank them below locality-name matches.
+            // District/state names are searchable but are ranked below locality names.
             if (score > 2) {
-                score = Math.min(score, score(place.district, needle) + 3);
-                score = Math.min(score, score(place.state, needle) + 4);
+                score = Math.min(score, score(place.district, needle, accentFallback) + 3);
+                score = Math.min(score, score(place.state, needle, accentFallback) + 4);
             }
             if (score < 99) {
                 matchingPlaces.add(place);
@@ -71,7 +74,7 @@ final class NativeIndiaPlaceSearch {
 
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
-                .thenComparing(item -> item.place.name.toLowerCase(Locale.ROOT)));
+                .thenComparing(item -> item.place.name));
 
         List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
         for (int i = 0; i < Math.min(limit, matches.size()); i++) {
@@ -125,19 +128,19 @@ final class NativeIndiaPlaceSearch {
                 JSONArray aliasRows = row.optJSONArray(8);
                 if (aliasRows != null) {
                     for (int j = 0; j < aliasRows.length(); j++) {
-                        String alias = normalize(aliasRows.optString(j, ""));
+                        String alias = aliasRows.optString(j, "").trim().toLowerCase(Locale.ROOT);
                         if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
                     }
                 }
 
                 String rawState = row.optString(2, "");
                 String rawDistrict = row.optString(3, "");
-                String state = normalize(rawState);
-                String district = normalize(rawDistrict);
+                String state = rawState.toLowerCase(Locale.ROOT);
+                String district = rawDistrict.toLowerCase(Locale.ROOT);
                 String displayName = joinUnique(name, cleanAdmin(rawDistrict), cleanAdmin(rawState), "India");
 
                 places.add(new IndexedPlace(
-                        normalize(name), aliases, district, state, displayName,
+                        name.toLowerCase(Locale.ROOT), aliases, district, state, displayName,
                         latitude, longitude, timezone, row.optLong(7, 0L)));
             }
 
@@ -148,6 +151,13 @@ final class NativeIndiaPlaceSearch {
         }
     }
 
+    private static boolean isAsciiSearch(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (value.charAt(i) > 0x7f) return false;
+        }
+        return true;
+    }
+
     private static String shardKey(String value) {
         int first = value.codePointAt(0);
         if (first >= 'a' && first <= 'z') return new String(Character.toChars(first));
@@ -155,8 +165,15 @@ final class NativeIndiaPlaceSearch {
         return "other";
     }
 
-    private static int score(String candidate, String query) {
+    private static int score(String candidate, String query, boolean accentFallback) {
         if (candidate == null || candidate.isEmpty()) return 99;
+        int direct = scoreNormalized(candidate, query);
+        if (direct < 99 || !accentFallback) return direct;
+        return scoreNormalized(normalize(candidate), query);
+    }
+
+    private static int scoreNormalized(String candidate, String query) {
+        if (candidate.isEmpty()) return 99;
         if (candidate.equals(query)) return 0;
         if (candidate.startsWith(query)) return 1;
         if (candidate.contains(" " + query)) return 2;
@@ -183,7 +200,7 @@ final class NativeIndiaPlaceSearch {
         Map<String, String> unique = new LinkedHashMap<>();
         for (String part : parts) {
             String clean = part == null ? "" : part.trim();
-            String key = normalize(clean);
+            String key = clean.toLowerCase(Locale.ROOT);
             if (!clean.isEmpty() && !key.isEmpty()) unique.putIfAbsent(key, clean);
         }
         StringBuilder joined = new StringBuilder();

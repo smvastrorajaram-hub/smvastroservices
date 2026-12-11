@@ -271,6 +271,11 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
   assert.match(horoscope, /postDelayed\(pendingLocationSearch, 240L\)/);
   assert.match(horoscope, /locationResultsScroll/);
+  assert.match(horoscope, /locationResultsScroll[.]setOnTouchListener/);
+  assert.match(horoscope, /requestDisallowInterceptTouchEvent/);
+  assert.match(horoscope, /canScrollVertically\(direction\)/);
+  assert.match(horoscope, /locationResultsScroll[.]post\(\(\) -> locationResultsScroll[.]scrollTo\(0, 0\)\)/);
+  assert.match(horoscope, /Offline இடத் தரவைத் திறக்க முடியவில்லை/);
   assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
   assert.match(horoscope, /locationOnlineWorker[.]execute/);
   assert.match(horoscope, /locationWorker[.]execute/);
@@ -292,10 +297,22 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /native\/places\/india\//);
   assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
-  assert.match(offline, /557,995-record database/);
+  assert.match(offline, /complete 557,995-record GeoNames dataset/);
   assert.match(offline, /cachedShard/);
   assert.match(offline, /cachedSearch/);
   assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
+  assert.match(offline, /isAsciiSearch/);
+  assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
+  assert.match(offline, /scoreNormalized/);
+  assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
+  assert.match(gradle, /manifest[.]shards[.]each/);
+  assert.match(gradle, /Required English P-shard for Perambalur/);
+  const manifest = JSON.parse(await read('public/horoscope/offline/places/india-manifest.json'));
+  const pRows = JSON.parse(await read('public/horoscope/offline/places/india/p.json'));
+  assert.equal(manifest.records, 557995);
+  assert.ok(pRows.some(row => String(row[1]).toLowerCase() === 'perambalur'
+    || (Array.isArray(row[8]) && row[8].some(alias => String(alias).toLowerCase() === 'perambalur'))),
+    'The bundled P-shard contains Perambalur for offline-only search.');
   assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
   assert.match(gradle, /include "[*][.]json"/);
   assert.match(gradle, /native\/places\/india/);
