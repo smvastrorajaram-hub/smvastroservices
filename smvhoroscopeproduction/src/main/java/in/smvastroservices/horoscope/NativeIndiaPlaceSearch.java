@@ -35,6 +35,11 @@ final class NativeIndiaPlaceSearch {
         String needle = normalize(query);
         if (needle.length() < 2) return new ArrayList<>();
 
+        List<String> queryWords = queryWords(needle);
+        if (queryWords.size() > 1) {
+            return searchMultipleWords(context, needle, queryWords, requestedLimit);
+        }
+
         IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
         boolean accentFallback = !isAsciiSearch(needle);
