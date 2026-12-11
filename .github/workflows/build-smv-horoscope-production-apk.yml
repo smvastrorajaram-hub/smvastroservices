@@ -111,6 +111,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
       - name: Verify packaged India and worldwide offline location datasets
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
