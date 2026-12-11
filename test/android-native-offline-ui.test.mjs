@@ -363,8 +363,17 @@ test('SMV HOROSCOPE displays birthplace coordinates below the place field and re
   assert.match(horoscope, /longitude\.setFocusable\(false\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime|utcStatus|UTC நேர மாற்றம் \/ UTC Time/,
-    'The manual Show UTC Time UI must be completely removed.');
+  assert.match(horoscope, /heading\("UTC நேர மாற்றம் \/ UTC Time"\)/,
+    'The UTC Time section heading must remain visible.');
+  assert.match(horoscope, /utcStatus = text\("பிறந்த இடம் தேர்வு செய்த பிறகு/);
+  assert.match(horoscope, /NativeUi\.styleOutput\(utcStatus\)/);
+  assert.match(horoscope, /page\.addView\(utcStatus, params\(\)\)/);
+  assert.match(horoscope, /renderUtcTimeDisplay\(resolved\)/);
+  assert.match(horoscope, /பிறந்த இட Timezone:/);
+  assert.match(horoscope, /UTC Offset:/);
+  assert.match(horoscope, /UTC Date & Time:/);
+  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime/,
+    'Only the manual Show UTC Time button must be removed; the UTC display stays visible.');
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
   assert.match(engine, /export function resolveBirthTime\(input\)/);
   assert.ok(engine.includes("const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);"), "UTC resolver must use digit regexes rather than literal backslashes");
