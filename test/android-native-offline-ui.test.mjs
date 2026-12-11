@@ -65,6 +65,24 @@ test('SMV ASTRO is a standalone native Firebase account app with server-authoriz
   assert.equal(manifest.includes('in.smvastroservices.horoscope'), false);
   assert.equal(manifest.includes('in.smvastroservices.calendar'), false);
 });
+
+test('SMV HOROSCOPE places a bilingual gender selector after the name and leaves date/time blank with format hints', async () => {
+  const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const name = source.indexOf('name = field(page, "ஜாதகப் பெயர் / Native Name", "")');
+  const gender = source.indexOf('TextView genderCaption = text("பாலினம் / Gender"');
+  const date = source.indexOf('date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "")');
+  const time = source.indexOf('time = field(page, "பிறந்த நேரம் / Birth time", "")');
+  assert.ok(name >= 0 && gender > name && date > gender && time > date,
+    'The Gender selector appears immediately after Native Name and before Date/Time.');
+  assert.ok(source.includes('genderMale = choice(genderRow, "ஆண்\\nMale"'));
+  assert.ok(source.includes('genderFemale = choice(genderRow, "பெண்\\nFemale"'));
+  assert.match(source, /setGender\("M"\)/);
+  assert.match(source, /setGender\("F"\)/);
+  assert.match(source, /date\.setHint\("DD\/MM\/YYYY or DD\/MM\/YYY"\)/);
+  assert.match(source, /time\.setHint\("HH:MM:SS"\)/);
+  assert.match(source, /input\.put\("gender", selectedGender\)/);
+});
+
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
   assert.match(parser, /year < 600 \|\| year > 2999/);
