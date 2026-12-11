@@ -141,6 +141,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     runtime = value;
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
+                    updateUtcTimeDisplay();
                 }));
     }
 
