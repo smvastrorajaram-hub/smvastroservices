@@ -542,6 +542,17 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   const worldwideSearch = await read(appDir + 'NativeWorldwidePlaceSearch.java');
   const activity = await read(appDir + 'NativeHoroscopeActivity.java');
   const generator = await read('scripts/build-native-worldwide-places.mjs');
+
+  assert.match(worldwideSearch, /MAX_QUERY_WORDS = 4/,
+    'Worldwide offline lookup must consider up to four entered words.');
+  assert.match(worldwideSearch, /queryWords\(needle\)/);
+  assert.match(worldwideSearch, /candidates\.keySet\(\)\.retainAll\(inShard\.keySet\(\)\)/,
+    'Every searched token must resolve to the same GeoNames place ID.');
+  assert.match(worldwideSearch, /scorePlace\(place, needle, words\)/);
+  assert.match(worldwideSearch, /score\(place\.admin1, word\) \+ 4/);
+  assert.match(worldwideSearch, /score\(place\.country, word\) \+ 5/);
+  assert.match(generator, /searchableWorldWords/);
+  assert.match(generator, /place\.admin1, place\.country/);
   const workflow = await read('.github/workflows/build-smv-horoscope-production-apk.yml');
 
   assert.match(indiaManifest, /"records":557995/);
