@@ -118,9 +118,9 @@ test('Calendar event and sub-event changes preserve the current report viewport'
 test('Calendar chart directions are arranged East, South and North in one compact row', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
-  const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு\\nEast"');
-  const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு\\nSouth"');
-  const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு\\nNorth"');
+  const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு / East"');
+  const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு / South"');
+  const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு / North"');
   assert.ok(east >= 0 && east < south && south < north);
   assert.match(activity, /NativeUi[.]styleCompactChoice\(styleEast/);
   assert.match(activity, /NativeUi[.]styleCompactChoice\(styleSouth/);
@@ -265,9 +265,9 @@ test('Calendar Today • Now button is centred below Calculate instead of under 
 test('Calendar chart-style buttons keep the same three-column row and show compact Tamil plus English labels', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
-  assert.match(activity, /styleEast = choice\(styleRow, "கிழக்கு\\nEast"/);
-  assert.match(activity, /styleSouth = choice\(styleRow, "தெற்கு\\nSouth"/);
-  assert.match(activity, /styleNorth = choice\(styleRow, "வடக்கு\\nNorth"/);
+  assert.match(activity, /styleEast = choice\(styleRow, "கிழக்கு / East"/);
+  assert.match(activity, /styleSouth = choice\(styleRow, "தெற்கு / South"/);
+  assert.match(activity, /styleNorth = choice\(styleRow, "வடக்கு / North"/);
   const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
   assert.equal((styleRow.match(/choice\(styleRow/g) || []).length, 3);
