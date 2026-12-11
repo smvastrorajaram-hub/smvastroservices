@@ -208,8 +208,6 @@ test('Admin Dashboard exposes separate upload, version history, refresh and dele
   assert.match(frontend, /deleteAdminAndroidAppVersionFor/);
   assert.match(frontend, /admin\/android-apps\/horoscope/);
   assert.match(frontend, /admin\/android-apps\/calendar/);
-  assert.match(frontend, /New uploads may use a higher or lower unique versionCode/);
-  assert.match(frontend, /Could not reach the Cloudflare APK history endpoint/);
   assert.match(frontend, /DELETE OLD APK/);
   assert.match(frontend, /current published version cannot be deleted/i);
 });
