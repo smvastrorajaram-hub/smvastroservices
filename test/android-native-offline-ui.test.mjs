@@ -29,10 +29,12 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  // HOROSCOPE has native Firebase login/registration and therefore must retain
-  // Android network permission; this is not a WebView dependency.
+  // HOROSCOPE and CALENDAR use network access for optional online place lookup
+  // and timezone resolution; neither app requests device location permission.
   assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
-  assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
+  assert.match(calendarManifest, /android[.]permission[.]INTERNET/);
+  assert.doesNotMatch(horoscopeManifest, /ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION/);
+  assert.doesNotMatch(calendarManifest, /ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION/);
 });
 
 test('SMV ASTRO is a standalone native Firebase account app with server-authorized role dashboards', async () => {
@@ -93,7 +95,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(horoscope, /setResultLanguage\(true\)/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.NORTH/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.EAST/);
-  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), resultLanguage\(\)/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), calculationDataLanguage\(\)/);
   assert.match(horoscope, /runtime\.gochara\(gocharaInput\)/);
   assert.match(horoscope, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
   assert.doesNotMatch(horoscope, /appendJsonValue/);
@@ -170,11 +172,11 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(nativeUi, /styleField/);
   assert.match(nativeUi, /styleOutput/);
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(calendar, /new SimpleDateFormat\("dd\/MM\/yyyy", Locale\.US\)\.format\(new Date\(\)\)/);
-  assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
-  assert.match(calendar, /தேதி \/ Date/);
+  assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /String currentTime = formatNow\("hh:mm:ss a", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /தேதி \/ Date \(DD\/MM\/YYYY\)/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /பெயர் \/ Name/);
+  assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
@@ -267,19 +269,12 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
   assert.match(astro, /background\.setColor\(fillColor\)/);
 });
 
-test('SMV HOROSCOPE login initially shows only Email and Password; registration fields are opened separately', async () => {
+test('SMV HOROSCOPE native calculator excludes the intentionally removed Firebase login and registration UI', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const start = horoscope.indexOf('heading("Firebase கணக்கு / Firebase Account")');
-  const end = horoscope.indexOf('NativeUi.addGap(page, this, 16)', start);
-  const authUi = horoscope.slice(start, end);
-  const visibleLogin = authUi.slice(0, authUi.indexOf('registrationFields = new LinearLayout(this)'));
-  assert.match(visibleLogin, /accountEmail = field\(page, "Email/);
-  assert.match(visibleLogin, /accountPassword = field\(page, "Password/);
-  assert.doesNotMatch(visibleLogin, /accountName|accountPhone|Registration/);
-  assert.match(authUi, /registrationFields\.setVisibility\(android[.]view[.]View\.VISIBLE\)/);
-  assert.match(authUi, /accountName = field\(registrationFields/);
-  assert.match(authUi, /accountPhone = field\(registrationFields/);
-  assert.match(authUi, /registerSubmit\.setOnClickListener/);
+  assert.match(horoscope, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/);
+  assert.doesNotMatch(horoscope, /Firebase கணக்கு|Firebase Account|accountEmail|accountPassword|registerSubmit|signInWithPassword\?key=|signUp\?key=|sendOobCode\?key=|send-verification-email|send-password-reset-email|\/account\/role|securetoken[.]googleapis[.]com/);
+  assert.match(horoscope, /calculate = new Button\(this\)/);
+  assert.match(horoscope, /runtime\.calculate\(input\)/);
 });
 
 test('SMV HOROSCOPE birth location is selected through native text search and resolves coordinates plus IANA timezone', async () => {
@@ -290,7 +285,13 @@ test('SMV HOROSCOPE birth location is selected through native text search and re
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
   assert.ok(horoscope.includes('LOCATION_BACKEND + "/api/locations/search?q="'));
   assert.ok(horoscope.includes("/api/locations/timezone?lat="));
-  assert.match(horoscope, /setItems\(labels/);
+  // Current native autocomplete renders selectable TextView rows in a bounded
+  // ScrollView, then resolves the selected place's coordinates and IANA zone.
+  assert.match(horoscope, /locationResultsScroll = new LocationResultsScrollView\(this\)/);
+  assert.match(horoscope, /renderBirthLocationSuggestions\(String query, long generation\)/);
+  assert.match(horoscope, /locationResults[.]addView\(item, itemParams\)/);
+  assert.match(horoscope, /item[.]setOnClickListener\(view -> selectBirthLocation\(place\)\)/);
+  assert.match(horoscope, /selectBirthLocation\(JSONObject place\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
   assert.match(horoscope, /timezone\.setText\(zoneId\)/);
@@ -303,7 +304,13 @@ test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time i
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
   assert.match(horoscope, /UTC நேர மாற்றம் \/ UTC Time/);
-  assert.match(horoscope, /Show UTC Time \/ UTC நேரத்தைக் காட்டு/);
+  // UTC details update automatically when birth date/time changes or a place is selected.
+  assert.match(horoscope, /TextWatcher utcInputWatcher/);
+  assert.match(horoscope, /scheduleUtcTimeDisplayUpdate\(\)/);
+  assert.match(horoscope, /renderUtcTimeDisplay\(JSONObject utc\)/);
+  assert.match(horoscope, /UTC Offset:/);
+  assert.match(horoscope, /UTC Date & Time:/);
+  assert.doesNotMatch(horoscope, /Show UTC Time \/ UTC நேரத்தைக் காட்டு/);
   assert.match(horoscope, /runtime\.resolveBirthTime\(input\)/);
   assert.match(horoscope, /utc\.optString\("utcOffsetLabel"\)/);
   assert.match(horoscope, /utc\.optString\("utcDateTime"\)/);
