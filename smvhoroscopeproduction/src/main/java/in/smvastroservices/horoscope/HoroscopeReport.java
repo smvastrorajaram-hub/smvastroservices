@@ -268,8 +268,9 @@ final class HoroscopeReport {
             if (s == null) s = new JSONObject();
             String status = s.optString("primaryStatus", "");
             if (status.isEmpty()) {
-                String dignity = s.optString("dignity", "நடுநிலை");
-                status = "நடுநிலை".equals(dignity) || "சுய ராசி".equals(dignity)
+                String dignity = s.optString("dignity", "சமம்");
+                status = "சமம்".equals(dignity) || "ஆட்சி".equals(dignity)
+                        || "நடுநிலை".equals(dignity) || "சுய ராசி".equals(dignity)
                         ? s.optString("relationship", dignity) : dignity;
             }
             rows.add(new String[]{w(pl.optString("name")), yes(retro(pl)), yes(s.optBoolean("combustion")),
