@@ -49,7 +49,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private LinearLayout page;
     private EditText name, date, time, latitude, longitude, timezone;
     private EditText locationSearch;
-    private TextView locationStatus, utcStatus;
+    private TextView locationStatus;
     private ScrollView locationResultsScroll;
     private LinearLayout locationResults;
     private final List<JSONObject> offlineLocationResults = new ArrayList<>();
@@ -60,7 +60,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private Runnable pendingLocationSearch;
     private long locationSearchGeneration;
     private boolean suppressLocationWatcher;
-    private Button utcPreviewButton;
     private Button calculate;
     private TextView status, output;
     private LinearLayout resultHost;
@@ -175,6 +174,36 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
+        LinearLayout coordinatesRow = new LinearLayout(this);
+        coordinatesRow.setOrientation(LinearLayout.HORIZONTAL);
+        coordinatesRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams coordinatesRowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        coordinatesRowParams.bottomMargin = dp(4);
+        page.addView(coordinatesRow, coordinatesRowParams);
+
+        LinearLayout latitudeColumn = new LinearLayout(this);
+        latitudeColumn.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams latitudeColumnParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        latitudeColumnParams.rightMargin = dp(6);
+        coordinatesRow.addView(latitudeColumn, latitudeColumnParams);
+        latitude = field(latitudeColumn, "Latitude", "");
+        latitude.setFocusable(false);
+        latitude.setClickable(false);
+        latitude.setLongClickable(false);
+        latitude.setCursorVisible(false);
+
+        LinearLayout longitudeColumn = new LinearLayout(this);
+        longitudeColumn.setOrientation(LinearLayout.VERTICAL);
+        coordinatesRow.addView(longitudeColumn, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        longitude = field(longitudeColumn, "Longitude", "");
+        longitude.setFocusable(false);
+        longitude.setClickable(false);
+        longitude.setLongClickable(false);
+        longitude.setCursorVisible(false);
+
         TextView locationDataCredit = text("உலக இடத் தரவு: GeoNames.org • CC BY 4.0", 10, false);
         NativeUi.styleStatus(locationDataCredit);
         page.addView(locationDataCredit, params());
@@ -197,28 +226,6 @@ public final class NativeHoroscopeActivity extends Activity {
         locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
         NativeUi.styleStatus(locationStatus);
         page.addView(locationStatus, params());
-        heading("UTC நேர மாற்றம் / UTC Time");
-        utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
-        NativeUi.styleOutput(utcStatus);
-        page.addView(utcStatus, params());
-        utcPreviewButton = new Button(this);
-        utcPreviewButton.setText("Show UTC Time / UTC நேரத்தைக் காட்டு");
-        NativeUi.styleButton(utcPreviewButton);
-        utcPreviewButton.setOnClickListener(view -> previewUtcBirthTime());
-        page.addView(utcPreviewButton, params());
-        TextWatcher utcInputWatcher = new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable value) {
-                if (utcStatus != null && timezone != null && !timezone.getText().toString().trim().isEmpty()) {
-                    utcStatus.setText("பிறந்த தேதி / நேரம் மாற்றப்பட்டது. புதிய UTC நேரத்தைக் காண Show UTC Time அழுத்தவும்.");
-                }
-            }
-        };
-        date.addTextChangedListener(utcInputWatcher);
-        time.addTextChangedListener(utcInputWatcher);
-        latitude = hiddenValue("");
-        longitude = hiddenValue("");
         timezone = hiddenValue("");
         attachBirthLocationAutocomplete();
         calculate = new Button(this);
@@ -240,37 +247,6 @@ public final class NativeHoroscopeActivity extends Activity {
         report = new HoroscopeReport(this, resultHost);
         calculate.setOnClickListener(view -> calculate());
         setContentView(scroll);
-    }
-
-    private void previewUtcBirthTime() {
-        if (runtime == null) {
-            utcStatus.setText("UTC கணக்கீட்டு இயந்திரம் தயாராகிறது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.");
-            return;
-        }
-        if (timezone == null || timezone.getText().toString().trim().isEmpty()) {
-            utcStatus.setText("முதலில் பிறந்த இடத்தைத் தேர்வு செய்யவும்.");
-            return;
-        }
-        try {
-            JSONObject input = NativeInputParser.createInput(date.getText().toString(),
-                    time.getText().toString(), latitude.getText().toString(),
-                    longitude.getText().toString(), timezone.getText().toString(), "ta",
-                    name.getText().toString());
-            utcPreviewButton.setEnabled(false);
-            utcStatus.setText("IANA Timezone மற்றும் வரலாற்று DST அடிப்படையில் UTC கணக்கிடப்படுகிறது…");
-            runtime.resolveBirthTime(input).whenComplete((resolved, error) -> runOnUiThread(() -> {
-                utcPreviewButton.setEnabled(true);
-                if (error != null) {
-                    utcStatus.setText("UTC நேரத்தைக் கணக்கிட முடியவில்லை: " + rootMessage(error));
-                    return;
-                }
-                utcStatus.setText("பிறந்த இட Timezone: " + resolved.optString("timezone") +
-                        "\nUTC Offset: " + resolved.optString("utcOffsetLabel") +
-                        "\nUTC Date & Time: " + resolved.optString("utcDateTime"));
-            }));
-        } catch (Exception error) {
-            utcStatus.setText("பிறந்த தேதி / நேரத்தைச் சரிபார்க்கவும்: " + error.getMessage());
-        }
     }
 
     private void calculate() {
@@ -741,7 +717,6 @@ public final class NativeHoroscopeActivity extends Activity {
         timezone.setText(zoneId);
         selectedPlace = place.optString("place", "");
         locationStatus.setText("தேர்வு செய்த இடம்: " + selectedPlace + "\nTime Zone: " + zoneId);
-        previewUtcBirthTime();
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
