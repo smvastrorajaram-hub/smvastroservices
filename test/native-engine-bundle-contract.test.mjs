@@ -121,17 +121,26 @@ test('native Calendar entrypoint exposes the website calculation worker operatio
   }
 });
 
-test('SMV HOROSCOPE Native UI uses the existing Firebase project and server-side role resolver', async () => {
+test('SMV HOROSCOPE native calculation app keeps Firebase login and registration removed', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
   const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
-  for (const endpoint of ['signInWithPassword?key=', 'signUp?key=', 'register-customer-profile',
-    '/auth/send-verification-email', '/auth/send-password-reset-email', '/account/role',
-    'emailVerified', 'securetoken.googleapis.com']) {
-    assert.ok(activity.includes(endpoint), 'Native HOROSCOPE auth is missing ' + endpoint);
+  const removedAuth = [
+    'signInWithPassword?key=', 'signUp?key=', 'register-customer-profile',
+    '/auth/send-verification-email', '/auth/send-password-reset-email',
+    '/account/role', 'emailVerified', 'securetoken.googleapis.com'
+  ];
+  for (const endpoint of removedAuth) {
+    assert.ok(!activity.includes(endpoint), 'Removed HOROSCOPE auth endpoint returned: ' + endpoint);
   }
+  assert.match(activity, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/);
+  assert.match(activity, /calculate = new Button\(this\)/);
+  assert.match(activity, /runtime\.calculate\(input\)/);
   assert.ok(gradle.includes('applicationId "in.smvastroservices.horoscope"'));
-  assert.ok(gradle.includes('SMV_FIREBASE_PROJECT_ID') && gradle.includes('"smv-astro"'));
+  assert.doesNotMatch(gradle, /firebase|SMV_FIREBASE_PROJECT_ID/i);
+  // Internet permission is still needed for the optional online place/timezone lookup;
+  // it must not be mistaken for a Firebase authentication dependency.
   assert.ok(manifest.includes('android.permission.INTERNET'));
   assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
+  assert.doesNotMatch(activity, /Firebase கணக்கு|Firebase Account|accountEmail|accountPassword|registerSubmit/);
 });
