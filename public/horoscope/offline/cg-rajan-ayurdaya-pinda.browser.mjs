@@ -239,7 +239,7 @@ function cgRajanAmsaChartHarana({planet,amsa,planets}={}){
  const strongestOccupantVerified=strongestOccupantSelected&&occupantScores.every(x=>x.certified);
  const relationship=state.relationship;
  const enemySign=['பகை','enemy','Enemy'].includes(relationship)?true:
-  ['நட்பு','நடுநிலை','சுய ராசி','friend','neutral','own sign'].includes(relationship)?false:undefined;
+  ['நட்பு','சமம்','ஆட்சி','நடுநிலை','சுய ராசி','friend','neutral','own sign'].includes(relationship)?false:undefined;
  const combustStatus=finite(lon)&&finite(sun?.longitude)&&typeof state.retrograde==='boolean'
   ?cgRajanCombustionHaranaStatus({planet,trueLongitude:lon,
     sunLongitude:sun.longitude,retrograde:state.retrograde})
