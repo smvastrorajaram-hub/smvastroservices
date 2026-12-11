@@ -4,6 +4,7 @@ import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
+import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
 // Saturn timeline yields with setTimeout(0) between search steps; provide a
@@ -97,6 +98,9 @@ export async function calculate(input) {
   if (!result || result.ok !== true || !result.chart) {
     throw new Error('Horoscope engine did not return a complete chart result.');
   }
+  // Correct the native app's Rahu/Ketu natural sign relationships without
+  // changing the shared website/PWA engine or any ephemeris calculations.
+  applyNativeNodeRelationships(result.chart);
   result.utcContext = utcContext;
   return result;
 }

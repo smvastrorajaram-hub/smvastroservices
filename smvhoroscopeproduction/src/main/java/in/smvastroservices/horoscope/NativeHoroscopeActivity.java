@@ -207,10 +207,6 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setLongClickable(false);
         longitude.setCursorVisible(false);
 
-        TextView locationDataCredit = text("உலக இடத் தரவு: GeoNames.org • CC BY 4.0", 10, false);
-        NativeUi.styleStatus(locationDataCredit);
-        page.addView(locationDataCredit, params());
-
         locationResultsScroll = new LocationResultsScrollView(this);
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);

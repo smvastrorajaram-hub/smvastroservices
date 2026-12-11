@@ -433,8 +433,9 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
   assert.match(activity, /worldwideOfflineLocationResults\.clear/);
   assert.match(activity, /allOfflineRows\.sort/);
-  assert.match(activity, /GeoNames\.org/);
-  assert.match(activity, /CC BY 4\.0/);
+  // The location-data credit card is intentionally not rendered in the native UI.
+  // Keep attribution in the worldwide dataset generator/source metadata.
+  assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
   assert.match(generator, /cities500\.zip/);
   assert.match(generator, /countryCode === INDIA_COUNTRY_CODE/);
   assert.match(generator, /gzipSync/);

@@ -278,8 +278,6 @@ final class HoroscopeReport {
         JSONArray planets = chart.optJSONArray("planets");
         if (planets == null) return;
         LinearLayout card = NativeUi.addSectionCard(host, context, t("💪 சட்பலம்", "💪 Shadbala"));
-        note(card, t("ஆறு பல கூறுகளும் தனித்தனியாகக் காட்டப்படுகின்றன. கிரக யுத்தம் உள்ளபோது BPHS திருத்தம் இறுதி மொத்தத்தில் மட்டும் சேர்க்கப்படும்.",
-                "The six Bala components are shown separately. Where Graha Yuddha applies, the BPHS adjustment is applied to the final total only."));
         List<String[]> main = new ArrayList<>();
         main.add(new String[]{t("கிரகம்", "Planet"), t("ஸ்தான", "Sthana"), t("திக்", "Dig"), t("கால", "Kala"), t("சேஷ்டா", "Cheshta"),
                 t("நைசர்கிக", "Naisargika"), t("திருக்", "Drig"), t("மொத்தம் (விரூபம்)", "Total (Virupa)"), t("ரூபம்", "Rupa"), t("தரம்", "Rank")});
@@ -312,10 +310,6 @@ final class HoroscopeReport {
         JSONArray list = bb == null ? null : bb.optJSONArray("rows");
         if (list == null || list.length() == 0) return;
         LinearLayout card = NativeUi.addSectionCard(host, context, t("🏠 பாவ பலம் (ஸ்ரீபதி)", "🏠 Bhava Bala (Sripati)"));
-        JSONObject period = bb.optJSONObject("birthPeriod");
-        String kind = period == null ? "" : period.optString("kind");
-        note(card, t("BPHS அத்தியாயம் 27, சுலோகம் 26–31 அடிப்படையில் 12 ஸ்ரீபதி பாவ மத்தியங்களிலிருந்து தனிக் கணக்கீடு. பிறப்பு நேரம்: ", "Separate calculation from the 12 Sripati Bhava Madhya values under BPHS Chapter 27, verses 26–31. Birth period: ")
-                + ("day".equals(kind) ? t("பகல்", "Day") : "night".equals(kind) ? t("இரவு", "Night") : kind));
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{t("பாவம்", "House"), t("பாவ மத்தியம்", "Bhava Madhya"), t("அதிபதி", "Lord"), t("திக் பலம்", "Dig Bala"),
                 t("திருஷ்டி கால்", "Aspect Quarter"), t("குரு/புதன் திருக்", "Jup/Merc Drik"), t("அதிபதி சட்பலம்", "Lord Shadbala"),
@@ -454,12 +448,14 @@ final class HoroscopeReport {
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = NativeUi.dpValue(context, 6);
             lp.leftMargin = NativeUi.dpValue(context, 12);
+            lp.rightMargin = NativeUi.dpValue(context, 12);
             container.addView(bar, lp);
             LinearLayout antara = new LinearLayout(context);
             antara.setOrientation(LinearLayout.VERTICAL);
             antara.setVisibility(isActive(b, today) ? View.VISIBLE : View.GONE);
             LinearLayout.LayoutParams alp = matchWrap();
             alp.leftMargin = NativeUi.dpValue(context, 12);
+            alp.rightMargin = NativeUi.dpValue(context, 12);
             container.addView(antara, alp);
             JSONArray list = b.optJSONArray("pratyantars");
             List<String[]> rows = new ArrayList<>();
