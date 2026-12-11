@@ -1,6 +1,22 @@
 name: Android APK Cloudflare Release Worker CI
 
 on:
+  pull_request:
+    paths:
+      - 'android-app-release.js'
+      - 'cloudflare/android-apk-release/**'
+      - 'shared/backend-platform/firebase-id-token.mjs'
+      - 'public/android-app-install.js'
+      - 'public/smv-ui.css'
+      - 'public/smvastro.mjs'
+      - 'public/index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'test/android-cloudflare-apk-release-worker.test.mjs'
+      - 'test/android-horoscope-calendar-production.test.mjs'
+      - 'test/android-apk-browser-fallback.test.mjs'
+      - '.github/workflows/android-cloudflare-apk-release-ci.yml'
+      - '.github/workflows/deploy-android-apk-release-worker.yml'
   push:
     branches: [main]
     paths:
