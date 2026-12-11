@@ -90,7 +90,7 @@ const WORLD_SEARCH_STOP_WORDS = new Set([
 ]);
 
 function searchableWorldWords(value) {
-  return normalizeName(value).split(/\\s+/u).filter(word =>
+  return normalizeName(value).split(/\s+/u).filter(word =>
     word && !WORLD_SEARCH_STOP_WORDS.has(word)
   );
 }
