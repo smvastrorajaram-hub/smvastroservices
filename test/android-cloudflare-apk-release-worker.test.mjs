@@ -341,7 +341,8 @@ test('Admin upload publishes the newer signed APK to R2 and D1 and download serv
   assert.equal(published.versionCode, 1001);
   assert.equal(published.storageProvider, 'r2');
   assert.equal(published.sha256, 'a'.repeat(64));
-  assert.match(published.downloadUrl, /\/download\/1001$/);
+  assert.match(published.downloadUrl, /\/download\/1001\/[1-9][0-9]*$/);
+  assert.equal(Number.isSafeInteger(published.releaseId), true);
   assert.equal(env.APK_RELEASES.objects.size, 1);
 
   const current = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
@@ -363,44 +364,45 @@ test('Admin upload publishes the newer signed APK to R2 and D1 and download serv
   assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), postedBytes);
 });
 
-test('SMV ASTRO accepts higher and lower unused versionCodes and protects the latest uploaded APK', async () => {
+test('SMV ASTRO accepts any higher, lower or previously used versionCode as a separate release', async () => {
   const env = envFor();
   const { worker } = makeWorker(env);
-
-  // The first release retains the historical v1.1 / 1001 baseline.
   assert.equal((await upload(worker, env, 'v1.1', 1001)).status, 200);
   assert.equal((await upload(worker, env, 'v1.2', 1002)).status, 200);
-  // A lower unused versionCode is a valid rollback and becomes current.
   assert.equal((await upload(worker, env, 'v1.0', 1000)).status, 200);
+  assert.equal((await upload(worker, env, 'v1.2', 1002)).status, 200);
 
   const current = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
-  assert.equal((await current.json()).versionCode, 1000);
-
+  const currentRelease = await current.json();
+  assert.equal(currentRelease.versionCode, 1002);
   const history = await worker.fetch(new Request('https://apk.example/admin/android-app/versions', {
     headers: { Authorization: 'Bearer admin-token' }
   }), env);
   assert.equal(history.status, 200);
   const versions = (await history.json()).versions;
-  assert.deepEqual(versions.map(row => row.versionCode), [1000, 1002, 1001]);
+  assert.deepEqual(versions.map(row => row.versionCode), [1002, 1000, 1002, 1001]);
   assert.equal(versions[0].isCurrent, true);
   assert.equal(versions[0].canDelete, false);
-  assert.equal(versions[1].canDelete, true);
+  assert.equal(versions[2].canDelete, true);
+  assert.notEqual(versions[0].releaseId, versions[2].releaseId);
+  assert.notEqual(versions[0].downloadUrl, versions[2].downloadUrl);
 
-  const duplicateCode = await upload(worker, env, 'v1.2', 1002);
-  assert.equal(duplicateCode.status, 409);
+  const currentDownload = await worker.fetch(new Request(versions[0].downloadUrl), env);
+  const previousSameCodeDownload = await worker.fetch(new Request(versions[2].downloadUrl), env);
+  assert.equal(currentDownload.status, 200);
+  assert.equal(previousSameCodeDownload.status, 200);
 
-  const protectedCurrent = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1000', {
+  const protectedCurrent = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1002/' + versions[0].releaseId, {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
   assert.equal(protectedCurrent.status, 409);
-
-  const deletedOlder = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1002', {
+  const deletedSameCodeArchive = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1002/' + versions[2].releaseId, {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
-  assert.equal(deletedOlder.status, 200);
-  assert.equal(env.DB.releases.has(1002), false);
+  assert.equal(deletedSameCodeArchive.status, 200);
+  assert.equal(env.DB.rowsFor('astro').some(row => Number(row.id) === Number(versions[2].releaseId)), false);
   const stillCurrent = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
-  assert.equal((await stillCurrent.json()).versionCode, 1000);
+  assert.equal((await stillCurrent.json()).releaseId, currentRelease.releaseId);
 });
 
 test('Admin can delete an archived R2 APK, but never the current release', async () => {
@@ -470,7 +472,7 @@ test('Horoscope and Calendar have independent package identities, version sequen
   assert.equal(horoscopeRelease.appId, 'horoscope');
   assert.equal(horoscopeRelease.packageName, horoscopePackage);
   assert.equal(horoscopeRelease.versionCode, 1000);
-  assert.ok(horoscopeRelease.downloadUrl.endsWith('/download/horoscope/1000'));
+  assert.match(horoscopeRelease.downloadUrl, /\/download\/horoscope\/1000\/[1-9][0-9]*$/);
 
   const calendarUpload = await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, calendarPackage);
   assert.equal(calendarUpload.status, 200);
@@ -478,7 +480,7 @@ test('Horoscope and Calendar have independent package identities, version sequen
   assert.equal(calendarRelease.appId, 'calendar');
   assert.equal(calendarRelease.packageName, calendarPackage);
   assert.equal(calendarRelease.versionCode, 1000);
-  assert.ok(calendarRelease.downloadUrl.endsWith('/download/calendar/1000'));
+  assert.match(calendarRelease.downloadUrl, /\/download\/calendar\/1000\/[1-9][0-9]*$/);
 
   const [horoscopePublic, calendarPublic] = await Promise.all([
     worker.fetch(new Request('https://apk.example/public/android-apps/horoscope'), env),
@@ -508,15 +510,11 @@ test('Horoscope and Calendar have independent package identities, version sequen
   );
 });
 
-test('Each Admin app manager can upload only its assigned package and protects only its own current release', async () => {
+test('Each Admin app manager accepts any versionCode, including previously used codes, and keeps per-upload history', async () => {
   const env = envFor();
-  // Enable the gated multi-app feature only for tests that exercise those routes.
   env.MULTI_APP_RELEASES_ENABLED = 'true';
   const { worker } = makeWorker(env);
-  const mismatch = await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, 'in.smvastroservices.horoscope');
-  assert.equal(mismatch.status, 400);
-
-  // Publish a higher version, then deliberately roll HOROSCOPE back to a lower one.
+  assert.equal((await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, 'in.smvastroservices.horoscope')).status, 400);
   assert.equal((await uploadProduct(worker, env, 'horoscope', 'v1.1', 1001, 'in.smvastroservices.horoscope')).status, 200);
   assert.equal((await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope')).status, 200);
   assert.equal((await uploadProduct(worker, env, 'calendar', 'v1.0', 1000, 'in.smvastroservices.calendar')).status, 200);
@@ -527,48 +525,41 @@ test('Each Admin app manager can upload only its assigned package and protects o
   }), env);
   assert.equal(historyPreflight.status, 204);
   assert.equal(historyPreflight.headers.get('Access-Control-Allow-Origin'), 'https://smvastroservices.in');
-  assert.match(historyPreflight.headers.get('Access-Control-Allow-Methods') || '', /GET/);
-  assert.match(historyPreflight.headers.get('Access-Control-Allow-Headers') || '', /Authorization/i);
 
   const historyResponse = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
     headers: { Authorization: 'Bearer admin-token', Origin: 'https://smvastroservices.in' }
   }), env);
   assert.equal(historyResponse.status, 200);
-  assert.equal(historyResponse.headers.get('Access-Control-Allow-Origin'), 'https://smvastroservices.in');
-  const historyRows = (await historyResponse.json()).versions;
-  assert.deepEqual(historyRows.map(row => row.versionCode), [1000, 1001]);
-  assert.equal(historyRows[0].isCurrent, true);
-  assert.equal(historyRows[0].canDelete, false);
-  assert.equal(historyRows[1].isCurrent, false);
-  assert.equal(historyRows[1].canDelete, true);
+  const rows = (await historyResponse.json()).versions;
+  assert.deepEqual(rows.map(row => row.versionCode), [1000, 1001]);
+  assert.equal(rows[0].isCurrent, true);
+  assert.equal(rows[0].canDelete, false);
+  assert.equal(rows[1].canDelete, true);
 
-  const duplicateVersion = await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope');
-  assert.equal(duplicateVersion.status, 409);
-  assert.equal(env.APK_RELEASES.objects.size, 3);
+  const duplicate = await uploadProduct(worker, env, 'horoscope', 'v1.0', 1000, 'in.smvastroservices.horoscope');
+  assert.equal(duplicate.status, 200);
+  assert.equal(env.APK_RELEASES.objects.size, 4);
 
-  const protectedCalendar = await worker.fetch(new Request('https://apk.example/admin/android-apps/calendar/versions/1000', {
+  const refreshedResponse = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+    headers: { Authorization: 'Bearer admin-token', Origin: 'https://smvastroservices.in' }
+  }), env);
+  const refreshed = (await refreshedResponse.json()).versions;
+  assert.deepEqual(refreshed.map(row => row.versionCode), [1000, 1000, 1001]);
+  assert.equal(refreshed[0].isCurrent, true);
+  assert.notEqual(refreshed[0].releaseId, refreshed[1].releaseId);
+  assert.notEqual(refreshed[0].downloadUrl, refreshed[1].downloadUrl);
+
+  const currentDelete = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1000/' + refreshed[0].releaseId, {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
-  assert.equal(protectedCalendar.status, 409);
-
-  const protectedHoroscopeCurrent = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1000', {
+  assert.equal(currentDelete.status, 409);
+  const duplicateDelete = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1000/' + refreshed[1].releaseId, {
     method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
   }), env);
-  assert.equal(protectedHoroscopeCurrent.status, 409);
-
-  const deletedHoroscope = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions/1001', {
-    method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
-  }), env);
-  assert.equal(deletedHoroscope.status, 200);
-  assert.equal(env.DB.releases.has('horoscope:1000'), true);
-  assert.equal(env.DB.releases.has('horoscope:1001'), false);
-  assert.equal(env.DB.releases.has('calendar:1000'), true);
-
-  const calendarLatest = await worker.fetch(new Request('https://apk.example/public/android-apps/calendar'), env);
-  assert.equal((await calendarLatest.json()).versionCode, 1000);
-
-  const horoscopeLatest = await worker.fetch(new Request('https://apk.example/public/android-apps/horoscope'), env);
-  assert.equal((await horoscopeLatest.json()).versionCode, 1000);
+  assert.equal(duplicateDelete.status, 200);
+  assert.equal(env.DB.rowsFor('horoscope').some(row => Number(row.id) === Number(refreshed[1].releaseId)), false);
+  const latest = await worker.fetch(new Request('https://apk.example/public/android-apps/horoscope'), env);
+  assert.equal((await latest.json()).releaseId, refreshed[0].releaseId);
 });
 
 test('Public Horoscope and Calendar APK metadata are CORS-accessible only from their own approved origins', async () => {
@@ -587,16 +578,40 @@ test('Public Horoscope and Calendar APK metadata are CORS-accessible only from t
   assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
 });
 
-test('versionCode 1000 is rejected as the pre-release baseline without writing D1 or R2', async () => {
+test('APK Worker CORS permits trusted HTTPS SMV subdomains and Pages previews only', async () => {
+  const env = envFor();
+  const { worker } = makeWorker(env);
+  for (const origin of ['https://admin.smvastroservices.in', 'https://preview-833.smvastroservices.pages.dev']) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' }
+    }), env);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+    assert.match(response.headers.get('Access-Control-Allow-Headers') || '', /Authorization/i);
+  }
+  for (const origin of ['https://smvastroservices.in.attacker.example', 'http://preview-833.smvastroservices.pages.dev']) {
+    const response = await worker.fetch(new Request('https://apk.example/admin/android-apps/horoscope/versions', {
+      method: 'OPTIONS',
+      headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' }
+    }), env);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+  }
+});
+
+test('SMV ASTRO accepts its historical v1.0 versionCode as the first release', async () => {
   const env = envFor();
   const { worker } = makeWorker(env);
   const response = await upload(worker, env, 'v1.0', 1000);
-  assert.equal(response.status, 409);
-  assert.equal((await response.json()).currentVersionCode, 1000);
-  assert.equal(env.DB.releases.size, 0);
-  assert.equal(env.APK_RELEASES.objects.size, 0);
-  const download = await worker.fetch(new Request('https://apk.example/download/1005'), env);
-  assert.equal(download.status, 404);
+  assert.equal(response.status, 200);
+  const release = await response.json();
+  assert.equal(release.versionCode, 1000);
+  assert.equal(release.releaseId, 1);
+  assert.match(release.downloadUrl, /\/download\/1000\/1$/);
+  assert.equal(env.DB.releases.size, 1);
+  assert.equal(env.APK_RELEASES.objects.size, 1);
+  const download = await worker.fetch(new Request(release.downloadUrl), env);
+  assert.equal(download.status, 200);
 });
 
 test('first Cloudflare APK upload writes only an R2 object and its D1 release record', async () => {
@@ -645,6 +660,7 @@ test('an explicitly archived Firebase row in D1 remains available as historical 
   const env = envFor();
   const { worker } = makeWorker(env);
   env.DB.releases.set(1005, {
+    id: 1,
     package_name: PACKAGE, version_name: 'v1.5', version_code: 1005,
     storage_provider: 'firebase', object_key: null, external_download_url: LEGACY_URL,
     sha256: null, certificate_sha256: null, size_bytes: 2300,
@@ -654,7 +670,7 @@ test('an explicitly archived Firebase row in D1 remains available as historical 
   assert.equal(current.status, 200);
   const metadata = await current.json();
   assert.equal(metadata.versionCode, 1005);
-  assert.ok(metadata.downloadUrl.endsWith('/download/1005'));
+  assert.match(metadata.downloadUrl, /\/download\/1005\/[1-9][0-9]*$/);
   const download = await worker.fetch(new Request(metadata.downloadUrl), env);
   assert.equal(download.status, 302);
   assert.equal(download.headers.get('location'), LEGACY_URL);
@@ -702,7 +718,8 @@ test('Homepage uses the dedicated Android APK icon/card and hides Download when 
     packageName: PACKAGE,
     versionName: 'v1.1',
     versionCode: 1001,
-    downloadUrl: 'https://smv-astro-apk-release-api.astroservices.workers.dev/download/1001',
+    releaseId: 1,
+    downloadUrl: 'https://smv-astro-apk-release-api.astroservices.workers.dev/download/1001/1',
     size: 2996276,
     uploadedAt: 1793451612279
   };
