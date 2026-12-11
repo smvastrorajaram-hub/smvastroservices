@@ -23,8 +23,8 @@ test('Native Horoscope merges token shards and keeps room for both offline data 
   readFile(new URL('NativeIndiaPlaceSearch.java',base),'utf8'),
   readFile(new URL('NativeWorldwidePlaceSearch.java',base),'utf8'),
   readFile(new URL('NativeHoroscopeActivity.java',base),'utf8')]);
- assert.match(india,/for \(String key : keys[.]keySet\(\)\)/);
- assert.match(world,/for \(String key : keys[.]keySet\(\)\)/);
+ assert.match(india,/for\(String key:keys[.]keySet\(\)\)/);
+ assert.match(world,/for\(String key:keys[.]keySet\(\)\)/);
  assert.match(activity,/addUniqueLocationRows\(merged, indiaRows, 35\)/);
  assert.match(activity,/addUniqueLocationRows\(merged, worldwideRows, 35\)/);
 });

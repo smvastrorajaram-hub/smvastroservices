@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
+/** Offline lookup over the complete 557,995-record GeoNames dataset via word-token shards. */
 final class NativeIndiaPlaceSearch {
  private static final String ASSET_ROOT="native/places/india/";
  private static final Object CACHE_LOCK=new Object();

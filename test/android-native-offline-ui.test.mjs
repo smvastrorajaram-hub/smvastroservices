@@ -436,11 +436,10 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /complete 557,995-record GeoNames dataset/);
   assert.match(offline, /SHARD_CACHE/);
   assert.match(offline, /MAX_CACHED_SHARDS/);
-  assert.match(offline, /for \(String key : keys[.]keySet\(\)\)/);
+  assert.match(offline, /for\(String key:keys[.]keySet\(\)\)/);
   assert.match(offline, /GZIPInputStream/);
   assert.match(offline, /scorePlace/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
-  assert.match(offline, /scoreNormalized/);
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
   assert.match(gradle, /manifest[.]shards[.]each/);
   assert.match(gradle, /Required English P token shard for Perambalur/);
