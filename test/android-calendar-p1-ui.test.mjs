@@ -117,13 +117,18 @@ test('Calendar event and sub-event changes preserve the current report viewport'
 
 test('Calendar chart directions are arranged East, South and North in one compact row', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு / East"');
-  const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு / South"');
-  const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு / North"');
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  const east = activity.indexOf('styleEast = choice(styleRow, "கிழக்கு\\nEast"');
+  const south = activity.indexOf('styleSouth = choice(styleRow, "தெற்கு\\nSouth"');
+  const north = activity.indexOf('styleNorth = choice(styleRow, "வடக்கு\\nNorth"');
   assert.ok(east >= 0 && east < south && south < north);
-  assert.match(activity, /private void styleChartChoice\(Button button\)/);
-  assert.match(activity, /button[.]setSingleLine\(true\)/);
-  assert.match(activity, /button[.]setMinimumWidth\(0\)/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleEast/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleSouth/);
+  assert.match(activity, /NativeUi[.]styleCompactChoice\\(styleNorth/);
+  const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
+  assert.match(compact, /setSingleLine\\(false\\)/);
+  assert.match(compact, /setMaxLines\\(2\\)/);
+  assert.match(compact, /setMinimumWidth\\(0\\)/);
 });
 
 test('Calendar packages both offline location datasets with licence metadata and retains Swiss Ephemeris offline assets', async () => {
