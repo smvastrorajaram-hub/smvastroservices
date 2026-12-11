@@ -90,7 +90,8 @@ export function buildWorldPlaceShards(records) {
   for (const place of records) {
     const keys = new Set([
       chooseWorldShardKey(place.name),
-      chooseWorldShardKey(place.asciiName)
+      chooseWorldShardKey(place.asciiName),
+      ...place.aliases.map(chooseWorldShardKey)
     ]);
     for (const key of keys) {
       if (!shards.has(key)) shards.set(key, []);
