@@ -440,6 +440,16 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /isAsciiSearch/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
   assert.match(offline, /scoreNormalized/);
+  assert.match(offline, /MAX_QUERY_WORDS = 4/,
+    'India offline search must support up to four query words.');
+  assert.match(offline, /queryWords\(needle\)/);
+  assert.match(offline, /searchMultipleWords\(context, needle, queryWords, requestedLimit\)/);
+  assert.match(offline, /candidates\.putIfAbsent\(place\.id, place\)/,
+    'Multi-word India candidates are combined by GeoNames ID without changing source records.');
+  assert.match(offline, /score\(place\.district, word, accentFallback\) \+ 3/);
+  assert.match(offline, /score\(place\.state, word, accentFallback\) \+ 4/);
+  assert.match(offline, /"india"[.]equals\(word\)/,
+    'India remains searchable as a low-priority country term.');
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
   assert.match(gradle, /manifest[.]shards[.]each/);
   assert.match(gradle, /Required English P-shard for Perambalur/);
