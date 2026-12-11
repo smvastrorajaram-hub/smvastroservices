@@ -3254,7 +3254,15 @@ async function smvAndroidApkWorkerRequest(worker,path,options={}){
   if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
   const timer=setTimeout(()=>controller.abort(),timeoutMs>0?timeoutMs:20000);
   try{
-    const response=await fetch(worker.base+path,{...request,headers,cache:'no-store',signal:controller.signal});
+    let response;
+    try{
+      response=await fetch(worker.base+path,{...request,headers,cache:'no-store',signal:controller.signal});
+    }catch(error){
+      if(String(request.method||'GET').toUpperCase()==='GET'&&/\/versions$/.test(path)){
+        throw new Error('Could not reach the Cloudflare APK history endpoint. Check that the Worker is deployed and its ALLOWED_ORIGINS includes the Admin Dashboard domain ('+(error?.message||'network/CORS failure')+').');
+      }
+      throw error;
+    }
     if(currentUser?.uid!==actorUid)throw new Error('Your login changed. Please try again.');
     let data;
     try{data=await response.json();}catch(_){throw new Error('Cloudflare APK service returned an invalid response ('+response.status+').');}
@@ -3423,7 +3431,9 @@ async function loadAdminAndroidAppReleaseFor(appId='astro'){
       '<div class="card"><b>APK size</b><div>'+escapeHtml(sizeLabel)+'</div></div>'+
       '<div class="card"><b>Storage</b><div>'+escapeHtml(provider)+'</div></div>'+
       '</div><p class="small">Uploaded: '+escapeHtml(uploaded)+'</p>';
-    msg.textContent=app.label+' signed APK is published. New uploads must use a higher versionCode for this app and the same permanent Release signing key.';
+    msg.textContent=appId==='astro'
+      ?'SMV ASTRO signed APK is published. New uploads must use a higher versionCode and the same permanent Release signing key.'
+      :app.label+' signed APK is published. New uploads may use a higher or lower unique versionCode; the most recently uploaded APK becomes current. The same permanent Release signing key is required.';
     await loadAdminAndroidAppHistoryFor(appId);
   }catch(error){
     current.innerHTML='<div class="empty error">Unable to load '+escapeHtml(app.label)+' Android release.</div>';
