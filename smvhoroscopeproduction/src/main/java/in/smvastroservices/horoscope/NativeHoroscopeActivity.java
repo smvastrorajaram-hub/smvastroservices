@@ -782,7 +782,7 @@ public final class NativeHoroscopeActivity extends Activity {
         try {
             JSONObject input = NativeInputParser.createInput(dateValue, timeValue,
                     latitude.getText().toString(), longitude.getText().toString(),
-                    zoneValue, calculationDataLanguage(), name.getText().toString()
+                    zoneValue, calculationDataLanguage(), name.getText().toString());
             runtime.resolveBirthTime(input).whenComplete((resolved, error) -> runOnUiThread(() -> {
                 if (generation != utcDisplayGeneration || error != null
                         || !dateValue.equals(date.getText().toString())
