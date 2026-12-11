@@ -11,34 +11,45 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * On-device India birthplace lookup for the standalone Horoscope APK.
- * The complete 557,995-record GeoNames dataset remains packaged. Only the
- * relevant first-letter shard is parsed. The parsed rows are cached, and
- * ordinary English searches use lowercase comparisons (without running
- * Unicode normalization and regular expressions over every row).
+ * On-device India birthplace lookup for the standalone HOROSCOPE APK.
+ *
+ * The original 557,995-record GeoNames source shards remain packaged unchanged.
+ * A separate native-only token index lets each of up to four meaningful query
+ * words address the appropriate first-letter shard. Index rows point back to
+ * the original source rows; coordinates and timezone data are not duplicated.
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
+    private static final String INDEX_ROOT = "native/places/india-search/";
     private static final Object CACHE_LOCK = new Object();
+    private static final int MAX_QUERY_WORDS = 4;
+    private static final int MASTER_CACHE_LIMIT = 6;
+
     private static volatile IndexedShard cachedShard;
     private static volatile CachedSearch cachedSearch;
+    private static final LinkedHashMap<String, JSONArray> MASTER_SHARD_CACHE =
+            new LinkedHashMap<>(8, 0.75f, true);
 
     private NativeIndiaPlaceSearch() {}
 
     static List<JSONObject> search(Context context, String query, int requestedLimit) throws Exception {
-        String needle = normalize(query);
-        if (needle.length() < 2) return new ArrayList<>();
+        String normalizedQuery = normalize(query);
+        if (normalizedQuery.length() < 2) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
+        List<String> queryWords = queryWords(normalizedQuery);
+        if (queryWords.isEmpty()) return new ArrayList<>();
+        boolean accentFallback = !isAsciiSearch(normalizedQuery);
+        String needle = joinWords(queryWords);
+
+        IndexedShard shard = loadSearchShard(context, shardKey(queryWords.get(0)));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        boolean accentFallback = !isAsciiSearch(needle);
-
         List<IndexedPlace> candidates = shard.places;
         CachedSearch previous = cachedSearch;
         if (previous != null && previous.shardKey.equals(shard.key)
@@ -51,20 +62,9 @@ final class NativeIndiaPlaceSearch {
         List<Match> matches = new ArrayList<>();
         for (IndexedPlace place : candidates) {
             if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedException("Location search superseded.");
+                throw new InterruptedException("India location search superseded.");
             }
-            int score = score(place.name, needle, accentFallback);
-            if (score > 1) {
-                for (String alias : place.aliases) {
-                    score = Math.min(score, score(alias, needle, accentFallback));
-                    if (score == 0) break;
-                }
-            }
-            // District/state names are searchable but are ranked below locality names.
-            if (score > 2) {
-                score = Math.min(score, score(place.district, needle, accentFallback) + 3);
-                score = Math.min(score, score(place.state, needle, accentFallback) + 4);
-            }
+            int score = scorePlace(place, queryWords, accentFallback);
             if (score < 99) {
                 matchingPlaces.add(place);
                 matches.add(new Match(place, score));
@@ -76,74 +76,81 @@ final class NativeIndiaPlaceSearch {
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
                 .thenComparing(item -> item.place.name));
 
-        List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
-        for (int i = 0; i < Math.min(limit, matches.size()); i++) {
-            IndexedPlace place = matches.get(i).place;
+        int resultCount = Math.min(limit, matches.size());
+        Map<String, JSONArray> loadedMasterShards = new LinkedHashMap<>();
+        List<JSONObject> result = new ArrayList<>(resultCount);
+        for (int i = 0; i < resultCount; i++) {
+            Match match = matches.get(i);
+            IndexedPlace place = match.place;
+            JSONArray sourceRows = loadedMasterShards.get(place.masterShardKey);
+            if (sourceRows == null) {
+                sourceRows = loadMasterShard(context, place.masterShardKey);
+                loadedMasterShards.put(place.masterShardKey, sourceRows);
+            }
+            JSONArray row = sourceRows.optJSONArray(place.masterRowIndex);
+            if (row == null || row.length() < 8) continue;
+
+            String name = row.optString(1, "").trim();
+            String rawState = row.optString(2, "");
+            String rawDistrict = row.optString(3, "");
+            double latitude = row.optDouble(4, Double.NaN);
+            double longitude = row.optDouble(5, Double.NaN);
+            String timezone = row.optString(6, "").trim();
+            if (name.isEmpty() || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+                    || Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || timezone.isEmpty()) {
+                continue;
+            }
+            String displayName = joinUnique(name, cleanAdmin(rawDistrict),
+                    cleanAdmin(rawState), "India");
             result.add(new JSONObject()
-                    .put("place", place.displayName)
-                    .put("latitude", place.latitude)
-                    .put("longitude", place.longitude)
-                    .put("timezone", place.timezone)
+                    .put("place", displayName)
+                    .put("latitude", latitude)
+                    .put("longitude", longitude)
+                    .put("timezone", timezone)
                     .put("timezoneSource", "bundled-india-place-data")
                     .put("locationSource", "offline-india")
-                    .put("_searchScore", matches.get(i).score)
-                    .put("_population", place.population));
+                    .put("_searchScore", match.score)
+                    .put("_population", Math.max(0L, row.optLong(7, 0L))));
         }
         return result;
     }
 
-    private static IndexedShard loadShard(Context context, String key) throws Exception {
+    private static IndexedShard loadSearchShard(Context context, String key) throws Exception {
         IndexedShard current = cachedShard;
         if (current != null && current.key.equals(key)) return current;
         synchronized (CACHE_LOCK) {
             current = cachedShard;
             if (current != null && current.key.equals(key)) return current;
 
-            String asset = ASSET_ROOT + key + ".json";
-            JSONArray rows;
-            try (InputStream input = context.getAssets().open(asset);
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[32 * 1024];
-                int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                rows = new JSONArray(output.toString(StandardCharsets.UTF_8.name()));
-            }
-
+            JSONArray rows = readJsonArray(context, INDEX_ROOT + key + ".json");
             List<IndexedPlace> places = new ArrayList<>(rows.length());
             for (int i = 0; i < rows.length(); i++) {
                 if ((i & 1023) == 0 && Thread.currentThread().isInterrupted()) {
-                    throw new InterruptedException("Location search superseded.");
+                    throw new InterruptedException("India location search superseded.");
                 }
                 JSONArray row = rows.optJSONArray(i);
                 if (row == null || row.length() < 8) continue;
 
-                String name = row.optString(1, "").trim();
-                if (name.isEmpty()) continue;
-                double latitude = row.optDouble(4, Double.NaN);
-                double longitude = row.optDouble(5, Double.NaN);
-                if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
-                        || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
-                String timezone = row.optString(6, "").trim();
-                if (timezone.isEmpty()) continue;
+                String masterShardKey = row.optString(0, "").trim();
+                int masterRowIndex = row.optInt(1, -1);
+                if (masterShardKey.isEmpty() || masterRowIndex < 0) continue;
 
                 List<String> aliases = new ArrayList<>();
-                JSONArray aliasRows = row.optJSONArray(8);
+                JSONArray aliasRows = row.optJSONArray(4);
                 if (aliasRows != null) {
                     for (int j = 0; j < aliasRows.length(); j++) {
-                        String alias = aliasRows.optString(j, "").trim().toLowerCase(Locale.ROOT);
+                        String alias = aliasRows.optString(j, "").trim();
                         if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
                     }
                 }
-
-                String rawState = row.optString(2, "");
-                String rawDistrict = row.optString(3, "");
-                String state = rawState.toLowerCase(Locale.ROOT);
-                String district = rawDistrict.toLowerCase(Locale.ROOT);
-                String displayName = joinUnique(name, cleanAdmin(rawDistrict), cleanAdmin(rawState), "India");
-
                 places.add(new IndexedPlace(
-                        name.toLowerCase(Locale.ROOT), aliases, district, state, displayName,
-                        latitude, longitude, timezone, row.optLong(7, 0L)));
+                        masterShardKey,
+                        masterRowIndex,
+                        row.optString(3, "").trim(),
+                        aliases,
+                        row.optString(5, "").trim(),
+                        row.optString(6, "").trim(),
+                        Math.max(0L, row.optLong(2, 0L))));
             }
 
             current = new IndexedShard(key, places);
@@ -151,6 +158,87 @@ final class NativeIndiaPlaceSearch {
             cachedSearch = null;
             return current;
         }
+    }
+
+    private static JSONArray loadMasterShard(Context context, String key) throws Exception {
+        synchronized (CACHE_LOCK) {
+            JSONArray cached = MASTER_SHARD_CACHE.get(key);
+            if (cached != null) return cached;
+
+            JSONArray rows = readJsonArray(context, ASSET_ROOT + key + ".json");
+            MASTER_SHARD_CACHE.put(key, rows);
+            while (MASTER_SHARD_CACHE.size() > MASTER_CACHE_LIMIT) {
+                Iterator<Map.Entry<String, JSONArray>> iterator =
+                        MASTER_SHARD_CACHE.entrySet().iterator();
+                if (!iterator.hasNext()) break;
+                iterator.next();
+                iterator.remove();
+            }
+            return rows;
+        }
+    }
+
+    private static JSONArray readJsonArray(Context context, String assetPath) throws Exception {
+        try (InputStream input = context.getAssets().open(assetPath);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            return new JSONArray(output.toString(StandardCharsets.UTF_8.name()));
+        }
+    }
+
+    private static List<String> queryWords(String normalizedQuery) {
+        List<String> words = new ArrayList<>(MAX_QUERY_WORDS);
+        for (String word : normalizedQuery.split("\\s+")) {
+            if (word.isEmpty() || isIgnoredSearchWord(word)) continue;
+            words.add(word);
+            if (words.size() == MAX_QUERY_WORDS) break;
+        }
+        return words;
+    }
+
+    private static boolean isIgnoredSearchWord(String word) {
+        return "of".equals(word) || "the".equals(word)
+                || "state".equals(word) || "union".equals(word)
+                || "territory".equals(word) || "district".equals(word)
+                || "india".equals(word);
+    }
+
+    private static String joinWords(List<String> words) {
+        StringBuilder value = new StringBuilder();
+        for (String word : words) {
+            if (value.length() > 0) value.append(' ');
+            value.append(word);
+        }
+        return value.toString();
+    }
+
+    /**
+     * Every meaningful query word (up to four) must match the same place.
+     * Locality/name and aliases keep the existing priority over district/state.
+     */
+    private static int scorePlace(IndexedPlace place, List<String> words,
+                                  boolean accentFallback) {
+        int worstWordScore = 0;
+        for (String word : words) {
+            int wordScore = score(place.name, word, accentFallback);
+            if (wordScore > 1) {
+                for (String alias : place.aliases) {
+                    wordScore = Math.min(wordScore, score(alias, word, accentFallback));
+                    if (wordScore == 0) break;
+                }
+            }
+            if (wordScore > 2) {
+                wordScore = Math.min(wordScore,
+                        score(place.district, word, accentFallback) + 3);
+                wordScore = Math.min(wordScore,
+                        score(place.state, word, accentFallback) + 4);
+            }
+            if (wordScore >= 99) return 99;
+            worstWordScore = Math.max(worstWordScore, wordScore);
+        }
+        return worstWordScore;
     }
 
     private static boolean isAsciiSearch(String value) {
@@ -236,27 +324,22 @@ final class NativeIndiaPlaceSearch {
     }
 
     private static final class IndexedPlace {
+        final String masterShardKey;
+        final int masterRowIndex;
         final String name;
         final List<String> aliases;
         final String district;
         final String state;
-        final String displayName;
-        final double latitude;
-        final double longitude;
-        final String timezone;
         final long population;
 
-        IndexedPlace(String name, List<String> aliases, String district, String state,
-                     String displayName, double latitude, double longitude,
-                     String timezone, long population) {
+        IndexedPlace(String masterShardKey, int masterRowIndex, String name,
+                     List<String> aliases, String district, String state, long population) {
+            this.masterShardKey = masterShardKey;
+            this.masterRowIndex = masterRowIndex;
             this.name = name;
             this.aliases = aliases;
             this.district = district;
             this.state = state;
-            this.displayName = displayName;
-            this.latitude = latitude;
-            this.longitude = longitude;
-            this.timezone = timezone;
             this.population = population;
         }
     }
