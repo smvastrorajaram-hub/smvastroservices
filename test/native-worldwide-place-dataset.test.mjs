@@ -58,6 +58,7 @@ test('worldwide GeoNames records are indexed by every searchable word and countr
   const hasPlace = (key, name) => shards.get(key)?.some(row => row[1] === name) ?? false;
 
   assert.ok(hasPlace('l', 'London'), 'canonical first-word search remains available');
+  assert.ok(hasPlace('n', 'New York City'), 'first-word search must route to the canonical name shard');
   assert.ok(hasPlace('y', 'New York City'), 'a later name word must be available from its own initial shard');
   assert.ok(hasPlace('c', 'New York City'), 'an alias word must be available from its own initial shard');
   assert.ok(hasPlace('u', 'London'), 'country-name search must be available from the country initial');
@@ -67,7 +68,7 @@ test('worldwide GeoNames records are indexed by every searchable word and countr
   assert.ok(hasPlace('g', 'Cologne'), 'country search must find Cologne through Germany');
   assert.ok(hasPlace('n', 'Cologne'), 'multi-word administrative-area search must find Cologne');
   assert.ok(hasPlace('y', 'New York City'), 'state search must find New York');
-  assert.ok(hasPlace('s', 'New York City'), 'country-code lookup must find a US place');
+  assert.ok(hasPlace('g', 'London'), 'country-code lookup must find a GB place even when the code differs from the place initial');
   assert.ok(shards.get('other')?.some(row => row[1] === '東京'));
   assert.ok(shards.get('t')?.some(row => row[1] === '東京'));
   assert.equal(chooseWorldShardKey('München'), 'm');
