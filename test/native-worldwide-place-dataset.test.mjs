@@ -42,11 +42,12 @@ test('worldwide GeoNames pack excludes India and preserves coordinates, IANA zon
   assert.equal(tokyo.timezone, 'Asia/Tokyo');
 });
 
-test('worldwide GeoNames records are sharded by searchable canonical and ASCII names', () => {
+test('worldwide GeoNames records are indexed by every searchable word for up to four-word queries', () => {
   const records = [
     {id:'1',name:'London',asciiName:'London',aliases:[],country:'United Kingdom',admin1:'England',latitude:51,longitude:0,timezone:'Europe/London',population:1000,countryCode:'GB'},
     {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
-    {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'}
+    {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'},
+    {id:'4',name:'Los Angeles',asciiName:'Los Angeles',aliases:['City of Angels'],country:'United States',admin1:'California',latitude:34,longitude:-118,timezone:'America/Los_Angeles',population:1000000,countryCode:'US'}
   ];
   const shards = buildWorldPlaceShards(records);
   assert.ok(shards.get('l').some(row => row[1] === 'London'));
@@ -55,6 +56,14 @@ test('worldwide GeoNames records are sharded by searchable canonical and ASCII n
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.ok(shards.get('k').some(row => row[1] === 'Cologne'), 'alternate name should be found from its own leading character');
   assert.ok(shards.get('c').some(row => row[1] === 'Cologne'));
+  assert.ok(shards.get('n').some(row => row[1] === 'Cologne'), 'second word in the admin area must have its own shard');
+  assert.ok(shards.get('r').some(row => row[1] === 'Cologne'), 'later word in the admin area must have its own shard');
+  assert.ok(shards.get('g').some(row => row[1] === 'Cologne'), 'country names must be searchable offline');
+  for (const key of ['l', 'a', 'c', 'u']) {
+    assert.ok(shards.get(key).some(row => row[1] === 'Los Angeles'),
+      'Four-term query token should resolve back to Los Angeles through shard ' + key);
+  }
+  assert.ok(shards.get('o').some(row => row[1] === 'Los Angeles'), 'alias word should be indexed');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });
 
