@@ -276,12 +276,6 @@ public final class NativeHoroscopeActivity extends Activity {
                     output.setText(rootMessage(error));
                     return;
                 }
-                JSONObject utc = result.optJSONObject("utcContext");
-                if (utc != null) {
-                    utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
-                            "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
-                            "\nUTC Date & Time: " + utc.optString("utcDateTime"));
-                }
                 lastResult = result;
                 lastGochara = null;
                 loadGochara(input, result);
