@@ -148,3 +148,26 @@ test('Calendar packages both offline location datasets with licence metadata and
   assert.ok(runtime.includes('provideAsset("native/semo_" + suffix + ".se1"'));
   assert.ok(runtime.includes('forceOffline'));
 });
+
+
+test('Android emulator smoke workflow boots without KVM and resolves the generated debug APK', async () => {
+  const workflow = await read('.github/workflows/test-smv-calendar-native-ui-emulator.yml');
+  const smoke = await read('.github/scripts/smv-calendar-emulator-smoke.sh');
+  assert.match(workflow, /cancel-in-progress: true/);
+  assert.match(workflow, /Enable KVM group permissions or configure TCG fallback/);
+  assert.match(workflow, /99-kvm4all[.]rules/);
+  assert.match(workflow, /ANDROID_I_WANT_MY_TCG=yes/);
+  assert.match(workflow, /disable-linux-hw-accel: auto/);
+  assert.match(workflow, /emulator-boot-timeout: 900/);
+  assert.ok(workflow.includes('working-directory: ${{ github.workspace }}'));
+  assert.ok(workflow.includes("find smvcalendarproduction/build -type f -name '*.apk'"));
+  assert.match(workflow, /script: bash [.]github\/scripts\/smv-calendar-emulator-smoke[.]sh/);
+  assert.match(smoke, /Calendar debug APK was not found under smvcalendarproduction\/build/);
+  assert.match(smoke, /adb wait-for-device/);
+  assert.match(smoke, /adb install "\$apk"/);
+  assert.match(smoke, /am start -W -n in[.]smvastroservices[.]calendar\/[.]NativeCalendarActivity/);
+  assert.match(smoke, /screencap -p > calendar-native-smoke[.]png/);
+  assert.match(smoke, /trap .*calendar-native-smoke-logcat[.]txt/);
+  assert.match(smoke, /uiautomator dump/);
+  assert.match(smoke, /SMV CALENDAR/);
+});

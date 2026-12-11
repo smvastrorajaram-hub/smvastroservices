@@ -2,15 +2,15 @@ name: Test SMV CALENDAR Native Android UI on Emulator
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
 permissions:
   contents: read
 concurrency:
   group: smv-calendar-native-ui-emulator-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   emulator-smoke:
     runs-on: ubuntu-latest
@@ -33,12 +33,29 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Gradle 9.6
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.6.0"
+      # Prefer KVM on larger/self-hosted runners. Standard GitHub-hosted
+      # runners may not expose /dev/kvm; Android Emulator 37+ then requires
+      # an explicit opt-in for TCG software CPU emulation.
+      - name: Enable KVM group permissions or configure TCG fallback
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is available to this runner."
+            ls -l /dev/kvm
+          else
+            echo "KVM is unavailable; enabling Android Emulator 37+ TCG fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
       - name: Build Calendar debug APK for emulator smoke test
-        run: gradle --no-daemon :smvcalendarproduction:assembleDebug
+        run: |
+          gradle --no-daemon :smvcalendarproduction:assembleDebug
+          echo "Calendar build outputs:"
+          find smvcalendarproduction/build -type f -name '*.apk' -print
+          test -n "$(find smvcalendarproduction/build -type f -name '*.apk' -print -quit)"
       - name: Launch Calendar and capture emulator UI
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -46,25 +63,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 900
           disable-animations: true
-          script: |
-            set -euo pipefail
-            apk="smvcalendarproduction/build/outputs/apk/debug/smvcalendarproduction-debug.apk"
-            test -s "$apk"
-            adb install "$apk"
-            adb shell am force-stop in.smvastroservices.calendar || true
-            adb shell am start -n in.smvastroservices.calendar/.NativeCalendarActivity
-            for attempt in $(seq 1 30); do
-              if adb shell pidof in.smvastroservices.calendar >/dev/null 2>&1; then break; fi
-              sleep 1
-            done
-            adb shell pidof in.smvastroservices.calendar
-            sleep 12
-            adb shell uiautomator dump /sdcard/calendar-window.xml >/dev/null
-            adb pull /sdcard/calendar-window.xml calendar-native-smoke-window.xml
-            grep -q "SMV CALENDAR" calendar-native-smoke-window.xml
-            adb exec-out screencap -p > calendar-native-smoke.png
-            adb logcat -d -s AndroidRuntime:E chromium:E > calendar-native-smoke-logcat.txt
+          working-directory: ${{ github.workspace }}
+          script: bash .github/scripts/smv-calendar-emulator-smoke.sh
       - name: Upload Android emulator UI screenshot and hierarchy
         if: always()
         uses: actions/upload-artifact@v4
