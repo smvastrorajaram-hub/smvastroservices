@@ -52,11 +52,12 @@ test('Calendar report tables remain horizontally swipeable with readable bounded
   assert.match(ui, /cell[.]setMaxLines\(5\)/);
 });
 
-test('Calendar month cells improve festival legibility without increasing row height', async () => {
+test('Calendar month cells use a compact, full-width mobile grid', async () => {
   const month = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarMonthView.java');
-  assert.match(month, /box[.]setMinimumHeight\(dp\(82\)\)/);
-  assert.match(month, /ev[.]setTextSize\(10\)/);
+  assert.match(month, /box[.]setMinimumHeight\(dp\(64\)\)/);
+  assert.match(month, /ev[.]setTextSize\(9\)/);
   assert.match(month, /ev[.]setMaxLines\(2\)/);
+  assert.match(month, /lp[.]setMargins\(dp\(1\), dp\(1\), dp\(1\), dp\(1\)\)/);
   assert.match(month, /accessibilityLabel[.]append\(", "/);
 });
 
@@ -73,4 +74,20 @@ test('Calendar report timezone drives Today labels and daily prediction date', a
   assert.match(activity, /formatNow\("yyyy-MM-dd", timezone[.]getText\(\)[.]toString\(\)\)/);
   assert.match(activity, /formatNow\("dd\/MM\/yyyy", zone\)/);
   assert.match(activity, /formatNow\("hh:mm:ss a", zone\)/);
+});
+
+test('Calendar section containers remove the redundant outer card and use the full mobile width', async () => {
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  assert.match(ui, /PAGE_PAD_DP = 8/);
+  assert.match(ui, /page[.]setPadding\(dp\(page, PAGE_PAD_DP\), dp\(page, 10\), dp\(page, PAGE_PAD_DP\)/);
+  const sectionCard = ui.slice(ui.indexOf('public static LinearLayout addSectionCard'), ui.indexOf('public static TextView tableCell'));
+  assert.match(sectionCard, /card[.]setBackgroundColor\(Color[.]TRANSPARENT\)/);
+  assert.doesNotMatch(sectionCard, /d[.]setStroke\(/);
+});
+
+test('Calendar Event star choices display only the Nakshatra name', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  assert.match(activity, /"star"[.]equals\(fieldType\) \? optionLabel : fieldLabel \+ " — " \+ optionLabel/);
+  assert.match(activity, /"Select Nakshatra"/);
+  assert.match(activity, /"நட்சத்திரத்தைத் தேர்ந்தெடுக்கவும்"/);
 });
