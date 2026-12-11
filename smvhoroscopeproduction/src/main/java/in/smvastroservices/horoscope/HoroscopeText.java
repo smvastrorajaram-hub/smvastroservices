@@ -76,16 +76,20 @@ final class HoroscopeText {
         put("அமாவாசை", "Amavasya");
         put("சுக்ல பக்ஷம்", "Shukla Paksha");
         put("கிருஷ்ண பக்ஷம்", "Krishna Paksha");
-        // Current dignity labels; legacy aliases remain for saved older reports.
+        // Primary status labels from the Swiss Vedic engine.
+        // Keep Website and Native Android English terminology identical.
+        put("உச்சம்", "Exaltation");
+        put("நீசம்", "Debilitation");
         put("சமம்", "Neutral");
         put("நட்பு", "Friend");
         put("பகை", "Enemy");
         put("ஆட்சி", "Own Sign");
+        put("மூலத்திரிகோணம்", "Moolatrikona");
+        // Detailed dignity values and legacy aliases remain supported.
+        put("உச்ச ராசி", "Exalted Sign");
+        put("நீச ராசி", "Debilitated Sign");
         put("நடுநிலை", "Neutral");
         put("சுய ராசி", "Own Sign");
-        put("உச்ச ராசி", "Exalted");
-        put("நீச ராசி", "Debilitated");
-        put("மூலத்திரிகோணம்", "Moolatrikona");
         put("Maandi", "Maandi");
         // Engine Hora names arrive in English.
         for (int i = 0; i < PLANET_EN.length; i++) WORDS.put(PLANET_EN[i], new String[]{PLANET_TA[i], PLANET_EN[i]});
