@@ -106,9 +106,7 @@ class FakeD1 {
           const key = db.key(appId, versionCode);
           const row = db.releases.get(key);
           const latestId = Math.max(0, ...db.rowsFor(appId).map(item => Number(item.id || 0)));
-          const isOlder = appId === 'astro'
-            ? Number(versionCode) < db.latestCode(appId)
-            : Number(row?.id || 0) < latestId;
+          const isOlder = Number(row?.id || 0) < latestId;
           if (row && row.storage_provider === 'r2' && isOlder) {
             db.releases.delete(key);
             return { success: true, meta: { changes: 1 } };
@@ -119,9 +117,6 @@ class FakeD1 {
           const [app_id, package_name, version_name, version_code, object_key, sha256, certificate_sha256, size_bytes, uploaded_by, uploaded_at] = args;
           const key = db.key(app_id, version_code);
           if (Number(version_code) < 1000) throw new Error('CHECK constraint failed: version_code >= 1000');
-          if (app_id === 'astro' && Number(version_code) <= Math.max(1000, db.latestCode('astro'))) {
-            throw new Error('VERSION_CODE_NOT_INCREASING');
-          }
           if (db.releases.has(key)) throw new Error('UNIQUE constraint failed: android_app_releases.app_id, android_app_releases.version_code');
           db.releases.set(key, {
             id: db.nextId++,
@@ -355,6 +350,46 @@ test('Admin upload publishes the newer signed APK to R2 and D1 and download serv
   assert.equal(downloaded.headers.get('content-type'), 'application/vnd.android.package-archive');
   assert.equal(downloaded.headers.get('content-disposition'), 'attachment; filename="SMV-ASTRO-v1.1.apk"');
   assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), postedBytes);
+});
+
+test('SMV ASTRO accepts higher and lower unused versionCodes and protects the latest uploaded APK', async () => {
+  const env = envFor();
+  const { worker } = makeWorker(env);
+
+  // The first release retains the historical v1.1 / 1001 baseline.
+  assert.equal((await upload(worker, env, 'v1.1', 1001)).status, 200);
+  assert.equal((await upload(worker, env, 'v1.2', 1002)).status, 200);
+  // A lower unused versionCode is a valid rollback and becomes current.
+  assert.equal((await upload(worker, env, 'v1.0', 1000)).status, 200);
+
+  const current = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
+  assert.equal((await current.json()).versionCode, 1000);
+
+  const history = await worker.fetch(new Request('https://apk.example/admin/android-app/versions', {
+    headers: { Authorization: 'Bearer admin-token' }
+  }), env);
+  assert.equal(history.status, 200);
+  const versions = (await history.json()).versions;
+  assert.deepEqual(versions.map(row => row.versionCode), [1000, 1002, 1001]);
+  assert.equal(versions[0].isCurrent, true);
+  assert.equal(versions[0].canDelete, false);
+  assert.equal(versions[1].canDelete, true);
+
+  const protectedCurrent = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1000', {
+    method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
+  }), env);
+  assert.equal(protectedCurrent.status, 409);
+
+  const deletedOlder = await worker.fetch(new Request('https://apk.example/admin/android-app/versions/1002', {
+    method: 'DELETE', headers: { Authorization: 'Bearer admin-token' }
+  }), env);
+  assert.equal(deletedOlder.status, 200);
+  assert.equal(env.DB.releases.has(1002), false);
+
+  const duplicateCode = await upload(worker, env, 'v1.2', 1002);
+  assert.equal(duplicateCode.status, 409);
+  const stillCurrent = await worker.fetch(new Request('https://apk.example/public/android-app'), env);
+  assert.equal((await stillCurrent.json()).versionCode, 1000);
 });
 
 test('Admin can delete an archived R2 APK, but never the current release', async () => {
