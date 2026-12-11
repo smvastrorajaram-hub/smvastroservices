@@ -126,12 +126,14 @@ final class NativeWorldwidePlaceSearch {
                 throw new InterruptedException("Worldwide state/country search superseded.");
             }
             JSONArray group = groups.optJSONArray(i);
-            if (group == null || group.length() < 3) continue;
+            if (group == null || group.length() < 4) continue;
             String term = group.optString(0, "").trim();
             int weight = Math.max(4, Math.min(5, group.optInt(1, 5)));
+            boolean wordStart = group.optBoolean(2, false);
             int termScore = score(term, needle);
             if (termScore > 3) continue;
-            JSONArray references = group.optJSONArray(2);
+            if (wordStart) termScore = Math.max(2, termScore);
+            JSONArray references = group.optJSONArray(3);
             if (references == null) continue;
             int finalScore = termScore + weight;
             // Each grouped admin term can refer to many towns. Its references

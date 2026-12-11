@@ -433,16 +433,16 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(offline, /native\/places\/india\//);
   assert.match(offline, /row[.]optString\(6, ""\)/);
   assert.match(offline, /offline-india/);
-  assert.match(offline, /complete 557,995-record GeoNames dataset/);
-  assert.match(offline, /cachedShard/);
+  assert.match(offline, /Each GeoNames ID appears once/);
+  assert.match(offline, /cachedIndexShard/);
   assert.match(offline, /cachedSearch/);
   assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
-  assert.match(offline, /isAsciiSearch/);
+  assert.match(offline, /GZIPInputStream/);
   assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
-  assert.match(offline, /scoreNormalized/);
+  assert.match(offline, /private static int score\(/);
   assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
-  assert.match(gradle, /manifest[.]shards[.]each/);
-  assert.match(gradle, /Required English P-shard for Perambalur/);
+  assert.match(gradle, /sourceManifest[.]shards[.]each/);
+  assert.match(gradle, /compact native India P-index is missing/);
   const manifest = JSON.parse(await read('public/horoscope/offline/places/india-manifest.json'));
   const pRows = JSON.parse(await read('public/horoscope/offline/places/india/p.json'));
   assert.equal(manifest.records, 557995);
@@ -542,15 +542,23 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   const worldwideSearch = await read(appDir + 'NativeWorldwidePlaceSearch.java');
   const activity = await read(appDir + 'NativeHoroscopeActivity.java');
   const generator = await read('scripts/build-native-worldwide-places.mjs');
+  const indiaGenerator = await read('scripts/build-native-india-places.mjs');
   const workflow = await read('.github/workflows/build-smv-horoscope-production-apk.yml');
 
   assert.match(indiaManifest, /"records":557995/);
   assert.ok(gradle.includes('public/horoscope/offline/places/india-manifest.json'));
   assert.ok(gradle.includes('public/horoscope/offline/places/india'));
+  assert.ok(gradle.includes('generatedNativeIndiaPlaceAssets'));
+  assert.ok(!gradle.includes('generatedOfflinePlaceAssets'));
+  assert.ok(gradle.includes('prepareNativeIndiaPlaceAssets'));
   assert.ok(gradle.includes('generatedOfflineWorldwidePlaceAssets'));
   assert.ok(gradle.includes('verifyOfflineIndiaPlaceAssets'));
   assert.ok(gradle.includes('verifyOfflineWorldwidePlaceAssets'));
   assert.match(indiaSearch, /native\/places\/india\//);
+  assert.match(indiaSearch, /GZIPInputStream/);
+  assert.ok(indiaSearch.includes('ASSET_ROOT + "records/"'));
+  assert.ok(indiaSearch.includes('ASSET_ROOT + "index/"'));
+  assert.ok(indiaSearch.includes('ASSET_ROOT + "admin/"'));
   assert.match(indiaSearch, /offline-india/);
   assert.match(worldwideSearch, /native\/places\/worldwide\//);
   assert.match(worldwideSearch, /GZIPInputStream/);
@@ -564,6 +572,10 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   // The location-data credit card is intentionally not rendered in the native UI.
   // Keep attribution in the worldwide dataset generator/source metadata.
   assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
+
+  assert.match(indiaGenerator, /duplicateRecordAppearancesRemoved/);
+  assert.match(indiaGenerator, /Conflicting data for India GeoNames ID/);
+  assert.match(indiaGenerator, /gzipSync/);
   assert.match(generator, /cities500\.zip/);
   assert.match(generator, /countryCode === INDIA_COUNTRY_CODE/);
   assert.match(generator, /gzipSync/);

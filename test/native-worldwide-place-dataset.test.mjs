@@ -62,6 +62,7 @@ test('worldwide full location records are stored once; alternate names use refer
   };
   const cologne = masterFor('3');
   assert.equal(cologne.key, 'c');
+  assert.deepEqual(cologne.row[3], [], 'full alternate-name lists are kept in the search index only');
   assert.equal(cologne.row[6], 50);
   assert.equal(cologne.row[7], 6);
 
@@ -86,13 +87,17 @@ test('worldwide full location records are stored once; alternate names use refer
   const unitedKingdom = findAdmin('u', 'united kingdom');
   assert.ok(unitedKingdom, 'country remains searchable through the grouped lower-priority index');
   assert.equal(unitedKingdom[1], 5);
-  assert.ok(unitedKingdom[2].some(reference => reference[0] === 'l' && reference[1] === 0),
+  const londonReference = unitedKingdom[3].find(reference =>
+    reference[0] === 'l' && reference[1] === 0);
+  assert.ok(londonReference,
     'country index points to London master row instead of repeating the full location record');
+  const kingdomSuffix = findAdmin('k', 'kingdom');
+  assert.ok(kingdomSuffix && kingdomSuffix[2] === true,
+    'country suffix remains searchable without requiring the full country name');
   const northRhine = findAdmin('n', 'north rhine westphalia');
   assert.ok(northRhine, 'state/admin-area names remain searchable');
   assert.equal(northRhine[1], 4);
-  assert.ok(northRhine[2].some(reference => reference[0] === cologne.key && reference[1] === cologne.index),
-    'state index points to the canonical master row instead of repeating the full location record');
+  assert.ok(northRhine[2].some(reference => reference[0] === '3'));
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });

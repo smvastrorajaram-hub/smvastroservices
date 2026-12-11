@@ -35,6 +35,21 @@ test('SMV ASTRO production APK rebuilds when its root UI cache or location searc
   }
 });
 
+
+test('SMV HOROSCOPE rebuilds when its compact native India place database or source shards change', () => {
+  for (const trigger of ['pull_request', 'push']) {
+    const block = section(horoscope, trigger);
+    for (const file of [
+      'scripts/build-native-india-places.mjs',
+      'test/native-india-place-dataset.test.mjs',
+      'public/horoscope/offline/places/india-manifest.json',
+      'public/horoscope/offline/places/india/**'
+    ]) {
+      assert.ok(block.includes('"' + file + '"'), trigger + ' HOROSCOPE trigger misses ' + file);
+    }
+  }
+});
+
 test('SMV HOROSCOPE and SMV CALENDAR have separate scoped production rebuild triggers', () => {
   for (const trigger of ['pull_request', 'push']) {
     const horoscopeBlock = section(horoscope, trigger);

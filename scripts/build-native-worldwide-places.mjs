@@ -91,10 +91,12 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
  * Each search-index row stores a master-shard/row reference, sort metadata,
  * and normalized terms. Alternate names never copy full location records.
  */
+const WORLD_SEARCH_KEYS = [...'abcdefghijklmnopqrstuvwxyz', 'other'];
+
 export function buildWorldPlaceShards(records) {
   const masterShards = new Map();
-  const indexShards = new Map();
-  const adminShards = new Map();
+  const indexShards = new Map(WORLD_SEARCH_KEYS.map(key => [key, []]));
+  const adminShards = new Map(WORLD_SEARCH_KEYS.map(key => [key, new Map()]));
 
   for (const place of records) {
     const masterKey = chooseWorldShardKey(place.name);
@@ -106,7 +108,7 @@ export function buildWorldPlaceShards(records) {
       place.id,
       place.name,
       place.asciiName,
-      place.aliases,
+      [],
       place.country,
       place.admin1,
       place.latitude,
@@ -147,30 +149,29 @@ export function buildWorldPlaceShards(records) {
     const addAdminReference = (raw, weight) => {
       const term = normalizeName(raw);
       if (!term) return;
-      const initial = chooseWorldShardKey(term);
-      if (!adminShards.has(initial)) adminShards.set(initial, new Map());
-      const groups = adminShards.get(initial);
-      const groupKey = weight + "\u0000" + term;
-      if (!groups.has(groupKey)) groups.set(groupKey, {term, weight, references: []});
-      groups.get(groupKey).references.push([masterKey, masterRowIndex, population]);
+      const words = term.split(' ');
+      for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+        const searchTerm = words.slice(wordIndex).join(' ');
+        if (!searchTerm) continue;
+        const wordStart = wordIndex > 0;
+        const initial = chooseWorldShardKey(searchTerm);
+        const groups = adminShards.get(initial);
+        const groupKey = weight + "\u0000" + wordStart + "\u0000" + searchTerm;
+        if (!groups.has(groupKey)) groups.set(groupKey, {
+          term:searchTerm, weight, wordStart, references:[]
+        });
+        groups.get(groupKey).references.push([masterKey, masterRowIndex, population]);
+      }
     };
     addAdminReference(place.admin1, 4);
     addAdminReference(place.country, 5);
   }
 
-  // Runtime search always opens the shard for the query's first character.
-  // Keep an explicit empty gzip shard for initials with no current records so
-  // those ordinary queries return "no matches" instead of a missing-asset error.
-  for (const initial of [...'abcdefghijklmnopqrstuvwxyz', 'other']) {
-    if (!indexShards.has(initial)) indexShards.set(initial, []);
-    if (!adminShards.has(initial)) adminShards.set(initial, new Map());
-  }
-
-  const compactAdminShards = new Map();
+  const compactAdminShards = new Map(WORLD_SEARCH_KEYS.map(key => [key, []]));
   for (const [initial, groups] of adminShards) {
     compactAdminShards.set(initial, [...groups.values()]
       .sort((a, b) => a.term.localeCompare(b.term) || a.weight - b.weight)
-      .map(group => [group.term, group.weight, group.references.sort((a, b) =>
+      .map(group => [group.term, group.weight, group.wordStart, group.references.sort((a, b) =>
         (b[2] - a[2]) || a[0].localeCompare(b[0]) || (a[1] - b[1]))]));
   }
 

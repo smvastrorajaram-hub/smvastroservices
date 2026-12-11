@@ -10,7 +10,7 @@ def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, re
         .every { value -> value != null && !value.trim().isEmpty() }
 
 def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
-def generatedOfflinePlaceAssets = layout.buildDirectory.dir("generated/offlinePlaceAssets")
+def generatedNativeIndiaPlaceAssets = layout.buildDirectory.dir("generated/nativeIndiaPlaceAssets")
 def generatedOfflineWorldwidePlaceAssets = layout.buildDirectory.dir("generated/offlineWorldwidePlaceAssets")
 def generatedNativeHoroscopeEngineAssets = layout.buildDirectory.dir("generated/nativeHoroscopeEngineAssets")
 
@@ -38,7 +38,8 @@ android {
             }
             // Keep the large India-place pack in HOROSCOPE only, not the shared
             // native calculation library or the separate CALENDAR APK.
-            assets.srcDir(generatedOfflinePlaceAssets.get().asFile)
+            // Android gets the compact native-only format; browser/PWA keeps the public JSON shards unchanged.
+            assets.srcDir(generatedNativeIndiaPlaceAssets.get().asFile)
             assets.srcDir(generatedOfflineWorldwidePlaceAssets.get().asFile)
             // Only the Horoscope calculation bundle belongs in the Horoscope APK.
             assets.srcDir(generatedNativeHoroscopeEngineAssets.get().asFile)
@@ -91,41 +92,106 @@ dependencies {
 }
 
 
-tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
-    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
-        into "native/places"
-    }
-    from("${repoRoot}/public/horoscope/offline/places/india") {
+tasks.register("prepareNativeIndiaPlaceAssets", Exec) {
+    inputs.file("${repoRoot}/public/horoscope/offline/places/india-manifest.json")
+    inputs.files(fileTree("${repoRoot}/public/horoscope/offline/places/india") {
         include "*.json"
-        into "native/places/india"
-    }
-    into generatedOfflinePlaceAssets.get().asFile
+    })
+    inputs.file("${repoRoot}/scripts/build-native-india-places.mjs")
+    outputs.dir(generatedNativeIndiaPlaceAssets)
+    commandLine "node", "${repoRoot}/scripts/build-native-india-places.mjs",
+            generatedNativeIndiaPlaceAssets.get().asFile.absolutePath
 }
 
 tasks.register("verifyOfflineIndiaPlaceAssets") {
-    dependsOn("prepareOfflineIndiaPlaceAssets")
+    dependsOn("prepareNativeIndiaPlaceAssets")
     doLast {
-        def placesRoot = new File(generatedOfflinePlaceAssets.get().asFile, "native/places")
-        def manifestFile = new File(placesRoot, "india-manifest.json")
-        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
-            throw new GradleException("Offline India place manifest was not packaged: " + manifestFile)
+        def sourceRoot = new File("${repoRoot}/public/horoscope/offline/places")
+        def sourceManifestFile = new File(sourceRoot, "india-manifest.json")
+        def outputRoot = new File(generatedNativeIndiaPlaceAssets.get().asFile,
+                "native/places/india")
+        def outputManifestFile = new File(outputRoot, "manifest.json")
+        if (!sourceManifestFile.isFile() || sourceManifestFile.length() == 0L) {
+            throw new GradleException("The original public India place manifest is missing.")
         }
-        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
-        long expectedRecords = (manifest.records ?: 0) as long
-        long foundBytes = 0L
-        manifest.shards.each { key, shard ->
-            def shardFile = new File(new File(placesRoot, "india"), shard.file.toString())
-            if (!shardFile.isFile() || shardFile.length() == 0L) {
-                throw new GradleException("Offline India place shard is missing or empty: " + shardFile)
+        if (!outputManifestFile.isFile() || outputManifestFile.length() == 0L) {
+            throw new GradleException("The compact native India place manifest was not generated.")
+        }
+
+        def sourceManifest = new groovy.json.JsonSlurper().parse(sourceManifestFile)
+        def manifest = new groovy.json.JsonSlurper().parse(outputManifestFile)
+        long expectedRecords = (sourceManifest.records ?: 0) as long
+        long sourceRows = 0L
+        sourceManifest.shards.each { key, shard ->
+            def sourceFile = new File(new File(sourceRoot, "india"), shard.file.toString())
+            if (!sourceFile.isFile() || sourceFile.length() == 0L) {
+                throw new GradleException("Original public India location shard is missing: " + sourceFile)
             }
-            foundBytes += shardFile.length()
+            sourceRows += (shard.records ?: 0) as long
         }
-        def pShard = new File(new File(placesRoot, "india"), "p.json")
-        if (!pShard.isFile() || pShard.length() == 0L) {
-            throw new GradleException("Required English P-shard for Perambalur is missing from HOROSCOPE APK assets.")
+
+        if (expectedRecords < 500000L
+                || ((manifest.records ?: 0) as long) != expectedRecords
+                || ((manifest.masterRecordCount ?: 0) as long) != expectedRecords) {
+            throw new GradleException("Compact native India master record count differs from the original GeoNames manifest.")
         }
-        logger.lifecycle("Verified offline India place assets: " + manifest.shards.size() +
-                " shards, " + expectedRecords + " records, " + foundBytes + " bytes.")
+        long duplicateAppearances = sourceRows - expectedRecords
+        if (sourceRows != ((manifest.sourceRowAppearances ?: -1) as long)
+                || duplicateAppearances < 0L
+                || duplicateAppearances != ((manifest.duplicateRecordAppearancesRemoved ?: -1) as long)) {
+            throw new GradleException("Native India duplicate-record accounting does not match the original source shards.")
+        }
+
+        long masterBytes = 0L
+        (manifest.masterShards ?: [:]).each { key, shard ->
+            def file = new File(new File(outputRoot, "records"), shard.file.toString())
+            if (!file.isFile() || file.length() == 0L || !file.name.endsWith(".json.gz")) {
+                throw new GradleException("Native India master shard is missing or not gzip-compressed: " + file)
+            }
+            masterBytes += file.length()
+        }
+        long indexBytes = 0L
+        long nameEntries = 0L
+        (manifest.indexShards ?: [:]).each { key, shard ->
+            def file = new File(new File(outputRoot, "index"), shard.file.toString())
+            if (!file.isFile() || file.length() == 0L || !file.name.endsWith(".json.gz")) {
+                throw new GradleException("Native India name-index shard is missing or not gzip-compressed: " + file)
+            }
+            indexBytes += file.length()
+            nameEntries += (shard.records ?: 0) as long
+        }
+        long adminBytes = 0L
+        long adminGroups = 0L
+        (manifest.adminShards ?: [:]).each { key, shard ->
+            def file = new File(new File(outputRoot, "admin"), shard.file.toString())
+            if (!file.isFile() || file.length() == 0L || !file.name.endsWith(".json.gz")) {
+                throw new GradleException("Native India district/state index shard is missing or not gzip-compressed: " + file)
+            }
+            adminBytes += file.length()
+            adminGroups += (shard.records ?: 0) as long
+        }
+        if (!manifest.masterShards || manifest.masterShards.isEmpty()
+                || !manifest.indexShards || manifest.indexShards.isEmpty()
+                || !manifest.adminShards || manifest.adminShards.isEmpty()
+                || nameEntries < expectedRecords || adminGroups == 0L) {
+            throw new GradleException("Compact native India master, name or district/state indexes are incomplete.")
+        }
+        if (!new File(new File(outputRoot, "index"), "p.json.gz").isFile()) {
+            throw new GradleException("The compact native India P-index is missing; Perambalur offline search would be affected.")
+        }
+
+        long foundBytes = masterBytes + indexBytes + adminBytes
+        if (((manifest.compressedBytes ?: -1) as long) != foundBytes
+                || ((manifest.masterCompressedBytes ?: -1) as long) != masterBytes
+                || ((manifest.indexCompressedBytes ?: -1) as long) != indexBytes
+                || ((manifest.adminCompressedBytes ?: -1) as long) != adminBytes) {
+            throw new GradleException("Compact native India manifest byte totals do not match generated gzip assets.")
+        }
+        logger.lifecycle("Verified compact native India places: " + expectedRecords +
+                " unique records from " + sourceRows + " source rows; removed " +
+                duplicateAppearances + " repeated shard appearances; " + foundBytes +
+                " compressed bytes (master " + masterBytes + ", names " + indexBytes +
+                ", district/state " + adminBytes + ").")
     }
 }
 
