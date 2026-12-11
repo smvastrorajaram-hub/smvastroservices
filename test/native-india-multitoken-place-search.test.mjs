@@ -90,7 +90,9 @@ test('Native India reader supports up to four meaningful words without editing t
   assert.match(reader, /MAX_QUERY_WORDS = 4/);
   assert.match(reader, /queryWords\(normalizedQuery\)/);
   assert.match(reader, /if \(words\.size\(\) == MAX_QUERY_WORDS\) break/);
-  assert.match(reader, /scorePlace\(place, queryWords, accentFallback\)/);
+  assert.match(reader, /scorePlaceWord\(place, word\)/);
+  assert.match(reader, /commonMatches/);
+  assert.match(reader, /INDEX_CACHE_LIMIT = 4/);
   assert.match(reader, /INDEX_ROOT = "native\/places\/india-search\//);
   assert.match(reader, /ASSET_ROOT = "native\/places\/india\//);
   assert.match(reader, /loadMasterShard\(context, place\.masterShardKey\)/);
@@ -100,4 +102,5 @@ test('Native India reader supports up to four meaningful words without editing t
   assert.match(script, /writeFile\(path\.join\(originalRoot, filename\), raw\)/,
     'Original source shard bytes must be copied unchanged into native APK assets.');
   assert.match(script, /maxQueryWords: 4/);
+  assert.match(script, /rows\.map\(row => row\.slice\(0, 7\)\)/);
 });
