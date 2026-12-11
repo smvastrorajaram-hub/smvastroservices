@@ -154,6 +154,8 @@ test('Website and Native Android translate every Rasi dignity label consistently
   // The Website applies its English dictionary to the rendered result text.
   assert.match(website, /if\(s\.primaryStatus\)return s\.primaryStatus/);
   assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
+});
+
 test('native Antaram table is horizontally centred within its full-width viewport', async () => {
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
   const fill = report.slice(report.indexOf('private void fillBhuktis'), report.indexOf('// ---------------------------------------------------------------- helpers'));
