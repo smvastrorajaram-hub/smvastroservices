@@ -29,8 +29,8 @@ test('all three production APKs exclude WebView Activities and compile only nati
   assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
-  // HOROSCOPE retains Android network permission only for worldwide place
-  // suggestions and timezone lookup; native email/account login is not included.
+  // HOROSCOPE has native Firebase login/registration and therefore must retain
+  // Android network permission; this is not a WebView dependency.
   assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
   assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
@@ -65,24 +65,6 @@ test('SMV ASTRO is a standalone native Firebase account app with server-authoriz
   assert.equal(manifest.includes('in.smvastroservices.horoscope'), false);
   assert.equal(manifest.includes('in.smvastroservices.calendar'), false);
 });
-
-test('SMV HOROSCOPE places a bilingual gender selector after the name and leaves date/time blank with format hints', async () => {
-  const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const name = source.indexOf('name = field(page, "ஜாதகப் பெயர் / Native Name", "")');
-  const gender = source.indexOf('TextView genderCaption = text("பாலினம் / Gender"');
-  const date = source.indexOf('date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "")');
-  const time = source.indexOf('time = field(page, "பிறந்த நேரம் / Birth time", "")');
-  assert.ok(name >= 0 && gender > name && date > gender && time > date,
-    'The Gender selector appears immediately after Native Name and before Date/Time.');
-  assert.ok(source.includes('genderMale = choice(genderRow, "ஆண்\\nMale"'));
-  assert.ok(source.includes('genderFemale = choice(genderRow, "பெண்\\nFemale"'));
-  assert.match(source, /setGender\("M"\)/);
-  assert.match(source, /setGender\("F"\)/);
-  assert.match(source, /date\.setHint\("DD\/MM\/YYYY or DD\/MM\/YYY"\)/);
-  assert.match(source, /time\.setHint\("HH:MM:SS"\)/);
-  assert.match(source, /input\.put\("gender", selectedGender\)/);
-});
-
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
   assert.match(parser, /year < 600 \|\| year > 2999/);
@@ -111,7 +93,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(horoscope, /setResultLanguage\(true\)/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.NORTH/);
   assert.match(horoscope, /HoroscopeChartView\.Style\.EAST/);
-  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), calculationDataLanguage\(\)/);
+  assert.match(horoscope, /timezone\.getText\(\)\.toString\(\), resultLanguage\(\)/);
   assert.match(horoscope, /runtime\.gochara\(gocharaInput\)/);
   assert.match(horoscope, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
   assert.doesNotMatch(horoscope, /appendJsonValue/);
@@ -141,105 +123,43 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(text, /"உத்திரட்டாதி"/);
 });
 
-test('Website and Native Android translate every Rasi dignity label consistently', async () => {
-  const dir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
-  const text = await read(dir + 'HoroscopeText.java');
-  const report = await read(dir + 'HoroscopeReport.java');
-  const website = await read('public/horoscope/horoscope.js');
-  const labels = [
-    ['உச்சம்', 'Exaltation'],
-    ['நீசம்', 'Debilitation'],
-    ['சமம்', 'Neutral'],
-    ['ஆட்சி', 'Own Sign'],
-    ['மூலத்திரிகோணம்', 'Moolatrikona'],
-    ['நட்பு', 'Friend'],
-    ['பகை', 'Enemy'],
-    ['உச்ச ராசி', 'Exalted Sign'],
-    ['நீச ராசி', 'Debilitated Sign'],
-    ['நடுநிலை', 'Neutral'],
-    ['சுய ராசி', 'Own Sign']
-  ];
-  for (const [tamil, english] of labels) {
-    assert.ok(text.includes(`put("${tamil}", "${english}")`),
-      'Native Android translation missing: ' + tamil + ' → ' + english);
-    assert.ok(website.includes(`'${tamil}':'${english}'`),
-      'Website translation missing: ' + tamil + ' → ' + english);
+test('native Calendar renders every SMV CALENDAR website section with native views', async () => {
+  const dir = 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/';
+  const calendar = await read(dir + 'NativeCalendarActivity.java');
+  const renderer = await read(dir + 'CalendarReportView.java');
+  const month = await read(dir + 'CalendarMonthView.java');
+  const chart = await read(dir + 'CalendarChartView.java');
+  const report = await read('public/horoscope/native-calendar-report.mjs');
+  // Result language and chart style selectors in the existing Calendar UI.
+  assert.match(calendar, /பலன் மொழி \/ Result Language/);
+  assert.match(calendar, /CalendarChartView\.Style\.NORTH/);
+  assert.match(calendar, /CalendarChartView\.Style\.EAST/);
+  assert.match(calendar, /optJSONArray\(englishResult \? "en" : "ta"\)/);
+  // Janma Moon sign / Nakshatra / Pada pickers, month grid, Muhurtham and Rasi Palan panels.
+  assert.match(calendar, /starsInRasi\(int rasi\)/);
+  assert.match(calendar, /padasInRasi\(int star, int rasi\)/);
+  assert.match(calendar, /buildMuhurthamPanel\(\)/);
+  assert.match(calendar, /buildPalanPanel\(\)/);
+  assert.match(month, /onShift\(int months\)/);
+  assert.match(chart, /enum Style \{ SOUTH, NORTH, EAST \}/);
+  for (const type of ['"kv"', '"cards"', '"table"', '"tags"', '"chart"', '"muhurtham"', '"rasiPalan"']) {
+    assert.ok(renderer.includes(type), 'Calendar renderer is missing block ' + type);
   }
-  // The Native report reads primaryStatus first and translates it through word().
-  assert.match(report, /String status = s\.optString\("primaryStatus", ""\)/);
-  assert.match(report, /HoroscopeText\.number\(s\.optDouble\("sunDistance"\), 2\) \+ "°", w\(status\)/);
-  assert.match(text, /return english \? pairValue\[1\] : pairValue\[0\]/);
-  // The Website applies its English dictionary to the rendered result text.
-  assert.match(website, /if\(s\.primaryStatus\)return s\.primaryStatus/);
-  assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
-});
-
-test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalculating', async () => {
-  const text = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeText.java');
-  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
-
-  // Vocabulary lookup accepts either the canonical Tamil token or an English token
-  // returned by older/generated reports, and maps both to the selected language.
-  assert.match(text, /WORDS\.put\(ta, pair\)/);
-  assert.match(text, /WORDS\.putIfAbsent\(en, pair\)/);
-  assert.match(text, /WORDS\.putIfAbsent\(en\.toLowerCase\(Locale\.ROOT\), pair\)/);
-
-  // Calculation data remains canonical; the selected language is applied at render time.
-  assert.match(activity, /private String calculationDataLanguage\(\) \{ return "ta"; \}/);
-  assert.doesNotMatch(activity, /resultLanguage\(\)/);
-  assert.match(activity, /lastResult = result/);
-  assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
-  assert.match(activity, /private void setResultLanguage\(boolean english\)[\s\S]*?renderReport\(\)/);
-  assert.match(report, /private String w\(String raw\) \{ return HoroscopeText\.word\(raw, en\); \}/);
-});
-
-test('Native HOROSCOPE offline locations start immediately and do not report a miss before both local databases finish', async () => {
-  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-
-  // Bundled India and worldwide searches start immediately; only network fallback is debounced.
-  assert.match(activity, /locationHandler\.post\(pendingLocationSearch\)/);
-  assert.match(activity, /locationHandler\.postDelayed\(pendingOnlineLocationSearch, 240L\)/);
-  assert.match(activity, /locationWorker\.submit\(\(\) ->/);
-  assert.match(activity, /locationWorldwideWorker\.submit\(\(\) ->/);
-  assert.match(activity, /indiaOfflineSearchTask\.cancel\(false\)/);
-  assert.match(activity, /worldwideOfflineSearchTask\.cancel\(false\)/);
-
-  // An empty India response must not hide results that the worldwide shard is still finding.
-  assert.match(activity, /indiaOfflineSearchComplete = true/);
-  assert.match(activity, /worldwideOfflineSearchComplete = true/);
-  assert.match(activity, /if \(!indiaOfflineSearchComplete \|\| !worldwideOfflineSearchComplete\)/);
-  assert.match(activity, /Offline இடத் தரவு தேடப்படுகிறது/);
-});
-
-test('native Antaram table is horizontally centred within its full-width viewport', async () => {
-  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
-  const fill = report.slice(report.indexOf('private void fillBhuktis'), report.indexOf('// ---------------------------------------------------------------- helpers'));
-  assert.match(fill, /centeredTable\(antara, rows\)/);
-  const start = report.indexOf('private void centeredTable(');
-  const end = report.indexOf('private void subTitle(', start);
-  assert.ok(start >= 0 && end > start, 'The dedicated centred-table helper must exist');
-  const helper = report.slice(start, end);
-  assert.match(helper, /scroll\.setFillViewport\(true\)/);
-  assert.match(helper, /viewport\.setGravity\(Gravity\.CENTER_HORIZONTAL\)/);
-  assert.match(helper, /ViewGroup\.LayoutParams\.MATCH_PARENT/);
-  assert.match(helper, /ViewGroup\.LayoutParams\.WRAP_CONTENT/);
-  // Other report tables continue to use the original non-centering helper.
-  assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
-});
-
-test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
-  const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
-  assert.match(calendar, /பஞ்சபட்சி நிலை/);
-  assert.match(calendar, /படுபட்சி/);
-  assert.match(calendar, /தற்போதைய பறவைத் தொழில்கள்/);
-  assert.match(calendar, /currentPeriod\(JSONArray periods, long timestamp\)/);
-  assert.match(calendar, /currentSub\(JSONArray subs, long timestamp\)/);
-  assert.match(calendar, /selectedTimestamp\(JSONObject input\)/);
-  assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
-  assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
-  assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+  assert.doesNotMatch(calendar, /appendNativeValue/);
+  // Website section order, built from the shared Calendar modules.
+  const order = ["'festivals'", "'dateDetails'", "'panchang'", "'dayTimings'", "'muhurtaLagna'", "'activities'",
+    "'muhurtham'", "'chandrashtama'", "'taraBala'", "'panchaPakshi'", "'hora'", "'transit'", "'saturn'",
+    "'grahaPeriods'", "'rasiPalan'"];
+  let last = -1;
+  for (const id of order) {
+    const index = report.indexOf('section(' + id);
+    assert.ok(index > last, 'Calendar report section out of order or missing: ' + id);
+    last = index;
+  }
+  assert.match(report, /from '\.\/calendar-pancha-pakshi\.mjs'/);
+  assert.match(report, /from '\.\/calendar-panchang-activities\.mjs'/);
+  assert.match(report, /from '\.\/calendar-muhurtham-event-catalog\.mjs'/);
+  assert.doesNotMatch(report, /\b(?:document|window|navigator)\b/);
 });
 
 
@@ -254,7 +174,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);
+  assert.match(horoscope, /பெயர் \/ Name/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
@@ -347,182 +267,52 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
   assert.match(astro, /background\.setColor\(fillColor\)/);
 });
 
-
-test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold accent without moving Result Language upward', async () => {
-  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-
-  assert.match(activity, /NativeUi\.addHeader\(page, this, "SMV HOROSCOPE", "ஜாதகம் \/ Horoscope"\)/);
-  assert.doesNotMatch(activity, /Website Horoscope|Native Offline Engine|ஜாதகம் •/);
-  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
-  const language = activity.indexOf('TextView languageCaption = text("பலன் மொழி / Result Language"');
-  assert.ok(create >= 0 && language > create);
-  assert.match(activity.slice(create, language), /NativeUi\.addGap\(page, this, 8\)/,
-    'The spacing after Create Horoscope offsets its upward adjustment so Result Language keeps its position.');
-  assert.match(activity, /private void heading\(String value, int textColor, int textSize\)/);
-  assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
-  assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
-  assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
-  assert.match(activity, /NativeUi\.addGap\(page, this, 4\);\s*heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\);\s*NativeUi\.addGap\(page, this, 8\)/);
-  assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
-  assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
-  assert.match(nativeUi, /HEADER_CENTERED = true/);
+test('SMV HOROSCOPE login initially shows only Email and Password; registration fields are opened separately', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const start = horoscope.indexOf('heading("Firebase கணக்கு / Firebase Account")');
+  const end = horoscope.indexOf('NativeUi.addGap(page, this, 16)', start);
+  const authUi = horoscope.slice(start, end);
+  const visibleLogin = authUi.slice(0, authUi.indexOf('registrationFields = new LinearLayout(this)'));
+  assert.match(visibleLogin, /accountEmail = field\(page, "Email/);
+  assert.match(visibleLogin, /accountPassword = field\(page, "Password/);
+  assert.doesNotMatch(visibleLogin, /accountName|accountPhone|Registration/);
+  assert.match(authUi, /registrationFields\.setVisibility\(android[.]view[.]View\.VISIBLE\)/);
+  assert.match(authUi, /accountName = field\(registrationFields/);
+  assert.match(authUi, /accountPhone = field\(registrationFields/);
+  assert.match(authUi, /registerSubmit\.setOnClickListener/);
 });
 
-test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
-  const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const gradle = await read('smvhoroscopeproduction/build.gradle');
-
-  const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
-  assert.ok(header >= 0 && create > header, 'Create Horoscope begins immediately after the app header.');
-  assert.doesNotMatch(source, /Firebase|Email|Password|Register|Login|Logout|accountEmail|accountPassword|accountName|accountPhone|registrationFields|authStatus/i);
-  assert.doesNotMatch(source, /signInWithPassword|signUp|send-verification-email|send-password-reset-email|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker|AUTH_PREFS|SMV_FIREBASE_API_KEY/);
-  assert.match(source, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/,
-    'Previously saved native login credentials are removed when upgrading.');
-  assert.match(source, /locationSearch[.]addTextChangedListener/);
-  assert.match(source, /NativeInputParser[.]createInput/);
-  assert.match(source, /runtime[.]calculate\(input\)/);
-  assert.doesNotMatch(gradle, /SMV_FIREBASE_API_KEY|SMV_FIREBASE_PROJECT_ID|buildConfig true/);
-  assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /android[.]permission[.]INTERNET/,
-    'Internet remains enabled for worldwide location search and timezone lookup.');
-});
-
-test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', async () => {
-  const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
-  const horoscope = await read(base + 'NativeHoroscopeActivity.java');
-  const offline = await read(base + 'NativeIndiaPlaceSearch.java');
-  const gradle = await read('smvhoroscopeproduction/build.gradle');
-
+test('SMV HOROSCOPE birth location is selected through native text search and resolves coordinates plus IANA timezone', async () => {
+  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const timeIndex = horoscope.indexOf('time = field(page, "பிறந்த நேரம்');
   const locationIndex = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம்');
   const calculateIndex = horoscope.indexOf('calculate = new Button(this)', locationIndex);
   assert.ok(timeIndex >= 0 && locationIndex > timeIndex && calculateIndex > locationIndex);
-
-  assert.match(horoscope, /locationSearch[.]addTextChangedListener/);
-  assert.match(horoscope, /locationHandler\.post\(pendingLocationSearch\)/);
-  assert.match(horoscope, /postDelayed\(pendingOnlineLocationSearch, 240L\)/);
-  assert.match(horoscope, /locationResultsScroll/);
-  assert.match(horoscope, /locationResultsScroll = new LocationResultsScrollView\(this\)/);
-  assert.match(horoscope, /class LocationResultsScrollView extends ScrollView/);
-  assert.match(horoscope, /onInterceptTouchEvent\(android[.]view[.]MotionEvent event\)/);
-  assert.match(horoscope, /requestParentIntercept\(parent, listCanScroll\)/);
-  assert.match(horoscope, /if \(!listCanScroll\) \{/);
-  assert.match(horoscope, /outer form[\s\S]*ScrollView may take over on the next MOVE event/);
-  assert.doesNotMatch(horoscope, /locationResultsScroll[.]setOnTouchListener/);
-  assert.match(horoscope, /locationResultsScroll[.]post\(\(\) -> locationResultsScroll[.]scrollTo\(0, 0\)\)/);
-  assert.match(horoscope, /Offline இடத் தரவைத் திறக்க முடியவில்லை/);
-  assert.match(horoscope, /NativeIndiaPlaceSearch[.]search\(\s*getApplicationContext\(\), query, 70\)/);
-  assert.match(horoscope, /locationOnlineWorker[.]submit/);
-  assert.match(horoscope, /locationWorker[.]submit/);
-  assert.doesNotMatch(horoscope, /activeOfflineLocationSearch/);
-  assert.match(horoscope, /onlineConnection[.]disconnect\(\)/);
-  assert.match(horoscope, /locationTimezoneWorker[.]execute/);
-  assert.match(horoscope, /setConnectTimeout\(2500\)/);
-  assert.match(horoscope, /setReadTimeout\(3500\)/);
-  assert.match(horoscope, /"&limit=70&lang=en"/);
-  assert.doesNotMatch(horoscope, /locationSearchButton|new AlertDialog[.]Builder/);
-  assert.match(horoscope, /String bundledZone = place[.]optString\("timezone"/);
-  assert.match(horoscope, /applyBirthLocation\(place, lat, lon, bundledZone\)/);
-  assert.match(horoscope, /\/api\/locations\/timezone\?lat=/);
-  assert.match(horoscope, /latitude[.]setText\(String[.]valueOf\(lat\)\)/);
-  assert.match(horoscope, /longitude[.]setText\(String[.]valueOf\(lon\)\)/);
-  assert.match(horoscope, /timezone[.]setText\(zoneId\)/);
-  assert.match(offline, /bundled-india-place-data/);
-
-  assert.match(offline, /native\/places\/india\//);
-  assert.match(offline, /row[.]optString\(6, ""\)/);
-  assert.match(offline, /offline-india/);
-  assert.match(offline, /complete 557,995-record GeoNames dataset/);
-  assert.match(offline, /cachedShard/);
-  assert.match(offline, /cachedSearch/);
-  assert.match(offline, /needle[.]startsWith\(previous[.]query\)/);
-  assert.match(offline, /isAsciiSearch/);
-  assert.match(offline, /toLowerCase\(Locale[.]ROOT\)/);
-  assert.match(offline, /scoreNormalized/);
-  assert.match(gradle, /verifyOfflineIndiaPlaceAssets/);
-  assert.match(gradle, /manifest[.]shards[.]each/);
-  assert.match(gradle, /Required English P-shard for Perambalur/);
-  const manifest = JSON.parse(await read('public/horoscope/offline/places/india-manifest.json'));
-  const pRows = JSON.parse(await read('public/horoscope/offline/places/india/p.json'));
-  assert.equal(manifest.records, 557995);
-  assert.ok(pRows.some(row => String(row[1]).toLowerCase() === 'perambalur'
-    || (Array.isArray(row[8]) && row[8].some(alias => String(alias).toLowerCase() === 'perambalur'))),
-    'The bundled P-shard contains Perambalur for offline-only search.');
-  assert.match(gradle, /public\/horoscope\/offline\/places\/india/);
-  assert.match(gradle, /include "[*][.]json"/);
-  assert.match(gradle, /native\/places\/india/);
+  assert.ok(horoscope.includes('LOCATION_BACKEND + "/api/locations/search?q="'));
+  assert.ok(horoscope.includes("/api/locations/timezone?lat="));
+  assert.match(horoscope, /setItems\(labels/);
+  assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
+  assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
+  assert.match(horoscope, /timezone\.setText\(zoneId\)/);
+  assert.match(horoscope, /Search Location மூலம் பிறந்த இடத்தைத் தேர்வு செய்யவும்/);
+  assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
 });
 
-test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row without literal slash-n text', async () => {
-  const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const start = horoscope.indexOf('LinearLayout styleRow = choiceRow()');
-  const end = horoscope.indexOf('refreshChoices();', start);
-  const row = horoscope.slice(start, end);
-  assert.match(row, /styleRow[.]setWeightSum\(3f\)/);
-  const north = row.indexOf('styleNorth = choice(styleRow');
-  const south = row.indexOf('styleSouth = choice(styleRow');
-  const east = row.indexOf('styleEast = choice(styleRow');
-  assert.ok(north >= 0 && south > north && east > south, 'North, South and East choices stay in that horizontal order.');
-  assert.ok(row.includes('"வட\\nNorth"') && row.includes('"தென்\\nSouth"') && row.includes('"கிழக்கு\\nEast"'),
-    'Each bilingual button uses a real Java newline escape.');
-  assert.doesNotMatch(row, /\\\\n/, 'No double-escaped slash-n is shown to the user.');
-  const refreshStart = horoscope.indexOf('private void refreshChoices()');
-  const refreshEnd = horoscope.indexOf('private LinearLayout choiceRow()', refreshStart);
-  const refresh = horoscope.slice(refreshStart, refreshEnd);
-  assert.match(refresh, /compactChartStyleChoice\(styleSouth\)/);
-  assert.match(refresh, /compactChartStyleChoice\(styleNorth\)/);
-  assert.match(refresh, /compactChartStyleChoice\(styleEast\)/);
-  assert.match(horoscope, /button[.]setMinWidth\(0\)/);
-  assert.match(horoscope, /button[.]setMinimumWidth\(0\)/);
-  assert.match(horoscope, /button[.]setMaxLines\(2\)/);
-});
-
-test('SMV HOROSCOPE displays birthplace coordinates below the place field and removes the manual UTC preview box', async () => {
+test('SMV HOROSCOPE exposes exact IANA UTC offset and converted UTC birth time in native UI', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
-  const placeField = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம் / Birth Place", "")');
-  const latitudeField = horoscope.indexOf('latitude = field(latitudeColumn, "Latitude", "")');
-  const longitudeField = horoscope.indexOf('longitude = field(longitudeColumn, "Longitude", "")');
-  assert.ok(placeField >= 0 && latitudeField > placeField && longitudeField > latitudeField,
-    'Latitude and Longitude boxes must appear immediately below the Birth Place field, in that order.');
-  assert.match(horoscope, /latitude\.setFocusable\(false\)/);
-  assert.match(horoscope, /longitude\.setFocusable\(false\)/);
-  assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
-  assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.match(horoscope, /heading\("UTC நேர மாற்றம் \/ UTC Time"\)/,
-    'The UTC Time section heading must remain visible.');
-  assert.match(horoscope, /utcStatus = text\("பிறந்த இடம் தேர்வு செய்த பிறகு/);
-  assert.match(horoscope, /NativeUi\.styleOutput\(utcStatus\)/);
-  assert.match(horoscope, /page\.addView\(utcStatus, params\(\)\)/);
-  assert.match(horoscope, /renderUtcTimeDisplay\(resolved\)/);
-  assert.match(horoscope, /பிறந்த இட Timezone:/);
-  assert.match(horoscope, /UTC Offset:/);
-  assert.match(horoscope, /UTC Date & Time:/);
-  assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime/,
-    'Only the manual Show UTC Time button must be removed; the UTC display stays visible.');
+  assert.match(horoscope, /UTC நேர மாற்றம் \/ UTC Time/);
+  assert.match(horoscope, /Show UTC Time \/ UTC நேரத்தைக் காட்டு/);
+  assert.match(horoscope, /runtime\.resolveBirthTime\(input\)/);
+  assert.match(horoscope, /utc\.optString\("utcOffsetLabel"\)/);
+  assert.match(horoscope, /utc\.optString\("utcDateTime"\)/);
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
   assert.match(engine, /export function resolveBirthTime\(input\)/);
   assert.ok(engine.includes("const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);"), "UTC resolver must use digit regexes rather than literal backslashes");
   assert.match(engine, /offsetMinutesAt\(timezone, date, time\)/);
   assert.match(engine, /utcDateTime: new Date\(utcMs\)\.toISOString\(\)/);
   assert.match(engine, /result\.utcContext = utcContext/);
-});
-
-test('Native HOROSCOPE calculation result sections have no rounded outer card border', async () => {
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
-  const start = nativeUi.indexOf('public static LinearLayout addSectionCard(');
-  const end = nativeUi.indexOf('/** Table cell;', start);
-  const section = nativeUi.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(section, /card\.setPadding\(0,/);
-  assert.doesNotMatch(section, /setBackground\(|setStroke\(|GradientDrawable/,
-    'Report section containers must not draw an outer card or border.');
-  assert.match(section, /heading\.setText\(title\)/);
-  assert.match(section, /card\.addView\(bar, barParams\)/);
-  assert.match(report, /NativeUi\.addSectionCard\(host, context/);
 });
 
 test('SMV CUSTOMER home shows one colored Register box instead of the Create Account section', async () => {
@@ -532,44 +322,4 @@ test('SMV CUSTOMER home shows one colored Register box instead of the Create Acc
   assert.doesNotMatch(home, /புதிய கணக்கு|Create an account|Customer Registration|பதிவுப் படிவத்தைத் திறக்க/);
   assert.match(customer, /private void registrationCard\(String title, Runnable action\)/);
   assert.match(customer, /background\.setColor\(0xFF1769AA\)/);
-});
-
-test('Native HOROSCOPE preserves all existing India offline places and adds a separate compressed worldwide database', async () => {
-  const appDir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
-  const gradle = await read('smvhoroscopeproduction/build.gradle');
-  const indiaManifest = await read('public/horoscope/offline/places/india-manifest.json');
-  const indiaSearch = await read(appDir + 'NativeIndiaPlaceSearch.java');
-  const worldwideSearch = await read(appDir + 'NativeWorldwidePlaceSearch.java');
-  const activity = await read(appDir + 'NativeHoroscopeActivity.java');
-  const generator = await read('scripts/build-native-worldwide-places.mjs');
-  const workflow = await read('.github/workflows/build-smv-horoscope-production-apk.yml');
-
-  assert.match(indiaManifest, /"records":557995/);
-  assert.ok(gradle.includes('public/horoscope/offline/places/india-manifest.json'));
-  assert.ok(gradle.includes('public/horoscope/offline/places/india'));
-  assert.ok(gradle.includes('generatedOfflineWorldwidePlaceAssets'));
-  assert.ok(gradle.includes('verifyOfflineIndiaPlaceAssets'));
-  assert.ok(gradle.includes('verifyOfflineWorldwidePlaceAssets'));
-  assert.match(indiaSearch, /native\/places\/india\//);
-  assert.match(indiaSearch, /offline-india/);
-  assert.match(worldwideSearch, /native\/places\/worldwide\//);
-  assert.match(worldwideSearch, /getAssets\(\)\.open\(ASSET_ROOT \+ key \+ "\.json"\)/);
-  assert.doesNotMatch(worldwideSearch, /GZIPInputStream/,
-    'The packaged APK expands generated .json.gz inputs into plain .json assets.');
-  assert.match(worldwideSearch, /bundled-world-geonames/);
-  assert.match(activity, /NativeIndiaPlaceSearch\.search/);
-  assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
-  assert.match(activity, /locationWorldwideWorker\.submit/);
-  assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
-  assert.match(activity, /worldwideOfflineLocationResults\.clear/);
-  assert.match(activity, /allOfflineRows\.sort/);
-  // The location-data credit card is intentionally not rendered in the native UI.
-  // Keep attribution in the worldwide dataset generator/source metadata.
-  assert.doesNotMatch(activity, /GeoNames\.org|CC BY 4\.0/);
-  assert.match(generator, /cities500\.zip/);
-  assert.match(generator, /countryCode === INDIA_COUNTRY_CODE/);
-  assert.match(generator, /gzipSync/);
-  assert.match(generator, /CC BY 4\.0/);
-  assert.match(workflow, /scripts\/build-native-worldwide-places\.mjs/);
-  assert.match(workflow, /test\/native-worldwide-place-dataset\.test\.mjs/);
 });

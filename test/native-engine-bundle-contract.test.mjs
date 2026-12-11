@@ -115,28 +115,23 @@ test('native Calendar entrypoint exposes the website calculation worker operatio
   const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(bridge, /engine == Engine\.HOROSCOPE \? "calculate" : "execute"/);
   const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  for (const operation of ['daily', 'monthly', 'muhurtham', 'chandrashtama', 'shaniGochara', 'panchangAt', 'solarSignRasiMana']) {
+  for (const operation of ['report', 'monthGrid', 'muhurthamCatalog', 'muhurthamSelect', 'rasiPalan']) {
     assert.ok(nativeUi.includes('"' + operation + '"'), 'Native Calendar UI is missing ' + operation);
+    assert.ok(source.includes(operation + ':'), 'Native Calendar engine is missing report operation ' + operation);
   }
 });
 
-test('SMV HOROSCOPE Native opens Create Horoscope without native email or Firebase account logic', async () => {
+test('SMV HOROSCOPE Native UI uses the existing Firebase project and server-side role resolver', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
   const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
-
-  const header = activity.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
-  assert.ok(header >= 0 && create > header);
-  assert.doesNotMatch(activity, /Firebase|Email|Password|Register|Login|Logout|signInWithPassword|signUp|emailVerified|securetoken[.]googleapis[.]com/i);
-  assert.doesNotMatch(activity, /accountEmail|accountPassword|accountName|accountPhone|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker/);
-  assert.match(activity, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/);
-  assert.match(activity, /locationSearch[.]addTextChangedListener/);
-  assert.match(activity, /NativeInputParser[.]createInput/);
-  assert.match(activity, /runtime[.]calculate\(input\)/);
+  for (const endpoint of ['signInWithPassword?key=', 'signUp?key=', 'register-customer-profile',
+    '/auth/send-verification-email', '/auth/send-password-reset-email', '/account/role',
+    'emailVerified', 'securetoken.googleapis.com']) {
+    assert.ok(activity.includes(endpoint), 'Native HOROSCOPE auth is missing ' + endpoint);
+  }
   assert.ok(gradle.includes('applicationId "in.smvastroservices.horoscope"'));
-  assert.doesNotMatch(gradle, /SMV_FIREBASE_API_KEY|SMV_FIREBASE_PROJECT_ID|buildConfig true/);
-  assert.ok(manifest.includes('android.permission.INTERNET'),
-    'Internet permission remains for worldwide location search and timezone lookup.');
-  assert.equal(activity.includes('WebView'), false);
+  assert.ok(gradle.includes('SMV_FIREBASE_PROJECT_ID') && gradle.includes('"smv-astro"'));
+  assert.ok(manifest.includes('android.permission.INTERNET'));
+  assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
 });
