@@ -13,6 +13,7 @@ import android.view.WindowInsets;
 import android.graphics.Insets;
 import android.text.InputType;
 import android.view.ViewGroup;
+import android.view.Gravity;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
