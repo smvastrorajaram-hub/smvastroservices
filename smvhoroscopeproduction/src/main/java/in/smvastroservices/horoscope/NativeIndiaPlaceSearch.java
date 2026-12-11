@@ -118,30 +118,33 @@ final class NativeIndiaPlaceSearch {
     private static List<JSONObject> searchMultipleWords(Context context, String phrase,
                                                          List<String> words, int requestedLimit)
             throws Exception {
-        Map<String, IndexedPlace> candidates = new LinkedHashMap<>();
         List<String> shardKeys = new ArrayList<>();
         for (String word : words) {
             String key = shardKey(word);
             if (!shardKeys.contains(key)) shardKeys.add(key);
         }
 
+        boolean accentFallback = !isAsciiSearch(phrase);
+        // Evaluate one source shard at a time and retain only matching places.
+        // This bounds peak memory on lower-end Android devices even when four
+        // distinct initials select several large India shards.
+        Map<String, Match> matchesById = new LinkedHashMap<>();
         for (String key : shardKeys) {
             IndexedShard shard = loadShard(context, key);
             for (IndexedPlace place : shard.places) {
-                candidates.putIfAbsent(place.id, place);
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("India multi-word location search superseded.");
+                }
+                int score = scoreMultipleWords(place, phrase, words, accentFallback);
+                if (score >= 99) continue;
+                Match previous = matchesById.get(place.id);
+                if (previous == null || score < previous.score) {
+                    matchesById.put(place.id, new Match(place, score));
+                }
             }
         }
 
-        boolean accentFallback = !isAsciiSearch(phrase);
-        List<Match> matches = new ArrayList<>();
-        for (IndexedPlace place : candidates.values()) {
-            if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedException("India multi-word location search superseded.");
-            }
-            int score = scoreMultipleWords(place, phrase, words, accentFallback);
-            if (score < 99) matches.add(new Match(place, score));
-        }
-
+        List<Match> matches = new ArrayList<>(matchesById.values());
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
                 .thenComparing(item -> item.place.name));
