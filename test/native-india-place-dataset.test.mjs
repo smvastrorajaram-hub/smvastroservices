@@ -109,7 +109,7 @@ test('India Tamil aliases retain the dedicated Tamil offline search shard', () =
   ];
   const result = buildIndiaPlaceShards([{shard:'c', rows:[row]}]);
   assert.equal(chooseIndiaPlaceShardKey('சென்னை'), 'ta');
-  assert.ok(findNameReference(result.indexShards, 'ta', 'சென்னை'));
+  assert.ok(findNameReference(result.indexShards, 'ta', 'சென்னை'.normalize('NFKD')));
 });
 
 test('India optimizer rejects conflicting rows for the same GeoNames ID instead of dropping one', () => {

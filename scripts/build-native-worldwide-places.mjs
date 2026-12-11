@@ -15,11 +15,15 @@ const MAX_ALIASES = 6;
 const MINIMUM_WORLD_RECORDS = 100000;
 
 function normalizeName(value) {
-  return String(value ?? '').normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  const decomposed = String(value ?? '').normalize('NFKD').toLowerCase();
+  // Latin accents are folded, while meaningful marks in Tamil and other
+  // writing systems remain available for native offline place search.
+  return decomposed
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
+}
+
 }
 
 export function chooseWorldShardKey(value) {

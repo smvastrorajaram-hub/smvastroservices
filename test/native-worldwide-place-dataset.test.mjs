@@ -97,7 +97,8 @@ test('worldwide full location records are stored once; alternate names use refer
   const northRhine = findAdmin('n', 'north rhine westphalia');
   assert.ok(northRhine, 'state/admin-area names remain searchable');
   assert.equal(northRhine[1], 4);
-  assert.ok(northRhine[2].some(reference => reference[0] === '3'));
+  assert.ok(northRhine[3].some(reference => reference[0] === 'c'),
+    'state/admin-area index points to the canonical Cologne master row');
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });

@@ -238,11 +238,11 @@ final class NativeWorldwidePlaceSearch {
     }
 
     private static String normalize(String value) {
-        return java.text.Normalizer.normalize(value == null ? "" : value,
-                        java.text.Normalizer.Form.NFKD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}]+", " ")
+        String decomposed = java.text.Normalizer.normalize(value == null ? "" : value,
+                        java.text.Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
+        // Preserve non-Latin combining marks, including Indic vowel signs.
+        return decomposed.replaceAll("(\\p{IsLatin})\\p{M}+", "$1")
+                .replaceAll("[^\\p{L}\\p{N}\\p{M}]+", " ")
                 .trim();
     }
 

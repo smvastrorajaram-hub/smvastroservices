@@ -10,11 +10,15 @@ const OUTPUT_ROOT = path.resolve(process.argv[2]
   || 'smvhoroscopeproduction/build/generated/nativeIndiaPlaceAssets');
 
 function normalizeIndiaPlaceName(value) {
-  return String(value ?? '').normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  const decomposed = String(value ?? '').normalize('NFKD').toLowerCase();
+  // Remove accent marks only from Latin letters. Indic vowel signs and
+  // combining marks are meaningful spelling; keep them in the searchable term.
+  return decomposed
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
+}
+
 }
 
 export function chooseIndiaPlaceShardKey(value) {

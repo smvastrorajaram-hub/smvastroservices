@@ -257,10 +257,11 @@ final class NativeIndiaPlaceSearch {
     }
 
     private static String normalize(String value) {
-        return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFKD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}]+", " ")
+        String decomposed = Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFKD)
+                .toLowerCase(Locale.ROOT);
+        // Fold Latin accents only; preserve Tamil and other Indic vowel signs.
+        return decomposed.replaceAll("(\\p{IsLatin})\\p{M}+", "$1")
+                .replaceAll("[^\\p{L}\\p{N}\\p{M}]+", " ")
                 .trim();
     }
 
