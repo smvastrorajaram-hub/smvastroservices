@@ -399,6 +399,9 @@ test('Native HOROSCOPE preserves all existing India offline places and adds a se
   assert.match(worldwideSearch, /bundled-world-geonames/);
   assert.match(activity, /NativeIndiaPlaceSearch\.search/);
   assert.match(activity, /NativeWorldwidePlaceSearch\.search/);
+  assert.match(activity, /locationWorldwideWorker\.execute/);
+  assert.match(activity, /updateWorldwideBirthLocationSuggestions/);
+  assert.match(activity, /worldwideOfflineLocationResults\.clear/);
   assert.match(activity, /offlineRows\.sort/);
   assert.match(activity, /GeoNames\.org/);
   assert.match(activity, /CC BY 4\.0/);
