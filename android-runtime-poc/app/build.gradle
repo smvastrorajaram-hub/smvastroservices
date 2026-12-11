@@ -4,6 +4,7 @@ plugins {
 
 def repoRoot = rootProject.projectDir.parentFile
 def generatedSwissAssets = layout.buildDirectory.dir("generated/swissRuntimeAssets")
+def generatedNativeEngineAssets = layout.buildDirectory.dir("generated/nativeEngineAssets")
 
 android {
     namespace "in.smvastroservices.runtimepoc"
@@ -35,6 +36,7 @@ android {
 
     sourceSets {
         main.assets.srcDir(generatedSwissAssets.get().asFile)
+        main.assets.srcDir(generatedNativeEngineAssets.get().asFile)
     }
 
     packaging {
@@ -127,6 +129,16 @@ tasks.register("prepareSwissRuntimeAssets") {
     }
 }
 
+tasks.register("prepareNativeEngineBundles", Exec) {
+    inputs.files(fileTree("${repoRoot}/public/horoscope") {
+        include "**/*.mjs"
+    })
+    inputs.file("${repoRoot}/scripts/build-native-engine-bundles.mjs")
+    outputs.dir(generatedNativeEngineAssets)
+    commandLine "node", "${repoRoot}/scripts/build-native-engine-bundles.mjs",
+            generatedNativeEngineAssets.get().asFile.absolutePath, "all"
+}
+
 tasks.named("preBuild").configure {
-    dependsOn("prepareSwissRuntimeAssets")
+    dependsOn("prepareSwissRuntimeAssets", "prepareNativeEngineBundles")
 }

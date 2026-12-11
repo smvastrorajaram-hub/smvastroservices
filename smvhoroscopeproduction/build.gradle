@@ -160,6 +160,7 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
         }
         long masterBytes = 0L
         long indexBytes = 0L
+        long adminBytes = 0L
         long masterRecordCount = 0L
         (manifest.masterShards ?: [:]).each { key, shard ->
             def shardFile = new File(new File(placesRoot, "records"), shard.file.toString())
@@ -185,16 +186,35 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
                 || !manifest.indexShards || manifest.indexShards.isEmpty() || indexEntryCount < expectedRecords) {
             throw new GradleException("Worldwide master/search-index shard inventories are incomplete.")
         }
-        long foundBytes = masterBytes + indexBytes
+        long adminGroups = 0L
+        long adminReferences = 0L
+        (manifest.adminShards ?: [:]).each { key, shard ->
+            def shardFile = new File(new File(placesRoot, "admin"), shard.file.toString())
+            if (!shardFile.isFile() || shardFile.length() == 0L || !shardFile.name.endsWith(".json.gz")) {
+                throw new GradleException("Worldwide grouped state/country shard is missing, empty or uncompressed: " + shardFile)
+            }
+            adminBytes += shardFile.length()
+            adminGroups += (shard.records ?: 0) as long
+        }
+        if (!manifest.adminShards || manifest.adminShards.isEmpty() || adminGroups == 0L) {
+            throw new GradleException("Worldwide grouped state/country search index is empty.")
+        }
+        long declaredAdminReferences = (manifest.adminReferenceCount ?: 0) as long
+        if (declaredAdminReferences < expectedRecords) {
+            throw new GradleException("Worldwide grouped state/country index does not cover each place with its country label.")
+        }
+        long foundBytes = masterBytes + indexBytes + adminBytes
         if (((manifest.compressedBytes ?: -1) as long) != foundBytes
                 || ((manifest.masterCompressedBytes ?: -1) as long) != masterBytes
-                || ((manifest.indexCompressedBytes ?: -1) as long) != indexBytes) {
+                || ((manifest.indexCompressedBytes ?: -1) as long) != indexBytes
+                || ((manifest.adminCompressedBytes ?: -1) as long) != adminBytes) {
             throw new GradleException("Worldwide manifest compressed-byte totals do not match the generated assets.")
         }
         logger.lifecycle("Verified worldwide offline places: " + expectedRecords +
                 " unique non-India records, " + manifest.masterShards.size() +
                 " master shards, " + manifest.indexShards.size() +
-                " search-index shards, " + foundBytes + " total compressed bytes.")
+                " name-index shards, " + manifest.adminShards.size() +
+                " grouped state/country shards, " + foundBytes + " total compressed bytes.")
     }
 }
 

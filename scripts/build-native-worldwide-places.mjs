@@ -94,6 +94,7 @@ export function buildWorldPlaceRecords(citiesText, countryNames = new Map(), adm
 export function buildWorldPlaceShards(records) {
   const masterShards = new Map();
   const indexShards = new Map();
+  const adminShards = new Map();
 
   for (const place of records) {
     const masterKey = chooseWorldShardKey(place.name);
@@ -128,19 +129,44 @@ export function buildWorldPlaceShards(records) {
     addTerm(place.asciiName);
     for (const alias of place.aliases) addTerm(alias);
 
+    const population = Math.max(0, Number(place.population) || 0);
     for (const [initial, terms] of termsByInitial) {
       if (!indexShards.has(initial)) indexShards.set(initial, []);
       const normalizedTerms = [...terms].sort((a, b) => a.localeCompare(b));
       indexShards.get(initial).push([
         masterKey,
         masterRowIndex,
-        Math.max(0, Number(place.population) || 0),
+        population,
         normalizedTerms
       ]);
     }
+
+    // State and country matching used to be a lower-priority fallback in the
+    // full-record shard scan. Store those labels once per grouped term and keep
+    // only compact master-row references for the places in that area.
+    const addAdminReference = (raw, weight) => {
+      const term = normalizeName(raw);
+      if (!term) return;
+      const initial = chooseWorldShardKey(term);
+      if (!adminShards.has(initial)) adminShards.set(initial, new Map());
+      const groups = adminShards.get(initial);
+      const groupKey = weight + "\u0000" + term;
+      if (!groups.has(groupKey)) groups.set(groupKey, {term, weight, references: []});
+      groups.get(groupKey).references.push([masterKey, masterRowIndex, population]);
+    };
+    addAdminReference(place.admin1, 4);
+    addAdminReference(place.country, 5);
   }
 
-  return {masterShards, indexShards};
+  const compactAdminShards = new Map();
+  for (const [initial, groups] of adminShards) {
+    compactAdminShards.set(initial, [...groups.values()]
+      .sort((a, b) => a.term.localeCompare(b.term) || a.weight - b.weight)
+      .map(group => [group.term, group.weight, group.references.sort((a, b) =>
+        (b[2] - a[2]) || a[0].localeCompare(b[0]) || (a[1] - b[1]))]));
+  }
+
+  return {masterShards, indexShards, adminShards: compactAdminShards};
 }
 
 export function parseCountryNames(text) {
@@ -265,12 +291,15 @@ async function main() {
       + ' usable non-India places; expected at least ' + MINIMUM_WORLD_RECORDS + '.');
   }
 
-  const {masterShards, indexShards} = buildWorldPlaceShards(records);
+  const {masterShards, indexShards, adminShards} = buildWorldPlaceShards(records);
   await rm(outputRoot, {recursive: true, force: true});
   const outputDir = path.join(outputRoot, 'native', 'places', 'worldwide');
   const master = await writeCompressedShards(path.join(outputDir, 'records'), masterShards);
   const index = await writeCompressedShards(path.join(outputDir, 'index'), indexShards);
-  const compressedBytes = master.compressedBytes + index.compressedBytes;
+  const admin = await writeCompressedShards(path.join(outputDir, 'admin'), adminShards);
+  const adminReferenceCount = [...adminShards.values()].flat()
+    .reduce((total, group) => total + group[2].length, 0);
+  const compressedBytes = master.compressedBytes + index.compressedBytes + admin.compressedBytes;
 
   const manifest = {
     version: 2,
@@ -281,14 +310,18 @@ async function main() {
     records: records.length,
     masterRecordCount: master.totalRows,
     indexEntryCount: index.totalRows,
+    adminGroupCount: admin.totalRows,
+    adminReferenceCount,
     masterCompressedBytes: master.compressedBytes,
     indexCompressedBytes: index.compressedBytes,
+    adminCompressedBytes: admin.compressedBytes,
     compressedBytes,
     excludedCountryCodes: [INDIA_COUNTRY_CODE],
     timezoneField: 'GeoNames IANA timezone',
     license: GEO_NAMES_LICENSE,
     masterShards: master.inventory,
-    indexShards: index.inventory
+    indexShards: index.inventory,
+    adminShards: admin.inventory
   };
   await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(path.join(outputDir, 'ATTRIBUTION.txt'),
@@ -302,7 +335,8 @@ async function main() {
 
   console.log('Prepared GeoNames worldwide offline places: ' + records.length
     + ' records; ' + masterShards.size + ' master shards (' + master.compressedBytes
-    + ' bytes) + ' + indexShards.size + ' search-index shards (' + index.compressedBytes
+    + ' bytes) + ' + indexShards.size + ' name-index shards (' + index.compressedBytes
+    + ' bytes) + ' + adminShards.size + ' grouped state/country shards (' + admin.compressedBytes
     + ' bytes) = ' + compressedBytes + ' compressed bytes.');
 }
 

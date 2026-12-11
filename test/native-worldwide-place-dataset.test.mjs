@@ -48,7 +48,7 @@ test('worldwide full location records are stored once; alternate names use refer
     {id:'2',name:'東京',asciiName:'Tokyo',aliases:[],country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',population:1000,countryCode:'JP'},
     {id:'3',name:'Cologne',asciiName:'Cologne',aliases:['Köln'],country:'Germany',admin1:'North Rhine-Westphalia',latitude:50,longitude:6,timezone:'Europe/Berlin',population:1000,countryCode:'DE'}
   ];
-  const {masterShards, indexShards} = buildWorldPlaceShards(records);
+  const {masterShards, indexShards, adminShards} = buildWorldPlaceShards(records);
   const masterRows = [...masterShards.values()].flat();
   assert.equal(masterRows.length, records.length, 'each full location row must occur exactly once');
   assert.equal(new Set(masterRows.map(row => row[0])).size, records.length, 'master IDs must be unique');
@@ -81,7 +81,16 @@ test('worldwide full location records are stored once; alternate names use refer
   assert.equal(masterFor('3').row[4], 'Germany', 'country remains present in the full master record');
   assert.equal(masterFor('3').row[5], 'North Rhine-Westphalia', 'state remains present in the full master record');
   assert.equal(findIndex('u', 'united kingdom'), undefined,
-    'country/state display data is not duplicated in each first-letter search shard');
+    'country/state labels are not copied into each name search entry');
+  const findAdmin = (initial, term) => (adminShards.get(initial) || []).find(row => row[0] === term);
+  const unitedKingdom = findAdmin('u', 'united kingdom');
+  assert.ok(unitedKingdom, 'country remains searchable through the grouped lower-priority index');
+  assert.equal(unitedKingdom[1], 5);
+  assert.ok(unitedKingdom[2].some(reference => reference[0] === '1'));
+  const northRhine = findAdmin('n', 'north rhine westphalia');
+  assert.ok(northRhine, 'state/admin-area names remain searchable');
+  assert.equal(northRhine[1], 4);
+  assert.ok(northRhine[2].some(reference => reference[0] === '3'));
   assert.equal(chooseWorldShardKey('München'), 'm');
   assert.equal(chooseWorldShardKey('東京'), 'other');
 });

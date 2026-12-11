@@ -158,3 +158,19 @@ test('the shared native library packages only Swiss data and each production APK
   assert.ok(builder.includes('smv-native-horoscope.js'));
   assert.ok(builder.includes('smv-native-calendar.js'));
 });
+
+
+test('the isolated Android runtime POC packages both engine bundles independently of the shared library', async () => {
+  const poc = await read('android-runtime-poc/app/build.gradle');
+  assert.ok(poc.includes('generatedNativeEngineAssets'));
+  assert.ok(poc.includes('prepareNativeEngineBundles'));
+  assert.ok(poc.includes('generatedNativeEngineAssets.get().asFile.absolutePath, "all"'));
+});
+
+
+test('the Horoscope POC keeps both native engine scripts in its application assets after shared-library slimming', async () => {
+  const poc = await read('android-runtime-poc/app/build.gradle');
+  assert.ok(poc.includes('generatedNativeEngineAssets'));
+  assert.ok(poc.includes('prepareNativeEngineBundles'));
+  assert.ok(poc.includes('generatedNativeEngineAssets.get().asFile.absolutePath, "all"'));
+});

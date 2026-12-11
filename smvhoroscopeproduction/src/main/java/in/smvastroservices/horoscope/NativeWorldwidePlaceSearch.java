@@ -29,6 +29,7 @@ final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
     private static final Object CACHE_LOCK = new Object();
     private static final int MASTER_CACHE_LIMIT = 8;
+    private static final int MAX_ADMIN_REFERENCES_PER_TERM = 300;
     private static volatile IndexedShard cachedIndexShard;
     private static volatile CachedSearch cachedSearch;
     private static final LinkedHashMap<String, JSONArray> MASTER_SHARD_CACHE =
@@ -50,7 +51,7 @@ final class NativeWorldwidePlaceSearch {
             candidates = previous.matches;
         }
 
-        List<Match> matches = new ArrayList<>();
+        Map<String, Match> bestByPlace = new HashMap<>();
         List<IndexedSearchEntry> matchingEntries = new ArrayList<>();
         for (IndexedSearchEntry entry : candidates) {
             if (Thread.currentThread().isInterrupted()) {
@@ -58,32 +59,38 @@ final class NativeWorldwidePlaceSearch {
             }
             int score = entry.score(needle);
             if (score < 99) {
-                matches.add(new Match(entry, score));
+                putBestMatch(bestByPlace, entry.masterShardKey, entry.masterRowIndex,
+                        entry.population, score);
                 matchingEntries.add(entry);
             }
         }
         cachedSearch = new CachedSearch(shard.key, needle, matchingEntries);
 
+        // Preserve the old lower-priority state/country fallback without copying
+        // those full labels and location records into every city-name index shard.
+        loadAdminMatches(context, needle, bestByPlace);
+
+        List<Match> matches = new ArrayList<>(bestByPlace.values());
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
-                .thenComparing(Comparator.comparingLong((Match item) -> item.entry.population).reversed())
-                .thenComparing(item -> item.entry.masterShardKey)
-                .thenComparingInt(item -> item.entry.masterRowIndex));
+                .thenComparing(Comparator.comparingLong((Match item) -> item.population).reversed())
+                .thenComparing(item -> item.masterShardKey)
+                .thenComparingInt(item -> item.masterRowIndex));
 
         int resultCount = Math.min(limit, matches.size());
         Map<String, JSONArray> loadedMasterShards = new HashMap<>();
         for (int i = 0; i < resultCount; i++) {
             Match match = matches.get(i);
-            String masterKey = match.entry.masterShardKey;
-            if (!loadedMasterShards.containsKey(masterKey)) {
-                loadedMasterShards.put(masterKey, loadMasterShard(context, masterKey));
+            if (!loadedMasterShards.containsKey(match.masterShardKey)) {
+                loadedMasterShards.put(match.masterShardKey,
+                        loadMasterShard(context, match.masterShardKey));
             }
         }
 
         List<JSONObject> result = new ArrayList<>(resultCount);
         for (int i = 0; i < resultCount; i++) {
             Match match = matches.get(i);
-            JSONArray masterRows = loadedMasterShards.get(match.entry.masterShardKey);
-            JSONArray row = masterRows == null ? null : masterRows.optJSONArray(match.entry.masterRowIndex);
+            JSONArray masterRows = loadedMasterShards.get(match.masterShardKey);
+            JSONArray row = masterRows == null ? null : masterRows.optJSONArray(match.masterRowIndex);
             if (row == null || row.length() < 11) continue;
 
             IndexedPlace place = IndexedPlace.fromRow(row);
@@ -100,6 +107,49 @@ final class NativeWorldwidePlaceSearch {
         }
         return result;
     }
+
+    private static void putBestMatch(Map<String, Match> bestByPlace, String masterKey,
+                                     int masterRowIndex, long population, int score) {
+        String key = masterKey + ":" + masterRowIndex;
+        Match previous = bestByPlace.get(key);
+        if (previous == null || score < previous.score) {
+            bestByPlace.put(key, new Match(masterKey, masterRowIndex, population, score));
+        }
+    }
+
+    private static void loadAdminMatches(Context context, String needle,
+                                         Map<String, Match> bestByPlace) throws Exception {
+        String key = shardKey(needle);
+        JSONArray groups = readGzipJsonArray(context, ASSET_ROOT + "admin/" + key + ".json.gz");
+        for (int i = 0; i < groups.length(); i++) {
+            if ((i & 255) == 0 && Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Worldwide state/country search superseded.");
+            }
+            JSONArray group = groups.optJSONArray(i);
+            if (group == null || group.length() < 3) continue;
+            String term = group.optString(0, "").trim();
+            int weight = Math.max(4, Math.min(5, group.optInt(1, 5)));
+            int termScore = score(term, needle);
+            if (termScore > 3) continue;
+            JSONArray references = group.optJSONArray(2);
+            if (references == null) continue;
+            int finalScore = termScore + weight;
+            // Each grouped admin term can refer to many towns. Its references
+            // are build-sorted by population, so a bounded prefix preserves the
+            // most useful suggestions without materializing an entire country.
+            int referenceLimit = Math.min(references.length(), MAX_ADMIN_REFERENCES_PER_TERM);
+            for (int j = 0; j < referenceLimit; j++) {
+                JSONArray reference = references.optJSONArray(j);
+                if (reference == null || reference.length() < 3) continue;
+                String masterKey = reference.optString(0, "").trim();
+                int rowIndex = reference.optInt(1, -1);
+                long population = Math.max(0L, reference.optLong(2, 0L));
+                if (masterKey.isEmpty() || rowIndex < 0) continue;
+                putBestMatch(bestByPlace, masterKey, rowIndex, population, finalScore);
+            }
+        }
+    }
+
 
     private static IndexedShard loadIndexShard(Context context, String key) throws Exception {
         IndexedShard current = cachedIndexShard;
@@ -169,6 +219,7 @@ final class NativeWorldwidePlaceSearch {
             return new JSONArray(output.toString("UTF-8"));
         }
     }
+
 
     private static String shardKey(String value) {
         int first = value.codePointAt(0);
@@ -285,10 +336,14 @@ final class NativeWorldwidePlaceSearch {
     }
 
     private static final class Match {
-        final IndexedSearchEntry entry;
+        final String masterShardKey;
+        final int masterRowIndex;
+        final long population;
         final int score;
-        Match(IndexedSearchEntry entry, int score) {
-            this.entry = entry;
+        Match(String masterShardKey, int masterRowIndex, long population, int score) {
+            this.masterShardKey = masterShardKey;
+            this.masterRowIndex = masterRowIndex;
+            this.population = population;
             this.score = score;
         }
     }

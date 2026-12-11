@@ -19,7 +19,7 @@ A selected master record retains its canonical and ASCII names, aliases, country
 
 ## Offline search behavior
 
-Only the relevant first-letter index shard is decompressed and searched for a query. The top matching references are ranked using the same exact/prefix/word-prefix/contains priorities and population ordering as the previous native implementation. Only the master shards needed to resolve the limited result list are then opened; a small bounded cache avoids repeatedly inflating the same master shard.
+Only the relevant first-letter name and grouped-admin index shards are decompressed and searched for a query. The top matching references are ranked using the same exact/prefix/word-prefix/contains priorities and population ordering as the previous native implementation. Only the master shards needed to resolve the limited result list are then opened; a small bounded cache avoids repeatedly inflating the same master shard.
 
 Search is local and works in airplane mode. The existing online GeoNames search remains an optional fallback and enrichment path. A selected bundled worldwide place already carries its IANA timezone, so selecting it does not need a network timezone request.
 
@@ -43,7 +43,7 @@ The HOROSCOPE Gradle pre-build checks both datasets separately:
 
 - India manifest and all existing India shards must still be present, including the p.json shard.
 - The GeoNames worldwide master store must contain at least 100,000 unique non-India records.
-- Master record IDs must be stored once, the search-index inventory must be non-empty, all listed gzip shards must exist, and the manifest's combined compressed-byte total must match the generated files.
+- Master record IDs must be stored once, the name-index and grouped-admin inventories must be non-empty, all listed gzip shards must exist, and the manifest's combined compressed-byte total must match the generated files.
 - The native worldwide search must continue to support aliases, ASCII names, country/state matching, coordinates and IANA timezone data.
 
 The signed HOROSCOPE Android workflow includes the generator and focused regression tests in its path filters and test gate.
