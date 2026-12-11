@@ -650,14 +650,14 @@ public final class NativeHoroscopeActivity extends Activity {
         Map<String, JSONObject> merged = new LinkedHashMap<>();
         // Reserve up to 35 suggestions for each offline source. Then backfill
         // any unused slots from whichever source still has more matches.
-        addUniqueLocationRows(merged, indiaRows, 35);
-        addUniqueLocationRows(merged, worldwideRows, 35);
+        addUniqueLocationRows(merged, indiaRows, 35, 70);
+        addUniqueLocationRows(merged, worldwideRows, 35, 70);
 
         List<JSONObject> allOfflineRows = new ArrayList<>(indiaRows);
         allOfflineRows.addAll(worldwideRows);
         allOfflineRows.sort(rankLocations);
-        addUniqueLocationRows(merged, allOfflineRows, 70);
-        addUniqueLocationRows(merged, onlineLocationResults, 70);
+        addUniqueLocationRows(merged, allOfflineRows, 70, 70);
+        addUniqueLocationRows(merged, onlineLocationResults, 70, 70);
 
         List<JSONObject> displayedRows = new ArrayList<>(merged.values());
         displayedRows.sort(rankLocations);
@@ -718,11 +718,16 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void addUniqueLocationRows(Map<String, JSONObject> target,
-                                       List<JSONObject> rows, int targetLimit) {
+                                       List<JSONObject> rows, int maxRowsToAdd,
+                                       int targetLimit) {
+        int added = 0;
         for (JSONObject place : rows) {
-            if (place == null || target.size() >= targetLimit) break;
+            if (place == null || target.size() >= targetLimit || added >= maxRowsToAdd) break;
             String key = locationResultKey(place);
-            if (!key.isEmpty()) target.putIfAbsent(key, place);
+            if (!key.isEmpty() && !target.containsKey(key)) {
+                target.put(key, place);
+                added++;
+            }
         }
     }
 
