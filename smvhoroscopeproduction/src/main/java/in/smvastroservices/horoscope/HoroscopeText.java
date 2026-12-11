@@ -103,7 +103,12 @@ final class HoroscopeText {
     }
 
     private static void put(String ta, String en) {
-        if (!WORDS.containsKey(ta)) WORDS.put(ta, new String[]{ta, en});
+        String[] pair = new String[]{ta, en};
+        WORDS.put(ta, pair);
+        // Engine output may already be English when an older result is re-rendered.
+        // Index both spellings so every language switch works on the same result.
+        WORDS.putIfAbsent(en, pair);
+        WORDS.putIfAbsent(en.toLowerCase(Locale.ROOT), pair);
     }
 
     /** Returns a data word (rasi, nakshatra, planet, panchang element) in the selected language. */
@@ -111,6 +116,7 @@ final class HoroscopeText {
         if (raw == null) return "—";
         String value = raw.trim();
         String[] pairValue = WORDS.get(value);
+        if (pairValue == null) pairValue = WORDS.get(value.toLowerCase(Locale.ROOT));
         if (pairValue == null) return value.isEmpty() ? "—" : value;
         return english ? pairValue[1] : pairValue[0];
     }
