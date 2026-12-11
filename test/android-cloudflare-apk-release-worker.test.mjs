@@ -57,14 +57,6 @@ class FakeD1 {
           const [uid, after] = args;
           return { count: db.attempts.filter(row => row.uid === uid && row.attempted_at >= after).length };
         }
-        if (sql.includes('ORDER BY version_code DESC LIMIT 1')) {
-          const appId = args[0] || 'astro';
-          return db.rowsFor(appId).sort((a, b) => b.version_code - a.version_code)[0] || null;
-        }
-        if (sql.includes('ORDER BY id DESC LIMIT 1')) {
-          const appId = args[0] || 'astro';
-          return db.rowsFor(appId).sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0] || null;
-        }
         if (sql.includes('WHERE app_id = ? AND version_code = ?')) {
           const [appId, versionCode] = args;
           return db.rowsFor(appId).filter(row => Number(row.version_code) === Number(versionCode))
@@ -73,6 +65,14 @@ class FakeD1 {
         if (sql.includes('WHERE app_id = ? AND id = ?')) {
           const [appId, releaseId] = args;
           return db.rowsFor(appId).find(row => Number(row.id) === Number(releaseId)) || null;
+        }
+        if (sql.includes('ORDER BY version_code DESC LIMIT 1')) {
+          const appId = args[0] || 'astro';
+          return db.rowsFor(appId).sort((a, b) => b.version_code - a.version_code)[0] || null;
+        }
+        if (sql.includes('ORDER BY id DESC LIMIT 1')) {
+          const appId = args[0] || 'astro';
+          return db.rowsFor(appId).sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0] || null;
         }
         if (sql.includes('WHERE version_code = ?')) return db.releases.get(Number(args[0])) || null;
         throw new Error('Unsupported FakeD1 first() SQL: ' + sql);
