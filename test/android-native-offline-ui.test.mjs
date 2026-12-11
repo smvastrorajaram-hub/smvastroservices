@@ -149,7 +149,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(horoscope, /பெயர் \/ Name/);
+  assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);
 });
 
 test('all four native account apps use the existing production smv-astro Firebase API key', async () => {
