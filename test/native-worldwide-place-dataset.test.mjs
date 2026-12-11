@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {deflateRawSync} from 'node:zlib';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
 import {
   buildWorldPlaceRecords,
   buildWorldPlaceShards,
@@ -61,6 +66,7 @@ test('worldwide GeoNames records are indexed by every searchable word and countr
   assert.ok(hasPlace('g', 'Cologne'), 'country search must find Cologne through Germany');
   assert.ok(hasPlace('n', 'Cologne'), 'multi-word administrative-area search must find Cologne');
   assert.ok(hasPlace('y', 'New York City'), 'state search must find New York');
+  assert.ok(hasPlace('s', 'New York City'), 'country-code lookup must find a US place');
   assert.ok(shards.get('other')?.some(row => row[1] === '東京'));
   assert.ok(shards.get('t')?.some(row => row[1] === '東京'));
   assert.equal(chooseWorldShardKey('München'), 'm');
@@ -106,4 +112,15 @@ test('GeoNames ZIP reader extracts the compressed cities500 text entry', () => {
   const expected = 'sample cities500 payload';
   const archive = makeDeflatedZipEntry('cities500.txt', expected);
   assert.equal(readZipEntry(archive, 'cities500.txt').toString('utf8'), expected);
+});
+
+test('Native Worldwide offline search accepts up to four meaningful query words', async () => {
+  const source = await readFile(path.join(root,
+    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeWorldwidePlaceSearch.java'), 'utf8');
+  assert.match(source, /MAX_QUERY_WORDS = 4/);
+  assert.match(source, /queryWords\(normalizedQuery\)/);
+  assert.match(source, /if \(words\.size\(\) == MAX_QUERY_WORDS\) break/);
+  assert.match(source, /scorePlace\(place, queryWords\)/);
+  assert.match(source, /if \(wordScore >= 99\) return 99/);
+  assert.match(source, /score\(place\.countryCode, word\)/);
 });
