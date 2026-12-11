@@ -126,7 +126,7 @@ test('SMV HOROSCOPE Native opens Create Horoscope without native email or Fireba
   const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
 
   const header = activity.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope")');
+  const create = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BORDER_GOLD, 17)');
   assert.ok(header >= 0 && create > header);
   assert.doesNotMatch(activity, /Firebase|Email|Password|Register|Login|Logout|signInWithPassword|signUp|emailVerified|securetoken[.]googleapis[.]com/i);
   assert.doesNotMatch(activity, /accountEmail|accountPassword|accountName|accountPhone|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker/);
