@@ -342,9 +342,8 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     /**
-     * Keep the stored calculation result in one canonical language. The report
-     * renderer translates it on every draw, so changing the selector never
-     * depends on the language used when the horoscope was first generated.
+     * Store calculation output in one canonical language. HoroscopeReport
+     * translates the stored result on every render without recalculation.
      */
     private String calculationDataLanguage() { return "ta"; }
 
@@ -396,15 +395,25 @@ public final class NativeHoroscopeActivity extends Activity {
         button.setOnClickListener(view -> action.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         int gap = dp(4);
-        lp.setMargins    private void attachBirthLocationAutocomplete() {
+        lp.setMargins(gap, gap, gap, gap);
+        row.addView(button, lp);
+        return button;
+    }
+
+    private EditText hiddenValue(String value) {
+        EditText input = new EditText(this);
+        input.setText(value);
+        input.setVisibility(android.view.View.GONE);
+        page.addView(input, params());
+        return input;
+    }
+
+    private void attachBirthLocationAutocomplete() {
         locationSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
             @Override public void afterTextChanged(Editable value) {
                 if (suppressLocationWatcher) return;
-
                 locationSearchGeneration++;
                 long generation = locationSearchGeneration;
                 String query = value == null ? "" : value.toString().trim();
@@ -412,11 +421,9 @@ public final class NativeHoroscopeActivity extends Activity {
                 latitude.setText("");
                 longitude.setText("");
                 timezone.setText("");
-
                 if (pendingLocationSearch != null) locationHandler.removeCallbacks(pendingLocationSearch);
                 if (pendingOnlineLocationSearch != null) locationHandler.removeCallbacks(pendingOnlineLocationSearch);
                 cancelPendingLocationSearches();
-
                 offlineLocationResults.clear();
                 worldwideOfflineLocationResults.clear();
                 onlineLocationResults.clear();
@@ -426,22 +433,18 @@ public final class NativeHoroscopeActivity extends Activity {
                 worldwideOfflineSearchComplete = false;
                 locationResults.removeAllViews();
                 locationResultsScroll.setVisibility(android.view.View.GONE);
-
                 if (query.length() < 2) {
                     locationStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும்.");
                     return;
                 }
-
                 locationStatus.setText("Offline இடங்களில் உடனடியாகத் தேடுகிறது…");
-                // Start both bundled offline sources as soon as the second character
-                // is entered. Do not let the online provider delay local results.
+                // Start bundled offline datasets on the second character.
                 pendingLocationSearch = () -> {
                     pendingLocationSearch = null;
                     searchOfflineBirthLocations(query, generation);
                 };
                 locationHandler.post(pendingLocationSearch);
-
-                // The online worldwide fallback is optional and deliberately debounced.
+                // Online worldwide results are an optional, debounced fallback.
                 pendingOnlineLocationSearch = () -> {
                     pendingOnlineLocationSearch = null;
                     searchOnlineBirthLocation(query, generation);
@@ -452,9 +455,8 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     /**
-     * Cancels queued offline work without interrupting an active shard load.
-     * An active load is allowed to finish and populate its cache; the newest
-     * query then reuses that parsed shard instead of reading the large asset again.
+     * Cancel queued offline work without interrupting an active shard load.
+     * Let an active load populate its cache so the newest query reuses it.
      */
     private void cancelPendingLocationSearches() {
         if (indiaOfflineSearchTask != null) {
@@ -475,14 +477,11 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void searchOfflineBirthLocations(String query, long generation) {
-        // India and worldwide datasets have independent workers. Both start now;
-        // either source may render its matches while the other is still searching.
         indiaOfflineSearchTask = locationWorker.submit(() -> {
             List<JSONObject> indiaRows;
             String indiaError = null;
             try {
-                indiaRows = NativeIndiaPlaceSearch.search(
-                        getApplicationContext(), query, 70);
+                indiaRows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
                 indiaRows = new ArrayList<>();
                 indiaError = error.getClass().getSimpleName() + ": " +
@@ -492,13 +491,11 @@ public final class NativeHoroscopeActivity extends Activity {
             String failure = indiaError;
             runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, failure));
         });
-
         worldwideOfflineSearchTask = locationWorldwideWorker.submit(() -> {
             List<JSONObject> worldwideRows;
             String worldwideError = null;
             try {
-                worldwideRows = NativeWorldwidePlaceSearch.search(
-                        getApplicationContext(), query, 70);
+                worldwideRows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
                 worldwideRows = new ArrayList<>();
                 worldwideError = error.getClass().getSimpleName() + ": " +
@@ -506,8 +503,7 @@ public final class NativeHoroscopeActivity extends Activity {
             }
             List<JSONObject> result = worldwideRows;
             String failure = worldwideError;
-            runOnUiThread(() -> updateWorldwideBirthLocationSuggestions(
-                    query, generation, result, failure));
+            runOnUiThread(() -> updateWorldwideBirthLocationSuggestions(query, generation, result, failure));
         });
     }
 
@@ -516,16 +512,6 @@ public final class NativeHoroscopeActivity extends Activity {
             List<JSONObject> onlineRows;
             try {
                 onlineRows = searchOnlineBirthLocations(query);
-            } catch (Exception error) {
-                onlineRows = new ArrayList<>();
-            }
-            if (onlineRows.isEmpty()) return;
-            List<JSONObject> result = onlineRows;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, false, result, null));
-        });
-    }
-
-query);
             } catch (Exception error) {
                 onlineRows = new ArrayList<>();
             }
@@ -796,7 +782,7 @@ query);
         try {
             JSONObject input = NativeInputParser.createInput(dateValue, timeValue,
                     latitude.getText().toString(), longitude.getText().toString(),
-                    zoneValue, calculationDataLanguage(), name.getText().toString());
+                    zoneValue, calculationDataLanguage(), name.getText().toString()
             runtime.resolveBirthTime(input).whenComplete((resolved, error) -> runOnUiThread(() -> {
                 if (generation != utcDisplayGeneration || error != null
                         || !dateValue.equals(date.getText().toString())
