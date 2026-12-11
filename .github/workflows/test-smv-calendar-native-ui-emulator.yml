@@ -51,7 +51,11 @@ jobs:
             echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
           fi
       - name: Build Calendar debug APK for emulator smoke test
-        run: gradle --no-daemon :smvcalendarproduction:assembleDebug
+        run: |
+          gradle --no-daemon :smvcalendarproduction:assembleDebug
+          echo "Generated Calendar APK files:"
+          find smvcalendarproduction/build/outputs -type f -name '*.apk' -print
+          test -n "$(find smvcalendarproduction/build/outputs -type f -name '*.apk' -print -quit)"
       - name: Launch Calendar and capture emulator UI
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -62,10 +66,16 @@ jobs:
           disable-linux-hw-accel: auto
           emulator-boot-timeout: 900
           disable-animations: true
+          working-directory: ${{ github.workspace }}
           script: |
             set -euo pipefail
-            apk="smvcalendarproduction/build/outputs/apk/debug/smvcalendarproduction-debug.apk"
-            test -s "$apk"
+            apk="$(find smvcalendarproduction/build/outputs -type f -name '*.apk' -print -quit)"
+            if [ -z "$apk" ] || [ ! -s "$apk" ]; then
+              echo "Calendar debug APK was not found in Gradle build outputs."
+              find smvcalendarproduction/build/outputs -maxdepth 5 -type f -print || true
+              exit 1
+            fi
+            echo "Installing Calendar debug APK: $apk"
             adb devices -l
             adb wait-for-device
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
