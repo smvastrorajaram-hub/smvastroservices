@@ -275,7 +275,7 @@ test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', a
   assert.match(horoscope, /locationOnlineWorker[.]execute/);
   assert.match(horoscope, /locationWorker[.]execute/);
   assert.doesNotMatch(horoscope, /activeOfflineLocationSearch/);
-  assert.match(horoscope, /activeOnlineLocationConnection[.]disconnect\(\)/);
+  assert.match(horoscope, /onlineConnection[.]disconnect\(\)/);
   assert.match(horoscope, /locationTimezoneWorker[.]execute/);
   assert.match(horoscope, /setConnectTimeout\(2500\)/);
   assert.match(horoscope, /setReadTimeout\(3500\)/);
