@@ -67,8 +67,12 @@ test('India native index finds locations through later name words, aliases, dist
   assert.equal(delhiEntry[0], 'n',
     'Index references must point to the canonical source shard, not duplicate alias shards');
   assert.equal(delhiEntry[1], 0);
-  assert.equal(delhiEntry[3], 'new delhi');
-  assert.deepEqual(delhiEntry[4], ['dilli', 'old delhi']);
+  assert.deepEqual(delhiEntry[3], ['delhi'],
+    'The d-shard stores only name tokens beginning with d.');
+  assert.deepEqual(delhiEntry[4], ['dilli'],
+    'The d-shard stores only alias tokens beginning with d.');
+  const oldAliasEntry = records.indexShards.get('o').find(entry => String(entry[7]) === '101');
+  assert.deepEqual(oldAliasEntry[4], ['old']);
   assert.equal(chooseIndiaSearchShardKey('Tamil'), 't');
 });
 
