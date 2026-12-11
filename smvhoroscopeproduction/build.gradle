@@ -88,15 +88,14 @@ dependencies {
 }
 
 
-tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
-    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
-        into "native/places"
-    }
-    from("${repoRoot}/public/horoscope/offline/places/india") {
-        include "*.json"
-        into "native/places/india"
-    }
-    into generatedOfflinePlaceAssets.get().asFile
+tasks.register("prepareOfflineIndiaPlaceAssets", Exec) {
+    inputs.file("${repoRoot}/scripts/build-native-india-multitoken-index.mjs")
+    inputs.file("${repoRoot}/public/horoscope/offline/places/india-manifest.json")
+    inputs.dir("${repoRoot}/public/horoscope/offline/places/india")
+    outputs.dir(generatedOfflinePlaceAssets)
+    outputs.upToDateWhen { false }
+    commandLine "node", "${repoRoot}/scripts/build-native-india-multitoken-index.mjs",
+            generatedOfflinePlaceAssets.get().asFile.absolutePath
 }
 
 tasks.register("verifyOfflineIndiaPlaceAssets") {
@@ -121,8 +120,50 @@ tasks.register("verifyOfflineIndiaPlaceAssets") {
         if (!pShard.isFile() || pShard.length() == 0L) {
             throw new GradleException("Required English P-shard for Perambalur is missing from HOROSCOPE APK assets.")
         }
+
+        // A compact native-only token index enables lookup by any of the first
+        // four meaningful words without changing the original India source data.
+        def indexRoot = new File(placesRoot, "india-search")
+        def indexManifestFile = new File(indexRoot, "manifest.json")
+        if (!indexManifestFile.isFile() || indexManifestFile.length() == 0L) {
+            throw new GradleException("Native India four-word search index manifest is missing.")
+        }
+        def indexManifest = new groovy.json.JsonSlurper().parse(indexManifestFile)
+        if ((indexManifest.records ?: 0) as long != expectedRecords
+                || (indexManifest.maxQueryWords ?: 0) as int != 4) {
+            throw new GradleException("Native India search index record count or four-word limit is invalid.")
+        }
+        long indexRows = 0L
+        long indexBytes = 0L
+        def indexedIds = [] as Set
+        indexManifest.shards.each { key, shard ->
+            def indexFile = new File(indexRoot, shard.file.toString())
+            if (!indexFile.isFile() || indexFile.length() == 0L) {
+                throw new GradleException("Native India search token shard is missing or empty: " + indexFile)
+            }
+            def rows = new groovy.json.JsonSlurper().parse(indexFile)
+            if (rows.size() != (shard.records ?: 0) as int) {
+                throw new GradleException("Native India search token shard row count mismatch: " + key)
+            }
+            rows.each { row ->
+                if (!(row instanceof List) || row.size() < 8
+                        || !row[0] || (row[1] as int) < 0 || !row[7]) {
+                    throw new GradleException("Invalid India search-index reference in shard " + key)
+                }
+                indexedIds.add(row[7].toString())
+            }
+            indexRows += rows.size()
+            indexBytes += indexFile.length()
+        }
+        if (indexedIds.size() != expectedRecords) {
+            throw new GradleException("Native India search index covers " + indexedIds.size() +
+                    " unique IDs, expected " + expectedRecords + ".")
+        }
         logger.lifecycle("Verified offline India place assets: " + manifest.shards.size() +
-                " shards, " + expectedRecords + " records, " + foundBytes + " bytes.")
+                " original shards, " + expectedRecords + " unchanged source records, " +
+                indexManifest.shards.size() + " four-word token shards, " +
+                indexRows + " index references, " + foundBytes + " source bytes + " +
+                indexBytes + " index bytes.")
     }
 }
 
