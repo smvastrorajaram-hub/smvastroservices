@@ -38,3 +38,27 @@ test('APK database manifest fingerprints the compressed SQLite payload', () => {
     'The compact database fingerprint must be calculated incrementally');
   assert.ok(verifier.includes('hashlib.sha256(compressed_asset).hexdigest()[:16]'));
 });
+
+test('HOROSCOPE CI restores only a verified daily compact place database cache', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/build-smv-horoscope-production-apk.yml', import.meta.url), 'utf8');
+  const gradle = readFileSync(new URL('../smvhoroscopeproduction/build.gradle', import.meta.url), 'utf8');
+  const verifier = readFileSync(new URL('../scripts/verify-native-place-database.py', import.meta.url), 'utf8');
+
+  assert.ok(workflow.includes('actions/cache/restore@v4'));
+  assert.ok(workflow.includes('actions/cache/save@v4'));
+  assert.ok(workflow.includes('smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets'));
+  assert.ok(workflow.includes('scripts/build-native-worldwide-places.mjs'));
+  assert.ok(workflow.includes('scripts/build-native-compact-place-database.py'));
+  assert.ok(workflow.includes('date -u +%Y%m%d'));
+  assert.ok(workflow.indexOf(':smvhoroscopeproduction:clean') < workflow.indexOf('actions/cache/restore@v4'),
+    'The clean task must run before the cached database is restored.');
+  assert.ok(workflow.indexOf('actions/cache/restore@v4') < workflow.indexOf('Validate HOROSCOPE Android release resources'));
+
+  assert.ok(gradle.includes('verifyCachedNativeCompactPlaceDatabase'));
+  assert.ok(gradle.includes('--assets-dir'));
+  assert.ok(gradle.includes('isCompactPlaceDatabaseCacheValid'));
+  assert.ok(gradle.includes('onlyIf { !isCompactPlaceDatabaseCacheValid() }'));
+  assert.ok(verifier.includes('def verify_cached_assets(asset_dir: Path):'));
+  assert.ok(verifier.includes('Cached database retained only'));
+  assert.ok(verifier.includes('all 51 reviewed India places retained'));
+});
