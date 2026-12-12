@@ -82,7 +82,7 @@ jobs:
           set -euo pipefail
           # GeoNames is a daily upstream export; a UTC-day component prevents
           # a previous day's generated Worldwide database from becoming stale.
-          cache_key="smv-horoscope-place-db-v1-$(date -u +%Y%m%d)-${PLACE_DB_SOURCE_HASH}"
+          cache_key="smv-horoscope-place-db-v2-$(date -u +%Y%m%d)-${PLACE_DB_SOURCE_HASH}"
           echo "key=${cache_key}" >> "$GITHUB_OUTPUT"
           echo "Compact place database cache key prepared for the current source snapshot."
       - name: Restore verified compact India and Worldwide database cache
