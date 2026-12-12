@@ -892,11 +892,21 @@ function input(date,updateOffset=true,time='12:00'){
       (annualGrahaPeriodsDataPromise||(annualGrahaPeriodsDataPromise=import('./calendar-graha-periods-data.mjs')));
     if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
     const day=String(selected||'');
-    const year=TAMIL_GRAHA_YEAR_DATA.find(item=>{
+    let year=TAMIL_GRAHA_YEAR_DATA.find(item=>{
      const start=String(item[3]||'').slice(0,10),end=String(item[4]||'').slice(0,10);
      return day>=start&&day<end;
     });
-    if(!year){card.remove();return;}
+    if(!year){
+     // Outside the legacy 1800–2399 reference table, derive this Tamil year
+     // directly from the shared Swiss Ephemeris worker (same code as Native).
+     const calculated=await workerCall('graha-periods-year',{date:day});
+     year=calculated?.year||null;
+    }
+    if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
+    if(!year){
+     card.innerHTML='<p class="cal-graha-period-year">'+esc(L('Annual planetary periods are unavailable for this date.','இந்தத் தேதிக்கான வருடாந்திர கிரக நிலைகளைக் கணக்கிட முடியவில்லை.'))+'</p>';
+     card.setAttribute('aria-busy','false');return;
+    }
     const planetEnglish=['Mars','Mercury','Jupiter','Venus','Saturn'];
     const dateText=value=>{
      const raw=String(value||'');
