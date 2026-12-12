@@ -1,0 +1,208 @@
+package in.smvastroservices.horoscope;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
+
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Shared compact offline birthplace database.
+ *
+ * Each India/Worldwide place is stored once in SQLite. Search terms retain only
+ * the normalized name, score and place ID. One/two-codepoint queries use small
+ * pre-ranked quick tables; longer queries use the indexed full-prefix term table.
+ */
+final class NativePlaceDatabase {
+    static final int INDIA = 0;
+    static final int WORLDWIDE = 1;
+    private static final int SCHEMA_VERSION = 1;
+    private static final int MAX_RESULTS = 35;
+    private static final String ASSET_PATH = "native/places/places.sqlite.gz";
+    private static final String DATABASE_FILE = "smv-place-search-v1.sqlite";
+    private static final Object DATABASE_LOCK = new Object();
+    private static volatile SQLiteDatabase cachedDatabase;
+
+    private NativePlaceDatabase() {}
+
+    static void prepare(Context context) throws Exception {
+        database(context.getApplicationContext());
+    }
+
+    static List<JSONObject> search(
+            Context context, int dataset, String query, int requestedLimit) throws Exception {
+        String normalizedQuery = normalize(query);
+        if (normalizedQuery.isEmpty()) return new ArrayList<>();
+        if (dataset != INDIA && dataset != WORLDWIDE) {
+            throw new IllegalArgumentException("Unknown offline place dataset: " + dataset);
+        }
+
+        int limit = Math.max(1, Math.min(MAX_RESULTS, requestedLimit));
+        SQLiteDatabase db = database(context.getApplicationContext());
+        int codepoints = normalizedQuery.codePointCount(0, normalizedQuery.length());
+        boolean numericPrefix = Character.isDigit(normalizedQuery.codePointAt(0));
+
+        String sql;
+        String[] args;
+        if (codepoints <= 2) {
+            sql = "SELECT p.id, p.name, p.display_name, p.latitude, p.longitude, " +
+                    "p.timezone, p.population, p.country_code, q.score " +
+                    "FROM quick_suggestions q " +
+                    "JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id " +
+                    "WHERE q.dataset=? AND q.prefix=? " +
+                    "ORDER BY q.rank LIMIT ?";
+            args = new String[]{String.valueOf(dataset), normalizedQuery, String.valueOf(limit)};
+        } else {
+            String order = numericPrefix
+                    ? "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
+                    : "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC";
+            sql = "SELECT p.id, p.name, p.display_name, p.latitude, p.longitude, " +
+                    "p.timezone, p.population, p.country_code, MIN(t.score) AS match_score " +
+                    "FROM search_terms t " +
+                    "JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id " +
+                    "WHERE t.dataset=? AND t.term GLOB ? " +
+                    "GROUP BY p.id ORDER BY " + order + " LIMIT ?";
+            // normalize() removes GLOB metacharacters, so the appended wildcard is safe.
+            args = new String[]{String.valueOf(dataset), normalizedQuery + "*", String.valueOf(limit)};
+        }
+
+        List<JSONObject> results = new ArrayList<>(limit);
+        try (Cursor cursor = db.rawQuery(sql, args)) {
+            while (cursor.moveToNext()) {
+                JSONObject place = new JSONObject()
+                        .put("placeId", cursor.getLong(0))
+                        .put("place", cursor.getString(2))
+                        .put("latitude", cursor.getDouble(3))
+                        .put("longitude", cursor.getDouble(4))
+                        .put("timezone", cursor.getString(5))
+                        .put("timezoneSource", dataset == INDIA
+                                ? "bundled-india-place-data" : "bundled-world-geonames")
+                        .put("locationSource", dataset == INDIA ? "offline-india" : "offline-world")
+                        .put("_searchScore", cursor.getInt(8))
+                        .put("_population", cursor.getLong(6));
+                if (dataset == WORLDWIDE) {
+                    place.put("countryCode", cursor.getString(7));
+                } else {
+                    place.put("countryCode", "IN");
+                }
+                results.add(place);
+            }
+        }
+        return results;
+    }
+
+    private static SQLiteDatabase database(Context context) throws Exception {
+        SQLiteDatabase current = cachedDatabase;
+        if (current != null && current.isOpen()) return current;
+
+        synchronized (DATABASE_LOCK) {
+            current = cachedDatabase;
+            if (current != null && current.isOpen()) return current;
+
+            File target = new File(context.getNoBackupFilesDir(), DATABASE_FILE);
+            if (target.isFile() && target.length() > 0L) {
+                try {
+                    current = openAndVerify(target);
+                    cachedDatabase = current;
+                    return current;
+                } catch (Exception invalidCache) {
+                    target.delete();
+                }
+            }
+
+            File temporary = new File(target.getParentFile(), DATABASE_FILE + ".tmp");
+            if (temporary.exists()) temporary.delete();
+            try {
+                extractDatabase(context, temporary);
+                if (!temporary.isFile() || temporary.length() == 0L) {
+                    throw new IOException("The compact offline place database extracted as an empty file.");
+                }
+                if (target.exists() && !target.delete()) {
+                    throw new IOException("Could not replace the previous offline place database.");
+                }
+                if (!temporary.renameTo(target)) {
+                    throw new IOException("Could not activate the extracted offline place database.");
+                }
+                current = openAndVerify(target);
+                cachedDatabase = current;
+                return current;
+            } catch (Exception error) {
+                temporary.delete();
+                target.delete();
+                throw error;
+            }
+        }
+    }
+
+    private static void extractDatabase(Context context, File output) throws IOException {
+        File parent = output.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("Could not create the offline place database directory.");
+        }
+        try (InputStream raw = context.getAssets().open(ASSET_PATH);
+             GZIPInputStream gzip = new GZIPInputStream(new BufferedInputStream(raw, 64 * 1024));
+             FileOutputStream file = new FileOutputStream(output);
+             BufferedOutputStream buffered = new BufferedOutputStream(file, 64 * 1024)) {
+            byte[] block = new byte[64 * 1024];
+            int count;
+            while ((count = gzip.read(block)) != -1) {
+                buffered.write(block, 0, count);
+            }
+            buffered.flush();
+            file.getFD().sync();
+        }
+    }
+
+    private static SQLiteDatabase openAndVerify(File file) throws Exception {
+        SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                file.getAbsolutePath(), null,
+                SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+        try (Cursor cursor = db.rawQuery("PRAGMA user_version", null)) {
+            if (!cursor.moveToFirst() || cursor.getInt(0) != SCHEMA_VERSION) {
+                throw new SQLiteException("Offline place database schema version is not supported.");
+            }
+        } catch (Exception error) {
+            db.close();
+            throw error;
+        }
+        return db;
+    }
+
+    private static String normalize(String value) {
+        String source = java.text.Normalizer.normalize(
+                value == null ? "" : value, java.text.Normalizer.Form.NFKD)
+                .toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder(source.length());
+        boolean pendingSpace = false;
+        for (int offset = 0; offset < source.length();) {
+            int codepoint = source.codePointAt(offset);
+            offset += Character.charCount(codepoint);
+            int type = Character.getType(codepoint);
+            if (type == Character.NON_SPACING_MARK
+                    || type == Character.COMBINING_SPACING_MARK
+                    || type == Character.ENCLOSING_MARK) {
+                continue;
+            }
+            if (Character.isLetterOrDigit(codepoint)) {
+                if (pendingSpace && result.length() > 0) result.append(' ');
+                result.appendCodePoint(codepoint);
+                pendingSpace = false;
+            } else {
+                pendingSpace = true;
+            }
+        }
+        return result.toString();
+    }
+}
