@@ -25,7 +25,8 @@ import java.util.zip.GZIPInputStream;
  *
  * Each India/Worldwide place is stored once in SQLite. Search terms retain only
  * the normalized name, score and place ID. One/two-codepoint queries use small
- * pre-ranked quick tables; longer queries use the indexed full-prefix term table.
+ * pre-ranked one-character quick table; queries of two or more codepoints use
+ * the indexed full-prefix term table.
  */
 final class NativePlaceDatabase {
     static final int INDIA = 0;
@@ -60,7 +61,7 @@ final class NativePlaceDatabase {
 
         String sql;
         String[] args;
-        if (codepoints <= 2) {
+        if (codepoints <= 1) {
             sql = "SELECT p.id, p.name, p.display_name, p.latitude, p.longitude, " +
                     "p.timezone, p.population, p.country_code, q.score " +
                     "FROM quick_suggestions q " +
