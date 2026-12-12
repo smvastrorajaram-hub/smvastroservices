@@ -1,0 +1,63 @@
+name: Generate SMV CALENDAR Graha periods for 600-2999
+
+on:
+  push:
+    branches:
+      - fix/calendar-600-2999-rasi-palan
+    paths:
+      - 'scripts/build-calendar-graha-periods.mjs'
+      - 'public/horoscope/calendar-graha-periods-data.mjs'
+      - 'public/horoscope/calendar-graha-asta-data.mjs'
+      - 'public/horoscope/offline/vendor/wasm/swisseph.wasm'
+      - 'public/horoscope/offline/ephe/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendar-graha-periods-600-2999
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: ${ github.event_name != 'push' || !contains(github.event.head_commit.message || '', '[skip graha-build]') }
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout connected repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${ github.ref_name }
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate missing Graha periods using bundled Swiss Ephemeris
+        run: node scripts/build-calendar-graha-periods.mjs
+      - name: Verify 600-2999 data, retained 1800-2399 baseline and Muhurtham Asta projection
+        run: node --test tests/calendar-graha-periods-regression.mjs
+      - name: Commit the generated full-range datasets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/horoscope/calendar-graha-periods-data.mjs public/horoscope/calendar-graha-asta-data.mjs
+          if git diff --cached --quiet; then
+            echo "The full-range Graha datasets are already current."
+            exit 0
+          fi
+          git commit -m "Generate Calendar Graha periods 600-2999 [skip graha-build]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Publish generation summary
+        if: always()
+        run: |
+          {
+            echo "## SMV CALENDAR Graha periods"
+            echo "- Target civil-year range: 600-2999"
+            echo "- Existing 1800-2399 AnnualSegments/TamilYears data is retained verbatim."
+            echo "- Added years are calculated with the bundled Swiss Ephemeris SWIEPH data."
+            echo "- Retrograde boundaries use the geocentric sidereal longitude speed station."
+            echo "- Combustion uses the existing Calendar planetary-specific direct/retrograde orbs."
+          } >> "$GITHUB_STEP_SUMMARY"
