@@ -150,8 +150,8 @@ function sunLongitudeAt(utcMs) {
   return norm360(calcBody(jd.et, SUN_ID, 'Sun ingress').longitude);
 }
 function findMeshaIngress(year) {
-  const searchStart = Date.UTC(year, 3, 8, 0, 0, 0);
-  const searchEnd = Date.UTC(year, 3, 19, 0, 0, 0);
+  const searchStart = Date.UTC(year, 2, 1, 0, 0, 0);
+  const searchEnd = Date.UTC(year, 4, 10, 0, 0, 0);
   let previousTime = searchStart;
   let previousLongitude = sunLongitudeAt(previousTime);
   let bracket = null;
@@ -164,7 +164,7 @@ function findMeshaIngress(year) {
     previousTime = time;
     previousLongitude = longitude;
   }
-  assert(bracket, 'Could not locate Lahiri Mesha ingress for Gregorian year ' + year + '.');
+  assert(bracket, 'Could not locate Lahiri Mesha ingress for Gregorian year ' + year + ' between ' + new Date(searchStart).toISOString() + ' and ' + new Date(searchEnd).toISOString() + '. Check the 600-2999 SWIEPH data-group coverage.');
   let low = bracket[0], high = bracket[1], baseLongitude = bracket[2];
   while (high - low > SECOND_MS) {
     const middle = Math.floor((low + high) / 2);
