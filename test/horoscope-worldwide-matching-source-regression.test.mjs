@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
+import {runInThisContext} from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const marriage = read('public/horoscope/marriage-matching.js');
@@ -52,6 +51,8 @@ test('both native place readers support up to four words and check every token a
   assert.match(india, /"india"\.equals\(token\)/, 'India country name is an implicit token without changing India rows');
   assert.match(india, /scoreNormalized\(place\.district, token\)/);
   assert.match(india, /scoreNormalized\(place\.state, token\)/);
+  assert.match(india, /normalize\(aliasRows\.optString\(j, ""\)\)/, 'India aliases use the same Unicode normalization as queries');
+  assert.doesNotMatch(india, /cachedSearch/, 'obsolete prefix-cache reference is removed');
   assert.match(worldwide, /score\(place\.admin1, token\)/);
   assert.match(worldwide, /score\(place\.country, token\)/);
   assert.match(worldwide, /for \(String key : shardKeys\(tokens\)\)/);
@@ -69,9 +70,9 @@ test('Horoscope Gradle build physically expands GZIP shards and verifies the exp
 });
 
 test('D9 V308 and V337 APIs remain available and distinguish missing from derived evidence', () => {
-  const require = createRequire(import.meta.url);
-  const d9Path = fileURLToPath(new URL('../public/horoscope/d9-reading.js', import.meta.url));
-  const v337 = require(d9Path);
+  const d9Source = read('public/horoscope/d9-reading.js');
+  runInThisContext(d9Source, {filename:'d9-reading.js'});
+  const v337 = globalThis.SMVClassicalEvidenceV337;
   const v308 = globalThis.SMVD9V308;
   assert.equal(v308.version, 308);
   assert.equal(v337.version, 337);
