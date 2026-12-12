@@ -368,7 +368,7 @@ function panchangEventState(input, ts, kind){
   const key=[date,time,input.lat,input.lon,offset].join('|');
   let longitudes=panchangLongitudeCache.get(key);
   if(!longitudes){
-    longitudes=calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset});
+    longitudes=calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset,allowAdjacentYear:true});
     panchangLongitudeCache.set(key,longitudes);
     if(panchangLongitudeCache.size>4096)panchangLongitudeCache.delete(panchangLongitudeCache.keys().next().value);
   }
