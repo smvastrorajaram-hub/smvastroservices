@@ -671,6 +671,7 @@ const REASONS = {
   houseOwnerMruta: ['The house owner’s 22nd Mrityu Nakshatra is active.', 'வீட்டு உரிமையாளரின் 22வது ம்ருத நட்சத்திரம் இந்நேரத்தில் உள்ளது.'],
   venusRetrograde: ['Griha Pravesam is excluded while Venus is retrograde.', 'சுக்கிரன் வக்ர நிலையில் இருப்பதால் கிரகப்பிரவேச நேரம் விலக்கப்படுகிறது.'],
   planetStateUnavailable: ['Venus motion could not be verified; this time is not classified.', 'சுக்கிரனின் நேரநிலை உறுதியாகக் கணக்கிடப்படவில்லை; இந்த நேரம் வகைப்படுத்தப்படவில்லை.'],
+  astaDataUnavailable: ['Jupiter / Venus combustion source data is unavailable for this date; this event cannot be classified.', 'இந்தத் தேதிக்கான குரு / சுக்கிர அஸ்தமன ஆதாரத் தரவு கிடைக்கவில்லை; இந்த நிகழ்ச்சிக்கு நேரம் வகைப்படுத்தப்படவில்லை.'],
   lunarMonth: ['The Amanta lunar month is not permitted for this event.', 'இந்த நிகழ்ச்சிக்கு ஏற்ற அமாந்த சந்திர மாதம் இல்லை.'],
   adhikaLunarMonth: ['An Adhika lunar month is not classified for this event.', 'அதிக சந்திர மாதம் என்பதால் நேரம் வகைப்படுத்தப்படவில்லை.'],
   month: ['The solar-month rule for this event is not satisfied.', 'இந்த நிகழ்ச்சிக்கான சூரிய மாத விதி பொருந்தவில்லை.']
@@ -750,7 +751,12 @@ export async function buildMuhurtham(call, base) {
     const title = tamil ? selected.ta : selected.en;
     blocks.push({type: 'subtitle', text: title + ' · ' + (tamil ? CATEGORY_BY_ID.get(selected.category)?.ta : CATEGORY_BY_ID.get(selected.category)?.en)});
     if (selected.needsProfile) blocks.push(text(L(tamil, 'Enter the event-specific details above before calculating eligible times.', 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட உள்ளீடுகளை மேலே நிரப்பிய பிறகே நேரம் கணக்கிடப்படும்.')));
-    else if (selected.notClassified) blocks.push(text(L(tamil, 'A required rule could not be interpreted reliably, so no auspicious time is classified for this event.', 'ஒரு முக்கிய விதியின் பொருள் / கணித முறை உறுதிப்படுத்தப்படாததால் இந்த நிகழ்ச்சிக்கு சுப நேரம் வகைப்படுத்தப்படவில்லை.')));
+    else if (selected.notClassified) {
+      const codes = [...new Set((selected.reasons || []).map(item => item?.code).filter(Boolean))];
+      blocks.push(text(codes.length
+        ? codes.map(code => (REASONS[code] || ['A required rule could not be interpreted reliably.', 'ஒரு முக்கிய விதியை உறுதிப்படுத்த முடியாததால் இந்த நிகழ்ச்சி வகைப்படுத்தப்படவில்லை.'])[tamil ? 1 : 0]).join(' ')
+        : L(tamil, 'ஒரு முக்கிய விதியின் பொருள் / கணித முறை உறுதிப்படுத்தப்படாததால் இந்த நிகழ்ச்சிக்கு சுப நேரம் வகைப்படுத்தப்படவில்லை.', 'A required rule could not be interpreted reliably, so no auspicious time is classified for this event.')));
+    }
     else if (selected.noWindows) {
       const codes = [...new Set((selected.reasons || []).map(x => x?.code).filter(Boolean))];
       blocks.push(text(codes.length ? codes.map(c => (REASONS[c] || ['This time does not satisfy the event rule.', 'குறிப்பிட்ட விதி காரணமாக நேரம் தகுதியற்றது.'])[tamil ? 1 : 0]).join(' ')
