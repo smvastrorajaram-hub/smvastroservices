@@ -764,5 +764,67 @@ export async function calculateSunMoon(input){
   return calculateSunMoonSync(input);
 }
 
+
+/**
+ * Minimal five-graha + Sun state used by the Calendar's extended 600–2999
+ * annual retrograde/combustion engine. It deliberately shares this module's
+ * Swiss-only flags and Parashari combustion thresholds with normal charts.
+ */
+const CALENDAR_GRAHA_PERIOD_BODIES = Object.freeze([
+  ['செவ்வாய்','Mars',C.SE_MARS],
+  ['புதன்','Mercury',C.SE_MERCURY],
+  ['குரு','Jupiter',C.SE_JUPITER],
+  ['சுக்கிரன்','Venus',C.SE_VENUS],
+  ['சனி','Saturn',C.SE_SATURN]
+]);
+export async function calculateSwissGrahaPeriodState(input) {
+  await ensureSwe(input?.date);
+  return calculateSwissGrahaPeriodStateSync(input);
+}
+export function calculateSwissGrahaPeriodStateSync({date,time='00:00:00',utcOffsetMinutes=0}={}) {
+  if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
+  const ds=String(date||''), ts=String(time||'');
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(ds))
+    throw new RangeError('Calendar Graha period calculation requires YYYY-MM-DD.');
+  const [y,mo,d]=ds.split('-').map(Number);
+  const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
+  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
+    throw new RangeError('Swiss Ephemeris Graha period date must be within 600–2999.');
+  const offset=Number(utcOffsetMinutes);
+  if(!Number.isFinite(offset)||offset < -720||offset > 840)
+    throw new RangeError('Swiss Ephemeris Graha period UTC offset is invalid.');
+  const jd=upgUtcJd(ds,ts,offset);
+  if(!jd) throw new RangeError('Swiss Ephemeris Graha period time must use HH:MM[:SS].');
+  const jdUt=jd[0], jdEt=jd[1];
+  const ephePath=setEphe();
+  if(typeof swe.set_sid_mode==='function'&&C.SE_SIDM_LAHIRI!==undefined)
+    swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
+  const useSwissFiles=hasSwissEpheFiles(ephePath,ds);
+  if(!useSwissFiles)
+    throw new Error('Swiss Ephemeris .se1 files for the requested civil year are not loaded; no alternate ephemeris fallback is permitted.');
+  const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
+  const sun=calcPlanetSafe(jdEt,C.SE_SUN,flags,0,'சூரியன்',useSwissFiles).result;
+  const sunLongitude=norm360(Number(sun.data[0]));
+  const planets=CALENDAR_GRAHA_PERIOD_BODIES.map(([tamilName,name,id])=>{
+    const result=calcPlanetSafe(jdEt,id,flags,0,tamilName,useSwissFiles).result;
+    const longitude=norm360(Number(result.data[0]));
+    const speed=Number(result.data[3]);
+    if(!Number.isFinite(longitude)||!Number.isFinite(speed))
+      throw new Error(name+': Swiss Ephemeris returned an invalid planetary state.');
+    const strength=planetaryState(tamilName,longitude,speed,sunLongitude);
+    return {
+      name,tamilName,longitude:Number(longitude.toFixed(8)),speed:Number(speed.toFixed(10)),
+      retrograde:strength.retrograde,combustion:strength.combustion,
+      sunDistance:strength.sunDistance,combustionLimit:strength.combustionLimit
+    };
+  });
+  return {
+    date:ds,time:ts,utcOffsetMinutes:offset,
+    julianDayUt:Number(jdUt.toFixed(8)),julianDayEt:Number(jdEt.toFixed(8)),
+    sunLongitude:Number(sunLongitude.toFixed(8)),ephemerisMode:'SWIEPH',
+    ephemerisFiles:requiredSwissEpheFiles(ds),planets
+  };
+}
+
 // Shared post-position enrichment for source-verified alternate longitude providers.
 export {enrichPlanetaryStates as enrichPlanetaryStatesForTruePositions,enrichPhase2 as enrichPhase2ForTruePositions};
