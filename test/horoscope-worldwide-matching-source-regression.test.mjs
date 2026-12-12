@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
-import {createPlacePrefixIndex} from '../scripts/build-native-place-prefix-index.mjs';
+import {createPlacePrefixIndex, EXCLUDED_INDIA_PLACES} from '../scripts/build-native-place-prefix-index.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const marriage = read('public/horoscope/marriage-matching.js');
@@ -230,4 +230,23 @@ test('D9 V308 and V337 APIs remain available and distinguish missing from derive
   assert.equal(absent.available, false);
   assert.equal(absent.deep, false);
   assert.match(v308.narrative({}, 'ta')[0], /நம்பகமான நிலை கிடைக்காததால்/);
+});
+
+test('Native HOROSCOPE excludes the 51 approved India place records without changing the shared India source dataset', () => {
+  assert.equal(EXCLUDED_INDIA_PLACES.length, 51);
+  assert.equal(EXCLUDED_INDIA_PLACES.filter(([, name]) => /^[a-z]/i.test(name)).length, 40);
+  assert.equal(EXCLUDED_INDIA_PLACES.filter(([, name]) => /^[0-9]/.test(name)).length, 11);
+  const records = EXCLUDED_INDIA_PLACES.map(([id, name]) => ({
+    id, name, aliases: [], displayName: name + ', India',
+    latitude: 10, longitude: 78, timezone: 'Asia/Kolkata', population: 100
+  }));
+  const index = createPlacePrefixIndex(records, 'india');
+  assert.equal(index.uniqueRecords, 51);
+  assert.equal(index.excludedIds.size, 51);
+  assert.equal(index.indexedIds.size, 0);
+  assert.equal(index.fallbackOnlyIds.size, 0);
+  assert.ok(EXCLUDED_INDIA_PLACES.some(([, name]) => name === 'JP NAGAR 1ST PHASE'));
+  assert.ok(EXCLUDED_INDIA_PLACES.some(([, name]) => name === '7LC'));
+  assert.ok(prefixBuilder.includes('excludedUniqueRecords'));
+  assert.ok(workflow.includes('excluded_records == 51'));
 });
