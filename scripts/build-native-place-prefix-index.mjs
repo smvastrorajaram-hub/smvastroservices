@@ -1,5 +1,6 @@
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const MAX_QUICK_RESULTS = 35;
 const LATIN_PREFIX = /^[a-z]+$/u;
@@ -272,11 +273,12 @@ export async function buildNativePlacePrefixIndexes(indiaRoot, worldRoot, output
   return manifest;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
-  const [indiaRoot, worldRoot, outputRoot] = process.argv.slice(2).map(value => path.resolve(value || ''));
-  if (!indiaRoot || !worldRoot || !outputRoot) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.length !== 3 || args.some(value => !value)) {
     throw new Error('Usage: node build-native-place-prefix-index.mjs <india-shard-dir> <worldwide-shard-dir> <output-dir>');
   }
+  const [indiaRoot, worldRoot, outputRoot] = args.map(value => path.resolve(value));
   buildNativePlacePrefixIndexes(indiaRoot, worldRoot, outputRoot).catch(error => {
     console.error(error);
     process.exitCode = 1;
