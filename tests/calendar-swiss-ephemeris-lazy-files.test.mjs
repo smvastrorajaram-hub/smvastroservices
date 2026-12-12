@@ -61,6 +61,9 @@ test('Calendar release-keys Swiss runtime code in both nested and parent app ser
     'background refreshes preserve the same revision key');
   assert.ok(pwa.includes("navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'})"),
     'opening Calendar also triggers an update check for its parent Horoscope worker');
+  assert.ok(pwa.includes("const reloadKey='smv-calendar-controller-reload-v221';")&&
+    pwa.includes("const parentHoroscopeWorker=url.includes('/horoscope/sw.js');"),
+    'Calendar reloads once when the updated parent worker takes control so already-imported stale modules are discarded');
 
   for (const file of [
     'wasm-provider.mjs',
