@@ -292,13 +292,56 @@ def run(args: argparse.Namespace) -> dict:
     return report
 
 
+
+def self_test() -> None:
+    import tempfile
+
+    india_rows = [
+        [1, "Perambalur", "Tamil Nadu", "Perambalur district", 11.23, 78.88, "Asia/Kolkata", 120000],
+        [2, "7LC", "Rajasthan", "Bikaner district", 28.0, 73.0, "Asia/Kolkata", 1000],
+        [3, "புதியூர்", "Tamil Nadu", "Madurai district", 10.5, 78.5, "Asia/Kolkata", 500],
+    ]
+    world_rows = [
+        [101, "Perth", "Perth", [], "Australia", "Western Australia", -31.95, 115.86, "Australia/Perth", 2000000, "AU"],
+        [102, "東京", "Tokyo", ["Tokyo"], "Japan", "Tokyo", 35.67, 139.65, "Asia/Tokyo", 13000000, "JP"],
+    ]
+    with tempfile.TemporaryDirectory(prefix="smv-place-db-compare-") as directory:
+        output = Path(directory)
+        quick = build_variant("quick-test", output, india_rows, world_rows, True)
+        indexed = build_variant("indexed-test", output, india_rows, world_rows, False)
+        quick_db = output / "quick-test.sqlite"
+        indexed_db = output / "indexed-test.sqlite"
+        with sqlite3.connect(quick_db) as connection:
+            quick_table = connection.execute(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='quick_suggestions'"
+            ).fetchone()[0]
+            quick_rows = connection.execute("SELECT COUNT(*) FROM quick_suggestions").fetchone()[0]
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
+        with sqlite3.connect(indexed_db) as connection:
+            indexed_table = connection.execute(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='quick_suggestions'"
+            ).fetchone()[0]
+            assert [row[1] for row in query_indexed_prefix(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
+            assert [row[1] for row in query_indexed_prefix(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
+        assert quick_table == 1 and quick_rows > 0
+        assert indexed_table == 0 and indexed["quickSuggestionRows"] == 0
+        assert quick["integrityCheck"] == indexed["integrityCheck"] == "ok"
+        assert quick["gzipLevel9Bytes"] > indexed["gzipLevel9Bytes"]
+    print("PASS: quick-suggestions and indexed-prefix-only variants build, search, and retain Unicode/numeric sample places")
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--india", type=Path, required=True, help="Canonical India shard folder")
     parser.add_argument("--worldwide", type=Path, required=True, help="Generated Worldwide shard folder")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sample-fraction", type=float, default=0.10)
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    if not args.india or not args.worldwide or not args.output:
+        parser.error("--india, --worldwide and --output are required unless --self-test is used")
     if not 0.01 <= args.sample_fraction <= 0.50:
         parser.error("--sample-fraction must be between 0.01 and 0.50")
     run(args)
