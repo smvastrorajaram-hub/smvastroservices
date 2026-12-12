@@ -250,7 +250,7 @@ def verify_apk(apk: Path):
         compressed_asset = archive.read(ASSET)
         manifest = json.loads(archive.read(MANIFEST))
 
-    require(manifest.get("schemaVersion") == 1, "Unsupported place database schema version")
+    require(manifest.get("schemaVersion") == SCHEMA_VERSION, "Unsupported place database schema version")
     database_id = hashlib.sha256(compressed_asset).hexdigest()[:16]
     require(manifest.get("databaseId") == database_id,
             "Place database fingerprint does not match the packaged SQLite asset")
@@ -273,7 +273,7 @@ def verify_apk(apk: Path):
                 "Inflated SQLite size differs from the build manifest")
         connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         try:
-            require(connection.execute("PRAGMA user_version").fetchone()[0] == 1,
+            require(connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION,
                     "SQLite schema user_version mismatch")
             require(connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
                     "SQLite integrity_check did not return ok")
