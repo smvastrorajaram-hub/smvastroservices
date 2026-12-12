@@ -16,6 +16,18 @@ test('compact SQLite database preserves India, Worldwide, Unicode, aliases and n
   assert.match(result.stdout, /PASS: compact place database self-test/);
 });
 
+
+test('quick suggestions and indexed-prefix-only SQLite variants both preserve search behavior', () => {
+  const benchmark = new URL('../scripts/benchmark-native-compact-place-database.py', import.meta.url);
+  const result = spawnSync('python3', [benchmark.pathname, '--self-test'], {
+    encoding: 'utf8',
+    timeout: 120000
+  });
+  assert.equal(result.error, undefined, result.error?.message);
+  assert.equal(result.status, 0, (result.stdout || '') + '\\n' + (result.stderr || ''));
+  assert.match(result.stdout, /PASS: quick-suggestions and indexed-prefix-only variants/);
+});
+
 test('native SQLite reader uses cached read-only database and indexed prefix queries', () => {
   assert.ok(javaReader.includes('SQLiteDatabase.OPEN_READONLY'));
   assert.ok(javaReader.includes('GZIPInputStream'));
