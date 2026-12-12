@@ -154,15 +154,6 @@ final class NativeWorldwidePlaceSearch {
         return first >= 'a' && first <= 'z' ? new String(Character.toChars(first)) : "other";
     }
 
-    private static int score(String candidate, String query) {
-        if (candidate == null || candidate.isEmpty()) return 99;
-        if (candidate.equals(query)) return 0;
-        if (candidate.startsWith(query)) return 1;
-        if (candidate.contains(" " + query)) return 2;
-        if (candidate.contains(query)) return 3;
-        return 99;
-    }
-
     private static String normalize(String value) {
         return java.text.Normalizer.normalize(value == null ? "" : value,
                         java.text.Normalizer.Form.NFKD)

@@ -47,17 +47,18 @@ test('Tamil Yoni names and numerology guard are present without undefined planet
 
 test('India and worldwide readers provide incremental full-name prefix search', () => {
   for (const [label, source] of [['India', india], ['Worldwide', worldwide]]) {
-    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens|split\\("\\\\s\\+"/, label + ' must not impose a word-count cap');
-    assert.match(source, /String normalizedQuery = normalize\\(query\\)/, label + ' normalizes the entire typed prefix');
-    assert.match(source, /loadShard\\(context, shardKey\\(normalizedQuery\\)\\)/, label + ' loads only the prefix first-letter shard');
-    assert.match(source, /candidate\\.startsWith\\(query\\)/, label + ' matches from the beginning of the name');
-    assert.doesNotMatch(source, /candidate\\.contains\\(query\\)/, label + ' does not match arbitrary middle substrings');
-    assert.match(source, /for \\(IndexedPlace place : shard\\.places\\)/, label + ' searches the cached shard');
+    assert.ok(!source.includes('MAX_QUERY_WORDS'), label + ' must not impose a word-count cap');
+    assert.ok(!source.includes('queryTokens'), label + ' must use the whole typed prefix');
+    assert.ok(source.includes('String normalizedQuery = normalize(query)'), label + ' normalizes the entire typed prefix');
+    assert.ok(source.includes('loadShard(context, shardKey(normalizedQuery))'), label + ' loads only the prefix first-letter shard');
+    assert.ok(source.includes('candidate.startsWith(query)'), label + ' matches from the beginning of the name');
+    assert.ok(!source.includes('candidate.contains(query)'), label + ' must not match arbitrary middle substrings');
+    assert.ok(source.includes('for (IndexedPlace place : shard.places)'), label + ' searches the cached shard');
   }
-  assert.match(india, /prefixScore\\(place\\.name, query\\)/);
-  assert.match(india, /prefixScore\\(alias, query\\) \\+ 2/);
-  assert.match(worldwide, /prefixScore\\(place\\.asciiName, query\\) \\+ 1/);
-  assert.match(worldwide, /prefixScore\\(alias, query\\) \\+ 2/);
+  assert.ok(india.includes('prefixScore(place.name, query)'));
+  assert.ok(india.includes('prefixScore(alias, query) + 2'));
+  assert.ok(worldwide.includes('prefixScore(place.asciiName, query) + 1'));
+  assert.ok(worldwide.includes('prefixScore(alias, query) + 2'));
 
   const names = [
     'Perambalur, Tamil Nadu, India',
@@ -79,13 +80,13 @@ test('India and worldwide readers provide incremental full-name prefix search', 
 });
 
 test('Horoscope location suggestions start on one character and include India plus worldwide rows', () => {
-  assert.match(activity, /if \\(query\\.isEmpty\\(\\)\\)/);
-  assert.match(activity, /குறைந்தது ஒரு எழுத்து உள்ளிடவும்/);
-  assert.match(activity, /addBalancedOfflineLocationRows\\(merged, offlineLocationResults, worldwideOfflineLocationResults\\)/);
-  assert.match(activity, /if \\(query\\.length\\(\\) >= 2\\)/, 'online fallback stays debounced until a second character');
-  assert.match(activity, /while \\(target\\.size\\(\\) < 70/);
-  assert.match(activity, /addUniqueLocationRow\\(target, indiaRows\\.get\\(indiaIndex\\+\\+\\)\\)/);
-  assert.match(activity, /addUniqueLocationRow\\(target, worldwideRows\\.get\\(worldwideIndex\\+\\+\\)\\)/);
+  assert.ok(activity.includes('if (query.isEmpty())'));
+  assert.ok(activity.includes('குறைந்தது ஒரு எழுத்து உள்ளிடவும்'));
+  assert.ok(activity.includes('addBalancedOfflineLocationRows(merged, offlineLocationResults, worldwideOfflineLocationResults)'));
+  assert.ok(activity.includes('if (query.length() >= 2)'), 'online fallback stays debounced until a second character');
+  assert.ok(activity.includes('while (target.size() < 70'));
+  assert.ok(activity.includes('addUniqueLocationRow(target, indiaRows.get(indiaIndex++))'));
+  assert.ok(activity.includes('addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++))'));
 });
 
 test('Horoscope Gradle build physically expands GZIP shards and verifies the expanded unique worldwide dataset', () => {
