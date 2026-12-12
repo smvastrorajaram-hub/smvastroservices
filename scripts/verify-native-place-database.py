@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Verify the compact place database actually packaged in the native HOROSCOPE APK."""
+
+import argparse
+import gzip
+import json
+import sqlite3
+import statistics
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+ASSET = "assets/native/places/places.sqlite.gz"
+MANIFEST = "assets/native/places/manifest.json"
+ATTRIBUTION = "assets/native/places/ATTRIBUTION.txt"
+INDIA_COUNT = 557995
+WORLD_COUNT_MINIMUM = 100000
+PREVIOUS_PREFIX_APK_BYTES = 54304768
+
+RETAINED_INDIA_IDS = {
+    "9035086", "11205650", "6695237", "6695239", "6695240", "6695241",
+    "6695470", "6695471", "13156827", "9035039", "13286464", "9035133",
+    "6692790", "13546249", "6618685", "6619486", "6620387", "6639646",
+    "6639651", "6691812", "6692902", "6695442", "6695472", "8335332",
+    "8335335", "8335337", "8335338", "6690278", "6692809", "12519656",
+    "8986756", "9035253", "9035300", "9035303", "9035305", "13156837",
+    "8990035", "9035677", "9035091", "9035092", "12503657", "13546269",
+    "13546270", "13546271", "13546272", "13546273", "13546274", "13645543",
+    "13645544", "13645545", "13645546",
+}
+
+
+def normalize(value: str) -> str:
+    import unicodedata
+    result = []
+    pending_space = False
+    for char in unicodedata.normalize("NFKD", value or "").lower():
+        if unicodedata.category(char).startswith("M"):
+            continue
+        if char.isalnum():
+            if pending_space and result:
+                result.append(" ")
+            result.append(char)
+            pending_space = False
+        else:
+            pending_space = True
+    return "".join(result).strip()
+
+
+def search(connection: sqlite3.Connection, dataset: int, query: str, limit: int = 35):
+    term = normalize(query)
+    if len(term) <= 2:
+        sql = """
+            SELECT p.id, p.name, p.display_name, q.score
+            FROM quick_suggestions q
+            JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
+            WHERE q.dataset=? AND q.prefix=?
+            ORDER BY q.rank LIMIT ?
+        """
+        return connection.execute(sql, (dataset, term, limit)).fetchall()
+    if term[0].isdigit():
+        order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC"
+    else:
+        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+    sql = f"""
+        SELECT p.id, p.name, p.display_name, MIN(t.score)
+        FROM search_terms t
+        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        WHERE t.dataset=? AND t.term GLOB ?
+        GROUP BY p.id
+        ORDER BY {order}
+        LIMIT ?
+    """
+    return connection.execute(sql, (dataset, term + "*", limit)).fetchall()
+
+
+def require(condition: bool, message: str):
+    if not condition:
+        raise AssertionError(message)
+
+
+def verify_apk(apk: Path):
+    require(apk.is_file(), f"HOROSCOPE APK missing: {apk}")
+    with zipfile.ZipFile(apk) as archive:
+        names = set(archive.namelist())
+        require(ASSET in names, "Compact SQLite place database is missing from APK")
+        require(MANIFEST in names, "Compact SQLite place manifest is missing from APK")
+        require(ATTRIBUTION in names, "GeoNames attribution is missing from APK")
+        require(not any(name.startswith("assets/native/places/prefix/") for name in names),
+                "Old duplicated A-Z prefix assets are still packaged")
+        require(not any(name.startswith("assets/native/places/india/") for name in names),
+                "Large India source JSON shards are still packaged")
+        require(not any(name.startswith("assets/native/places/worldwide/") for name in names),
+                "Large Worldwide source JSON shards are still packaged")
+        compressed_asset = archive.read(ASSET)
+        manifest = json.loads(archive.read(MANIFEST))
+
+    require(manifest.get("schemaVersion") == 1, "Unsupported place database schema version")
+    require(manifest.get("records", {}).get("india") == INDIA_COUNT,
+            "Compact database manifest does not declare all India records")
+    world_count = int(manifest.get("records", {}).get("worldwide", 0))
+    require(world_count >= WORLD_COUNT_MINIMUM, "Worldwide place database is incomplete")
+    require(manifest.get("source", {}).get("worldwideLicense") == "CC BY 4.0",
+            "Worldwide GeoNames licence metadata is missing")
+
+    extraction_started = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="smv-apk-place-db-") as directory:
+        db_path = Path(directory) / "places.sqlite"
+        db_path.write_bytes(gzip.decompress(compressed_asset))
+        extraction_ms = (time.perf_counter() - extraction_started) * 1000
+        connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        try:
+            require(connection.execute("PRAGMA user_version").fetchone()[0] == 1,
+                    "SQLite schema user_version mismatch")
+            require(connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
+                    "SQLite integrity_check did not return ok")
+            india_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=0"
+            ).fetchone()[0]
+            worldwide_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=1"
+            ).fetchone()[0]
+            require(india_count == INDIA_COUNT,
+                    f"India records packaged: {india_count}; expected {INDIA_COUNT}")
+            require(worldwide_count == world_count,
+                    f"Worldwide records packaged: {worldwide_count}; expected {world_count}")
+
+            missing_ids = connection.execute("""
+                SELECT COUNT(*) FROM places p
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM search_terms t
+                    WHERE t.dataset=p.dataset AND t.place_id=p.id
+                )
+            """).fetchone()[0]
+            require(missing_ids == 0, f"{missing_ids} locations have no searchable term")
+
+            retained_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=0 AND id IN (" +
+                ",".join("?" for _ in RETAINED_INDIA_IDS) + ")",
+                tuple(int(item) for item in sorted(RETAINED_INDIA_IDS)),
+            ).fetchone()[0]
+            require(retained_count == 51,
+                    f"Only {retained_count}/51 specified India places were retained")
+
+            required_queries = [
+                (0, "p", "quick India first-letter search"),
+                (0, "pe", "quick India two-letter search"),
+                (0, "per", "India full-prefix search"),
+                (0, "peram", "India long-prefix search"),
+                (0, "7", "India numeric fallback search"),
+                (1, "p", "Worldwide first-letter search"),
+                (1, "pe", "Worldwide two-letter search"),
+                (1, "per", "Worldwide full-prefix search"),
+                (1, "tok", "Worldwide ASCII alias search"),
+                (1, "東京", "Worldwide non-Latin search"),
+            ]
+            for dataset, query, label in required_queries:
+                rows = search(connection, dataset, query)
+                require(isinstance(rows, list), label + " returned an invalid result")
+            require(any("Perambalur" in row[2] for row in search(connection, 0, "peram")),
+                    "Perambalur is not returned by the India prefix search")
+            require(any("Perth" in row[2] for row in search(connection, 1, "per")),
+                    "Perth is not returned by the Worldwide prefix search")
+            require(any("7LC" in row[2] for row in search(connection, 0, "7")),
+                    "Digit-led India place 7LC is not returned")
+            require(any("東京" in row[2] for row in search(connection, 1, "東京")),
+                    "Non-Latin Worldwide place 東京 is not returned")
+
+            samples = {
+                "India": (0, ["p", "pe", "per", "peram", "7"]),
+                "Worldwide": (1, ["p", "pe", "per", "tok", "東京"]),
+            }
+            timings = {}
+            for label, (dataset, prefixes) in samples.items():
+                timings[label] = {}
+                for prefix in prefixes:
+                    values = []
+                    for _ in range(20):
+                        started = time.perf_counter()
+                        search(connection, dataset, prefix)
+                        values.append((time.perf_counter() - started) * 1000)
+                    ordered = sorted(values)
+                    timings[label][prefix] = {
+                        "medianMs": round(statistics.median(values), 3),
+                        "p95Ms": round(ordered[18], 3),
+                    }
+        finally:
+            connection.close()
+
+    apk_bytes = apk.stat().st_size
+    raw_db_bytes = int(manifest.get("rawDatabaseBytes", 0))
+    compressed_db_bytes = len(compressed_asset)
+    print(
+        "PASS: compact APK database contains "
+        f"{india_count:,} India + {worldwide_count:,} Worldwide places; "
+        f"all 51 retained India IDs present; no location rows missing search terms."
+    )
+    print(
+        "COMPACT DATABASE SIZE: "
+        f"SQLite {raw_db_bytes:,} bytes; gzip asset {compressed_db_bytes:,} bytes; "
+        f"first extraction {extraction_ms:.1f} ms; APK {apk_bytes:,} bytes."
+    )
+    print(
+        "SIZE COMPARISON: "
+        f"previous prefix APK {PREVIOUS_PREFIX_APK_BYTES:,} bytes; "
+        f"compact APK delta {apk_bytes - PREVIOUS_PREFIX_APK_BYTES:+,} bytes."
+    )
+    print("ON-DISK SQLITE SEARCH BENCHMARK: " + json.dumps(timings, ensure_ascii=False))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apk", type=Path, required=True)
+    args = parser.parse_args()
+    verify_apk(args.apk)
+
+
+if __name__ == "__main__":
+    main()
