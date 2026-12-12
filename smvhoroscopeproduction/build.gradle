@@ -12,6 +12,9 @@ def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, re
 def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
 def generatedOfflinePlaceAssets = layout.buildDirectory.dir("generated/offlinePlaceAssets")
 def generatedOfflineWorldwidePlaceAssets = layout.buildDirectory.dir("generated/offlineWorldwidePlaceAssets")
+def generatedOfflinePlacePrefixAssets = layout.buildDirectory.dir("generated/offlinePlacePrefixAssets")
+def generatedOfflinePlaceFallbackAssets = layout.buildDirectory.dir("generated/offlinePlaceFallbackAssets")
+def generatedOfflineWorldwideFallbackAssets = layout.buildDirectory.dir("generated/offlineWorldwideFallbackAssets")
 
 def appVersionName = providers.gradleProperty("smvHoroscopeVersionName")
         .orElse(providers.environmentVariable("SMV_HOROSCOPE_ANDROID_VERSION_NAME"))
@@ -37,8 +40,11 @@ android {
             }
             // Keep the large India-place pack in HOROSCOPE only, not the shared
             // native calculation library or the separate CALENDAR APK.
-            assets.srcDir(generatedOfflinePlaceAssets.get().asFile)
-            assets.srcDir(generatedOfflineWorldwidePlaceAssets.get().asFile)
+            // Package compact prebuilt A-Z prefix indexes rather than every large
+            // first-letter source shard. Retain only small non-Latin fallback shards.
+            assets.srcDir(generatedOfflinePlacePrefixAssets.get().asFile)
+            assets.srcDir(generatedOfflinePlaceFallbackAssets.get().asFile)
+            assets.srcDir(generatedOfflineWorldwideFallbackAssets.get().asFile)
         }
     }
 
@@ -259,6 +265,51 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
     }
 }
 
-tasks.named("preBuild").configure {
+/**
+ * Build a compact one-/two-letter quick index and complete three-letter prefix
+ * buckets from both canonical source datasets. The original large source shards
+ * are build inputs, not APK runtime assets.
+ */
+tasks.register("buildNativePlacePrefixIndexes", Exec) {
     dependsOn("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
+    inputs.file("${repoRoot}/scripts/build-native-place-prefix-index.mjs")
+    inputs.dir(generatedOfflinePlaceAssets)
+    inputs.dir(generatedOfflineWorldwidePlaceAssets)
+    outputs.dir(generatedOfflinePlacePrefixAssets)
+    outputs.upToDateWhen { false }
+    commandLine "node", "${repoRoot}/scripts/build-native-place-prefix-index.mjs",
+            new File(generatedOfflinePlaceAssets.get().asFile, "native/places/india").absolutePath,
+            new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+                    "native/places/worldwide").absolutePath,
+            generatedOfflinePlacePrefixAssets.get().asFile.absolutePath
+}
+
+tasks.register("prepareIndiaPlaceFallbackAssets", Copy) {
+    dependsOn("verifyOfflineIndiaPlaceAssets")
+    from(new File(generatedOfflinePlaceAssets.get().asFile, "native/places/india/ta.json")) {
+        into "native/places/india"
+    }
+    from(new File(generatedOfflinePlaceAssets.get().asFile, "native/places/india/other.json")) {
+        into "native/places/india"
+    }
+    into generatedOfflinePlaceFallbackAssets.get().asFile
+}
+
+tasks.register("prepareWorldwidePlaceFallbackAssets", Copy) {
+    dependsOn("verifyOfflineWorldwidePlaceAssets")
+    from(new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+            "native/places/worldwide/other.json")) {
+        into "native/places/worldwide"
+    }
+    from(new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+            "native/places/worldwide/ATTRIBUTION.txt")) {
+        into "native/places/worldwide"
+    }
+    into generatedOfflineWorldwideFallbackAssets.get().asFile
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("buildNativePlacePrefixIndexes",
+            "prepareIndiaPlaceFallbackAssets",
+            "prepareWorldwidePlaceFallbackAssets")
 }
