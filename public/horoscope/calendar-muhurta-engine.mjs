@@ -77,7 +77,10 @@ function checkCell(rule,cell,ctx,profile){
  if(rule.badIn){
   for(const bad of rule.badIn)for(const h of bad.houses)for(const g of occupiedBy(cell,houseSign(cell,h)))if(bad.planets.includes(g)){fails.push('badPlanet');break;}
  }
- if(rule.gsAsta&&(cell.asta.jupiter||cell.asta.venus))fails.push('asta');
+ if(rule.gsAsta){
+  if(typeof cell.asta?.jupiter!=='boolean'||typeof cell.asta?.venus!=='boolean')fails.push('astaDataUnavailable');
+  else if(cell.asta.jupiter||cell.asta.venus)fails.push('asta');
+ }
  if(rule.venusVakra){
   if(typeof cell.venusRetrograde!=='boolean')fails.push('planetStateUnavailable');
   else if(cell.venusRetrograde)fails.push('venusRetrograde');
@@ -144,6 +147,7 @@ function checkCell(rule,cell,ctx,profile){
   const veda=String(profile?.veda||'');
   const config={sama:{graha:2,debSign:3,asta:'mars'},rig:{graha:4,debSign:9,asta:'jupiter'},yajur:{graha:5,debSign:5,asta:'venus'}}[veda];
   if(!config)fails.push('profile');
+  else if(typeof cell.asta?.[config.asta]!=='boolean')fails.push('astaDataUnavailable');
   else if(cell.signs[config.graha]===config.debSign||cell.asta[config.asta])fails.push('vedaGraha');
   else tags.push({code:'vedaClear',veda});
  }
@@ -242,6 +246,12 @@ export function evaluateDay(ctx,profile=null,rules=SARVA_MUHURTA_RULES){
   const result={id:rule.id,windows:[],reasons:[],soolam:rule.soolamNote?ctx.soolam:undefined,weekdayGood:Boolean(rule.weekdayGood&&rule.weekdayGood.includes(ctx.weekday)),weekdayCautionGive:Boolean(rule.weekdayCautionGive&&rule.weekdayCautionGive.includes(ctx.weekday)),eldestAani:Boolean(rule.eldestAaniCaution&&ctx.tamilMonth===2&&profile?.eldest===true)};
   const dayFail=dayLevelFail(rule,ctx,profile);
   if(dayFail){result.reasons=[dayFail];if(dayFail.code==='unverifiedRule')result.status='not-classified';results.push(result);continue;}
+  if((rule.gsAsta||rule.vedaNote)&&ctx.astaDataAvailable===false){
+   result.status='not-classified';
+   result.reasons=[{code:'astaDataUnavailable'}];
+   results.push(result);
+   continue;
+  }
   const maskStart=ctx.maskStartTs;
   const maskEnd=(rule.allowNight?ctx.maskEndNightTs:ctx.maskEndDayTs);
   const cellFails=[];
