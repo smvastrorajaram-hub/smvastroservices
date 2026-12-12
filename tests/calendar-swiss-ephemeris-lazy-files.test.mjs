@@ -22,3 +22,14 @@ test('Swiss Ephemeris refuses dates outside the Calendar supported range', () =>
   assert.throws(() => swissEphemerisFilesForDate('1800-02-30'), RangeError);
   assert.throws(() => swissEphemerisFilesForDate('not-a-date'), RangeError);
 });
+
+test('Calendar does not block on a stale loaded-file status snapshot and still forbids alternate ephemeris results', async () => {
+  const [swissVedic, localProvider] = await Promise.all([
+    (await import('node:fs/promises')).readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8'),
+    (await import('node:fs/promises')).readFile(new URL('../public/horoscope/offline/vendor/smv-swisseph-local.mjs', import.meta.url), 'utf8')
+  ]);
+  assert.match(swissVedic, /function hasSwissEpheFiles\(_ephe,date\)[\\s\\S]*?return required\.length===2&&typeof swe\?\.calc==='function';/,
+    'the cached loadedEphemerisFiles status must not veto the real Swiss calculation');
+  assert.match(localProvider, /if\(body!==10&&\(ret&SWIEPH\)!==SWIEPH\)throw new Error\('Swiss \.se1 planetary data not used; alternate ephemeris fallback is forbidden\.'/,
+    'the provider must still reject Moshier or any non-SWIEPH result');
+});
