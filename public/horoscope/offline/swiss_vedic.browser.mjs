@@ -562,7 +562,7 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
   return {sunriseDate:riseDate,sunriseMinutes:riseMinutes,sunriseLocalTime:riseTime,sunLongitudeAtSunrise:Number(sunLon.toFixed(8)),elapsedMinutes:Number(elapsed.toFixed(6)),approxSunrise:true};
 }
 
-function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false}){
+function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='Asia/Kolkata',utcOffsetMinutes=330,positionsOnly=false,allowAdjacentYear=false}){
   // positionsOnly: transit / return-search callers need planet positions, signs, speed and
   // combustion only. Skip the birth-only Shadbala/BPHS solar-event search, book Upagrahas and
   // special-Lagna sunrise work, which are by far the most expensive steps of this function.
@@ -577,7 +577,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const [y,mo,d]=ds.split('-').map(Number);
   // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
+  if(y<600||y>(allowAdjacentYear?3000:2999)||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const localTotalSeconds=hh*3600+mm*60+ss;
@@ -721,7 +721,7 @@ export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330})
 // UTC normalization, sidereal Lahiri flags, Swiss-only provider and longitude
 // precision as calculateSwissReady(), without computing/enriching the other
 // seven planets, houses, upagrahas, and vargas on hundreds of search samples.
-export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
+export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330,allowAdjacentYear=false}){
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''), ts=String(time||'');
   const m=ts.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
@@ -735,7 +735,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const [y,mo,d]=ds.split('-').map(Number);
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
+  if(y<600||y>(allowAdjacentYear?3000:2999)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
     throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
