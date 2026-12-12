@@ -43,7 +43,7 @@ jobs:
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run permanent signing and native runtime regression tests
-        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/horoscope-worldwide-matching-source-regression.test.mjs test/native-compact-place-database.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/native-smvdb-v3.test.mjs
       - name: Verify independent signed-only workflow separation
         run: node --test --test-name-pattern="HOROSCOPE and CALENDAR have two independent signed-only production workflows" test/android-horoscope-calendar-production.test.mjs
       - name: Normalize manually entered HOROSCOPE version
