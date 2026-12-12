@@ -282,17 +282,18 @@ for (const year of fullYears) {
     ]);
   }
 }
-asta.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 const byPlanet = Array.from({length:5}, () => []);
 for (const [planet, start, end] of asta) {
   assert(Number.isInteger(planet) && planet >= 0 && planet < 5, 'Invalid Asta planet index.');
   assert(Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start, 'Invalid Asta interval.');
-  const intervals = byPlanet[planet];
-  if (intervals.length) {
-    assert(start >= intervals[intervals.length - 1][1],
+  byPlanet[planet].push([start, end]);
+}
+for (let planet = 0; planet < byPlanet.length; planet++) {
+  const intervals = byPlanet[planet].sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < intervals.length; i++) {
+    assert(intervals[i][0] >= intervals[i - 1][1],
       'Overlapping Asta intervals detected for planet ' + planet + '.');
   }
-  intervals.push([start, end]);
 }
 
 const dataSource = [
