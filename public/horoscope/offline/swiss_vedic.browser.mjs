@@ -234,7 +234,7 @@ function requiredSwissEpheFiles(date){
 }
 function hasSwissEpheFiles(_ephe,date){
  const required=requiredSwissEpheFiles(date);
- return required.length===2&&required.every(name=>swe?.loadedEphemerisFiles?.includes(name));
+ return required.length>0&&required.every(name=>swe?.loadedEphemerisFiles?.includes(name));
 }
 function fail(result, what){
   if(!result) throw new Error(`${what}: Swiss Ephemeris returned no result`);
