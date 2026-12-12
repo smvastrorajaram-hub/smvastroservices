@@ -154,15 +154,23 @@ function isOfflineAsset(url){
 
 // Calendar's live date/Moon selectors use these modules at runtime. Always
 // prefer current code online, while retaining a cache fallback for offline use.
+const CALENDAR_RUNTIME_REVISION='smv-calendar-swiss-runtime-20261212-v2';
 const CALENDAR_RUNTIME_PATHS=new Set([
   './daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs',
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs',
   './offline/transit_panchang.browser.mjs','./offline/rasi-mana.browser.mjs',
-  './offline/wasm-provider.mjs','./offline/places/timezone.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1',
-  './offline/vendor/smv-swisseph-local.mjs'
+  './offline/wasm-provider.mjs','./offline/node-rasi-dignity.mjs',
+  './offline/places/timezone.mjs','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1',
+  './offline/vendor/smv-swisseph-local.mjs','./offline/vendor/wasm/swisseph.mjs',
+  './offline/vendor/wasm/swisseph.js'
 ].map(path=>new URL(path,self.registration.scope).pathname));
 function isCalendarRuntimeAsset(url){
   return url.origin===self.location.origin&&CALENDAR_RUNTIME_PATHS.has(url.pathname);
+}
+function calendarRuntimeCacheRequest(url){
+  const key=new URL(url);
+  key.searchParams.set('smv-calendar-runtime',CALENDAR_RUNTIME_REVISION);
+  return new Request(key.href);
 }
 
 function isOnlineOnlyRequest(url){
@@ -181,10 +189,10 @@ function isStaticPresentationRequest(req,url){
 
 const cacheURL=path=>new URL(path,self.registration.scope).href;
 const backgroundRefreshes=new Set();
-function refreshCachedAssetInBackground(event,request,cache,url,cacheName){
+function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheKeyOverride=null){
   const key=cacheName+'|'+url.pathname;
   if(backgroundRefreshes.has(key))return;
-  const cacheKey=new Request(new URL(url.pathname,self.location.origin).href);
+  const cacheKey=cacheKeyOverride||new Request(new URL(url.pathname,self.location.origin).href);
   const task=fetch(request,{cache:'no-store'})
     .then(async response=>{if(response?.ok)await cache.put(cacheKey,response.clone());})
     .catch(()=>{})
@@ -280,11 +288,13 @@ async function cacheCore(concurrency=6){
   const failures=[];
   const jobs=Array.from({length:Math.min(concurrency,CORE.length)},async()=>{
     while(index<CORE.length){
-      const path=CORE[index++],request=new Request(cacheURL(path),{cache:'reload'});
+      const path=CORE[index++],assetUrl=new URL(cacheURL(path));
+      const versionedCalendarRuntime=isCalendarRuntimeAsset(assetUrl);
+      const request=versionedCalendarRuntime?calendarRuntimeCacheRequest(assetUrl):new Request(assetUrl.href,{cache:'reload'});
       const target=path.startsWith('./offline/places/')?await caches.open(LOCATION_CACHE):await caches.open(path.startsWith('./offline/')?OFFLINE_CACHE:SHELL_CACHE);
-      const canReusePriorShellAsset=!path.startsWith('./offline/');
+      const canReusePriorShellAsset=!path.startsWith('./offline/')&&!versionedCalendarRuntime;
       const exactSaved=await target.match(request);
-      let saved=exactSaved||await target.match(request,{ignoreSearch:true})||
+      let saved=exactSaved||(versionedCalendarRuntime?null:await target.match(request,{ignoreSearch:true}))||
         (canReusePriorShellAsset?await caches.match(request,{ignoreSearch:true}):null);
       if(saved?.ok)await target.put(request,saved.clone());
       if(exactSaved?.ok&&path.startsWith('./offline/')&&/\.(?:se1|wasm|data)$/i.test(new URL(request.url).pathname))continue;
@@ -343,10 +353,12 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       const offlineAsset=isOfflineAsset(url);
       const cache=await caches.open(offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
-      const cacheKey=new Request(url.origin+url.pathname);
-      const saved=await cache.match(req)||await cache.match(cacheKey,{ignoreSearch:true});
+      const cacheKey=calendarRuntimeCacheRequest(url);
+      // Never fall back to an unversioned shared-cache entry for Calendar
+      // runtime modules: an older Horoscope worker may have stored stale code.
+      const saved=await cache.match(cacheKey);
       if(saved){
-        refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE);
+        refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE,cacheKey);
         return saved;
       }
       try{
