@@ -157,12 +157,24 @@ jobs:
                       )
                   indexed_records = meta["indexedUniqueRecords"]
                   fallback_records = meta["fallbackOnlyUniqueRecords"]
+                  excluded_records = meta["excludedUniqueRecords"]
                   fallback_only_ids = set(str(value) for value in meta["fallbackOnlyIds"])
-                  assert indexed_records + fallback_records == source_records, (
-                      f"{dataset} Latin index ({indexed_records}) plus non-Latin fallback "
-                      f"({fallback_records}) does not cover {source_records} source records"
+                  excluded_ids = set(str(value) for value in meta["excludedIds"])
+                  if dataset == "india":
+                      assert excluded_records == 51 and len(excluded_ids) == 51, (
+                          f"Expected the 51 approved India exclusions, got {excluded_records}"
+                      )
+                  else:
+                      assert excluded_records == 0 and not excluded_ids, (
+                          "Worldwide locations must not inherit India-only exclusions"
+                      )
+                  assert indexed_records + fallback_records + excluded_records == source_records, (
+                      f"{dataset} indexed ({indexed_records}) + non-Latin fallback "
+                      f"({fallback_records}) + explicitly excluded ({excluded_records}) "
+                      f"does not cover {source_records} source records"
                   )
                   assert len(fallback_only_ids) == fallback_records
+                  assert len(excluded_ids) == excluded_records
                   assert meta["oneLetterPrefixes"] > 0
                   assert meta["twoLetterPrefixes"] > 0
                   assert meta["threeLetterPrefixes"] > 0
@@ -192,6 +204,9 @@ jobs:
                   assert indexed_ids.isdisjoint(fallback_only_ids), (
                       f"{dataset} fallback-only IDs are duplicated in the Latin prefix index"
                   )
+                  assert excluded_ids.isdisjoint(indexed_ids | fallback_only_ids), (
+                      f"{dataset} explicitly excluded IDs leaked into a searchable index"
+                  )
 
                   fallback_paths = [root + dataset + "/other.json"]
                   if dataset == "india":
@@ -206,7 +221,7 @@ jobs:
                       f"{dataset} non-Latin places are missing from fallback assets: "
                       f"{sorted(missing_fallback)[:10]}"
                   )
-                  all_source_ids = indexed_ids | fallback_only_ids
+                  all_source_ids = indexed_ids | fallback_only_ids | excluded_ids
                   assert len(all_source_ids) == source_records, (
                       f"{dataset} source coverage after Latin + fallback: {len(all_source_ids)}"
                   )
