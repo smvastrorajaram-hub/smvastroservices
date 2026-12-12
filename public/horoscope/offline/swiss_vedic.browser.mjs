@@ -784,7 +784,7 @@ export async function calculateSwissGrahaPeriodState(input) {
 export function calculateSwissGrahaPeriodStateSync({date,time='00:00:00',utcOffsetMinutes=0}={}) {
   if(!swe) throw new Error('Swiss Ephemeris WASM is not initialized.');
   const ds=String(date||''), ts=String(time||'');
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(ds))
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))
     throw new RangeError('Calendar Graha period calculation requires YYYY-MM-DD.');
   const [y,mo,d]=ds.split('-').map(Number);
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
