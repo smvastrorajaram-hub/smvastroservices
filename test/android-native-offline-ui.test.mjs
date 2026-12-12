@@ -296,7 +296,10 @@ test('SMV HOROSCOPE birth location is selected through native text search and re
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
   assert.match(horoscope, /timezone\.setText\(zoneId\)/);
   assert.match(horoscope, /locationSearch[.]setHint\("Type city, town or village"\)/);
-  assert.match(horoscope, /இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்[.]?/);
+  assert.match(horoscope, /இடத்தைத் தேட ஒரு எழுத்து உள்ளிடவும்[.] முடிவுகள் இங்கே தோன்றும்[.]?/);
+  assert.ok(horoscope.indexOf('locationResultsScroll = new LocationResultsScrollView(this)')
+    < horoscope.indexOf('LinearLayout coordinatesRow = new LinearLayout(this)'),
+    'Location suggestions must be positioned above Latitude and Longitude fields');
   assert.doesNotMatch(horoscope, /field\(page, "அட்சரேகை \/ Latitude|field\(page, "தீர்க்கரேகை \/ Longitude/);
 });
 
