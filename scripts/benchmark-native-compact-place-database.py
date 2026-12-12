@@ -529,10 +529,10 @@ def self_test() -> None:
         with sqlite3.connect(output / "hybrid-test.sqlite") as connection:
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "பு")] == ["புதியூர்"]
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-    with sqlite3.connect(output / "dictionary-test.sqlite") as connection:
-        assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "per")] == ["Perambalur"]
-        assert [row[1] for row in query_dictionary_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-        assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "7")] == ["7LC"]
+        with sqlite3.connect(output / "dictionary-test.sqlite") as connection:
+            assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "per")] == ["Perambalur"]
+            assert [row[1] for row in query_dictionary_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
+            assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "7")] == ["7LC"]
     print("PASS: legacy, hybrid, indexed-only and dictionary variants preserve ordered prefix results")
 
 def main() -> None:
