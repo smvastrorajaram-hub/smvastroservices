@@ -85,7 +85,7 @@ function scanSegments(fn,t0,t1,step,precision){
 }
 const valueAt=(segments,ts)=>{for(const s of segments)if(ts>=s.startTs&&ts<s.endTs)return s.value;return segments[segments.length-1].value;};
 
-// Combustion (அஸ்தமனம்) periods of the Calendar's own 1800-2399 table. Planet index there: 0 Mars 1 Mercury 2 Jupiter 3 Venus 4 Saturn.
+// Combustion (அஸ்தமனம்) intervals generated from the full 600-2999 Calendar Graha table. Planet index there: 0 Mars 1 Mercury 2 Jupiter 3 Venus 4 Saturn.
 let astaIntervals=null;
 function astaTable(){
  if(astaIntervals)return astaIntervals;
