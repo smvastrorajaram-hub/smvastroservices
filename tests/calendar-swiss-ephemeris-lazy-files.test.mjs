@@ -41,7 +41,7 @@ test('Calendar versioned cache keeps Swiss runtime code coherent across Calendar
   const sw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes('function isCalendarSwissRuntimeCode(url)'),
     'the Calendar service worker explicitly identifies Swiss runtime JavaScript');
-  assert.ok(sw.includes('const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes(\'/offline/\')?await caches.open(OFFLINE_CACHE):c));'),
+  assert.ok(sw.includes("const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c));"),
     'fresh Swiss JavaScript is installed into the current Calendar release cache');
   assert.ok(sw.includes('const target=await caches.open(versionedSwissCode?CACHE:placeAsset?LOCATION_CACHE:OFFLINE_CACHE);'),
     'Swiss JavaScript fetches are served from the current Calendar release cache, not stale shared offline code');
