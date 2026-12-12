@@ -59,6 +59,21 @@ test('dynamic Tamil solar year covers 2400 from Swiss solar ingress through the 
 });
 
 test('supported-range edges are clipped to Swiss UTC data coverage instead of requesting outside years',async()=>{
+  const edgeProbes=[];
+  for(const [date,time] of [
+    ['0600-01-01','00:00:00'],['0600-01-01','06:00:00'],['0600-01-01','12:00:00'],
+    ['0600-01-02','00:00:00'],['0600-01-03','00:00:00'],['0600-01-05','00:00:00'],
+    ['0600-01-10','00:00:00'],['0600-02-01','00:00:00'],
+    ['2999-12-31','00:00:00'],['2999-12-31','12:00:00'],['2999-12-31','18:00:00']
+  ]) {
+    try {
+      const value=await calculateSwissGrahaPeriodState({date,time,utcOffsetMinutes:0});
+      edgeProbes.push({date,time,mode:value.ephemerisMode});
+    } catch(error) {
+      edgeProbes.push({date,time,error:String(error?.message||error)});
+    }
+  }
+  console.log('SWISS_EPHE_BOUNDARY_PROBES '+JSON.stringify(edgeProbes));
   const lower=await buildGrahaPeriodsForDate('0600-02-15');
   assert.equal(lower.year[0],599);
   assert.match(lower.year[3],/^0600-01-01 05:30:00$/);
