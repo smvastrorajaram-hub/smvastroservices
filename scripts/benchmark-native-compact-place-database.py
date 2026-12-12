@@ -331,9 +331,9 @@ def self_test() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--india", type=Path, required=True, help="Canonical India shard folder")
-    parser.add_argument("--worldwide", type=Path, required=True, help="Generated Worldwide shard folder")
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--india", type=Path, help="Canonical India shard folder")
+    parser.add_argument("--worldwide", type=Path, help="Generated Worldwide shard folder")
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--sample-fraction", type=float, default=0.10)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
