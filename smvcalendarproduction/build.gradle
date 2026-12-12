@@ -86,7 +86,7 @@ dependencies {
     implementation project(":smvnative")
 }
 
-// One compact, indexed offline place database holds India + worldwide GeoNames places.
+// Package one memory-mapped .smvdb asset instead of expanded multi-megabyte JSON shard trees.
 tasks.register("prepareOfflinePlaceDatabase", Exec) {
     inputs.file("${repoRoot}/scripts/build-native-worldwide-places.mjs")
     inputs.dir("${repoRoot}/public/horoscope/offline/places/india")
