@@ -35,3 +35,21 @@ test('Calendar does not block on a stale loaded-file status snapshot and still f
   assert.ok(localProvider.includes("alternate ephemeris fallback is forbidden"),
     'the provider must still reject Moshier or any non-SWIEPH result');
 });
+
+test('Calendar versioned cache keeps Swiss runtime code coherent across Calendar releases', async () => {
+  const fs = await import('node:fs/promises');
+  const sw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('function isCalendarSwissRuntimeCode(url)'),
+    'the Calendar service worker explicitly identifies Swiss runtime JavaScript');
+  assert.ok(sw.includes('const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes(\'/offline/\')?await caches.open(OFFLINE_CACHE):c));'),
+    'fresh Swiss JavaScript is installed into the current Calendar release cache');
+  assert.ok(sw.includes('const target=await caches.open(versionedSwissCode?CACHE:placeAsset?LOCATION_CACHE:OFFLINE_CACHE);'),
+    'Swiss JavaScript fetches are served from the current Calendar release cache, not stale shared offline code');
+  for (const file of [
+    'wasm-provider.mjs',
+    'swiss_vedic.browser.mjs',
+    'swiss-solar-events.browser.mjs',
+    'node-rasi-dignity.mjs',
+    'transit_panchang.browser.mjs'
+  ]) assert.ok(sw.includes('../offline/'+file), file+' is release-versioned for Calendar');
+});
