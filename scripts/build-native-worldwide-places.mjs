@@ -93,15 +93,6 @@ export function buildWorldPlaceShards(records) {
       chooseWorldShardKey(place.asciiName),
       ...place.aliases.map(chooseWorldShardKey)
     ]);
-    // Keep a second searchable copy for names that contain non-Latin script,
-    // plus primary names beginning outside A-Z (for example, numeric names).
-    // A mixed-script name can start with A-Z yet fail the Latin-only prefix
-    // builder, so assigning only by its first character loses its fallback row.
-    const allNames = [place.name, place.asciiName, ...place.aliases]
-      .map(normalizeName).filter(Boolean);
-    const hasNonLatinName = allNames.some(value => /[^\x00-\x7F]/u.test(value));
-    const primaryStartsOutsideAZ = !/^[a-z]/u.test(normalizeName(place.name));
-    if (hasNonLatinName || primaryStartsOutsideAZ) keys.add('other');
     for (const key of keys) {
       if (!shards.has(key)) shards.set(key, []);
       shards.get(key).push([
