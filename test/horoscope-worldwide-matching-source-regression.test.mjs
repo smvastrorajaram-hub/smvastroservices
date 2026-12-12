@@ -69,7 +69,7 @@ test('Native India and Worldwide search use one compact indexed SQLite database'
   assert.doesNotMatch(gradle, /buildNativePlacePrefixIndexes|generatedOfflinePlacePrefixAssets/);
   assert.ok(workflow.includes('verify-native-place-database.py'));
   assert.ok(verifyDatabase.includes('PRAGMA integrity_check'));
-  assert.ok(verifyDatabase.includes('all 51 retained India IDs'));
+  assert.ok(verifyDatabase.includes('retained_count == 51'));
 });
 
 test('HOROSCOPE location autocomplete starts from first character and merges India with worldwide', () => {
