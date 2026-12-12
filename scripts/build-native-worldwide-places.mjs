@@ -99,7 +99,7 @@ export function buildWorldPlaceShards(records) {
     // builder, so assigning only by its first character loses its fallback row.
     const allNames = [place.name, place.asciiName, ...place.aliases]
       .map(normalizeName).filter(Boolean);
-    const hasNonLatinName = allNames.some(value => /[^\\x00-\\x7F]/u.test(value));
+    const hasNonLatinName = allNames.some(value => /[^\x00-\x7F]/u.test(value));
     const primaryStartsOutsideAZ = !/^[a-z]/u.test(normalizeName(place.name));
     if (hasNonLatinName || primaryStartsOutsideAZ) keys.add('other');
     for (const key of keys) {
