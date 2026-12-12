@@ -192,11 +192,11 @@ public final class NativeCalendarActivity extends Activity {
         place.setHint("Type city, town or village");
         locationStatus = text("இரண்டு எழுத்துகளுக்கு மேல் உள்ளிட்டு இடத்தைத் தேடவும். இணையம் இல்லாவிட்டால் கீழே coordinates / timezone-ஐ கைமுறையாக உள்ளிடலாம்.", 11, false);
         locationStatus.setTextColor(NativeUi.MUTED);
-        inputs.addView(locationStatus, CalendarReportView.matchWrap());
         locationSuggestions = new LinearLayout(this);
         locationSuggestions.setOrientation(LinearLayout.VERTICAL);
         locationSuggestions.setVisibility(View.GONE);
         inputs.addView(locationSuggestions, CalendarReportView.matchWrap());
+        inputs.addView(locationStatus, CalendarReportView.matchWrap());
 
         latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342");
         longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808");

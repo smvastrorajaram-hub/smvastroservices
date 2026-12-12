@@ -177,13 +177,15 @@ test('Calendar compact offline place search leaves the existing form layout unch
   const ui = activity.slice(start, end);
   const place = ui.indexOf('place = field(inputs, "இடம் தேடல் / Search Place", "Perambalur")');
   const status = ui.indexOf('locationStatus = text(');
+  const statusAdded = ui.indexOf('inputs.addView(locationStatus, CalendarReportView.matchWrap())');
   const suggestions = ui.indexOf('locationSuggestions = new LinearLayout(this)');
   const suggestionsAdded = ui.indexOf('inputs.addView(locationSuggestions, CalendarReportView.matchWrap())');
   const latitude = ui.indexOf('latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342")');
   const longitude = ui.indexOf('longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808")');
   const timezone = ui.indexOf('timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", DEFAULT_TIMEZONE)');
   assert.ok(place >= 0 && status > place && suggestions > status && suggestionsAdded > suggestions
-    && latitude > suggestionsAdded && longitude > latitude && timezone > longitude);
+    && statusAdded > suggestionsAdded && latitude > statusAdded && longitude > latitude && timezone > longitude,
+    'Search suggestions must appear directly below Search Place; the count/help status must follow the results before Latitude/Longitude.');
   assert.ok(ui.includes('attachPlaceSearch()'));
   assert.ok(ui.includes('attachManualLocationWatchers()'));
   assert.ok(ui.includes('attachLiveInputWatchers()'));
