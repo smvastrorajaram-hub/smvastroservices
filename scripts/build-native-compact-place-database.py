@@ -14,7 +14,8 @@ import tempfile
 import time
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 1  # Intermediate build schema used by the benchmark variants.
+COMPACT_SCHEMA_VERSION = 2
 INDIA_DATASET = 0
 WORLD_DATASET = 1
 MAX_RESULTS = 35
@@ -466,7 +467,7 @@ def compact_place_metadata_layout(connection: sqlite3.Connection) -> dict:
     country_count = int(connection.execute(
         "SELECT COUNT(*) FROM country_dictionary"
     ).fetchone()[0])
-    connection.execute("PRAGMA user_version=2")
+    connection.execute(f"PRAGMA user_version={COMPACT_SCHEMA_VERSION}")
     connection.execute("ANALYZE")
     return {
         "layout": "physical-table-display-suffix-timezone-country-dictionaries",
@@ -623,7 +624,7 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
         connection.executemany(
             "INSERT INTO database_info(key,value) VALUES (?,?)",
             [
-                ("schema_version", str(SCHEMA_VERSION)),
+                ("schema_version", str(COMPACT_SCHEMA_VERSION)),
                 ("india_records", str(india_meta["sourceUniqueRecords"])),
                 ("worldwide_records", str(world_meta["sourceUniqueRecords"])),
                 ("worldwide_license", "CC BY 4.0"),
@@ -696,7 +697,7 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
         database_path.unlink()
 
         metadata = {
-            "schemaVersion": 2,
+            "schemaVersion": COMPACT_SCHEMA_VERSION,
             "databaseId": database_id,
             "storage": "SQLite; physical compact places table; display suffixes and timezone/country dictionaries",
             "metadataCompression": metadata_compression,
