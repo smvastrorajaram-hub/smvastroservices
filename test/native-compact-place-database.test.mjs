@@ -58,6 +58,9 @@ test('HOROSCOPE CI restores only a verified daily compact place database cache',
   assert.ok(gradle.includes('--assets-dir'));
   assert.ok(gradle.includes('isCompactPlaceDatabaseCacheValid'));
   assert.ok(gradle.includes('onlyIf { !isCompactPlaceDatabaseCacheValid() }'));
+  assert.ok(gradle.includes('new ProcessBuilder('), 'Gradle 9 task execution must use a supported process launcher.');
+  assert.equal(gradle.includes('project.exec'), false, 'Do not use the removed Project.exec method.');
+  assert.ok(gradle.includes('Full row and unique-ID validation runs during SQLite generation'));
   assert.ok(verifier.includes('def verify_cached_assets(asset_dir: Path):'));
   assert.ok(verifier.includes('Cached database retained only'));
   assert.ok(verifier.includes('all 51 reviewed India places retained'));
