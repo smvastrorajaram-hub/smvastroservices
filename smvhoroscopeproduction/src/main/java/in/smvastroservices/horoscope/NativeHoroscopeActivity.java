@@ -138,15 +138,8 @@ public final class NativeHoroscopeActivity extends Activity {
         super.onCreate(state);
         deleteSharedPreferences("smv-horoscope-native-auth");
         buildUi();
-        // Expand the compressed shared place database on a background worker at
-        // startup so the first typed location prefix is not blocked by extraction.
-        locationWorker.submit(() -> {
-            try {
-                NativePlaceDatabase.prepare(getApplicationContext());
-            } catch (Exception ignored) {
-                // A later search retries extraction and reports an actionable error.
-            }
-        });
+        // Warm the single memory-mapped India + Worldwide SMVDB index before the first keystroke.
+        locationWorker.execute(() -> NativeOfflinePlaceSearch.warm(getApplicationContext()));
         status.setText("Swiss Ephemeris கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.HOROSCOPE)
@@ -511,39 +504,31 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void searchOfflineBirthLocations(String query, long generation) {
+        // India and worldwide places are now in one globally ranked SMVDB index.
         indiaOfflineSearchTask = locationWorker.submit(() -> {
-            List<JSONObject> indiaRows;
-            String indiaError = null;
+            List<JSONObject> rows;
+            String failure = null;
             try {
-                indiaRows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
-            } catch (InterruptedException cancelled) {
-                Thread.currentThread().interrupt();
-                return;
+                rows = NativeOfflinePlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
-                indiaRows = new ArrayList<>();
-                indiaError = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "India offline place data could not be opened." : error.getMessage());
+                rows = new ArrayList<>();
+                failure = error.getClass().getSimpleName() + ": " +
+                        (error.getMessage() == null ? "Offline place database could not be opened." : error.getMessage());
             }
-            List<JSONObject> result = indiaRows;
-            String failure = indiaError;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, failure));
-        });
-        worldwideOfflineSearchTask = locationWorldwideWorker.submit(() -> {
-            List<JSONObject> worldwideRows;
-            String worldwideError = null;
-            try {
-                worldwideRows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
-            } catch (InterruptedException cancelled) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (Exception error) {
-                worldwideRows = new ArrayList<>();
-                worldwideError = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "Worldwide offline place data could not be opened." : error.getMessage());
-            }
-            List<JSONObject> result = worldwideRows;
-            String failure = worldwideError;
-            runOnUiThread(() -> updateWorldwideBirthLocationSuggestions(query, generation, result, failure));
+            List<JSONObject> result = rows;
+            String offlineError = failure;
+            runOnUiThread(() -> {
+                if (generation != locationSearchGeneration
+                        || !locationSearch.getText().toString().trim().equals(query)) return;
+                offlineLocationResults.clear();
+                offlineLocationResults.addAll(result);
+                worldwideOfflineLocationResults.clear();
+                indiaOfflineLocationError = offlineError;
+                worldwideOfflineLocationError = offlineError;
+                indiaOfflineSearchComplete = true;
+                worldwideOfflineSearchComplete = true;
+                renderBirthLocationSuggestions(query, generation);
+            });
         });
     }
 
