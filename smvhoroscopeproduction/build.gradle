@@ -296,6 +296,22 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
  * Generate one canonical compact SQLite database from the verified India and
  * Worldwide source packs. The large source JSON files remain build inputs only.
  */
+// A validated cache must short-circuit *all* source preparation. Without this,
+// the worldwide task's outputs.upToDateWhen(false) expands every GeoNames gzip
+// shard even when the compact SQLite database was restored successfully.
+[
+    "prepareOfflineIndiaPlaceAssets",
+    "verifyOfflineIndiaPlaceAssets",
+    "prepareOfflineWorldwidePlaceAssets",
+    "expandOfflineWorldwidePlaceAssets",
+    "verifyOfflineWorldwidePlaceAssets"
+].each { sourceTaskName ->
+    tasks.named(sourceTaskName).configure {
+        onlyIf { !isCompactPlaceDatabaseCacheValid() }
+        mustRunAfter("verifyCachedNativeCompactPlaceDatabase")
+    }
+}
+
 tasks.register("buildNativeCompactPlaceDatabase") {
     dependsOn("verifyCachedNativeCompactPlaceDatabase",
             "verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
