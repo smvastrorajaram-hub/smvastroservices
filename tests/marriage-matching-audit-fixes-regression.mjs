@@ -7,8 +7,8 @@ import vm from 'node:vm';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 function load(path, language='ta') {
   const s = read(path).trimEnd();
-  const names = [...new Set([...s.matchAll(/^\\s{0,2}(?:async\\s+)?function\\s+(\\w+)\\s*\\(/gm)].map(m => m[1]))];
-  const src = s.slice(0, -5) + '\\n;try{window.__MMX={' + names.join(',') + '};}catch(e){window.__MMX_ERR=String(e)}\\n})();\\n';
+  const names = [...new Set([...s.matchAll(/^\s{0,2}(?:async\s+)?function\s+(\w+)\s*\(/gm)].map(m => m[1]))];
+  const src = s.slice(0, -5) + '\n;try{window.__MMX={' + names.join(',') + '};}catch(e){window.__MMX_ERR=String(e)}\n})();\n';
   const el = () => ({style:{},dataset:{},classList:{add(){},remove(){},toggle(){},contains(){return false;}},appendChild(){},setAttribute(){},getAttribute(){return null;},addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];},innerHTML:'',textContent:'',children:[]});
   const doc = {getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>el(),documentElement:{lang:language,dataset:{},getAttribute:()=>language,setAttribute(){}},readyState:'complete',addEventListener(){},body:el(),head:el()};
   const win = {document:doc,localStorage:{getItem:()=>null,setItem(){},removeItem(){}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},navigator:{language},location:{search:'',hash:'',href:'http://localhost/',pathname:'/'},addEventListener(){},removeEventListener(){},dispatchEvent(){},CustomEvent:class{},Event:class{},setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},requestAnimationFrame:()=>0,matchMedia:()=>({matches:false,addEventListener(){}}),structuredClone,console,fetch:()=>Promise.reject(new Error('no network')),URLSearchParams,Intl};
@@ -19,7 +19,7 @@ function load(path, language='ta') {
 }
 const mk = star => ({planets:[{name:'சந்திரன்',longitude:star*(360/27)+5},{name:'சூரியன்',longitude:10},{name:'செவ்வாய்',longitude:10},{name:'சுக்கிரன்',longitude:20}],lagna:{longitude:15}});
 const strip = h => String(h).replace(/<[^>]+>/g,' ');
-const latin = t => (t.match(/[A-Za-z][A-Za-z-]{2,}/g)||[]).filter(w=>!/^D\\d+/.test(w));
+const latin = t => (t.match(/[A-Za-z][A-Za-z-]{2,}/g)||[]).filter(w=>!/^D\d+/.test(w));
 
 test('Dina porutham matches the remainder rule for all 729 star pairs in both files',()=>{
   const pub=load('public/horoscope/marriage-matching.js'), root=load('marriage-matching.js');
@@ -51,7 +51,7 @@ test('Tamil name numerology is explicitly unavailable; English spelling still ca
   const chart=(name)=>Object.assign(mk(0),{birthName:name,birth:{date:'1992-07-31'}});
   const tamil=strip(X.numerologyPanel(chart('பிரியா'),chart('அருண்')));
   assert.match(tamil,/பெயர் எண்ணைக் கணக்கிட முடியவில்லை/);
-  assert.doesNotMatch(tamil,/undefined|\\b0 \\(/);
+  assert.doesNotMatch(tamil,/undefined|\b0 \(/);
   assert.deepEqual(latin(tamil),[]);
   const english=strip(X.numerologyPanel(chart('Priya'),chart('Arun')));
   assert.doesNotMatch(english,/கணக்கிட முடியவில்லை|undefined/);
