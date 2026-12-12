@@ -412,7 +412,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       choice.value = String(periodOffset);
     } else if (kind === 'year') {
       const options = [-1, 0, 1].map(offset => yearBase + offset)
-        .filter(year => year >= 1800 && year <= 2399)
+        .filter(year => year >= 600 && year <= 2999)
         .map(year => {
           const offset = year - yearBase;
           const prefix = offset < 0 ? 'முந்தைய ஆண்டு / Previous year'
@@ -479,7 +479,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       periodKey = (activeMonthKind === 'tamil' ? 'tamil:' : 'english:') + periodReference('monthly', start).key;
     } else if (typeInfo().kind === 'year') {
       const year = Number($('crpaYear').value);
-      if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('1800–2399 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
+      if (!Number.isInteger(year) || year < 600 || year > 2999) throw new Error('600–2999 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
       periodKey = String(year);
     } else {
       periodKey = normalizeAdminDate($('crpaEventDate').value);
@@ -532,7 +532,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       $('crpaMonthKind').value = monthKind;
     } else if (kind === 'year') {
       const year = Number(rawPeriod);
-      if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('Draft ஆண்டு செல்லுபடியாகவில்லை.');
+      if (!Number.isInteger(year) || year < 600 || year > 2999) throw new Error('Draft ஆண்டு செல்லுபடியாகவில்லை.');
       yearBase = year;
       $('crpaYear').dataset.selected = String(year);
     } else if (kind === 'transit') {
@@ -649,13 +649,13 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
       ).join('');
       $('crpaDate').value = formatCalendarDate(normalizeAdminDate(draft.targetDate) || localToday());
       const savedYear = Number(draft.targetYear);
-      yearBase = Number.isInteger(Number(draft.yearBase)) && Number(draft.yearBase) >= 1800 && Number(draft.yearBase) <= 2399
+      yearBase = Number.isInteger(Number(draft.yearBase)) && Number(draft.yearBase) >= 600 && Number(draft.yearBase) <= 2999
         ? Number(draft.yearBase)
-        : Number.isInteger(savedYear) && savedYear >= 1800 && savedYear <= 2399
+        : Number.isInteger(savedYear) && savedYear >= 600 && savedYear <= 2999
           ? savedYear
-          : Number(remoteData.targetYear) >= 1800 && Number(remoteData.targetYear) <= 2399
+          : Number(remoteData.targetYear) >= 600 && Number(remoteData.targetYear) <= 2999
             ? Number(remoteData.targetYear) : Number(localToday().slice(0, 4));
-      $('crpaYear').dataset.selected = String(savedYear >= 1800 && savedYear <= 2399 ? savedYear : yearBase);
+      $('crpaYear').dataset.selected = String(savedYear >= 600 && savedYear <= 2999 ? savedYear : yearBase);
       $('crpaEventDate').value = formatCalendarDate(normalizeAdminDate(draft.targetEventDate) || localToday());
       activeIngressType = Object.hasOwn(TYPES, draft.targetType) && TYPES[draft.targetType].kind === 'transit' ? draft.targetType : '';
       monthKind = draft.monthKind === 'english' ? 'english' : 'tamil';
