@@ -26,14 +26,19 @@ const cacheWorkers = [
 ];
 
 test('annual dataset covers every Tamil year from 600 through 2999 while retaining the original 1800-2399 rows', () => {
-  assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 2400);
+  assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 2401);
   assert.deepEqual(TAMIL_GRAHA_YEAR_RANGE, {min:600,max:2999});
   assert.deepEqual(TAMIL_GRAHA_ASTA_YEAR_RANGE, {min:600,max:2999});
-  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][0], 600);
+  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][0], 599, 'A partial Tamil-year bridge covers the first supported Gregorian 600 dates.');
+  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][3], '600-01-03 05:30:00');
+  assert.equal(TAMIL_GRAHA_YEAR_DATA[1][0], 600);
   assert.equal(TAMIL_GRAHA_YEAR_DATA.at(-1)[0], 2999);
-  const retained = TAMIL_GRAHA_YEAR_DATA.filter(year => year[0] >= 1800 && year[0] <= 2399);
+  const supportedYears = TAMIL_GRAHA_YEAR_DATA.filter(year => year[0] >= 600 && year[0] <= 2999);
+  assert.equal(supportedYears.length, 2400);
+  const retained = supportedYears.filter(year => year[0] >= 1800 && year[0] <= 2399);
   assert.equal(retained.length, 600);
   assert.equal(retained.reduce((count, year) => count + year[5].length, 0), 10772);
+  assert.equal(TAMIL_GRAHA_YEAR_DATA.at(-1)[4], '3000-01-01 00:00:00', 'The last event year is clipped at the end of the 2999 civil range.');
   for (let i = 1; i < TAMIL_GRAHA_YEAR_DATA.length; i++) {
     assert.equal(TAMIL_GRAHA_YEAR_DATA[i][0], TAMIL_GRAHA_YEAR_DATA[i - 1][0] + 1);
   }
