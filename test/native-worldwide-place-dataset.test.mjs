@@ -91,6 +91,23 @@ function makeDeflatedZipEntry(filename, value) {
   return Buffer.concat([local, compressed, central, end]);
 }
 
+test('worldwide fallback also includes mixed-script A-Z names and digit-led names', () => {
+  const records = [
+    {id:'mixed',name:'A-東京',asciiName:'A-東京',aliases:[],
+      country:'Japan',admin1:'',latitude:35,longitude:139,timezone:'Asia/Tokyo',
+      population:1000,countryCode:'JP'},
+    {id:'digits',name:'7LC',asciiName:'7LC',aliases:[],
+      country:'India',admin1:'',latitude:29,longitude:73,timezone:'Asia/Kolkata',
+      population:1000,countryCode:'IN'}
+  ];
+  const shards = buildWorldPlaceShards(records);
+  assert.ok(shards.get('a').some(row => row[0] === 'mixed'));
+  assert.ok(shards.get('other').some(row => row[0] === 'mixed'),
+    'mixed-script names must remain searchable outside the Latin-only prefix index');
+  assert.ok(shards.get('other').some(row => row[0] === 'digits'),
+    'digit-led names must remain in the separate non-A-Z fallback bucket');
+});
+
 test('GeoNames ZIP reader extracts the compressed cities500 text entry', () => {
   const expected = 'sample cities500 payload';
   const archive = makeDeflatedZipEntry('cities500.txt', expected);
