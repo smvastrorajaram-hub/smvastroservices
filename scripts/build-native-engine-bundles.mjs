@@ -28,7 +28,7 @@ bundle('public/horoscope/native-calendar-engine.mjs', 'smv-native-calendar.js');
 
 await copyFile(path.join(root, 'public/horoscope/offline/vendor/wasm/swisseph.wasm'),
   path.join(nativeDir, 'swisseph.wasm'));
-for (const suffix of ['06', '12', '18', '24']) {
+for (const suffix of ['00', '06', '12', '18', '24', '30']) {
   await copyFile(path.join(root, 'public/horoscope/offline/ephe/sepl_' + suffix + '.se1'),
     path.join(nativeDir, 'sepl_' + suffix + '.se1'));
   await copyFile(path.join(root, 'public/horoscope/offline/ephe/semo_' + suffix + '.se1'),
