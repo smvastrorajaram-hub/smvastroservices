@@ -47,18 +47,27 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
     atob: globalThis.atob,
     btoa: globalThis.btoa
   });
-  new vm.Script(bundle, {filename: bundleName}).runInContext(context, {timeout: 30000});
+  try {
+    new vm.Script(bundle, {filename: bundleName}).runInContext(context, {timeout: 30000});
+  } catch (error) {
+    throw new Error(bundleName + ': bundle evaluation failed: ' + String(error?.name || 'Error') + ': ' + String(error?.message || error));
+  }
   assert.equal(typeof context.fetch, 'undefined', 'offline runtime harness must not expose fetch');
   assert.equal(typeof context.XMLHttpRequest, 'undefined', 'offline runtime harness must not expose XMLHttpRequest');
   const api = context[apiName];
   assert.ok(api && typeof api.initialize === 'function' && typeof api[methodName] === 'function',
     apiName + ' native API was not exposed');
-  const initialized = await api.initialize();
+  let initialized;
+  try { initialized = await api.initialize(); }
+  catch (error) { throw new Error(bundleName + ': native initialization failed: ' + String(error?.name || 'Error') + ': ' + String(error?.message || error)); }
   assert.equal(initialized.mode, 'LOCAL-SWIEPH-WASM');
   assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
   const started = Date.now();
-  const result = await api[methodName](input);
-  await validate(result, api);
+  let result;
+  try { result = await api[methodName](input); }
+  catch (error) { throw new Error(bundleName + ': ' + methodName + ' calculation failed: ' + String(error?.name || 'Error') + ': ' + String(error?.message || error)); }
+  try { await validate(result, api); }
+  catch (error) { throw new Error(bundleName + ': runtime assertion failed: ' + String(error?.name || 'Error') + ': ' + String(error?.message || error)); }
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
