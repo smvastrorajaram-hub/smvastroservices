@@ -145,6 +145,11 @@ function addRecord(index, record, kind) {
     }
     index.indexedIds.add(String(id));
   }
+  // Records without any Latin primary/ASCII/alias name are intentionally
+  // handled by the script-specific offline fallback shards (Tamil/other).
+  if (!index.indexedIds.has(String(id))) {
+    index.fallbackOnlyIds.add(String(id));
+  }
 }
 
 function newIndex() {
@@ -155,6 +160,7 @@ function newIndex() {
     shortOne: new Map(),
     shortTwo: new Map(),
     indexedIds: new Set(),
+    fallbackOnlyIds: new Set(),
     uniqueRecords: 0
   };
 }
@@ -282,6 +288,8 @@ async function writeDataset(root, name, index) {
   const meta = {
     sourceUniqueRecords: index.uniqueRecords,
     indexedUniqueRecords: index.indexedIds.size,
+    fallbackOnlyUniqueRecords: index.fallbackOnlyIds.size,
+    fallbackOnlyIds: [...index.fallbackOnlyIds].sort(),
     oneLetterPrefixes: Object.keys(one).length,
     twoLetterPrefixes: Object.keys(two).length,
     threeLetterPrefixes: Object.keys(three).length,
@@ -315,10 +323,12 @@ export async function buildNativePlacePrefixIndexes(indiaRoot, worldRoot, output
   await writeFile(path.join(prefixRoot, 'manifest.json'),
     JSON.stringify(manifest, null, 2) + '\n');
 
-  console.log('Built A-Z offline prefix indexes: India ' + indiaMeta.sourceUniqueRecords
-    + ' unique places (' + indiaMeta.threeLetterPrefixes + ' three-letter buckets), Worldwide '
-    + worldwideMeta.sourceUniqueRecords + ' unique places (' + worldwideMeta.threeLetterPrefixes
-    + ' three-letter buckets).');
+  console.log('Built A-Z offline prefix indexes: India ' + indiaMeta.indexedUniqueRecords
+    + ' Latin-indexed + ' + indiaMeta.fallbackOnlyUniqueRecords
+    + ' script-fallback places (' + indiaMeta.threeLetterPrefixes
+    + ' three-letter buckets), Worldwide ' + worldwideMeta.indexedUniqueRecords
+    + ' Latin-indexed + ' + worldwideMeta.fallbackOnlyUniqueRecords
+    + ' script-fallback places (' + worldwideMeta.threeLetterPrefixes + ' three-letter buckets).');
   return manifest;
 }
 
