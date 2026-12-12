@@ -199,6 +199,25 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
+        locationResultsScroll = new LocationResultsScrollView(this);
+        locationResults = new LinearLayout(this);
+        locationResults.setOrientation(LinearLayout.VERTICAL);
+        locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.setVerticalScrollBarEnabled(true);
+        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        locationResultsScroll.addView(locationResults,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        locationResultsScroll.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+        locationResultsParams.bottomMargin = dp(6);
+        page.addView(locationResultsScroll, locationResultsParams);
+
+        locationStatus = text("இடத்தைத் தேட ஒரு எழுத்து உள்ளிடவும். முடிவுகள் இங்கே தோன்றும்.", 13, false);
+        NativeUi.styleStatus(locationStatus);
+        page.addView(locationStatus, params());
+
         LinearLayout coordinatesRow = new LinearLayout(this);
         coordinatesRow.setOrientation(LinearLayout.HORIZONTAL);
         coordinatesRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -228,25 +247,6 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setClickable(false);
         longitude.setLongClickable(false);
         longitude.setCursorVisible(false);
-
-        locationResultsScroll = new LocationResultsScrollView(this);
-        locationResults = new LinearLayout(this);
-        locationResults.setOrientation(LinearLayout.VERTICAL);
-        locationResultsScroll.setFillViewport(false);
-        locationResultsScroll.setVerticalScrollBarEnabled(true);
-        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        locationResultsScroll.addView(locationResults,
-                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT));
-        locationResultsScroll.setVisibility(android.view.View.GONE);
-        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
-        locationResultsParams.bottomMargin = dp(6);
-        page.addView(locationResultsScroll, locationResultsParams);
-
-        locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
-        NativeUi.styleStatus(locationStatus);
-        page.addView(locationStatus, params());
 
         heading("UTC நேர மாற்றம் / UTC Time");
         utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
@@ -466,7 +466,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     pendingLocationSearch = null;
                     searchOfflineBirthLocations(query, generation);
                 };
-                locationHandler.post(pendingLocationSearch);
+                locationHandler.postDelayed(pendingLocationSearch, 120L);
                 // Online fallback waits for two characters; the first-character search is offline.
                 if (query.length() >= 2) {
                     pendingOnlineLocationSearch = () -> {
@@ -485,11 +485,11 @@ public final class NativeHoroscopeActivity extends Activity {
      */
     private void cancelPendingLocationSearches() {
         if (indiaOfflineSearchTask != null) {
-            indiaOfflineSearchTask.cancel(false);
+            indiaOfflineSearchTask.cancel(true);
             indiaOfflineSearchTask = null;
         }
         if (worldwideOfflineSearchTask != null) {
-            worldwideOfflineSearchTask.cancel(false);
+            worldwideOfflineSearchTask.cancel(true);
             worldwideOfflineSearchTask = null;
         }
         if (onlineLocationSearchTask != null) {
@@ -507,6 +507,9 @@ public final class NativeHoroscopeActivity extends Activity {
             String indiaError = null;
             try {
                 indiaRows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
+            } catch (InterruptedException cancelled) {
+                Thread.currentThread().interrupt();
+                return;
             } catch (Exception error) {
                 indiaRows = new ArrayList<>();
                 indiaError = error.getClass().getSimpleName() + ": " +
@@ -521,6 +524,9 @@ public final class NativeHoroscopeActivity extends Activity {
             String worldwideError = null;
             try {
                 worldwideRows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
+            } catch (InterruptedException cancelled) {
+                Thread.currentThread().interrupt();
+                return;
             } catch (Exception error) {
                 worldwideRows = new ArrayList<>();
                 worldwideError = error.getClass().getSimpleName() + ": " +

@@ -45,20 +45,23 @@ test('Tamil Yoni names and numerology guard are present without undefined planet
   assert.doesNotMatch(marriage, /பெண் functional-lord refinement|ஆண் functional-lord refinement/);
 });
 
-test('India and worldwide native readers provide incremental full-name prefix search', () => {
+test('India and worldwide readers stream shards and bound every prefix search to the best 70 matches', () => {
   for (const [label, source] of [['India', india], ['Worldwide', worldwide]]) {
-    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens/, label + ' must not restrict the number of typed characters or words');
-    assert.ok(source.includes('String normalizedQuery = normalize(query)'), label + ' normalizes the complete typed prefix');
-    assert.ok(source.includes('loadShard(context, shardKey(normalizedQuery))'), label + ' selects the relevant first-letter shard');
-    assert.ok(source.includes('lowerBound(shard.prefixEntries, normalizedQuery)'), label + ' uses binary prefix lookup');
-    assert.ok(source.includes('entry.value.startsWith(normalizedQuery)'), label + ' requires a place name to start with the typed prefix');
-    assert.ok(!source.includes('candidate.contains(query)'), label + ' does not use arbitrary substring matches');
-    assert.ok(source.includes('prefixEntries.sort(Comparator.comparing'), label + ' caches a sorted index for fast subsequent keystrokes');
+    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens|prefixEntries|lowerBound/,
+      label + ' must not cap typed characters or build/sort a giant expanded prefix index');
+    assert.ok(source.includes('JsonReader'), label + ' reads place shards as a stream');
+    assert.ok(source.includes('for (IndexedPlace place : shard.places)'), label + ' scans the cached compact records');
+    assert.ok(source.includes('new PriorityQueue<>(limit, MATCH_ORDER.reversed())'),
+      label + ' retains only the best requested matches instead of sorting every prefix match');
+    assert.ok(source.includes('best.size() < limit'), label + ' bounds candidate ranking to the requested result count');
+    assert.ok(source.includes('Thread.currentThread().isInterrupted()'),
+      label + ' stops superseded shard reads and searches promptly');
+    assert.ok(source.includes('value.startsWith(query)'), label + ' requires a place name/alias to start with the full typed prefix');
   }
-  assert.ok(india.includes('new SearchEntry(place.name, place, 0)'));
-  assert.ok(india.includes('new SearchEntry(alias, place, 2)'));
-  assert.ok(worldwide.includes('new SearchEntry(place.asciiName, place, 1)'));
-  assert.ok(worldwide.includes('new SearchEntry(alias, place, 2)'));
+  assert.ok(india.includes('prefixScore(place.name, normalizedQuery, 0)'));
+  assert.ok(india.includes('prefixScore(alias, normalizedQuery, 2)'));
+  assert.ok(worldwide.includes('prefixScore(place.asciiName, normalizedQuery, 1)'));
+  assert.ok(worldwide.includes('prefixScore(alias, normalizedQuery, 2)'));
 
   const names = [
     'Perambalur, Tamil Nadu, India',
@@ -82,11 +85,17 @@ test('India and worldwide native readers provide incremental full-name prefix se
     assert.deepEqual(names.filter(name => name.toLowerCase().startsWith(prefix.toLowerCase())), matches, prefix);
   }
 });
-
 test('HOROSCOPE location autocomplete starts from first character and merges India with worldwide', () => {
   assert.ok(activity.includes('if (query.isEmpty())'));
   assert.ok(!activity.includes('query.length() < 2'), 'offline lookup must not wait for two characters');
   assert.ok(activity.includes('if (query.length() >= 2)'), 'online fallback remains debounced');
+  assert.ok(activity.includes('locationHandler.postDelayed(pendingLocationSearch, 120L)'),
+    'offline autocomplete coalesces rapid key events');
+  assert.ok(activity.includes('indiaOfflineSearchTask.cancel(true)'));
+  assert.ok(activity.includes('worldwideOfflineSearchTask.cancel(true)'));
+  assert.ok(activity.indexOf('locationResultsScroll = new LocationResultsScrollView(this)')
+    < activity.indexOf('LinearLayout coordinatesRow = new LinearLayout(this)'),
+    'location suggestions must render above Latitude/Longitude');
   assert.ok(activity.includes('addBalancedOfflineLocationRows(merged, offlineLocationResults, worldwideOfflineLocationResults)'));
   assert.ok(activity.includes('addUniqueLocationRow(target, indiaRows.get(indiaIndex++))'));
   assert.ok(activity.includes('addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++))'));
