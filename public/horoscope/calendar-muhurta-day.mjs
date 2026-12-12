@@ -56,12 +56,12 @@ function baseInputFor(input){
 }
 function sunMoonAt(input,ts){
  const lp=localParts(input,ts,true);
- return calculateSunMoonSync({...baseInputFor(input),date:lp.date,time:lp.time,utcOffsetMinutes:lp.offset});
+ return calculateSunMoonSync({...baseInputFor(input),date:lp.date,time:lp.time,utcOffsetMinutes:lp.offset,allowAdjacentYear:true});
 }
 function positionsAt(input,ts){
  const floored=ts-(((ts%MIN)+MIN)%MIN);
  const lp=localParts(input,floored,false);
- return calculateSwissPositionsSync({...baseInputFor(input),date:lp.date,time:lp.time,utcOffsetMinutes:lp.offset});
+ return calculateSwissPositionsSync({...baseInputFor(input),date:lp.date,time:lp.time,utcOffsetMinutes:lp.offset,allowAdjacentYear:true});
 }
 
 // Scans [t0,t1] on a grid and refines every change of fn() to `precision` milliseconds.
