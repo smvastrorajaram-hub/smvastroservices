@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-place-prefix-index.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-place-prefix-index.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -70,7 +70,13 @@ jobs:
       - name: Validate HOROSCOPE Android release resources
         run: |
           set -euo pipefail
-          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+          if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+          else
+            # PR builds create an unsigned release APK so the exact packaged
+            # A-Z indexes can be verified without accessing signing secrets.
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
+          fi
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
@@ -111,7 +117,6 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
       - name: Verify packaged India and worldwide offline location datasets
-        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
