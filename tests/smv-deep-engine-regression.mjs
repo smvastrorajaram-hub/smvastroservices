@@ -94,7 +94,7 @@ test('Tamil house-aspect wording uses correct sandhi', () => {
   const output = textOf(report);
   assert.match(output, /11-ஆம் வீட்டைத் தொடுவதால்/);
   assert.doesNotMatch(output, /11-ஆம் வீட்டை தொடுவதால்/);
-  assert.match(deepEngineSource, /\\$\\{Tm\\.hAcc\\(h\\)\\}த் தொடுவதால்/);
+  assert.match(deepEngineSource, /\$\{Tm\.hAcc\(h\)\}த் தொடுவதால்/);
 });
 
 test('Mars-dosha reference directions use grammatical Tamil ablative forms', () => {
@@ -109,8 +109,8 @@ test('Mars-dosha reference directions use grammatical Tamil ablative forms', () 
   };
   const result = NS.hooks.mangal(M);
   assert.deepEqual(result.hits.map(x => x.abl), ['லக்னத்திலிருந்து', 'சுக்கிரனிலிருந்து']);
-  assert.match(deepHooksSource, /x\\.abl/);
-  assert.doesNotMatch(deepHooksSource, /x\\.from\\}யிலிருந்து/);
+  assert.match(deepHooksSource, /x\.abl/);
+  assert.doesNotMatch(deepHooksSource, /x\.from\}யிலிருந்து/);
 });
 
 test('output is deterministic for the same birth data and date', () => {
