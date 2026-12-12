@@ -24,8 +24,8 @@ import java.util.zip.GZIPInputStream;
  * Shared compact offline birthplace database.
  *
  * Each India/Worldwide place is stored once in SQLite. Search terms retain only
- * the normalized name, score and place ID. One/two-codepoint queries use small
- * pre-ranked one-character quick table; queries of two or more codepoints use
+ * the normalized name, score and place ID. One-character queries use the small
+ * pre-ranked quick table; queries of two or more codepoints use
  * the indexed full-prefix term table.
  */
 final class NativePlaceDatabase {
