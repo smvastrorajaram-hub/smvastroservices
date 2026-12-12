@@ -65,6 +65,9 @@ test('Horoscope Gradle build physically expands GZIP shards and verifies the exp
   assert.match(gradle, /shard\.file = jsonFile\.name/);
   assert.match(gradle, /dependsOn\("expandOfflineWorldwidePlaceAssets"\)/);
   assert.match(gradle, /worldIds\.size\(\) != expectedRecords/);
+  assert.match(gradle, /expectedRecords != 557995L/);
+  assert.match(gradle, /indiaIds\.size\(\) != expectedRecords/);
+  assert.match(gradle, /rows\.size\(\) != \(shard\.records as int\)/);
   assert.match(gradle, /dependsOn\("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets"\)/);
   assert.match(workflow, /horoscope-worldwide-matching-source-regression\.test\.mjs/);
 });
