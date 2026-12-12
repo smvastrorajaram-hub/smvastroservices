@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { parseCalendarDate } from '../public/horoscope/calendar-input-format.mjs';
 import { SARVA_MUHURTA_RULES } from '../public/horoscope/calendar-karyangal-data.mjs';
 import {
   MUHURTHAM_EVENT_CATEGORIES,
@@ -202,4 +203,14 @@ test('combustion-dependent event rules remain visible with an explicit not-class
   assert.deepEqual(result[0].reasons, [{ code: 'astaDataUnavailable' }]);
   const htmlSource = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
   assert.match(htmlSource, /astaDataUnavailable: tamil \? 'இந்தத் தேதிக்கான குரு \/ சுக்கிர அஸ்தமன ஆதாரத் தரவு கிடைக்கவில்லை/);
+});
+
+test('website date parser accepts three-digit years and normalizes to four-digit ISO', () => {
+  assert.equal(parseCalendarDate('01/01/600'), '0600-01-01');
+  assert.equal(parseCalendarDate('31/07/651'), '0651-07-31');
+  assert.equal(parseCalendarDate('31/12/999'), '0999-12-31');
+  assert.equal(parseCalendarDate('01/01/1800'), '1800-01-01');
+  assert.equal(parseCalendarDate('31/12/2999'), '2999-12-31');
+  assert.equal(parseCalendarDate('31/12/599'), null);
+  assert.equal(parseCalendarDate('01/01/3000'), null);
 });
