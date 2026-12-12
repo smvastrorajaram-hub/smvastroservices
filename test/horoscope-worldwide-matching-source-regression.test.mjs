@@ -10,6 +10,7 @@ const worldwide = read('smvhoroscopeproduction/src/main/java/in/smvastroservices
 const gradle = read('smvhoroscopeproduction/build.gradle');
 const activity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
 const workflow = read('.github/workflows/build-smv-horoscope-production-apk.yml');
+const prefixBuilder = read('scripts/build-native-place-prefix-index.mjs');
 
 test('Dina porutham uses the modulo-9 pass set and restores 17/27 across all 729 pairs', () => {
   assert.match(marriage, /\[0,2,4,6,8\]\.includes\(d%9\)/);
@@ -45,23 +46,39 @@ test('Tamil Yoni names and numerology guard are present without undefined planet
   assert.doesNotMatch(marriage, /பெண் functional-lord refinement|ஆண் functional-lord refinement/);
 });
 
-test('India and worldwide readers stream shards and bound every prefix search to the best 70 matches', () => {
-  for (const [label, source] of [['India', india], ['Worldwide', worldwide]]) {
-    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens|prefixEntries|lowerBound/,
-      label + ' must not cap typed characters or build/sort a giant expanded prefix index');
-    assert.ok(source.includes('JsonReader'), label + ' reads place shards as a stream');
-    assert.ok(source.includes('for (IndexedPlace place : shard.places)'), label + ' scans the cached compact records');
-    assert.ok(source.includes('new PriorityQueue<>(limit, MATCH_ORDER.reversed())'),
-      label + ' retains only the best requested matches instead of sorting every prefix match');
-    assert.ok(source.includes('best.size() < limit'), label + ' bounds candidate ranking to the requested result count');
+test('India and worldwide A-Z readers use one/two/three-letter offline prefix indexes', () => {
+  for (const [label, source, name] of [
+    ['India', india, 'india'],
+    ['Worldwide', worldwide, 'worldwide']
+  ]) {
+    assert.ok(source.includes("INDEX_ROOT = 'native/places/prefix/" + name + "/'"),
+      label + ' must read the prebuilt prefix index');
+    assert.ok(source.includes('query.length() == 1 ? "one" : query.length() == 2 ? "two" : "three"'),
+      label + ' must route first, second, and third+ characters to their proper index level');
+    assert.ok(source.includes('query.substring(0, 3)'),
+      label + ' must reuse a three-character bucket for all later keystrokes');
+    assert.ok(source.includes('lowerBound(shard.entries, query)'),
+      label + ' must use binary prefix lookup in full three-letter buckets');
+    assert.ok(source.includes('entry.searchName.startsWith(query)'),
+      label + ' must require the complete typed prefix');
     assert.ok(source.includes('Thread.currentThread().isInterrupted()'),
-      label + ' stops superseded shard reads and searches promptly');
-    assert.ok(source.includes('value.startsWith(query)'), label + ' requires a place name/alias to start with the full typed prefix');
+      label + ' must stop superseded reads/searches');
+    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens/);
   }
-  assert.ok(india.includes('prefixScore(place.name, normalizedQuery, 0)'));
-  assert.ok(india.includes('prefixScore(alias, normalizedQuery, 2)'));
-  assert.ok(worldwide.includes('prefixScore(place.asciiName, normalizedQuery, 1)'));
-  assert.ok(worldwide.includes('prefixScore(alias, normalizedQuery, 2)'));
+  assert.ok(prefixBuilder.includes('const MAX_QUICK_RESULTS = 35'));
+  assert.ok(prefixBuilder.includes('index.one'));
+  assert.ok(prefixBuilder.includes('index.two'));
+  assert.ok(prefixBuilder.includes('index.three'));
+  assert.ok(prefixBuilder.includes('normalized.slice(0, 3)'));
+  assert.ok(prefixBuilder.includes('sourceUniqueRecords'));
+  assert.ok(prefixBuilder.includes('indexedUniqueRecords'));
+  assert.ok(prefixBuilder.includes('for (const alias of aliases || [])'));
+  assert.ok(gradle.includes('buildNativePlacePrefixIndexes'));
+  assert.ok(gradle.includes('build-native-place-prefix-index.mjs'));
+  assert.ok(!gradle.includes('assets.srcDir(generatedOfflinePlaceAssets.get().asFile)'),
+    'large source shards must remain build inputs, not be duplicated in the APK');
+  assert.ok(workflow.includes('prefix_root = root + "prefix/"'));
+  assert.ok(workflow.includes('Full India P shard should not be packaged'));
 
   const names = [
     'Perambalur, Tamil Nadu, India',
@@ -101,20 +118,18 @@ test('HOROSCOPE location autocomplete starts from first character and merges Ind
   assert.ok(activity.includes('addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++))'));
 });
 
-test('Horoscope Gradle build physically expands GZIP shards and verifies the expanded unique worldwide dataset', () => {
-  assert.match(gradle, /tasks\.register\("expandOfflineWorldwidePlaceAssets"\)/);
-  assert.match(gradle, /new java\.util\.zip\.GZIPInputStream\(raw\)/);
-  assert.match(gradle, /input\.transferTo\(output\)/);
-  assert.match(gradle, /shard\.file = jsonFile\.name/);
-  assert.match(gradle, /dependsOn\("expandOfflineWorldwidePlaceAssets"\)/);
-  assert.match(gradle, /worldIds\.size\(\) != expectedRecords/);
-  assert.match(gradle, /expectedRecords != 557995L/);
-  assert.match(gradle, /indiaIds\.size\(\) != expectedRecords/);
-  assert.match(gradle, /rows\.size\(\) != \(shard\.records as int\)/);
-  assert.match(gradle, /dependsOn\("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets"\)/);
-  assert.match(workflow, /horoscope-worldwide-matching-source-regression\.test\.mjs/);
+test('Horoscope build generates prefix indexes and verifies their complete APK coverage', () => {
+  assert.match(gradle, /tasks\\.register\\("expandOfflineWorldwidePlaceAssets"\\)/);
+  assert.ok(gradle.includes('buildNativePlacePrefixIndexes'));
+  assert.ok(gradle.includes('prepareIndiaPlaceFallbackAssets'));
+  assert.ok(gradle.includes('prepareWorldwidePlaceFallbackAssets'));
+  assert.ok(gradle.includes('assets.srcDir(generatedOfflinePlacePrefixAssets.get().asFile)'));
+  assert.ok(workflow.includes('indexedUniqueRecords'));
+  assert.ok(workflow.includes('557995'));
+  assert.ok(workflow.includes('230457'));
+  assert.ok(workflow.includes('Full India P shard should not be packaged'));
+  assert.match(workflow, /horoscope-worldwide-matching-source-regression\\.test\\.mjs/);
 });
-
 test('D9 V308 and V337 APIs remain available and distinguish missing from derived evidence', () => {
   const d9Source = read('public/horoscope/d9-reading.js');
   runInThisContext(d9Source, {filename:'d9-reading.js'});
