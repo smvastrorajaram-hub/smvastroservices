@@ -190,7 +190,7 @@ async function calculateChandrashtamaWindows(input){
   const pending=Promise.resolve().then(async()=>{
    const local=chandrashtamaLocalParts(ts,input);
    const result=await calculateSunMoon({
-    ...input,date:local.date,time:local.time,utcOffsetMinutes:local.utcOffsetMinutes
+    ...input,date:local.date,time:local.time,utcOffsetMinutes:local.utcOffsetMinutes,allowAdjacentYear:true
    });
    const value=normalizeSiderealLongitude(result?.moonLongitude);
    if(value===null)throw new Error('Swiss Ephemeris சந்திர தீர்க்கரேகை கிடைக்கவில்லை.');
