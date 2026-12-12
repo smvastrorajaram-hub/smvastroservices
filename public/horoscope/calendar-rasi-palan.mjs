@@ -508,11 +508,13 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (ingressCache.has(cacheKey)) return ingressCache.get(cacheKey);
     const pending = (async () => {
       const baseMs = dateSerial(asOfDate), stepMs = 10 * 86400000, horizonMs = config.lookbackDays * 86400000;
+      const earliestMs = Math.max(dateSerial('0600-01-01'), baseMs - horizonMs);
+      const latestMs = Math.min(dateSerial('3000-01-01') - 1000, baseMs + horizonMs);
       const initialSign = await ingressSignAt(body, asOfDate, '12:00', cfg);
       if (initialSign == null) return { previous: null, current: null, next: null, following: null };
       const past = [];
       let newerMs = baseMs, newerSign = initialSign;
-      for (let olderMs = baseMs - stepMs; olderMs >= baseMs - horizonMs; olderMs -= stepMs) {
+      for (let olderMs = baseMs - stepMs; olderMs >= earliestMs; olderMs -= stepMs) {
         const olderSign = await ingressSignAt(body, serialDate(olderMs), '12:00', cfg);
         if (olderSign == null) continue;
         if (olderSign !== newerSign) {
@@ -524,7 +526,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       }
       const future = [];
       let olderMs = baseMs, olderSign = initialSign;
-      for (let newerMs = baseMs + stepMs; newerMs <= baseMs + horizonMs; newerMs += stepMs) {
+      for (let newerMs = baseMs + stepMs; newerMs <= latestMs; newerMs += stepMs) {
         const newerSign = await ingressSignAt(body, serialDate(newerMs), '12:00', cfg);
         if (newerSign == null) continue;
         if (newerSign !== olderSign) {
