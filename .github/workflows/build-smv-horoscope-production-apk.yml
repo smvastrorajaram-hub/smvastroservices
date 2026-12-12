@@ -125,9 +125,14 @@ jobs:
           import zipfile
           from pathlib import Path
 
-          apk = Path("smvhoroscopeproduction/build/outputs/apk/release/smvhoroscopeproduction-release.apk")
+          apk_dir = Path("smvhoroscopeproduction/build/outputs/apk/release")
+          signed_apk = apk_dir / "smvhoroscopeproduction-release.apk"
+          unsigned_apk = apk_dir / "smvhoroscopeproduction-release-unsigned.apk"
+          # Pull-request builds deliberately skip signing and therefore use AGP's
+          # -unsigned.apk filename; signed main-branch builds use the normal name.
+          apk = signed_apk if signed_apk.is_file() else unsigned_apk
           if not apk.is_file():
-              raise SystemExit(f"Signed HOROSCOPE APK is missing: {apk}")
+              raise SystemExit(f"HOROSCOPE release APK is missing: checked {signed_apk} and {unsigned_apk}")
 
           root = "assets/native/places/"
           prefix_root = root + "prefix/"
