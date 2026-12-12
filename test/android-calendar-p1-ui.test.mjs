@@ -132,7 +132,11 @@ test('Calendar chart directions stay in one three-column row with each bilingual
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
   assert.ok(compact.includes('button.setTextSize(10)'));
   assert.ok(compact.includes('button.setSingleLine(false)'));
-  assert.ok(compact.includes('button.test('Calendar packages one compact India + Worldwide .smvdb and retains Swiss Ephemeris offline assets', async () => {
+  assert.ok(compact.includes('button.setMaxLines(2)'));
+  assert.ok(compact.includes('button.setMinimumWidth(0)'));
+});
+
+test('Calendar packages one compact India + Worldwide .smvdb and retains Swiss Ephemeris offline assets', async () => {
   const gradle = await read('smvcalendarproduction/build.gradle');
   const database = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativePlaceDatabase.java');
   const search = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeOfflinePlaceSearch.java');
@@ -148,14 +152,14 @@ test('Calendar chart directions stay in one three-column row with each bilingual
   assert.ok(gradle.includes('worldRecords < 100000L'));
   assert.ok(gradle.includes('manifest.license != "CC BY 4.0"'));
   assert.doesNotMatch(gradle, /generatedOfflineIndiaPlaceAssets|generatedOfflineWorldwidePlaceAssets|expandOfflineWorldwidePlaceAssets|GZIPInputStream/);
-  assert.match(database, /native\/places\/smv-places[.]smvdb/);
+  assert.match(database, /native\\/places\\/smv-places[.]smvdb/);
   assert.match(database, /SMVPLDB1/);
-  assert.match(database, /String\[\] tokens = strictQuery[.]split\(" "\)/);
-  assert.match(database, /for \(int split = tokens[.]length - 1; split >= 1; split--\)/);
-  assert.match(database, /String\[\] filters = new String\[tokens[.]length - split\]/);
+  assert.match(database, /String\\[\\] tokens = strictQuery[.]split\\(" ")/);
+  assert.match(database, /for \\(int split = tokens[.]length - 1; split >= 1; split--\\)/);
+  assert.match(database, /String\\[\\] filters = new String\\[tokens[.]length - split\\]/);
   assert.match(search, /NativePlaceDatabase[.]ASSET_PATH/);
   assert.match(search, /FileChannel[.]MapMode[.]READ_ONLY/);
-  assert.match(search, /locationSource", place[.]india \? "offline-india" : "offline-world"/);
+  assert.match(search, /locationSource", place[.]india \\? "offline-india" : "offline-world"/);
   assert.match(activity, /NativeOfflinePlaceSearch[.]search/);
   assert.doesNotMatch(activity, /NativeIndiaPlaceSearch|NativeWorldwidePlaceSearch/);
   assert.ok(builder.includes('smv-places.smvdb'));
@@ -184,11 +188,8 @@ test('Calendar compact offline place search leaves the existing form layout unch
   assert.ok(ui.includes('attachManualLocationWatchers()'));
   assert.ok(ui.includes('attachLiveInputWatchers()'));
   assert.match(activity, /NativeInputParser[.]createInput/);
-  assert.match(activity, /runtime[.]calculate\(input\)/);
-});ive/semo_" + suffix + ".se1"'));
-  assert.ok(runtime.includes('forceOffline'));
+  assert.match(activity, /runtime[.]calculate\\(input\\)/);
 });
-
 
 test('Calendar APK package validation runs after the release APK build for both PR and signed-release workflows', async () => {
   const workflow = await read('.github/workflows/build-smv-calendar-production-apk.yml');
