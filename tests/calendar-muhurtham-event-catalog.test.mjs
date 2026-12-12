@@ -191,7 +191,7 @@ test('restriction and caution subcategories remain selectable and show the sourc
 });
 
 
-test('combustion-dependent event rules remain visible with an explicit not-classified reason', () => {
+test('combustion-dependent event rules remain visible with an explicit not-classified reason', async () => {
   const result = eligibleMuhurthamEvents([{
     id: 'kumbabhishekam',
     status: 'not-classified',
