@@ -29,6 +29,11 @@ test('legacy, hybrid, indexed-only, delta-varint and zlib-delta-varint variants 
 });
 
 test('native SQLite reader uses cached read-only database and indexed prefix queries', () => {
+  assert.ok(javaReader.includes('SCHEMA_VERSION = 2'));
+  assert.ok(javaReader.includes('smv-place-search-v2-'));
+  assert.ok(javaReader.includes('display_suffix'));
+  assert.ok(javaReader.includes('timezone_dictionary'));
+  assert.ok(javaReader.includes('country_dictionary'));
   assert.ok(javaReader.includes('SQLiteDatabase.OPEN_READONLY'));
   assert.ok(javaReader.includes('GZIPInputStream'));
   assert.ok(javaReader.includes('getNoBackupFilesDir()'));
@@ -47,6 +52,10 @@ test('native SQLite reader uses cached read-only database and indexed prefix que
 test('APK database manifest fingerprints the compressed SQLite payload', () => {
   const builder = readFileSync(new URL('../scripts/build-native-compact-place-database.py', import.meta.url), 'utf8');
   const verifier = readFileSync(new URL('../scripts/verify-native-place-database.py', import.meta.url), 'utf8');
+  assert.ok(builder.includes('COMPACT_SCHEMA_VERSION = 2'));
+  assert.ok(builder.includes('def compact_place_metadata_layout('));
+  assert.ok(builder.includes('def query_compact_database('));
+  assert.ok(builder.includes('"schemaVersion": COMPACT_SCHEMA_VERSION'));
   assert.ok(builder.includes('database_hash = hashlib.sha256()'));
   assert.ok(builder.includes('database_hash.update(block)'),
     'The compact database fingerprint must be calculated incrementally');
@@ -75,6 +84,9 @@ test('HOROSCOPE CI restores only a verified daily compact place database cache',
   assert.ok(gradle.includes('new ProcessBuilder('), 'Gradle 9 task execution must use a supported process launcher.');
   assert.equal(gradle.includes('project.exec'), false, 'Do not use the removed Project.exec method.');
   assert.ok(gradle.includes('Full row and unique-ID validation runs during SQLite generation'));
+  assert.ok(verifier.includes('SCHEMA_VERSION = 2'));
+  assert.ok(verifier.includes('def verify_metadata_dictionaries('));
+  assert.ok(verifier.includes('SEARCH T USING PRIMARY KEY'));
   assert.ok(verifier.includes('def verify_cached_assets(asset_dir: Path):'));
   assert.ok(verifier.includes('Cached database retained only'));
   assert.ok(verifier.includes('all 51 reviewed India places retained'));
