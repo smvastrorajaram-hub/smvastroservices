@@ -29,7 +29,7 @@ const CORE=[
   './report-print.js','./report-print.css',
   './prediction-rules-published.js','./prediction-rule-engine.js',
   './prediction-rules-sync.mjs','./prediction-admin.mjs','./prediction-admin-workbench.mjs',
-  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v2','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/transit-event-display.browser.mjs?v=20261206-transit-display-v1','./calendar-pancha-pakshi.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
+  './horoscope.js','./offline/saturn-transit.browser.mjs?v=20261206-shani-timeline-v1','./offline/jupiter-transit.browser.mjs?v=20261206-jupiter-events-v2','./offline/saturn-transit-events.browser.mjs?v=20261206-shani-events-v1','./offline/transit-event-display.browser.mjs?v=20261206-transit-display-v1','./calendar-pancha-pakshi.mjs','./calendar/index.html','./calendar/calendar-pwa.mjs','./daily-calendar.mjs','./calendar-input-format.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs','./prediction-online.js','./horoscope-translations.js','./tamil-day-classifications.mjs',
   './horoscope-language.js','./location-search-online-offline.js',
   './horoscope-details.js','./horoscope-form.js','./birth-offset-live.mjs','./subha-janana.mjs',
   './android-apk-download.mjs','./pwa.js',
@@ -156,6 +156,7 @@ function isOfflineAsset(url){
 // prefer current code online, while retaining a cache fallback for offline use.
 const CALENDAR_RUNTIME_REVISION='smv-calendar-swiss-runtime-20261212-v2';
 const CALENDAR_RUNTIME_PATHS=new Set([
+  './calendar/index.html','./calendar/calendar-pwa.mjs',
   './daily-calendar.mjs','./calendar-worker.mjs','./calendar-worker-bootstrap.mjs',
   './offline/swiss_vedic.browser.mjs','./offline/swiss-solar-events.browser.mjs',
   './offline/transit_panchang.browser.mjs','./offline/rasi-mana.browser.mjs',
