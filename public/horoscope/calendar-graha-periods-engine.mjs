@@ -4,11 +4,10 @@
 // Combustion = the same Parashari limits used by swiss_vedic.browser.mjs.
 import {calculateSwissGrahaPeriodState} from './offline/swiss_vedic.browser.mjs';
 
-const DAY=86400000, HOUR=3600000, IST=330*60000, SAMPLE_STEP=12*HOUR;
+const DAY=86400000, IST=330*60000, SAMPLE_STEP=12*3600000;
 const PLANETS=[
   ['செவ்வாய்','Mars'],['புதன்','Mercury'],['குரு','Jupiter'],['சுக்கிரன்','Venus'],['சனி','Saturn']
 ];
-const TYPES=['வக்ரம்','அஸ்தமனம்'];
 const CYCLE_EN=['Prabhava','Vibhava','Shukla','Pramodoota','Prajotpatti','Angirasa','Srimukha','Bhava','Yuva','Dhata','Ishvara','Bahudhanya','Pramadi','Vikrama','Vrisha','Chitrabhanu','Svabhanu','Tarana','Parthiva','Vyaya','Sarvajit','Sarvadhari','Virodhi','Vikruti','Khara','Nandana','Vijaya','Jaya','Manmatha','Durmukhi','Hevilambi','Vilambi','Vikari','Sharvari','Plava','Shubhakrit','Shobhakrit','Krodhi','Vishvavasu','Parabhava','Plavanga','Kilaka','Saumya','Sadharana','Virodhikrit','Paridhavi','Pramadicha','Ananda','Rakshasa','Nala','Pingala','Kalayukti','Siddharthi','Raudri','Durmati','Dundubhi','Rudhirodgari','Raktakshi','Krodhana','Akshaya'];
 const CYCLE_TA=['பிரபவ','விபவ','சுக்ல','பிரமோதூத','பிரசோற்பத்தி','ஆங்கீரச','ஸ்ரீமுக','பவ','யுவ','தாது','ஈஸ்வர','வெகுதானிய','பிரமாதி','விக்கிரம','விஷு','சித்திரபானு','சுபானு','தாரண','பார்த்திப','விய','சர்வஜித்','சர்வதாரி','விரோதி','விகிருதி','கர','நந்தன','விஜய','ஜய','மன்மத','துன்முகி','ஹேவிளம்பி','விளம்பி','விகாரி','சார்வரி','பிலவ','சுபகிருது','சோபகிருது','குரோதி','விசுவாவசு','பராபவ','பிலவங்க','கீலக','சௌமிய','சாதாரண','விரோதிகிருது','பரிதாபி','பிரமாதீச','ஆனந்த','ராட்சச','நள','பிங்கள','காளயுக்தி','சித்தார்த்தி','ரௌத்திரி','துன்மதி','துந்துபி','ருத்ரோத்காரி','ரக்தாட்சி','குரோதன','அட்சய'];
 const ingressCache=new Map(), yearCache=new Map();
@@ -17,7 +16,6 @@ const isoDate=ts=>new Date(ts).toISOString().slice(0,10);
 const isoTime=ts=>{const d=new Date(ts);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(n=>String(n).padStart(2,'0')).join(':');};
 const stampText=ts=>new Date(ts+IST).toISOString().slice(0,19).replace('T',' ');
 const yearName=(year,values)=>values[((year-1987)%60+60)%60];
-const stateKey=(planet,type)=>planet+':'+type;
 const parseDate=date=>{
   const value=String(date||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new RangeError('Graha periods require an ISO YYYY-MM-DD date.');
@@ -71,9 +69,12 @@ async function solarIngress(year){
   ingressCache.set(year,promise);
   return promise;
 }
-async function tamilSolarYearFor(date,year,stamp){
+async function tamilSolarYearFor(date,year){
   const ingress=await solarIngress(year);
-  const startYear=stamp<ingress?year-1:year;
+  // The Calendar selects its annual row by the local IST civil-date label,
+  // matching the retained 1800–2399 table's date-based lookup.
+  const ingressCivilDate=isoDate(ingress+IST);
+  const startYear=String(date)>=ingressCivilDate?year:year-1;
   if(startYear<599||startYear>2999)throw new RangeError('Tamil solar year falls outside the Calendar supported civil range.');
   const start=startYear<600?Date.UTC(600,0,1):await solarIngress(startYear);
   const end=startYear>=2999?Date.UTC(3000,0,1):await solarIngress(startYear+1);
@@ -90,7 +91,7 @@ function boundaryFor(key,low,high,lowValue,cache){
     return b;
   })();
 }
-async function calculateYear(startYear,startTs,endTs,clippedStart,clippedEnd){
+async function calculateYear(startYear,startTs,endTs){
   const cache=new Map(),opened=new Map(),events=[];
   let previousTs=startTs;
   let previous=await stateAt(startTs,cache);
@@ -138,10 +139,10 @@ async function calculateYear(startYear,startTs,endTs,clippedStart,clippedEnd){
 }
 export async function buildGrahaPeriodsForDate(date){
   const parsed=parseDate(date);
-  const year=await tamilSolarYearFor(date,parsed.year,parsed.ms);
+  const year=await tamilSolarYearFor(date,parsed.year);
   const key=year.startYear;
   if(yearCache.has(key))return yearCache.get(key);
-  const promise=calculateYear(key,year.start,year.end,year.clippedStart,year.clippedEnd)
+  const promise=calculateYear(key,year.start,year.end)
     .then(value=>({ok:true,calculationSource:'Swiss Ephemeris SWIEPH',supportedYears:[600,2999],year:value,
       clippedStart:year.clippedStart,clippedEnd:year.clippedEnd}))
     .catch(error=>{yearCache.delete(key);throw error;});
