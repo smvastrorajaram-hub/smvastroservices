@@ -448,7 +448,7 @@ def measure_variant(
         ).fetchall()
         plan_text = " | ".join(str(row[-1]) for row in query_plan)
         if (
-            "SEARCH t USING PRIMARY KEY" not in plan_text.upper()
+            "SEARCH T USING PRIMARY KEY" not in plan_text.upper()
             or "SEARCH P USING PRIMARY KEY" not in plan_text.upper()
         ):
             raise RuntimeError(f"{name}: prefix-index-driven join plan missing: {plan_text}")
