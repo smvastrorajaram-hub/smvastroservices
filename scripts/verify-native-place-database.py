@@ -3,6 +3,7 @@
 
 import argparse
 import gzip
+import hashlib
 import json
 import sqlite3
 import statistics
@@ -98,6 +99,9 @@ def verify_apk(apk: Path):
         manifest = json.loads(archive.read(MANIFEST))
 
     require(manifest.get("schemaVersion") == 1, "Unsupported place database schema version")
+    database_id = hashlib.sha256(compressed_asset).hexdigest()[:16]
+    require(manifest.get("databaseId") == database_id,
+            "Place database fingerprint does not match the packaged SQLite asset")
     require(manifest.get("records", {}).get("india") == INDIA_COUNT,
             "Compact database manifest does not declare all India records")
     world_count = int(manifest.get("records", {}).get("worldwide", 0))
