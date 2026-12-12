@@ -177,7 +177,7 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
   assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug/i);
   assert.match(horoscope, /PR builds create an unsigned release APK/);
-  assert.match(horoscope, /if \(\[\[ "\$\{SMV_SIGNED_RELEASE\}" == "true" \]\]\)/);
+  assert.match(horoscope, /if \[\[ "\$\{SMV_SIGNED_RELEASE\}" == "true" \]\]; then/);
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
   for (const workflow of [horoscope, calendar]) {
