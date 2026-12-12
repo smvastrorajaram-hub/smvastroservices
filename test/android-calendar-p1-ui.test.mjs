@@ -364,3 +364,32 @@ test('Calendar DD/MM/YYYY mask can insert slash separators with the numeric keyb
   assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
   assert.match(activity, /date[.]setInputType\(InputType[.]TYPE_CLASS_NUMBER\);[\s\S]{0,220}NativeInputParser[.]attachDateMask\(date\)/);
 });
+
+
+test('Calendar Muhurtham results never expose serialized JSON or bundled JavaScript as an error', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const load = activity.slice(activity.indexOf('private void loadMuhurtham()'), activity.indexOf('private void loadPalan()'));
+  const safe = activity.slice(activity.indexOf('private String muhurthamErrorMessage'), activity.indexOf('private String rootMessage'));
+  assert.match(load, /muhurthamError = error == null \? "" : muhurthamErrorMessage\(error\)/);
+  assert.match(load, /muhurthamError = muhurthamErrorMessage\(error\)/);
+  assert.match(safe, /value[.]length\(\) > 220/);
+  assert.match(safe, /value[.]startsWith\("\\{"\)/);
+  assert.match(safe, /value[.]startsWith\("\\["\)/);
+  assert.match(safe, /value[.]contains\("function\("\)/);
+  assert.match(safe, /value[.]contains\("import\("\)/);
+  assert.match(safe, /முகூர்த்தக் கணக்கீட்டை முடிக்க முடியவில்லை/);
+});
+
+test('Native five-planet retrograde and combustion periods use vertical date cards', async () => {
+  const report = await read('public/horoscope/native-calendar-report.mjs');
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarReportView.java');
+  const start = report.indexOf('// Five-planet periods use the supplied');
+  const end = report.indexOf('// Rasi Palan placeholder', start);
+  const block = report.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /grahaBlocks[.]push\(cards\(items\)\)/);
+  assert.match(block, /supplied annual source dataset/);
+  assert.match(block, /firstDate/);
+  assert.match(activity, /case "cards": tiles\(card, block[.]optJSONArray\("items"\)\)/);
+  assert.doesNotMatch(block, /blocks[.]push\(table\(/);
+});
