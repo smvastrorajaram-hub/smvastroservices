@@ -36,6 +36,8 @@ test('native SQLite reader uses cached read-only database and indexed prefix que
   assert.ok(javaReader.includes('search_terms'));
   assert.ok(javaReader.includes('term GLOB ?'));
   assert.ok(javaReader.includes('codepoints <= 1'));
+  const verifier = readFileSync(new URL('../scripts/verify-native-place-database.py', import.meta.url), 'utf8');
+  assert.ok(verifier.includes('if len(term) <= 1:'), 'APK verification must use the same one-character quick-search cutoff.');
   assert.ok(javaReader.includes('Character.isDigit'));
   assert.ok(javaReader.includes('MAX_RESULTS = 35'));
   assert.ok(javaReader.includes('readDatabaseId(context)'));
