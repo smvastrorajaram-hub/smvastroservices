@@ -90,7 +90,12 @@ export function calculateGrahaPeriodYear(input, calculatePositions, onProgress =
     return values;
   };
 
-  const firstState = stateAt(sampleTimes[0]);
+  const samples = sampleTimes.map((timestamp, index) => {
+    const state = stateAt(timestamp);
+    if (index % 20 === 0 || index === sampleTimes.length - 1) onProgress({completed: index + 1, total: sampleTimes.length});
+    return {timestamp, state};
+  });
+  const firstState = samples[0].state;
   const resultPlanets = CALENDAR_GRAHA_PERIODS_PLANETS.map((graha, planetIndex) => {
     const events = {retrograde: [], combustion: []};
     for (let typeIndex = 0; typeIndex < 2; typeIndex++) {
@@ -98,9 +103,9 @@ export function calculateGrahaPeriodYear(input, calculatePositions, onProgress =
       let active = firstState[stateIndex];
       let activeStart = active ? startTs : null;
       for (let sampleIndex = 1; sampleIndex < sampleTimes.length; sampleIndex++) {
-        const previousTs = sampleTimes[sampleIndex - 1];
-        const currentTs = sampleTimes[sampleIndex];
-        const current = stateAt(currentTs)[stateIndex];
+        const previousTs = samples[sampleIndex - 1].timestamp;
+        const currentTs = samples[sampleIndex].timestamp;
+        const current = samples[sampleIndex].state[stateIndex];
         if (current === active) continue;
         let low = previousTs;
         let high = currentTs;
@@ -129,7 +134,6 @@ export function calculateGrahaPeriodYear(input, calculatePositions, onProgress =
     return {index: planetIndex, key: graha.key, tamil: graha.tamil, ...events};
   });
 
-  onProgress({completed: sampleTimes.length, total: sampleTimes.length});
   return {
     available: true,
     generated: true,
