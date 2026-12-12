@@ -135,13 +135,21 @@ def query_indexed_prefix(connection: sqlite3.Connection, dataset: int, prefix: s
     """, (dataset, normalized + "*", limit)).fetchall()
 
 
+
+def query_legacy_quick_or_indexed(connection: sqlite3.Connection, dataset: int, prefix: str):
+    normalized = BUILDER.normalize_name(prefix)
+    if len(normalized) <= 2:
+        return BUILDER.query_quick_suggestions(connection, dataset, normalized)
+    return query_indexed_prefix(connection, dataset, normalized)
+
+
 def measure_queries(connection: sqlite3.Connection, mode: str, repetitions: int = 30) -> dict:
     report: dict = {}
     for label, (dataset, prefixes) in PREFIXES.items():
         timings: dict = {}
         for prefix in prefixes:
             if mode == "legacy_quick":
-                query = lambda p=prefix, d=dataset: BUILDER.query_quick_suggestions(connection, d, p)
+                query = lambda p=prefix, d=dataset: query_legacy_quick_or_indexed(connection, d, p)
             elif mode == "hybrid":
                 query = lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p)
             elif mode == "index_only":
@@ -220,7 +228,7 @@ def build_variant(
             quick_vs_indexed[label] = {}
             for prefix in prefixes:
                 selected_ids = (
-                    [row[0] for row in BUILDER.query_quick_suggestions(connection, dataset, prefix)]
+                    [row[0] for row in query_legacy_quick_or_indexed(connection, dataset, prefix)]
                     if mode == "legacy_quick"
                     else [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
                     if mode == "hybrid"
@@ -353,7 +361,7 @@ def self_test() -> None:
             hybrid_prefixes = sorted(row[0] for row in connection.execute(
                 "SELECT DISTINCT prefix FROM quick_suggestions WHERE dataset=?", (BUILDER.INDIA_DATASET,)
             ))
-            assert hybrid_prefixes == ["p", "ப", "7"]
+            assert hybrid_prefixes == ["7", "p", "ப"]
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "p")] == ["Perambalur"]
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
         with sqlite3.connect(indexed_db) as connection:
