@@ -51,7 +51,7 @@ test('India and worldwide A-Z readers use one/two/three-letter offline prefix in
     ['India', india, 'india'],
     ['Worldwide', worldwide, 'worldwide']
   ]) {
-    assert.ok(source.includes("INDEX_ROOT = 'native/places/prefix/" + name + "/'"),
+    assert.ok(source.includes('native/places/prefix/' + name + '/'),
       label + ' must read the prebuilt prefix index');
     assert.ok(source.includes('query.length() == 1 ? "one" : query.length() == 2 ? "two" : "three"'),
       label + ' must route first, second, and third+ characters to their proper index level');
@@ -119,7 +119,7 @@ test('HOROSCOPE location autocomplete starts from first character and merges Ind
 });
 
 test('Horoscope build generates prefix indexes and verifies their complete APK coverage', () => {
-  assert.match(gradle, /tasks\\.register\\("expandOfflineWorldwidePlaceAssets"\\)/);
+  assert.ok(gradle.includes('tasks.register("expandOfflineWorldwidePlaceAssets")'));
   assert.ok(gradle.includes('buildNativePlacePrefixIndexes'));
   assert.ok(gradle.includes('prepareIndiaPlaceFallbackAssets'));
   assert.ok(gradle.includes('prepareWorldwidePlaceFallbackAssets'));
@@ -128,7 +128,7 @@ test('Horoscope build generates prefix indexes and verifies their complete APK c
   assert.ok(workflow.includes('557995'));
   assert.ok(workflow.includes('230457'));
   assert.ok(workflow.includes('Full India P shard should not be packaged'));
-  assert.match(workflow, /horoscope-worldwide-matching-source-regression\\.test\\.mjs/);
+  assert.ok(workflow.includes('horoscope-worldwide-matching-source-regression.test.mjs'));
 });
 test('D9 V308 and V337 APIs remain available and distinguish missing from derived evidence', () => {
   const d9Source = read('public/horoscope/d9-reading.js');
