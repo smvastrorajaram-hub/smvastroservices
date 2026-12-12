@@ -61,11 +61,13 @@ test('dynamic Tamil solar year covers 2400 from Swiss solar ingress through the 
 test('supported-range edges are clipped instead of requesting years outside Swiss coverage',async()=>{
   const lower=await buildGrahaPeriodsForDate('0600-02-15');
   assert.equal(lower.year[0],599);
-  assert.match(lower.year[3],/^0600-01-01 /);
+  assert.match(lower.year[3],/^0600-01-01 00:00:00$/);
+  assert.equal(toUtc(lower.year[3]),Date.UTC(600,0,1)-330*60000);
   assert.equal(lower.clippedStart,true);
 
   const upper=await buildGrahaPeriodsForDate('2999-10-01');
   assert.equal(upper.year[0],2999);
-  assert.match(upper.year[4],/^3000-01-01 /);
+  assert.match(upper.year[4],/^3000-01-01 00:00:00$/);
+  assert.equal(toUtc(upper.year[4]),Date.UTC(3000,0,1)-330*60000);
   assert.equal(upper.clippedEnd,true);
 });
