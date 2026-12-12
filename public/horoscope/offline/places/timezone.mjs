@@ -31,7 +31,7 @@ function civilParts(date, time, allowAdjacentYear=false) {
  const [y,mo,d,h,mi,se]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]||0];
  const utc=Date.UTC(y,mo-1,d,h,mi,se);
  const check=new Date(utc);
- if(y<600||y>(allowAdjacentYear?3000:2999)||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
+ if(y<(allowAdjacentYear?599:600)||y>(allowAdjacentYear?3000:2999)||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Invalid birth date or time');
  return {utc,y,mo,d,h,mi,se};
 }
