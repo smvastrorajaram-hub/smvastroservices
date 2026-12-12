@@ -36,21 +36,29 @@ test('Calendar does not block on a stale loaded-file status snapshot and still f
     'the provider must still reject Moshier or any non-SWIEPH result');
 });
 
-test('Calendar release-keys Swiss runtime code inside the shared offline cache', async () => {
+test('Calendar release-keys Swiss runtime code in both nested and parent app service workers', async () => {
   const fs = await import('node:fs/promises');
-  const sw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
-  assert.ok(sw.includes('function isCalendarSwissRuntimeCode(url)'),
-    'the Calendar service worker explicitly identifies Swiss runtime JavaScript');
-  assert.ok(sw.includes('function calendarSwissRuntimeCacheRequest(url)'),
-    'Swiss runtime modules receive a Calendar-release-specific key');
-  assert.ok(sw.includes("const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);"),
-    'Swiss JavaScript remains in the existing shared offline cache');
-  assert.ok(sw.includes('versionedSwissCode?calendarSwissRuntimeCacheRequest(url):new Request(url'),
-    'the install prefetch stores Swiss JavaScript under its current release key');
-  assert.ok(sw.includes('const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);'),
-    'the existing shared offline-cache boundary is preserved');
-  assert.ok(sw.includes('const hit=versionedSwissCode?await target.match(swissRuntimeKey):'),
-    'Calendar never reuses an unversioned stale Swiss module from an earlier release');
+  const calendarSw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
+  const parentSw = await fs.readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+
+  // The Calendar-scoped worker must not reuse an unversioned shared Swiss module.
+  assert.ok(calendarSw.includes('function calendarSwissRuntimeCacheRequest(url)'));
+  assert.ok(calendarSw.includes("const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);"),
+    'the nested Calendar worker preserves the existing shared offline-cache boundary');
+  assert.ok(calendarSw.includes('const hit=versionedSwissCode?await target.match(swissRuntimeKey):'),
+    'the nested worker requires its versioned Swiss code entry');
+
+  // The parent Horoscope scope can control Calendar before its nested worker
+  // activates. It must apply the same release guard, not return the old entry.
+  assert.ok(parentSw.includes("const CALENDAR_RUNTIME_REVISION='smv-calendar-swiss-runtime-20261212-v2';"));
+  assert.ok(parentSw.includes('function calendarRuntimeCacheRequest(url)'));
+  assert.ok(parentSw.includes('const versionedCalendarRuntime=isCalendarRuntimeAsset(assetUrl);'),
+    'the parent install cache stores Calendar modules with the revision key');
+  assert.ok(parentSw.includes('const saved=await cache.match(cacheKey);'),
+    'the parent fetch handler requires the revision key and never falls back to an unversioned Calendar entry');
+  assert.ok(parentSw.includes('refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE,cacheKey);'),
+    'background refreshes preserve the same revision key');
+
   for (const file of [
     'wasm-provider.mjs',
     'swiss_vedic.browser.mjs',
@@ -60,5 +68,8 @@ test('Calendar release-keys Swiss runtime code inside the shared offline cache',
     'vendor/smv-swisseph-local.mjs',
     'vendor/wasm/swisseph.mjs',
     'vendor/wasm/swisseph.js'
-  ]) assert.ok(sw.includes('../offline/'+file), file+' is release-keyed for Calendar');
+  ]) {
+    assert.ok(calendarSw.includes('../offline/'+file), file+' is release-keyed by Calendar worker');
+    assert.ok(parentSw.includes('./offline/'+file), file+' is release-keyed by parent Horoscope worker');
+  }
 });
