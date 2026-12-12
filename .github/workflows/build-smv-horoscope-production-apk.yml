@@ -17,13 +17,13 @@ permissions:
   contents: read
 concurrency:
   group: smv-horoscope-signed-release-${{ github.event.pull_request.number || github.ref }}
-  # Superseded PR checks should not occupy the sole branch queue. Keep actual
-  # main-branch/manual signed releases non-cancellable.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # PR checks replace older PR checks. A deliberately marked optimized main
+  # release supersedes the currently stalled signed build in the same group.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[replace-stalled-#333]')) }}
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -95,7 +95,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
-            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+            # Keep the resource/Java preflight independent of the large places DB.
+            # The verified database is built once, with progress output, during final APK packaging.
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
           else
             # PRs compile Java but skip full place-source generation and APK
             # packaging. The separate compact-database benchmark measures size
@@ -132,6 +134,20 @@ jobs:
           test -s "$keystore_path"
           keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$SMV_ANDROID_KEYSTORE_PASSWORD" -alias "$SMV_ANDROID_KEY_ALIAS" >/dev/null
           echo "SMV_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
+
+      - name: Build and verify compact India and Worldwide database
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
+
+      - name: Save verified compact India and Worldwide database cache
+        if: success() && env.SMV_SIGNED_RELEASE == 'true' && steps.restore-place-db-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
+          key: ${{ steps.place-db-cache-key.outputs.key }}
+
       - name: Build and sign SMV HOROSCOPE Release APK only
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         env:
@@ -152,13 +168,6 @@ jobs:
           apk="$signed_apk"
           if [[ ! -s "$apk" ]]; then apk="$unsigned_apk"; fi
           python3 scripts/verify-native-place-database.py --apk "$apk"
-
-      - name: Save verified compact India and Worldwide database cache
-        if: success() && env.SMV_SIGNED_RELEASE == 'true' && steps.restore-place-db-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
-          key: ${{ steps.place-db-cache-key.outputs.key }}
 
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
