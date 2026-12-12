@@ -19,7 +19,7 @@ function tzOffsetAt(input,ts){
  if(input.timezone){
   try{
    const probe=new Date(ts+Number(input.utcOffsetMinutes??330)*MIN).toISOString();
-   return offsetMinutesAt(input.timezone,probe.slice(0,10),probe.slice(11,16));
+   return offsetMinutesAt(input.timezone,probe.slice(0,10),probe.slice(11,16),true);
   }catch(error){/* fall back to the supplied offset */}
  }
  return Number(input.utcOffsetMinutes??330);
