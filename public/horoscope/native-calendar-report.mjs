@@ -617,6 +617,11 @@ function presentDaily(data, tamil) {
     const dt = raw => { const r = String(raw || ''); return (r.length >= 10 ? r.slice(8, 10) + '-' + r.slice(5, 7) + '-' + r.slice(0, 4) : '—') + ' · ' + (r.slice(11, 16) || '—'); };
     const enNames = ['Mars','Mercury','Jupiter','Venus','Saturn'];
     const blocks = [text(tamil ? year[0] + ' ' + year[1] + ' ஆண்டு' : year[0] + ' ' + year[2] + ' Year', 'info')];
+    if(Number(year[0])<600){
+      blocks.push(text(L(tamil,
+        'The 600 CE edge is clipped to the first verified Swiss Ephemeris instant: ' + dt(year[3]) + ' IST. Earlier intervals are not estimated.',
+        'கி.பி. 600 தொடக்க எல்லையில் Swiss Ephemeris தரவு ' + dt(year[3]) + ' IST முதல் உறுதியாகக் கிடைக்கிறது; அதற்கு முந்தைய நேரங்கள் கணிக்கப்படவில்லை.'), 'info'));
+    }
     TAMIL_GRAHA_PLANETS.forEach((name, index) => {
       blocks.push({type: 'subtitle', text: tamil ? name : enNames[index]});
       const rows = [];
