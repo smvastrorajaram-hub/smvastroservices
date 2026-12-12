@@ -56,7 +56,7 @@ test('native Calendar entrypoint reuses the full existing worker and unchanged P
 });
 
 test('all Swiss Ephemeris year groups required by the 600–2999 range are present', async () => {
-  for (const suffix of ['06', '12', '18', '24']) {
+  for (const suffix of ['00', '06', '12', '18', '24', '30']) {
     for (const prefix of ['sepl', 'semo']) {
       const file = path.join(root, 'public/horoscope/offline/ephe', prefix + '_' + suffix + '.se1');
       const info = await stat(file);
