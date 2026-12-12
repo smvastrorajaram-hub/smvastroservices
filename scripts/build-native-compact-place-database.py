@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import sqlite3
@@ -485,10 +486,12 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
                         break
                     target.write(block)
         compressed_bytes = compressed_path.stat().st_size
+        database_id = hashlib.sha256(compressed_path.read_bytes()).hexdigest()[:16]
         database_path.unlink()
 
         metadata = {
             "schemaVersion": SCHEMA_VERSION,
+            "databaseId": database_id,
             "storage": "SQLite; one canonical row per place; search terms store only IDs",
             "source": {
                 "india": india_meta,
