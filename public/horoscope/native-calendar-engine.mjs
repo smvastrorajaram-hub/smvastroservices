@@ -10,7 +10,7 @@ if (typeof globalThis.setTimeout !== 'function') {
 }
 if (typeof globalThis.clearTimeout !== 'function') globalThis.clearTimeout = () => {};
 
-const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
+const EPHEMERIS_SUFFIXES = ['00', '06', '12', '18', '24', '30'];
 let initialization = null;
 let calendarWorkerReady = null;
 let requestSequence = 0;
