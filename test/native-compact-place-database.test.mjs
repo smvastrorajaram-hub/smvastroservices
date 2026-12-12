@@ -79,3 +79,15 @@ test('HOROSCOPE CI restores only a verified daily compact place database cache',
   assert.ok(verifier.includes('Cached database retained only'));
   assert.ok(verifier.includes('all 51 reviewed India places retained'));
 });
+
+
+test('place metadata compression experiments preserve every field and exact ordered search results', () => {
+  const analyzer = new URL('../scripts/analyze-native-place-field-redundancy.py', import.meta.url);
+  const result = spawnSync('python3', [analyzer.pathname, '--self-test'], {
+    encoding: 'utf8',
+    timeout: 120000
+  });
+  assert.equal(result.error, undefined, result.error?.message);
+  assert.equal(result.status, 0, (result.stdout || '') + '\n' + (result.stderr || ''));
+  assert.match(result.stdout, /PASS: all five metadata layouts retain every place field and exact ordered search results/);
+});
