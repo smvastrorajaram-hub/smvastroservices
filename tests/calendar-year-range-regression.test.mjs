@@ -54,5 +54,7 @@ test('Website and Native Calendar share the 600–2999 Swiss calculation path', 
   assert.match(admin, /year < 600 \|\| year > 2999/);
   assert.match(calendarAdmin, /year < 600 \|\| year > 2999/);
   assert.match(timezone, /y<600\|\|y>\(allowAdjacentYear\?3000:2999\)/);
+  assert.match(timezone, /offsetMinutesAt\('Europe\\/Bucharest',date,time,allowAdjacentYear\)/);
+  assert.match(worker, /allowAdjacentYear:true/);
   assert.match(sw, /calendar-graha-periods-engine\.mjs\?v=20261212-calendar-year-range-v1/);
 });
