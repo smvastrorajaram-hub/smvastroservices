@@ -175,7 +175,15 @@ final class NativeWorldwidePlaceSearch {
             }
         }
         List<Match> matches = new ArrayList<>(bestById.values());
-        matches.sort(MATCH_ORDER);
+        if (Character.isDigit(query.codePointAt(0))) {
+            // Non-A-Z names use a separate fallback. Numeric-leading entries
+            // are presented in natural 0-9 order rather than population order.
+            matches.sort(Comparator.comparingLong((Match item) -> leadingNumber(item.place.name))
+                    .thenComparing(item -> item.place.name)
+                    .thenComparing(item -> item.place.displayName));
+        } else {
+            matches.sort(MATCH_ORDER);
+        }
         List<JSONObject> result = new ArrayList<>(Math.min(limit, matches.size()));
         for (int i = 0; i < Math.min(limit, matches.size()); i++) result.add(toJson(matches.get(i)));
         return result;
@@ -241,6 +249,19 @@ final class NativeWorldwidePlaceSearch {
         }
         return new Place(id, joinUnique(name, admin1, country), normalize(name),
                 normalizedAliases, latitude, longitude, timezone, population, countryCode);
+    }
+
+    private static long leadingNumber(String value) {
+        int end = 0;
+        while (end < value.length() && value.charAt(end) >= '0' && value.charAt(end) <= '9') {
+            end++;
+        }
+        if (end == 0) return Long.MAX_VALUE;
+        try {
+            return Long.parseLong(value.substring(0, end));
+        } catch (NumberFormatException ignored) {
+            return Long.MAX_VALUE;
+        }
     }
 
     private static JSONObject toJson(Match match) throws Exception {
