@@ -362,6 +362,8 @@ test('Calendar DD/MM/YYYY mask can insert slash separators with the numeric keyb
   assert.ok(parser.indexOf('field.setKeyListener(DigitsKeyListener.getInstance("0123456789/"))')
     < parser.indexOf('field.addTextChangedListener'));
   assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
+  assert.match(parser, /Pattern[.]compile\("\^\\\\(\\\\d\{2\}\\\\)\/\\\\(\\\\d\{2\}\\\\)\/\\\\(\\\\d\{3,4\}\\\\)\$"\)/);
+  assert.match(parser, /year < 600 \|\| year > 2999/);
   assert.match(activity, /date[.]setInputType\(InputType[.]TYPE_CLASS_NUMBER\);[\s\S]{0,220}NativeInputParser[.]attachDateMask\(date\)/);
 });
 
