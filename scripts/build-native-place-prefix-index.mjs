@@ -66,6 +66,27 @@ function addQuick(map, prefix, id, entry) {
   }
 }
 
+function addShortEntry(map, prefix, id, entry) {
+  let byId = map.get(prefix);
+  if (!byId) {
+    byId = new Map();
+    map.set(prefix, byId);
+  }
+  const previous = byId.get(id);
+  if (!previous || compareQuick(entry, previous) < 0) byId.set(id, entry);
+}
+
+function mergeQuickAndShort(quick, short) {
+  const merged = new Map();
+  for (const [prefix, rows] of quick) merged.set(prefix, new Map(rows));
+  for (const [prefix, rows] of short) {
+    if (!merged.has(prefix)) merged.set(prefix, new Map());
+    const target = merged.get(prefix);
+    for (const [id, entry] of rows) target.set(id, entry);
+  }
+  return merged;
+}
+
 function addPrefixEntry(map, prefix, id, entry) {
   let bySearchName = map.get(prefix);
   if (!bySearchName) {
@@ -113,10 +134,16 @@ function addRecord(index, record, kind) {
     if (normalized.length >= 2) {
       addQuick(index.two, normalized.slice(0, 2), String(id), entry);
     }
-    if (normalized.length >= 3) {
+    if (normalized.length < 3) {
+      if (normalized.length === 1) {
+        addShortEntry(index.shortOne, normalized.slice(0, 1), String(id), entry);
+      } else {
+        addShortEntry(index.shortTwo, normalized.slice(0, 2), String(id), entry);
+      }
+    } else {
       addPrefixEntry(index.three, normalized.slice(0, 3), String(id), entry);
-      index.indexedIds.add(String(id));
     }
+    index.indexedIds.add(String(id));
   }
 }
 
@@ -125,6 +152,8 @@ function newIndex() {
     one: new Map(),
     two: new Map(),
     three: new Map(),
+    shortOne: new Map(),
+    shortTwo: new Map(),
     indexedIds: new Set(),
     uniqueRecords: 0
   };
@@ -229,8 +258,10 @@ async function writeEntries(directory, map, mode) {
 
 async function writeDataset(root, name, index) {
   const datasetRoot = path.join(root, name);
-  const one = await writeEntries(path.join(datasetRoot, 'one'), index.one, 'quick');
-  const two = await writeEntries(path.join(datasetRoot, 'two'), index.two, 'quick');
+  const oneMap = mergeQuickAndShort(index.one, index.shortOne);
+  const twoMap = mergeQuickAndShort(index.two, index.shortTwo);
+  const one = await writeEntries(path.join(datasetRoot, 'one'), oneMap, 'quick');
+  const two = await writeEntries(path.join(datasetRoot, 'two'), twoMap, 'quick');
   const three = await writeEntries(path.join(datasetRoot, 'three'), index.three, 'prefix');
   const meta = {
     sourceUniqueRecords: index.uniqueRecords,
@@ -238,6 +269,8 @@ async function writeDataset(root, name, index) {
     oneLetterPrefixes: Object.keys(one).length,
     twoLetterPrefixes: Object.keys(two).length,
     threeLetterPrefixes: Object.keys(three).length,
+    shortOneEntries: [...index.shortOne.values()].reduce((sum, rows) => sum + rows.size, 0),
+    shortTwoEntries: [...index.shortTwo.values()].reduce((sum, rows) => sum + rows.size, 0),
     one,
     two,
     three
