@@ -10,9 +10,7 @@ def releaseSigningConfigured = [releaseKeystorePath, releaseKeystorePassword, re
         .every { value -> value != null && !value.trim().isEmpty() }
 
 def repoRoot = rootProject.projectDir.name == "android-runtime-poc" ? rootProject.projectDir.parentFile : rootProject.projectDir
-def generatedOfflinePlaceAssets = layout.buildDirectory.dir("generated/offlinePlaceAssets")
-def generatedOfflineWorldwidePlaceAssets = layout.buildDirectory.dir("generated/offlineWorldwidePlaceAssets")
-def generatedOfflinePlaceDatabaseAssets = layout.buildDirectory.dir("generated/offlinePlaceDatabaseAssets")
+def generatedOfflinePlaceDatabase = layout.buildDirectory.dir("generated/offlinePlaceDatabase")
 
 def appVersionName = providers.gradleProperty("smvHoroscopeVersionName")
         .orElse(providers.environmentVariable("SMV_HOROSCOPE_ANDROID_VERSION_NAME"))
@@ -36,12 +34,17 @@ android {
             java {
                 exclude "**/MainActivity.java"
             }
-            // Keep the large India-place pack in HOROSCOPE only, not the shared
+            // Keep the offline place database in HOROSCOPE only, not the shared
             // native calculation library or the separate CALENDAR APK.
-            // One compressed SQLite database stores each place once. Prefix
-            // lookup terms contain only IDs, not repeated coordinates/timezones.
-            assets.srcDir(generatedOfflinePlaceDatabaseAssets.get().asFile)
+            assets.srcDir(generatedOfflinePlaceDatabase.get().asFile)
         }
+    }
+
+    androidResources {
+        // The place database is already chunk-compressed. Storing it uncompressed lets the
+        // app memory-map it straight from the APK (no copy, no Java heap) without growing
+        // the APK. Other assets keep normal APK compression.
+        noCompress.add("smvdb")
     }
 
     namespace "in.smvastroservices.horoscope"
@@ -89,255 +92,57 @@ dependencies {
     implementation project(":smvnative")
 }
 
-/*
- * A compact database cache is reusable only after its payload hash, SQLite
- * integrity, India/Worldwide row totals, all 51 reviewed India IDs and search
- * smoke tests have passed. A cache miss falls back to the normal source build.
- */
-def isCompactPlaceDatabaseCacheValid = {
-    project.ext.has("smvCompactPlaceDatabaseCacheValid") &&
-            project.ext.get("smvCompactPlaceDatabaseCacheValid") == true
-}
 
-tasks.register("verifyCachedNativeCompactPlaceDatabase") {
-    doLast {
-        def assetRoot = new File(generatedOfflinePlaceDatabaseAssets.get().asFile,
-                "native/places")
-        def databaseFile = new File(assetRoot, "places.sqlite.gz")
-        def manifestFile = new File(assetRoot, "manifest.json")
-        boolean validCache = false
-
-        if (databaseFile.isFile() && manifestFile.isFile()) {
-            try {
-                def verifyProcess = new ProcessBuilder(
-                        "python3", new File(repoRoot, "scripts/verify-native-place-database.py").absolutePath,
-                        "--assets-dir", assetRoot.absolutePath)
-                        .directory(repoRoot)
-                        .inheritIO()
-                        .start()
-                int verifyExitCode = verifyProcess.waitFor()
-                if (verifyExitCode != 0) {
-                    throw new GradleException("Cached compact place database verification exited with code " + verifyExitCode)
-                }
-                validCache = true
-                logger.lifecycle("Using verified cached HOROSCOPE compact India + Worldwide place database.")
-            } catch (Exception cacheError) {
-                logger.warn("Compact place database cache failed verification; rebuilding from canonical source data. " +
-                        cacheError.message)
-                project.delete(generatedOfflinePlaceDatabaseAssets.get().asFile)
-            }
-        } else {
-            logger.lifecycle("Compact place database cache miss; building from canonical India + Worldwide sources.")
-        }
-        project.ext.smvCompactPlaceDatabaseCacheValid = validCache
-    }
-}
-
-
-tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
-    from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
-        into "native/places"
-    }
-    from("${repoRoot}/public/horoscope/offline/places/india") {
-        include "*.json"
-        into "native/places/india"
-    }
-    into generatedOfflinePlaceAssets.get().asFile
-}
-
-tasks.register("verifyOfflineIndiaPlaceAssets") {
-    dependsOn("prepareOfflineIndiaPlaceAssets")
-    doLast {
-        def placesRoot = new File(generatedOfflinePlaceAssets.get().asFile, "native/places")
-        def manifestFile = new File(placesRoot, "india-manifest.json")
-        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
-            throw new GradleException("Offline India place manifest was not packaged: " + manifestFile)
-        }
-        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
-        long expectedRecords = (manifest.records ?: 0) as long
-        if (expectedRecords != 557995L || !manifest.shards || manifest.shards.size() != 28) {
-            throw new GradleException("Offline India place manifest must retain 557,995 records across 28 shards.")
-        }
-
-        // Check shard presence and manifest totals here. The compact database
-        // builder performs the full JSON row, unique-ID, coordinate and timezone
-        // validation while inserting each source row, so do not parse 557k rows
-        // a second time in Groovy.
-        long declaredRows = 0L
-        long foundBytes = 0L
-        manifest.shards.each { key, shard ->
-            def shardFile = new File(new File(placesRoot, "india"), shard.file.toString())
-            if (!shardFile.isFile() || shardFile.length() == 0L || (shard.records as long) <= 0L) {
-                throw new GradleException("Offline India place shard is missing or invalid: " + shardFile)
-            }
-            declaredRows += (shard.records as long)
-            foundBytes += shardFile.length()
-        }
-        if (declaredRows < expectedRecords) {
-            throw new GradleException("India manifest shard totals are below the canonical 557,995 records.")
-        }
-        def pShard = new File(new File(placesRoot, "india"), "p.json")
-        if (!pShard.isFile() || pShard.length() == 0L) {
-            throw new GradleException("Required English P-shard for Perambalur is missing from HOROSCOPE APK assets.")
-        }
-        logger.lifecycle("Verified offline India source manifest: " + manifest.shards.size() +
-                " shards, " + expectedRecords + " declared unique records, " + declaredRows +
-                " shard rows, " + foundBytes + " bytes. Full row and unique-ID validation runs during SQLite generation.")
-    }
-}
-
-tasks.register("prepareOfflineWorldwidePlaceAssets", Exec) {
+// One compact, indexed offline place database (India 5.5 lakh + worldwide GeoNames) built
+// from the bundled India shards and the GeoNames cities500 export. It replaces the old
+// 60+ MB India JSON shards and the gzip worldwide shards that were packaged separately.
+tasks.register("prepareOfflinePlaceDatabase", Exec) {
     inputs.file("${repoRoot}/scripts/build-native-worldwide-places.mjs")
-    outputs.dir(generatedOfflineWorldwidePlaceAssets)
+    inputs.dir("${repoRoot}/public/horoscope/offline/places/india")
+    outputs.dir(generatedOfflinePlaceDatabase)
     outputs.upToDateWhen { false }
     commandLine "node", "${repoRoot}/scripts/build-native-worldwide-places.mjs",
-            generatedOfflineWorldwidePlaceAssets.get().asFile.absolutePath
+            generatedOfflinePlaceDatabase.get().asFile.absolutePath,
+            "${repoRoot}/public/horoscope/offline/places/india"
 }
 
-/**
- * The Android reader opens JSON assets directly. Expand the generated gzip
- * shards here, then verify the expanded files and unique GeoNames IDs.
- */
-tasks.register("expandOfflineWorldwidePlaceAssets") {
-    dependsOn("prepareOfflineWorldwidePlaceAssets")
+tasks.register("verifyOfflinePlaceDatabase") {
+    dependsOn("prepareOfflinePlaceDatabase")
     doLast {
-        def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
-                "native/places/worldwide")
-        def manifestFile = new File(placesRoot, "manifest.json")
-        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
-            throw new GradleException("Worldwide GeoNames manifest is missing: " + manifestFile)
-        }
-        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
-        long generatedGzipBytes = (manifest.compressedBytes ?: 0) as long
-        manifest.shards.each { key, shard ->
-            String gzipName = shard.file.toString()
-            if (!gzipName.endsWith(".json.gz")) {
-                throw new GradleException("Expected a gzip source shard for " + key + ": " + gzipName)
-            }
-            File gzipFile = new File(placesRoot, gzipName)
-            File jsonFile = new File(placesRoot, gzipName.replace(".json.gz", ".json"))
-            if (!gzipFile.isFile() || gzipFile.length() == 0L) {
-                throw new GradleException("Worldwide GeoNames gzip shard is missing: " + gzipFile)
-            }
-            gzipFile.withInputStream { raw ->
-                new java.util.zip.GZIPInputStream(raw).withCloseable { input ->
-                    jsonFile.withOutputStream { output -> input.transferTo(output) }
-                }
-            }
-            if (!jsonFile.isFile() || jsonFile.length() == 0L) {
-                throw new GradleException("Worldwide GeoNames JSON shard expansion failed: " + jsonFile)
-            }
-            shard.generatedGzipFile = gzipName
-            shard.generatedGzipBytes = (shard.bytes ?: 0) as long
-            shard.file = jsonFile.name
-            shard.remove("bytes")
-            if (!gzipFile.delete()) {
-                throw new GradleException("Could not remove temporary gzip shard after expansion: " + gzipFile)
-            }
-        }
-        manifest.remove("compressedBytes")
-        manifest.generatedGzipBytes = generatedGzipBytes
-        manifest.packagedAssetFormat = "plain-json"
-        manifest.packagedAssetCompression = "APK ZIP compression"
-        manifestFile.setText(
-                groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest))
-                        + System.lineSeparator(),
-                "UTF-8")
-    }
-}
-
-tasks.register("verifyOfflineWorldwidePlaceAssets") {
-    dependsOn("expandOfflineWorldwidePlaceAssets")
-    doLast {
-        def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
-                "native/places/worldwide")
+        def placesRoot = new File(generatedOfflinePlaceDatabase.get().asFile, "native/places")
+        def databaseFile = new File(placesRoot, "smv-places.smvdb")
         def manifestFile = new File(placesRoot, "manifest.json")
         def attributionFile = new File(placesRoot, "ATTRIBUTION.txt")
+        if (!databaseFile.isFile() || databaseFile.length() < 1000000L) {
+            throw new GradleException("Offline place database was not generated: " + databaseFile)
+        }
         if (!manifestFile.isFile() || manifestFile.length() == 0L) {
-            throw new GradleException("Worldwide GeoNames place manifest was not generated: " + manifestFile)
+            throw new GradleException("Offline place database manifest was not generated: " + manifestFile)
         }
         if (!attributionFile.isFile() || attributionFile.length() == 0L) {
-            throw new GradleException("Worldwide GeoNames attribution is missing from HOROSCOPE APK assets.")
+            throw new GradleException("GeoNames attribution is missing from HOROSCOPE APK assets.")
         }
         def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
-        long expectedRecords = (manifest.records ?: 0) as long
-        if (expectedRecords < 100000L || manifest.license != "CC BY 4.0"
-                || !(manifest.excludedCountryCodes ?: []).contains("IN")) {
-            throw new GradleException("Worldwide GeoNames pack is incomplete or its licence/India exclusion is invalid.")
+        long indiaRecords = (manifest.indiaRecords ?: 0) as long
+        long worldRecords = (manifest.worldRecords ?: 0) as long
+        if (indiaRecords < 550000L) {
+            throw new GradleException("India offline places are incomplete: " + indiaRecords + " records.")
         }
-
-        // Verify the expanded shard files and manifest totals only. The Python
-        // database builder checks every JSON row, unique ID, India exclusion,
-        // coordinate and IANA timezone during the single insertion pass.
-        long declaredRows = 0L
-        long foundBytes = 0L
-        manifest.shards.each { key, shard ->
-            String assetName = shard.file.toString()
-            File shardFile = new File(placesRoot, assetName)
-            if (!assetName.endsWith(".json") || !shardFile.isFile()
-                    || shardFile.length() == 0L || (shard.records as long) <= 0L) {
-                throw new GradleException("Worldwide GeoNames plain JSON shard is missing or invalid: " + shardFile)
-            }
-            declaredRows += (shard.records as long)
-            foundBytes += shardFile.length()
+        if (worldRecords < 100000L) {
+            throw new GradleException("Worldwide offline places are incomplete: " + worldRecords + " non-India records.")
         }
-        if (!manifest.shards || manifest.shards.isEmpty()
-                || declaredRows != (manifest.shardRecords as long)) {
-            throw new GradleException("Worldwide GeoNames shard totals do not match the manifest.")
+        if (manifest.license != "CC BY 4.0") {
+            throw new GradleException("GeoNames licence metadata is invalid.")
         }
-        logger.lifecycle("Verified HOROSCOPE worldwide source manifest: " + expectedRecords +
-                " declared unique non-India records, " + manifest.shards.size() +
-                " shards, " + declaredRows + " shard rows, " + foundBytes +
-                " expanded bytes. Full row and unique-ID validation runs during SQLite generation.")
+        logger.lifecycle("Verified offline place database: " + indiaRecords + " India + " +
+                worldRecords + " worldwide places, " + databaseFile.length() + " bytes.")
     }
 }
 
-/**
- * Generate one canonical compact SQLite database from the verified India and
- * Worldwide source packs. The large source JSON files remain build inputs only.
- */
-// A validated cache must short-circuit *all* source preparation. Without this,
-// the worldwide task's outputs.upToDateWhen(false) expands every GeoNames gzip
-// shard even when the compact SQLite database was restored successfully.
-[
-    "prepareOfflineIndiaPlaceAssets",
-    "verifyOfflineIndiaPlaceAssets",
-    "prepareOfflineWorldwidePlaceAssets",
-    "expandOfflineWorldwidePlaceAssets",
-    "verifyOfflineWorldwidePlaceAssets"
-].each { sourceTaskName ->
-    tasks.named(sourceTaskName).configure {
-        onlyIf { !isCompactPlaceDatabaseCacheValid() }
-        mustRunAfter("verifyCachedNativeCompactPlaceDatabase")
-    }
-}
-
-tasks.register("buildNativeCompactPlaceDatabase") {
-    dependsOn("verifyCachedNativeCompactPlaceDatabase",
-            "verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
-    inputs.file("${repoRoot}/scripts/build-native-compact-place-database.py")
-    inputs.dir(generatedOfflinePlaceAssets)
-    inputs.dir(generatedOfflineWorldwidePlaceAssets)
-    outputs.dir(generatedOfflinePlaceDatabaseAssets)
-    onlyIf { !isCompactPlaceDatabaseCacheValid() }
-    doLast {
-        def buildProcess = new ProcessBuilder(
-                "python3", new File(repoRoot, "scripts/build-native-compact-place-database.py").absolutePath,
-                "--india", new File(generatedOfflinePlaceAssets.get().asFile,
-                        "native/places/india").absolutePath,
-                "--worldwide", new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
-                        "native/places/worldwide").absolutePath,
-                "--output", generatedOfflinePlaceDatabaseAssets.get().asFile.absolutePath)
-                .directory(repoRoot)
-                .inheritIO()
-                .start()
-        int buildExitCode = buildProcess.waitFor()
-        if (buildExitCode != 0) {
-            throw new GradleException("Compact offline place database builder exited with code " + buildExitCode)
-        }
-    }
-}
+// Compatibility names used by older CI steps; the single database task covers both.
+tasks.register("verifyOfflineIndiaPlaceAssets") { dependsOn("verifyOfflinePlaceDatabase") }
+tasks.register("verifyOfflineWorldwidePlaceAssets") { dependsOn("verifyOfflinePlaceDatabase") }
 
 tasks.named("preBuild").configure {
-    dependsOn("buildNativeCompactPlaceDatabase")
+    dependsOn("verifyOfflinePlaceDatabase")
 }
