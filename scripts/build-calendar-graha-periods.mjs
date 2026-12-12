@@ -230,7 +230,7 @@ for (let year = 2400; year <= MAX_YEAR; year++) ingress.set(year, findMeshaIngre
 // Verify the independent Swiss solar-ingress calculation against retained source rows.
 for (const year of [1800, 1900, 2026, 2399]) {
   const retained = existingByYear.get(year);
-  const calculated = ingress.get(year);
+  const calculated = findMeshaIngress(year);
   const source = fromIstText(retained[3]);
   assert(Math.abs(calculated - source) <= 1000,
     'Swiss Mesha ingress does not match the retained ' + year + ' source boundary: ' +
