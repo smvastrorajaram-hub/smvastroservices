@@ -564,7 +564,7 @@ function input(date,updateOffset=true,time='12:00'){
      {renderMuhurthamEventCatalog:renderMuhurthamEventCatalogHtml,bindMuhurthamEventCatalog},
      {getPushkaraMuhurtham}
     ]=await Promise.all([
-     muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261205-after-first-annual-v1')),
+     muhurthamCatalogModulePromise||(muhurthamCatalogModulePromise=import('./calendar-muhurtham-event-catalog.mjs?v=20261213-calendar-years-600-2999-v1')),
      muhurthamPushkaraModulePromise||(muhurthamPushkaraModulePromise=import('./calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1'))
     ]);
     if(request!==muhurthamCatalogRequest||!target.isConnected)return;
