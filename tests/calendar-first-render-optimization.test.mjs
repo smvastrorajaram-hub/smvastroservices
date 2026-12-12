@@ -19,8 +19,9 @@ test('Calendar first render is not held by offline binary, image, ads, or Firest
   assert.match(worker, /addEventListener\('install',e=>e\.waitUntil\(cacheCore\(6,\{skipDeferred:true\}\)\.then\(\(\)=>self\.skipWaiting\(\)\)\)\)/);
   assert.match(worker, /const DEFERRED_ASSETS = new Set\(\[/);
   for (const file of [
-    'sepl_06.se1', 'semo_06.se1', 'sepl_12.se1', 'semo_12.se1',
-    'sepl_18.se1', 'semo_18.se1', 'sepl_24.se1', 'semo_24.se1',
+    'sepl_00.se1', 'semo_00.se1', 'sepl_06.se1', 'semo_06.se1',
+    'sepl_12.se1', 'semo_12.se1', 'sepl_18.se1', 'semo_18.se1',
+    'sepl_24.se1', 'semo_24.se1', 'sepl_30.se1', 'semo_30.se1',
     'swisseph.wasm', 'swisseph.data'
   ]) assert.ok(worker.includes(file), file + ' remains in the deferred offline pack');
   assert.match(worker, /type!=='SMV_CALENDAR_PREFETCH_OFFLINE'/);
