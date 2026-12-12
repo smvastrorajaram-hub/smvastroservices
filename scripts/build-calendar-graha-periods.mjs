@@ -64,7 +64,12 @@ function julian(utcMs) {
   return swe.utcToJd(p.year, p.month, p.day, p.hour, p.minute, p.second);
 }
 function calcBody(jdEt, id, label) {
-  const result = swe.calc(jdEt, id, FLAGS);
+  let result;
+  try {
+    result = swe.calc(jdEt, id, FLAGS);
+  } catch (error) {
+    throw new Error(label + ': ' + String(error?.message || error));
+  }
   assert(result && Number.isFinite(result.longitude), label + ' SWIEPH longitude is unavailable.');
   assert(Number.isFinite(result.speed), label + ' SWIEPH speed is unavailable.');
   assert((Number(result.retFlag) & 2) === 2, label + ' did not use Swiss planetary data.');
@@ -92,6 +97,22 @@ for (const probe of [
     } catch (error) {
       console.log('SWIEPH date probe ' + probe + 'T' + String(hour).padStart(2, '0') +
         ':00Z FAIL: ' + String(error.message || error));
+    }
+  }
+}
+
+console.log('Checking all Calendar Graha bodies at the 600 CE file-start boundary.');
+for (const probeDay of [1, 2, 3]) {
+  const probeMs = Date.UTC(600, 0, probeDay, 12, 0, 0);
+  const jd = julian(probeMs);
+  for (const body of [{id:SUN_ID,index:'Sun'}, ...BODIES.map(item=>({id:item.id,index:item.index}))]) {
+    try {
+      const result = swe.calc(jd.et, body.id, FLAGS);
+      console.log('600-01-' + String(probeDay).padStart(2,'0') + ' ' + body.index +
+        ': retFlag=' + result.retFlag);
+    } catch (error) {
+      console.log('600-01-' + String(probeDay).padStart(2,'0') + ' ' + body.index +
+        ' FAIL: ' + String(error?.message || error));
     }
   }
 }
