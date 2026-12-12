@@ -3,6 +3,214 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const MAX_QUICK_RESULTS = 35;
+export const EXCLUDED_INDIA_PLACES = [
+  [
+    "9035086",
+    "Adarsha No.1"
+  ],
+  [
+    "11205650",
+    "AB2 Pandara Road"
+  ],
+  [
+    "6695237",
+    "BIAL P3 GeneralParking"
+  ],
+  [
+    "6695239",
+    "BIAL P2 GeneralParking"
+  ],
+  [
+    "6695240",
+    "BIAL P1LongTermParking"
+  ],
+  [
+    "6695241",
+    "BIAL 2 Wheeler Parking"
+  ],
+  [
+    "6695470",
+    "BTM Layout 1st Stage"
+  ],
+  [
+    "6695471",
+    "BTM 16th Main"
+  ],
+  [
+    "13156827",
+    "Borgolai Grant No.11"
+  ],
+  [
+    "9035039",
+    "Chengelijan Habi No. 1"
+  ],
+  [
+    "13286464",
+    "Confeder8 International"
+  ],
+  [
+    "9035133",
+    "Duhalia Pt 1"
+  ],
+  [
+    "6692790",
+    "HBR Layout 5th Block"
+  ],
+  [
+    "13546249",
+    "Hill -2"
+  ],
+  [
+    "6618685",
+    "JP NAGAR 1ST PHASE"
+  ],
+  [
+    "6619486",
+    "J.P. Nagar, 3rd Phase"
+  ],
+  [
+    "6620387",
+    "JP NAGAR 2ND PHASE"
+  ],
+  [
+    "6639646",
+    "Jayanagar 3rd Block"
+  ],
+  [
+    "6639651",
+    "J P Nagar 6th Phase"
+  ],
+  [
+    "6691812",
+    "J.P.Nagar 15th cross Signal"
+  ],
+  [
+    "6692902",
+    "Jayanagar 7th Block"
+  ],
+  [
+    "6695442",
+    "Jayanagar 2nd Block"
+  ],
+  [
+    "6695472",
+    "Jayanagar 5th Block"
+  ],
+  [
+    "8335332",
+    "Jayanagar 9th Block"
+  ],
+  [
+    "8335335",
+    "Jayanagar 9th Block East"
+  ],
+  [
+    "8335337",
+    "Jayanagar 4th Block"
+  ],
+  [
+    "8335338",
+    "Jayanagar 8th Block"
+  ],
+  [
+    "6690278",
+    "Kormangla 4Th Block"
+  ],
+  [
+    "6692809",
+    "Kormangla 8th Block"
+  ],
+  [
+    "12519656",
+    "M.v. 79"
+  ],
+  [
+    "8986756",
+    "No.1.Larkuchi"
+  ],
+  [
+    "9035253",
+    "No.1.Doulasai"
+  ],
+  [
+    "9035300",
+    "No. 1 Disiri Pathar"
+  ],
+  [
+    "9035303",
+    "No. 2 Ulubari"
+  ],
+  [
+    "9035305",
+    "No 2 Surjyapur"
+  ],
+  [
+    "13156837",
+    "No.2 Goreswar"
+  ],
+  [
+    "8990035",
+    "Parapatti-2"
+  ],
+  [
+    "9035677",
+    "Palasbasti No.2"
+  ],
+  [
+    "9035091",
+    "Ukium no. 1"
+  ],
+  [
+    "9035092",
+    "Ukium No. 2"
+  ],
+  [
+    "12503657",
+    "7LC"
+  ],
+  [
+    "13546269",
+    "1A"
+  ],
+  [
+    "13546270",
+    "2A"
+  ],
+  [
+    "13546271",
+    "3A"
+  ],
+  [
+    "13546272",
+    "4A"
+  ],
+  [
+    "13546273",
+    "3 B"
+  ],
+  [
+    "13546274",
+    "3 b"
+  ],
+  [
+    "13645543",
+    "4 Arm (Kharwali)"
+  ],
+  [
+    "13645544",
+    "7 Arm"
+  ],
+  [
+    "13645545",
+    "11 Arm"
+  ],
+  [
+    "13645546",
+    "1 Arm (Surjanwali)"
+  ]
+];
+const EXCLUDED_INDIA_PLACE_NAMES = new Map(EXCLUDED_INDIA_PLACES);
+
 const LATIN_PREFIX = /^[a-z]+$/u;
 
 function normalizeName(value) {
@@ -123,6 +331,15 @@ function addRecord(index, record, kind) {
       || !Number.isFinite(latitude) || Math.abs(latitude) > 90
       || !Number.isFinite(longitude) || Math.abs(longitude) > 180) return;
 
+  if (kind === 'india' && EXCLUDED_INDIA_PLACE_NAMES.has(String(id))) {
+    const expectedName = EXCLUDED_INDIA_PLACE_NAMES.get(String(id));
+    if (String(name).trim() !== expectedName) {
+      throw new Error('Excluded India place ID ' + id + ' changed name: ' + String(name));
+    }
+    index.excludedIds.add(String(id));
+    return;
+  }
+
   const searchNames = makeSearchNames(name, asciiName, aliases, kind);
   for (const searchable of searchNames) {
     const normalized = searchable.value;
@@ -161,6 +378,7 @@ function newIndex() {
     shortTwo: new Map(),
     indexedIds: new Set(),
     fallbackOnlyIds: new Set(),
+    excludedIds: new Set(),
     uniqueRecords: 0
   };
 }
@@ -220,6 +438,10 @@ async function loadIndia(indiaRoot) {
     throw new Error('India source unique ID count is ' + seen.size + ', expected 557,995.');
   }
   index.uniqueRecords = seen.size;
+  if (index.excludedIds.size !== EXCLUDED_INDIA_PLACES.length) {
+    throw new Error('Expected all ' + EXCLUDED_INDIA_PLACES.length
+      + ' explicitly excluded India places; found ' + index.excludedIds.size + '.');
+  }
   return index;
 }
 
@@ -290,6 +512,8 @@ async function writeDataset(root, name, index) {
     indexedUniqueRecords: index.indexedIds.size,
     fallbackOnlyUniqueRecords: index.fallbackOnlyIds.size,
     fallbackOnlyIds: [...index.fallbackOnlyIds].sort(),
+    excludedUniqueRecords: index.excludedIds.size,
+    excludedIds: [...index.excludedIds].sort(),
     oneLetterPrefixes: Object.keys(one).length,
     twoLetterPrefixes: Object.keys(two).length,
     threeLetterPrefixes: Object.keys(three).length,
