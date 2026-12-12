@@ -164,7 +164,7 @@ function scanEvents(startMs, endMs, label) {
 
 function sunLongitudeAt(utcMs) {
   const jd = julian(utcMs);
-  return norm360(calcBody(jd.et, SUN_ID, 'Sun ingress').longitude);
+  return norm360(calcBody(jd.et, SUN_ID, 'Sun ingress at UTC ' + new Date(utcMs).toISOString()).longitude);
 }
 function findMeshaIngress(year) {
   const searchStart = Date.UTC(year, 2, 1, 0, 0, 0);
