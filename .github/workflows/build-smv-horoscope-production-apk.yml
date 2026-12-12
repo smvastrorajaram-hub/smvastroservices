@@ -9,15 +9,17 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-compact-place-database.py", "scripts/verify-native-place-database.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-compact-place-database.py", "scripts/verify-native-place-database.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
-  group: smv-horoscope-signed-release-${{ github.ref }}
-  cancel-in-progress: false
+  group: smv-horoscope-signed-release-${{ github.event.pull_request.number || github.ref }}
+  # Superseded PR checks should not occupy the sole branch queue. Keep actual
+  # main-branch/manual signed releases non-cancellable.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,7 +43,7 @@ jobs:
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run permanent signing and native runtime regression tests
-        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/horoscope-worldwide-matching-source-regression.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/horoscope-worldwide-matching-source-regression.test.mjs test/native-compact-place-database.test.mjs
       - name: Verify independent signed-only workflow separation
         run: node --test --test-name-pattern="HOROSCOPE and CALENDAR have two independent signed-only production workflows" test/android-horoscope-calendar-production.test.mjs
       - name: Normalize manually entered HOROSCOPE version
@@ -67,10 +69,39 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
+      # Clean first: the validated compact database cache is restored afterwards,
+      # so Gradle's clean task cannot erase it.
+      - name: Clean HOROSCOPE build outputs before place database cache restore
+        run: gradle --no-daemon --no-build-cache :smvhoroscopeproduction:clean
+      - name: Compute compact place database cache key
+        id: place-db-cache-key
+        env:
+          PLACE_DB_SOURCE_HASH: ${{ hashFiles('public/horoscope/offline/places/india-manifest.json', 'public/horoscope/offline/places/india/*.json', 'scripts/build-native-worldwide-places.mjs', 'scripts/build-native-compact-place-database.py', 'scripts/verify-native-place-database.py') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GeoNames is a daily upstream export; a UTC-day component prevents
+          # a previous day's generated Worldwide database from becoming stale.
+          cache_key="smv-horoscope-place-db-v2-$(date -u +%Y%m%d)-${PLACE_DB_SOURCE_HASH}"
+          echo "key=${cache_key}" >> "$GITHUB_OUTPUT"
+          echo "Compact place database cache key prepared for the current source snapshot."
+      - name: Restore verified compact India and Worldwide database cache
+        id: restore-place-db-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
+          key: ${{ steps.place-db-cache-key.outputs.key }}
       - name: Validate HOROSCOPE Android release resources
         run: |
           set -euo pipefail
-          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+          if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+          else
+            # PRs compile Java but skip full place-source generation and APK
+            # packaging. The separate compact-database benchmark measures size
+            # and indexed lookup speed without making every PR wait for Gradle.
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
+          fi
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
@@ -109,71 +140,25 @@ jobs:
           SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
+          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:assembleRelease
       - name: Verify packaged India and worldwide offline location datasets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import zipfile
-          from pathlib import Path
+          apk_dir="smvhoroscopeproduction/build/outputs/apk/release"
+          signed_apk="$apk_dir/smvhoroscopeproduction-release.apk"
+          unsigned_apk="$apk_dir/smvhoroscopeproduction-release-unsigned.apk"
+          apk="$signed_apk"
+          if [[ ! -s "$apk" ]]; then apk="$unsigned_apk"; fi
+          python3 scripts/verify-native-place-database.py --apk "$apk"
 
-          apk = Path("smvhoroscopeproduction/build/outputs/apk/release/smvhoroscopeproduction-release.apk")
-          if not apk.is_file():
-              raise SystemExit(f"Signed HOROSCOPE APK is missing: {apk}")
-
-          root = "assets/native/places/"
-          with zipfile.ZipFile(apk) as archive:
-              names = set(archive.namelist())
-
-              india = json.loads(archive.read(root + "india-manifest.json"))
-              assert india["records"] == 557995, f"Unexpected India place count: {india.get('records')}"
-              india_ids = set()
-              india_rows = 0
-              for key, meta in india["shards"].items():
-                  asset = root + "india/" + meta["file"]
-                  assert asset in names, f"India shard missing from APK: {asset}"
-                  rows = json.loads(archive.read(asset))
-                  assert len(rows) == meta["records"], f"India shard count mismatch: {key}"
-                  india_rows += len(rows)
-                  india_ids.update(str(row[0]) for row in rows if row and row[0])
-              assert len(india_ids) == 557995, f"India unique GeoNames IDs: {len(india_ids)}"
-              # Some India records are intentionally indexed in multiple initial-letter shards
-              # to preserve alternate-name and Tamil transliteration search.
-              assert india_rows >= len(india_ids)
-
-              world = json.loads(archive.read(root + "worldwide/manifest.json"))
-              assert world["records"] >= 100000, "Worldwide place manifest is incomplete"
-              assert world["packagedAssetFormat"] == "plain-json", "World manifest does not describe APK assets"
-              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
-              world_ids = set()
-              world_rows = 0
-              for key, meta in world["shards"].items():
-                  filename = meta["file"]
-                  assert filename.endswith(".json") and not filename.endswith(".json.gz"), (
-                      f"Expected packaged JSON asset name for {key}: {filename}"
-                  )
-                  asset = root + "worldwide/" + filename
-                  assert asset in names, f"Worldwide shard missing from APK: {asset}"
-                  rows = json.loads(archive.read(asset))
-                  assert len(rows) == meta["records"], f"Worldwide shard count mismatch: {key}"
-                  world_rows += len(rows)
-                  for row in rows:
-                      assert row[10] != "IN", f"India row leaked into worldwide pack: {row[1]}"
-                      world_ids.add(str(row[0]))
-              assert world_rows == world["shardRecords"], "Worldwide shard row total differs from manifest"
-              assert len(world_ids) == world["records"], (
-                  f"Worldwide unique place IDs {len(world_ids)} != manifest {world['records']}"
-              )
-              print(
-                  f"PASS: APK contains {len(india_ids):,} unique India places across "
-                  f"{len(india['shards'])} shards and {len(world_ids):,} unique non-India "
-                  f"world places across {len(world['shards'])} packaged JSON shards."
-              )
-
-          PY
+      - name: Save verified compact India and Worldwide database cache
+        if: success() && env.SMV_SIGNED_RELEASE == 'true' && steps.restore-place-db-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
+          key: ${{ steps.place-db-cache-key.outputs.key }}
 
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}

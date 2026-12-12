@@ -1,0 +1,105 @@
+name: Benchmark SMV HOROSCOPE Compact Place Database
+
+on:
+  workflow_dispatch:
+    inputs:
+      sample_fraction:
+        description: "Fraction of every source shard to sample (0.10 = 10%)"
+        required: true
+        default: "0.10"
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/horoscope/offline/places/india-manifest.json"
+      - "public/horoscope/offline/places/india/**"
+      - "scripts/build-native-worldwide-places.mjs"
+      - "scripts/build-native-worldwide-place-sample.mjs"
+      - "scripts/build-native-compact-place-database.py"
+      - "scripts/benchmark-native-compact-place-database.py"
+      - "scripts/analyze-native-place-field-redundancy.py"
+      - ".github/workflows/benchmark-smv-horoscope-compact-place-database.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smv-horoscope-place-db-benchmark-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SAMPLE_FRACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.sample_fraction || '0.10' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore cached GeoNames source downloads
+        id: geonames-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/smv-astro-geonames
+          key: smv-geonames-cities500-source-v1
+
+      - name: Generate stratified Worldwide benchmark sample
+        run: node scripts/build-native-worldwide-place-sample.mjs "$SAMPLE_FRACTION" "$RUNNER_TEMP/smv-worldwide-sample"
+
+      - name: Compare hybrid strings, delta-varint and zlib-delta-varint posting variants
+        run: |
+          set -euo pipefail
+          python3 scripts/benchmark-native-compact-place-database.py \
+            --india public/horoscope/offline/places/india \
+            --worldwide "$RUNNER_TEMP/smv-worldwide-sample" \
+            --output "$RUNNER_TEMP/smv-compact-place-benchmark" \
+            --sample-fraction "$SAMPLE_FRACTION"
+
+      - name: Analyze redundant place fields using lossless sample layouts
+        run: |
+          python3 scripts/analyze-native-place-field-redundancy.py \
+            --india public/horoscope/offline/places/india \
+            --worldwide "$RUNNER_TEMP/smv-worldwide-sample" \
+            --output "$RUNNER_TEMP/smv-place-field-analysis" \
+            --sample-fraction "$SAMPLE_FRACTION"
+
+      - name: Publish benchmark reports
+        run: |
+          {
+            echo "## SMV HOROSCOPE compact place database benchmark"
+            echo
+            echo "This is a stratified sample measurement, not a full APK build. It compares legacy and current hybrid string postings with binary delta-varint and zlib-compressed delta-varint postings. Exact top-35 ordering is checked against the string-backed hybrid."
+            echo
+            cat "$RUNNER_TEMP/smv-compact-place-benchmark/benchmark-report.json"
+            echo
+            echo "## Place field redundancy / lossless metadata layout benchmark"
+            echo
+            cat "$RUNNER_TEMP/smv-place-field-analysis/field-redundancy-report.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload sample benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: smv-horoscope-compact-place-database-sample-benchmark
+          path: |
+            ${{ runner.temp }}/smv-compact-place-benchmark/benchmark-report.json
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-legacy-quick-1-and-2.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-quick-1-prefix-2plus.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-index-only.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-delta-varint.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-zlib-delta-varint.sqlite.gz
+            ${{ runner.temp }}/smv-place-field-analysis/field-redundancy-report.json
+            ${{ runner.temp }}/smv-place-field-analysis/*.sqlite.gz
+          if-no-files-found: error
+          retention-days: 14

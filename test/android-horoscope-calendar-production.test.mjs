@@ -175,7 +175,14 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /Build and sign SMV HOROSCOPE Release APK only/);
   assert.match(calendar, /Build and sign SMV CALENDAR Release APK only/);
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
-  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug|unsigned/i);
+  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug/i);
+  const horoscopePrValidation = horoscope.slice(
+    horoscope.indexOf("- name: Validate HOROSCOPE Android release resources"),
+    horoscope.indexOf("- name: Validate existing permanent signing secrets")
+  );
+  assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase/);
+  assert.doesNotMatch(horoscopePrValidation, /assembleRelease/);
+  assert.match(horoscope, /if \[\[ "\$\{SMV_SIGNED_RELEASE\}" == "true" \]\]; then/);
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
   for (const workflow of [horoscope, calendar]) {
