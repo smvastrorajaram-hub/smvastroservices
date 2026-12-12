@@ -164,7 +164,12 @@ function scanEvents(startMs, endMs, label) {
 
 function sunLongitudeAt(utcMs) {
   const jd = julian(utcMs);
-  return norm360(calcBody(jd.et, SUN_ID, 'Sun ingress at UTC ' + new Date(utcMs).toISOString()).longitude);
+  try {
+    return norm360(calcBody(jd.et, SUN_ID, 'Sun ingress at UTC ' + new Date(utcMs).toISOString()).longitude);
+  } catch (error) {
+    throw new Error('Sun ingress SWIEPH failed at UTC ' + new Date(utcMs).toISOString() + ': ' +
+      String(error?.message || error));
+  }
 }
 function findMeshaIngress(year) {
   const searchStart = Date.UTC(year, 2, 1, 0, 0, 0);
