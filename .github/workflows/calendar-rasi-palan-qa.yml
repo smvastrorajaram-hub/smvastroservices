@@ -23,6 +23,7 @@ on:
       - 'public/horoscope/offline/places/timezone.mjs'
       - 'tests/calendar-graha-periods-engine.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-year-range-regression.test.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
   push:
     branches: [main]
@@ -55,6 +56,7 @@ on:
       - 'public/horoscope/offline/swiss-solar-events.browser.mjs'
       - 'tests/calendar-graha-periods-engine.test.mjs'
       - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'tests/calendar-year-range-regression.test.mjs'
       - 'tests/calendar-graha-periods-regression.mjs'
       - 'tests/calendar-source-lazy-load-browser-smoke.mjs'
       - 'tests/serve-public.mjs'
@@ -92,6 +94,7 @@ jobs:
           node --check public/horoscope/calendar-rasi-palan-admin.mjs
           node --check public/horoscope/calendar/calendar-admin.mjs
           node --check tests/calendar-graha-periods-engine.test.mjs
+          node --check tests/calendar-year-range-regression.test.mjs
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
@@ -110,7 +113,7 @@ jobs:
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
         run: node --test tests/calendar-graha-periods-regression.mjs
       - name: Verify dynamic Calendar calculations and date limits through 2999
-        run: node --test tests/calendar-graha-periods-engine.test.mjs tests/calendar-muhurtham-event-catalog.test.mjs
+        run: node --test tests/calendar-graha-periods-engine.test.mjs tests/calendar-year-range-regression.test.mjs
       - name: Install Chromium and existing project browser dependencies
         run: npm install --no-save --package-lock=false --no-audit --no-fund
       - name: Start exact-branch Calendar source server
