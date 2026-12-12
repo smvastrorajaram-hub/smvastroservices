@@ -183,6 +183,11 @@ if('serviceWorker'in navigator){
   try{if(sessionStorage.getItem(reloadKey)==='1')return;sessionStorage.setItem(reloadKey,'1')}catch{}
   reloading=true;location.reload();
  });
+ // A previously installed /horoscope/sw.js can control Calendar before its
+ // nested worker activates. Update that parent scope too; do not block the
+ // Calendar UI or its own Service Worker while this background check runs.
+ void navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'})
+  .then(reg=>reg.update()).catch(()=>{});
  swReady=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async reg=>{
   try{await reg.update()}catch{}
   await navigator.serviceWorker.ready;
