@@ -306,6 +306,16 @@ tasks.register("prepareWorldwidePlaceFallbackAssets", Copy) {
         into "native/places/worldwide"
     }
     into generatedOfflineWorldwideFallbackAssets.get().asFile
+    doLast {
+        // The source export may contain no non-Latin names; the runtime still
+        // expects an empty fallback asset so this remains a valid zero-result path.
+        File fallback = new File(generatedOfflineWorldwideFallbackAssets.get().asFile,
+                "native/places/worldwide/other.json")
+        if (!fallback.isFile()) {
+            fallback.parentFile.mkdirs()
+            fallback.setText("[]\\n", "UTF-8")
+        }
+    }
 }
 
 tasks.named("preBuild").configure {
