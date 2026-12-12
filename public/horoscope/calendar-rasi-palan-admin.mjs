@@ -332,8 +332,8 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     const pending = (async () => {
       const baseMs = dateSerial(today);
       const stepMs = 10 * 86400000;
-      const earliestMs = baseMs - config.lookbackDays * 86400000;
-      const latestMs = baseMs + config.lookbackDays * 86400000;
+      const earliestMs = Math.max(dateSerial('0600-01-01'), baseMs - config.lookbackDays * 86400000);
+      const latestMs = Math.min(dateSerial('3000-01-01') - 1000, baseMs + config.lookbackDays * 86400000);
       const initialSign = await ingressSignAt(config.body, today, '12:00', location);
       const past = [];
       let newerMs = baseMs, newerSign = initialSign;
