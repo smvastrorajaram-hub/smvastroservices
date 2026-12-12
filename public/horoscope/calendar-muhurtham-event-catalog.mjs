@@ -2,7 +2,7 @@
 // The catalogue groups the Sarva Muhurtha activities into four fixed categories.
 // Date, place and astronomical windows are calculated by the Calendar worker.
 
-export const MUHURTHAM_SUPPORTED_YEARS = Object.freeze({ min: 1800, max: 2399 });
+export const MUHURTHAM_SUPPORTED_YEARS = Object.freeze({ min: 600, max: 2999 });
 
 export const MUHURTHAM_EVENT_CATEGORIES = Object.freeze([
   { id: 'subha', ta: 'சுப நிகழ்ச்சிகள்', en: 'Auspicious events' },
@@ -267,7 +267,7 @@ export function renderMuhurthamEventCatalog({
   const title = tamil ? 'முகூர்த்தத் தேர்வு' : 'Muhurtham selection';
   if (!validMuhurthamDate(date)) {
     return '<div class="cal-muhurtham-panel"><header class="cal-muhurtham-heading"><h3>' + title + '</h3></header><p class="cal-muhurtham-range-note">' +
-      (tamil ? '1800–2399 ஆண்டுகளுக்குள் உள்ள தேதிகளைத் தேர்ந்தெடுக்கவும்.' : 'Select a date between 1800 and 2399.') +
+      (tamil ? '600–2999 ஆண்டுகளுக்குள் உள்ள தேதிகளைத் தேர்ந்தெடுக்கவும்.' : 'Select a date between 600 and 2999.') +
       '</p></div>';
   }
   const dateLabel = String(date).split('-').reverse().join('/');
