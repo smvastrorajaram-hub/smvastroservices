@@ -38,7 +38,7 @@ test('new annual Graha periods reuse SMV HOROSCOPE planetary state logic', async
   assert.ok(horoscope.includes('const COMBUSTION ='));
 });
 
-test('annual dataset covers every Tamil year from 600 through 2999 while retaining the original 1800-2399 rows', () => {
+test('annual dataset covers 600-2999 from the first complete 600 CE SWIEPH day and retains the original 1800-2399 rows', () => {
   assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 2401);
   assert.deepEqual(TAMIL_GRAHA_YEAR_RANGE, {min:600,max:2999});
   assert.deepEqual(TAMIL_GRAHA_ASTA_YEAR_RANGE, {min:600,max:2999});
