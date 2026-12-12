@@ -146,7 +146,7 @@ test('India and worldwide A-Z readers use one/two/three-letter offline prefix in
   assert.ok(workflow.includes('prefix_root = root + "prefix/"'));
   assert.ok(workflow.includes('Full India P shard should not be packaged'));
   assert.ok(workflow.includes('fallbackOnlyIds'));
-  assert.ok(workflow.includes('Latin index ('));
+  assert.ok(workflow.includes('explicitly excluded'));
   assert.ok(workflow.includes('missing from fallback assets'));
 
   const names = [
