@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'public/horoscope/report-print.css'
+      - 'public/horoscope/marriage-matching.js'
+      - 'marriage-matching.js'
+      - 'tests/marriage-matching-audit-fixes-regression.mjs'
+      - 'package.json'
       - 'tests/marriage-print-browser-smoke.mjs'
       - '.github/workflows/marriage-print-browser-smoke.yml'
   push:
@@ -57,6 +61,8 @@ jobs:
           sudo apt-get install -y poppler-utils
       - name: Install existing repository dependencies
         run: npm install --no-save --package-lock=false --no-audit --no-fund
+      - name: Run marriage matching audit regressions
+        run: npm run test:marriage-matching-audit
       - name: Render both charts and save A4 PDF with Chromium
         run: node tests/marriage-print-browser-smoke.mjs
       - name: Preserve printable report artifacts
