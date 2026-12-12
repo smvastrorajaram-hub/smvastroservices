@@ -106,9 +106,16 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
 
 test('native Calendar entrypoint exposes the website calculation worker operation set through Native JSON calls', async () => {
   const source = await read('public/horoscope/native-calendar-engine.mjs');
+  const report = await read('public/horoscope/native-calendar-report.mjs');
+  const worker = await read('public/horoscope/calendar-worker.mjs');
+  const grahaEngine = await read('public/horoscope/calendar-graha-periods-engine.mjs');
   for (const operation of ['daily', 'monthly', 'muhurtham', 'chandrashtama', 'shaniGochara', 'panchangAt', 'solarSignRasiMana']) {
     assert.ok(source.includes(operation + ':'), 'Missing Native Calendar operation ' + operation);
   }
+  assert.match(report, /call\('graha-periods', input\)/);
+  assert.match(worker, /kind==='graha-periods'/);
+  assert.match(worker, /calendar-graha-periods-engine[.]mjs/);
+  assert.match(grahaEngine, /min: 600, max: 2999/);
   assert.match(source, /runCalendarWorker\(kind, workerInput\)/);
   assert.match(source, /export async function execute\(input\)/);
   assert.match(source, /globalThis\.SMVNativeCalendar = Object\.freeze\(\{initialize, daily, execute\}\)/);
