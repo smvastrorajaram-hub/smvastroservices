@@ -20,7 +20,7 @@ const yearName=(year,values)=>values[((year-1987)%60+60)%60];
 const stateKey=(planet,type)=>planet+':'+type;
 const parseDate=date=>{
   const value=String(date||'');
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))throw new RangeError('Graha periods require an ISO YYYY-MM-DD date.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new RangeError('Graha periods require an ISO YYYY-MM-DD date.');
   const year=Number(value.slice(0,4)),ms=Date.parse(value+'T12:00:00Z');
   if(year<600||year>2999||!Number.isFinite(ms)||isoDate(ms)!==value)
     throw new RangeError('Graha periods support Gregorian civil years 600–2999 only.');
