@@ -273,14 +273,22 @@ export async function buildDaily(call, base) {
   if (janma.pada !== 0 && !validPadas.includes(janma.pada)) janma.pada = 0;
 
   const settle = promise => promise.then(value => ({value}), error => ({error: String(error?.message || error)}));
-  const [chandra, shani, rasiMana, muhurtha, pakshi] = await Promise.all([
+  const publishedGrahaYear=TAMIL_GRAHA_YEAR_DATA.find(item=>
+    date>=String(item[3]||'').slice(0,10)&&date<String(item[4]||'').slice(0,10));
+  const grahaYearPromise=publishedGrahaYear?Promise.resolve(publishedGrahaYear):
+    call('graha-periods-year',input).then(result=>result?.year||null).catch(error=>{
+      console.warn('Extended Calendar Graha periods could not be calculated.',error);
+      return null;
+    });
+  const [chandra, shani, rasiMana, muhurtha, pakshi, grahaYear] = await Promise.all([
     settle(call('chandrashtama-windows', {...input, janmaRasiIndex: janma.rasi, horizonDays: 30})),
     settle(call('shani-gochara', input)),
     settle(call('solar-sign-rasi-mana', input)),
     settle(call('muhurta-day', {...input, profile: null})),
-    settle(pakshiModel(call, base, date, time, daily))
+    settle(pakshiModel(call, base, date, time, daily)),
+    grahaYearPromise
   ]);
-  const data = {base, date, time, input, daily, janma, validStars, validPadas, chandra, shani, rasiMana, muhurtha, pakshi,
+  const data = {base, date, time, input, daily, janma, validStars, validPadas, chandra, shani, rasiMana, muhurtha, pakshi, grahaYear,
     nowTs: Number(base.nowTimestamp) || Date.now()};
   return {ok: true, date, time, utcOffsetMinutes: input.utcOffsetMinutes,
     janma: {rasi: janma.rasi, star: janma.star, pada: janma.pada, validStars: validStars.map(x => x.i), validPadas},
@@ -604,7 +612,7 @@ function presentDaily(data, tamil) {
   }
 
   // Five planet retrograde and combustion periods (Tamil year table)
-  const year = TAMIL_GRAHA_YEAR_DATA.find(item => date >= String(item[3] || '').slice(0, 10) && date < String(item[4] || '').slice(0, 10));
+  const year = data.grahaYear || TAMIL_GRAHA_YEAR_DATA.find(item => date >= String(item[3] || '').slice(0, 10) && date < String(item[4] || '').slice(0, 10));
   if (year) {
     const dt = raw => { const r = String(raw || ''); return (r.length >= 10 ? r.slice(8, 10) + '-' + r.slice(5, 7) + '-' + r.slice(0, 4) : '—') + ' · ' + (r.slice(11, 16) || '—'); };
     const enNames = ['Mars','Mercury','Jupiter','Venus','Saturn'];
@@ -621,6 +629,9 @@ function presentDaily(data, tamil) {
       blocks.push(table([L(tamil, 'Type', 'வகை'), L(tamil, 'Start', 'தொடக்கம்'), L(tamil, 'End', 'முடிவு')], rows));
     });
     out.push(section('grahaPeriods', L(tamil, 'Five Planet Retrograde and Combustion Periods', 'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்'), blocks));
+  } else {
+    out.push(section('grahaPeriods', L(tamil, 'Five Planet Retrograde and Combustion Periods', 'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்'),
+      [text(L(tamil, 'Swiss Ephemeris could not verify the annual planetary periods for this date.', 'இந்தத் தேதிக்கான வருடாந்திர கிரக நிலைகளை Swiss Ephemeris மூலம் உறுதிப்படுத்த முடியவில்லை.'))]));
   }
 
   // Rasi Palan placeholder (rendered interactively by the app)
