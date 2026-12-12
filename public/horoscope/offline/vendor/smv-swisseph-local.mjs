@@ -16,8 +16,8 @@ export function swissEphemerisFilesForDate(date){
   if(!match)throw new RangeError('Swiss Ephemeris requires an ISO YYYY-MM-DD date.');
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   const check=new Date(0);check.setUTCFullYear(year,month-1,day);
-  if(year<600||year>3000||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
-    throw new RangeError('Swiss Ephemeris internal date range is 600–3000.');
+  if(year<599||year>3000||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
+    throw new RangeError('Swiss Ephemeris internal date range is 599–3000.');
   const group=SWISS_EPHEMERIS_GROUPS.find(item=>year>=item.first&&year<=item.last);
   if(!group)throw new RangeError('No Swiss Ephemeris file group covers this date.');
   const files=['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
