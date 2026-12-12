@@ -548,7 +548,7 @@ def self_test() -> None:
             {
                 "id": 103, "name": "புதியூர்", "display": "புதியூர், Tamil Nadu, India",
                 "lat": 10.5, "lon": 78.5, "tz": "Asia/Kolkata", "pop": 250,
-                "terms": {"புதியூர்": 0},
+                "terms": {normalize_name("புதியூர்"): 0},
             },
         ]
         worldwide = [
