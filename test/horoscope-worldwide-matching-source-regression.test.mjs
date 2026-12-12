@@ -125,8 +125,9 @@ test('Horoscope build generates prefix indexes and verifies their complete APK c
   assert.ok(gradle.includes('prepareWorldwidePlaceFallbackAssets'));
   assert.ok(gradle.includes('assets.srcDir(generatedOfflinePlacePrefixAssets.get().asFile)'));
   assert.ok(workflow.includes('indexedUniqueRecords'));
-  assert.ok(workflow.includes('557995'));
-  assert.ok(workflow.includes('230457'));
+  assert.ok(workflow.includes('source_records == 557995'));
+  assert.ok(workflow.includes('source_records >= 100000'),
+    'worldwide GeoNames data changes over time, so compare against its generated manifest');
   assert.ok(workflow.includes('Full India P shard should not be packaged'));
   assert.ok(workflow.includes('horoscope-worldwide-matching-source-regression.test.mjs'));
 });
