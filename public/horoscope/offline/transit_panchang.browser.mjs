@@ -60,7 +60,7 @@ function localTimeStringFromTsPrecise(ts,offset){
 }
 function preciseSunLongitudeAtTs(input,ts,offset){
  const date=localDateStringFromTs(ts,offset),time=localTimeStringFromTsPrecise(ts,offset);
- return Number(calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset}).sunLongitude);
+ return Number(calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset,allowAdjacentYear:true}).sunLongitude);
 }
 
 // Exact sidereal solar ingress that defines the selected date's sunrise-based
@@ -131,7 +131,7 @@ export function nextSolarIngress(input){
 
 function sunLongitudeAtTs(input,ts,offset){
  const date=localDateStringFromTs(ts,offset), time=localTimeStringFromTs(ts,offset);
- const sample=calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset});
+ const sample=calculateSunMoonSync({...input,date,time,utcOffsetMinutes:offset,allowAdjacentYear:true});
  return Number(sample.sunLongitude);
 }
 function tamilSolarDate(input){
