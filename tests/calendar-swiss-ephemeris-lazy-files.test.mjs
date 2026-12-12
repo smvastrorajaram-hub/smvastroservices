@@ -50,6 +50,9 @@ test('Calendar versioned cache keeps Swiss runtime code coherent across Calendar
     'swiss_vedic.browser.mjs',
     'swiss-solar-events.browser.mjs',
     'node-rasi-dignity.mjs',
-    'transit_panchang.browser.mjs'
+    'transit_panchang.browser.mjs',
+    'vendor/smv-swisseph-local.mjs',
+    'vendor/wasm/swisseph.mjs',
+    'vendor/wasm/swisseph.js'
   ]) assert.ok(sw.includes('../offline/'+file), file+' is release-versioned for Calendar');
 });
