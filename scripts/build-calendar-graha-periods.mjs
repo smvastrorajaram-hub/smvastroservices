@@ -102,10 +102,11 @@ function stateAt(utcMs) {
   const cached = stateCache.get(key);
   if (cached) return cached;
   const jd = julian(key);
-  const sun = calcBody(jd.et, SUN_ID, 'Sun');
+  const iso = new Date(key).toISOString();
+  const sun = calcBody(jd.et, SUN_ID, 'Sun at ' + iso);
   const state = new Array(BODIES.length * 2);
   for (const body of BODIES) {
-    const planet = calcBody(jd.et, body.id, 'Planet ' + body.index);
+    const planet = calcBody(jd.et, body.id, 'Planet ' + body.index + ' at ' + iso);
     const retrograde = Number(planet.speed) < -1e-7;
     const threshold = typeof body.orbs === 'number'
       ? body.orbs
