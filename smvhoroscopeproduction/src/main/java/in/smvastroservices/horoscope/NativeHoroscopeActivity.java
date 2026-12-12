@@ -456,25 +456,23 @@ public final class NativeHoroscopeActivity extends Activity {
                 worldwideOfflineSearchComplete = false;
                 locationResults.removeAllViews();
                 locationResultsScroll.setVisibility(android.view.View.GONE);
-                if (query.isEmpty()) {
-                    locationStatus.setText("இடத்தைத் தேட குறைந்தது ஒரு எழுத்து உள்ளிடவும்.");
+                if (query.length() < 2) {
+                    locationStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும்.");
                     return;
                 }
                 locationStatus.setText("Offline இடங்களில் உடனடியாகத் தேடுகிறது…");
-                // Start both bundled offline datasets from the very first character.
+                // Start bundled offline datasets on the second character.
                 pendingLocationSearch = () -> {
                     pendingLocationSearch = null;
                     searchOfflineBirthLocations(query, generation);
                 };
                 locationHandler.post(pendingLocationSearch);
-                // Keep network lookup off for one-character prefixes; offline data is immediate.
-                if (query.length() >= 2) {
-                    pendingOnlineLocationSearch = () -> {
-                        pendingOnlineLocationSearch = null;
-                        searchOnlineBirthLocation(query, generation);
-                    };
-                    locationHandler.postDelayed(pendingOnlineLocationSearch, 240L);
-                }
+                // Online worldwide results are an optional, debounced fallback.
+                pendingOnlineLocationSearch = () -> {
+                    pendingOnlineLocationSearch = null;
+                    searchOnlineBirthLocation(query, generation);
+                };
+                locationHandler.postDelayed(pendingOnlineLocationSearch, 240L);
             }
         });
     }
@@ -616,10 +614,21 @@ public final class NativeHoroscopeActivity extends Activity {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
+        List<JSONObject> allOfflineRows = new ArrayList<>(offlineLocationResults);
+        allOfflineRows.addAll(worldwideOfflineLocationResults);
+        allOfflineRows.sort((left, right) -> {
+            int score = Integer.compare(
+                    left.optInt("_searchScore", 99), right.optInt("_searchScore", 99));
+            if (score != 0) return score;
+            int population = Long.compare(
+                    right.optLong("_population", 0L), left.optLong("_population", 0L));
+            if (population != 0) return population;
+            return left.optString("place", "").compareToIgnoreCase(
+                    right.optString("place", ""));
+        });
+
         Map<String, JSONObject> merged = new LinkedHashMap<>();
-        // Alternate India and worldwide results so a large India match set cannot hide
-        // every foreign result from the shared 70-row suggestion list.
-        addBalancedOfflineLocationRows(merged, offlineLocationResults, worldwideOfflineLocationResults);
+        addUniqueLocationRows(merged, allOfflineRows);
         addUniqueLocationRows(merged, onlineLocationResults);
 
         locationResults.removeAllViews();
@@ -664,33 +673,12 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private void addBalancedOfflineLocationRows(Map<String, JSONObject> target,
-                                                List<JSONObject> indiaRows,
-                                                List<JSONObject> worldwideRows) {
-        int indiaIndex = 0;
-        int worldwideIndex = 0;
-        while (target.size() < 70
-                && (indiaIndex < indiaRows.size() || worldwideIndex < worldwideRows.size())) {
-            if (indiaIndex < indiaRows.size()) {
-                addUniqueLocationRow(target, indiaRows.get(indiaIndex++));
-            }
-            if (worldwideIndex < worldwideRows.size()) {
-                addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++));
-            }
-        }
-    }
-
     private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
         for (JSONObject place : rows) {
-            if (target.size() >= 70) break;
-            addUniqueLocationRow(target, place);
+            if (place == null || target.size() >= 70) break;
+            String key = locationResultKey(place);
+            if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
-    }
-
-    private void addUniqueLocationRow(Map<String, JSONObject> target, JSONObject place) {
-        if (place == null || target.size() >= 70) return;
-        String key = locationResultKey(place);
-        if (!key.isEmpty()) target.putIfAbsent(key, place);
     }
 
     private String locationResultKey(JSONObject place) {
