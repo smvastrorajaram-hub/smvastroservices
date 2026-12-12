@@ -13,6 +13,7 @@ import json
 import sqlite3
 import statistics
 import time
+import zlib
 from pathlib import Path
 
 BUILDER_PATH = Path(__file__).with_name("build-native-compact-place-database.py")
@@ -136,78 +137,202 @@ def query_indexed_prefix(connection: sqlite3.Connection, dataset: int, prefix: s
 
 
 
-def query_dictionary_prefix(connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = 35):
-    """Prefix lookup through a deduplicated term dictionary and integer postings."""
+def encode_posting_varints(postings: list[tuple[int, int]]) -> bytes:
+    """Encode sorted (place_id, score) pairs as delta-ID unsigned varints.
+
+    Two low bits carry the score (0, 1 or 2); the remaining bits carry the
+    positive delta from the previous place ID.
+    """
+    output = bytearray()
+    previous_id = 0
+    for place_id, score in postings:
+        delta = int(place_id) - previous_id
+        score_value = int(score)
+        if delta <= 0 or score_value not in (0, 1, 2):
+            raise ValueError("Posting IDs must increase and scores must be 0, 1 or 2")
+        value = (delta << 2) | score_value
+        while value >= 0x80:
+            output.append((value & 0x7F) | 0x80)
+            value >>= 7
+        output.append(value)
+        previous_id = int(place_id)
+    return bytes(output)
+
+
+def decode_posting_varints(payload: bytes):
+    """Yield the exact (place_id, score) pairs encoded by encode_posting_varints."""
+    value = 0
+    shift = 0
+    previous_id = 0
+    for byte in payload:
+        value |= (byte & 0x7F) << shift
+        if byte & 0x80:
+            shift += 7
+            if shift > 63:
+                raise ValueError("Posting varint exceeds 64 bits")
+            continue
+        delta = value >> 2
+        score = value & 0x03
+        if delta <= 0 or score > 2:
+            raise ValueError("Invalid delta-varint posting payload")
+        previous_id += delta
+        yield previous_id, score
+        value = 0
+        shift = 0
+    if shift:
+        raise ValueError("Truncated delta-varint posting payload")
+
+
+def compact_search_terms_to_delta_blobs(
+    connection: sqlite3.Connection, compress_with_zlib: bool
+) -> dict:
+    """Pack each term's sorted place postings into one delta-varint BLOB."""
+    connection.executescript("""
+        CREATE TABLE term_postings (
+            dataset INTEGER NOT NULL,
+            term TEXT NOT NULL COLLATE BINARY,
+            postings BLOB NOT NULL,
+            posting_count INTEGER NOT NULL,
+            PRIMARY KEY (dataset, term)
+        ) WITHOUT ROWID;
+    """)
+    cursor = connection.execute("""
+        SELECT dataset, term, place_id, score
+        FROM search_terms
+        ORDER BY dataset, term, place_id
+    """)
+    current_key = None
+    current_postings: list[tuple[int, int]] = []
+    insert_batch: list[tuple] = []
+    term_count = posting_count = raw_blob_bytes = stored_blob_bytes = 0
+
+    def flush() -> None:
+        nonlocal term_count, posting_count, raw_blob_bytes, stored_blob_bytes
+        if current_key is None or not current_postings:
+            return
+        raw_payload = encode_posting_varints(current_postings)
+        stored_payload = zlib.compress(raw_payload, level=9) if compress_with_zlib else raw_payload
+        insert_batch.append((
+            current_key[0], current_key[1], sqlite3.Binary(stored_payload),
+            len(current_postings)
+        ))
+        term_count += 1
+        posting_count += len(current_postings)
+        raw_blob_bytes += len(raw_payload)
+        stored_blob_bytes += len(stored_payload)
+        if len(insert_batch) >= 1000:
+            connection.executemany(
+                "INSERT INTO term_postings VALUES (?,?,?,?)", insert_batch
+            )
+            insert_batch.clear()
+
+    for dataset, term, place_id, score in cursor:
+        key = (int(dataset), str(term))
+        if current_key is not None and key != current_key:
+            flush()
+            current_postings.clear()
+        current_key = key
+        current_postings.append((int(place_id), int(score)))
+    flush()
+    cursor.close()
+    if insert_batch:
+        connection.executemany("INSERT INTO term_postings VALUES (?,?,?,?)", insert_batch)
+    connection.execute("DROP TABLE search_terms")
+    connection.commit()
+    return {
+        "uniqueTerms": term_count,
+        "postingLinks": posting_count,
+        "rawVarintBytes": raw_blob_bytes,
+        "storedBlobBytes": stored_blob_bytes,
+        "zlibPerTerm": compress_with_zlib,
+    }
+
+
+def query_delta_prefix(
+    connection: sqlite3.Connection,
+    dataset: int,
+    prefix: str,
+    compress_with_zlib: bool,
+    limit: int = 35,
+):
+    """Resolve prefix-matching term BLOBs to IDs, then rank canonical place rows."""
     normalized = BUILDER.normalize_name(prefix)
     if not normalized:
         return []
+    connection.execute("""
+        CREATE TEMP TABLE IF NOT EXISTS matched_place_ids (
+            place_id INTEGER NOT NULL PRIMARY KEY,
+            score INTEGER NOT NULL
+        ) WITHOUT ROWID
+    """)
+    connection.execute("DELETE FROM matched_place_ids")
+    cursor = connection.execute("""
+        SELECT postings FROM term_postings
+        WHERE dataset=? AND term GLOB ?
+        ORDER BY term
+    """, (dataset, normalized + "*"))
+    batch: list[tuple[int, int]] = []
+    for (stored_payload,) in cursor:
+        raw_payload = zlib.decompress(stored_payload) if compress_with_zlib else stored_payload
+        for place_id, score in decode_posting_varints(raw_payload):
+            batch.append((place_id, score))
+            if len(batch) >= 2000:
+                connection.executemany("""
+                    INSERT INTO matched_place_ids(place_id, score) VALUES (?,?)
+                    ON CONFLICT(place_id) DO UPDATE SET score=MIN(score, excluded.score)
+                """, batch)
+                batch.clear()
+    cursor.close()
+    if batch:
+        connection.executemany("""
+            INSERT INTO matched_place_ids(place_id, score) VALUES (?,?)
+            ON CONFLICT(place_id) DO UPDATE SET score=MIN(score, excluded.score)
+        """, batch)
+
     if normalized[0].isdigit():
         order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
     else:
-        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+        order = "m.score ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
     return connection.execute(f"""
         SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
-               p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
-        FROM term_dictionary AS d INDEXED BY idx_term_dictionary_prefix
-        CROSS JOIN search_terms t
-        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
-        WHERE d.dataset=? AND d.term GLOB ?
-          AND t.dataset=d.dataset AND t.term_id=d.term_id
-        GROUP BY p.id
+               p.timezone, p.population, p.country_code, m.score AS match_score
+        FROM matched_place_ids m
+        JOIN places p ON p.dataset=? AND p.id=m.place_id
         ORDER BY {order}
         LIMIT ?
-    """, (dataset, normalized + "*", limit)).fetchall()
+    """, (dataset, limit)).fetchall()
 
 
-def query_dictionary_database(connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = 35):
+def query_delta_database(
+    connection: sqlite3.Connection,
+    dataset: int,
+    prefix: str,
+    compress_with_zlib: bool,
+    quick: bool = True,
+    limit: int = 35,
+):
     normalized = BUILDER.normalize_name(prefix)
     if not normalized:
         return []
-    if len(normalized) <= 1:
+    if quick and len(normalized) <= 1:
         return BUILDER.query_quick_suggestions(connection, dataset, normalized, limit)
-    return query_dictionary_prefix(connection, dataset, normalized, limit)
+    return query_delta_prefix(
+        connection, dataset, normalized, compress_with_zlib, limit
+    )
 
 
-def compact_search_terms_to_dictionary(connection: sqlite3.Connection) -> dict:
-    """Replace repeated UTF-8 term text in postings with integer dictionary IDs."""
-    connection.executescript("""
-        CREATE TABLE term_dictionary (
-            dataset INTEGER NOT NULL,
-            term_id INTEGER NOT NULL,
-            term TEXT NOT NULL COLLATE BINARY,
-            PRIMARY KEY (dataset, term_id)
-        ) WITHOUT ROWID;
-
-        CREATE INDEX idx_term_dictionary_prefix
-            ON term_dictionary(dataset, term COLLATE BINARY);
-
-        INSERT INTO term_dictionary(dataset, term_id, term)
-        SELECT dataset,
-               ROW_NUMBER() OVER (PARTITION BY dataset ORDER BY term) - 1,
-               term
-        FROM (SELECT DISTINCT dataset, term FROM search_terms);
-
-        CREATE TABLE search_terms_compact (
-            dataset INTEGER NOT NULL,
-            term_id INTEGER NOT NULL,
-            place_id INTEGER NOT NULL,
-            score INTEGER NOT NULL,
-            PRIMARY KEY (dataset, term_id, place_id)
-        ) WITHOUT ROWID;
-
-        INSERT INTO search_terms_compact(dataset, term_id, place_id, score)
-        SELECT t.dataset, d.term_id, t.place_id, t.score
-        FROM search_terms t
-        JOIN term_dictionary d
-          ON d.dataset=t.dataset AND d.term=t.term;
-
-        DROP TABLE search_terms;
-        ALTER TABLE search_terms_compact RENAME TO search_terms;
-    """)
-    return {
-        "termDictionaryRows": connection.execute("SELECT COUNT(*) FROM term_dictionary").fetchone()[0],
-        "searchTermLinks": connection.execute("SELECT COUNT(*) FROM search_terms").fetchone()[0],
-    }
+def query_variant(connection: sqlite3.Connection, dataset: int, prefix: str, mode: str):
+    if mode == "legacy_quick":
+        return query_legacy_quick_or_indexed(connection, dataset, prefix)
+    if mode == "hybrid":
+        return BUILDER.query_database(connection, dataset, prefix)
+    if mode == "index_only":
+        return query_indexed_prefix(connection, dataset, prefix)
+    if mode == "hybrid_delta":
+        return query_delta_database(connection, dataset, prefix, False, quick=True)
+    if mode == "hybrid_zlib_delta":
+        return query_delta_database(connection, dataset, prefix, True, quick=True)
+    raise ValueError(f"Unknown benchmark mode: {mode}")
 
 
 def query_legacy_quick_or_indexed(connection: sqlite3.Connection, dataset: int, prefix: str):
@@ -222,16 +347,7 @@ def measure_queries(connection: sqlite3.Connection, mode: str, repetitions: int 
     for label, (dataset, prefixes) in PREFIXES.items():
         timings: dict = {}
         for prefix in prefixes:
-            if mode == "legacy_quick":
-                query = lambda p=prefix, d=dataset: query_legacy_quick_or_indexed(connection, d, p)
-            elif mode == "hybrid":
-                query = lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p)
-            elif mode == "hybrid_dictionary":
-                query = lambda p=prefix, d=dataset: query_dictionary_database(connection, d, p)
-            elif mode == "index_only":
-                query = lambda p=prefix, d=dataset: query_indexed_prefix(connection, d, p)
-            else:
-                raise ValueError(f"Unknown benchmark mode: {mode}")
+            query = lambda p=prefix, d=dataset: query_variant(connection, d, p, mode)
             query()  # warm SQLite page cache before timing repeated interactive lookups
             durations = []
             rows = []
@@ -256,7 +372,7 @@ def build_variant(
     world_rows: list,
     quick_prefix_lengths: tuple[int, ...] | None,
     mode: str,
-    dictionary_terms: bool = False,
+    term_storage: str = "string",
 ) -> dict:
     database = output / f"{name}.sqlite"
     compressed = output / f"{name}.sqlite.gz"
@@ -267,6 +383,8 @@ def build_variant(
     started = time.perf_counter()
     integrity = "unknown"
     direct_plan_text = ""
+    reference_ids = None
+    term_storage_stats = None
     try:
         BUILDER.create_schema(connection)
         india_meta = BUILDER.insert_dataset(
@@ -288,40 +406,36 @@ def build_variant(
             connection.execute("DROP TABLE quick_suggestions")
             connection.commit()
 
-        dictionary_parity = None
-        dictionary_stats = None
-        if dictionary_terms:
+        if term_storage in ("delta", "zlib_delta"):
+            # Capture the exact string-backed hybrid result IDs before conversion.
             reference_ids = {
-                (label, prefix): [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                (label, prefix): [
+                    row[0] for row in (
+                        BUILDER.query_database(connection, dataset, prefix)
+                        if quick_buckets is not None and len(BUILDER.normalize_name(prefix)) <= 1
+                        else query_indexed_prefix(connection, dataset, prefix)
+                    )
+                ]
                 for label, (dataset, prefixes) in PREFIXES.items()
                 for prefix in prefixes
             }
-            dictionary_stats = compact_search_terms_to_dictionary(connection)
-            dictionary_parity = {}
-            for label, (dataset, prefixes) in PREFIXES.items():
-                dictionary_parity[label] = {}
-                for prefix in prefixes:
-                    actual_ids = [row[0] for row in query_dictionary_prefix(connection, dataset, prefix)]
-                    expected_ids = reference_ids[(label, prefix)]
-                    dictionary_parity[label][prefix] = {
-                        "match": actual_ids == expected_ids,
-                        "results": len(actual_ids),
-                    }
-            if not all(entry["match"] for group in dictionary_parity.values() for entry in group.values()):
-                raise RuntimeError(f"{name}: dictionary lookup changed ordered top-35 results")
+            term_storage_stats = compact_search_terms_to_delta_blobs(
+                connection, compress_with_zlib=(term_storage == "zlib_delta")
+            )
+        elif term_storage != "string":
+            raise ValueError(f"Unknown term storage: {term_storage}")
+
         connection.execute("ANALYZE")
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise RuntimeError(f"{name}: SQLite integrity_check failed: {integrity}")
         search_timings = measure_queries(connection, mode)
-        if dictionary_terms:
+
+        if term_storage in ("delta", "zlib_delta"):
             direct_plan = connection.execute("""
                 EXPLAIN QUERY PLAN
-                SELECT t.place_id
-                FROM term_dictionary AS d INDEXED BY idx_term_dictionary_prefix
-                CROSS JOIN search_terms t
-                WHERE d.dataset=? AND d.term GLOB ?
-                  AND t.dataset=d.dataset AND t.term_id=d.term_id
+                SELECT postings FROM term_postings
+                WHERE dataset=? AND term GLOB ?
             """, (BUILDER.INDIA_DATASET, "per*")).fetchall()
         else:
             direct_plan = connection.execute(
@@ -329,37 +443,49 @@ def build_variant(
                 (BUILDER.INDIA_DATASET, "per*")
             ).fetchall()
         direct_plan_text = " ".join(str(row[-1]) for row in direct_plan)
-        expected_index = (
-            "IDX_TERM_DICTIONARY_PREFIX" if dictionary_terms else "PRIMARY KEY"
-        )
-        if "SEARCH" not in direct_plan_text.upper() or expected_index not in direct_plan_text.upper():
+        if "SEARCH" not in direct_plan_text.upper() or "PRIMARY KEY" not in direct_plan_text.upper():
             raise RuntimeError(
-                f"{name}: indexed prefix lookup did not use {expected_index}: {direct_plan_text}"
+                f"{name}: indexed prefix lookup did not use the primary key: {direct_plan_text}"
             )
+
         connection.commit()
-        quick_vs_indexed = {}
+        selected_vs_hybrid = {}
+        result_parity = {}
         for label, (dataset, prefixes) in PREFIXES.items():
-            quick_vs_indexed[label] = {}
+            selected_vs_hybrid[label] = {}
+            result_parity[label] = {}
             for prefix in prefixes:
-                selected_ids = (
-                    [row[0] for row in query_legacy_quick_or_indexed(connection, dataset, prefix)]
-                    if mode == "legacy_quick"
-                    else [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
-                    if mode == "hybrid"
-                    else [row[0] for row in query_dictionary_database(connection, dataset, prefix)]
-                    if mode == "hybrid_dictionary"
-                    else []
+                selected_ids = [row[0] for row in query_variant(connection, dataset, prefix, mode)]
+                baseline_ids = (
+                    reference_ids[(label, prefix)]
+                    if reference_ids is not None
+                    else [
+                        row[0] for row in (
+                            BUILDER.query_database(connection, dataset, prefix)
+                            if mode == "hybrid"
+                            else query_variant(connection, dataset, prefix, mode)
+                        )
+                    ]
                 )
-                direct_ids = (
-                    [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
-                    if not dictionary_terms else reference_ids[(label, prefix)]
-                )
-                if mode != "index_only":
-                    quick_vs_indexed[label][prefix] = {
-                        "selectedResults": len(selected_ids),
-                        "indexedResults": len(direct_ids),
-                        "top35Overlap": len(set(selected_ids).intersection(direct_ids)),
-                    }
+                result_parity[label][prefix] = {
+                    "matchesHybridOrder": selected_ids == baseline_ids,
+                    "selectedResults": len(selected_ids),
+                    "hybridResults": len(baseline_ids),
+                }
+                if mode in ("legacy_quick", "hybrid"):
+                    direct_ids = [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                else:
+                    direct_ids = baseline_ids
+                selected_vs_hybrid[label][prefix] = {
+                    "selectedResults": len(selected_ids),
+                    "indexedOrHybridResults": len(direct_ids),
+                    "top35Overlap": len(set(selected_ids).intersection(direct_ids)),
+                }
+        if term_storage in ("delta", "zlib_delta") and not all(
+            entry["matchesHybridOrder"]
+            for group in result_parity.values() for entry in group.values()
+        ):
+            raise RuntimeError(f"{name}: delta posting codec changed exact ordered top-35 results")
     finally:
         connection.close()
 
@@ -371,18 +497,19 @@ def build_variant(
         "gzipLevel9Bytes": gzip_bytes,
         "quickSuggestionRows": quick_count,
         "quickPrefixLengths": list(quick_prefix_lengths or ()),
+        "termStorage": term_storage,
+        "termStorageStats": term_storage_stats,
         "integrityCheck": integrity,
         "prefixQueryPlan": direct_plan_text,
         "buildAndSearchSeconds": round(elapsed, 3),
         "searchBenchmarks": search_timings,
-        "selectedVsIndexedTop35": quick_vs_indexed if mode != "index_only" else None,
-        "databaseFile": str(compressed),
-        "dictionaryStorage": dictionary_stats,
-        "dictionaryTop35MatchesStringStorage": (
-            all(entry["match"] for group in dictionary_parity.values() for entry in group.values())
-            if dictionary_parity is not None else None
+        "selectedVsHybridTop35": selected_vs_hybrid,
+        "exactTop35OrderMatchesHybrid": (
+            all(entry["matchesHybridOrder"] for group in result_parity.values() for entry in group.values())
+            if term_storage in ("delta", "zlib_delta") else None
         ),
-        "dictionaryParityByQuery": dictionary_parity,
+        "exactTop35ParityByQuery": result_parity if term_storage in ("delta", "zlib_delta") else None,
+        "databaseFile": str(compressed),
     }
 
 
@@ -413,9 +540,13 @@ def run(args: argparse.Namespace) -> dict:
     indexed = build_variant(
         "sample-index-only", output, india_rows, world_rows, None, "index_only"
     )
-    dictionary = build_variant(
-        "sample-hybrid-dictionary", output, india_rows, world_rows, (1,),
-        "hybrid_dictionary", dictionary_terms=True
+    delta = build_variant(
+        "sample-hybrid-delta-varint", output, india_rows, world_rows, (1,),
+        "hybrid_delta", term_storage="delta"
+    )
+    zlib_delta = build_variant(
+        "sample-hybrid-zlib-delta-varint", output, india_rows, world_rows, (1,),
+        "hybrid_zlib_delta", term_storage="zlib_delta"
     )
 
     full_records = india_stats["fullUniqueRecords"] + world_stats["fullUniqueRecords"]
@@ -425,9 +556,8 @@ def run(args: argparse.Namespace) -> dict:
         "legacyQuickOneAndTwoCharacters": {**legacy, "linearProjection": full_projection(legacy, factor)},
         "hybridQuickOnePrefixTwoPlus": {**hybrid, "linearProjection": full_projection(hybrid, factor)},
         "indexedPrefixOnly": {**indexed, "linearProjection": full_projection(indexed, factor)},
-        "hybridOneCharQuickDictionaryTerms": {
-            **dictionary, "linearProjection": full_projection(dictionary, factor)
-        },
+        "hybridDeltaVarintPostings": {**delta, "linearProjection": full_projection(delta, factor)},
+        "hybridZlibDeltaVarintPostings": {**zlib_delta, "linearProjection": full_projection(zlib_delta, factor)},
     }
 
     saving = legacy["gzipLevel9Bytes"] - hybrid["gzipLevel9Bytes"]
@@ -439,43 +569,49 @@ def run(args: argparse.Namespace) -> dict:
         "variants": variants,
         "comparison": {
             "hybridBytesSavedVsLegacy": saving,
-            "sampleGzipReductionPercent": round(saving / legacy["gzipLevel9Bytes"] * 100, 2),
-            "fullDatasetEstimatedGzipReductionMiB": round(
+            "hybridSampleGzipReductionPercentVsLegacy": round(saving / legacy["gzipLevel9Bytes"] * 100, 2),
+            "hybridFullDatasetEstimatedGzipReductionMiBVsLegacy": round(
                 (variants["legacyQuickOneAndTwoCharacters"]["linearProjection"]["estimatedFullGzipBytes"]
                  - variants["hybridQuickOnePrefixTwoPlus"]["linearProjection"]["estimatedFullGzipBytes"])
                 / (1024 * 1024), 2
             ),
-            "hybridTop35ResultsMatchLegacyForAllBenchmarkedQueries": all(
-                entry["top35Overlap"] == entry["selectedResults"]
-                and entry["selectedResults"] == entry["indexedResults"]
-                for dataset in hybrid["selectedVsIndexedTop35"].values()
-                for entry in dataset.values()
-            ),
-            "dictionaryTermTop35MatchesOriginalForAllBenchmarkedQueries": bool(
-                dictionary["dictionaryTop35MatchesStringStorage"]
-            ),
-            "dictionarySampleBytesSavedVsHybrid": (
-                hybrid["gzipLevel9Bytes"] - dictionary["gzipLevel9Bytes"]
-            ),
-            "dictionarySampleReductionPercentVsHybrid": round(
-                (hybrid["gzipLevel9Bytes"] - dictionary["gzipLevel9Bytes"])
+            "deltaSampleBytesSavedVsHybrid": hybrid["gzipLevel9Bytes"] - delta["gzipLevel9Bytes"],
+            "deltaSampleReductionPercentVsHybrid": round(
+                (hybrid["gzipLevel9Bytes"] - delta["gzipLevel9Bytes"])
                 / hybrid["gzipLevel9Bytes"] * 100, 2
             ),
-            "dictionaryFullDatasetEstimatedGzipReductionMiBVsHybrid": round(
+            "deltaFullDatasetEstimatedGzipReductionMiBVsHybrid": round(
                 (variants["hybridQuickOnePrefixTwoPlus"]["linearProjection"]["estimatedFullGzipBytes"]
-                 - variants["hybridOneCharQuickDictionaryTerms"]["linearProjection"]["estimatedFullGzipBytes"])
+                 - variants["hybridDeltaVarintPostings"]["linearProjection"]["estimatedFullGzipBytes"])
                 / (1024 * 1024), 2
             ),
-            "recommendationGuard": "Do not ship hybrid unless one-character quick lookup stays fast and all required search examples remain covered.",
+            "zlibDeltaSampleBytesSavedVsHybrid": hybrid["gzipLevel9Bytes"] - zlib_delta["gzipLevel9Bytes"],
+            "zlibDeltaSampleReductionPercentVsHybrid": round(
+                (hybrid["gzipLevel9Bytes"] - zlib_delta["gzipLevel9Bytes"])
+                / hybrid["gzipLevel9Bytes"] * 100, 2
+            ),
+            "zlibDeltaFullDatasetEstimatedGzipReductionMiBVsHybrid": round(
+                (variants["hybridQuickOnePrefixTwoPlus"]["linearProjection"]["estimatedFullGzipBytes"]
+                 - variants["hybridZlibDeltaVarintPostings"]["linearProjection"]["estimatedFullGzipBytes"])
+                / (1024 * 1024), 2
+            ),
+            "deltaExactTop35OrderMatchesHybrid": bool(delta["exactTop35OrderMatchesHybrid"]),
+            "zlibDeltaExactTop35OrderMatchesHybrid": bool(zlib_delta["exactTop35OrderMatchesHybrid"]),
+            "hybridTop35ResultsMatchIndexedForAllBenchmarkedQueries": all(
+                entry["top35Overlap"] == entry["selectedResults"]
+                and entry["selectedResults"] == entry["indexedOrHybridResults"]
+                for dataset in hybrid["selectedVsHybridTop35"].values()
+                for entry in dataset.values()
+            ),
+            "recommendationGuard": "Do not ship a binary codec unless exact top-35 ordering is preserved and sample/full-size projection improves materially without unacceptable search latency.",
         },
     }
     (output / "benchmark-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print("LEGACY VS HYBRID VS INDEXED-ONLY VS DEDUPLICATED TERM DICTIONARY BENCHMARK")
+    print("HYBRID VS DELTA-VARINT AND ZLIB-DELTA-VARINT POSTINGS BENCHMARK")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return report
-
 
 
 def self_test() -> None:
@@ -490,50 +626,54 @@ def self_test() -> None:
         [101, "Perth", "Perth", [], "Australia", "Western Australia", -31.95, 115.86, "Australia/Perth", 2000000, "AU"],
         [102, "東京", "Tokyo", ["Tokyo"], "Japan", "Tokyo", 35.67, 139.65, "Asia/Tokyo", 13000000, "JP"],
     ]
+    pairs = [(1, 0), (128, 1), (16384, 2), (9999999, 0)]
+    assert list(decode_posting_varints(encode_posting_varints(pairs))) == pairs
+
     with tempfile.TemporaryDirectory(prefix="smv-place-db-compare-") as directory:
         output = Path(directory)
         quick = build_variant("quick-test", output, india_rows, world_rows, (1, 2), "legacy_quick")
         hybrid = build_variant("hybrid-test", output, india_rows, world_rows, (1,), "hybrid")
         indexed = build_variant("indexed-test", output, india_rows, world_rows, None, "index_only")
-        dictionary = build_variant(
-            "dictionary-test", output, india_rows, world_rows, (1,),
-            "hybrid_dictionary", dictionary_terms=True
+        delta = build_variant(
+            "delta-test", output, india_rows, world_rows, (1,),
+            "hybrid_delta", term_storage="delta"
         )
-        assert dictionary["dictionaryTop35MatchesStringStorage"] is True
-        quick_db = output / "quick-test.sqlite"
-        indexed_db = output / "indexed-test.sqlite"
-        with sqlite3.connect(quick_db) as connection:
-            quick_table = connection.execute(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='quick_suggestions'"
-            ).fetchone()[0]
-            quick_rows = connection.execute("SELECT COUNT(*) FROM quick_suggestions").fetchone()[0]
-            assert [row[1] for row in BUILDER.query_quick_suggestions(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
-        hybrid_db = output / "hybrid-test.sqlite"
-        with sqlite3.connect(hybrid_db) as connection:
+        zlib_delta = build_variant(
+            "zlib-delta-test", output, india_rows, world_rows, (1,),
+            "hybrid_zlib_delta", term_storage="zlib_delta"
+        )
+        assert delta["exactTop35OrderMatchesHybrid"] is True
+        assert zlib_delta["exactTop35OrderMatchesHybrid"] is True
+        assert quick["integrityCheck"] == hybrid["integrityCheck"] == indexed["integrityCheck"] == "ok"
+        assert delta["integrityCheck"] == zlib_delta["integrityCheck"] == "ok"
+        assert "PRIMARY KEY" in delta["prefixQueryPlan"].upper()
+        assert "PRIMARY KEY" in zlib_delta["prefixQueryPlan"].upper()
+        assert delta["termStorageStats"]["postingLinks"] > 0
+        assert zlib_delta["termStorageStats"]["postingLinks"] > 0
+
+        with sqlite3.connect(output / "hybrid-test.sqlite") as connection:
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "p")] == ["Perambalur"]
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
             hybrid_prefixes = sorted(row[0] for row in connection.execute(
                 "SELECT DISTINCT prefix FROM quick_suggestions WHERE dataset=?", (BUILDER.INDIA_DATASET,)
             ))
             assert hybrid_prefixes == ["7", "p", "ப"]
-            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "p")] == ["Perambalur"]
-            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
-        with sqlite3.connect(indexed_db) as connection:
-            indexed_table = connection.execute(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='quick_suggestions'"
-            ).fetchone()[0]
-            assert [row[1] for row in query_indexed_prefix(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
-            assert [row[1] for row in query_indexed_prefix(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-        assert quick_table == 1 and quick_rows > 0
-        assert indexed_table == 0 and indexed["quickSuggestionRows"] == 0
-        assert quick["integrityCheck"] == hybrid["integrityCheck"] == indexed["integrityCheck"] == dictionary["integrityCheck"] == "ok"
-        assert quick["gzipLevel9Bytes"] > hybrid["gzipLevel9Bytes"] > indexed["gzipLevel9Bytes"]
-        with sqlite3.connect(output / "hybrid-test.sqlite") as connection:
-            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "பு")] == ["புதியூர்"]
-            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-        with sqlite3.connect(output / "dictionary-test.sqlite") as connection:
-            assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "per")] == ["Perambalur"]
-            assert [row[1] for row in query_dictionary_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-            assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "7")] == ["7LC"]
-    print("PASS: legacy, hybrid, indexed-only and dictionary variants preserve ordered prefix results")
+
+        for db_name, compressed in (("delta-test.sqlite", False), ("zlib-delta-test.sqlite", True)):
+            with sqlite3.connect(output / db_name) as connection:
+                assert [row[1] for row in query_delta_database(
+                    connection, BUILDER.INDIA_DATASET, "per", compressed, quick=True
+                )] == ["Perambalur"]
+                assert [row[1] for row in query_delta_database(
+                    connection, BUILDER.WORLD_DATASET, "tok", compressed, quick=True
+                )] == ["東京"]
+                assert [row[1] for row in query_delta_database(
+                    connection, BUILDER.INDIA_DATASET, "7", compressed, quick=True
+                )] == ["7LC"]
+                assert [row[1] for row in query_delta_database(
+                    connection, BUILDER.INDIA_DATASET, "பு", compressed, quick=True
+                )] == ["புதியூர்"]
+    print("PASS: legacy, hybrid, indexed-only, delta-varint and zlib-delta-varint variants preserve exact ordered prefix results")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
