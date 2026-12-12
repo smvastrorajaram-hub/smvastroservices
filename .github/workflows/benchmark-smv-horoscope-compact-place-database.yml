@@ -81,7 +81,8 @@ jobs:
           name: smv-horoscope-compact-place-database-sample-benchmark
           path: |
             ${{ runner.temp }}/smv-compact-place-benchmark/benchmark-report.json
-            ${{ runner.temp }}/smv-compact-place-benchmark/sample-with-quick.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-legacy-quick-1-and-2.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-quick-1-prefix-2plus.sqlite.gz
             ${{ runner.temp }}/smv-compact-place-benchmark/sample-index-only.sqlite.gz
           if-no-files-found: error
           retention-days: 14
