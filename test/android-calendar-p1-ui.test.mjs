@@ -373,8 +373,8 @@ test('Calendar Muhurtham results never expose serialized JSON or bundled JavaScr
   assert.match(load, /muhurthamError = error == null \? "" : muhurthamErrorMessage\(error\)/);
   assert.match(load, /muhurthamError = muhurthamErrorMessage\(error\)/);
   assert.match(safe, /value[.]length\(\) > 220/);
-  assert.match(safe, /value[.]startsWith\("\\{"\)/);
-  assert.match(safe, /value[.]startsWith\("\\["\)/);
+  assert.ok(safe.includes('value.startsWith("{")'));
+  assert.ok(safe.includes('value.startsWith("[")'));
   assert.match(safe, /value[.]contains\("function\("\)/);
   assert.match(safe, /value[.]contains\("import\("\)/);
   assert.match(safe, /முகூர்த்தக் கணக்கீட்டை முடிக்க முடியவில்லை/);
@@ -388,7 +388,7 @@ test('Native five-planet retrograde and combustion periods use vertical date car
   const block = report.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(block, /grahaBlocks[.]push\(cards\(items\)\)/);
-  assert.match(block, /supplied annual source dataset/);
+  assert.match(block, /supplied five-planet retrograde\/combustion source data/);
   assert.match(block, /firstDate/);
   assert.match(activity, /case "cards": tiles\(card, block[.]optJSONArray\("items"\)\)/);
   assert.doesNotMatch(block, /blocks[.]push\(table\(/);
