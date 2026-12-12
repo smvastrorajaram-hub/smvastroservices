@@ -486,7 +486,11 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
                         break
                     target.write(block)
         compressed_bytes = compressed_path.stat().st_size
-        database_id = hashlib.sha256(compressed_path.read_bytes()).hexdigest()[:16]
+        database_hash = hashlib.sha256()
+        with compressed_path.open("rb") as compressed_file:
+            for block in iter(lambda: compressed_file.read(1024 * 1024), b""):
+                database_hash.update(block)
+        database_id = database_hash.hexdigest()[:16]
         database_path.unlink()
 
         metadata = {
