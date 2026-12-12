@@ -28,7 +28,7 @@ function localWallAt(input,ts){
  }
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
  const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day),time=parts.hour+':'+parts.minute+':'+parts.second;
- return {date,time,offset:offsetMinutesAt(timezone,date,time.slice(0,5))};
+ return {date,time,offset:offsetMinutesAt(timezone,date,time.slice(0,5),true)};
 }
 function lagnaAtPlace(place,ts){
  const wall=localWallAt(place,ts);
