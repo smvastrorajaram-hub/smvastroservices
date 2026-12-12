@@ -104,22 +104,24 @@ for (const probe of [
   }
 }
 
-console.log('Checking all Calendar Graha bodies at the 600 CE file-start boundary.');
-for (const probeDay of [1, 2, 3]) {
-  const probeMs = Date.UTC(600, 0, probeDay, 12, 0, 0);
-  const jd = julian(probeMs);
-  for (const body of [{id:SUN_ID,index:'Sun'}, ...BODIES.map(item=>({id:item.id,index:item.index}))]) {
-    try {
-      const result = swe.calc(jd.et, body.id, FLAGS);
-      console.log('600-01-' + String(probeDay).padStart(2,'0') + ' ' + body.index +
-        ': retFlag=' + result.retFlag);
-    } catch (error) {
-      console.log('600-01-' + String(probeDay).padStart(2,'0') + ' ' + body.index +
-        ' FAIL: ' + String(error?.message || error));
+console.log('Checking all Calendar Graha bodies during the 600 CE file-start boundary.');
+for (const probeDay of [3, 4, 5]) {
+  for (const hour of [0, 6, 12, 18]) {
+    const probeMs = Date.UTC(600, 0, probeDay, hour, 0, 0);
+    const jd = julian(probeMs);
+    for (const body of [{id:SUN_ID,index:'Sun'}, ...BODIES.map(item=>({id:item.id,index:item.index}))]) {
+      try {
+        const result = swe.calc(jd.et, body.id, FLAGS);
+        console.log('600-01-' + String(probeDay).padStart(2,'0') + 'T' +
+          String(hour).padStart(2,'0') + 'Z ' + body.index + ': retFlag=' + result.retFlag);
+      } catch (error) {
+        console.log('600-01-' + String(probeDay).padStart(2,'0') + 'T' +
+          String(hour).padStart(2,'0') + 'Z ' + body.index +
+          ' FAIL: ' + String(error?.message || error));
+      }
     }
   }
 }
-
 const stateCache = new Map();
 function stateAt(utcMs) {
   const key = Math.trunc(utcMs);
