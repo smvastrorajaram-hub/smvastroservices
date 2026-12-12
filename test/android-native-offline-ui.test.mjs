@@ -477,15 +477,18 @@ test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row w
   assert.match(horoscope, /button[.]setMaxLines\(2\)/);
 });
 
-test('SMV HOROSCOPE displays birthplace coordinates below the place field and removes the manual UTC preview box', async () => {
+test('SMV HOROSCOPE displays location search results below Birth Place and coordinates below the results', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
   const placeField = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம் / Birth Place", "")');
+  const resultsView = horoscope.indexOf('locationResultsScroll = new LocationResultsScrollView(this)');
+  const resultsAdded = horoscope.indexOf('page.addView(locationResultsScroll, locationResultsParams)');
   const latitudeField = horoscope.indexOf('latitude = field(latitudeColumn, "Latitude", "")');
   const longitudeField = horoscope.indexOf('longitude = field(longitudeColumn, "Longitude", "")');
-  assert.ok(placeField >= 0 && latitudeField > placeField && longitudeField > latitudeField,
-    'Latitude and Longitude boxes must appear immediately below the Birth Place field, in that order.');
+  assert.ok(placeField >= 0 && resultsView > placeField && resultsAdded > resultsView
+    && latitudeField > resultsAdded && longitudeField > latitudeField,
+    'Search results must appear directly below Birth Place, followed by Latitude and Longitude.');
   assert.match(horoscope, /latitude\.setFocusable\(false\)/);
   assert.match(horoscope, /longitude\.setFocusable\(false\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);

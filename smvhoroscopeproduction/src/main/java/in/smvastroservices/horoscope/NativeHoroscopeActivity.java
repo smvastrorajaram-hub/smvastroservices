@@ -197,6 +197,21 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
+        locationResultsScroll = new LocationResultsScrollView(this);
+        locationResults = new LinearLayout(this);
+        locationResults.setOrientation(LinearLayout.VERTICAL);
+        locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.setVerticalScrollBarEnabled(true);
+        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        locationResultsScroll.addView(locationResults,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        locationResultsScroll.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+        locationResultsParams.bottomMargin = dp(6);
+        page.addView(locationResultsScroll, locationResultsParams);
+
         LinearLayout coordinatesRow = new LinearLayout(this);
         coordinatesRow.setOrientation(LinearLayout.HORIZONTAL);
         coordinatesRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -227,20 +242,7 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setLongClickable(false);
         longitude.setCursorVisible(false);
 
-        locationResultsScroll = new LocationResultsScrollView(this);
-        locationResults = new LinearLayout(this);
-        locationResults.setOrientation(LinearLayout.VERTICAL);
-        locationResultsScroll.setFillViewport(false);
-        locationResultsScroll.setVerticalScrollBarEnabled(true);
-        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        locationResultsScroll.addView(locationResults,
-                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT));
-        locationResultsScroll.setVisibility(android.view.View.GONE);
-        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
-        locationResultsParams.bottomMargin = dp(6);
-        page.addView(locationResultsScroll, locationResultsParams);
+
 
         locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
         NativeUi.styleStatus(locationStatus);
