@@ -27,8 +27,9 @@ const parseDate=date=>{
 async function stateAt(timestamp,cache){
   const ts=Math.floor(Number(timestamp)/1000)*1000;
   if(cache.has(ts))return cache.get(ts);
-  const localTimestamp=ts+IST;
-  const value=await calculateSwissGrahaPeriodState({date:isoDate(localTimestamp),time:isoTime(localTimestamp),utcOffsetMinutes:330});
+  // Swiss Ephemeris .se1 coverage is defined by UTC civil years. Keep its
+  // full calculation interval inside 0600-01-01T00:00Z .. 3000-01-01T00:00Z.
+  const value=await calculateSwissGrahaPeriodState({date:isoDate(ts),time:isoTime(ts),utcOffsetMinutes:0});
   if(value.ephemerisMode!=='SWIEPH')throw new Error('Calendar Graha periods require Swiss Ephemeris .se1 data.');
   const state={sunLongitude:value.sunLongitude,flags:[]};
   for(const [ta] of PLANETS){
@@ -77,8 +78,8 @@ async function tamilSolarYearFor(date,year){
   const ingressCivilDate=isoDate(ingress+IST);
   const startYear=String(date)>=ingressCivilDate?year:year-1;
   if(startYear<599||startYear>2999)throw new RangeError('Tamil solar year falls outside the Calendar supported civil range.');
-  const start=startYear<600?Date.UTC(600,0,1)-IST:await solarIngress(startYear);
-  const end=startYear>=2999?Date.UTC(3000,0,1)-IST:await solarIngress(startYear+1);
+  const start=startYear<600?Date.UTC(600,0,1):await solarIngress(startYear);
+  const end=startYear>=2999?Date.UTC(3000,0,1):await solarIngress(startYear+1);
   return {startYear,start,end,clippedStart:startYear<600,clippedEnd:startYear>=2999};
 }
 function boundaryFor(key,low,high,lowValue,cache){
