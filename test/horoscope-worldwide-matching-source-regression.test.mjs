@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
+import {createPlacePrefixIndex} from '../scripts/build-native-place-prefix-index.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const marriage = read('public/horoscope/marriage-matching.js');
@@ -44,6 +45,62 @@ test('Tamil Yoni names and numerology guard are present without undefined planet
   assert.doesNotMatch(marriage, /\$\{NUM_PLAN\[a\]\}/);
   assert.doesNotMatch(marriage, /உள்ளது — functional-lord refinement/);
   assert.doesNotMatch(marriage, /பெண் functional-lord refinement|ஆண் functional-lord refinement/);
+});
+
+test('A-Z prefix builder creates small first/second-letter lists and complete three-letter buckets', () => {
+  const alphabetRecords = [...'abcdefghijklmnopqrstuvwxyz'].map((letter, index) => ({
+    id: 'az-' + letter,
+    name: letter.toUpperCase() + 'land',
+    aliases: [],
+    displayName: letter.toUpperCase() + 'land, Test State, India',
+    latitude: index,
+    longitude: index,
+    timezone: 'Etc/UTC',
+    population: 1000 + index
+  }));
+  const extraIndia = [
+    {id:'perambalur',name:'Perambalur',aliases:['Perambalur Town'],
+      displayName:'Perambalur, Tamil Nadu, India',latitude:11.23,longitude:78.88,
+      timezone:'Asia/Kolkata',population:500000},
+    {id:'perth',name:'Perth',aliases:['Perth City'],
+      displayName:'Perth, Western Australia, Australia',latitude:-31.95,longitude:115.86,
+      timezone:'Australia/Perth',population:2000000},
+    {id:'pera',name:'Pera',aliases:[],
+      displayName:'Pera, Greece',latitude:38,longitude:23,
+      timezone:'Europe/Athens',population:1200},
+    {id:'pereira',name:'Pereira',aliases:['Pereira City'],
+      displayName:'Pereira, Risaralda, Colombia',latitude:4.81,longitude:-75.69,
+      timezone:'America/Bogota',population:470000}
+  ];
+  const indiaIndex = createPlacePrefixIndex([...alphabetRecords, ...extraIndia], 'india');
+  assert.equal(indiaIndex.uniqueRecords, 30);
+  for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+    assert.ok(indiaIndex.one.has(letter), 'missing first-letter index for ' + letter);
+  }
+  assert.ok(indiaIndex.two.has('pe'));
+  for (const [prefix, rows] of indiaIndex.one) {
+    assert.ok(rows.size <= 35, 'first-letter quick list exceeds 35 for ' + prefix);
+  }
+  for (const [prefix, rows] of indiaIndex.two) {
+    assert.ok(rows.size <= 35, 'two-letter quick list exceeds 35 for ' + prefix);
+  }
+  const perRows = [...indiaIndex.three.get('per').values()].sort((a,b) =>
+    a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  const forPrefix = prefix => perRows.filter(row => row[0].startsWith(prefix));
+  assert.ok(forPrefix('per').some(row => row[2] === 'perambalur'));
+  assert.ok(forPrefix('per').some(row => row[2] === 'perth'));
+  assert.ok(forPrefix('pera').some(row => row[2] === 'pera'));
+  assert.ok(forPrefix('peram').some(row => row[2] === 'perambalur'));
+  assert.ok(!forPrefix('peram').some(row => row[2] === 'perth'));
+  assert.ok(forPrefix('perambal').some(row => row[2] === 'perambalur'));
+  assert.ok(forPrefix('pere').some(row => row[2] === 'pereira'));
+
+  const worldIndex = createPlacePrefixIndex(extraIndia.map(row => ({
+    ...row, asciiName: row.name
+  })), 'worldwide');
+  const worldPerRows = [...worldIndex.three.get('per').values()];
+  assert.ok(worldPerRows.some(row => row[2] === 'perth'
+    && row[3] === 'Perth, Western Australia, Australia'));
 });
 
 test('India and worldwide A-Z readers use one/two/three-letter offline prefix indexes', () => {
