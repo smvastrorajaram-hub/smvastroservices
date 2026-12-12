@@ -896,7 +896,11 @@ function input(date,updateOffset=true,time='12:00'){
      const start=String(item[3]||'').slice(0,10),end=String(item[4]||'').slice(0,10);
      return day>=start&&day<end;
     });
-    if(!year){card.remove();return;}
+    let generatedYear=null;
+    if(!year){
+     generatedYear=await workerCall('graha-periods',input(day,false,'12:00:00'));
+     if(!generatedYear?.available){card.remove();return;}
+    }
     const planetEnglish=['Mars','Mercury','Jupiter','Venus','Saturn'];
     const dateText=value=>{
      const raw=String(value||'');
@@ -904,10 +908,12 @@ function input(date,updateOffset=true,time='12:00'){
     };
     const timeText=value=>String(value||'').slice(11,16)||'—';
     const renderPeriods=(planet,type)=>{
-     const events=year[5].filter(event=>event[0]===planet&&event[1]===type);
+     const events=year
+      ?year[5].filter(event=>event[0]===planet&&event[1]===type).map(event=>({start:event[2],end:event[3]}))
+      :(generatedYear?.planets?.find(item=>item.index===planet)?.[type===0?'retrograde':'combustion']||[]);
      if(!events.length)return '<p class="cal-graha-period-empty">—</p>';
      return '<ol class="cal-graha-period-events">'+events.map(event=>{
-      const start=String(event[2]||''),end=String(event[3]||'');
+      const start=String(event.start||''),end=String(event.end||'');
       return '<li class="cal-graha-period-event"><span class="cal-graha-period-start">'+
        (ta()?'தொடக்கம்: ':'Start: ')+dateText(start)+' · '+timeText(start)+
        '</span><span class="cal-graha-period-separator"> → </span><span class="cal-graha-period-end">'+
@@ -924,7 +930,9 @@ function input(date,updateOffset=true,time='12:00'){
      return '<section class="cal-graha-planet"><h4 class="cal-graha-planet-name">'+esc(displayName)+'</h4>'+
       '<div class="cal-graha-planet-periods">'+periods+'</div></section>';
     }).join('');
-    const yearLabel=ta()?year[0]+' '+year[1]+' ஆண்டு':year[0]+' '+year[2]+' Year';
+    const yearLabel=year
+     ?(ta()?year[0]+' '+year[1]+' ஆண்டு':year[0]+' '+year[2]+' Year')
+     :(ta()?generatedYear.year+' · சுவிஸ் எபிமெரிஸ் (IST)':generatedYear.year+' · Swiss Ephemeris (IST)');
     card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
     card.setAttribute('aria-busy','false');
    }catch(error){
