@@ -270,11 +270,16 @@ const yearNames = buildYearNameMap();
 console.log('Inspecting the existing 2026 retrograde station boundary speeds.');
 for (const event of existingByYear.get(2026)[5].filter(item => item[1] === 0)) {
   const planet = BODIES[event[0]];
-  const start = swe.calc(julian(fromIstText(event[2])).et, planet.id, FLAGS);
-  const end = swe.calc(julian(fromIstText(event[3])).et, planet.id, FLAGS);
+  const startJd = julian(fromIstText(event[2])).et;
+  const endJd = julian(fromIstText(event[3])).et;
+  const start = swe.calc(startJd, planet.id, FLAGS);
+  const end = swe.calc(endJd, planet.id, FLAGS);
+  const start3 = swe.calc(startJd, planet.id, 2 | 128 | 65536);
+  const end3 = swe.calc(endJd, planet.id, 2 | 128 | 65536);
   console.log('2026 source station ' + event[0] + ' start=' + event[2] +
-    ' speed=' + Number(start.speed).toFixed(10) + ' end=' + event[3] +
-    ' speed=' + Number(end.speed).toFixed(10));
+    ' speed=' + Number(start.speed).toFixed(10) + ' speed3=' + Number(start3.speed).toFixed(10) +
+    ' end=' + event[3] + ' speed=' + Number(end.speed).toFixed(10) +
+    ' speed3=' + Number(end3.speed).toFixed(10));
 }
 
 console.log('Calculating Tamil solar ingress boundaries for 600-1800 and 2400-3000.');
