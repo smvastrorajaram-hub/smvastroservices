@@ -75,7 +75,10 @@ const CALENDAR_SWISS_RUNTIME_CODE = new Set([
  '../offline/swiss_vedic.browser.mjs',
  '../offline/swiss-solar-events.browser.mjs',
  '../offline/node-rasi-dignity.mjs',
- '../offline/transit_panchang.browser.mjs'
+ '../offline/transit_panchang.browser.mjs',
+ '../offline/vendor/smv-swisseph-local.mjs',
+ '../offline/vendor/wasm/swisseph.mjs',
+ '../offline/vendor/wasm/swisseph.js'
 ].map(path => new URL(path, self.registration.scope).pathname));
 function isCalendarSwissRuntimeCode(url){
  return url.origin===self.location.origin&&CALENDAR_SWISS_RUNTIME_CODE.has(url.pathname);
