@@ -40,6 +40,7 @@ test('Calendar release-keys Swiss runtime code in both nested and parent app ser
   const fs = await import('node:fs/promises');
   const calendarSw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
   const parentSw = await fs.readFile(new URL('../public/horoscope/sw.js', import.meta.url), 'utf8');
+  const pwa = await fs.readFile(new URL('../public/horoscope/calendar/calendar-pwa.mjs', import.meta.url), 'utf8');
 
   // The Calendar-scoped worker must not reuse an unversioned shared Swiss module.
   assert.ok(calendarSw.includes('function calendarSwissRuntimeCacheRequest(url)'));
@@ -58,6 +59,8 @@ test('Calendar release-keys Swiss runtime code in both nested and parent app ser
     'the parent fetch handler requires the revision key and never falls back to an unversioned Calendar entry');
   assert.ok(parentSw.includes('refreshCachedAssetInBackground(event,req,cache,url,offlineAsset?OFFLINE_CACHE:SHELL_CACHE,cacheKey);'),
     'background refreshes preserve the same revision key');
+  assert.ok(pwa.includes("navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'})"),
+    'opening Calendar also triggers an update check for its parent Horoscope worker');
 
   for (const file of [
     'wasm-provider.mjs',
