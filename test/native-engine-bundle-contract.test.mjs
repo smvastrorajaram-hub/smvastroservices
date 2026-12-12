@@ -28,6 +28,9 @@ test('native engine entrypoints parse without browser UI dependencies', async ()
     assert.match(source, /forceOffline:\s*true/);
     assert.match(source, /readEphemerisFile:/);
     assert.match(source, /wasmBinary/);
+    for (const suffix of ['00', '06', '12', '18', '24', '30']) {
+      assert.ok(source.includes("'" + suffix + "'"), relative + ' must load Swiss ephemeris group ' + suffix);
+    }
   }
 });
 
