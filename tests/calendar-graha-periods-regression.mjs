@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises';
 import {
   TAMIL_GRAHA_PLANETS,
   TAMIL_GRAHA_TYPES,
-  TAMIL_GRAHA_YEAR_DATA
+  TAMIL_GRAHA_YEAR_DATA,
+  TAMIL_GRAHA_YEAR_RANGE
 } from '../public/horoscope/calendar-graha-periods-data.mjs';
-import { TAMIL_GRAHA_ASTA_INTERVALS } from '../public/horoscope/calendar-graha-asta-data.mjs';
+import { TAMIL_GRAHA_ASTA_INTERVALS, TAMIL_GRAHA_ASTA_YEAR_RANGE } from '../public/horoscope/calendar-graha-asta-data.mjs';
 
 const calendarSource = await readFile(new URL('../public/horoscope/daily-calendar.mjs', import.meta.url), 'utf8');
 const calendarRendererSource = await readFile(new URL('../public/horoscope/calendar-daily-renderer.mjs', import.meta.url), 'utf8');
@@ -24,11 +25,15 @@ const cacheWorkers = [
   '../public/horoscope/calendar/sw.js'
 ];
 
-test('annual dataset covers every Tamil year from 1800 through 2399', () => {
-  assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 600);
-  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][0], 1800);
-  assert.equal(TAMIL_GRAHA_YEAR_DATA.at(-1)[0], 2399);
-  assert.equal(TAMIL_GRAHA_YEAR_DATA.reduce((count, year) => count + year[5].length, 0), 10772);
+test('annual dataset covers every Tamil year from 600 through 2999 while retaining the original 1800-2399 rows', () => {
+  assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 2400);
+  assert.deepEqual(TAMIL_GRAHA_YEAR_RANGE, {min:600,max:2999});
+  assert.deepEqual(TAMIL_GRAHA_ASTA_YEAR_RANGE, {min:600,max:2999});
+  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][0], 600);
+  assert.equal(TAMIL_GRAHA_YEAR_DATA.at(-1)[0], 2999);
+  const retained = TAMIL_GRAHA_YEAR_DATA.filter(year => year[0] >= 1800 && year[0] <= 2399);
+  assert.equal(retained.length, 600);
+  assert.equal(retained.reduce((count, year) => count + year[5].length, 0), 10772);
   for (let i = 1; i < TAMIL_GRAHA_YEAR_DATA.length; i++) {
     assert.equal(TAMIL_GRAHA_YEAR_DATA[i][0], TAMIL_GRAHA_YEAR_DATA[i - 1][0] + 1);
   }
@@ -44,7 +49,7 @@ test('Muhurtham Asta-only intervals are an exact compact projection of the autho
     }
   }
   assert.deepEqual(TAMIL_GRAHA_ASTA_INTERVALS, expected);
-  assert.ok(TAMIL_GRAHA_ASTA_INTERVALS.length > 6000);
+  assert.ok(TAMIL_GRAHA_ASTA_INTERVALS.length > 20000);
 });
 
 test('Asta intervals are ordered and non-overlapping for binary-search lookup', () => {
