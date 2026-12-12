@@ -322,12 +322,44 @@ def verify_exact_parity(baseline_path: Path, variant_path: Path) -> dict:
         variant.close()
 
 
+def measure_representative_queries(connection: sqlite3.Connection, repetitions: int = 12) -> dict:
+    """Use a small balanced probe set; exact result parity still checks every benchmark prefix."""
+    probes = {
+        "India": (BUILDER.INDIA_DATASET, ["pe", "peram", "7", "பு"]),
+        "Worldwide": (BUILDER.WORLD_DATASET, ["pe", "lon", "tok", "東京"]),
+    }
+    report: dict = {}
+    for label, (dataset, prefixes) in probes.items():
+        report[label] = {}
+        for prefix in prefixes:
+            query = lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p)
+            query()
+            durations = []
+            result_count = 0
+            for _ in range(repetitions):
+                started = time.perf_counter()
+                rows = query()
+                durations.append((time.perf_counter() - started) * 1000)
+                result_count = len(rows)
+            ordered = sorted(durations)
+            report[label][prefix] = {
+                "results": result_count,
+                "repetitions": repetitions,
+                "medianMs": round(sum(durations) / len(durations), 3)
+                    if len(durations) % 2 else round(
+                        (ordered[len(ordered)//2 - 1] + ordered[len(ordered)//2]) / 2, 3
+                    ),
+                "p95Ms": round(ordered[min(len(ordered)-1, int(len(ordered)*0.95))], 3),
+            }
+    return report
+
+
 def measure_variant(name: str, path: Path, baseline_path: Path, output: Path, sample_scale: float) -> dict:
     compressed = output / f"{name}.sqlite.gz"
     gzip_bytes = BENCH.gzip_file(path, compressed)
     connection = sqlite3.connect(path)
     try:
-        timings = BENCH.measure_queries(connection, "hybrid")
+        timings = measure_representative_queries(connection)
         query_plan = connection.execute("""
             EXPLAIN QUERY PLAN
             SELECT place_id FROM search_terms WHERE dataset=? AND term GLOB ?
@@ -370,6 +402,7 @@ def run(args: argparse.Namespace) -> dict:
     base_connection = sqlite3.connect(baseline_path)
     try:
         field_report = field_statistics(base_connection)
+        baseline_search_benchmarks = measure_representative_queries(base_connection)
     finally:
         base_connection.close()
 
@@ -387,7 +420,7 @@ def run(args: argparse.Namespace) -> dict:
             "estimatedFullGzipMiB": round(baseline["gzipLevel9Bytes"] * scale / (1024 * 1024), 2),
             "estimatedFullSqliteMiB": round(baseline["sqliteBytes"] * scale / (1024 * 1024), 2),
             "integrityCheck": baseline["integrityCheck"],
-            "searchBenchmarks": baseline["searchBenchmarks"],
+            "searchBenchmarks": baseline_search_benchmarks,
             "losslessParity": {"baseline": True},
         }
     }
