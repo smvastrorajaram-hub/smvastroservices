@@ -143,10 +143,26 @@ export async function muhurtaDay(input){
    const venusRetrograde=typeof venus?.strength?.retrograde==='boolean'
     ?venus.strength.retrograde
     :Number.isFinite(Number(venus?.speed))?Number(venus.speed)<-1e-7:null;
+   // The published static interval table remains authoritative for its original
+   // 1801–2399 Gregorian coverage. Outside it, use the exact Swiss state already
+   // calculated for this same timestamp; never silently classify missing data as clear.
+   const civilYear=new Date(key).getUTCFullYear();
+   const usePublishedAstaTable=civilYear>=1801&&civilYear<=2399;
+   const astaState={
+    mars:usePublishedAstaTable?isAsta(0,key):byName.get('செவ்வாய்')?.strength?.combustion,
+    mercury:usePublishedAstaTable?isAsta(1,key):byName.get('புதன்')?.strength?.combustion,
+    jupiter:usePublishedAstaTable?isAsta(2,key):byName.get('குரு')?.strength?.combustion,
+    venus:usePublishedAstaTable?isAsta(3,key):byName.get('சுக்கிரன்')?.strength?.combustion,
+    saturn:usePublishedAstaTable?isAsta(4,key):byName.get('சனி')?.strength?.combustion
+   };
+   for(const name of ['mars','mercury','jupiter','venus','saturn']){
+    if(typeof astaState[name]!=='boolean')astaState[name]=null;
+   }
    const lagnaLongitude=norm(chart.lagna.longitude);
    const lagna=Math.floor(lagnaLongitude/30);
    const pushkaraNavamsa=isPushkaraNavamsa(lagna,lagnaLongitude);
-   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde===null?'VU':venusRetrograde?'VR':'VD')};
+   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,asta:astaState,
+    key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde===null?'VU':venusRetrograde?'VR':'VD')+':'+Object.values(astaState).join(',')};
    posCache.set(key,v);
   }
   return v.key;
@@ -165,7 +181,7 @@ export async function muhurtaDay(input){
   const mid=Math.floor((startTs+endTs)/2);
   const st=stateOf(mid);
   cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,lagnaLongitude:st.lagnaLongitude,pushkaraNavamsa:st.pushkaraNavamsa,venusRetrograde:st.venusRetrograde,sunSign:Math.floor(norm(sm(mid).sunLongitude)/30),signs:st.signs,
-   asta:{mars:isAsta(0,mid),mercury:isAsta(1,mid),jupiter:isAsta(2,mid),venus:isAsta(3,mid),saturn:isAsta(4,mid)}});
+   asta:st.asta});
  }
 
  // --- day level facts
