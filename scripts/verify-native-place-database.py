@@ -17,6 +17,7 @@ MANIFEST = "assets/native/places/manifest.json"
 ATTRIBUTION = "assets/native/places/ATTRIBUTION.txt"
 INDIA_COUNT = 557995
 WORLD_COUNT_MINIMUM = 100000
+SCHEMA_VERSION = 2
 PREVIOUS_V83_APK_BYTES = 43466526
 PREVIOUS_PREFIX_APK_BYTES = 54304768
 
@@ -52,29 +53,77 @@ def normalize(value: str) -> str:
 
 def search(connection: sqlite3.Connection, dataset: int, query: str, limit: int = 35):
     term = normalize(query)
+    if not term:
+        return []
+    display_name = "(p.name || p.display_suffix)"
+    country_code = "CASE WHEN p.dataset=0 THEN 'IN' ELSE cc.value END"
+    metadata_joins = """
+        JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+        LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+    """
     if len(term) <= 1:
-        sql = """
-            SELECT p.id, p.name, p.display_name, q.score
+        sql = f"""
+            SELECT p.id,p.name,{display_name},q.score
             FROM quick_suggestions q
-            JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
+            CROSS JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
+            {metadata_joins}
             WHERE q.dataset=? AND q.prefix=?
             ORDER BY q.rank LIMIT ?
         """
         return connection.execute(sql, (dataset, term, limit)).fetchall()
     if term[0].isdigit():
-        order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC"
+        order = (
+            "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, "
+            f"{display_name} COLLATE NOCASE ASC"
+        )
     else:
-        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+        order = (
+            "MIN(t.score) ASC, p.population DESC, "
+            f"{display_name} COLLATE NOCASE ASC"
+        )
     sql = f"""
-        SELECT p.id, p.name, p.display_name, MIN(t.score)
+        SELECT p.id,p.name,{display_name},MIN(t.score)
         FROM search_terms t
-        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        CROSS JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        {metadata_joins}
         WHERE t.dataset=? AND t.term GLOB ?
         GROUP BY p.id
         ORDER BY {order}
         LIMIT ?
     """
     return connection.execute(sql, (dataset, term + "*", limit)).fetchall()
+
+
+def verify_metadata_dictionaries(connection: sqlite3.Connection) -> None:
+    timezone_count = connection.execute(
+        "SELECT COUNT(*) FROM timezone_dictionary"
+    ).fetchone()[0]
+    country_count = connection.execute(
+        "SELECT COUNT(*) FROM country_dictionary"
+    ).fetchone()[0]
+    require(timezone_count > 0, "Timezone dictionary is empty")
+    require(country_count > 0, "Worldwide country dictionary is empty")
+
+    missing_timezones = connection.execute("""
+        SELECT COUNT(*) FROM places p
+        LEFT JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+        WHERE tz.id IS NULL
+    """).fetchone()[0]
+    missing_world_countries = connection.execute("""
+        SELECT COUNT(*) FROM places p
+        LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+        WHERE p.dataset=1 AND cc.id IS NULL
+    """).fetchone()[0]
+    india_country_ids = connection.execute("""
+        SELECT COUNT(*) FROM places
+        WHERE dataset=0 AND country_id IS NOT NULL
+    """).fetchone()[0]
+    require(missing_timezones == 0,
+            f"{missing_timezones} place rows have no valid timezone dictionary entry")
+    require(missing_world_countries == 0,
+            f"{missing_world_countries} Worldwide rows have no country dictionary entry")
+    require(india_country_ids == 0,
+            "India country code should be derived as IN instead of stored per place")
 
 
 def require(condition: bool, message: str):
@@ -92,13 +141,16 @@ def verify_cached_assets(asset_dir: Path):
     require(attribution_path.is_file(), f"Cached GeoNames attribution is missing: {attribution_path}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    require(manifest.get("schemaVersion") == 1, "Cached database schema version is unsupported")
+    require(manifest.get("schemaVersion") == SCHEMA_VERSION, "Cached database schema version is unsupported")
     world_count = int(manifest.get("records", {}).get("worldwide", 0))
     require(manifest.get("records", {}).get("india") == INDIA_COUNT,
             "Cached database does not declare all 557,995 India records")
     require(world_count >= WORLD_COUNT_MINIMUM, "Cached Worldwide dataset is incomplete")
     require(manifest.get("source", {}).get("worldwideLicense") == "CC BY 4.0",
             "Cached Worldwide GeoNames licence metadata is missing")
+    require(manifest.get("metadataCompression", {}).get("layout")
+            == "physical-table-display-suffix-timezone-country-dictionaries",
+            "Cached database does not use the selected compact physical metadata layout")
 
     digest = hashlib.sha256()
     with compressed_path.open("rb") as source:
@@ -120,7 +172,7 @@ def verify_cached_assets(asset_dir: Path):
 
         connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         try:
-            require(connection.execute("PRAGMA user_version").fetchone()[0] == 1,
+            require(connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION,
                     "Cached SQLite schema version mismatch")
             require(connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
                     "Cached SQLite integrity_check failed")
@@ -134,6 +186,8 @@ def verify_cached_assets(asset_dir: Path):
                     f"Cached India row count is {india_count}; expected {INDIA_COUNT}")
             require(worldwide_count == world_count,
                     f"Cached Worldwide row count is {worldwide_count}; expected {world_count}")
+
+            verify_metadata_dictionaries(connection)
 
             retained_count = connection.execute(
                 "SELECT COUNT(*) FROM places WHERE dataset=0 AND id IN (" +
@@ -206,6 +260,9 @@ def verify_apk(apk: Path):
     require(world_count >= WORLD_COUNT_MINIMUM, "Worldwide place database is incomplete")
     require(manifest.get("source", {}).get("worldwideLicense") == "CC BY 4.0",
             "Worldwide GeoNames licence metadata is missing")
+    require(manifest.get("metadataCompression", {}).get("layout")
+            == "physical-table-display-suffix-timezone-country-dictionaries",
+            "APK database does not use the selected compact physical metadata layout")
 
     extraction_started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="smv-apk-place-db-") as directory:
@@ -231,14 +288,22 @@ def verify_apk(apk: Path):
             require(worldwide_count == world_count,
                     f"Worldwide records packaged: {worldwide_count}; expected {world_count}")
 
+            verify_metadata_dictionaries(connection)
+
             query_plan = connection.execute("""
                 EXPLAIN QUERY PLAN
-                SELECT place_id FROM search_terms
-                WHERE dataset=? AND term GLOB ?
+                SELECT p.id
+                FROM search_terms t
+                CROSS JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+                JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+                LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+                WHERE t.dataset=? AND t.term GLOB ?
+                GROUP BY p.id ORDER BY MIN(t.score) LIMIT 35
             """, (0, "per*")).fetchall()
-            plan_text = " ".join(str(row[-1]) for row in query_plan)
-            require("SEARCH" in plan_text and "search_terms" in plan_text,
-                    "Two-plus-character prefix lookup is not using the indexed search_terms table")
+            plan_text = " ".join(str(row[-1]) for row in query_plan).upper()
+            require("SEARCH T USING PRIMARY KEY" in plan_text
+                    and "SEARCH P USING PRIMARY KEY" in plan_text,
+                    "Two-plus-character prefix lookup is not using the search_terms and places primary keys")
 
             missing_ids = connection.execute("""
                 SELECT COUNT(*) FROM places p
