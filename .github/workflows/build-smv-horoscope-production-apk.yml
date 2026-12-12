@@ -17,13 +17,13 @@ permissions:
   contents: read
 concurrency:
   group: smv-horoscope-signed-release-${{ github.event.pull_request.number || github.ref }}
-  # Superseded PR checks should not occupy the sole branch queue. Keep actual
-  # main-branch/manual signed releases non-cancellable.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # PR checks replace older PR checks. A deliberately marked optimized main
+  # release supersedes the currently stalled signed build in the same group.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[replace-stalled-#333]')) }}
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -95,7 +95,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
-            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
+            # Keep the resource/Java preflight independent of the large places DB.
+            # The verified database is built once, with progress output, by assembleRelease.
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
           else
             # PRs compile Java but skip full place-source generation and APK
             # packaging. The separate compact-database benchmark measures size
