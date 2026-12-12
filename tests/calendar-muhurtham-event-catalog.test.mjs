@@ -197,7 +197,7 @@ test('combustion-dependent event rules remain visible with an explicit not-class
     status: 'not-classified',
     reasons: [{ code: 'astaDataUnavailable' }],
     windows: []
-  }]);
+  }], { scope: 'kumbabhishekam' });
   assert.equal(result.length, 1);
   assert.equal(result[0].notClassified, true);
   assert.deepEqual(result[0].reasons, [{ code: 'astaDataUnavailable' }]);
