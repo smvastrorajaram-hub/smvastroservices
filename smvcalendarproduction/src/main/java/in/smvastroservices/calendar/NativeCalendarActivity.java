@@ -873,13 +873,13 @@ public final class NativeCalendarActivity extends Activity {
                 if (!isActivityActive() || request != muhurthamRequest) return;
                 muhurthamLoading = false;
                 muhurthamModel = error == null ? result : null;
-                muhurthamError = error == null ? "" : rootMessage(error);
+                muhurthamError = error == null ? "" : muhurthamErrorMessage(error);
                 renderMuhurthamResult();
             }));
         } catch (Exception error) {
             muhurthamLoading = false;
             muhurthamModel = null;
-            muhurthamError = rootMessage(error);
+            muhurthamError = muhurthamErrorMessage(error);
             renderMuhurthamResult();
         }
     }
@@ -1442,6 +1442,24 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
+    private String muhurthamErrorMessage(Throwable error) {
+        String message = rootMessage(error);
+        String value = message == null ? "" : message.trim();
+        // A JSON parser can embed its entire invalid input in the exception text.
+        // Never expose serialized calculation data or bundled JavaScript in a TextView.
+        boolean rawPayload = value.isEmpty() || value.length() > 220
+                || value.startsWith("{") || value.startsWith("[")
+                || value.contains("\\u0B") || value.contains("function(")
+                || value.contains("import(") || value.contains("=>")
+                || value.contains("file:///smv/native/");
+        if (rawPayload) {
+            return englishResult
+                    ? "Muhurtham calculation failed. Check the date, time and location, then retry."
+                    : "முகூர்த்தக் கணக்கீட்டை முடிக்க முடியவில்லை. தேதி, நேரம், இடம் ஆகியவற்றைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.";
+        }
+        return value.length() <= 180 ? value : value.substring(0, 177) + "...";
+    }
 
     private String rootMessage(Throwable error) {
         Throwable value = error;
