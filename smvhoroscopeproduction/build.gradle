@@ -134,8 +134,60 @@ tasks.register("prepareOfflineWorldwidePlaceAssets", Exec) {
             generatedOfflineWorldwidePlaceAssets.get().asFile.absolutePath
 }
 
-tasks.register("verifyOfflineWorldwidePlaceAssets") {
+/**
+ * The Android reader opens JSON assets directly. Expand the generated gzip
+ * shards here, then verify the expanded files and unique GeoNames IDs.
+ */
+tasks.register("expandOfflineWorldwidePlaceAssets") {
     dependsOn("prepareOfflineWorldwidePlaceAssets")
+    doLast {
+        def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+                "native/places/worldwide")
+        def manifestFile = new File(placesRoot, "manifest.json")
+        if (!manifestFile.isFile() || manifestFile.length() == 0L) {
+            throw new GradleException("Worldwide GeoNames manifest is missing: " + manifestFile)
+        }
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+        long generatedGzipBytes = (manifest.compressedBytes ?: 0) as long
+        manifest.shards.each { key, shard ->
+            String gzipName = shard.file.toString()
+            if (!gzipName.endsWith(".json.gz")) {
+                throw new GradleException("Expected a gzip source shard for " + key + ": " + gzipName)
+            }
+            File gzipFile = new File(placesRoot, gzipName)
+            File jsonFile = new File(placesRoot, gzipName.replace(".json.gz", ".json"))
+            if (!gzipFile.isFile() || gzipFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames gzip shard is missing: " + gzipFile)
+            }
+            gzipFile.withInputStream { raw ->
+                new java.util.zip.GZIPInputStream(raw).withCloseable { input ->
+                    jsonFile.withOutputStream { output -> input.transferTo(output) }
+                }
+            }
+            if (!jsonFile.isFile() || jsonFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames JSON shard expansion failed: " + jsonFile)
+            }
+            shard.generatedGzipFile = gzipName
+            shard.generatedGzipBytes = (shard.bytes ?: 0) as long
+            shard.file = jsonFile.name
+            shard.remove("bytes")
+            if (!gzipFile.delete()) {
+                throw new GradleException("Could not remove temporary gzip shard after expansion: " + gzipFile)
+            }
+        }
+        manifest.remove("compressedBytes")
+        manifest.generatedGzipBytes = generatedGzipBytes
+        manifest.packagedAssetFormat = "plain-json"
+        manifest.packagedAssetCompression = "APK ZIP compression"
+        manifestFile.setText(
+                groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest))
+                        + System.lineSeparator(),
+                "UTF-8")
+    }
+}
+
+tasks.register("verifyOfflineWorldwidePlaceAssets") {
+    dependsOn("expandOfflineWorldwidePlaceAssets")
     doLast {
         def placesRoot = new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
                 "native/places/worldwide")
@@ -149,45 +201,40 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
         }
         def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
         long expectedRecords = (manifest.records ?: 0) as long
-        if (expectedRecords < 100000L) {
-            throw new GradleException("Worldwide GeoNames pack is incomplete: " + expectedRecords + " non-India records.")
+        if (expectedRecords < 100000L || manifest.license != "CC BY 4.0"
+                || !(manifest.excludedCountryCodes ?: []).contains("IN")) {
+            throw new GradleException("Worldwide GeoNames pack is incomplete or its licence/India exclusion is invalid.")
         }
-        if (manifest.license != "CC BY 4.0" || !(manifest.excludedCountryCodes ?: []).contains("IN")) {
-            throw new GradleException("Worldwide GeoNames licence or India-exclusion metadata is invalid.")
-        }
+        long indexedRows = 0L
         long foundBytes = 0L
+        def worldIds = [] as Set
         manifest.shards.each { key, shard ->
-            def generatedFileName = shard.file.toString()
-            def shardFile = new File(placesRoot, generatedFileName)
-            if (!shardFile.isFile() || shardFile.length() == 0L) {
-                throw new GradleException("Worldwide GeoNames gzip shard is missing or empty: " + shardFile)
+            String assetName = shard.file.toString()
+            File shardFile = new File(placesRoot, assetName)
+            if (!assetName.endsWith(".json") || !shardFile.isFile() || shardFile.length() == 0L) {
+                throw new GradleException("Worldwide GeoNames plain JSON shard is missing or invalid: " + shardFile)
             }
-            if (!generatedFileName.endsWith(".json.gz")) {
-                throw new GradleException("Worldwide GeoNames source shard is not gzip-compressed: " + shardFile)
+            def rows = new groovy.json.JsonSlurper().parse(shardFile)
+            if (!(rows instanceof List) || rows.size() != (shard.records as int)) {
+                throw new GradleException("Worldwide GeoNames row count does not match manifest for shard " + key)
             }
+            rows.each { row ->
+                if (row.size() < 11 || row[10]?.toString() == "IN") {
+                    throw new GradleException("Invalid or India record in worldwide shard " + key)
+                }
+                worldIds.add(row[0].toString())
+            }
+            indexedRows += rows.size()
             foundBytes += shardFile.length()
-
-            // The APK packages these generated inputs as plain .json assets.
-            shard.generatedFile = generatedFileName
-            shard.generatedGzipBytes = (shard.bytes ?: 0) as long
-            shard.file = generatedFileName.replaceFirst(/\.json\.gz$/, ".json")
-            shard.remove("bytes")
         }
-        if (!manifest.shards || manifest.shards.isEmpty()) {
-            throw new GradleException("Worldwide GeoNames shard manifest is empty.")
+        if (!manifest.shards || manifest.shards.isEmpty()
+                || indexedRows != (manifest.shardRecords as long)
+                || worldIds.size() != expectedRecords) {
+            throw new GradleException("Worldwide GeoNames shard totals or unique record count do not match the manifest.")
         }
-        def generatedGzipBytes = (manifest.compressedBytes ?: 0) as long
-        manifest.remove("compressedBytes")
-        manifest.generatedGzipBytes = generatedGzipBytes
-        manifest.packagedAssetFormat = "plain-json"
-        manifest.packagedAssetCompression = "APK ZIP compression"
-        manifestFile.setText(
-                groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + "\n",
-                "UTF-8")
-
-        logger.lifecycle("Verified worldwide offline places: " + expectedRecords +
-                " non-India records, " + manifest.shards.size() +
-                " generated gzip shards, " + foundBytes + " generated bytes; APK assets will be plain JSON.")
+        logger.lifecycle("Verified HOROSCOPE worldwide places: " + expectedRecords +
+                " unique non-India records, " + manifest.shards.size() +
+                " plain JSON shards, " + foundBytes + " expanded bytes.")
     }
 }
 
