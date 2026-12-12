@@ -472,11 +472,11 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
                 raise ValueError(f"{label} database rows {actual} do not match source records {expected}")
 
         benchmark = run_benchmarks(connection)
-        raw_db_bytes = database_path.stat().st_size
         connection.execute("PRAGMA optimize")
         connection.commit()
         connection.close()
         connection = None
+        raw_db_bytes = database_path.stat().st_size
 
         with database_path.open("rb") as source, compressed_path.open("wb") as raw_target:
             with gzip.GzipFile(fileobj=raw_target, mode="wb", compresslevel=9, mtime=0) as target:
