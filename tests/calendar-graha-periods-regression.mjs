@@ -31,6 +31,9 @@ test('new annual Graha periods reuse SMV HOROSCOPE planetary state logic', async
   assert.ok(generator.includes('enrichPlanetaryStatesForTruePositions'));
   assert.ok(generator.includes('value.retrograde'));
   assert.ok(generator.includes('value.combustion'));
+  assert.ok(generator.includes('stateAt(middle)[index] === previousValue'), 'Boundary refinement must use the shared Horoscope state, not a Calendar-specific speed threshold.');
+  assert.equal(generator.includes('entrySpeedThreshold'), false);
+  assert.equal(generator.includes('exitSpeedThreshold'), false);
   assert.ok(horoscope.includes('Number(speed)<-1e-7'));
   assert.ok(horoscope.includes('const COMBUSTION ='));
 });
