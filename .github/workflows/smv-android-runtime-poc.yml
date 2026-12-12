@@ -9,6 +9,11 @@ on:
       - "smvnative/**"
       - "public/horoscope/native-*-engine.mjs"
       - "public/horoscope/calendar-worker.mjs"
+      - "public/horoscope/calendar-graha-periods-engine.mjs"
+      - "public/horoscope/native-calendar-report.mjs"
+      - "public/horoscope/calendar-muhurta-day.mjs"
+      - "public/horoscope/calendar-muhurta-engine.mjs"
+      - "tests/calendar-graha-periods-600-2999.test.mjs"
       - "public/horoscope/calendar-pancha-pakshi.mjs"
       - "public/horoscope/offline/**"
       - "scripts/build-native-engine-bundles.mjs"
@@ -31,6 +36,11 @@ on:
       - "smvnative/**"
       - "public/horoscope/native-*-engine.mjs"
       - "public/horoscope/calendar-worker.mjs"
+      - "public/horoscope/calendar-graha-periods-engine.mjs"
+      - "public/horoscope/native-calendar-report.mjs"
+      - "public/horoscope/calendar-muhurta-day.mjs"
+      - "public/horoscope/calendar-muhurta-engine.mjs"
+      - "tests/calendar-graha-periods-600-2999.test.mjs"
       - "public/horoscope/calendar-pancha-pakshi.mjs"
       - "public/horoscope/offline/**"
       - "scripts/build-native-engine-bundles.mjs"
@@ -108,6 +118,9 @@ jobs:
         run: |
           npm run test:native-engine-bundle-contract
           npm run test:android-native-offline-ui
+ 
+      - name: Verify Calendar five-Graha 600–2999 Swiss Ephemeris coverage
+        run: node --test tests/calendar-graha-periods-600-2999.test.mjs
 
       - name: Build isolated POC debug APK
         run: gradle --no-daemon -p android-runtime-poc :app:assembleDebug --stacktrace
