@@ -23,21 +23,29 @@ test('Calendar Muhurtham accepts the complete 600–2999 range and rejects outsi
 });
 
 test('Website and Native Calendar share the 600–2999 Swiss calculation path', async () => {
-  const [nativeEngine, nativeReport, worker, grahaEngine, web, admin, sw] = await Promise.all([
+  const [nativeEngine, nativeReport, worker, grahaEngine, daily, muhurtaDay, web, admin, calendarAdmin, timezone, sw] = await Promise.all([
     read('public/horoscope/native-calendar-engine.mjs'),
     read('public/horoscope/native-calendar-report.mjs'),
     read('public/horoscope/calendar-worker.mjs'),
     read('public/horoscope/calendar-graha-periods-engine.mjs'),
+    read('public/horoscope/daily-calendar.mjs'),
+    read('public/horoscope/calendar-muhurta-day.mjs'),
     read('public/horoscope/calendar-rasi-palan.mjs'),
     read('public/horoscope/calendar-rasi-palan-admin.mjs'),
+    read('public/horoscope/calendar/calendar-admin.mjs'),
+    read('public/horoscope/offline/places/timezone.mjs'),
     read('public/horoscope/calendar/sw.js')
   ]);
   assert.match(nativeEngine, /supportedYears:\s*\[600,\s*2999\]/);
   assert.match(nativeReport, /call\('graha-periods', input\)/);
+  assert.match(daily, /workerCall\('graha-periods'/);
   assert.match(worker, /kind==='graha-periods'/);
   assert.match(worker, /calculateSwissPositionsSync/);
   assert.match(grahaEngine, /min:\s*600,\s*max:\s*2999/);
+  assert.match(muhurtaDay, /calculatedAsta\?\.\[planetIndex\]===true/);
   assert.match(web, /candidateYear >= 600 && candidateYear <= 2999/);
   assert.match(admin, /year < 600 \|\| year > 2999/);
+  assert.match(calendarAdmin, /year < 600 \|\| year > 2999/);
+  assert.match(timezone, /y<600\|\|y>2999/);
   assert.match(sw, /calendar-graha-periods-engine\.mjs\?v=20261212-calendar-year-range-v1/);
 });
