@@ -52,7 +52,7 @@ const css=`
 @media print{#smvAdminPredictionWorkbench .wb-actions,#smvAdminPredictionWorkbench .wb-grid{display:none}}
 `;
 async function loadCalendarRasiPalanAdminModule(){
- const version='20261201-calendar-admin-ingress-month-fix-v1';
+ const version='20261212-calendar-admin-600-2999-v1';
  const local=new URL('./calendar-rasi-palan-admin.mjs?v='+version,import.meta.url).href;
  const canonical='https://smvastroservices.pages.dev/horoscope/calendar-rasi-palan-admin.mjs?v='+version;
  const failures=[];
