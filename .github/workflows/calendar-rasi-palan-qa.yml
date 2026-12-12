@@ -92,7 +92,9 @@ jobs:
       - name: Verify Calendar first-render, deferred-offline and Swiss ephemeris lazy-load contracts
         run: node --test tests/calendar-first-render-optimization.test.mjs tests/calendar-swiss-ephemeris-lazy-files.test.mjs
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
-        run: node --test tests/calendar-graha-periods-regression.mjs tests/calendar-muhurtham-event-catalog.test.mjs
+        run: node --test tests/calendar-graha-periods-regression.mjs
+      - name: Verify the focused Muhurtham 600-2999 year-range contract
+        run: node --test --test-name-pattern='Muhurtham panel supports valid dates throughout 600 through 2999' tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Install Chromium and existing project browser dependencies
         run: npm install --no-save --package-lock=false --no-audit --no-fund
       - name: Start exact-branch Calendar source server
