@@ -85,7 +85,8 @@ function scanSegments(fn,t0,t1,step,precision){
 }
 const valueAt=(segments,ts)=>{for(const s of segments)if(ts>=s.startTs&&ts<s.endTs)return s.value;return segments[segments.length-1].value;};
 
-// Use the checked 1800–2399 annual Asta table where it has coverage; outside that table, use the live Swiss Ephemeris combustion state already calculated for each Muhurtham segment. Planet index: Mars, Mercury, Jupiter, Venus, Saturn.
+// Combustion (அஸ்தமனம்) periods of the Calendar's own 1800-2399 table. Planet index there: 0 Mars 1 Mercury 2 Jupiter 3 Venus 4 Saturn.
+// Outside those published years, state.asta uses the live Swiss Ephemeris combustion flags.
 const GRAHA_ASTA_NAMES=['செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
 const STATIC_ASTA_START='1800-04-11';
 const STATIC_ASTA_END='2400-04-19';
