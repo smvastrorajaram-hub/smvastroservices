@@ -18,8 +18,8 @@ const HALF_DAY_MS = 12 * 60 * 60 * 1000;
 // Exclusive end of the requested Gregorian civil range, expressed in IST.
 const MAX_RANGE_END_UTC = Date.UTC(2999, 11, 31, 18, 30, 0);
 // The first two civil days of 600 are outside the supplied Swiss .se1 coverage.
-// 600-01-03 is the first validated SWIEPH day and becomes the supported-range start.
-const MIN_RANGE_START_UTC = Date.UTC(600, 0, 3, 0, 0, 0);
+// 600-01-04 is the first full UTC day with SWIEPH data for every Calendar planet and becomes the supported-range start.
+const MIN_RANGE_START_UTC = Date.UTC(600, 0, 4, 0, 0, 0);
 const SECOND_MS = 1000;
 const FLAGS = 2 | 256 | 65536; // SWIEPH | SPEED | SIDEREAL (Lahiri)
 const BODIES = [
@@ -104,22 +104,14 @@ for (const probe of [
   }
 }
 
-console.log('Checking all Calendar Graha bodies during the 600 CE file-start boundary.');
-for (const probeDay of [3, 4, 5]) {
-  for (const hour of [0, 6, 12, 18]) {
-    const probeMs = Date.UTC(600, 0, probeDay, hour, 0, 0);
-    const jd = julian(probeMs);
-    for (const body of [{id:SUN_ID,index:'Sun'}, ...BODIES.map(item=>({id:item.id,index:item.index}))]) {
-      try {
-        const result = swe.calc(jd.et, body.id, FLAGS);
-        console.log('600-01-' + String(probeDay).padStart(2,'0') + 'T' +
-          String(hour).padStart(2,'0') + 'Z ' + body.index + ': retFlag=' + result.retFlag);
-      } catch (error) {
-        console.log('600-01-' + String(probeDay).padStart(2,'0') + 'T' +
-          String(hour).padStart(2,'0') + 'Z ' + body.index +
-          ' FAIL: ' + String(error?.message || error));
-      }
-    }
+console.log('Checking all Calendar Graha bodies on the first supported day in 600 CE.');
+for (const hour of [0, 6, 12, 18]) {
+  const probeMs = Date.UTC(600, 0, 4, hour, 0, 0);
+  const jd = julian(probeMs);
+  for (const body of [{id:SUN_ID,index:'Sun'}, ...BODIES.map(item=>({id:item.id,index:item.index}))]) {
+    const result = swe.calc(jd.et, body.id, FLAGS);
+    assert((Number(result.retFlag) & 2) === 2,
+      '600-01-04 SWIEPH coverage is required for ' + body.index + ' at UTC hour ' + hour + '.');
   }
 }
 const stateCache = new Map();
