@@ -180,3 +180,28 @@ test('Aani restriction is applied only when the eldest-child condition is select
   assert.equal(eldest.windows.length, 0);
   assert.equal(eldest.reasons.some(item => item.code === 'eldestAani'), true);
 });
+
+
+test('combustion-dependent Muhurtham rules are not classified outside the sourced Asta date range', () => {
+  const ctx = context();
+  ctx.astaDataAvailable = false;
+  const combustionRule = { ...rule({ id: 'kumbabhishekam' }), gsAsta: true };
+  const result = evaluateDay(ctx, null, [combustionRule])[0];
+  assert.equal(result.status, 'not-classified');
+  assert.deepEqual(result.reasons, [{ code: 'astaDataUnavailable' }]);
+  assert.equal(result.windows.length, 0);
+
+  const unrelated = evaluateDay(ctx, null, [rule({ id: 'vidyarambam' })])[0];
+  assert.equal(unrelated.windows.length, 1,
+    'Rules that do not depend on five-planet combustion data remain calculable.');
+});
+
+test('Veda-based Muhurtham does not treat missing Asta source data as a non-combustion state', () => {
+  const ctx = context();
+  ctx.astaDataAvailable = false;
+  const vedaRule = { ...rule({ id: 'upanayanam' }), vedaNote: true };
+  const result = evaluateDay(ctx, { scope: 'upanayanam', veda: 'sama' }, [vedaRule])[0];
+  assert.equal(result.status, 'not-classified');
+  assert.equal(result.reasons.some(item => item.code === 'astaDataUnavailable'), true);
+  assert.equal(result.windows.length, 0);
+});
