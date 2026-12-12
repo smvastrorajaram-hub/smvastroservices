@@ -13,6 +13,8 @@ const chart = JSON.parse(readFileSync(new URL('./fixtures/smv-deep-1992-07-31-pe
 const REF = Date.UTC(2026, 11, 8);
 const textOf = rep => rep.sections.flatMap(s => s.paragraphs).join('\n');
 const deepUiSource = readFileSync(new URL('../public/horoscope/smv-deep-ui.js', import.meta.url), 'utf8');
+const deepEngineSource = readFileSync(new URL('../public/horoscope/smv-deep-engine.js', import.meta.url), 'utf8');
+const deepHooksSource = readFileSync(new URL('../public/horoscope/smv-deep-hooks.js', import.meta.url), 'utf8');
 const horoscopeSource = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 const pwaSource = readFileSync(new URL('../public/horoscope/pwa.js', import.meta.url), 'utf8');
 const deepPredictSource = readFileSync(new URL('../public/horoscope/smv-deep-predict.js', import.meta.url), 'utf8');
@@ -85,6 +87,30 @@ test('native English source builds all 43 areas without any Tamil text', () => {
   assert.match(careerHtml, /Calculation Evidence/);
   assert.match(deepEnglishSource, /function build\(input\)/);
   assert.doesNotMatch(deepEnglishSource, /function translate\(|const PAIRS=|const ACTIONS=|TERM_KEYS/);
+});
+
+test('Tamil house-aspect wording uses correct sandhi', () => {
+  const report = NS.engine.predict(chart, 'finance', { refMs: REF, name: 'T' });
+  const output = textOf(report);
+  assert.match(output, /11-ஆம் வீட்டைத் தொடுவதால்/);
+  assert.doesNotMatch(output, /11-ஆம் வீட்டை தொடுவதால்/);
+  assert.match(deepEngineSource, /\\$\\{Tm\\.hAcc\\(h\\)\\}த் தொடுவதால்/);
+});
+
+test('Mars-dosha reference directions use grammatical Tamil ablative forms', () => {
+  const M = {
+    lagSign: 3,
+    P: {
+      Ma: { sign: 3, house: 1, dig: { state: 'ordinary' }, conj: [] },
+      Mo: { sign: 11 },
+      Ve: { sign: 3 },
+      Ju: { aspH: [] }
+    }
+  };
+  const result = NS.hooks.mangal(M);
+  assert.deepEqual(result.hits.map(x => x.abl), ['லக்னத்திலிருந்து', 'சுக்கிரனிலிருந்து']);
+  assert.match(deepHooksSource, /x\\.abl/);
+  assert.doesNotMatch(deepHooksSource, /x\\.from\\}யிலிருந்து/);
 });
 
 test('output is deterministic for the same birth data and date', () => {
