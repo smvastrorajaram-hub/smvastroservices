@@ -58,6 +58,6 @@ jobs:
             echo "- Target civil-year range: 600-2999"
             echo "- Existing 1800-2399 AnnualSegments/TamilYears data is retained verbatim."
             echo "- Added years are calculated with the bundled Swiss Ephemeris SWIEPH data."
-            echo "- Retrograde boundaries use the geocentric sidereal longitude speed station."
+            echo "- Retrograde and combustion boundaries use the shared SMV HOROSCOPE planetary-state helper."
             echo "- Combustion uses the existing Calendar planetary-specific direct/retrograde orbs."
           } >> "$GITHUB_STEP_SUMMARY"
