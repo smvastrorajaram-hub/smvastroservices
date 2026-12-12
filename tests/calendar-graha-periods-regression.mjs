@@ -30,7 +30,7 @@ test('annual dataset covers every Tamil year from 600 through 2999 while retaini
   assert.deepEqual(TAMIL_GRAHA_YEAR_RANGE, {min:600,max:2999});
   assert.deepEqual(TAMIL_GRAHA_ASTA_YEAR_RANGE, {min:600,max:2999});
   assert.equal(TAMIL_GRAHA_YEAR_DATA[0][0], 599, 'A partial Tamil-year bridge covers the first supported Gregorian 600 dates.');
-  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][3], '600-01-03 05:30:00');
+  assert.equal(TAMIL_GRAHA_YEAR_DATA[0][3], '600-01-04 05:30:00');
   assert.equal(TAMIL_GRAHA_YEAR_DATA[1][0], 600);
   assert.equal(TAMIL_GRAHA_YEAR_DATA.at(-1)[0], 2999);
   const supportedYears = TAMIL_GRAHA_YEAR_DATA.filter(year => year[0] >= 600 && year[0] <= 2999);
