@@ -3,7 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const MAX_QUICK_RESULTS = 35;
-export const EXCLUDED_INDIA_PLACES = [
+export const RETAINED_INDIA_PLACES = [
   [
     "9035086",
     "Adarsha No.1"
@@ -209,7 +209,7 @@ export const EXCLUDED_INDIA_PLACES = [
     "1 Arm (Surjanwali)"
   ]
 ];
-const EXCLUDED_INDIA_PLACE_NAMES = new Map(EXCLUDED_INDIA_PLACES);
+const RETAINED_INDIA_PLACE_NAMES = new Map(RETAINED_INDIA_PLACES);
 
 const LATIN_PREFIX = /^[a-z]+$/u;
 
@@ -331,15 +331,6 @@ function addRecord(index, record, kind) {
       || !Number.isFinite(latitude) || Math.abs(latitude) > 90
       || !Number.isFinite(longitude) || Math.abs(longitude) > 180) return;
 
-  if (kind === 'india' && EXCLUDED_INDIA_PLACE_NAMES.has(String(id))) {
-    const expectedName = EXCLUDED_INDIA_PLACE_NAMES.get(String(id));
-    if (String(name).trim() !== expectedName) {
-      throw new Error('Excluded India place ID ' + id + ' changed name: ' + String(name));
-    }
-    index.excludedIds.add(String(id));
-    return;
-  }
-
   const searchNames = makeSearchNames(name, asciiName, aliases, kind);
   for (const searchable of searchNames) {
     const normalized = searchable.value;
@@ -421,6 +412,10 @@ async function loadIndia(indiaRoot) {
       if (seen.has(id)) continue;
       seen.add(id);
       const name = String(row[1] || '').trim();
+      const retainedName = RETAINED_INDIA_PLACE_NAMES.get(id);
+      if (retainedName && name !== retainedName) {
+        throw new Error('Retained India place ID ' + id + ' changed name: ' + name);
+      }
       const district = cleanAdmin(row[3]);
       const state = cleanAdmin(row[2]);
       const aliases = Array.isArray(row[8]) ? row[8] : [];
@@ -438,9 +433,17 @@ async function loadIndia(indiaRoot) {
     throw new Error('India source unique ID count is ' + seen.size + ', expected 557,995.');
   }
   index.uniqueRecords = seen.size;
-  if (index.excludedIds.size !== EXCLUDED_INDIA_PLACES.length) {
-    throw new Error('Expected all ' + EXCLUDED_INDIA_PLACES.length
-      + ' explicitly excluded India places; found ' + index.excludedIds.size + '.');
+  if (index.excludedIds.size !== 0) {
+    throw new Error('India place records must not be excluded from the Native HOROSCOPE search index.');
+  }
+  if (index.indexedIds.size + index.fallbackOnlyIds.size !== seen.size) {
+    throw new Error('India source IDs are not fully covered by the A-Z and non-A-Z indexes.');
+  }
+  const missingRetained = RETAINED_INDIA_PLACES
+    .map(([id]) => id)
+    .filter(id => !index.indexedIds.has(id) && !index.fallbackOnlyIds.has(id));
+  if (missingRetained.length) {
+    throw new Error('Retained India place IDs are missing from all search indexes: ' + missingRetained.join(', '));
   }
   return index;
 }
@@ -484,6 +487,9 @@ async function loadWorldwide(worldRoot) {
       + ', expected ' + manifest.records + '.');
   }
   index.uniqueRecords = seen.size;
+  if (index.indexedIds.size + index.fallbackOnlyIds.size !== seen.size) {
+    throw new Error('Worldwide source IDs are not fully covered by the A-Z and non-A-Z indexes.');
+  }
   return index;
 }
 
