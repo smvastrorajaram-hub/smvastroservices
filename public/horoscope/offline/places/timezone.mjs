@@ -24,14 +24,14 @@ const POSIX_LEGACY_BASE=new Map([
  ['EST5EDT',-300],['CST6CDT',-360],['MST7MDT',-420],['PST8PDT',-480]
 ]);
 
-function civilParts(date, time) {
+function civilParts(date, time, allowAdjacentYear=false) {
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
  const t=/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time));
  if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
  const [y,mo,d,h,mi,se]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]||0];
  const utc=Date.UTC(y,mo-1,d,h,mi,se);
  const check=new Date(utc);
- if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
+ if(y<600||y>(allowAdjacentYear?3000:2999)||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Invalid birth date or time');
  return {utc,y,mo,d,h,mi,se};
 }
@@ -83,10 +83,10 @@ export function standardOffsetMinutesAt(timeZone,year=2027){
  if(!ranked.length)throw new RangeError('The standard IANA UTC offset could not be resolved');
  return ranked[0][0];
 }
-export function offsetMinutesAt(timeZone,date,time){
+export function offsetMinutesAt(timeZone,date,time,allowAdjacentYear=false){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
- const c=civilParts(date,time);
+ const c=civilParts(date,time,allowAdjacentYear);
  // Resolve the selected IANA zone's per-date civil offset for every supported
  // year, retaining historical local-mean offsets and the zone's seasonal rules.
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
