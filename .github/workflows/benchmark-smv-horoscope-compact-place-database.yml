@@ -17,6 +17,7 @@ on:
       - "scripts/build-native-worldwide-place-sample.mjs"
       - "scripts/build-native-compact-place-database.py"
       - "scripts/benchmark-native-compact-place-database.py"
+      - "scripts/analyze-native-place-field-redundancy.py"
       - ".github/workflows/benchmark-smv-horoscope-compact-place-database.yml"
 
 permissions:
