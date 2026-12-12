@@ -1,10 +1,14 @@
 import Swisseph from './wasm/swisseph.mjs';
 const SWIEPH=2, SPEED=256, SIDEREAL=65536, LAHIRI=1, GREG=1;
 const SWISS_EPHEMERIS_GROUPS=Object.freeze([
+  // Adjacent groups provide the UTC-day margin needed by local civil dates
+  // at the 600 and 2999 boundaries (e.g. pre-sunrise / western time zones).
+  {first:1,last:599,suffix:'00'},
   {first:600,last:1199,suffix:'06'},
   {first:1200,last:1799,suffix:'12'},
   {first:1800,last:2399,suffix:'18'},
-  {first:2400,last:2999,suffix:'24'}
+  {first:2400,last:2999,suffix:'24'},
+  {first:3000,last:3599,suffix:'30'}
 ]);
 export function swissEphemerisFilesForDate(date){
   const value=String(date||'');
@@ -16,7 +20,10 @@ export function swissEphemerisFilesForDate(date){
     throw new RangeError('Swiss Ephemeris date range is 600–2999.');
   const group=SWISS_EPHEMERIS_GROUPS.find(item=>year>=item.first&&year<=item.last);
   if(!group)throw new RangeError('No Swiss Ephemeris file group covers this date.');
-  return ['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
+  const files=['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];
+  if(year===600&&month===1&&day===1)files.push('sepl_00.se1','semo_00.se1');
+  if(year===2999&&month===12&&day===31)files.push('sepl_30.se1','semo_30.se1');
+  return files;
 }
 export async function createSMVSwissEph(options={}){
   const moduleOptions={locateFile:(path)=>{if(options.wasmBinary)return path;const u=new URL('./wasm/'+path, import.meta.url);return (typeof process!=='undefined'&&process.versions?.node)?decodeURIComponent(u.pathname):u.href;}};
