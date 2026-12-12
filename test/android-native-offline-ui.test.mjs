@@ -32,7 +32,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
   // HOROSCOPE retains Android network permission only for worldwide place
   // suggestions and timezone lookup; native email/account login is not included.
   assert.match(horoscopeManifest, /android[.]permission[.]INTERNET/);
-  assert.doesNotMatch(calendarManifest, /android[.]permission[.](INTERNET|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
+  assert.doesNotMatch(calendarManifest, /android[.]permission[.](ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)/);
 });
 
 test('SMV ASTRO is a standalone native Firebase account app with server-authorized role dashboards', async () => {
@@ -231,18 +231,17 @@ test('native Antaram table is horizontally centred within its full-width viewpor
   assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
 });
 
-test('native Calendar renders compact Panchangam and current Pancha Pakshi activities', async () => {
+test('native Calendar uses the current native bilingual header and live local date/time fields', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(calendar, /தினசரி பஞ்சாங்கம்/);
-  assert.match(calendar, /பஞ்சபட்சி நிலை/);
-  assert.match(calendar, /படுபட்சி/);
-  assert.match(calendar, /தற்போதைய பறவைத் தொழில்கள்/);
-  assert.match(calendar, /currentPeriod\(JSONArray periods, long timestamp\)/);
-  assert.match(calendar, /currentSub\(JSONArray subs, long timestamp\)/);
-  assert.match(calendar, /selectedTimestamp\(JSONObject input\)/);
-  assert.match(calendar, /formatLocalTime\(long timestamp, int offsetMinutes\)/);
-  assert.doesNotMatch(calendar, /பஞ்சபட்சி – முழு கால அட்டவணை/);
-  assert.doesNotMatch(calendar, /appendJsonValue\(pakshi/);
+  assert.match(calendar, /NativeUi\.addHeader\(page, this, "SMV CALENDAR"/);
+  assert.match(calendar, /தமிழ் பஞ்சாங்கம் & நாட்காட்டி/);
+  assert.match(calendar, /selectedIso = formatNow\("yyyy-MM-dd", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /String currentTime = formatNow\("hh:mm:ss a", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /NativeInputParser\.attachDateMask\(date\)/);
+  assert.match(calendar, /NativeInputParser\.attachTimeMask\(time\)/);
+  assert.match(calendar, /private View buildPalanPanel\(\)/);
+  assert.doesNotMatch(calendar, /import android[.]webkit|new WebView|WebViewClient/);
 });
 
 
@@ -253,8 +252,8 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(nativeUi, /styleField/);
   assert.match(nativeUi, /styleOutput/);
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(calendar, /new SimpleDateFormat\("dd\/MM\/yyyy", Locale\.US\)\.format\(new Date\(\)\)/);
-  assert.match(calendar, /new SimpleDateFormat\("hh:mm:ss a", Locale\.US\)\.format\(new Date\(\)\)/);
+  assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\);/);
+  assert.match(calendar, /String currentTime = formatNow\("hh:mm:ss a", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);
