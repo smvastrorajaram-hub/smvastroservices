@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "public/horoscope/daily-calendar.mjs", "public/horoscope/native-calendar-engine.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/calendar-worker-bootstrap.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurtham-event-catalog.mjs", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-rasi-palan.mjs", "public/horoscope/calendar-rasi-palan-admin.mjs", "public/horoscope/calendar/calendar-rasi-palan.mjs", "public/horoscope/calendar/calendar-admin.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "tests/calendar-graha-periods-engine.test.mjs", "tests/calendar-muhurtham-event-catalog.test.mjs", "tests/calendar-year-range-regression.test.mjs", "tests/calendar-graha-periods-regression.mjs", "tests/calendar-swiss-ephemeris-lazy-files.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/ephe/**", "public/horoscope/offline/places/**", "public/horoscope/daily-calendar.mjs", "public/horoscope/native-calendar-engine.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/calendar-worker-bootstrap.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurtham-event-catalog.mjs", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-rasi-palan.mjs", "public/horoscope/calendar-rasi-palan-admin.mjs", "public/horoscope/calendar/calendar-rasi-palan.mjs", "public/horoscope/calendar/calendar-admin.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "tests/calendar-graha-periods-engine.test.mjs", "tests/calendar-muhurtham-event-catalog.test.mjs", "tests/calendar-year-range-regression.test.mjs", "tests/calendar-graha-periods-regression.mjs", "tests/calendar-swiss-ephemeris-lazy-files.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "public/horoscope/daily-calendar.mjs", "public/horoscope/native-calendar-engine.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/calendar-worker-bootstrap.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurtham-event-catalog.mjs", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-rasi-palan.mjs", "public/horoscope/calendar-rasi-palan-admin.mjs", "public/horoscope/calendar/calendar-rasi-palan.mjs", "public/horoscope/calendar/calendar-admin.mjs", "public/horoscope/calendar/sw.js", "public/horoscope/calendar/index.html", "public/horoscope/offline/swiss_vedic.browser.mjs", "public/horoscope/offline/places/timezone.mjs", "tests/calendar-graha-periods-engine.test.mjs", "tests/calendar-muhurtham-event-catalog.test.mjs", "tests/calendar-year-range-regression.test.mjs", "tests/calendar-graha-periods-regression.mjs", "tests/calendar-swiss-ephemeris-lazy-files.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/ephe/**", "public/horoscope/offline/places/**", "public/horoscope/daily-calendar.mjs", "public/horoscope/native-calendar-engine.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/calendar-worker-bootstrap.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurtham-event-catalog.mjs", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-rasi-palan.mjs", "public/horoscope/calendar-rasi-palan-admin.mjs", "public/horoscope/calendar/calendar-rasi-palan.mjs", "public/horoscope/calendar/calendar-admin.mjs", "public/horoscope/calendar/sw.js", "public/horoscope/calendar/index.html", "public/horoscope/offline/swiss_vedic.browser.mjs", "public/horoscope/offline/places/timezone.mjs", "tests/calendar-graha-periods-engine.test.mjs", "tests/calendar-muhurtham-event-catalog.test.mjs", "tests/calendar-year-range-regression.test.mjs", "tests/calendar-graha-periods-regression.mjs", "tests/calendar-swiss-ephemeris-lazy-files.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -30,6 +30,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Add pinned Swiss Ephemeris boundary files for Calendar endpoint time zones
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/calendar-full-600-2999-coverage' && github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          git fetch origin "$HEAD_REF"
+          git checkout -B "$HEAD_REF" FETCH_HEAD
+          mkdir -p public/horoscope/offline/ephe
+          upstream="https://raw.githubusercontent.com/aloistr/swisseph/e28c26536716e03c4530c93d08996e8d1fbb6a23/ephe"
+          declare -A expected=(
+            [sepl_00.se1]=acf68e12dbb7ff873d511934d570a70d9eaa3874
+            [semo_00.se1]=1a3797bf8f6d8c36a2053e203db1560728054360
+            [sepl_30.se1]=36fd1d56987eb02b89995274bf98772eb438aaf5
+            [semo_30.se1]=d4e10b704c5cb4870c5a8071e0b5d20960d24ce8
+          )
+          for file in sepl_00.se1 semo_00.se1 sepl_30.se1 semo_30.se1; do
+            curl --fail --location --silent --show-error "$upstream/$file" -o "public/horoscope/offline/ephe/$file"
+            actual="$(git hash-object "public/horoscope/offline/ephe/$file")"
+            [[ "$actual" == "${expected[$file]}" ]] || { echo "::error::Swiss Ephemeris checksum mismatch: $file"; exit 1; }
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/horoscope/offline/ephe/sepl_00.se1 public/horoscope/offline/ephe/semo_00.se1 public/horoscope/offline/ephe/sepl_30.se1 public/horoscope/offline/ephe/semo_30.se1
+          if ! git diff --cached --quiet; then
+            git commit -m "build(calendar): add adjacent Swiss ephemeris boundary files"
+            git push origin "HEAD:$HEAD_REF"
+          fi
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -187,7 +216,7 @@ jobs:
               if any(name.startswith(root + "india/") or name.startswith(root + "worldwide/")
                      or name == root + "india-manifest.json" for name in names):
                   raise SystemExit("Legacy split JSON place assets were unexpectedly packaged.")
-              for year in ("06", "12", "18", "24"):
+              for year in ("00", "06", "12", "18", "24", "30"):
                   for prefix in ("sepl_", "semo_"):
                       asset = "assets/native/" + prefix + year + ".se1"
                       if asset not in names:
