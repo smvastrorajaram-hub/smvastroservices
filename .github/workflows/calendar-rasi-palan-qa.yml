@@ -1,6 +1,28 @@
 name: SMV CALENDAR Source Performance Audit
 
 on:
+  pull_request:
+    paths:
+      - 'public/horoscope/daily-calendar.mjs'
+      - 'public/horoscope/calendar-worker.mjs'
+      - 'public/horoscope/calendar-muhurta-day.mjs'
+      - 'public/horoscope/calendar-graha-periods-engine.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-rasi-palan-admin.mjs'
+      - 'public/horoscope/calendar/calendar-admin.mjs'
+      - 'public/horoscope/native-calendar-report.mjs'
+      - 'tests/calendar-graha-periods-engine.test.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
+      - 'public/horoscope/calendar-muhurtham-event-catalog.mjs'
+      - 'public/horoscope/calendar-graha-periods-engine.mjs'
+      - 'public/horoscope/calendar-rasi-palan.mjs'
+      - 'public/horoscope/calendar-rasi-palan-admin.mjs'
+      - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
+      - 'public/horoscope/calendar/calendar-admin.mjs'
+      - 'public/horoscope/native-calendar-report.mjs'
+      - 'public/horoscope/offline/swiss_vedic.browser.mjs'
+      - 'tests/calendar-graha-periods-engine.test.mjs'
+      - 'tests/calendar-muhurtham-event-catalog.test.mjs'
   push:
     branches: [main]
     paths:
@@ -52,6 +74,13 @@ jobs:
           node --check public/horoscope/calendar-worker.mjs
           node --check public/horoscope/calendar-worker-bootstrap.mjs
           node --check public/horoscope/calendar-muhurta-day.mjs
+          node --check public/horoscope/calendar-graha-periods-engine.mjs
+          node --check public/horoscope/native-calendar-report.mjs
+          node --check public/horoscope/calendar-rasi-palan.mjs
+          node --check public/horoscope/calendar/calendar-rasi-palan.mjs
+          node --check public/horoscope/calendar-rasi-palan-admin.mjs
+          node --check public/horoscope/calendar/calendar-admin.mjs
+          node --check tests/calendar-graha-periods-engine.test.mjs
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
@@ -69,6 +98,8 @@ jobs:
         run: node --test tests/calendar-first-render-optimization.test.mjs tests/calendar-swiss-ephemeris-lazy-files.test.mjs
       - name: Verify the compact Asthamanam table exactly matches the authoritative annual data
         run: node --test tests/calendar-graha-periods-regression.mjs
+      - name: Verify dynamic Calendar calculations and date limits through 2999
+        run: node --test tests/calendar-graha-periods-engine.test.mjs tests/calendar-muhurtham-event-catalog.test.mjs
       - name: Install Chromium and existing project browser dependencies
         run: npm install --no-save --package-lock=false --no-audit --no-fund
       - name: Start exact-branch Calendar source server
