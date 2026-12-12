@@ -935,7 +935,12 @@ function input(date,updateOffset=true,time='12:00'){
       '<div class="cal-graha-planet-periods">'+periods+'</div></section>';
     }).join('');
     const yearLabel=ta()?year[0]+' '+year[1]+' ஆண்டு':year[0]+' '+year[2]+' Year';
-    card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p><div class="cal-graha-period-planets">'+planets+'</div>';
+    const coverageNotice=Number(year[0])<600
+     ?'<p class="cal-graha-period-year">'+esc(L(
+       'The 600 CE edge is clipped to the first verified Swiss Ephemeris instant: '+dateText(year[3])+' '+timeText(year[3])+' IST. Earlier intervals are not estimated.',
+       'கி.பி. 600 தொடக்க எல்லையில் Swiss Ephemeris தரவு '+dateText(year[3])+' '+timeText(year[3])+' IST முதல் உறுதியாகக் கிடைக்கிறது; அதற்கு முந்தைய நேரங்கள் கணிக்கப்படவில்லை.'))+'</p>'
+     :'';
+    card.innerHTML='<h3>'+esc(title)+'</h3><p class="cal-graha-period-year">'+esc(yearLabel)+'</p>'+coverageNotice+'<div class="cal-graha-period-planets">'+planets+'</div>';
     card.setAttribute('aria-busy','false');
    }catch(error){
     if(request!==annualGrahaPeriodsRequest||!card.isConnected)return;
