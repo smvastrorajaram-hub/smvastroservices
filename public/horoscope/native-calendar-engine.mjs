@@ -116,7 +116,8 @@ const OPERATION_KIND = Object.freeze({
   chandrashtama: 'chandrashtama-windows',
   shaniGochara: 'shani-gochara',
   panchangAt: 'panchang-at',
-  solarSignRasiMana: 'solar-sign-rasi-mana'
+  solarSignRasiMana: 'solar-sign-rasi-mana',
+  grahaPeriodsYear: 'graha-periods-year'
 });
 
 const REPORT_OPERATIONS = Object.freeze({
