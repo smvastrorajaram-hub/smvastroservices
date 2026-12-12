@@ -8,9 +8,11 @@ import android.database.sqlite.SQLiteException;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -31,9 +33,11 @@ final class NativePlaceDatabase {
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_RESULTS = 35;
     private static final String ASSET_PATH = "native/places/places.sqlite.gz";
-    private static final String DATABASE_FILE = "smv-place-search-v1.sqlite";
+    private static final String MANIFEST_ASSET_PATH = "native/places/manifest.json";
+    private static final String DATABASE_FILE_PREFIX = "smv-place-search-v1-";
     private static final Object DATABASE_LOCK = new Object();
     private static volatile SQLiteDatabase cachedDatabase;
+    private static volatile String cachedDatabaseId;
 
     private NativePlaceDatabase() {}
 
@@ -104,25 +108,36 @@ final class NativePlaceDatabase {
     }
 
     private static SQLiteDatabase database(Context context) throws Exception {
+        String databaseId = readDatabaseId(context);
         SQLiteDatabase current = cachedDatabase;
-        if (current != null && current.isOpen()) return current;
+        if (current != null && current.isOpen() && databaseId.equals(cachedDatabaseId)) {
+            return current;
+        }
 
         synchronized (DATABASE_LOCK) {
             current = cachedDatabase;
-            if (current != null && current.isOpen()) return current;
+            if (current != null && current.isOpen()) {
+                if (databaseId.equals(cachedDatabaseId)) return current;
+                current.close();
+                cachedDatabase = null;
+                cachedDatabaseId = null;
+            }
 
-            File target = new File(context.getNoBackupFilesDir(), DATABASE_FILE);
+            File directory = context.getNoBackupFilesDir();
+            File target = new File(directory, DATABASE_FILE_PREFIX + databaseId + ".sqlite");
             if (target.isFile() && target.length() > 0L) {
                 try {
                     current = openAndVerify(target);
                     cachedDatabase = current;
+                    cachedDatabaseId = databaseId;
+                    removeOlderDatabaseFiles(directory, target.getName());
                     return current;
                 } catch (Exception invalidCache) {
                     target.delete();
                 }
             }
 
-            File temporary = new File(target.getParentFile(), DATABASE_FILE + ".tmp");
+            File temporary = new File(directory, target.getName() + ".tmp");
             if (temporary.exists()) temporary.delete();
             try {
                 extractDatabase(context, temporary);
@@ -137,12 +152,45 @@ final class NativePlaceDatabase {
                 }
                 current = openAndVerify(target);
                 cachedDatabase = current;
+                cachedDatabaseId = databaseId;
+                removeOlderDatabaseFiles(directory, target.getName());
                 return current;
             } catch (Exception error) {
                 temporary.delete();
                 target.delete();
                 throw error;
             }
+        }
+    }
+
+    /**
+     * A content fingerprint changes whenever the packaged database changes.
+     * This prevents an app update from silently reusing an older extracted DB.
+     */
+    private static String readDatabaseId(Context context) throws Exception {
+        try (InputStream input = context.getAssets().open(MANIFEST_ASSET_PATH);
+             BufferedInputStream buffered = new BufferedInputStream(input);
+             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] block = new byte[4096];
+            int count;
+            while ((count = buffered.read(block)) != -1) bytes.write(block, 0, count);
+            JSONObject manifest = new JSONObject(bytes.toString(StandardCharsets.UTF_8.name()));
+            String value = manifest.optString("databaseId", "");
+            if (!value.matches("[0-9a-f]{16}")) {
+                throw new IOException("The compact place database fingerprint is missing or invalid.");
+            }
+            return value;
+        }
+    }
+
+    private static void removeOlderDatabaseFiles(File directory, String currentName) {
+        File[] files = directory.listFiles((dir, name) ->
+                name.startsWith(DATABASE_FILE_PREFIX) && name.endsWith(".sqlite")
+                        && !name.equals(currentName));
+        if (files == null) return;
+        for (File file : files) {
+            // Older fingerprints are not needed after the current asset is verified.
+            file.delete();
         }
     }
 
