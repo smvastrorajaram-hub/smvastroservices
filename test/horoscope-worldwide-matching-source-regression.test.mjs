@@ -88,18 +88,15 @@ test('HOROSCOPE location autocomplete starts from first character and merges Ind
   assert.ok(activity.includes('addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++))'));
 });
 
-test('Horoscope build generates prefix indexes and verifies their complete APK coverage', () => {
+test('Horoscope build generates one compact SQLite database and verifies its APK contents', () => {
   assert.ok(gradle.includes('tasks.register("expandOfflineWorldwidePlaceAssets")'));
-  assert.ok(gradle.includes('buildNativePlacePrefixIndexes'));
-  assert.ok(gradle.includes('prepareIndiaPlaceFallbackAssets'));
-  assert.ok(gradle.includes('prepareWorldwidePlaceFallbackAssets'));
-  assert.ok(gradle.includes('assets.srcDir(generatedOfflinePlacePrefixAssets.get().asFile)'));
-  assert.ok(workflow.includes('indexedUniqueRecords'));
-  assert.ok(workflow.includes('source_records == 557995'));
-  assert.ok(workflow.includes('source_records >= 100000'),
-    'worldwide GeoNames data changes over time, so compare against its generated manifest');
-  assert.ok(workflow.includes('Full India P shard should not be packaged'));
-  assert.ok(workflow.includes('horoscope-worldwide-matching-source-regression.test.mjs'));
+  assert.ok(gradle.includes('buildNativeCompactPlaceDatabase'));
+  assert.ok(gradle.includes('build-native-compact-place-database.py'));
+  assert.ok(gradle.includes('assets.srcDir(generatedOfflinePlaceDatabaseAssets.get().asFile)'));
+  assert.doesNotMatch(gradle, /generatedOfflinePlacePrefixAssets|generatedOfflinePlaceFallbackAssets/);
+  assert.ok(workflow.includes('verify-native-place-database.py'));
+  assert.ok(workflow.includes('test/native-compact-place-database.test.mjs'));
+  assert.ok(workflow.includes('smvhoroscopeproduction-release-unsigned.apk'));
 });
 test('D9 V308 and V337 APIs remain available and distinguish missing from derived evidence', () => {
   const d9Source = read('public/horoscope/d9-reading.js');
@@ -146,8 +143,8 @@ test('Native HOROSCOPE retains all 51 named India records without exclusions', (
     "13645544","13645545","13645546"
   ];
   assert.equal(ids.length, 51);
-  assert.ok(compactBuilder.includes('INDIA_COUNT = 557995') === false,
-    'The builder must account for all canonical India rows, not filter this list');
+  assert.ok(compactBuilder.includes('manifest.get("records") != 557995'),
+    'The builder must require the full 557,995 canonical India source');
   assert.ok(verifyDatabase.includes('RETAINED_INDIA_IDS'));
   for (const id of ids) assert.ok(verifyDatabase.includes('"' + id + '"'), 'missing retained ID ' + id);
   assert.ok(compactBuilder.includes('557995'));
