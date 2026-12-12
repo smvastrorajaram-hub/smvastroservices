@@ -387,6 +387,187 @@ def query_database(
         return query_quick_suggestions(connection, dataset, normalized, limit)
     return query_indexed_prefix(connection, dataset, normalized, limit)
 
+def compact_place_metadata_layout(connection: sqlite3.Connection) -> dict:
+    """Replace repeated display/timezone/country strings with lossless compact fields.
+
+    The final APK stores real tables, not SQL views, so prefix lookups continue to
+    use the primary-key search_terms index before joining the compact place row.
+    India country code is derived as the invariant "IN"; worldwide country codes
+    and all IANA timezone strings are stored once in small dictionaries.
+    """
+    before = int(connection.execute("SELECT COUNT(*) FROM places").fetchone()[0])
+    connection.executescript("""
+        CREATE TABLE timezone_dictionary (
+            id INTEGER PRIMARY KEY,
+            value TEXT NOT NULL UNIQUE
+        );
+        INSERT INTO timezone_dictionary(value)
+        SELECT DISTINCT timezone FROM places ORDER BY timezone;
+
+        CREATE TABLE country_dictionary (
+            id INTEGER PRIMARY KEY,
+            value TEXT NOT NULL UNIQUE
+        );
+        INSERT INTO country_dictionary(value)
+        SELECT DISTINCT country_code FROM places
+        WHERE dataset=1 ORDER BY country_code;
+
+        CREATE TABLE compact_places (
+            dataset INTEGER NOT NULL,
+            id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            display_suffix TEXT NOT NULL,
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            timezone_id INTEGER NOT NULL,
+            population INTEGER NOT NULL,
+            country_id INTEGER,
+            PRIMARY KEY (dataset,id)
+        ) WITHOUT ROWID;
+
+        INSERT INTO compact_places
+        SELECT p.dataset,p.id,p.name,
+               CASE WHEN substr(p.display_name,1,length(p.name))=p.name
+                    THEN substr(p.display_name,length(p.name)+1)
+                    ELSE p.display_name END,
+               p.latitude,p.longitude,tz.id,p.population,
+               CASE WHEN p.dataset=0 THEN NULL ELSE cc.id END
+        FROM places p
+        JOIN timezone_dictionary tz ON tz.value=p.timezone
+        LEFT JOIN country_dictionary cc ON cc.value=p.country_code;
+        DROP TABLE places;
+        ALTER TABLE compact_places RENAME TO places;
+    """)
+    after = int(connection.execute("SELECT COUNT(*) FROM places").fetchone()[0])
+    if after != before:
+        raise ValueError(f"Metadata compaction changed place count: {before} -> {after}")
+    missing_timezone = int(connection.execute("""
+        SELECT COUNT(*) FROM places p
+        LEFT JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+        WHERE tz.id IS NULL
+    """).fetchone()[0])
+    missing_country = int(connection.execute("""
+        SELECT COUNT(*) FROM places p
+        LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+        WHERE p.dataset=1 AND cc.id IS NULL
+    """).fetchone()[0])
+    india_country_ids = int(connection.execute(
+        "SELECT COUNT(*) FROM places WHERE dataset=0 AND country_id IS NOT NULL"
+    ).fetchone()[0])
+    if missing_timezone or missing_country or india_country_ids:
+        raise ValueError(
+            "Metadata dictionary compaction has unresolved values: "
+            f"timezones={missing_timezone}, worldwide countries={missing_country}, "
+            f"India country IDs={india_country_ids}"
+        )
+    timezone_count = int(connection.execute(
+        "SELECT COUNT(*) FROM timezone_dictionary"
+    ).fetchone()[0])
+    country_count = int(connection.execute(
+        "SELECT COUNT(*) FROM country_dictionary"
+    ).fetchone()[0])
+    connection.execute("PRAGMA user_version=2")
+    connection.execute("ANALYZE")
+    return {
+        "layout": "physical-table-display-suffix-timezone-country-dictionaries",
+        "placeRowsPreserved": after,
+        "timezoneDictionaryEntries": timezone_count,
+        "worldwideCountryDictionaryEntries": country_count,
+        "indiaCountryCode": "IN (derived; not repeated per row)",
+        "displayName": "name + lossless display_suffix",
+        "missingTimezoneLinks": missing_timezone,
+        "missingWorldwideCountryLinks": missing_country,
+    }
+
+
+def query_compact_quick_suggestions(
+    connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
+) -> list[tuple]:
+    normalized = normalize_name(prefix)
+    if not normalized:
+        return []
+    display_name = "(p.name || p.display_suffix)"
+    country_code = "CASE WHEN p.dataset=0 THEN 'IN' ELSE cc.value END"
+    return connection.execute(f"""
+        SELECT p.id,p.name,{display_name},p.latitude,p.longitude,
+               tz.value,p.population,{country_code},q.score
+        FROM quick_suggestions q
+        CROSS JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
+        JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+        LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+        WHERE q.dataset=? AND q.prefix=?
+        ORDER BY q.rank
+        LIMIT ?
+    """, (dataset, normalized, limit)).fetchall()
+
+
+def query_compact_indexed_prefix(
+    connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
+) -> list[tuple]:
+    normalized = normalize_name(prefix)
+    if not normalized:
+        return []
+    display_name = "(p.name || p.display_suffix)"
+    country_code = "CASE WHEN p.dataset=0 THEN 'IN' ELSE cc.value END"
+    if normalized[0].isdigit():
+        order = (
+            "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, "
+            f"{display_name} COLLATE NOCASE ASC"
+        )
+    else:
+        order = (
+            "MIN(t.score) ASC, p.population DESC, "
+            f"{display_name} COLLATE NOCASE ASC"
+        )
+    return connection.execute(f"""
+        SELECT p.id,p.name,{display_name},p.latitude,p.longitude,
+               tz.value,p.population,{country_code},MIN(t.score) AS match_score
+        FROM search_terms t
+        CROSS JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+        LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+        WHERE t.dataset=? AND t.term GLOB ?
+        GROUP BY p.id
+        ORDER BY {order}
+        LIMIT ?
+    """, (dataset, normalized + "*", limit)).fetchall()
+
+
+def query_compact_database(
+    connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
+) -> list[tuple]:
+    normalized = normalize_name(prefix)
+    if not normalized:
+        return []
+    if len(normalized) <= 1:
+        return query_compact_quick_suggestions(connection, dataset, normalized, limit)
+    return query_compact_indexed_prefix(connection, dataset, normalized, limit)
+
+
+def run_compact_benchmarks(connection: sqlite3.Connection) -> dict:
+    samples = {
+        "India": (INDIA_DATASET, ["p", "pe", "per", "pera", "peram", "ch", "7", "பு"]),
+        "Worldwide": (WORLD_DATASET, ["p", "pe", "per", "lon", "tok", "7", "東京"]),
+    }
+    report: dict[str, dict] = {}
+    for label, (dataset, prefixes) in samples.items():
+        timings: dict[str, dict] = {}
+        for prefix in prefixes:
+            durations = []
+            for _ in range(15):
+                started = time.perf_counter()
+                rows = query_compact_database(connection, dataset, prefix)
+                durations.append((time.perf_counter() - started) * 1000)
+            ordered = sorted(durations)
+            timings[prefix] = {
+                "results": len(rows),
+                "medianMs": round(statistics.median(durations), 3),
+                "p95Ms": round(ordered[min(len(ordered)-1, int(len(ordered)*0.95))], 3),
+            }
+        report[label] = timings
+    return report
+
+
 def run_benchmarks(connection: sqlite3.Connection) -> dict:
     samples = {
         "India": (INDIA_DATASET, ["p", "pe", "per", "pera", "peram", "ch", "7"]),
@@ -491,7 +672,8 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
             if actual != expected:
                 raise ValueError(f"{label} database rows {actual} do not match source records {expected}")
 
-        benchmark = run_benchmarks(connection)
+        metadata_compression = compact_place_metadata_layout(connection)
+        benchmark = run_compact_benchmarks(connection)
         connection.execute("PRAGMA optimize")
         connection.commit()
         connection.close()
@@ -514,9 +696,10 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
         database_path.unlink()
 
         metadata = {
-            "schemaVersion": SCHEMA_VERSION,
+            "schemaVersion": 2,
             "databaseId": database_id,
-            "storage": "SQLite; one canonical row per place; search terms store only IDs",
+            "storage": "SQLite; physical compact places table; display suffixes and timezone/country dictionaries",
+            "metadataCompression": metadata_compression,
             "source": {
                 "india": india_meta,
                 "worldwide": world_meta,
@@ -634,8 +817,54 @@ def self_test() -> None:
         assert [row[2] for row in query_database(connection, INDIA_DATASET, "பு")] == [
             "புதியூர், Tamil Nadu, India"
         ]
+        compact_metadata = compact_place_metadata_layout(connection)
+        assert compact_metadata["placeRowsPreserved"] == len(india) + len(worldwide)
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert [row[2] for row in query_compact_database(connection, INDIA_DATASET, "p")] == [
+            "Perambalur, Tamil Nadu, India"
+        ]
+        assert [row[2] for row in query_compact_database(connection, INDIA_DATASET, "per")] == [
+            "Perambalur, Tamil Nadu, India"
+        ]
+        assert [row[2] for row in query_compact_database(connection, WORLD_DATASET, "per")] == [
+            "Perth, Western Australia, Australia"
+        ]
+        assert [row[2] for row in query_compact_database(connection, WORLD_DATASET, "tok")] == [
+            "東京, Japan"
+        ]
+        assert [row[2] for row in query_compact_database(connection, INDIA_DATASET, "7")] == [
+            "7LC, Rajasthan, India"
+        ]
+        assert [row[2] for row in query_compact_database(connection, INDIA_DATASET, "பு")] == [
+            "புதியூர், Tamil Nadu, India"
+        ]
+        assert connection.execute(
+            "SELECT COUNT(*) FROM places WHERE dataset=0 AND country_id IS NOT NULL"
+        ).fetchone()[0] == 0
+        assert connection.execute(
+            "SELECT COUNT(*) FROM places WHERE dataset=1 AND country_id IS NULL"
+        ).fetchone()[0] == 0
+        assert connection.execute(
+            "SELECT COUNT(*) FROM places p LEFT JOIN timezone_dictionary tz ON tz.id=p.timezone_id WHERE tz.id IS NULL"
+        ).fetchone()[0] == 0
+        compact_plan = connection.execute("""
+            EXPLAIN QUERY PLAN SELECT p.id FROM search_terms t
+            CROSS JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+            JOIN timezone_dictionary tz ON tz.id=p.timezone_id
+            LEFT JOIN country_dictionary cc ON cc.id=p.country_id
+            WHERE t.dataset=? AND t.term GLOB ?
+            GROUP BY p.id ORDER BY MIN(t.score) LIMIT 35
+        """, (INDIA_DATASET, "per*")).fetchall()
+        compact_plan_text = " ".join(str(row[-1]) for row in compact_plan).upper()
+        assert "SEARCH T USING PRIMARY KEY" in compact_plan_text
+        assert "SEARCH P USING PRIMARY KEY" in compact_plan_text
+        assert query_compact_database(connection, INDIA_DATASET, "per")[0][5] == "Asia/Kolkata"
+        assert query_compact_database(connection, INDIA_DATASET, "per")[0][7] == "IN"
+        assert query_compact_database(connection, WORLD_DATASET, "per")[0][5] == "Australia/Perth"
+        assert query_compact_database(connection, WORLD_DATASET, "per")[0][7] == "AU"
         connection.close()
-    print("PASS: compact place database self-test (India, Worldwide, Unicode, numeric prefix, aliases)")
+    print("PASS: compact place database v2 self-test (lossless metadata dictionaries, India/Worldwide, Unicode, numeric prefix, aliases)")
 
 
 def main() -> None:
