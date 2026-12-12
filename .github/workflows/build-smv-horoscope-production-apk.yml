@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-place-prefix-index.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-compact-place-database.py", "scripts/verify-native-place-database.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-place-prefix-index.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/build-native-compact-place-database.py", "scripts/verify-native-place-database.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -41,7 +41,7 @@ jobs:
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run permanent signing and native runtime regression tests
-        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/horoscope-worldwide-matching-source-regression.test.mjs
+        run: node --test test/android-permanent-release.test.mjs test/horoscope-calendar-release-version-retry.test.mjs test/native-engine-bundle-contract.test.mjs test/native-node-relationships.test.mjs test/rahu-ketu-rasi-dignity.test.mjs test/classical-planet-rasi-dignity.test.mjs test/native-offline-runtime-selector.test.mjs test/android-native-offline-ui.test.mjs test/native-worldwide-place-dataset.test.mjs test/horoscope-worldwide-matching-source-regression.test.mjs test/native-compact-place-database.test.mjs
       - name: Verify independent signed-only workflow separation
         run: node --test --test-name-pattern="HOROSCOPE and CALENDAR have two independent signed-only production workflows" test/android-horoscope-calendar-production.test.mjs
       - name: Normalize manually entered HOROSCOPE version
@@ -116,132 +116,16 @@ jobs:
         run: |
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
-      - name: Verify packaged India and worldwide offline location datasets
+      - name: Verify packaged India and worldwide compact place database
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import zipfile
-          from pathlib import Path
-
-          apk_dir = Path("smvhoroscopeproduction/build/outputs/apk/release")
-          signed_apk = apk_dir / "smvhoroscopeproduction-release.apk"
-          unsigned_apk = apk_dir / "smvhoroscopeproduction-release-unsigned.apk"
-          # Pull-request builds deliberately skip signing and therefore use AGP's
-          # -unsigned.apk filename; signed main-branch builds use the normal name.
-          apk = signed_apk if signed_apk.is_file() else unsigned_apk
-          if not apk.is_file():
-              raise SystemExit(f"HOROSCOPE release APK is missing: checked {signed_apk} and {unsigned_apk}")
-
-          root = "assets/native/places/"
-          prefix_root = root + "prefix/"
-          with zipfile.ZipFile(apk) as archive:
-              names = set(archive.namelist())
-              prefix_manifest_path = prefix_root + "manifest.json"
-              assert prefix_manifest_path in names, "A-Z prefix index manifest is missing from APK"
-              manifest = json.loads(archive.read(prefix_manifest_path))
-
-              for dataset in ("india", "worldwide"):
-                  meta = manifest["datasets"][dataset]
-                  source_records = meta["sourceUniqueRecords"]
-                  if dataset == "india":
-                      assert source_records == 557995, (
-                          f"Unexpected India canonical source count: {source_records}"
-                      )
-                  else:
-                      # GeoNames worldwide cities are updated regularly. Verify against
-                      # the same build's downloaded manifest, not a frozen historical total.
-                      assert source_records >= 100000, (
-                          f"Worldwide source dataset looks incomplete: {source_records}"
-                      )
-                  indexed_records = meta["indexedUniqueRecords"]
-                  fallback_records = meta["fallbackOnlyUniqueRecords"]
-                  excluded_records = meta["excludedUniqueRecords"]
-                  fallback_only_ids = set(str(value) for value in meta["fallbackOnlyIds"])
-                  excluded_ids = set(str(value) for value in meta["excludedIds"])
-                  assert excluded_records == 0 and not excluded_ids, (
-                      f"{dataset} location records must not be removed from offline search"
-                  )
-                  assert indexed_records + fallback_records + excluded_records == source_records, (
-                      f"{dataset} indexed ({indexed_records}) + non-Latin fallback "
-                      f"({fallback_records}) + explicitly excluded ({excluded_records}) "
-                      f"does not cover {source_records} source records"
-                  )
-                  assert len(fallback_only_ids) == fallback_records
-                  assert len(excluded_ids) == excluded_records
-                  assert meta["oneLetterPrefixes"] > 0
-                  assert meta["twoLetterPrefixes"] > 0
-                  assert meta["threeLetterPrefixes"] > 0
-
-                  indexed_ids = set()
-                  dataset_root = prefix_root + dataset + "/"
-                  for tier, buckets in (("one", meta["one"]), ("two", meta["two"]), ("three", meta["three"])):
-                      for prefix, bucket in buckets.items():
-                          filename = bucket["file"]
-                          asset = dataset_root + tier + "/" + filename
-                          assert asset in names, f"Missing {dataset} {tier}-letter prefix asset: {asset}"
-                          rows = json.loads(archive.read(asset))
-                          assert len(rows) == bucket["entries"], f"{dataset} {prefix} index count mismatch"
-                          for row in rows:
-                              assert len(row) == 8 and row[0].startswith(prefix), (
-                                  f"{dataset} entry does not match {prefix}"
-                              )
-                              indexed_ids.add(str(row[2]))
-                          if tier == "three":
-                              assert len(prefix) == 3, f"Invalid three-letter key: {prefix}"
-                              assert [row[0] for row in rows] == sorted(row[0] for row in rows), (
-                                  f"{dataset} {prefix} bucket is not sorted for binary lookup"
-                              )
-                  assert len(indexed_ids) == indexed_records, (
-                      f"{dataset} unique IDs in Latin prefix buckets: {len(indexed_ids)}"
-                  )
-                  assert indexed_ids.isdisjoint(fallback_only_ids), (
-                      f"{dataset} fallback-only IDs are duplicated in the Latin prefix index"
-                  )
-                  assert excluded_ids.isdisjoint(indexed_ids | fallback_only_ids), (
-                      f"{dataset} explicitly excluded IDs leaked into a searchable index"
-                  )
-
-                  fallback_paths = [root + dataset + "/other.json"]
-                  if dataset == "india":
-                      fallback_paths.append(root + dataset + "/ta.json")
-                  fallback_ids = set()
-                  for fallback_path in fallback_paths:
-                      assert fallback_path in names, f"Missing non-Latin fallback asset: {fallback_path}"
-                      fallback_rows = json.loads(archive.read(fallback_path))
-                      fallback_ids.update(str(row[0]) for row in fallback_rows if row and row[0])
-                  missing_fallback = fallback_only_ids - fallback_ids
-                  assert not missing_fallback, (
-                      f"{dataset} non-Latin places are missing from fallback assets: "
-                      f"{sorted(missing_fallback)[:10]}"
-                  )
-                  all_source_ids = indexed_ids | fallback_only_ids | excluded_ids
-                  assert len(all_source_ids) == source_records, (
-                      f"{dataset} source coverage after Latin + fallback: {len(all_source_ids)}"
-                  )
-
-              # Do not regress to shipping/opening the 7 MB first-letter P shard.
-              assert root + "india/p.json" not in names, "Full India P shard should not be packaged"
-              assert root + "worldwide/p.json" not in names, "Full Worldwide P shard should not be packaged"
-              assert root + "india/ta.json" in names, "Tamil India fallback shard is missing"
-              assert root + "india/other.json" in names, "Non-Latin India fallback shard is missing"
-              assert root + "worldwide/other.json" in names, "Non-Latin worldwide fallback shard is missing"
-              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
-
-              prefix_bytes = sum(info.file_size for info in archive.infolist()
-                                 if info.filename.startswith(prefix_root))
-              apk_bytes = apk.stat().st_size
-              print(
-                  f"PASS: APK contains A-Z prefix indexes for "
-                  f"{manifest['datasets']['india']['sourceUniqueRecords']:,} India and "
-                  f"{manifest['datasets']['worldwide']['sourceUniqueRecords']:,} worldwide unique places; "
-                  f"prefix assets total {prefix_bytes:,} uncompressed bytes; "
-                  f"final APK size {apk_bytes:,} bytes. "
-                  "Full first-letter source shards are not packaged."
-              )
-
-          PY
+          apk_dir="smvhoroscopeproduction/build/outputs/apk/release"
+          signed_apk="$apk_dir/smvhoroscopeproduction-release.apk"
+          unsigned_apk="$apk_dir/smvhoroscopeproduction-release-unsigned.apk"
+          apk="$signed_apk"
+          if [[ ! -s "$apk" ]]; then apk="$unsigned_apk"; fi
+          python3 scripts/verify-native-place-database.py --apk "$apk"
 
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
