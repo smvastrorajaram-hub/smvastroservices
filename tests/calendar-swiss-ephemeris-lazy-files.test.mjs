@@ -2,17 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { swissEphemerisFilesForDate } from '../public/horoscope/offline/vendor/smv-swisseph-local.mjs';
 
-test('Swiss Ephemeris selects only the pair covering the requested 600-year period', () => {
-  for (const [date, suffix] of [
-    ['0600-01-01','06'], ['1199-12-31','06'],
-    ['1200-01-01','12'], ['1799-12-31','12'],
-    ['1800-01-01','18'], ['2399-12-31','18'],
-    ['2400-01-01','24'], ['2999-12-31','24']
-  ]) {
-    assert.deepEqual(swissEphemerisFilesForDate(date), [
-      'sepl_'+suffix+'.se1',
-      'semo_'+suffix+'.se1'
-    ], date+' must select the matching Swiss Ephemeris pair');
+test('Swiss Ephemeris selects the correct pair and adjacent UTC-day coverage at range endpoints', () => {
+  const cases = [
+    ['0600-01-01', ['sepl_06.se1','semo_06.se1','sepl_00.se1','semo_00.se1']],
+    ['0600-01-02', ['sepl_06.se1','semo_06.se1']],
+    ['1199-12-31', ['sepl_06.se1','semo_06.se1']],
+    ['1200-01-01', ['sepl_12.se1','semo_12.se1']],
+    ['1799-12-31', ['sepl_12.se1','semo_12.se1']],
+    ['1800-01-01', ['sepl_18.se1','semo_18.se1']],
+    ['2399-12-31', ['sepl_18.se1','semo_18.se1']],
+    ['2400-01-01', ['sepl_24.se1','semo_24.se1']],
+    ['2999-12-30', ['sepl_24.se1','semo_24.se1']],
+    ['2999-12-31', ['sepl_24.se1','semo_24.se1','sepl_30.se1','semo_30.se1']]
+  ];
+  for (const [date, expected] of cases) {
+    assert.deepEqual(swissEphemerisFilesForDate(date), expected,
+      date + ' must load every Swiss Ephemeris pair needed for the requested date');
   }
 });
 
