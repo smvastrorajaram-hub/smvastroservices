@@ -69,6 +69,28 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
+      # Clean first: the validated compact database cache is restored afterwards,
+      # so Gradle's clean task cannot erase it.
+      - name: Clean HOROSCOPE build outputs before place database cache restore
+        run: gradle --no-daemon --no-build-cache :smvhoroscopeproduction:clean
+      - name: Compute compact place database cache key
+        id: place-db-cache-key
+        env:
+          PLACE_DB_SOURCE_HASH: ${{ hashFiles('public/horoscope/offline/places/india-manifest.json', 'public/horoscope/offline/places/india/*.json', 'scripts/build-native-worldwide-places.mjs', 'scripts/build-native-compact-place-database.py', 'scripts/verify-native-place-database.py') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GeoNames is a daily upstream export; a UTC-day component prevents
+          # a previous day's generated Worldwide database from becoming stale.
+          cache_key="smv-horoscope-place-db-v1-$(date -u +%Y%m%d)-${PLACE_DB_SOURCE_HASH}"
+          echo "key=${cache_key}" >> "$GITHUB_OUTPUT"
+          echo "Compact place database cache key prepared for the current source snapshot."
+      - name: Restore verified compact India and Worldwide database cache
+        id: restore-place-db-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
+          key: ${{ steps.place-db-cache-key.outputs.key }}
       - name: Validate HOROSCOPE Android release resources
         run: |
           set -euo pipefail
@@ -77,7 +99,7 @@ jobs:
           else
             # PR builds create an unsigned release APK so the exact packaged
             # A-Z indexes can be verified without accessing signing secrets.
-            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:assembleRelease
           fi
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
@@ -117,7 +139,7 @@ jobs:
           SMV_ANDROID_KEY_PASSWORD: ${{ secrets.SMV_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:clean :smvhoroscopeproduction:assembleRelease
+          gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:assembleRelease
       - name: Verify packaged India and worldwide offline location datasets
         shell: bash
         run: |
@@ -128,6 +150,13 @@ jobs:
           apk="$signed_apk"
           if [[ ! -s "$apk" ]]; then apk="$unsigned_apk"; fi
           python3 scripts/verify-native-place-database.py --apk "$apk"
+
+      - name: Save verified compact India and Worldwide database cache
+        if: success() && steps.restore-place-db-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
+          key: ${{ steps.place-db-cache-key.outputs.key }}
 
       - name: Verify signed APK and existing permanent certificate
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
