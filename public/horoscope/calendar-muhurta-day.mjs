@@ -11,6 +11,9 @@ import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurt
 import {calculateLocalGowriNallaNeram} from './calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1';
 
 const MIN=60000,DAY=86400000;
+// Exact UTC coverage of the retained authoritative 1800–2399 Tamil-year Asta table.
+const PUBLISHED_ASTA_START_UTC=Date.parse('1800-04-11T10:42:58Z')-330*MIN;
+const PUBLISHED_ASTA_END_UTC=Date.parse('2400-04-19T06:37:02Z')-330*MIN;
 const norm=n=>((n%360)+360)%360;
 const NAK_SPAN=360/27;
 const GRAHA_NAMES=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
@@ -143,11 +146,9 @@ export async function muhurtaDay(input){
    const venusRetrograde=typeof venus?.strength?.retrograde==='boolean'
     ?venus.strength.retrograde
     :Number.isFinite(Number(venus?.speed))?Number(venus.speed)<-1e-7:null;
-   // The published static interval table remains authoritative for its original
-   // 1801–2399 Gregorian coverage. Outside it, use the exact Swiss state already
-   // calculated for this same timestamp; never silently classify missing data as clear.
-   const civilYear=new Date(key).getUTCFullYear();
-   const usePublishedAstaTable=civilYear>=1801&&civilYear<=2399;
+   // Preserve the published table exactly over its measured 1800–2400 Tamil-year
+   // coverage. Before/after those boundaries, use the live Swiss state for this instant.
+   const usePublishedAstaTable=key>=PUBLISHED_ASTA_START_UTC&&key<PUBLISHED_ASTA_END_UTC;
    const astaState={
     mars:usePublishedAstaTable?isAsta(0,key):byName.get('செவ்வாய்')?.strength?.combustion,
     mercury:usePublishedAstaTable?isAsta(1,key):byName.get('புதன்')?.strength?.combustion,
