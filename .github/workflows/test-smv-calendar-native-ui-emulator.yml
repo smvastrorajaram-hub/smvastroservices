@@ -2,10 +2,10 @@ name: Test SMV CALENDAR Native Android UI on Emulator
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurta-engine.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "tests/calendar-graha-periods-600-2999.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurta-engine.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "tests/calendar-graha-periods-600-2999.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/verify-native-engine-runtime.mjs", "test/android-calendar-p1-ui.test.mjs", ".github/scripts/smv-calendar-emulator-smoke.sh", ".github/workflows/test-smv-calendar-native-ui-emulator.yml"]
 permissions:
   contents: read
 concurrency:
@@ -28,6 +28,8 @@ jobs:
         run: node scripts/build-native-engine-bundles.mjs smvnative/build/generated/nativeAssets
       - name: Verify native offline calculation runtime
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
+      - name: Verify Calendar five-Graha 600–2999 Swiss Ephemeris coverage
+        run: node --test tests/calendar-graha-periods-600-2999.test.mjs
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
