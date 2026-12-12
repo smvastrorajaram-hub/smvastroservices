@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Fast stratified sample benchmark for the HOROSCOPE compact offline place database.
+"""Compare quick-suggestion and indexed-prefix-only SQLite place databases.
 
-This deliberately does not invoke Gradle or assemble an Android APK. It samples
-records from every India and Worldwide shard, builds the same SQLite schema and
-search indexes, and reports measured sample bytes/timings plus a clearly-labelled
-linear size projection for the complete datasets.
+This is a stratified sample benchmark. It deliberately avoids Gradle and APK
+assembly, so database size/search trade-offs can be evaluated quickly.
 """
 from __future__ import annotations
 
@@ -23,6 +21,11 @@ if SPEC is None or SPEC.loader is None:
     raise RuntimeError("Could not import compact place database builder")
 BUILDER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILDER)
+
+PREFIXES = {
+    "India": (BUILDER.INDIA_DATASET, ["p", "pe", "per", "pera", "peram", "ch", "7", "பு"]),
+    "Worldwide": (BUILDER.WORLD_DATASET, ["p", "pe", "per", "lon", "tok", "7", "東京"]),
+}
 
 
 def stratified_indices(length: int, fraction: float) -> list[int]:
@@ -60,20 +63,16 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
         if int(manifest.get("records", 0)) < 100000 or manifest.get("license") != "CC BY 4.0":
             raise ValueError("Worldwide GeoNames manifest is incomplete or licence is invalid")
         shard_dir = root
-        # The dedicated Node sampler has already selected evenly-spaced rows
-        # within every primary-name shard. Those sample files are plain JSON;
-        # do not generate/decompress the full duplicate alias-indexed GZIP pack.
         compressed = not bool(manifest.get("sampledInput"))
         effective_fraction = 1.0 if manifest.get("sampledInput") else fraction
         expected_full = int(manifest["records"])
 
     unique: dict[str, list] = {}
-    total_rows = 0
-    sampled_rows = 0
-    shard_count = 0
+    total_rows = sampled_rows = shard_count = 0
     for key, metadata in manifest["shards"].items():
-        path = shard_dir / metadata["file"]
-        rows, raw_count = read_sample(path, effective_fraction, compressed)
+        rows, raw_count = read_sample(
+            shard_dir / metadata["file"], effective_fraction, compressed
+        )
         expected_shard_rows = int(metadata.get("records", 0))
         if raw_count != expected_shard_rows:
             raise ValueError(f"{dataset} shard count mismatch for {key}")
@@ -104,6 +103,7 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
         "inputWasPreSampled": bool(manifest.get("sampledInput")),
     }
 
+
 def gzip_file(source: Path, target: Path) -> int:
     with source.open("rb") as src, target.open("wb") as raw_target:
         with gzip.GzipFile(fileobj=raw_target, mode="wb", compresslevel=9, mtime=0) as dst:
@@ -115,88 +115,179 @@ def gzip_file(source: Path, target: Path) -> int:
     return target.stat().st_size
 
 
-def run(args: argparse.Namespace) -> dict:
-    india_rows, india_stats = collect_sample(args.india, "india", args.sample_fraction)
-    world_rows, world_stats = collect_sample(args.worldwide, "worldwide", args.sample_fraction)
-    output = args.output
-    output.mkdir(parents=True, exist_ok=True)
-    database = output / "sample.sqlite"
-    compressed = output / "sample.sqlite.gz"
+def query_indexed_prefix(connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = 35):
+    normalized = BUILDER.normalize_name(prefix)
+    if not normalized:
+        return []
+    if normalized[0].isdigit():
+        order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
+    else:
+        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+    return connection.execute(f"""
+        SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
+               p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
+        FROM search_terms t
+        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        WHERE t.dataset=? AND t.term GLOB ?
+        GROUP BY p.id
+        ORDER BY {order}
+        LIMIT ?
+    """, (dataset, normalized + "*", limit)).fetchall()
+
+
+def measure_queries(connection: sqlite3.Connection, use_quick: bool, repetitions: int = 30) -> dict:
+    report: dict = {}
+    for label, (dataset, prefixes) in PREFIXES.items():
+        timings: dict = {}
+        for prefix in prefixes:
+            query = (
+                (lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p))
+                if use_quick
+                else (lambda p=prefix, d=dataset: query_indexed_prefix(connection, d, p))
+            )
+            query()  # warm SQLite page cache before timing repeated interactive lookups
+            durations = []
+            rows = []
+            for _ in range(repetitions):
+                started = time.perf_counter()
+                rows = query()
+                durations.append((time.perf_counter() - started) * 1000)
+            ordered = sorted(durations)
+            timings[prefix] = {
+                "results": len(rows),
+                "medianMs": round(statistics.median(durations), 3),
+                "p95Ms": round(ordered[min(len(ordered) - 1, int(len(ordered) * 0.95))], 3),
+            }
+        report[label] = timings
+    return report
+
+
+def build_variant(
+    name: str,
+    output: Path,
+    india_rows: list,
+    world_rows: list,
+    with_quick_suggestions: bool,
+) -> dict:
+    database = output / f"{name}.sqlite"
+    compressed = output / f"{name}.sqlite.gz"
     database.unlink(missing_ok=True)
     compressed.unlink(missing_ok=True)
-
     connection = sqlite3.connect(database)
-    quick_buckets: dict = {}
+    quick_buckets: dict | None = {} if with_quick_suggestions else None
     started = time.perf_counter()
     try:
         BUILDER.create_schema(connection)
         india_meta = BUILDER.insert_dataset(
-            connection, BUILDER.INDIA_DATASET, india_rows,
-            len({str(row[0]) for row in india_rows}), quick_buckets
+            connection, BUILDER.INDIA_DATASET, india_rows, len(india_rows), quick_buckets
         )
         connection.commit()
         world_meta = BUILDER.insert_dataset(
-            connection, BUILDER.WORLD_DATASET, world_rows,
-            len({str(row[0]) for row in world_rows}), quick_buckets
+            connection, BUILDER.WORLD_DATASET, world_rows, len(world_rows), quick_buckets
         )
         connection.commit()
-        quick_count = BUILDER.write_quick_suggestions(connection, quick_buckets)
+        quick_count = (
+            BUILDER.write_quick_suggestions(connection, quick_buckets)
+            if quick_buckets is not None else 0
+        )
         connection.commit()
+        if not with_quick_suggestions:
+            connection.execute("DROP TABLE quick_suggestions")
+            connection.commit()
         connection.execute("ANALYZE")
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
-            raise RuntimeError(f"SQLite integrity_check failed: {integrity}")
-        search_timings = BUILDER.run_benchmarks(connection)
-        query_plan = connection.execute(
+            raise RuntimeError(f"{name}: SQLite integrity_check failed: {integrity}")
+        search_timings = measure_queries(connection, with_quick_suggestions)
+        direct_plan = connection.execute(
             "EXPLAIN QUERY PLAN SELECT place_id FROM search_terms WHERE dataset=? AND term GLOB ?",
             (BUILDER.INDIA_DATASET, "per*")
         ).fetchall()
-        query_plan_text = " ".join(str(row[-1]) for row in query_plan)
-        if "SEARCH" not in query_plan_text or "PRIMARY KEY" not in query_plan_text.upper():
-            raise RuntimeError("SQLite prefix query is not using the indexed search_terms primary key")
+        direct_plan_text = " ".join(str(row[-1]) for row in direct_plan)
+        if "SEARCH" not in direct_plan_text or "PRIMARY KEY" not in direct_plan_text.upper():
+            raise RuntimeError(f"{name}: indexed prefix lookup is not using the search_terms primary key")
         connection.commit()
+        query_comparison = {}
+        for label, (dataset, prefixes) in PREFIXES.items():
+            query_comparison[label] = {}
+            for prefix in prefixes:
+                if with_quick_suggestions:
+                    quick_ids = [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
+                else:
+                    quick_ids = []
+                direct_ids = [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                if with_quick_suggestions:
+                    overlap = len(set(quick_ids).intersection(direct_ids))
+                    query_comparison[label][prefix] = {
+                        "quickResults": len(quick_ids),
+                        "indexedResults": len(direct_ids),
+                        "top35Overlap": overlap,
+                    }
     finally:
         connection.close()
 
     raw_bytes = database.stat().st_size
     gzip_bytes = gzip_file(database, compressed)
+    elapsed = time.perf_counter() - started
+    return {
+        "sqliteBytes": raw_bytes,
+        "gzipLevel9Bytes": gzip_bytes,
+        "quickSuggestionRows": quick_count,
+        "integrityCheck": integrity,
+        "prefixQueryPlan": direct_plan_text,
+        "buildAndSearchSeconds": round(elapsed, 3),
+        "searchBenchmarks": search_timings,
+        "quickVsDirectTop35": query_comparison if with_quick_suggestions else None,
+        "databaseFile": str(compressed),
+    }
+
+
+def run(args: argparse.Namespace) -> dict:
+    india_rows, india_stats = collect_sample(args.india, "india", args.sample_fraction)
+    world_rows, world_stats = collect_sample(args.worldwide, "worldwide", args.sample_fraction)
+    output = args.output
+    output.mkdir(parents=True, exist_ok=True)
+    quick = build_variant("sample-with-quick", output, india_rows, world_rows, True)
+    indexed = build_variant("sample-index-only", output, india_rows, world_rows, False)
+
     full_records = india_stats["fullUniqueRecords"] + world_stats["fullUniqueRecords"]
     sample_records = india_stats["sampleUniqueRecords"] + world_stats["sampleUniqueRecords"]
-    projection_factor = full_records / sample_records
-    projected_gzip = round(gzip_bytes * projection_factor)
-    projected_raw = round(raw_bytes * projection_factor)
+    factor = full_records / sample_records
+
+    def projection(variant: dict) -> dict:
+        projected = round(variant["gzipLevel9Bytes"] * factor)
+        return {
+            "estimatedFullGzipBytes": projected,
+            "estimatedFullGzipMiB": round(projected / (1024 * 1024), 2),
+            "estimatedFullSqliteBytes": round(variant["sqliteBytes"] * factor),
+            "method": "sample GZIP bytes scaled by full unique record count / sampled unique record count",
+            "caution": "Linear projection only. It is not a full database build or APK measurement.",
+        }
+
+    saving = quick["gzipLevel9Bytes"] - indexed["gzipLevel9Bytes"]
     report = {
-        "measurementType": "stratified sample; not a full APK build",
+        "measurementType": "same stratified sample, side-by-side database variants; not a full APK build",
         "sampleFractionRequested": args.sample_fraction,
-        "elapsedSeconds": round(time.perf_counter() - started, 3),
+        "sampleRecords": sample_records,
         "datasets": {"india": india_stats, "worldwide": world_stats},
-        "sampleTotals": {
-            "records": sample_records,
-            "searchTerms": {
-                "india": india_meta["sourceSearchTerms"],
-                "worldwide": world_meta["sourceSearchTerms"],
-            },
-            "quickSuggestionRows": quick_count,
+        "variants": {
+            "quickSuggestions": {**quick, "linearProjection": projection(quick)},
+            "indexedPrefixOnly": {**indexed, "linearProjection": projection(indexed)},
         },
-        "measuredSample": {
-            "sqliteBytes": raw_bytes,
-            "gzipLevel9Bytes": gzip_bytes,
-            "integrityCheck": integrity,
-            "prefixQueryPlan": query_plan_text,
-            "searchBenchmarks": search_timings,
-        },
-        "linearProjection": {
-            "method": "sample compressed bytes scaled by full unique record count / sampled unique record count",
-            "estimatedFullSqliteBytes": projected_raw,
-            "estimatedFullGzipBytes": projected_gzip,
-            "estimatedFullGzipMiB": round(projected_gzip / (1024 * 1024), 2),
-            "caution": "Estimate only. Full-dataset alias distribution, quick-suggestion saturation and compression ratio can change the final size. APK size requires a separate packaging measurement.",
+        "comparison": {
+            "quickSuggestionsBytesSavedByRemovingTable": saving,
+            "sampleGzipReductionPercent": round(saving / quick["gzipLevel9Bytes"] * 100, 2),
+            "fullDatasetEstimatedGzipReductionMiB": round(
+                (projection(quick)["estimatedFullGzipBytes"]
+                 - projection(indexed)["estimatedFullGzipBytes"]) / (1024 * 1024), 2
+            ),
+            "warning": "Check 1- and 2-character latency before selecting indexed-prefix-only for production.",
         },
     }
     (output / "benchmark-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print("COMPACT DATABASE SAMPLE BENCHMARK")
+    print("QUICK SUGGESTIONS VS INDEXED-PREFIX-ONLY DATABASE BENCHMARK")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return report
 
