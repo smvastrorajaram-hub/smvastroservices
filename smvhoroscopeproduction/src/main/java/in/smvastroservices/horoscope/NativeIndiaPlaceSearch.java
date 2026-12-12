@@ -154,7 +154,7 @@ final class NativeIndiaPlaceSearch {
                 JSONArray aliasRows = row.optJSONArray(8);
                 if (aliasRows != null) {
                     for (int j = 0; j < aliasRows.length(); j++) {
-                        String alias = aliasRows.optString(j, "").trim().toLowerCase(Locale.ROOT);
+                        String alias = normalize(aliasRows.optString(j, ""));
                         if (!alias.isEmpty() && !aliases.contains(alias)) aliases.add(alias);
                     }
                 }
