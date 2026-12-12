@@ -182,7 +182,7 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /PR builds create an unsigned release APK/);
   const signedBuildStep = horoscope.slice(
     horoscope.indexOf('- name: Build and sign SMV HOROSCOPE Release APK only'),
-    horoscope.indexOf('- name: Verify packaged India and worldwide offline location datasets')
+    horoscope.indexOf('- name: Verify packaged India and worldwide compact place database')
   );
   assert.ok(signedBuildStep.includes("if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}"));
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
