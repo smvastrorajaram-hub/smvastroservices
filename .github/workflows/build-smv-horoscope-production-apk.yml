@@ -137,15 +137,22 @@ jobs:
               assert prefix_manifest_path in names, "A-Z prefix index manifest is missing from APK"
               manifest = json.loads(archive.read(prefix_manifest_path))
 
-              expected = {"india": 557995, "worldwide": 230457}
-              for dataset, expected_records in expected.items():
+              for dataset in ("india", "worldwide"):
                   meta = manifest["datasets"][dataset]
-                  assert meta["sourceUniqueRecords"] == expected_records, (
-                      f"{dataset} source records: {meta.get('sourceUniqueRecords')}"
-                  )
-                  assert meta["indexedUniqueRecords"] == expected_records, (
+                  source_records = meta["sourceUniqueRecords"]
+                  if dataset == "india":
+                      assert source_records == 557995, (
+                          f"Unexpected India canonical source count: {source_records}"
+                      )
+                  else:
+                      # GeoNames worldwide cities are updated regularly. Verify against
+                      # the same build's downloaded manifest, not a frozen historical total.
+                      assert source_records >= 100000, (
+                          f"Worldwide source dataset looks incomplete: {source_records}"
+                      )
+                  assert meta["indexedUniqueRecords"] == source_records, (
                       f"{dataset} A-Z prefix index covers only {meta.get('indexedUniqueRecords')} "
-                      f"of {expected_records} source records"
+                      f"of {source_records} source records"
                   )
                   assert meta["oneLetterPrefixes"] > 0
                   assert meta["twoLetterPrefixes"] > 0
@@ -185,8 +192,9 @@ jobs:
               prefix_bytes = sum(info.file_size for info in archive.infolist()
                                  if info.filename.startswith(prefix_root))
               print(
-                  f"PASS: APK contains A-Z prefix indexes for {expected['india']:,} India and "
-                  f"{expected['worldwide']:,} worldwide unique places; "
+                  f"PASS: APK contains A-Z prefix indexes for "
+                  f"{manifest['datasets']['india']['sourceUniqueRecords']:,} India and "
+                  f"{manifest['datasets']['worldwide']['sourceUniqueRecords']:,} worldwide unique places; "
                   f"prefix assets total {prefix_bytes:,} uncompressed bytes. "
                   "Full first-letter P shards are not packaged."
               )
