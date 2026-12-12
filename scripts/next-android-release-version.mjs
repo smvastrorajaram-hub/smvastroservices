@@ -46,6 +46,10 @@ export function versionNameFromAndroidReleaseTag(tag, appId) {
   if (appId === 'horoscope') {
     match = /^smv-horoscope-apk-(v[1-9][0-9]*\.[0-9]{1,3})-run-[0-9]+$/.exec(value);
     if (match) return match[1];
+    // Current signed-only workflow publishes smv-horoscope-vX.Y-run-N.
+    // Parse its production tag form to prevent an older version being allocated.
+    match = /^smv-horoscope-(v[1-9][0-9]*\.[0-9]{1,3})-run-[0-9]+$/.exec(value);
+    if (match) return match[1];
     match = /^smv-horoscope-calendar-apks-(v[1-9][0-9]*\.[0-9]{1,3})-v[1-9][0-9]*\.[0-9]{1,3}-run-[0-9]+$/.exec(value);
     return match?.[1] || null;
   }
