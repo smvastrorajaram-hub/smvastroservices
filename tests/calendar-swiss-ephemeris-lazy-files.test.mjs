@@ -36,15 +36,21 @@ test('Calendar does not block on a stale loaded-file status snapshot and still f
     'the provider must still reject Moshier or any non-SWIEPH result');
 });
 
-test('Calendar versioned cache keeps Swiss runtime code coherent across Calendar releases', async () => {
+test('Calendar release-keys Swiss runtime code inside the shared offline cache', async () => {
   const fs = await import('node:fs/promises');
   const sw = await fs.readFile(new URL('../public/horoscope/calendar/sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes('function isCalendarSwissRuntimeCode(url)'),
     'the Calendar service worker explicitly identifies Swiss runtime JavaScript');
-  assert.ok(sw.includes("const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c));"),
-    'fresh Swiss JavaScript is installed into the current Calendar release cache');
-  assert.ok(sw.includes('const target=await caches.open(versionedSwissCode?CACHE:placeAsset?LOCATION_CACHE:OFFLINE_CACHE);'),
-    'Swiss JavaScript fetches are served from the current Calendar release cache, not stale shared offline code');
+  assert.ok(sw.includes('function calendarSwissRuntimeCacheRequest(url)'),
+    'Swiss runtime modules receive a Calendar-release-specific key');
+  assert.ok(sw.includes("const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);"),
+    'Swiss JavaScript remains in the existing shared offline cache');
+  assert.ok(sw.includes('versionedSwissCode?calendarSwissRuntimeCacheRequest(url):new Request(url'),
+    'the install prefetch stores Swiss JavaScript under its current release key');
+  assert.ok(sw.includes('const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);'),
+    'the existing shared offline-cache boundary is preserved');
+  assert.ok(sw.includes('const hit=versionedSwissCode?await target.match(swissRuntimeKey):'),
+    'Calendar never reuses an unversioned stale Swiss module from an earlier release');
   for (const file of [
     'wasm-provider.mjs',
     'swiss_vedic.browser.mjs',
@@ -54,5 +60,5 @@ test('Calendar versioned cache keeps Swiss runtime code coherent across Calendar
     'vendor/smv-swisseph-local.mjs',
     'vendor/wasm/swisseph.mjs',
     'vendor/wasm/swisseph.js'
-  ]) assert.ok(sw.includes('../offline/'+file), file+' is release-versioned for Calendar');
+  ]) assert.ok(sw.includes('../offline/'+file), file+' is release-keyed for Calendar');
 });
