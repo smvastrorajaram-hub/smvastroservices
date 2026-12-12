@@ -180,7 +180,11 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   // permanent signing, artifact upload and publication remain signed-event-only.
   assert.match(horoscope, /SMV_SIGNED_RELEASE:.*github\.event_name/);
   assert.match(horoscope, /PR builds create an unsigned release APK/);
-  assert.match(horoscope, /- name: Build and sign SMV HOROSCOPE Release APK only\\s+if: \\$\\{\\{ env\\.SMV_SIGNED_RELEASE == 'true' \\}\\}/);
+  const signedBuildStep = horoscope.slice(
+    horoscope.indexOf('- name: Build and sign SMV HOROSCOPE Release APK only'),
+    horoscope.indexOf('- name: Verify packaged India and worldwide offline location datasets')
+  );
+  assert.ok(signedBuildStep.includes("if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}"));
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
   for (const workflow of [horoscope, calendar]) {
