@@ -71,6 +71,30 @@ async function solarIngress(year){
   ingressCache.set(year,promise);
   return promise;
 }
+function isSwissCoverageBoundaryError(error){
+  return String(error?.message||error).includes('Swiss .se1 planetary data not used; alternate ephemeris fallback is forbidden.');
+}
+async function firstSwissCoverageTimestamp(startTs,endTs){
+  const cache=new Map();
+  let low=startTs;
+  try{await stateAt(startTs,cache);return startTs;}
+  catch(error){if(!isSwissCoverageBoundaryError(error))throw error;}
+  let high=null;
+  // The first .se1 block has a short interpolation warm-up at its lower edge.
+  // Find the first instant for which every Calendar Graha is truly SWIEPH.
+  for(let ts=startTs+SAMPLE_STEP;ts<endTs;ts+=SAMPLE_STEP){
+    try{await stateAt(ts,cache);high=ts;break;}
+    catch(error){if(!isSwissCoverageBoundaryError(error))throw error;low=ts;}
+  }
+  if(high===null)throw new Error('Swiss Ephemeris .se1 files do not cover the beginning of the supported Calendar range.');
+  while(high-low>1000){
+    const mid=Math.floor(((low+high)/2)/1000)*1000;
+    try{await stateAt(mid,cache);high=mid;}
+    catch(error){if(!isSwissCoverageBoundaryError(error))throw error;low=mid;}
+  }
+  await stateAt(high,cache);
+  return high;
+}
 async function tamilSolarYearFor(date,year){
   const ingress=await solarIngress(year);
   // The Calendar selects its annual row by the local IST civil-date label,
@@ -78,8 +102,9 @@ async function tamilSolarYearFor(date,year){
   const ingressCivilDate=isoDate(ingress+IST);
   const startYear=String(date)>=ingressCivilDate?year:year-1;
   if(startYear<599||startYear>2999)throw new RangeError('Tamil solar year falls outside the Calendar supported civil range.');
-  const start=startYear<600?Date.UTC(600,0,1):await solarIngress(startYear);
+  let start=startYear<600?Date.UTC(600,0,1):await solarIngress(startYear);
   const end=startYear>=2999?Date.UTC(3000,0,1):await solarIngress(startYear+1);
+  if(startYear<600)start=await firstSwissCoverageTimestamp(start,end);
   return {startYear,start,end,clippedStart:startYear<600,clippedEnd:startYear>=2999};
 }
 function boundaryFor(key,low,high,lowValue,cache){
