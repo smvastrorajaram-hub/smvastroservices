@@ -138,6 +138,15 @@ public final class NativeHoroscopeActivity extends Activity {
         super.onCreate(state);
         deleteSharedPreferences("smv-horoscope-native-auth");
         buildUi();
+        // Expand the compressed shared place database on a background worker at
+        // startup so the first typed location prefix is not blocked by extraction.
+        locationWorker.submit(() -> {
+            try {
+                NativePlaceDatabase.prepare(getApplicationContext());
+            } catch (Exception ignored) {
+                // A later search retries extraction and reports an actionable error.
+            }
+        });
         status.setText("Swiss Ephemeris கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.HOROSCOPE)
