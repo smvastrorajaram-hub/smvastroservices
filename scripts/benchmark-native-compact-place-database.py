@@ -136,6 +136,78 @@ def query_indexed_prefix(connection: sqlite3.Connection, dataset: int, prefix: s
 
 
 
+def query_dictionary_prefix(connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = 35):
+    """Prefix lookup through a deduplicated term dictionary and integer postings."""
+    normalized = BUILDER.normalize_name(prefix)
+    if not normalized:
+        return []
+    if normalized[0].isdigit():
+        order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
+    else:
+        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+    return connection.execute(f"""
+        SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
+               p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
+        FROM term_dictionary d
+        CROSS JOIN search_terms t
+        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        WHERE d.dataset=? AND d.term GLOB ?
+          AND t.dataset=d.dataset AND t.term_id=d.term_id
+        GROUP BY p.id
+        ORDER BY {order}
+        LIMIT ?
+    """, (dataset, normalized + "*", limit)).fetchall()
+
+
+def query_dictionary_database(connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = 35):
+    normalized = BUILDER.normalize_name(prefix)
+    if not normalized:
+        return []
+    if len(normalized) <= 1:
+        return BUILDER.query_quick_suggestions(connection, dataset, normalized, limit)
+    return query_dictionary_prefix(connection, dataset, normalized, limit)
+
+
+def compact_search_terms_to_dictionary(connection: sqlite3.Connection) -> dict:
+    """Replace repeated UTF-8 term text in postings with integer dictionary IDs."""
+    connection.executescript("""
+        CREATE TABLE term_dictionary (
+            dataset INTEGER NOT NULL,
+            term_id INTEGER NOT NULL,
+            term TEXT NOT NULL COLLATE BINARY,
+            PRIMARY KEY (dataset, term_id),
+            UNIQUE (dataset, term)
+        ) WITHOUT ROWID;
+
+        INSERT INTO term_dictionary(dataset, term_id, term)
+        SELECT dataset,
+               ROW_NUMBER() OVER (PARTITION BY dataset ORDER BY term) - 1,
+               term
+        FROM (SELECT DISTINCT dataset, term FROM search_terms);
+
+        CREATE TABLE search_terms_compact (
+            dataset INTEGER NOT NULL,
+            term_id INTEGER NOT NULL,
+            place_id INTEGER NOT NULL,
+            score INTEGER NOT NULL,
+            PRIMARY KEY (dataset, term_id, place_id)
+        ) WITHOUT ROWID;
+
+        INSERT INTO search_terms_compact(dataset, term_id, place_id, score)
+        SELECT t.dataset, d.term_id, t.place_id, t.score
+        FROM search_terms t
+        JOIN term_dictionary d
+          ON d.dataset=t.dataset AND d.term=t.term;
+
+        DROP TABLE search_terms;
+        ALTER TABLE search_terms_compact RENAME TO search_terms;
+    """)
+    return {
+        "termDictionaryRows": connection.execute("SELECT COUNT(*) FROM term_dictionary").fetchone()[0],
+        "searchTermLinks": connection.execute("SELECT COUNT(*) FROM search_terms").fetchone()[0],
+    }
+
+
 def query_legacy_quick_or_indexed(connection: sqlite3.Connection, dataset: int, prefix: str):
     normalized = BUILDER.normalize_name(prefix)
     if len(normalized) <= 2:
@@ -152,6 +224,8 @@ def measure_queries(connection: sqlite3.Connection, mode: str, repetitions: int 
                 query = lambda p=prefix, d=dataset: query_legacy_quick_or_indexed(connection, d, p)
             elif mode == "hybrid":
                 query = lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p)
+            elif mode == "hybrid_dictionary":
+                query = lambda p=prefix, d=dataset: query_dictionary_database(connection, d, p)
             elif mode == "index_only":
                 query = lambda p=prefix, d=dataset: query_indexed_prefix(connection, d, p)
             else:
@@ -180,6 +254,7 @@ def build_variant(
     world_rows: list,
     quick_prefix_lengths: tuple[int, ...] | None,
     mode: str,
+    dictionary_terms: bool = False,
 ) -> dict:
     database = output / f"{name}.sqlite"
     compressed = output / f"{name}.sqlite.gz"
@@ -210,18 +285,53 @@ def build_variant(
         if quick_buckets is None:
             connection.execute("DROP TABLE quick_suggestions")
             connection.commit()
+
+        dictionary_parity = None
+        dictionary_stats = None
+        if dictionary_terms:
+            reference_ids = {
+                (label, prefix): [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                for label, (dataset, prefixes) in PREFIXES.items()
+                for prefix in prefixes
+            }
+            dictionary_stats = compact_search_terms_to_dictionary(connection)
+            dictionary_parity = {}
+            for label, (dataset, prefixes) in PREFIXES.items():
+                dictionary_parity[label] = {}
+                for prefix in prefixes:
+                    actual_ids = [row[0] for row in query_dictionary_prefix(connection, dataset, prefix)]
+                    expected_ids = reference_ids[(label, prefix)]
+                    dictionary_parity[label][prefix] = {
+                        "match": actual_ids == expected_ids,
+                        "results": len(actual_ids),
+                    }
+            if not all(entry["match"] for group in dictionary_parity.values() for entry in group.values()):
+                raise RuntimeError(f"{name}: dictionary lookup changed ordered top-35 results")
         connection.execute("ANALYZE")
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise RuntimeError(f"{name}: SQLite integrity_check failed: {integrity}")
         search_timings = measure_queries(connection, mode)
-        direct_plan = connection.execute(
-            "EXPLAIN QUERY PLAN SELECT place_id FROM search_terms WHERE dataset=? AND term GLOB ?",
-            (BUILDER.INDIA_DATASET, "per*")
-        ).fetchall()
+        if dictionary_terms:
+            direct_plan = connection.execute("""
+                EXPLAIN QUERY PLAN
+                SELECT t.place_id
+                FROM term_dictionary d
+                CROSS JOIN search_terms t
+                WHERE d.dataset=? AND d.term GLOB ?
+                  AND t.dataset=d.dataset AND t.term_id=d.term_id
+            """, (BUILDER.INDIA_DATASET, "per*")).fetchall()
+        else:
+            direct_plan = connection.execute(
+                "EXPLAIN QUERY PLAN SELECT place_id FROM search_terms WHERE dataset=? AND term GLOB ?",
+                (BUILDER.INDIA_DATASET, "per*")
+            ).fetchall()
         direct_plan_text = " ".join(str(row[-1]) for row in direct_plan)
-        if "SEARCH" not in direct_plan_text or "PRIMARY KEY" not in direct_plan_text.upper():
-            raise RuntimeError(f"{name}: indexed prefix lookup is not using the search_terms primary key")
+        if "SEARCH" not in direct_plan_text or (
+            "TERM_DICTIONARY" not in direct_plan_text.upper()
+            if dictionary_terms else "PRIMARY KEY" not in direct_plan_text.upper()
+        ):
+            raise RuntimeError(f"{name}: indexed prefix lookup is not using the expected term index")
         connection.commit()
         quick_vs_indexed = {}
         for label, (dataset, prefixes) in PREFIXES.items():
@@ -232,9 +342,14 @@ def build_variant(
                     if mode == "legacy_quick"
                     else [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
                     if mode == "hybrid"
+                    else [row[0] for row in query_dictionary_database(connection, dataset, prefix)]
+                    if mode == "hybrid_dictionary"
                     else []
                 )
-                direct_ids = [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                direct_ids = (
+                    [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
+                    if not dictionary_terms else reference_ids[(label, prefix)]
+                )
                 if mode != "index_only":
                     quick_vs_indexed[label][prefix] = {
                         "selectedResults": len(selected_ids),
@@ -258,6 +373,12 @@ def build_variant(
         "searchBenchmarks": search_timings,
         "selectedVsIndexedTop35": quick_vs_indexed if mode != "index_only" else None,
         "databaseFile": str(compressed),
+        "dictionaryStorage": dictionary_stats,
+        "dictionaryTop35MatchesStringStorage": (
+            all(entry["match"] for group in dictionary_parity.values() for entry in group.values())
+            if dictionary_parity is not None else None
+        ),
+        "dictionaryParityByQuery": dictionary_parity,
     }
 
 
@@ -288,6 +409,10 @@ def run(args: argparse.Namespace) -> dict:
     indexed = build_variant(
         "sample-index-only", output, india_rows, world_rows, None, "index_only"
     )
+    dictionary = build_variant(
+        "sample-hybrid-dictionary", output, india_rows, world_rows, (1,),
+        "hybrid_dictionary", dictionary_terms=True
+    )
 
     full_records = india_stats["fullUniqueRecords"] + world_stats["fullUniqueRecords"]
     sample_records = india_stats["sampleUniqueRecords"] + world_stats["sampleUniqueRecords"]
@@ -296,6 +421,9 @@ def run(args: argparse.Namespace) -> dict:
         "legacyQuickOneAndTwoCharacters": {**legacy, "linearProjection": full_projection(legacy, factor)},
         "hybridQuickOnePrefixTwoPlus": {**hybrid, "linearProjection": full_projection(hybrid, factor)},
         "indexedPrefixOnly": {**indexed, "linearProjection": full_projection(indexed, factor)},
+        "hybridOneCharQuickDictionaryTerms": {
+            **dictionary, "linearProjection": full_projection(dictionary, factor)
+        },
     }
 
     saving = legacy["gzipLevel9Bytes"] - hybrid["gzipLevel9Bytes"]
@@ -319,13 +447,28 @@ def run(args: argparse.Namespace) -> dict:
                 for dataset in hybrid["selectedVsIndexedTop35"].values()
                 for entry in dataset.values()
             ),
+            "dictionaryTermTop35MatchesOriginalForAllBenchmarkedQueries": bool(
+                dictionary["dictionaryTop35MatchesStringStorage"]
+            ),
+            "dictionarySampleBytesSavedVsHybrid": (
+                hybrid["gzipLevel9Bytes"] - dictionary["gzipLevel9Bytes"]
+            ),
+            "dictionarySampleReductionPercentVsHybrid": round(
+                (hybrid["gzipLevel9Bytes"] - dictionary["gzipLevel9Bytes"])
+                / hybrid["gzipLevel9Bytes"] * 100, 2
+            ),
+            "dictionaryFullDatasetEstimatedGzipReductionMiBVsHybrid": round(
+                (variants["hybridQuickOnePrefixTwoPlus"]["linearProjection"]["estimatedFullGzipBytes"]
+                 - variants["hybridOneCharQuickDictionaryTerms"]["linearProjection"]["estimatedFullGzipBytes"])
+                / (1024 * 1024), 2
+            ),
             "recommendationGuard": "Do not ship hybrid unless one-character quick lookup stays fast and all required search examples remain covered.",
         },
     }
     (output / "benchmark-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print("LEGACY VS HYBRID VS INDEXED-PREFIX-ONLY DATABASE BENCHMARK")
+    print("LEGACY VS HYBRID VS INDEXED-ONLY VS DEDUPLICATED TERM DICTIONARY BENCHMARK")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return report
 
@@ -348,6 +491,11 @@ def self_test() -> None:
         quick = build_variant("quick-test", output, india_rows, world_rows, (1, 2), "legacy_quick")
         hybrid = build_variant("hybrid-test", output, india_rows, world_rows, (1,), "hybrid")
         indexed = build_variant("indexed-test", output, india_rows, world_rows, None, "index_only")
+        dictionary = build_variant(
+            "dictionary-test", output, india_rows, world_rows, (1,),
+            "hybrid_dictionary", dictionary_terms=True
+        )
+        assert dictionary["dictionaryTop35MatchesStringStorage"] is True
         quick_db = output / "quick-test.sqlite"
         indexed_db = output / "indexed-test.sqlite"
         with sqlite3.connect(quick_db) as connection:
@@ -372,12 +520,16 @@ def self_test() -> None:
             assert [row[1] for row in query_indexed_prefix(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
         assert quick_table == 1 and quick_rows > 0
         assert indexed_table == 0 and indexed["quickSuggestionRows"] == 0
-        assert quick["integrityCheck"] == hybrid["integrityCheck"] == indexed["integrityCheck"] == "ok"
+        assert quick["integrityCheck"] == hybrid["integrityCheck"] == indexed["integrityCheck"] == dictionary["integrityCheck"] == "ok"
         assert quick["gzipLevel9Bytes"] > hybrid["gzipLevel9Bytes"] > indexed["gzipLevel9Bytes"]
         with sqlite3.connect(output / "hybrid-test.sqlite") as connection:
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "பு")] == ["புதியூர்"]
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
-    print("PASS: legacy, hybrid and indexed-prefix-only variants build and preserve Unicode/numeric search")
+    with sqlite3.connect(output / "dictionary-test.sqlite") as connection:
+        assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "per")] == ["Perambalur"]
+        assert [row[1] for row in query_dictionary_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
+        assert [row[1] for row in query_dictionary_database(connection, BUILDER.INDIA_DATASET, "7")] == ["7LC"]
+    print("PASS: legacy, hybrid, indexed-only and dictionary variants preserve ordered prefix results")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
