@@ -36,8 +36,11 @@ function compareQuick(a, b) {
 }
 
 function comparePrefix(a, b) {
-  return a[0].localeCompare(b[0]) || a[1] - b[1]
-    || b[7] - a[7] || a[3].localeCompare(b[3]);
+  // Match Java String.compareTo exactly so the runtime lower-bound search
+  // sees the same UTF-16 code-unit order used to write each bucket.
+  const nameOrder = a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+  return nameOrder || a[1] - b[1]
+    || b[7] - a[7] || (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : 0);
 }
 
 function addQuick(map, prefix, id, entry) {
@@ -248,14 +251,11 @@ export async function buildNativePlacePrefixIndexes(indiaRoot, worldRoot, output
   const prefixRoot = path.join(outputRoot, 'native', 'places', 'prefix');
   await mkdir(prefixRoot, {recursive: true});
 
-  const [india, worldwide] = await Promise.all([
-    loadIndia(indiaRoot),
-    loadWorldwide(worldRoot)
-  ]);
-  const [indiaMeta, worldwideMeta] = await Promise.all([
-    writeDataset(prefixRoot, 'india', india),
-    writeDataset(prefixRoot, 'worldwide', worldwide)
-  ]);
+  // Build sequentially to keep peak memory predictable on CI runners.
+  const india = await loadIndia(indiaRoot);
+  const indiaMeta = await writeDataset(prefixRoot, 'india', india);
+  const worldwide = await loadWorldwide(worldRoot);
+  const worldwideMeta = await writeDataset(prefixRoot, 'worldwide', worldwide);
   const manifest = {
     version: 1,
     strategy: 'A-Z one-letter quick suggestions, two-letter quick suggestions, three-letter full prefix buckets',
