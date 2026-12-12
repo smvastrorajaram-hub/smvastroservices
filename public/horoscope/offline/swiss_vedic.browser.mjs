@@ -225,8 +225,8 @@ function swissSunEquatorialAtUtcMs(utcMs){
 function setEphe(){ swe.set_ephe_path('/sweph'); return '/sweph'; }
 function requiredSwissEpheFiles(date){
  const year=Number(String(date||'').slice(0,4));
- if(!Number.isInteger(year)||year<600||year>3000)return [];
- const suffix=year===3000?'30':['06','12','18','24'][Math.floor((year-600)/600)];
+ if(!Number.isInteger(year)||year<599||year>3000)return [];
+ const suffix=year===599?'00':year===3000?'30':['06','12','18','24'][Math.floor((year-600)/600)];
  const files=['sepl_'+suffix+'.se1','semo_'+suffix+'.se1'];
  if(year===600&&String(date).slice(5,10)==='01-01')files.push('sepl_00.se1','semo_00.se1');
  if(year===2999&&String(date).slice(5,10)==='12-31')files.push('sepl_30.se1','semo_30.se1');
@@ -577,7 +577,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const [y,mo,d]=ds.split('-').map(Number);
   // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>(allowAdjacentYear?3000:2999)||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
+  if(y<(allowAdjacentYear?599:600)||y>(allowAdjacentYear?3000:2999)||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const localTotalSeconds=hh*3600+mm*60+ss;
@@ -735,7 +735,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330,all
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const [y,mo,d]=ds.split('-').map(Number);
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>(allowAdjacentYear?3000:2999)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
+  if(y<(allowAdjacentYear?599:600)||y>(allowAdjacentYear?3000:2999)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
     throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
