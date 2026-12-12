@@ -10,22 +10,26 @@ const worldwide = read('smvhoroscopeproduction/src/main/java/in/smvastroservices
 const gradle = read('smvhoroscopeproduction/build.gradle');
 const workflow = read('.github/workflows/build-smv-horoscope-production-apk.yml');
 
-test('Dina porutham uses the traditional modulo-9 pass remainders for all 729 pairs', () => {
+test('Dina porutham uses the modulo-9 pass set and restores 17/27 across all 729 pairs', () => {
   assert.match(marriage, /\[0,2,4,6,8\]\.includes\(d%9\)/);
-  let corrected = 0;
+  const expectedDistances = new Set([2,4,6,8,9,11,13,15,17,18,20,22,24,26,27]);
+  const pairCounts = new Map();
+  let inspected = 0;
+  let passed = 0;
   for (let bride = 0; bride < 27; bride++) {
     for (let groom = 0; groom < 27; groom++) {
       const distance = ((groom - bride + 27) % 27) + 1;
       const actual = [0, 2, 4, 6, 8].includes(distance % 9);
-      const expected = [0, 2, 4, 6, 8].includes(distance % 9);
-      assert.equal(actual, expected);
-      if ([17, 27].includes(distance)) {
-        assert.equal(actual, true);
-        corrected++;
-      }
+      assert.equal(actual, expectedDistances.has(distance), 'distance ' + distance);
+      inspected++;
+      if (actual) passed++;
+      pairCounts.set(distance, (pairCounts.get(distance) || 0) + 1);
     }
   }
-  assert.equal(corrected, 54);
+  assert.equal(inspected, 729);
+  assert.equal(passed, 405);
+  assert.equal(pairCounts.get(17), 27);
+  assert.equal(pairCounts.get(27), 27);
 });
 
 test('Tamil Yoni names and numerology guard are present without undefined planet labels', () => {
