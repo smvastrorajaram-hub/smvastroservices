@@ -211,7 +211,7 @@ export const RETAINED_INDIA_PLACES = [
 ];
 const RETAINED_INDIA_PLACE_NAMES = new Map(RETAINED_INDIA_PLACES);
 
-const LATIN_PREFIX = /^[a-z]+$/u;
+const LATIN_PREFIX = /^[a-z0-9]+$/u;
 
 function normalizeName(value) {
   return String(value ?? '').normalize('NFKD')
