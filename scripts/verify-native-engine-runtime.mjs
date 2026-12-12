@@ -117,6 +117,7 @@ await runEngine(
     // supported endpoints. The full report also invokes Muhurtham, Pancha
     // Pakshi and the dynamic Graha-period fallback outside the published table.
     for (const date of ['0600-01-01', '2999-12-31']) {
+      console.log('START native Calendar boundary report', date);
       const boundary = await api.execute({
         operation: 'report',
         date,
