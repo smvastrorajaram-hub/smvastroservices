@@ -469,6 +469,12 @@ def compact_place_metadata_layout(connection: sqlite3.Connection) -> dict:
     ).fetchone()[0])
     connection.execute(f"PRAGMA user_version={COMPACT_SCHEMA_VERSION}")
     connection.execute("ANALYZE")
+    # The sample-size benchmark vacuums after dropping the wide staging table.
+    # Reclaim those freed pages before GZIP so the production asset follows the
+    # same measured physical layout instead of retaining the old row payloads.
+    connection.commit()
+    connection.execute("VACUUM")
+    connection.commit()
     return {
         "layout": "physical-table-display-suffix-timezone-country-dictionaries",
         "placeRowsPreserved": after,
