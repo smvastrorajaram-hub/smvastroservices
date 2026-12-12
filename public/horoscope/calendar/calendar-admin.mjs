@@ -135,7 +135,7 @@ function setPlanetOptions(keepCurrent = true) {
 function selectedKey() {
   const type = $('type').value;
   const year = Number($('year').value);
-  if (!Number.isInteger(year) || year < 1800 || year > 2399) throw new Error('1800–2399 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
+  if (!Number.isInteger(year) || year < 600 || year > 2999) throw new Error('1800–2399 வரம்புக்குள் வருடத்தைத் தேர்ந்தெடுக்கவும்.');
   let periodKey = String(year);
   if (types[type]?.kind === 'transit') {
     periodKey = $('eventDate').value;
