@@ -72,6 +72,17 @@ function calcBody(jdEt, id, label) {
 const swe = await createSMVSwissEph();
 await swe.ensureAllEphemerisFiles();
 swe.setSiderealLahiri();
+console.log('Loaded local .se1 assets: ' + swe.loadedEphemerisFiles.join(', '));
+for (const probeYear of [600, 1200, 1800, 2400, 2999]) {
+  const probeMs = Date.UTC(probeYear, 3, 14, 12, 0, 0);
+  try {
+    const probe = calcBody(julian(probeMs).et, SUN_ID, 'Swiss Ephemeris probe ' + probeYear);
+    console.log('SWIEPH probe PASS ' + probeYear + ': longitude=' + probe.longitude.toFixed(8) +
+      ', retFlag=' + probe.retFlag);
+  } catch (error) {
+    console.log('SWIEPH probe FAIL ' + probeYear + ': ' + String(error.message || error));
+  }
+}
 
 const stateCache = new Map();
 function stateAt(utcMs) {
