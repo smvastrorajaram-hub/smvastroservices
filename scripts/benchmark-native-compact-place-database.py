@@ -52,6 +52,7 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
             raise ValueError("India source must contain all 557,995 records in 28 shards")
         shard_dir = root
         compressed = False
+        effective_fraction = fraction
         expected_full = int(manifest["records"])
     else:
         manifest_path = root / "manifest.json"
@@ -59,7 +60,11 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
         if int(manifest.get("records", 0)) < 100000 or manifest.get("license") != "CC BY 4.0":
             raise ValueError("Worldwide GeoNames manifest is incomplete or licence is invalid")
         shard_dir = root
-        compressed = True
+        # The dedicated Node sampler has already selected evenly-spaced rows
+        # within every primary-name shard. Those sample files are plain JSON;
+        # do not generate/decompress the full duplicate alias-indexed GZIP pack.
+        compressed = not bool(manifest.get("sampledInput"))
+        effective_fraction = 1.0 if manifest.get("sampledInput") else fraction
         expected_full = int(manifest["records"])
 
     unique: dict[str, list] = {}
@@ -68,8 +73,9 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
     shard_count = 0
     for key, metadata in manifest["shards"].items():
         path = shard_dir / metadata["file"]
-        rows, raw_count = read_sample(path, fraction, compressed)
-        if raw_count != int(metadata["records"]):
+        rows, raw_count = read_sample(path, effective_fraction, compressed)
+        expected_shard_rows = int(metadata.get("records", 0))
+        if raw_count != expected_shard_rows:
             raise ValueError(f"{dataset} shard count mismatch for {key}")
         total_rows += raw_count
         sampled_rows += len(rows)
@@ -85,6 +91,8 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
         raise ValueError(f"No {dataset} records were selected for the sample")
     if dataset == "india" and len(unique) < shard_count:
         raise ValueError("India stratified sample unexpectedly missed a source shard")
+    if manifest.get("sampledInput") and len(unique) != int(manifest.get("sampledRecords", -1)):
+        raise ValueError("Worldwide sample unique record total does not match its manifest")
 
     return list(unique.values()), {
         "fullUniqueRecords": expected_full,
@@ -93,8 +101,8 @@ def collect_sample(root: Path, dataset: str, fraction: float) -> tuple[list, dic
         "sourceShardRows": total_rows,
         "selectedShardRowsBeforeDeduplication": sampled_rows,
         "sampleFractionOfUniqueRecords": round(len(unique) / expected_full, 6),
+        "inputWasPreSampled": bool(manifest.get("sampledInput")),
     }
-
 
 def gzip_file(source: Path, target: Path) -> int:
     with source.open("rb") as src, target.open("wb") as raw_target:
