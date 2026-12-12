@@ -22,8 +22,7 @@ import java.util.Set;
  * On-device India birthplace lookup for the standalone Horoscope APK.
  * The complete 557,995-record GeoNames dataset remains packaged. Only the
  * relevant first-letter shard is parsed. The parsed rows are cached, and
- * ordinary English searches use lowercase comparisons (without running
- * Unicode normalization and regular expressions over every row).
+ * multi-word searches match locality, district, state and the implicit India country token.
  */
 final class NativeIndiaPlaceSearch {
     private static final String ASSET_ROOT = "native/places/india/";
@@ -173,7 +172,6 @@ final class NativeIndiaPlaceSearch {
 
             current = new IndexedShard(key, places);
             cachedShard = current;
-            cachedSearch = null;
             return current;
         }
     }
@@ -183,15 +181,6 @@ final class NativeIndiaPlaceSearch {
         if (first >= 'a' && first <= 'z') return new String(Character.toChars(first));
         if (first >= 0x0B80 && first <= 0x0BFF) return "ta";
         return "other";
-    }
-
-    private static int scoreNormalized(String candidate, String query) {
-        if (candidate.isEmpty()) return 99;
-        if (candidate.equals(query)) return 0;
-        if (candidate.startsWith(query)) return 1;
-        if (candidate.contains(" " + query)) return 2;
-        if (candidate.contains(query)) return 3;
-        return 99;
     }
 
     private static String normalize(String value) {
