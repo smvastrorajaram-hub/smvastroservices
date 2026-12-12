@@ -165,7 +165,7 @@ def insert_dataset(
     dataset: int,
     rows,
     expected_count: int,
-    quick_buckets: dict[tuple[int, str], dict[int, tuple]],
+    quick_buckets: dict[tuple[int, str], dict[int, tuple]] | None,
 ) -> dict:
     seen: set[int] = set()
     place_batch: list[tuple] = []
@@ -224,10 +224,11 @@ def insert_dataset(
 
         for term, score in terms.items():
             term_batch.append((dataset, term, place_id, score))
-            candidate = (score, population_value, display_name, term, name, place_id)
-            add_quick_candidate(quick_buckets, dataset, term[:1], place_id, candidate)
-            if len(term) >= 2:
-                add_quick_candidate(quick_buckets, dataset, term[:2], place_id, candidate)
+            if quick_buckets is not None:
+                candidate = (score, population_value, display_name, term, name, place_id)
+                add_quick_candidate(quick_buckets, dataset, term[:1], place_id, candidate)
+                if len(term) >= 2:
+                    add_quick_candidate(quick_buckets, dataset, term[:2], place_id, candidate)
 
         if len(place_batch) >= BATCH_SIZE:
             connection.executemany(
