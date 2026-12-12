@@ -245,6 +245,16 @@ for (let year = 1800; year <= 2399; year++) {
 }
 const yearNames = buildYearNameMap();
 
+console.log('Inspecting the existing 2026 retrograde station boundary speeds.');
+for (const event of existingByYear.get(2026)[5].filter(item => item[1] === 0)) {
+  const planet = BODIES[event[0]];
+  const start = swe.calc(julian(fromIstText(event[2])).et, planet.id, FLAGS);
+  const end = swe.calc(julian(fromIstText(event[3])).et, planet.id, FLAGS);
+  console.log('2026 source station ' + event[0] + ' start=' + event[2] +
+    ' speed=' + Number(start.speed).toFixed(10) + ' end=' + event[3] +
+    ' speed=' + Number(end.speed).toFixed(10));
+}
+
 console.log('Calculating Tamil solar ingress boundaries for 600-1800 and 2400-3000.');
 const ingress = new Map();
 for (let year = MIN_YEAR; year <= 1800; year++) ingress.set(year, findMeshaIngress(year));
