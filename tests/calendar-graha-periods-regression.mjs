@@ -25,6 +25,16 @@ const cacheWorkers = [
   '../public/horoscope/calendar/sw.js'
 ];
 
+test('new annual Graha periods reuse SMV HOROSCOPE planetary state logic', async () => {
+  const generator = await readFile(new URL('../scripts/build-calendar-graha-periods.mjs', import.meta.url), 'utf8');
+  const horoscope = await readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8');
+  assert.ok(generator.includes('enrichPlanetaryStatesForTruePositions'));
+  assert.ok(generator.includes('value.retrograde'));
+  assert.ok(generator.includes('value.combustion'));
+  assert.ok(horoscope.includes('Number(speed)<-1e-7'));
+  assert.ok(horoscope.includes('const COMBUSTION ='));
+});
+
 test('annual dataset covers every Tamil year from 600 through 2999 while retaining the original 1800-2399 rows', () => {
   assert.equal(TAMIL_GRAHA_YEAR_DATA.length, 2401);
   assert.deepEqual(TAMIL_GRAHA_YEAR_RANGE, {min:600,max:2999});
