@@ -150,9 +150,8 @@ def add_quick_candidate(
         bucket[place_id] = candidate
         worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
         del bucket[worst_id]
-        buckets.worst_keys[key] = quick_sort_key(bucket[max(
-            bucket, key=lambda item: quick_sort_key(bucket[item])
-        )])
+        remaining_worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
+        buckets.worst_keys[key] = quick_sort_key(bucket[remaining_worst_id])
         return
 
     # Keep the original reference implementation for self-tests/benchmarks.
