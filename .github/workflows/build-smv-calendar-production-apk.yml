@@ -45,6 +45,8 @@ jobs:
       # HOROSCOPE-specific UI and Firebase assertions stay in the independent HOROSCOPE workflow.
       - name: Run focused CALENDAR P1 UI and compact place database regression tests
         run: node --test test/android-calendar-p1-ui.test.mjs test/native-worldwide-place-dataset.test.mjs
+      - name: Run Calendar Muhurtham, three-digit year and five-planet period regressions
+        run: node --test tests/calendar-muhurtham-event-catalog.test.mjs tests/calendar-muhurta-engine.test.mjs tests/calendar-annual-tithi-tarpanam.test.mjs tests/calendar-graha-periods-regression.mjs
       - name: Run existing CALENDAR native UI regression tests
         run: |
           node --test --test-name-pattern='native date and time input supports year|native Calendar renders every SMV CALENDAR website section with native views|Calendar Native UI|Calendar month cells' test/android-native-offline-ui.test.mjs
