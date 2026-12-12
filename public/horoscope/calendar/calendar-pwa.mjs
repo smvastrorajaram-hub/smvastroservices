@@ -176,10 +176,12 @@ if('serviceWorker'in navigator){
    if(targetPath===adminPath)adminNavigationPending=true;
   }catch(_){}
  },true);
- const reloadKey='smv-calendar-controller-reload-v220';
+ const reloadKey='smv-calendar-controller-reload-v221';
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   const url=navigator.serviceWorker.controller?.scriptURL||'';
-  if(reloading||adminNavigationPending||!url.includes('/horoscope/calendar/sw.js'))return;
+  const calendarWorker=url.includes('/horoscope/calendar/sw.js');
+  const parentHoroscopeWorker=url.includes('/horoscope/sw.js');
+  if(reloading||adminNavigationPending||(!calendarWorker&&!parentHoroscopeWorker))return;
   try{if(sessionStorage.getItem(reloadKey)==='1')return;sessionStorage.setItem(reloadKey,'1')}catch{}
   reloading=true;location.reload();
  });
