@@ -273,14 +273,17 @@ export async function buildDaily(call, base) {
   if (janma.pada !== 0 && !validPadas.includes(janma.pada)) janma.pada = 0;
 
   const settle = promise => promise.then(value => ({value}), error => ({error: String(error?.message || error)}));
-  const [chandra, shani, rasiMana, muhurtha, pakshi] = await Promise.all([
+  const staticGrahaYear = TAMIL_GRAHA_YEAR_DATA.find(item => date >= String(item[3] || '').slice(0, 10) && date < String(item[4] || '').slice(0, 10));
+  const grahaPeriodsPromise = staticGrahaYear ? Promise.resolve({value: null}) : settle(call('graha-periods', input));
+  const [chandra, shani, rasiMana, muhurtha, pakshi, grahaPeriods] = await Promise.all([
     settle(call('chandrashtama-windows', {...input, janmaRasiIndex: janma.rasi, horizonDays: 30})),
     settle(call('shani-gochara', input)),
     settle(call('solar-sign-rasi-mana', input)),
     settle(call('muhurta-day', {...input, profile: null})),
-    settle(pakshiModel(call, base, date, time, daily))
+    settle(pakshiModel(call, base, date, time, daily)),
+    grahaPeriodsPromise
   ]);
-  const data = {base, date, time, input, daily, janma, validStars, validPadas, chandra, shani, rasiMana, muhurtha, pakshi,
+  const data = {base, date, time, input, daily, janma, validStars, validPadas, chandra, shani, rasiMana, muhurtha, pakshi, grahaPeriods,
     nowTs: Number(base.nowTimestamp) || Date.now()};
   return {ok: true, date, time, utcOffsetMinutes: input.utcOffsetMinutes,
     janma: {rasi: janma.rasi, star: janma.star, pada: janma.pada, validStars: validStars.map(x => x.i), validPadas},
@@ -617,6 +620,25 @@ function presentDaily(data, tamil) {
         const label = tamil ? type : ['Retrograde','Combustion'][typeIndex];
         if (!events.length) rows.push([label, '—', '—']);
         events.forEach(e => rows.push([label, dt(e[2]), dt(e[3])]));
+      });
+      blocks.push(table([L(tamil, 'Type', 'வகை'), L(tamil, 'Start', 'தொடக்கம்'), L(tamil, 'End', 'முடிவு')], rows));
+    });
+    out.push(section('grahaPeriods', L(tamil, 'Five Planet Retrograde and Combustion Periods', 'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்'), blocks));
+  } else if (data.grahaPeriods?.value?.available) {
+    const generated = data.grahaPeriods.value;
+    const dt = raw => {
+      const value = String(raw || '');
+      return value.length >= 10 ? value.slice(8, 10) + '-' + value.slice(5, 7) + '-' + value.slice(0, 4) + ' · ' + (value.slice(11, 16) || '—') : '—';
+    };
+    const blocks = [text(tamil ? generated.year + ' · சுவிஸ் எபிமெரிஸ் கணக்கீடு · IST' : generated.year + ' · Swiss Ephemeris · IST', 'info')];
+    (generated.planets || []).forEach(planet => {
+      blocks.push({type: 'subtitle', text: tamil ? planet.tamil : planet.key});
+      const rows = [];
+      TAMIL_GRAHA_TYPES.forEach((type, typeIndex) => {
+        const events = planet[typeIndex === 0 ? 'retrograde' : 'combustion'] || [];
+        const label = tamil ? type : ['Retrograde', 'Combustion'][typeIndex];
+        if (!events.length) rows.push([label, '—', '—']);
+        events.forEach(event => rows.push([label, dt(event.start), dt(event.end)]));
       });
       blocks.push(table([L(tamil, 'Type', 'வகை'), L(tamil, 'Start', 'தொடக்கம்'), L(tamil, 'End', 'முடிவு')], rows));
     });
