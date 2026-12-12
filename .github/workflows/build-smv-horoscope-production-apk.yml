@@ -125,52 +125,64 @@ jobs:
               raise SystemExit(f"Signed HOROSCOPE APK is missing: {apk}")
 
           root = "assets/native/places/"
+          prefix_root = root + "prefix/"
           with zipfile.ZipFile(apk) as archive:
               names = set(archive.namelist())
+              prefix_manifest_path = prefix_root + "manifest.json"
+              assert prefix_manifest_path in names, "A-Z prefix index manifest is missing from APK"
+              manifest = json.loads(archive.read(prefix_manifest_path))
 
-              india = json.loads(archive.read(root + "india-manifest.json"))
-              assert india["records"] == 557995, f"Unexpected India place count: {india.get('records')}"
-              india_ids = set()
-              india_rows = 0
-              for key, meta in india["shards"].items():
-                  asset = root + "india/" + meta["file"]
-                  assert asset in names, f"India shard missing from APK: {asset}"
-                  rows = json.loads(archive.read(asset))
-                  assert len(rows) == meta["records"], f"India shard count mismatch: {key}"
-                  india_rows += len(rows)
-                  india_ids.update(str(row[0]) for row in rows if row and row[0])
-              assert len(india_ids) == 557995, f"India unique GeoNames IDs: {len(india_ids)}"
-              # Some India records are intentionally indexed in multiple initial-letter shards
-              # to preserve alternate-name and Tamil transliteration search.
-              assert india_rows >= len(india_ids)
-
-              world = json.loads(archive.read(root + "worldwide/manifest.json"))
-              assert world["records"] >= 100000, "Worldwide place manifest is incomplete"
-              assert world["packagedAssetFormat"] == "plain-json", "World manifest does not describe APK assets"
-              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
-              world_ids = set()
-              world_rows = 0
-              for key, meta in world["shards"].items():
-                  filename = meta["file"]
-                  assert filename.endswith(".json") and not filename.endswith(".json.gz"), (
-                      f"Expected packaged JSON asset name for {key}: {filename}"
+              expected = {"india": 557995, "worldwide": 230457}
+              for dataset, expected_records in expected.items():
+                  meta = manifest["datasets"][dataset]
+                  assert meta["sourceUniqueRecords"] == expected_records, (
+                      f"{dataset} source records: {meta.get('sourceUniqueRecords')}"
                   )
-                  asset = root + "worldwide/" + filename
-                  assert asset in names, f"Worldwide shard missing from APK: {asset}"
-                  rows = json.loads(archive.read(asset))
-                  assert len(rows) == meta["records"], f"Worldwide shard count mismatch: {key}"
-                  world_rows += len(rows)
-                  for row in rows:
-                      assert row[10] != "IN", f"India row leaked into worldwide pack: {row[1]}"
-                      world_ids.add(str(row[0]))
-              assert world_rows == world["shardRecords"], "Worldwide shard row total differs from manifest"
-              assert len(world_ids) == world["records"], (
-                  f"Worldwide unique place IDs {len(world_ids)} != manifest {world['records']}"
-              )
+                  assert meta["indexedUniqueRecords"] == expected_records, (
+                      f"{dataset} A-Z prefix index covers only {meta.get('indexedUniqueRecords')} "
+                      f"of {expected_records} source records"
+                  )
+                  assert meta["oneLetterPrefixes"] > 0
+                  assert meta["twoLetterPrefixes"] > 0
+                  assert meta["threeLetterPrefixes"] > 0
+
+                  indexed_ids = set()
+                  dataset_root = prefix_root + dataset + "/"
+                  for tier, buckets in (("one", meta["one"]), ("two", meta["two"]), ("three", meta["three"])):
+                      for prefix, bucket in buckets.items():
+                          filename = bucket["file"]
+                          asset = dataset_root + tier + "/" + filename
+                          assert asset in names, f"Missing {dataset} {tier}-letter prefix asset: {asset}"
+                          rows = json.loads(archive.read(asset))
+                          assert len(rows) == bucket["entries"], f"{dataset} {prefix} index count mismatch"
+                          if tier in ("one", "two"):
+                              assert len(rows) <= 35, f"{dataset} {prefix} quick index exceeds 35 entries"
+                          else:
+                              assert len(prefix) == 3, f"Invalid three-letter key: {prefix}"
+                              for row in rows:
+                                  assert len(row) == 8 and row[0].startswith(prefix), (
+                                      f"{dataset} entry does not match {prefix}"
+                                  )
+                                  indexed_ids.add(str(row[2]))
+                  assert len(indexed_ids) == expected_records, (
+                      f"{dataset} unique IDs in full prefix buckets: {len(indexed_ids)}"
+                  )
+
+              # Do not regress to shipping/opening the 7 MB first-letter P shard.
+              assert root + "india/p.json" not in names, "Full India P shard should not be packaged"
+              assert root + "worldwide/p.json" not in names, "Full Worldwide P shard should not be packaged"
+              assert root + "india/ta.json" in names, "Tamil India fallback shard is missing"
+              assert root + "india/other.json" in names, "Non-Latin India fallback shard is missing"
+              assert root + "worldwide/other.json" in names, "Non-Latin worldwide fallback shard is missing"
+              assert root + "worldwide/ATTRIBUTION.txt" in names, "GeoNames attribution is missing"
+
+              prefix_bytes = sum(info.file_size for info in archive.infolist()
+                                 if info.filename.startswith(prefix_root))
               print(
-                  f"PASS: APK contains {len(india_ids):,} unique India places across "
-                  f"{len(india['shards'])} shards and {len(world_ids):,} unique non-India "
-                  f"world places across {len(world['shards'])} packaged JSON shards."
+                  f"PASS: APK contains A-Z prefix indexes for {expected['india']:,} India and "
+                  f"{expected['worldwide']:,} worldwide unique places; "
+                  f"prefix assets total {prefix_bytes:,} uncompressed bytes. "
+                  "Full first-letter P shards are not packaged."
               )
 
           PY
