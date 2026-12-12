@@ -13,7 +13,7 @@ test('compact SQLite database preserves India, Worldwide, Unicode, aliases and n
   });
   assert.equal(result.error, undefined, result.error?.message);
   assert.equal(result.status, 0, (result.stdout || '') + '\n' + (result.stderr || ''));
-  assert.match(result.stdout, /PASS: compact place database self-test/);
+  assert.match(result.stdout, /PASS: compact place database v2 self-test/);
 });
 
 
