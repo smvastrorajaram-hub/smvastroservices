@@ -196,12 +196,14 @@ jobs:
 
               prefix_bytes = sum(info.file_size for info in archive.infolist()
                                  if info.filename.startswith(prefix_root))
+              apk_bytes = apk.stat().st_size
               print(
                   f"PASS: APK contains A-Z prefix indexes for "
                   f"{manifest['datasets']['india']['sourceUniqueRecords']:,} India and "
                   f"{manifest['datasets']['worldwide']['sourceUniqueRecords']:,} worldwide unique places; "
-                  f"prefix assets total {prefix_bytes:,} uncompressed bytes. "
-                  "Full first-letter P shards are not packaged."
+                  f"prefix assets total {prefix_bytes:,} uncompressed bytes; "
+                  f"final APK size {apk_bytes:,} bytes. "
+                  "Full first-letter source shards are not packaged."
               )
 
           PY
