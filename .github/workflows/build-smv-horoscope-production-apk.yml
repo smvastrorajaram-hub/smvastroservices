@@ -155,10 +155,14 @@ jobs:
                       assert source_records >= 100000, (
                           f"Worldwide source dataset looks incomplete: {source_records}"
                       )
-                  assert meta["indexedUniqueRecords"] == source_records, (
-                      f"{dataset} A-Z prefix index covers only {meta.get('indexedUniqueRecords')} "
-                      f"of {source_records} source records"
+                  indexed_records = meta["indexedUniqueRecords"]
+                  fallback_records = meta["fallbackOnlyUniqueRecords"]
+                  fallback_only_ids = set(str(value) for value in meta["fallbackOnlyIds"])
+                  assert indexed_records + fallback_records == source_records, (
+                      f"{dataset} Latin index ({indexed_records}) plus non-Latin fallback "
+                      f"({fallback_records}) does not cover {source_records} source records"
                   )
+                  assert len(fallback_only_ids) == fallback_records
                   assert meta["oneLetterPrefixes"] > 0
                   assert meta["twoLetterPrefixes"] > 0
                   assert meta["threeLetterPrefixes"] > 0
@@ -182,8 +186,29 @@ jobs:
                               assert [row[0] for row in rows] == sorted(row[0] for row in rows), (
                                   f"{dataset} {prefix} bucket is not sorted for binary lookup"
                               )
-                  assert len(indexed_ids) == expected_records, (
-                      f"{dataset} unique IDs in full prefix buckets: {len(indexed_ids)}"
+                  assert len(indexed_ids) == indexed_records, (
+                      f"{dataset} unique IDs in Latin prefix buckets: {len(indexed_ids)}"
+                  )
+                  assert indexed_ids.isdisjoint(fallback_only_ids), (
+                      f"{dataset} fallback-only IDs are duplicated in the Latin prefix index"
+                  )
+
+                  fallback_paths = [root + dataset + "/other.json"]
+                  if dataset == "india":
+                      fallback_paths.append(root + dataset + "/ta.json")
+                  fallback_ids = set()
+                  for fallback_path in fallback_paths:
+                      assert fallback_path in names, f"Missing non-Latin fallback asset: {fallback_path}"
+                      fallback_rows = json.loads(archive.read(fallback_path))
+                      fallback_ids.update(str(row[0]) for row in fallback_rows if row and row[0])
+                  missing_fallback = fallback_only_ids - fallback_ids
+                  assert not missing_fallback, (
+                      f"{dataset} non-Latin places are missing from fallback assets: "
+                      f"{sorted(missing_fallback)[:10]}"
+                  )
+                  all_source_ids = indexed_ids | fallback_only_ids
+                  assert len(all_source_ids) == source_records, (
+                      f"{dataset} source coverage after Latin + fallback: {len(all_source_ids)}"
                   )
 
               # Do not regress to shipping/opening the 7 MB first-letter P shard.
