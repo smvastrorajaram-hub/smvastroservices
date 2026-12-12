@@ -45,12 +45,14 @@ test('Website and Native Calendar share the 600–2999 Swiss calculation path', 
   assert.match(loader, /first:3000,last:3599,suffix:'30'/);
   assert.match(loader, /year===600&&month===1&&day===1/);
   assert.match(loader, /year===2999&&month===12&&day===31/);
+  assert.match(loader, /year>3000/);
   assert.match(worker, /calculateSwissPositionsSync/);
   assert.match(grahaEngine, /min:\s*600,\s*max:\s*2999/);
   assert.match(muhurtaDay, /calculatedAsta\?\.\[planetIndex\]===true/);
+  assert.match(muhurtaDay, /allowAdjacentYear:true/);
   assert.match(web, /candidateYear >= 600 && candidateYear <= 2999/);
   assert.match(admin, /year < 600 \|\| year > 2999/);
   assert.match(calendarAdmin, /year < 600 \|\| year > 2999/);
-  assert.match(timezone, /y<600\|\|y>2999/);
+  assert.match(timezone, /y<600\|\|y>\(allowAdjacentYear\?3000:2999\)/);
   assert.match(sw, /calendar-graha-periods-engine\.mjs\?v=20261212-calendar-year-range-v1/);
 });
