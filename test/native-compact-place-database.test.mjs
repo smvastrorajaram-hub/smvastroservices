@@ -17,7 +17,7 @@ test('compact SQLite database preserves India, Worldwide, Unicode, aliases and n
 });
 
 
-test('quick suggestions and indexed-prefix-only SQLite variants both preserve search behavior', () => {
+test('legacy, hybrid one-character quick search and indexed-prefix-only variants preserve search behavior', () => {
   const benchmark = new URL('../scripts/benchmark-native-compact-place-database.py', import.meta.url);
   const result = spawnSync('python3', [benchmark.pathname, '--self-test'], {
     encoding: 'utf8',
@@ -25,7 +25,7 @@ test('quick suggestions and indexed-prefix-only SQLite variants both preserve se
   });
   assert.equal(result.error, undefined, result.error?.message);
   assert.equal(result.status, 0, (result.stdout || '') + '\\n' + (result.stderr || ''));
-  assert.match(result.stdout, /PASS: quick-suggestions and indexed-prefix-only variants/);
+  assert.match(result.stdout, /PASS: legacy, hybrid and indexed-prefix-only variants/);
 });
 
 test('native SQLite reader uses cached read-only database and indexed prefix queries', () => {
@@ -35,7 +35,7 @@ test('native SQLite reader uses cached read-only database and indexed prefix que
   assert.ok(javaReader.includes('quick_suggestions'));
   assert.ok(javaReader.includes('search_terms'));
   assert.ok(javaReader.includes('term GLOB ?'));
-  assert.ok(javaReader.includes('codepoints <= 2'));
+  assert.ok(javaReader.includes('codepoints <= 1'));
   assert.ok(javaReader.includes('Character.isDigit'));
   assert.ok(javaReader.includes('MAX_RESULTS = 35'));
   assert.ok(javaReader.includes('readDatabaseId(context)'));
