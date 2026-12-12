@@ -16,6 +16,7 @@ MANIFEST = "assets/native/places/manifest.json"
 ATTRIBUTION = "assets/native/places/ATTRIBUTION.txt"
 INDIA_COUNT = 557995
 WORLD_COUNT_MINIMUM = 100000
+PREVIOUS_V83_APK_BYTES = 43466526
 PREVIOUS_PREFIX_APK_BYTES = 54304768
 
 RETAINED_INDIA_IDS = {
@@ -109,6 +110,8 @@ def verify_apk(apk: Path):
         db_path = Path(directory) / "places.sqlite"
         db_path.write_bytes(gzip.decompress(compressed_asset))
         extraction_ms = (time.perf_counter() - extraction_started) * 1000
+        require(db_path.stat().st_size == int(manifest.get("rawDatabaseBytes", 0)),
+                "Inflated SQLite size differs from the build manifest")
         connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         try:
             require(connection.execute("PRAGMA user_version").fetchone()[0] == 1,
@@ -125,6 +128,15 @@ def verify_apk(apk: Path):
                     f"India records packaged: {india_count}; expected {INDIA_COUNT}")
             require(worldwide_count == world_count,
                     f"Worldwide records packaged: {worldwide_count}; expected {world_count}")
+
+            query_plan = connection.execute("""
+                EXPLAIN QUERY PLAN
+                SELECT place_id FROM search_terms
+                WHERE dataset=? AND term GLOB ?
+            """, (0, "per*")).fetchall()
+            plan_text = " ".join(str(row[-1]) for row in query_plan)
+            require("SEARCH" in plan_text and "search_terms" in plan_text,
+                    "Three-plus-character prefix lookup is not using the indexed search_terms table")
 
             missing_ids = connection.execute("""
                 SELECT COUNT(*) FROM places p
@@ -203,8 +215,10 @@ def verify_apk(apk: Path):
     )
     print(
         "SIZE COMPARISON: "
+        f"previous v8.3 baseline {PREVIOUS_V83_APK_BYTES:,} bytes; "
         f"previous prefix APK {PREVIOUS_PREFIX_APK_BYTES:,} bytes; "
-        f"compact APK delta {apk_bytes - PREVIOUS_PREFIX_APK_BYTES:+,} bytes."
+        f"compact APK delta vs baseline {apk_bytes - PREVIOUS_V83_APK_BYTES:+,} bytes; "
+        f"delta vs prefix APK {apk_bytes - PREVIOUS_PREFIX_APK_BYTES:+,} bytes."
     )
     print("ON-DISK SQLITE SEARCH BENCHMARK: " + json.dumps(timings, ensure_ascii=False))
 
