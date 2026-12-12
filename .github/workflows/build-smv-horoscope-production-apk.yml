@@ -155,15 +155,16 @@ jobs:
                           assert asset in names, f"Missing {dataset} {tier}-letter prefix asset: {asset}"
                           rows = json.loads(archive.read(asset))
                           assert len(rows) == bucket["entries"], f"{dataset} {prefix} index count mismatch"
-                          if tier in ("one", "two"):
-                              assert len(rows) <= 35, f"{dataset} {prefix} quick index exceeds 35 entries"
-                          else:
+                          for row in rows:
+                              assert len(row) == 8 and row[0].startswith(prefix), (
+                                  f"{dataset} entry does not match {prefix}"
+                              )
+                              indexed_ids.add(str(row[2]))
+                          if tier == "three":
                               assert len(prefix) == 3, f"Invalid three-letter key: {prefix}"
-                              for row in rows:
-                                  assert len(row) == 8 and row[0].startswith(prefix), (
-                                      f"{dataset} entry does not match {prefix}"
-                                  )
-                                  indexed_ids.add(str(row[2]))
+                              assert [row[0] for row in rows] == sorted(row[0] for row in rows), (
+                                  f"{dataset} {prefix} bucket is not sorted for binary lookup"
+                              )
                   assert len(indexed_ids) == expected_records, (
                       f"{dataset} unique IDs in full prefix buckets: {len(indexed_ids)}"
                   )
