@@ -10,9 +10,11 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Compact worldwide offline birthplace lookup for the standalone HOROSCOPE APK.
@@ -26,46 +28,39 @@ final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
     private static final Object CACHE_LOCK = new Object();
     private static volatile IndexedShard cachedShard;
-    private static volatile CachedSearch cachedSearch;
 
     private NativeWorldwidePlaceSearch() {}
 
+    private static final int MAX_QUERY_WORDS = 4;
+
     static List<JSONObject> search(Context context, String query, int requestedLimit) throws Exception {
-        String needle = normalize(query);
-        if (needle.length() < 2) return new ArrayList<>();
+        String[] tokens = queryTokens(query);
+        if (tokens.length == 0) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<IndexedPlace> candidates = shard.places;
-        CachedSearch previous = cachedSearch;
-        if (previous != null && previous.shardKey.equals(shard.key)
-                && needle.length() > previous.query.length()
-                && needle.startsWith(previous.query)) {
-            candidates = previous.matches;
-        }
-
-        List<Match> matches = new ArrayList<>();
-        List<IndexedPlace> matchingPlaces = new ArrayList<>();
-        for (IndexedPlace place : candidates) {
-            if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedException("Worldwide location search superseded.");
-            }
-            int score = Math.min(score(place.name, needle), score(place.asciiName, needle));
-            for (String alias : place.aliases) {
-                score = Math.min(score, score(alias, needle));
-                if (score == 0) break;
-            }
-            if (score > 2) {
-                score = Math.min(score, score(place.admin1, needle) + 4);
-                score = Math.min(score, score(place.country, needle) + 5);
-            }
-            if (score < 99) {
-                matches.add(new Match(place, score));
-                matchingPlaces.add(place);
+        Map<String, Match> byId = new LinkedHashMap<>();
+        // Search the distinct first-letter shards for every word. This permits
+        // reversed input such as "United Kingdom London" without requiring
+        // country or admin words to be the first query token.
+        for (String key : shardKeys(tokens)) {
+            IndexedShard shard = loadShard(context, key);
+            for (IndexedPlace place : shard.places) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Worldwide location search superseded.");
+                }
+                int score = scoreQuery(place, tokens);
+                if (score >= 99) continue;
+                String uniqueKey = place.id.isEmpty()
+                        ? String.format(Locale.ROOT, "%.6f|%.6f", place.latitude, place.longitude)
+                        : place.id;
+                Match previous = byId.get(uniqueKey);
+                if (previous == null || score < previous.score) {
+                    byId.put(uniqueKey, new Match(place, score));
+                }
             }
         }
-        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
 
+        List<Match> matches = new ArrayList<>(byId.values());
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
                 .thenComparing(item -> item.place.name));
@@ -86,6 +81,34 @@ final class NativeWorldwidePlaceSearch {
                     .put("_population", place.population));
         }
         return result;
+    }
+
+    private static String[] queryTokens(String query) {
+        String normalized = normalize(query);
+        if (normalized.isEmpty()) return new String[0];
+        String[] tokens = normalized.split("\\s+");
+        return tokens.length <= MAX_QUERY_WORDS ? tokens : new String[0];
+    }
+
+    private static Set<String> shardKeys(String[] tokens) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (String token : tokens) keys.add(shardKey(token));
+        return keys;
+    }
+
+    private static int scoreQuery(IndexedPlace place, String[] tokens) {
+        int total = 0;
+        for (String token : tokens) {
+            int best = score(place.name, token);
+            best = Math.min(best, score(place.asciiName, token));
+            for (String alias : place.aliases) best = Math.min(best, score(alias, token));
+            best = Math.min(best, score(place.admin1, token) + 4);
+            best = Math.min(best, score(place.country, token) + 5);
+            best = Math.min(best, score(place.countryCode.toLowerCase(Locale.ROOT), token) + 5);
+            if (best >= 99) return 99;
+            total += best;
+        }
+        return total;
     }
 
     private static IndexedShard loadShard(Context context, String key) throws Exception {
@@ -135,7 +158,7 @@ final class NativeWorldwidePlaceSearch {
                     }
                 }
                 places.add(new IndexedPlace(
-                        normalize(name), normalize(asciiName), aliases,
+                        row.optString(0, "").trim(), normalize(name), normalize(asciiName), aliases,
                         normalize(row.optString(5, "")), normalize(country),
                         joinUnique(name, row.optString(5, ""), country),
                         latitude, longitude, timezone,
@@ -144,7 +167,6 @@ final class NativeWorldwidePlaceSearch {
 
             current = new IndexedShard(key, places);
             cachedShard = current;
-            cachedSearch = null;
             return current;
         }
     }
@@ -196,18 +218,8 @@ final class NativeWorldwidePlaceSearch {
         }
     }
 
-    private static final class CachedSearch {
-        final String shardKey;
-        final String query;
-        final List<IndexedPlace> matches;
-        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
-            this.shardKey = shardKey;
-            this.query = query;
-            this.matches = matches;
-        }
-    }
-
     private static final class IndexedPlace {
+        final String id;
         final String name;
         final String asciiName;
         final List<String> aliases;
@@ -220,10 +232,11 @@ final class NativeWorldwidePlaceSearch {
         final long population;
         final String countryCode;
 
-        IndexedPlace(String name, String asciiName, List<String> aliases,
+        IndexedPlace(String id, String name, String asciiName, List<String> aliases,
                      String admin1, String country, String displayName,
                      double latitude, double longitude, String timezone,
                      long population, String countryCode) {
+            this.id = id;
             this.name = name;
             this.asciiName = asciiName;
             this.aliases = aliases;
