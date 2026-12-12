@@ -177,12 +177,12 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
   assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug/i);
   const horoscopePrValidation = horoscope.slice(
-    horoscope.indexOf("- name: Validate HOROSCOPE Android release resources"),
+    horoscope.indexOf("- name: Compile HOROSCOPE Java sources on pull requests without generating location data"),
     horoscope.indexOf("- name: Validate existing permanent signing secrets")
   );
-  assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase/);
+  assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:verifyOfflinePlaceDatabase -x :smvhoroscopeproduction:prepareOfflinePlaceDatabase/);
   assert.doesNotMatch(horoscopePrValidation, /assembleRelease/);
-  assert.match(horoscope, /if \[\[ "\$\{SMV_SIGNED_RELEASE\}" == "true" \]\]; then/);
+  assert.ok(horoscope.includes("if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}\n        env:"), "Signed APK creation must remain gated to manual or main-branch release builds.");
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
   for (const workflow of [horoscope, calendar]) {
