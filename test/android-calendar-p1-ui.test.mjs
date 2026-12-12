@@ -188,7 +188,7 @@ test('Calendar compact offline place search leaves the existing form layout unch
   assert.ok(ui.includes('attachManualLocationWatchers()'));
   assert.ok(ui.includes('attachLiveInputWatchers()'));
   assert.match(activity, /NativeInputParser[.]createInput/);
-  assert.match(activity, /runtime[.]calculate\\(input\\)/);
+  assert.ok(activity.includes("runtime.calculate(input)"));
 });
 
 test('Calendar APK package validation runs after the release APK build for both PR and signed-release workflows', async () => {
