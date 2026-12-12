@@ -147,7 +147,7 @@ function stateAt(utcMs) {
   const state = new Array(BODIES.length * 2);
   for (const body of BODIES) {
     const planet = calcBody(jd.et, body.id, 'Planet ' + body.index + ' at ' + iso);
-    const retrograde = Number(planet.speed) < -1e-7;
+    const retrograde = Number(planet.speed) < -0.00004;
     const threshold = typeof body.orbs === 'number'
       ? body.orbs
       : (retrograde ? body.orbs.retrograde : body.orbs.direct);
