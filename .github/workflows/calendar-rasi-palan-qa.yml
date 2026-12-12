@@ -12,6 +12,7 @@ on:
       - 'public/horoscope/calendar-graha-periods-data.mjs'
       - 'public/horoscope/calendar-graha-asta-data.mjs'
       - 'public/horoscope/calendar/sw.js'
+      - 'public/horoscope/sw.js'
       - 'public/horoscope/calendar/index.html'
       - 'public/horoscope/calendar/calendar-pwa.mjs'
       - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
@@ -35,6 +36,7 @@ on:
       - 'public/horoscope/calendar-graha-periods-data.mjs'
       - 'public/horoscope/calendar-graha-asta-data.mjs'
       - 'public/horoscope/calendar/sw.js'
+      - 'public/horoscope/sw.js'
       - 'public/horoscope/calendar/index.html'
       - 'public/horoscope/calendar/calendar-pwa.mjs'
       - 'public/horoscope/calendar/calendar-rasi-palan.mjs'
@@ -79,6 +81,7 @@ jobs:
           node --check public/horoscope/calendar-graha-periods-data.mjs
           node --check public/horoscope/calendar-graha-asta-data.mjs
           node --check public/horoscope/calendar/sw.js
+          node --check public/horoscope/sw.js
           node --check public/horoscope/offline/vendor/smv-swisseph-local.mjs
           node --check public/horoscope/offline/wasm-provider.mjs
           node --check public/horoscope/offline/swiss_vedic.browser.mjs
