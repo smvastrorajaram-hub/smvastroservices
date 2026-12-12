@@ -85,7 +85,10 @@ function scanSegments(fn,t0,t1,step,precision){
 }
 const valueAt=(segments,ts)=>{for(const s of segments)if(ts>=s.startTs&&ts<s.endTs)return s.value;return segments[segments.length-1].value;};
 
-// Combustion (அஸ்தமனம்) periods of the Calendar's own 1800-2399 table. Planet index there: 0 Mars 1 Mercury 2 Jupiter 3 Venus 4 Saturn.
+// Use the checked 1800–2399 annual Asta table where it has coverage; outside that table, use the live Swiss Ephemeris combustion state already calculated for each Muhurtham segment. Planet index: Mars, Mercury, Jupiter, Venus, Saturn.
+const GRAHA_ASTA_NAMES=['செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி'];
+const STATIC_ASTA_START='1800-04-11';
+const STATIC_ASTA_END='2400-04-19';
 let astaIntervals=null;
 function astaTable(){
  if(astaIntervals)return astaIntervals;
@@ -93,7 +96,9 @@ function astaTable(){
  for(const [planet,startTs,endTs] of TAMIL_GRAHA_ASTA_INTERVALS)astaIntervals[planet].push([startTs,endTs]);
  return astaIntervals;
 }
-function isAsta(planetIndex,ts){
+function isAsta(planetIndex,ts,calculatedAsta){
+ const istDate=new Date(ts+330*MIN).toISOString().slice(0,10);
+ if(istDate<STATIC_ASTA_START||istDate>=STATIC_ASTA_END)return calculatedAsta?.[planetIndex]===true;
  const intervals=astaTable()[planetIndex];
  let low=0,high=intervals.length-1;
  while(low<=high){
@@ -143,10 +148,11 @@ export async function muhurtaDay(input){
    const venusRetrograde=typeof venus?.strength?.retrograde==='boolean'
     ?venus.strength.retrograde
     :Number.isFinite(Number(venus?.speed))?Number(venus.speed)<-1e-7:null;
+   const asta=GRAHA_ASTA_NAMES.map(name=>byName.get(name)?.strength?.combustion===true);
    const lagnaLongitude=norm(chart.lagna.longitude);
    const lagna=Math.floor(lagnaLongitude/30);
    const pushkaraNavamsa=isPushkaraNavamsa(lagna,lagnaLongitude);
-   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde===null?'VU':venusRetrograde?'VR':'VD')};
+   v={lagna,lagnaLongitude,pushkaraNavamsa,venusRetrograde,signs,asta,key:lagna+':'+signs.join(',')+':'+(pushkaraNavamsa?'P':'-')+':'+(venusRetrograde===null?'VU':venusRetrograde?'VR':'VD')+':A'+asta.map(value=>value?'1':'0').join('')};
    posCache.set(key,v);
   }
   return v.key;
@@ -165,7 +171,7 @@ export async function muhurtaDay(input){
   const mid=Math.floor((startTs+endTs)/2);
   const st=stateOf(mid);
   cells.push({startTs,endTs,tithi:valueAt(seg.tithi,mid),nak:valueAt(seg.nak,mid),yoga:valueAt(seg.yoga,mid),karana:valueAt(seg.karana,mid),lagna:st.lagna,lagnaLongitude:st.lagnaLongitude,pushkaraNavamsa:st.pushkaraNavamsa,venusRetrograde:st.venusRetrograde,sunSign:Math.floor(norm(sm(mid).sunLongitude)/30),signs:st.signs,
-   asta:{mars:isAsta(0,mid),mercury:isAsta(1,mid),jupiter:isAsta(2,mid),venus:isAsta(3,mid),saturn:isAsta(4,mid)}});
+   asta:{mars:isAsta(0,mid,st.asta),mercury:isAsta(1,mid,st.asta),jupiter:isAsta(2,mid,st.asta),venus:isAsta(3,mid,st.asta),saturn:isAsta(4,mid,st.asta)}});
  }
 
  // --- day level facts
