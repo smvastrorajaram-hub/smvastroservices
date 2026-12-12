@@ -180,7 +180,7 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
     horoscope.indexOf("- name: Validate HOROSCOPE Android release resources"),
     horoscope.indexOf("- name: Validate existing permanent signing secrets")
   );
-  assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase/);
+  assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:verifyOfflinePlaceDatabase/);
   assert.doesNotMatch(horoscopePrValidation, /assembleRelease/);
   assert.match(horoscope, /if \[\[ "\$\{SMV_SIGNED_RELEASE\}" == "true" \]\]; then/);
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
