@@ -198,6 +198,10 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
       eligible.push({ ...event, details: { kind: 'source-rule' } });
       continue;
     }
+    if (result?.status === 'not-classified') {
+      eligible.push({ ...event, notClassified: true, reasons: result.reasons || [], windows: [] });
+      continue;
+    }
     if (EVENT_PROFILE_IDS.has(event.id)) {
       if (weddingProfile?.scope !== event.id) {
         eligible.push({ ...event, needsProfile: true, windows: [] });
@@ -558,6 +562,7 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
     houseOwnerMruta: tamil ? 'வீட்டு உரிமையாளரின் 22வது ம்ருத நட்சத்திரம் இந்நேரத்தில் உள்ளது.' : 'The house owner’s 22nd Mrityu Nakshatra is active.',
     venusRetrograde: tamil ? 'சுக்கிரன் வக்ர நிலையில் இருப்பதால் கிரகப்பிரவேச நேரம் விலக்கப்படுகிறது.' : 'Griha Pravesam is excluded while Venus is retrograde.',
     planetStateUnavailable: tamil ? 'சுக்கிரனின் நேரநிலை உறுதியாகக் கணக்கிடப்படவில்லை; இந்த நேரம் வகைப்படுத்தப்படவில்லை.' : 'Venus motion could not be verified; this time is not classified.',
+    astaDataUnavailable: tamil ? 'இந்தத் தேதிக்கான குரு / சுக்கிர அஸ்தமன ஆதாரத் தரவு கிடைக்கவில்லை; இந்த நிகழ்ச்சிக்கு நேரம் வகைப்படுத்தப்படவில்லை.' : 'Jupiter / Venus combustion source data is unavailable for this date; this event cannot be classified.',
     lunarMonth: tamil ? 'இந்த நிகழ்ச்சிக்கு ஏற்ற அமாந்த சந்திர மாதம் இல்லை.' : 'The Amanta lunar month is not permitted for this event.',
     adhikaLunarMonth: tamil ? 'அதிக சந்திர மாதம் என்பதால் நேரம் வகைப்படுத்தப்படவில்லை.' : 'An Adhika lunar month is not classified for this event.',
     month: tamil ? 'இந்த நிகழ்ச்சிக்கான சூரிய மாத விதி பொருந்தவில்லை.' : 'The solar-month rule for this event is not satisfied.'
@@ -628,8 +633,11 @@ export function bindMuhurthamEventCatalog(root, tamil = true, options = {}) {
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4><p class="cal-muhurtham-empty">' +
         (tamil ? 'இந்த நிகழ்ச்சிக்கான தனிப்பட்ட உள்ளீடுகளை மேலே நிரப்பிய பிறகே நேரம் கணக்கிடப்படும்.' : 'Enter the event-specific details above before calculating eligible times.') + '</p>';
     } else if (selected.notClassified) {
+      const reasons = (selected.reasons || []).map(item => item?.code).filter(Boolean);
+      const message = reasons.length ? [...new Set(reasons)].map(eventReasonText).join(' ') :
+        (tamil ? 'ஒரு முக்கிய விதியின் பொருள் / கணித முறை உறுதிப்படுத்தப்படாததால் இந்த நிகழ்ச்சிக்கு சுப நேரம் வகைப்படுத்தப்படவில்லை.' : 'A required rule could not be interpreted reliably, so no auspicious time is classified for this event.');
       detail.innerHTML = '<h4>' + escapeHtml(tamil ? selected.ta : selected.en) + '</h4><p class="cal-muhurtham-empty">' +
-        (tamil ? 'ஒரு முக்கிய விதியின் பொருள் / கணித முறை உறுதிப்படுத்தப்படாததால் இந்த நிகழ்ச்சிக்கு சுப நேரம் வகைப்படுத்தப்படவில்லை.' : 'A required rule could not be interpreted reliably, so no auspicious time is classified for this event.') + '</p>';
+        escapeHtml(message) + '</p>';
     } else if (selected.noWindows) {
       const reasons = (selected.reasons || []).map(item => item?.code).filter(Boolean);
       const message = reasons.length ? [...new Set(reasons)].map(eventReasonText).join(' ') :
