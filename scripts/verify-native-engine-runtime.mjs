@@ -114,3 +114,28 @@ await runEngine(
     assert.ok(result?.panchaPakshi?.model, 'existing Pancha Pakshi day model must be present');
   }
 );
+
+await runEngine(
+  'smv-native-calendar.js',
+  'SMVNativeCalendar',
+  'execute',
+  {
+    date: '2400-08-15',
+    time: '12:00:00',
+    lat: 11.23,
+    lon: 78.88,
+    timezone: 'Asia/Kolkata',
+    timeZone: 'Asia/Kolkata',
+    utcOffsetMinutes: 330,
+    language: 'en',
+    operation: 'grahaPeriodsYear'
+  },
+  result => {
+    assert.equal(result?.ok, true, 'Native Calendar Graha-period operation must return ok=true');
+    assert.equal(result?.result?.ok, true, 'Bundled Calendar worker must generate the Swiss Graha-year model');
+    assert.equal(result?.result?.calculationSource, 'Swiss Ephemeris SWIEPH');
+    assert.deepEqual(Array.from(result?.result?.supportedYears || []), [600, 2999]);
+    assert.equal(result?.result?.year?.[0], 2400, 'Native bundle must resolve the selected Tamil solar year');
+    assert.ok(Array.isArray(result?.result?.year?.[5]), 'Native bundle must return annual retrograde and combustion intervals');
+  }
+);
