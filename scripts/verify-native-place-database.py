@@ -52,7 +52,7 @@ def normalize(value: str) -> str:
 
 def search(connection: sqlite3.Connection, dataset: int, query: str, limit: int = 35):
     term = normalize(query)
-    if len(term) <= 2:
+    if len(term) <= 1:
         sql = """
             SELECT p.id, p.name, p.display_name, q.score
             FROM quick_suggestions q
@@ -238,7 +238,7 @@ def verify_apk(apk: Path):
             """, (0, "per*")).fetchall()
             plan_text = " ".join(str(row[-1]) for row in query_plan)
             require("SEARCH" in plan_text and "search_terms" in plan_text,
-                    "Three-plus-character prefix lookup is not using the indexed search_terms table")
+                    "Two-plus-character prefix lookup is not using the indexed search_terms table")
 
             missing_ids = connection.execute("""
                 SELECT COUNT(*) FROM places p
@@ -259,12 +259,12 @@ def verify_apk(apk: Path):
 
             required_queries = [
                 (0, "p", "quick India first-letter search"),
-                (0, "pe", "quick India two-letter search"),
+                (0, "pe", "indexed India two-letter search"),
                 (0, "per", "India full-prefix search"),
                 (0, "peram", "India long-prefix search"),
                 (0, "7", "India numeric fallback search"),
                 (1, "p", "Worldwide first-letter search"),
-                (1, "pe", "Worldwide two-letter search"),
+                (1, "pe", "indexed Worldwide two-letter search"),
                 (1, "per", "Worldwide full-prefix search"),
                 (1, "tok", "Worldwide ASCII alias search"),
                 (1, "東京", "Worldwide non-Latin search"),
