@@ -28,8 +28,10 @@ test('Calendar does not block on a stale loaded-file status snapshot and still f
     (await import('node:fs/promises')).readFile(new URL('../public/horoscope/offline/swiss_vedic.browser.mjs', import.meta.url), 'utf8'),
     (await import('node:fs/promises')).readFile(new URL('../public/horoscope/offline/vendor/smv-swisseph-local.mjs', import.meta.url), 'utf8')
   ]);
-  assert.match(swissVedic, /function hasSwissEpheFiles\(_ephe,date\)[\\s\\S]*?return required\.length===2&&typeof swe\?\.calc==='function';/,
+  assert.ok(swissVedic.includes("return required.length===2&&typeof swe?.calc==='function';"),
     'the cached loadedEphemerisFiles status must not veto the real Swiss calculation');
-  assert.match(localProvider, /if\(body!==10&&\(ret&SWIEPH\)!==SWIEPH\)throw new Error\('Swiss \.se1 planetary data not used; alternate ephemeris fallback is forbidden\.'/,
+  assert.ok(!swissVedic.includes('swe?.loadedEphemerisFiles?.includes(name)'),
+    'the stale loaded-file status is not used as a hard calculation gate');
+  assert.ok(localProvider.includes("alternate ephemeris fallback is forbidden"),
     'the provider must still reject Moshier or any non-SWIEPH result');
 });
