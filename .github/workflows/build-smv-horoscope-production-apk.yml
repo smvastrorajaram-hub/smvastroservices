@@ -97,9 +97,10 @@ jobs:
           if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
             gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac
           else
-            # PR builds create an unsigned release APK so the exact packaged
-            # A-Z indexes can be verified without accessing signing secrets.
-            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:assembleRelease
+            # PRs compile Java but skip full place-source generation and APK
+            # packaging. The separate compact-database benchmark measures size
+            # and indexed lookup speed without making every PR wait for Gradle.
+            gradle --no-daemon --no-build-cache :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
           fi
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
@@ -141,6 +142,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon --no-build-cache -PsmvHoroscopeVersionName="$SMV_HOROSCOPE_ANDROID_VERSION_NAME" :smvhoroscopeproduction:assembleRelease
       - name: Verify packaged India and worldwide offline location datasets
+        if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -152,7 +154,7 @@ jobs:
           python3 scripts/verify-native-place-database.py --apk "$apk"
 
       - name: Save verified compact India and Worldwide database cache
-        if: success() && steps.restore-place-db-cache.outputs.cache-hit != 'true'
+        if: success() && env.SMV_SIGNED_RELEASE == 'true' && steps.restore-place-db-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: smvhoroscopeproduction/build/generated/offlinePlaceDatabaseAssets
