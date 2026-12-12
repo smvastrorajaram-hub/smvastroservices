@@ -44,16 +44,16 @@ test('unlisted Dhanishta Panchami Nakshatras do not display a PDF explanatory no
   assert.doesNotMatch(source, /PDF page 122 does not assign a Dhanishta Panchami period/);
 });
 
-test('Muhurtham panel supports only valid dates from 1800 through 2399', () => {
-  assert.deepEqual(MUHURTHAM_SUPPORTED_YEARS, { min: 1800, max: 2399 });
+test('Muhurtham panel supports only valid dates from 600 through 2999', () => {
+  assert.deepEqual(MUHURTHAM_SUPPORTED_YEARS, { min: 600, max: 2999 });
   const supported = renderMuhurthamEventCatalog({
-    date: '1800-01-01', tamil: true, signs: [['Aries', 'மேஷம்']], stars: [['Ashwini', 'அசுவினி']]
+    date: '0600-01-01', tamil: true, signs: [['Aries', 'மேஷம்']], stars: [['Ashwini', 'அசுவினி']]
   });
-  assert.match(supported, /data-muhurtham-date="1800-01-01"/);
-  assert.match(renderMuhurthamEventCatalog({ date: '2399-12-31' }), /data-muhurtham-date="2399-12-31"/);
-  for (const date of ['1799-12-31', '2400-01-01', '1800-02-30', 'not-a-date']) {
+  assert.match(supported, /data-muhurtham-date="0600-01-01"/);
+  assert.match(renderMuhurthamEventCatalog({ date: '2999-12-31' }), /data-muhurtham-date="2999-12-31"/);
+  for (const date of ['0599-12-31', '3000-01-01', '0600-02-30', 'not-a-date']) {
     const html = renderMuhurthamEventCatalog({ date, tamil: true });
-    assert.match(html, /1800–2399/);
+    assert.match(html, /600–2999/);
     assert.doesNotMatch(html, /data-muhurtham-date=/);
   }
 });
