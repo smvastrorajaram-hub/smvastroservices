@@ -159,6 +159,22 @@ function newIndex() {
   };
 }
 
+export function createPlacePrefixIndex(records, kind) {
+  if (!Array.isArray(records) || !['india', 'worldwide'].includes(kind)) {
+    throw new TypeError('Expected a place-record array and kind "india" or "worldwide".');
+  }
+  const index = newIndex();
+  const seen = new Set();
+  for (const record of records) {
+    const id = String(record?.id ?? '');
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    addRecord(index, {...record, id}, kind);
+  }
+  index.uniqueRecords = seen.size;
+  return index;
+}
+
 async function loadIndia(indiaRoot) {
   const manifestPath = path.join(indiaRoot, '..', 'india-manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
