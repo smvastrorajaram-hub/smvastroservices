@@ -32,7 +32,7 @@ function localWallAt(input,ts){
 }
 function lagnaAtPlace(place,ts){
  const wall=localWallAt(place,ts);
- const chart=calculateSwissPositionsSync({lat:Number(place.lat),lon:Number(place.lon),timezone:String(place.timezone||''),utcOffsetMinutes:wall.offset,language:'en',date:wall.date,time:wall.time});
+ const chart=calculateSwissPositionsSync({lat:Number(place.lat),lon:Number(place.lon),timezone:String(place.timezone||''),utcOffsetMinutes:wall.offset,language:'en',date:wall.date,time:wall.time,allowAdjacentYear:true});
  return norm(chart.lagna.longitude);
 }
 function localLagnaCycleForDate(input,sunriseText){
