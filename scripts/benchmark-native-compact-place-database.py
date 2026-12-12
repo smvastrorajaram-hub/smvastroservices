@@ -148,7 +148,7 @@ def query_dictionary_prefix(connection: sqlite3.Connection, dataset: int, prefix
     return connection.execute(f"""
         SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
                p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
-        FROM term_dictionary d
+        FROM term_dictionary AS d INDEXED BY idx_term_dictionary_prefix
         CROSS JOIN search_terms t
         JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
         WHERE d.dataset=? AND d.term GLOB ?
@@ -175,9 +175,11 @@ def compact_search_terms_to_dictionary(connection: sqlite3.Connection) -> dict:
             dataset INTEGER NOT NULL,
             term_id INTEGER NOT NULL,
             term TEXT NOT NULL COLLATE BINARY,
-            PRIMARY KEY (dataset, term_id),
-            UNIQUE (dataset, term)
+            PRIMARY KEY (dataset, term_id)
         ) WITHOUT ROWID;
+
+        CREATE INDEX idx_term_dictionary_prefix
+            ON term_dictionary(dataset, term COLLATE BINARY);
 
         INSERT INTO term_dictionary(dataset, term_id, term)
         SELECT dataset,
@@ -316,7 +318,7 @@ def build_variant(
             direct_plan = connection.execute("""
                 EXPLAIN QUERY PLAN
                 SELECT t.place_id
-                FROM term_dictionary d
+                FROM term_dictionary AS d INDEXED BY idx_term_dictionary_prefix
                 CROSS JOIN search_terms t
                 WHERE d.dataset=? AND d.term GLOB ?
                   AND t.dataset=d.dataset AND t.term_id=d.term_id
@@ -327,11 +329,13 @@ def build_variant(
                 (BUILDER.INDIA_DATASET, "per*")
             ).fetchall()
         direct_plan_text = " ".join(str(row[-1]) for row in direct_plan)
-        if "SEARCH" not in direct_plan_text or (
-            "TERM_DICTIONARY" not in direct_plan_text.upper()
-            if dictionary_terms else "PRIMARY KEY" not in direct_plan_text.upper()
-        ):
-            raise RuntimeError(f"{name}: indexed prefix lookup is not using the expected term index")
+        expected_index = (
+            "IDX_TERM_DICTIONARY_PREFIX" if dictionary_terms else "PRIMARY KEY"
+        )
+        if "SEARCH" not in direct_plan_text.upper() or expected_index not in direct_plan_text.upper():
+            raise RuntimeError(
+                f"{name}: indexed prefix lookup did not use {expected_index}: {direct_plan_text}"
+            )
         connection.commit()
         quick_vs_indexed = {}
         for label, (dataset, prefixes) in PREFIXES.items():
