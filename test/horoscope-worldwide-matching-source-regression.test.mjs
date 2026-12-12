@@ -72,8 +72,15 @@ test('A-Z prefix builder creates small first/second-letter lists and complete th
       displayName:'Pereira, Risaralda, Colombia',latitude:4.81,longitude:-75.69,
       timezone:'America/Bogota',population:470000}
   ];
-  const indiaIndex = createPlacePrefixIndex([...alphabetRecords, ...extraIndia], 'india');
-  assert.equal(indiaIndex.uniqueRecords, 30);
+  const tamilOnly = {
+    id:'tamil-only',name:'புதியூர்',aliases:[],
+    displayName:'புதியூர், தமிழ்நாடு, India',latitude:10.5,longitude:78.5,
+    timezone:'Asia/Kolkata',population:250
+  };
+  const indiaIndex = createPlacePrefixIndex([...alphabetRecords, ...extraIndia, tamilOnly], 'india');
+  assert.equal(indiaIndex.uniqueRecords, 31);
+  assert.equal(indiaIndex.indexedIds.size, 30);
+  assert.deepEqual([...indiaIndex.fallbackOnlyIds], ['tamil-only']);
   for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
     assert.ok(indiaIndex.one.has(letter), 'missing first-letter index for ' + letter);
   }
@@ -129,6 +136,8 @@ test('India and worldwide A-Z readers use one/two/three-letter offline prefix in
   assert.ok(prefixBuilder.includes('normalized.slice(0, 3)'));
   assert.ok(prefixBuilder.includes('sourceUniqueRecords'));
   assert.ok(prefixBuilder.includes('indexedUniqueRecords'));
+  assert.ok(prefixBuilder.includes('fallbackOnlyUniqueRecords'));
+  assert.ok(prefixBuilder.includes('fallbackOnlyIds'));
   assert.ok(prefixBuilder.includes('for (const alias of aliases || [])'));
   assert.ok(gradle.includes('buildNativePlacePrefixIndexes'));
   assert.ok(gradle.includes('build-native-place-prefix-index.mjs'));
@@ -136,6 +145,9 @@ test('India and worldwide A-Z readers use one/two/three-letter offline prefix in
     'large source shards must remain build inputs, not be duplicated in the APK');
   assert.ok(workflow.includes('prefix_root = root + "prefix/"'));
   assert.ok(workflow.includes('Full India P shard should not be packaged'));
+  assert.ok(workflow.includes('fallbackOnlyIds'));
+  assert.ok(workflow.includes('Latin index ('));
+  assert.ok(workflow.includes('missing from fallback assets'));
 
   const names = [
     'Perambalur, Tamil Nadu, India',
