@@ -89,5 +89,5 @@ test('place metadata compression experiments preserve every field and exact orde
   });
   assert.equal(result.error, undefined, result.error?.message);
   assert.equal(result.status, 0, (result.stdout || '') + '\n' + (result.stderr || ''));
-  assert.match(result.stdout, /PASS: all five metadata layouts retain every place field and exact ordered search results/);
+  assert.match(result.stdout, /PASS: five physical metadata layouts retain all fields, exact search order and indexed joins/);
 });
