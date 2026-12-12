@@ -322,11 +322,11 @@ def verify_exact_parity(baseline_path: Path, variant_path: Path) -> dict:
         variant.close()
 
 
-def measure_representative_queries(connection: sqlite3.Connection, repetitions: int = 3) -> dict:
+def measure_representative_queries(connection: sqlite3.Connection, repetitions: int = 1) -> dict:
     """Use a small balanced probe set; exact result parity still checks every benchmark prefix."""
     probes = {
-        "India": (BUILDER.INDIA_DATASET, ["pe", "peram", "7", "பு"]),
-        "Worldwide": (BUILDER.WORLD_DATASET, ["pe", "lon", "tok", "東京"]),
+        "India": (BUILDER.INDIA_DATASET, ["pe", "peram"]),
+        "Worldwide": (BUILDER.WORLD_DATASET, ["pe", "lon"]),
     }
     report: dict = {}
     for label, (dataset, prefixes) in probes.items():
