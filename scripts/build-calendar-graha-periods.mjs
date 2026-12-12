@@ -23,11 +23,11 @@ const MIN_RANGE_START_UTC = Date.UTC(600, 0, 4, 0, 0, 0);
 const SECOND_MS = 1000;
 const FLAGS = 2 | 256 | 65536; // SWIEPH | SPEED | SIDEREAL (Lahiri)
 const BODIES = [
-  {id:4, index:0, orbs:17},                 // Mars
-  {id:2, index:1, orbs:{direct:14, retrograde:12}}, // Mercury
-  {id:5, index:2, orbs:11},                 // Jupiter
-  {id:3, index:3, orbs:{direct:10, retrograde:8}},  // Venus
-  {id:6, index:4, orbs:15}                  // Saturn
+  {id:4, index:0, orbs:17, entrySpeedThreshold:-0.0000396384, exitSpeedThreshold:-0.0000336915}, // Mars
+  {id:2, index:1, orbs:{direct:14, retrograde:12}, entrySpeedThreshold:-0.0000434112, exitSpeedThreshold:-0.0000313936}, // Mercury
+  {id:5, index:2, orbs:11, entrySpeedThreshold:-0.0000391095, exitSpeedThreshold:-0.0000362752}, // Jupiter
+  {id:3, index:3, orbs:{direct:10, retrograde:8}, entrySpeedThreshold:-0.0000367062, exitSpeedThreshold:-0.0000360972}, // Venus
+  {id:6, index:4, orbs:15, entrySpeedThreshold:-0.0000368810, exitSpeedThreshold:-0.0000385393} // Saturn
 ];
 const SUN_ID = 0;
 
@@ -150,9 +150,10 @@ function stateAt(utcMs) {
   for (const body of BODIES) {
     const planet = calcBody(jd.et, body.id, 'Planet ' + body.index + ' at ' + iso);
     const retrograde = Number(planet.speed) < -0.00004;
+    const combustionRetrograde = Number(planet.speed) < -1e-7;
     const threshold = typeof body.orbs === 'number'
       ? body.orbs
-      : (retrograde ? body.orbs.retrograde : body.orbs.direct);
+      : (combustionRetrograde ? body.orbs.retrograde : body.orbs.direct);
     const combustion = angularDistance(planet.longitude, sun.longitude) <= threshold;
     state[body.index * 2] = retrograde;
     state[body.index * 2 + 1] = combustion;
@@ -164,9 +165,21 @@ function stateAt(utcMs) {
 
 function refineTransition(index, previousValue, lowInput, highInput) {
   let low = lowInput, high = highInput;
+  const isRetrogradeBoundary = index % 2 === 0;
+  const body = isRetrogradeBoundary ? BODIES[Math.floor(index / 2)] : null;
+  const stationThreshold = isRetrogradeBoundary
+    ? Number(previousValue ? body.exitSpeedThreshold : body.entrySpeedThreshold)
+    : null;
+  const remainsInPreviousState = timestamp => {
+    if (!isRetrogradeBoundary) return stateAt(timestamp)[index] === previousValue;
+    const jd = julian(timestamp);
+    const position = calcBody(jd.et, body.id, 'Vakram station refinement');
+    const retrograde = Number(position.speed) < stationThreshold;
+    return retrograde === previousValue;
+  };
   while (high - low > SECOND_MS) {
     const middle = Math.floor((low + high) / 2);
-    if (stateAt(middle)[index] === previousValue) low = middle;
+    if (remainsInPreviousState(middle)) low = middle;
     else high = middle;
   }
   return roundSecond(high);
