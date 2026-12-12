@@ -166,6 +166,7 @@ def insert_dataset(
     rows,
     expected_count: int,
     quick_buckets: dict[tuple[int, str], dict[int, tuple]] | None,
+    quick_prefix_lengths: tuple[int, ...] = (1,),
 ) -> dict:
     seen: set[int] = set()
     place_batch: list[tuple] = []
@@ -226,9 +227,11 @@ def insert_dataset(
             term_batch.append((dataset, term, place_id, score))
             if quick_buckets is not None:
                 candidate = (score, population_value, display_name, term, name, place_id)
-                add_quick_candidate(quick_buckets, dataset, term[:1], place_id, candidate)
-                if len(term) >= 2:
-                    add_quick_candidate(quick_buckets, dataset, term[:2], place_id, candidate)
+                for prefix_length in quick_prefix_lengths:
+                    if len(term) >= prefix_length:
+                        add_quick_candidate(
+                            quick_buckets, dataset, term[:prefix_length], place_id, candidate
+                        )
 
         if len(place_batch) >= BATCH_SIZE:
             connection.executemany(
@@ -333,40 +336,56 @@ def write_quick_suggestions(
     return len(batch)
 
 
+def query_quick_suggestions(
+    connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
+) -> list[tuple]:
+    normalized = normalize_name(prefix)
+    if not normalized:
+        return []
+    return connection.execute("""
+        SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
+               p.timezone, p.population, p.country_code, q.score
+        FROM quick_suggestions q
+        JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
+        WHERE q.dataset=? AND q.prefix=?
+        ORDER BY q.rank
+        LIMIT ?
+    """, (dataset, normalized, limit)).fetchall()
+
+
+def query_indexed_prefix(
+    connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
+) -> list[tuple]:
+    normalized = normalize_name(prefix)
+    if not normalized:
+        return []
+    if normalized[0].isdigit():
+        order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
+    else:
+        order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
+    return connection.execute(f"""
+        SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
+               p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
+        FROM search_terms t
+        JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
+        WHERE t.dataset=? AND t.term GLOB ?
+        GROUP BY p.id
+        ORDER BY {order}
+        LIMIT ?
+    """, (dataset, normalized + "*", limit)).fetchall()
+
+
 def query_database(
     connection: sqlite3.Connection, dataset: int, prefix: str, limit: int = MAX_RESULTS
 ) -> list[tuple]:
     normalized = normalize_name(prefix)
     if not normalized:
         return []
-    codepoints = len(normalized)
-    if codepoints <= 2:
-        rows = connection.execute("""
-            SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
-                   p.timezone, p.population, p.country_code, q.score
-            FROM quick_suggestions q
-            JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id
-            WHERE q.dataset=? AND q.prefix=?
-            ORDER BY q.rank
-            LIMIT ?
-        """, (dataset, normalized, limit)).fetchall()
-    else:
-        if normalized[0].isdigit():
-            order = "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
-        else:
-            order = "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC"
-        rows = connection.execute(f"""
-            SELECT p.id, p.name, p.display_name, p.latitude, p.longitude,
-                   p.timezone, p.population, p.country_code, MIN(t.score) AS match_score
-            FROM search_terms t
-            JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id
-            WHERE t.dataset=? AND t.term GLOB ?
-            GROUP BY p.id
-            ORDER BY {order}
-            LIMIT ?
-        """, (dataset, normalized + "*", limit)).fetchall()
-    return rows
-
+    # Keep the small first-letter shortlist for instant typing. From the
+    # second codepoint onwards, use the indexed full-prefix table.
+    if len(normalized) <= 1:
+        return query_quick_suggestions(connection, dataset, normalized, limit)
+    return query_indexed_prefix(connection, dataset, normalized, limit)
 
 def run_benchmarks(connection: sqlite3.Connection) -> dict:
     samples = {
