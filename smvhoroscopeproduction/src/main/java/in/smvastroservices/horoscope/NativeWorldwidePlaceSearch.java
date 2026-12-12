@@ -26,46 +26,36 @@ final class NativeWorldwidePlaceSearch {
     private static final String ASSET_ROOT = "native/places/worldwide/";
     private static final Object CACHE_LOCK = new Object();
     private static volatile IndexedShard cachedShard;
-    private static volatile CachedSearch cachedSearch;
 
     private NativeWorldwidePlaceSearch() {}
 
     static List<JSONObject> search(Context context, String query, int requestedLimit) throws Exception {
-        String needle = normalize(query);
-        if (needle.length() < 2) return new ArrayList<>();
+        String normalizedQuery = normalize(query);
+        if (normalizedQuery.isEmpty()) return new ArrayList<>();
 
-        IndexedShard shard = loadShard(context, shardKey(needle));
         int limit = Math.max(1, Math.min(70, requestedLimit));
-        List<IndexedPlace> candidates = shard.places;
-        CachedSearch previous = cachedSearch;
-        if (previous != null && previous.shardKey.equals(shard.key)
-                && needle.length() > previous.query.length()
-                && needle.startsWith(previous.query)) {
-            candidates = previous.matches;
-        }
-
-        List<Match> matches = new ArrayList<>();
-        List<IndexedPlace> matchingPlaces = new ArrayList<>();
-        for (IndexedPlace place : candidates) {
+        IndexedShard shard = loadShard(context, shardKey(normalizedQuery));
+        Map<String, Match> byId = new LinkedHashMap<>();
+        int first = lowerBound(shard.prefixEntries, normalizedQuery);
+        for (int i = first; i < shard.prefixEntries.size(); i++) {
+            SearchEntry entry = shard.prefixEntries.get(i);
+            if (!entry.value.startsWith(normalizedQuery)) break;
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException("Worldwide location search superseded.");
             }
-            int score = Math.min(score(place.name, needle), score(place.asciiName, needle));
-            for (String alias : place.aliases) {
-                score = Math.min(score, score(alias, needle));
-                if (score == 0) break;
-            }
-            if (score > 2) {
-                score = Math.min(score, score(place.admin1, needle) + 4);
-                score = Math.min(score, score(place.country, needle) + 5);
-            }
-            if (score < 99) {
-                matches.add(new Match(place, score));
-                matchingPlaces.add(place);
+            int score = entry.value.equals(normalizedQuery)
+                    ? entry.scoreOffset : entry.scoreOffset + 1;
+            IndexedPlace place = entry.place;
+            String uniqueKey = place.id.isEmpty()
+                    ? String.format(Locale.ROOT, "%.6f|%.6f", place.latitude, place.longitude)
+                    : place.id;
+            Match previous = byId.get(uniqueKey);
+            if (previous == null || score < previous.score) {
+                byId.put(uniqueKey, new Match(place, score));
             }
         }
-        cachedSearch = new CachedSearch(shard.key, needle, matchingPlaces);
 
+        List<Match> matches = new ArrayList<>(byId.values());
         matches.sort(Comparator.comparingInt((Match item) -> item.score)
                 .thenComparing(Comparator.comparingLong((Match item) -> item.place.population).reversed())
                 .thenComparing(item -> item.place.name));
@@ -86,6 +76,17 @@ final class NativeWorldwidePlaceSearch {
                     .put("_population", place.population));
         }
         return result;
+    }
+
+    private static int lowerBound(List<SearchEntry> entries, String query) {
+        int low = 0;
+        int high = entries.size();
+        while (low < high) {
+            int middle = (low + high) >>> 1;
+            if (entries.get(middle).value.compareTo(query) < 0) low = middle + 1;
+            else high = middle;
+        }
+        return low;
     }
 
     private static IndexedShard loadShard(Context context, String key) throws Exception {
@@ -135,7 +136,7 @@ final class NativeWorldwidePlaceSearch {
                     }
                 }
                 places.add(new IndexedPlace(
-                        normalize(name), normalize(asciiName), aliases,
+                        row.optString(0, "").trim(), normalize(name), normalize(asciiName), aliases,
                         normalize(row.optString(5, "")), normalize(country),
                         joinUnique(name, row.optString(5, ""), country),
                         latitude, longitude, timezone,
@@ -144,7 +145,6 @@ final class NativeWorldwidePlaceSearch {
 
             current = new IndexedShard(key, places);
             cachedShard = current;
-            cachedSearch = null;
             return current;
         }
     }
@@ -152,15 +152,6 @@ final class NativeWorldwidePlaceSearch {
     private static String shardKey(String value) {
         int first = value.codePointAt(0);
         return first >= 'a' && first <= 'z' ? new String(Character.toChars(first)) : "other";
-    }
-
-    private static int score(String candidate, String query) {
-        if (candidate == null || candidate.isEmpty()) return 99;
-        if (candidate.equals(query)) return 0;
-        if (candidate.startsWith(query)) return 1;
-        if (candidate.contains(" " + query)) return 2;
-        if (candidate.contains(query)) return 3;
-        return 99;
     }
 
     private static String normalize(String value) {
@@ -189,25 +180,37 @@ final class NativeWorldwidePlaceSearch {
 
     private static final class IndexedShard {
         final String key;
-        final List<IndexedPlace> places;
+        final List<SearchEntry> prefixEntries;
+
         IndexedShard(String key, List<IndexedPlace> places) {
             this.key = key;
-            this.places = places;
+            this.prefixEntries = new ArrayList<>();
+            for (IndexedPlace place : places) {
+                if (!place.name.isEmpty()) prefixEntries.add(new SearchEntry(place.name, place, 0));
+                if (!place.asciiName.isEmpty()) prefixEntries.add(new SearchEntry(place.asciiName, place, 1));
+                for (String alias : place.aliases) {
+                    if (!alias.isEmpty()) prefixEntries.add(new SearchEntry(alias, place, 2));
+                }
+            }
+            prefixEntries.sort(Comparator.comparing((SearchEntry entry) -> entry.value)
+                    .thenComparingInt(entry -> entry.scoreOffset));
         }
     }
 
-    private static final class CachedSearch {
-        final String shardKey;
-        final String query;
-        final List<IndexedPlace> matches;
-        CachedSearch(String shardKey, String query, List<IndexedPlace> matches) {
-            this.shardKey = shardKey;
-            this.query = query;
-            this.matches = matches;
+    private static final class SearchEntry {
+        final String value;
+        final IndexedPlace place;
+        final int scoreOffset;
+
+        SearchEntry(String value, IndexedPlace place, int scoreOffset) {
+            this.value = value;
+            this.place = place;
+            this.scoreOffset = scoreOffset;
         }
     }
 
     private static final class IndexedPlace {
+        final String id;
         final String name;
         final String asciiName;
         final List<String> aliases;
@@ -220,10 +223,11 @@ final class NativeWorldwidePlaceSearch {
         final long population;
         final String countryCode;
 
-        IndexedPlace(String name, String asciiName, List<String> aliases,
+        IndexedPlace(String id, String name, String asciiName, List<String> aliases,
                      String admin1, String country, String displayName,
                      double latitude, double longitude, String timezone,
                      long population, String countryCode) {
+            this.id = id;
             this.name = name;
             this.asciiName = asciiName;
             this.aliases = aliases;
