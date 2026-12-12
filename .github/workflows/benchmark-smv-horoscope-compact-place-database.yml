@@ -14,6 +14,7 @@ on:
       - "public/horoscope/offline/places/india-manifest.json"
       - "public/horoscope/offline/places/india/**"
       - "scripts/build-native-worldwide-places.mjs"
+      - "scripts/build-native-worldwide-place-sample.mjs"
       - "scripts/build-native-compact-place-database.py"
       - "scripts/benchmark-native-compact-place-database.py"
       - ".github/workflows/benchmark-smv-horoscope-compact-place-database.yml"
@@ -52,15 +53,15 @@ jobs:
           path: ~/.cache/smv-astro-geonames
           key: smv-geonames-cities500-source-v1
 
-      - name: Generate Worldwide source shards
-        run: node scripts/build-native-worldwide-places.mjs "$RUNNER_TEMP/smv-worldwide-assets"
+      - name: Generate stratified Worldwide benchmark sample
+        run: node scripts/build-native-worldwide-place-sample.mjs "$SAMPLE_FRACTION" "$RUNNER_TEMP/smv-worldwide-sample"
 
       - name: Build stratified SQLite sample and measure size/search
         run: |
           set -euo pipefail
           python3 scripts/benchmark-native-compact-place-database.py \
             --india public/horoscope/offline/places/india \
-            --worldwide "$RUNNER_TEMP/smv-worldwide-assets/native/places/worldwide" \
+            --worldwide "$RUNNER_TEMP/smv-worldwide-sample" \
             --output "$RUNNER_TEMP/smv-compact-place-benchmark" \
             --sample-fraction "$SAMPLE_FRACTION"
 
