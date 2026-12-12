@@ -10,8 +10,9 @@ const read = relative => readFile(path.join(root, relative), 'utf8');
 test('Calendar place selection links coordinates and IANA timezone without changing offline calculation', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(activity, /LOCATION_BACKEND = "https:\/\/smvastroservices[.]astroservices[.]workers[.]dev"/);
-  assert.match(activity, /NativeIndiaPlaceSearch[.]search/);
-  assert.match(activity, /NativeWorldwidePlaceSearch[.]search/);
+  assert.match(activity, /NativeOfflinePlaceSearch[.]search/);
+  assert.match(activity, /NativeOfflinePlaceSearch[.]warm/);
+  assert.doesNotMatch(activity, /NativeIndiaPlaceSearch|NativeWorldwidePlaceSearch/);
   assert.match(activity, /offline India and worldwide places/);
   assert.match(activity, /\/api\/locations\/search\?q=/);
   assert.match(activity, /\/api\/locations\/timezone\?lat=/);
@@ -131,30 +132,60 @@ test('Calendar chart directions stay in one three-column row with each bilingual
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
   assert.ok(compact.includes('button.setTextSize(10)'));
   assert.ok(compact.includes('button.setSingleLine(false)'));
-  assert.ok(compact.includes('button.setMaxLines(2)'));
-  assert.ok(compact.includes('button.setMinimumWidth(0)'));
-});
-
-test('Calendar packages both offline location datasets with licence metadata and retains Swiss Ephemeris offline assets', async () => {
+  assert.ok(compact.includes('button.test('Calendar packages one compact India + Worldwide .smvdb and retains Swiss Ephemeris offline assets', async () => {
   const gradle = await read('smvcalendarproduction/build.gradle');
-  const india = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeIndiaPlaceSearch.java');
-  const worldwide = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeWorldwidePlaceSearch.java');
+  const database = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativePlaceDatabase.java');
+  const search = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeOfflinePlaceSearch.java');
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
-  assert.ok(gradle.includes('assets.srcDir(generatedOfflineIndiaPlaceAssets.get().asFile)'));
-  assert.ok(gradle.includes('assets.srcDir(generatedOfflineWorldwidePlaceAssets.get().asFile)'));
-  assert.ok(gradle.includes('dependsOn("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")'));
+  const builder = await read('scripts/build-native-worldwide-places.mjs');
+
+  assert.ok(gradle.includes('assets.srcDir(generatedOfflinePlaceDatabase.get().asFile)'));
+  assert.ok(gradle.includes('noCompress.add("smvdb")'));
+  assert.ok(gradle.includes('prepareOfflinePlaceDatabase'));
+  assert.ok(gradle.includes('verifyOfflinePlaceDatabase'));
+  assert.ok(gradle.includes('indiaRecords < 550000L'));
+  assert.ok(gradle.includes('worldRecords < 100000L'));
   assert.ok(gradle.includes('manifest.license != "CC BY 4.0"'));
-  assert.ok(gradle.includes('expandOfflineWorldwidePlaceAssets'));
-  assert.ok(gradle.includes('GZIPInputStream'));
-  assert.ok(gradle.includes('input.transferTo(output)'));
-  assert.ok(gradle.includes('packagedAssetFormat = "plain-json"'));
-  assert.match(india, /native\/places\/india\//);
-  assert.match(worldwide, /native\/places\/worldwide\//);
-  assert.ok(worldwide.includes('bundled-world-geonames'));
+  assert.doesNotMatch(gradle, /generatedOfflineIndiaPlaceAssets|generatedOfflineWorldwidePlaceAssets|expandOfflineWorldwidePlaceAssets|GZIPInputStream/);
+  assert.match(database, /native\/places\/smv-places[.]smvdb/);
+  assert.match(database, /SMVPLDB1/);
+  assert.match(database, /String\[\] tokens = strictQuery[.]split\(" "\)/);
+  assert.match(database, /for \(int split = tokens[.]length - 1; split >= 1; split--\)/);
+  assert.match(database, /String\[\] filters = new String\[tokens[.]length - split\]/);
+  assert.match(search, /NativePlaceDatabase[.]ASSET_PATH/);
+  assert.match(search, /FileChannel[.]MapMode[.]READ_ONLY/);
+  assert.match(search, /locationSource", place[.]india \? "offline-india" : "offline-world"/);
+  assert.match(activity, /NativeOfflinePlaceSearch[.]search/);
+  assert.doesNotMatch(activity, /NativeIndiaPlaceSearch|NativeWorldwidePlaceSearch/);
+  assert.ok(builder.includes('smv-places.smvdb'));
   assert.ok(runtime.includes('native/swisseph.wasm'));
   assert.ok(runtime.includes('SUFFIXES = {"06", "12", "18", "24"}'));
   assert.ok(runtime.includes('provideAsset("native/sepl_" + suffix + ".se1"'));
   assert.ok(runtime.includes('provideAsset("native/semo_" + suffix + ".se1"'));
+  assert.ok(runtime.includes('forceOffline'));
+});
+
+test('Calendar compact offline place search leaves the existing form layout unchanged', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const start = activity.indexOf('private void buildUi()');
+  const end = activity.indexOf('private void applyWindowInsets', start);
+  const ui = activity.slice(start, end);
+  const place = ui.indexOf('place = field(inputs, "இடம் தேடல் / Search Place", "Perambalur")');
+  const status = ui.indexOf('locationStatus = text(');
+  const suggestions = ui.indexOf('locationSuggestions = new LinearLayout(this)');
+  const suggestionsAdded = ui.indexOf('inputs.addView(locationSuggestions, CalendarReportView.matchWrap())');
+  const latitude = ui.indexOf('latitude = field(inputs, "அட்சரேகை / Latitude", "11.2342")');
+  const longitude = ui.indexOf('longitude = field(inputs, "தீர்க்கரேகை / Longitude", "78.8808")');
+  const timezone = ui.indexOf('timezone = field(inputs, "நேர மண்டலம் / Time zone (IANA)", DEFAULT_TIMEZONE)');
+  assert.ok(place >= 0 && status > place && suggestions > status && suggestionsAdded > suggestions
+    && latitude > suggestionsAdded && longitude > latitude && timezone > longitude);
+  assert.ok(ui.includes('attachPlaceSearch()'));
+  assert.ok(ui.includes('attachManualLocationWatchers()'));
+  assert.ok(ui.includes('attachLiveInputWatchers()'));
+  assert.match(activity, /NativeInputParser[.]createInput/);
+  assert.match(activity, /runtime[.]calculate\(input\)/);
+});ive/semo_" + suffix + ".se1"'));
   assert.ok(runtime.includes('forceOffline'));
 });
 
@@ -163,7 +194,7 @@ test('Calendar APK package validation runs after the release APK build for both 
   const workflow = await read('.github/workflows/build-smv-calendar-production-apk.yml');
   const prBuild = workflow.indexOf('Build CALENDAR release APK for pull-request asset validation');
   const signedBuild = workflow.indexOf('Build and sign SMV CALENDAR Release APK only');
-  const packageValidation = workflow.indexOf('Verify packaged CALENDAR offline India, worldwide and Swiss Ephemeris assets');
+  const packageValidation = workflow.indexOf('Verify packaged CALENDAR compact India + Worldwide .smvdb and Swiss Ephemeris assets');
   const signatureValidation = workflow.indexOf('Verify signed APK and existing permanent certificate');
   assert.ok(prBuild >= 0 && prBuild < packageValidation,
     'PR APK must be assembled before package validation.');

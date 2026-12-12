@@ -76,12 +76,11 @@ public final class NativeCalendarActivity extends Activity {
     private static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
     private static final String LOCATION_BACKEND = "https://smvastroservices.astroservices.workers.dev";
     private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
-    private final ExecutorService worldwideLocationWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService onlineLocationWorker = Executors.newSingleThreadExecutor();
     private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private volatile HttpURLConnection activeLocationConnection;
     private Future<?> locationTask;
-    private Future<?> indiaPlaceSearchTask, worldwidePlaceSearchTask, onlinePlaceSearchTask;
+    private Future<?> offlinePlaceSearchTask, onlinePlaceSearchTask;
     private Runnable pendingPlaceSearch, pendingOnlinePlaceSearch;
     private final List<JSONObject> indiaPlaceResults = new ArrayList<>();
     private final List<JSONObject> worldwidePlaceResults = new ArrayList<>();
@@ -125,6 +124,8 @@ public final class NativeCalendarActivity extends Activity {
         super.onCreate(state);
         buildUi();
         if (state != null) restoreUiState(state);
+        // Warm the combined India + worldwide index before the first place-search keystroke.
+        locationWorker.execute(() -> NativeOfflinePlaceSearch.warm(getApplicationContext()));
         status.setText("பஞ்சாங்கக் கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.CALENDAR)
@@ -399,33 +400,29 @@ public final class NativeCalendarActivity extends Activity {
     }
 
     private void searchOfflinePlaceSuggestions(String query, int request) {
-        indiaPlaceSearchTask = locationWorker.submit(() -> {
-            List<JSONObject> rows;
+        offlinePlaceSearchTask = locationWorker.submit(() -> {
+            List<JSONObject> indiaRows = new ArrayList<>();
+            List<JSONObject> worldwideRows = new ArrayList<>();
             String errorMessage = "";
             try {
-                rows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
+                List<JSONObject> rows = NativeOfflinePlaceSearch.search(
+                        getApplicationContext(), query, 70);
+                for (JSONObject row : rows) {
+                    if ("offline-india".equals(row.optString("locationSource"))) {
+                        indiaRows.add(row);
+                    } else if ("offline-world".equals(row.optString("locationSource"))) {
+                        worldwideRows.add(row);
+                    }
+                }
             } catch (Exception error) {
-                rows = new ArrayList<>();
                 errorMessage = error.getClass().getSimpleName() + ": "
-                        + (error.getMessage() == null ? "India offline place data could not be opened." : error.getMessage());
+                        + (error.getMessage() == null
+                        ? "Combined offline India and worldwide place data could not be opened."
+                        : error.getMessage());
             }
-            List<JSONObject> result = rows;
             String failure = errorMessage;
-            runOnUiThread(() -> updateOfflinePlaceSuggestions(query, request, true, result, failure));
-        });
-        worldwidePlaceSearchTask = worldwideLocationWorker.submit(() -> {
-            List<JSONObject> rows;
-            String errorMessage = "";
-            try {
-                rows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
-            } catch (Exception error) {
-                rows = new ArrayList<>();
-                errorMessage = error.getClass().getSimpleName() + ": "
-                        + (error.getMessage() == null ? "Worldwide offline place data could not be opened." : error.getMessage());
-            }
-            List<JSONObject> result = rows;
-            String failure = errorMessage;
-            runOnUiThread(() -> updateOfflinePlaceSuggestions(query, request, false, result, failure));
+            runOnUiThread(() -> updateOfflinePlaceSuggestions(
+                    query, request, indiaRows, worldwideRows, failure));
         });
     }
 
@@ -469,21 +466,20 @@ public final class NativeCalendarActivity extends Activity {
         });
     }
 
-    private void updateOfflinePlaceSuggestions(String query, int request, boolean india,
-                                                List<JSONObject> rows, String error) {
+    private void updateOfflinePlaceSuggestions(String query, int request,
+                                                List<JSONObject> indiaRows,
+                                                List<JSONObject> worldwideRows, String error) {
         if (!isActivityActive() || request != locationRequest
                 || !query.equals(place.getText().toString().trim())) return;
-        if (india) {
-            indiaPlaceResults.clear();
-            if (rows != null) indiaPlaceResults.addAll(rows);
-            indiaPlaceSearchError = error == null ? "" : error;
-            indiaPlaceSearchComplete = true;
-        } else {
-            worldwidePlaceResults.clear();
-            if (rows != null) worldwidePlaceResults.addAll(rows);
-            worldwidePlaceSearchError = error == null ? "" : error;
-            worldwidePlaceSearchComplete = true;
-        }
+        indiaPlaceResults.clear();
+        worldwidePlaceResults.clear();
+        if (indiaRows != null) indiaPlaceResults.addAll(indiaRows);
+        if (worldwideRows != null) worldwidePlaceResults.addAll(worldwideRows);
+        // The single indexed database returned both categories in one completed search.
+        indiaPlaceSearchError = error == null ? "" : error;
+        worldwidePlaceSearchError = error == null ? "" : error;
+        indiaPlaceSearchComplete = true;
+        worldwidePlaceSearchComplete = true;
         renderPlaceSuggestions(query, request);
     }
 
@@ -678,8 +674,7 @@ public final class NativeCalendarActivity extends Activity {
             locationHandler.removeCallbacks(pendingOnlinePlaceSearch);
             pendingOnlinePlaceSearch = null;
         }
-        if (indiaPlaceSearchTask != null) { indiaPlaceSearchTask.cancel(true); indiaPlaceSearchTask = null; }
-        if (worldwidePlaceSearchTask != null) { worldwidePlaceSearchTask.cancel(true); worldwidePlaceSearchTask = null; }
+        if (offlinePlaceSearchTask != null) { offlinePlaceSearchTask.cancel(true); offlinePlaceSearchTask = null; }
         if (onlinePlaceSearchTask != null) { onlinePlaceSearchTask.cancel(true); onlinePlaceSearchTask = null; }
         if (locationTask != null) {
             locationTask.cancel(true);
@@ -1525,7 +1520,6 @@ public final class NativeCalendarActivity extends Activity {
         if (pendingReportRefresh != null && scrollView != null) scrollView.removeCallbacks(pendingReportRefresh);
         cancelPlaceSearchTask();
         locationWorker.shutdownNow();
-        worldwideLocationWorker.shutdownNow();
         onlineLocationWorker.shutdownNow();
         if (runtime != null) {
             runtime.close();
