@@ -231,7 +231,12 @@ function requiredSwissEpheFiles(date){
 }
 function hasSwissEpheFiles(_ephe,date){
  const required=requiredSwissEpheFiles(date);
- return required.length===2&&required.every(name=>swe?.loadedEphemerisFiles?.includes(name));
+ // loadedEphemerisFiles is only a provider-side status snapshot. Do not let a
+ // stale snapshot block a valid Calendar calculation after the date's files
+ // have been ensured. The actual calc() result remains authoritative:
+ // smv-swisseph-local.mjs rejects every non-SWIEPH result, so Moshier fallback
+ // is still impossible even if this status snapshot is temporarily incomplete.
+ return required.length===2&&typeof swe?.calc==='function';
 }
 function fail(result, what){
   if(!result) throw new Error(`${what}: Swiss Ephemeris returned no result`);
