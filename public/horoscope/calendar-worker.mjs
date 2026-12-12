@@ -556,7 +556,7 @@ async function attachTamilSolarDates(input,entries){
  return entries;
 }
 
-self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({id,progress:{phase:'wasm-initialize',kind}});if(kind!=='sunrise')await initializeSwissSolarEvents(input?.date);self.postMessage({id,progress:{phase:'wasm-ready',kind}});const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
+self.onmessage=async({data})=>{const {id,kind,input}=data;try{console.log('SMV Calendar worker operation',kind,input?.date,input?.time);self.postMessage({id,progress:{phase:'wasm-initialize',kind}});if(kind!=='sunrise')await initializeSwissSolarEvents(input?.date);self.postMessage({id,progress:{phase:'wasm-ready',kind}});const key=JSON.stringify([kind,input]);if(cache.has(key)){self.postMessage({id,result:cache.get(key)});return}let result;
  if(kind==='sunrise'){result=solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true);}
  else if(kind==='panchang-at'){const sm=await calculateSunMoon(input);const elong=norm(sm.moonLongitude-sm.sunLongitude),moonLongitude=norm(sm.moonLongitude),nakshatraArc=360/27;result={tithi:{number:Math.floor(elong/12)+1},nakshatra:{number:Math.floor(moonLongitude/nakshatraArc)+1},moonRasiIndex:Math.floor(moonLongitude/30),nakshatraIndex:Math.floor(moonLongitude/nakshatraArc),nakshatraPada:Math.floor((moonLongitude%nakshatraArc)/(nakshatraArc/4))+1,sunrise:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,true),sunset:solarNoaa(input.date,input.lat,input.lon,input.utcOffsetMinutes,false)};}
  else if(kind==='solar-sign-rasi-mana'){result=await calculateSolarSignRasiManaForIngress(input);}
