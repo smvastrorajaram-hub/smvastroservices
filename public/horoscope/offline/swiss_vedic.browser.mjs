@@ -228,8 +228,8 @@ function requiredSwissEpheFiles(date){
  if(!Number.isInteger(year)||year<600||year>2999)return [];
  const suffix=['06','12','18','24'][Math.floor((year-600)/600)];
  const files=['sepl_'+suffix+'.se1','semo_'+suffix+'.se1'];
- if(String(date).slice(5,10)==='01-01')files.push('sepl_00.se1','semo_00.se1');
- if(String(date).slice(5,10)==='12-31')files.push('sepl_30.se1','semo_30.se1');
+ if(year===600&&String(date).slice(5,10)==='01-01')files.push('sepl_00.se1','semo_00.se1');
+ if(year===2999&&String(date).slice(5,10)==='12-31')files.push('sepl_30.se1','semo_30.se1');
  return files;
 }
 function hasSwissEpheFiles(_ephe,date){
