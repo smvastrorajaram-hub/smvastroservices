@@ -137,7 +137,12 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
   assert.ok(sw.includes('if(exactSaved?.ok&&/\\.(?:se1|wasm|data)$/i.test(new URL(url).pathname))continue;'), 'Exact cached Calendar Swiss binary assets are reused across releases.');
   assert.ok(sw.includes("LOCATION_CACHE='smv-shared-india-places'"));
   assert.ok(sw.includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"),
-    'Calendar must share the existing Horoscope offline calculation cache rather than create a calendar/offline copy.');
+    'Swiss .se1/WASM data must remain in the shared offline cache; Calendar runtime JavaScript is isolated so stale Horoscope module entries cannot shadow the Calendar build.');
+  assert.ok(sw.includes("const RUNTIME_CACHE='smv-calendar-runtime-'+SMV_CACHE_RELEASE"));
+  assert.ok(sw.includes('function isCalendarRuntimeModule(url)'));
+  assert.ok(sw.includes('isCalendarRuntimeModule(new URL(url))?await caches.open(RUNTIME_CACHE):await caches.open(OFFLINE_CACHE)'));
+  assert.ok(sw.includes('placeAsset?LOCATION_CACHE:(runtimeModule?RUNTIME_CACHE:OFFLINE_CACHE)'));
+  assert.ok(horoscopeSw.includes("OFFLINE_CACHE='smv-horoscope-offline-v1'"), 'Horoscope cache namespace remains unchanged.');
   for (const asset of [
     './offline/true-bphs-de441-engine.browser.mjs','./offline/true-bphs-swiss-engine.browser.mjs',
     './offline/bphs-shadbala-assembly.browser.mjs','./de441-bphs/de441-horizons-provider.browser.mjs',
@@ -147,8 +152,8 @@ test('Calendar keeps its offline UI/WASM precache and India shard migration whil
     'The same existing offline source folder must resolve from both Pages.dev and the custom Calendar host scope.');
   assert.ok(sw.includes('if(isSharedOfflineAsset(u))'),
     'Calendar worker must intercept shared /offline assets even though they are outside the Calendar scope path.');
-  assert.ok(sw.includes("isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c)"),
-    'Only India place-manifest/shard assets use the shared place cache; astronomy and timezone dependencies use the existing Horoscope offline cache.');
+  assert.ok(sw.includes("isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?(isCalendarRuntimeModule(new URL(url))?await caches.open(RUNTIME_CACHE):await caches.open(OFFLINE_CACHE)):c)"),
+    'India place assets use the shared place cache, Calendar runtime JavaScript uses its release-scoped cache, and Swiss binary data remains in the shared Horoscope offline cache.');
   assert.ok(sw.includes("url.pathname.endsWith('/offline/places/india-manifest.json')"),
     'The India place cache must be limited to the manifest and India shard data.');
    assert.ok(sw.includes("const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs'"),
