@@ -136,11 +136,11 @@ test('responsive Calendar styles contain no repeated identical base rules', () =
 });
 
 test('Muhurtham worker no longer downloads the full annual Graha dataset', () => {
-  assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1"));
+  assert.ok(muhurtaCalculationSource.includes("calendar-graha-asta-data.mjs?v=20261212-calendar-graha-600-2999-v1"));
   assert.equal(muhurtaCalculationSource.includes("from './calendar-graha-periods-data.mjs'"), false);
-  assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'));
+  assert.ok(calendarWorkerSource.includes('../calendar-graha-asta-data.mjs?v=20261212-calendar-graha-600-2999-v1'));
   const requiredCore = calendarWorkerSource.slice(calendarWorkerSource.indexOf('const REQUIRED_CORE'), calendarWorkerSource.indexOf('const cacheURL'));
-  assert.ok(requiredCore.includes('../calendar-graha-asta-data.mjs?v=20261205-muhurta-asta-compact-v1'), 'The worker-only subset must be required for offline Muhurtham calculations.');
+  assert.ok(requiredCore.includes('../calendar-graha-asta-data.mjs?v=20261212-calendar-graha-600-2999-v1'), 'The worker-only subset must be required for offline Muhurtham calculations.');
   assert.ok(calendarCalculationWorkerSource.includes("import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1')"), 'The Muhurtham context module is loaded only on its dedicated worker request.');
 });
 
