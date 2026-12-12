@@ -135,16 +135,19 @@ def query_indexed_prefix(connection: sqlite3.Connection, dataset: int, prefix: s
     """, (dataset, normalized + "*", limit)).fetchall()
 
 
-def measure_queries(connection: sqlite3.Connection, use_quick: bool, repetitions: int = 30) -> dict:
+def measure_queries(connection: sqlite3.Connection, mode: str, repetitions: int = 30) -> dict:
     report: dict = {}
     for label, (dataset, prefixes) in PREFIXES.items():
         timings: dict = {}
         for prefix in prefixes:
-            query = (
-                (lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p))
-                if use_quick
-                else (lambda p=prefix, d=dataset: query_indexed_prefix(connection, d, p))
-            )
+            if mode == "legacy_quick":
+                query = lambda p=prefix, d=dataset: BUILDER.query_quick_suggestions(connection, d, p)
+            elif mode == "hybrid":
+                query = lambda p=prefix, d=dataset: BUILDER.query_database(connection, d, p)
+            elif mode == "index_only":
+                query = lambda p=prefix, d=dataset: query_indexed_prefix(connection, d, p)
+            else:
+                raise ValueError(f"Unknown benchmark mode: {mode}")
             query()  # warm SQLite page cache before timing repeated interactive lookups
             durations = []
             rows = []
@@ -167,23 +170,28 @@ def build_variant(
     output: Path,
     india_rows: list,
     world_rows: list,
-    with_quick_suggestions: bool,
+    quick_prefix_lengths: tuple[int, ...] | None,
+    mode: str,
 ) -> dict:
     database = output / f"{name}.sqlite"
     compressed = output / f"{name}.sqlite.gz"
     database.unlink(missing_ok=True)
     compressed.unlink(missing_ok=True)
     connection = sqlite3.connect(database)
-    quick_buckets: dict | None = {} if with_quick_suggestions else None
+    quick_buckets: dict | None = {} if quick_prefix_lengths is not None else None
     started = time.perf_counter()
+    integrity = "unknown"
+    direct_plan_text = ""
     try:
         BUILDER.create_schema(connection)
         india_meta = BUILDER.insert_dataset(
-            connection, BUILDER.INDIA_DATASET, india_rows, len(india_rows), quick_buckets
+            connection, BUILDER.INDIA_DATASET, india_rows, len(india_rows),
+            quick_buckets, quick_prefix_lengths or ()
         )
         connection.commit()
         world_meta = BUILDER.insert_dataset(
-            connection, BUILDER.WORLD_DATASET, world_rows, len(world_rows), quick_buckets
+            connection, BUILDER.WORLD_DATASET, world_rows, len(world_rows),
+            quick_buckets, quick_prefix_lengths or ()
         )
         connection.commit()
         quick_count = (
@@ -191,14 +199,14 @@ def build_variant(
             if quick_buckets is not None else 0
         )
         connection.commit()
-        if not with_quick_suggestions:
+        if quick_buckets is None:
             connection.execute("DROP TABLE quick_suggestions")
             connection.commit()
         connection.execute("ANALYZE")
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise RuntimeError(f"{name}: SQLite integrity_check failed: {integrity}")
-        search_timings = measure_queries(connection, with_quick_suggestions)
+        search_timings = measure_queries(connection, mode)
         direct_plan = connection.execute(
             "EXPLAIN QUERY PLAN SELECT place_id FROM search_terms WHERE dataset=? AND term GLOB ?",
             (BUILDER.INDIA_DATASET, "per*")
@@ -207,21 +215,23 @@ def build_variant(
         if "SEARCH" not in direct_plan_text or "PRIMARY KEY" not in direct_plan_text.upper():
             raise RuntimeError(f"{name}: indexed prefix lookup is not using the search_terms primary key")
         connection.commit()
-        query_comparison = {}
+        quick_vs_indexed = {}
         for label, (dataset, prefixes) in PREFIXES.items():
-            query_comparison[label] = {}
+            quick_vs_indexed[label] = {}
             for prefix in prefixes:
-                if with_quick_suggestions:
-                    quick_ids = [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
-                else:
-                    quick_ids = []
+                selected_ids = (
+                    [row[0] for row in BUILDER.query_quick_suggestions(connection, dataset, prefix)]
+                    if mode == "legacy_quick"
+                    else [row[0] for row in BUILDER.query_database(connection, dataset, prefix)]
+                    if mode == "hybrid"
+                    else []
+                )
                 direct_ids = [row[0] for row in query_indexed_prefix(connection, dataset, prefix)]
-                if with_quick_suggestions:
-                    overlap = len(set(quick_ids).intersection(direct_ids))
-                    query_comparison[label][prefix] = {
-                        "quickResults": len(quick_ids),
+                if mode != "index_only":
+                    quick_vs_indexed[label][prefix] = {
+                        "selectedResults": len(selected_ids),
                         "indexedResults": len(direct_ids),
-                        "top35Overlap": overlap,
+                        "top35Overlap": len(set(selected_ids).intersection(direct_ids)),
                     }
     finally:
         connection.close()
@@ -233,13 +243,26 @@ def build_variant(
         "sqliteBytes": raw_bytes,
         "gzipLevel9Bytes": gzip_bytes,
         "quickSuggestionRows": quick_count,
+        "quickPrefixLengths": list(quick_prefix_lengths or ()),
         "integrityCheck": integrity,
         "prefixQueryPlan": direct_plan_text,
         "buildAndSearchSeconds": round(elapsed, 3),
         "searchBenchmarks": search_timings,
-        "quickVsDirectTop35": query_comparison if with_quick_suggestions else None,
+        "selectedVsIndexedTop35": quick_vs_indexed if mode != "index_only" else None,
         "databaseFile": str(compressed),
     }
+
+
+def full_projection(variant: dict, factor: float) -> dict:
+    projected = round(variant["gzipLevel9Bytes"] * factor)
+    return {
+        "estimatedFullGzipBytes": projected,
+        "estimatedFullGzipMiB": round(projected / (1024 * 1024), 2),
+        "estimatedFullSqliteBytes": round(variant["sqliteBytes"] * factor),
+        "method": "sample GZIP bytes scaled by full unique record count / sampled unique record count",
+        "caution": "Linear projection only. It is not a full database build or APK measurement.",
+    }
+
 
 
 def run(args: argparse.Namespace) -> dict:
