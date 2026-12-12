@@ -10,8 +10,8 @@ const dot=s=>{s=String(s).trim();return /[.!?]$/.test(s)?s:s+'.'};
 const MEET=[null,'சுய முயற்சியில் அல்லது ஏற்கெனவே தெரிந்த நெருங்கிய அறிமுகத்தின் வழியாக','குடும்பம், உறவினர் ஏற்பாடு வழியாக','சகோதரர், அண்டை வீட்டார் அல்லது பயணத் தொடர்பு வழியாக','சொந்த ஊர், தாய்வழி உறவினர் வட்டம் வழியாக','கல்வி, படைப்பாற்றல், நட்பு அல்லது காதல் தொடர்பு வழியாக','பணியிடம் அல்லது சேவைத் தொடர்பு வழியாக','நேரடி ஏற்பாடு அல்லது நீண்டநாள் பழக்கம் வழியாக','எதிர்பாராத, மறைமுகமான தொடர்பு வழியாக','பெரியோர், ஆசிரியர் அல்லது தொலைவிலிருந்து வரும் தொடர்பு வழியாக','தொழில் அல்லது பொது வாழ்க்கைத் தொடர்பு வழியாக','நண்பர்கள் அல்லது சமூக வட்டம் வழியாக','தொலைவு, வெளிநாடு அல்லது தனிமையான சூழல் வழியாக'];
 
 function arudha(M,h){const hs=M.H[h].sign,L=M.H[h].lord,ls=M.P[L].sign,d=mod(ls-hs,12);let ar=mod(ls+d,12);if(ar===hs||ar===mod(hs+6,12))ar=mod(ar+9,12);return ar}
-function mangal(M){const Ma=M.P.Ma,refs=[['லக்னம்',M.lagSign],['சந்திரன்',M.P.Mo.sign],['சுக்கிரன்',M.P.Ve.sign]],hits=[];
- for(const [nm,sg] of refs){const h=mod(Ma.sign-sg,12)+1;if([1,2,4,7,8,12].includes(h))hits.push({from:nm,h})}
+function mangal(M){const Ma=M.P.Ma,refs=[['லக்னம்',M.lagSign],['சந்திரன்',M.P.Mo.sign],['சுக்கிரன்',M.P.Ve.sign]],abl={'லக்னம்':'லக்னத்திலிருந்து','சந்திரன்':'சந்திரனிலிருந்து','சுக்கிரன்':'சுக்கிரனிலிருந்து'},hits=[];
+ for(const [nm,sg] of refs){const h=mod(Ma.sign-sg,12)+1;if([1,2,4,7,8,12].includes(h))hits.push({from:nm,abl:abl[nm],h})}
  const canc=[];if(['own','exalted','moolatrikona'].includes(Ma.dig.state))canc.push('செவ்வாய் தன் சொந்த அல்லது உச்ச பலத்தில் உள்ளார்');
  if(Ma.conj.includes('Ju')||M.P.Ju.aspH.includes(Ma.house))canc.push('குருவின் இணைவு அல்லது பார்வை செவ்வாய்க்குக் கிடைக்கிறது');
  if(Ma.conj.includes('Mo'))canc.push('சந்திரனுடன் இணைந்திருப்பதால் தணிவு கிடைக்கிறது');
@@ -19,7 +19,7 @@ function mangal(M){const Ma=M.P.Ma,refs=[['லக்னம்',M.lagSign],['ச�
  return {hits,canc,present:hits.length>0}}
 function mangalPara(X){const {M,N}=X,mg=mangal(M),Tm=T();
  if(!mg.present)return X.pick('mg0',[`செவ்வாய் ${Tm.hLoc(M.P.Ma.house)} ${Tm.RASI_LOC[M.P.Ma.sign]} உள்ளார்; லக்னம், சந்திரன், சுக்கிரன் ஆகிய மூன்று இடங்களிலிருந்து எண்ணினாலும் அவர் 1, 2, 4, 7, 8, 12 ஆம் இடங்களில் இல்லாததால் செவ்வாய் தோஷம் இந்த ஜாதகத்தில் அமையவில்லை.`,`செவ்வாய் தோஷப் பரிசோதனையில் (லக்னம், சந்திரன், சுக்கிரன் ஆகியவற்றிலிருந்து) செவ்வாய் தோஷ இடங்களில் வராததால் இந்த அம்சம் தடையாக இல்லை.`]);
- const where=mg.hits.map(x=>`${x.from}யிலிருந்து ${x.h}-ஆம் இடம்`).join(', ');
+ const where=mg.hits.map(x=>`${x.abl} ${x.h}-ஆம் இடம்`).join(', ');
  return X.pick('mg1',[`செவ்வாய் ${Tm.hLoc(M.P.Ma.house)} இருப்பதால் ${where} என்ற கணக்கில் செவ்வாய் தோஷ அமைப்பு காணப்படுகிறது. ${mg.canc.length?'இருப்பினும் '+mg.canc.join('; ')+', எனவே இதன் தாக்கம் மட்டுப்படும்.':'இதற்குத் தணிவு தரும் தனிக் காரணம் ஜாதகத்தில் தெளிவாக இல்லை; பொருத்தம் பார்க்கும்போது துணையின் ஜாதகத்தில் சமமான அமைப்பு இருக்கிறதா என்று கவனிப்பது நன்மை.'}`,`${where} என்ற கணக்கில் செவ்வாய் தோஷ இடத்தில் செவ்வாய் அமர்ந்துள்ளார். ${mg.canc.length?mg.canc.join('; ')+' என்பதால் இது கடுமையான தடையாகக் கருத வேண்டியதில்லை.':'பாரம்பரியமாக இதைப் பொருத்தத்தில் சரிசெய்து பார்ப்பார்கள்; அது அச்சத்துக்குரியதல்ல, கவனத்துக்குரியது.'}`])}
 function uptoPara(X){const {M}=X,Tm=T(),b=B(),ul=arudha(M,12),ulh=mod(ul-M.lagSign,12)+1,ulL=C().SIGN_LORD[ul],pl=M.P[ulL],s2=mod(ul+1,12),s2L=C().SIGN_LORD[s2],p2=M.P[s2L];
  const occUL=Object.values(M.P).filter(p=>p.sign===ul).map(p=>p.key);
