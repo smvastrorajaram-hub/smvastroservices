@@ -188,3 +188,18 @@ test('restriction and caution subcategories remain selectable and show the sourc
   const eligible = eligibleMuhurthamEvents([]);
   assert.deepEqual(eligible.filter(event => event.category === 'caution').map(event => event.id), ['mrutaNakshatra', 'noLendingNakshatra', 'urdhvaMukhaNakshatras', 'adhomukhaNakshatras', 'samamukhaNakshatras']);
 });
+
+
+test('combustion-dependent event rules remain visible with an explicit not-classified reason', () => {
+  const result = eligibleMuhurthamEvents([{
+    id: 'kumbabhishekam',
+    status: 'not-classified',
+    reasons: [{ code: 'astaDataUnavailable' }],
+    windows: []
+  }]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].notClassified, true);
+  assert.deepEqual(result[0].reasons, [{ code: 'astaDataUnavailable' }]);
+  const htmlSource = await readFile(new URL('../public/horoscope/calendar-muhurtham-event-catalog.mjs', import.meta.url), 'utf8');
+  assert.match(htmlSource, /astaDataUnavailable: tamil \? 'இந்தத் தேதிக்கான குரு \/ சுக்கிர அஸ்தமன ஆதாரத் தரவு கிடைக்கவில்லை/);
+});
