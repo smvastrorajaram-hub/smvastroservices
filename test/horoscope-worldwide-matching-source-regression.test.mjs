@@ -232,6 +232,15 @@ test('D9 V308 and V337 APIs remain available and distinguish missing from derive
   assert.match(v308.narrative({}, 'ta')[0], /நம்பகமான நிலை கிடைக்காததால்/);
 });
 
+test('digit-led non-A-Z fallback results are sorted by numeric prefix', () => {
+  for (const [label, source] of [['India', india], ['Worldwide', worldwide]]) {
+    assert.ok(source.includes('Character.isDigit(query.codePointAt(0))'),
+      label + ' routes digit-leading searches through its separate fallback path');
+    assert.ok(source.includes('leadingNumber(item.place.name)'),
+      label + ' sorts digit-led fallback records by their leading number');
+  }
+});
+
 test('Native HOROSCOPE retains all 51 listed India records across A-Z and non-A-Z search', () => {
   assert.equal(RETAINED_INDIA_PLACES.length, 51);
   assert.equal(RETAINED_INDIA_PLACES.filter(([, name]) => /^[a-z]/i.test(name)).length, 40);
