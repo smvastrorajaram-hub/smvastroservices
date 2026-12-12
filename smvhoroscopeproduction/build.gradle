@@ -89,6 +89,44 @@ dependencies {
     implementation project(":smvnative")
 }
 
+/*
+ * A compact database cache is reusable only after its payload hash, SQLite
+ * integrity, India/Worldwide row totals, all 51 reviewed India IDs and search
+ * smoke tests have passed. A cache miss falls back to the normal source build.
+ */
+def isCompactPlaceDatabaseCacheValid = {
+    project.ext.has("smvCompactPlaceDatabaseCacheValid") &&
+            project.ext.get("smvCompactPlaceDatabaseCacheValid") == true
+}
+
+tasks.register("verifyCachedNativeCompactPlaceDatabase") {
+    doLast {
+        def assetRoot = new File(generatedOfflinePlaceDatabaseAssets.get().asFile,
+                "native/places")
+        def databaseFile = new File(assetRoot, "places.sqlite.gz")
+        def manifestFile = new File(assetRoot, "manifest.json")
+        boolean validCache = false
+
+        if (databaseFile.isFile() && manifestFile.isFile()) {
+            try {
+                project.exec {
+                    commandLine "python3", "${repoRoot}/scripts/verify-native-place-database.py",
+                            "--assets-dir", assetRoot.absolutePath
+                }
+                validCache = true
+                logger.lifecycle("Using verified cached HOROSCOPE compact India + Worldwide place database.")
+            } catch (Exception cacheError) {
+                logger.warn("Compact place database cache failed verification; rebuilding from canonical source data. " +
+                        cacheError.message)
+                project.delete(generatedOfflinePlaceDatabaseAssets.get().asFile)
+            }
+        } else {
+            logger.lifecycle("Compact place database cache miss; building from canonical India + Worldwide sources.")
+        }
+        project.ext.smvCompactPlaceDatabaseCacheValid = validCache
+    }
+}
+
 
 tasks.register("prepareOfflineIndiaPlaceAssets", Copy) {
     from("${repoRoot}/public/horoscope/offline/places/india-manifest.json") {
@@ -261,23 +299,43 @@ tasks.register("verifyOfflineWorldwidePlaceAssets") {
     }
 }
 
+// On a valid cache hit these source preparation tasks are skipped together;
+// on a miss they retain the full canonical India and Worldwide validation path.
+[
+        "prepareOfflineIndiaPlaceAssets",
+        "verifyOfflineIndiaPlaceAssets",
+        "prepareOfflineWorldwidePlaceAssets",
+        "expandOfflineWorldwidePlaceAssets",
+        "verifyOfflineWorldwidePlaceAssets"
+].each { taskName ->
+    tasks.named(taskName).configure {
+        dependsOn("verifyCachedNativeCompactPlaceDatabase")
+        onlyIf { !isCompactPlaceDatabaseCacheValid() }
+    }
+}
+
 /**
  * Generate one canonical compact SQLite database from the verified India and
  * Worldwide source packs. The large source JSON files remain build inputs only.
  */
-tasks.register("buildNativeCompactPlaceDatabase", Exec) {
-    dependsOn("verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
+tasks.register("buildNativeCompactPlaceDatabase") {
+    dependsOn("verifyCachedNativeCompactPlaceDatabase",
+            "verifyOfflineIndiaPlaceAssets", "verifyOfflineWorldwidePlaceAssets")
     inputs.file("${repoRoot}/scripts/build-native-compact-place-database.py")
     inputs.dir(generatedOfflinePlaceAssets)
     inputs.dir(generatedOfflineWorldwidePlaceAssets)
     outputs.dir(generatedOfflinePlaceDatabaseAssets)
-    outputs.upToDateWhen { false }
-    commandLine "python3", "${repoRoot}/scripts/build-native-compact-place-database.py",
-            "--india", new File(generatedOfflinePlaceAssets.get().asFile,
-                    "native/places/india").absolutePath,
-            "--worldwide", new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
-                    "native/places/worldwide").absolutePath,
-            "--output", generatedOfflinePlaceDatabaseAssets.get().asFile.absolutePath
+    onlyIf { !isCompactPlaceDatabaseCacheValid() }
+    doLast {
+        project.exec {
+            commandLine "python3", "${repoRoot}/scripts/build-native-compact-place-database.py",
+                    "--india", new File(generatedOfflinePlaceAssets.get().asFile,
+                            "native/places/india").absolutePath,
+                    "--worldwide", new File(generatedOfflineWorldwidePlaceAssets.get().asFile,
+                            "native/places/worldwide").absolutePath,
+                    "--output", generatedOfflinePlaceDatabaseAssets.get().asFile.absolutePath
+        }
+    }
 }
 
 tasks.named("preBuild").configure {
