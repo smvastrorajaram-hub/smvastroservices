@@ -96,7 +96,7 @@ jobs:
           set -euo pipefail
           if [[ "${SMV_SIGNED_RELEASE}" == "true" ]]; then
             # Keep the resource/Java preflight independent of the large places DB.
-            # The verified database is built once, with progress output, by assembleRelease.
+            # The verified database is built once, with progress output, during final APK packaging.
             gradle --no-daemon --no-build-cache :smvhoroscopeproduction:processReleaseResources :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:buildNativeCompactPlaceDatabase
           else
             # PRs compile Java but skip full place-source generation and APK
