@@ -83,13 +83,16 @@ for (const probe of [
   '2999-03-01','2999-04-14'
 ]) {
   const [year, month, day] = probe.split('-').map(Number);
-  const probeMs = Date.UTC(year, month - 1, day, 12, 0, 0);
-  try {
-    const result = swe.calc(julian(probeMs).et, SUN_ID, FLAGS);
-    console.log('SWIEPH date probe ' + probe + ': retFlag=' + result.retFlag +
-      ', longitude=' + result.longitude.toFixed(8));
-  } catch (error) {
-    console.log('SWIEPH date probe ' + probe + ' FAIL: ' + String(error.message || error));
+  for (const hour of (probe === '0600-01-03' ? [0, 6, 12, 18] : [12])) {
+    const probeMs = Date.UTC(year, month - 1, day, hour, 0, 0);
+    try {
+      const result = swe.calc(julian(probeMs).et, SUN_ID, FLAGS);
+      console.log('SWIEPH date probe ' + probe + 'T' + String(hour).padStart(2, '0') +
+        ':00Z: retFlag=' + result.retFlag + ', longitude=' + result.longitude.toFixed(8));
+    } catch (error) {
+      console.log('SWIEPH date probe ' + probe + 'T' + String(hour).padStart(2, '0') +
+        ':00Z FAIL: ' + String(error.message || error));
+    }
   }
 }
 
