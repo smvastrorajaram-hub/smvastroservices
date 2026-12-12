@@ -2,6 +2,9 @@ const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev
 const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261212-graha-periods-600-2999-calendar-v1' : 'smv-20261212-graha-periods-600-2999-calendar-prod-v1';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
+// Calendar runtime modules are isolated from older shared Horoscope module entries.
+// Large Swiss .se1/WASM data files remain in the shared offline data cache.
+const RUNTIME_CACHE='smv-calendar-runtime-'+SMV_CACHE_RELEASE;
 const LOCATION_CACHE='smv-shared-india-places';
 const PAGES_DEV_HELPER_FILES=IS_PAGES_DEV_HOST?['../../pages-dev-host-independence.js','../../pages-dev-apk-pwa-icons.js']:[];
 const RASI_PALAN_PERIODS_ASSET='./rasi-palan-periods.mjs';
@@ -115,6 +118,7 @@ function isOnlineOnlyRequest(url){
 }
 function sharedOfflineRoot(){return new URL('../offline/',self.registration.scope).pathname;}
 function isSharedOfflineAsset(url){return url.origin===self.location.origin&&url.pathname.startsWith(sharedOfflineRoot());}
+function isCalendarRuntimeModule(url){return /\.(?:m?js)$/i.test(url.pathname);}
 function isIndiaPlaceAsset(url){
  return isSharedOfflineAsset(url)&&(
   /\/offline\/places\/india\//.test(url.pathname)||
@@ -237,7 +241,7 @@ async function cacheCore(concurrency=6,{skipDeferred=false}={}){
  const c=await caches.open(CACHE);let i=0;const failures=[];
  const job=async()=>{while(i<CORE.length){
   const path=CORE[i++];if(skipDeferred&&DEFERRED_ASSETS.has(path))continue;const url=cacheURL(path),request=new Request(url,{cache:'reload'});
-  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
+  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?(isCalendarRuntimeModule(new URL(url))?await caches.open(RUNTIME_CACHE):await caches.open(OFFLINE_CACHE)):c);
   const canReusePriorShellAsset=!path.includes('/offline/');
   const exactSaved=await target.match(request);
   let saved=exactSaved||await target.match(url,{ignoreSearch:true})||
@@ -278,7 +282,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await preservePreviousCalendarAssets(target);
  // Keep India place shards in their dedicated shared cache across releases.
  await preserveCachedIndiaPlaces(target);
- for(const k of await caches.keys())if(k.startsWith('smv-calendar-')&&k!==CACHE)await caches.delete(k);
+ for(const k of await caches.keys())if(k.startsWith('smv-calendar-')&&k!==CACHE&&k!==RUNTIME_CACHE)await caches.delete(k);
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{
@@ -290,12 +294,13 @@ self.addEventListener('fetch',e=>{
  if(isSharedOfflineAsset(u)){
   e.respondWith((async()=>{
    const placeAsset=isIndiaPlaceAsset(u);
-   const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+   const runtimeModule=isCalendarRuntimeModule(u);
+   const target=await caches.open(placeAsset?LOCATION_CACHE:(runtimeModule?RUNTIME_CACHE:OFFLINE_CACHE));
    const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
    const hit=await target.match(e.request)||(!versionedShard?
     await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
    if(hit){
-    if(!versionedShard)refreshCachedAssetInBackground(e,e.request,target,u,placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+    if(!versionedShard)refreshCachedAssetInBackground(e,e.request,target,u,placeAsset?LOCATION_CACHE:(runtimeModule?RUNTIME_CACHE:OFFLINE_CACHE));
     return fixed(u.href,hit);
    }
    try{
