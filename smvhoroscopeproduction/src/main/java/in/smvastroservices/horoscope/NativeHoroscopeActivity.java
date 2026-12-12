@@ -197,6 +197,10 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
+        locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
+        NativeUi.styleStatus(locationStatus);
+        page.addView(locationStatus, params());
+
         locationResultsScroll = new LocationResultsScrollView(this);
         locationResults = new LinearLayout(this);
         locationResults.setOrientation(LinearLayout.VERTICAL);
@@ -243,10 +247,6 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setCursorVisible(false);
 
 
-
-        locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
-        NativeUi.styleStatus(locationStatus);
-        page.addView(locationStatus, params());
 
         heading("UTC நேர மாற்றம் / UTC Time");
         utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);

@@ -483,12 +483,14 @@ test('SMV HOROSCOPE displays location search results below Birth Place and coord
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
   const placeField = horoscope.indexOf('locationSearch = field(page, "பிறந்த இடம் / Birth Place", "")');
   const resultsView = horoscope.indexOf('locationResultsScroll = new LocationResultsScrollView(this)');
+  const searchStatus = horoscope.indexOf('locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false)');
   const resultsAdded = horoscope.indexOf('page.addView(locationResultsScroll, locationResultsParams)');
   const latitudeField = horoscope.indexOf('latitude = field(latitudeColumn, "Latitude", "")');
   const longitudeField = horoscope.indexOf('longitude = field(longitudeColumn, "Longitude", "")');
-  assert.ok(placeField >= 0 && resultsView > placeField && resultsAdded > resultsView
+  assert.ok(placeField >= 0 && searchStatus > placeField && searchStatus < resultsView
+    && resultsView > searchStatus && resultsAdded > resultsView
     && latitudeField > resultsAdded && longitudeField > latitudeField,
-    'Search results must appear directly below Birth Place, followed by Latitude and Longitude.');
+    'The two-character guidance box and search results must appear below Birth Place, followed by Latitude and Longitude.');
   assert.match(horoscope, /latitude\.setFocusable\(false\)/);
   assert.match(horoscope, /longitude\.setFocusable\(false\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
