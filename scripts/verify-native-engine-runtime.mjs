@@ -58,7 +58,7 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
   assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
   const started = Date.now();
   const result = await api[methodName](input);
-  validate(result);
+  await validate(result, api);
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
@@ -106,11 +106,38 @@ await runEngine(
     utcOffsetMinutes: 330,
     language: 'ta'
   },
-  result => {
+  async (result, api) => {
     assert.equal(result?.ok, true, 'Calendar engine must return ok=true');
     assert.ok(result?.panchang?.tithi && result?.panchang?.nakshatra,
       'Calendar Panchangam must include Tithi and Nakshatra');
     assert.ok(result?.sunrise && result?.sunset, 'Calendar must include local sunrise and sunset');
     assert.ok(result?.panchaPakshi?.model, 'existing Pancha Pakshi day model must be present');
+
+    // Exercise the actual offline Swiss Ephemeris in the native bundle at both
+    // supported endpoints. The full report also invokes Muhurtham, Pancha
+    // Pakshi and the dynamic Graha-period fallback outside the published table.
+    for (const date of ['0600-01-01', '2999-12-31']) {
+      const boundary = await api.execute({
+        operation: 'report',
+        date,
+        time: '12:00:00',
+        lat: 11.23,
+        lon: 78.88,
+        timezone: 'Asia/Kolkata',
+        timeZone: 'Asia/Kolkata',
+        utcOffsetMinutes: 330,
+        language: 'ta'
+      });
+      assert.equal(boundary?.ok, true, 'Native Calendar full report must support ' + date);
+      assert.equal(boundary?.date, date, 'Native Calendar must preserve boundary date ' + date);
+      assert.ok(Array.isArray(boundary?.ta) && Array.isArray(boundary?.en),
+        'Native Calendar must return complete Tamil and English reports for ' + date);
+      assert.ok(boundary.ta.some(section => section.id === 'grahaPeriods'),
+        'Native Calendar must calculate dynamic five-graha periods for ' + date);
+      const grahaSection = boundary.ta.find(section => section.id === 'grahaPeriods');
+      assert.ok(grahaSection.blocks.length > 0,
+        'Dynamic Graha-period report must contain calculated output for ' + date);
+      console.log('PASS native Calendar full report at ' + date + ' including live Swiss Graha periods');
+    }
   }
 );
