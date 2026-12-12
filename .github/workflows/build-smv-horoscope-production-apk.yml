@@ -160,14 +160,9 @@ jobs:
                   excluded_records = meta["excludedUniqueRecords"]
                   fallback_only_ids = set(str(value) for value in meta["fallbackOnlyIds"])
                   excluded_ids = set(str(value) for value in meta["excludedIds"])
-                  if dataset == "india":
-                      assert excluded_records == 51 and len(excluded_ids) == 51, (
-                          f"Expected the 51 approved India exclusions, got {excluded_records}"
-                      )
-                  else:
-                      assert excluded_records == 0 and not excluded_ids, (
-                          "Worldwide locations must not inherit India-only exclusions"
-                      )
+                  assert excluded_records == 0 and not excluded_ids, (
+                      f"{dataset} location records must not be removed from offline search"
+                  )
                   assert indexed_records + fallback_records + excluded_records == source_records, (
                       f"{dataset} indexed ({indexed_records}) + non-Latin fallback "
                       f"({fallback_records}) + explicitly excluded ({excluded_records}) "
