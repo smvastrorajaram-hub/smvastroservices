@@ -424,7 +424,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     let olderMs = startMs;
     let olderSign = positionsFromChart(startChart).planets.find(p => p.key === body)?.sign;
     if (olderSign == null) return null;
-    const latestMs = startMs + lookaheadDays * 86400000;
+    const latestMs = Math.min(startMs + lookaheadDays * 86400000, dateSerial('2999-12-31') + 86400000 - 1);
     for (let newerMs = startMs + stepMs; newerMs <= latestMs; newerMs += stepMs) {
       const newerChart = await chartAtLocalTime(serialDate(newerMs), '12:00', cfg);
       const newerSign = positionsFromChart(newerChart).planets.find(p => p.key === body)?.sign;
