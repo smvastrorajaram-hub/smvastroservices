@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-smvdb.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-smvdb.py", "scripts/smv-horoscope-location-fix-v3.zip", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-smvdb.py", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
+    paths: ["smvhoroscopeproduction/**", "public/horoscope/native-horoscope-engine.mjs", "public/horoscope/native-node-relationships.mjs", "public/horoscope/offline/node-rasi-dignity.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "test/rahu-ketu-rasi-dignity.test.mjs", "test/classical-planet-rasi-dignity.test.mjs", "smvnative/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-smvdb.py", "scripts/smv-horoscope-location-fix-v3.zip", "test/native-compact-place-database.test.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "test/horoscope-worldwide-matching-source-regression.test.mjs", "icon/horoscope_512.png", ".github/workflows/build-smv-horoscope-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -32,6 +32,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Apply verified SMV HOROSCOPE location source ZIP
+        run: |
+          set -euo pipefail
+          unzip -o scripts/smv-horoscope-location-fix-v3.zip -d "$GITHUB_WORKSPACE"
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
