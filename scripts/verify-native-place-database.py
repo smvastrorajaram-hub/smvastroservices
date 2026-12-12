@@ -82,6 +82,104 @@ def require(condition: bool, message: str):
         raise AssertionError(message)
 
 
+def verify_cached_assets(asset_dir: Path):
+    """Validate a cached build output before Gradle skips the expensive source rebuild."""
+    compressed_path = asset_dir / "places.sqlite.gz"
+    manifest_path = asset_dir / "manifest.json"
+    attribution_path = asset_dir / "ATTRIBUTION.txt"
+    require(compressed_path.is_file(), f"Cached compact database is missing: {compressed_path}")
+    require(manifest_path.is_file(), f"Cached compact database manifest is missing: {manifest_path}")
+    require(attribution_path.is_file(), f"Cached GeoNames attribution is missing: {attribution_path}")
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    require(manifest.get("schemaVersion") == 1, "Cached database schema version is unsupported")
+    world_count = int(manifest.get("records", {}).get("worldwide", 0))
+    require(manifest.get("records", {}).get("india") == INDIA_COUNT,
+            "Cached database does not declare all 557,995 India records")
+    require(world_count >= WORLD_COUNT_MINIMUM, "Cached Worldwide dataset is incomplete")
+    require(manifest.get("source", {}).get("worldwideLicense") == "CC BY 4.0",
+            "Cached Worldwide GeoNames licence metadata is missing")
+
+    digest = hashlib.sha256()
+    with compressed_path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    require(manifest.get("databaseId") == digest.hexdigest()[:16],
+            "Cached database fingerprint does not match its compressed SQLite payload")
+
+    with tempfile.TemporaryDirectory(prefix="smv-cached-place-db-") as directory:
+        db_path = Path(directory) / "places.sqlite"
+        with gzip.open(compressed_path, "rb") as source, db_path.open("wb") as target:
+            while True:
+                block = source.read(1024 * 1024)
+                if not block:
+                    break
+                target.write(block)
+        require(db_path.stat().st_size == int(manifest.get("rawDatabaseBytes", 0)),
+                "Cached SQLite byte count differs from its manifest")
+
+        connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        try:
+            require(connection.execute("PRAGMA user_version").fetchone()[0] == 1,
+                    "Cached SQLite schema version mismatch")
+            require(connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
+                    "Cached SQLite integrity_check failed")
+            india_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=0"
+            ).fetchone()[0]
+            worldwide_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=1"
+            ).fetchone()[0]
+            require(india_count == INDIA_COUNT,
+                    f"Cached India row count is {india_count}; expected {INDIA_COUNT}")
+            require(worldwide_count == world_count,
+                    f"Cached Worldwide row count is {worldwide_count}; expected {world_count}")
+
+            retained_count = connection.execute(
+                "SELECT COUNT(*) FROM places WHERE dataset=0 AND id IN (" +
+                ",".join("?" for _ in RETAINED_INDIA_IDS) + ")",
+                tuple(int(item) for item in sorted(RETAINED_INDIA_IDS)),
+            ).fetchone()[0]
+            require(retained_count == 51,
+                    f"Cached database retained only {retained_count}/51 reviewed India places")
+
+            missing_ids = connection.execute("""
+                SELECT COUNT(*) FROM places p
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM search_terms t
+                    WHERE t.dataset=p.dataset AND t.place_id=p.id
+                )
+            """).fetchone()[0]
+            require(missing_ids == 0, f"Cached database has {missing_ids} places without searchable terms")
+
+            for dataset, query, label in (
+                (0, "p", "India quick search"),
+                (0, "peram", "India Perambalur search"),
+                (0, "7", "India numeric search"),
+                (1, "per", "Worldwide Perth search"),
+                (1, "tok", "Worldwide ASCII alias search"),
+                (1, "東京", "Worldwide non-Latin search"),
+            ):
+                rows = search(connection, dataset, query)
+                require(isinstance(rows, list), label + " returned invalid data")
+            require(any("Perambalur" in row[2] for row in search(connection, 0, "peram")),
+                    "Cached India prefix index does not return Perambalur")
+            require(any("Perth" in row[2] for row in search(connection, 1, "per")),
+                    "Cached Worldwide prefix index does not return Perth")
+            require(any("7LC" in row[2] for row in search(connection, 0, "7")),
+                    "Cached numeric search does not return 7LC")
+            require(any("東京" in row[2] for row in search(connection, 1, "東京")),
+                    "Cached Unicode search does not return 東京")
+        finally:
+            connection.close()
+
+    print(
+        "PASS: cached compact database verified: "
+        f"{india_count:,} India + {worldwide_count:,} Worldwide records; "
+        "all 51 reviewed India places retained; all places searchable."
+    )
+
+
 def verify_apk(apk: Path):
     require(apk.is_file(), f"HOROSCOPE APK missing: {apk}")
     with zipfile.ZipFile(apk) as archive:
@@ -229,9 +327,15 @@ def verify_apk(apk: Path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--apk", type=Path, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--apk", type=Path)
+    target.add_argument("--assets-dir", type=Path,
+                        help="Validate a generated native/places directory before reusing its CI cache")
     args = parser.parse_args()
-    verify_apk(args.apk)
+    if args.apk:
+        verify_apk(args.apk)
+    else:
+        verify_cached_assets(args.assets_dir)
 
 
 if __name__ == "__main__":
