@@ -13,7 +13,8 @@ test('Swiss Ephemeris selects the correct pair and adjacent UTC-day coverage at 
     ['2399-12-31', ['sepl_18.se1','semo_18.se1']],
     ['2400-01-01', ['sepl_24.se1','semo_24.se1']],
     ['2999-12-30', ['sepl_24.se1','semo_24.se1']],
-    ['2999-12-31', ['sepl_24.se1','semo_24.se1','sepl_30.se1','semo_30.se1']]
+    ['2999-12-31', ['sepl_24.se1','semo_24.se1','sepl_30.se1','semo_30.se1']],
+    ['3000-01-01', ['sepl_30.se1','semo_30.se1']]
   ];
   for (const [date, expected] of cases) {
     assert.deepEqual(swissEphemerisFilesForDate(date), expected,
@@ -23,7 +24,7 @@ test('Swiss Ephemeris selects the correct pair and adjacent UTC-day coverage at 
 
 test('Swiss Ephemeris refuses dates outside the Calendar supported range', () => {
   assert.throws(() => swissEphemerisFilesForDate('0599-12-31'), RangeError);
-  assert.throws(() => swissEphemerisFilesForDate('3000-01-01'), RangeError);
+  assert.throws(() => swissEphemerisFilesForDate('3001-01-01'), RangeError);
   assert.throws(() => swissEphemerisFilesForDate('1800-02-30'), RangeError);
   assert.throws(() => swissEphemerisFilesForDate('not-a-date'), RangeError);
 });
