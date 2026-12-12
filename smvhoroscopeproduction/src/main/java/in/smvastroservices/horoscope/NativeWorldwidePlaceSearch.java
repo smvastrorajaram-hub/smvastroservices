@@ -10,11 +10,9 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Compact worldwide offline birthplace lookup for the standalone HOROSCOPE APK.
@@ -31,32 +29,25 @@ final class NativeWorldwidePlaceSearch {
 
     private NativeWorldwidePlaceSearch() {}
 
-    private static final int MAX_QUERY_WORDS = 4;
-
     static List<JSONObject> search(Context context, String query, int requestedLimit) throws Exception {
-        String[] tokens = queryTokens(query);
-        if (tokens.length == 0) return new ArrayList<>();
+        String normalizedQuery = normalize(query);
+        if (normalizedQuery.isEmpty()) return new ArrayList<>();
 
         int limit = Math.max(1, Math.min(70, requestedLimit));
+        IndexedShard shard = loadShard(context, shardKey(normalizedQuery));
         Map<String, Match> byId = new LinkedHashMap<>();
-        // Search the distinct first-letter shards for every word. This permits
-        // reversed input such as "United Kingdom London" without requiring
-        // country or admin words to be the first query token.
-        for (String key : shardKeys(tokens)) {
-            IndexedShard shard = loadShard(context, key);
-            for (IndexedPlace place : shard.places) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new InterruptedException("Worldwide location search superseded.");
-                }
-                int score = scoreQuery(place, tokens);
-                if (score >= 99) continue;
-                String uniqueKey = place.id.isEmpty()
-                        ? String.format(Locale.ROOT, "%.6f|%.6f", place.latitude, place.longitude)
-                        : place.id;
-                Match previous = byId.get(uniqueKey);
-                if (previous == null || score < previous.score) {
-                    byId.put(uniqueKey, new Match(place, score));
-                }
+        for (IndexedPlace place : shard.places) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Worldwide location search superseded.");
+            }
+            int score = scoreQuery(place, normalizedQuery);
+            if (score >= 99) continue;
+            String uniqueKey = place.id.isEmpty()
+                    ? String.format(Locale.ROOT, "%.6f|%.6f", place.latitude, place.longitude)
+                    : place.id;
+            Match previous = byId.get(uniqueKey);
+            if (previous == null || score < previous.score) {
+                byId.put(uniqueKey, new Match(place, score));
             }
         }
 
@@ -83,32 +74,19 @@ final class NativeWorldwidePlaceSearch {
         return result;
     }
 
-    private static String[] queryTokens(String query) {
-        String normalized = normalize(query);
-        if (normalized.isEmpty()) return new String[0];
-        String[] tokens = normalized.split("\\s+");
-        return tokens.length <= MAX_QUERY_WORDS ? tokens : new String[0];
-    }
-
-    private static Set<String> shardKeys(String[] tokens) {
-        Set<String> keys = new LinkedHashSet<>();
-        for (String token : tokens) keys.add(shardKey(token));
-        return keys;
-    }
-
-    private static int scoreQuery(IndexedPlace place, String[] tokens) {
-        int total = 0;
-        for (String token : tokens) {
-            int best = score(place.name, token);
-            best = Math.min(best, score(place.asciiName, token));
-            for (String alias : place.aliases) best = Math.min(best, score(alias, token));
-            best = Math.min(best, score(place.admin1, token) + 4);
-            best = Math.min(best, score(place.country, token) + 5);
-            best = Math.min(best, score(place.countryCode.toLowerCase(Locale.ROOT), token) + 5);
-            if (best >= 99) return 99;
-            total += best;
+    private static int scoreQuery(IndexedPlace place, String query) {
+        int best = prefixScore(place.name, query);
+        best = Math.min(best, prefixScore(place.asciiName, query) + 1);
+        for (String alias : place.aliases) {
+            best = Math.min(best, prefixScore(alias, query) + 2);
         }
-        return total;
+        return best;
+    }
+
+    private static int prefixScore(String candidate, String query) {
+        if (candidate == null || candidate.isEmpty()) return 99;
+        if (candidate.equals(query)) return 0;
+        return candidate.startsWith(query) ? 1 : 99;
     }
 
     private static IndexedShard loadShard(Context context, String key) throws Exception {
