@@ -389,7 +389,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     let newerMs = asOfMs;
     let newerSign = positionsFromChart(asOfChart).planets.find(p => p.key === body)?.sign;
     if (newerSign == null) return null;
-    const earliestMs = Math.max(dateSerial('1800-01-01'), asOfMs - lookbackDays * 86400000);
+    const earliestMs = Math.max(dateSerial('0600-01-01'), asOfMs - lookbackDays * 86400000);
     for (let olderMs = asOfMs - stepMs; olderMs >= earliestMs; olderMs -= stepMs) {
       const olderChart = await chartAtLocalTime(serialDate(olderMs), '12:00', cfg);
       const olderSign = positionsFromChart(olderChart).planets.find(p => p.key === body)?.sign;
@@ -893,7 +893,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       publishedEntries = data && data.entries && typeof data.entries === 'object' ? data.entries : {};
       publishedMode = ['automatic', 'manual', 'hybrid'].includes(data && data.mode) ? data.mode : 'hybrid';
       const candidateYear = Number(data && data.targetYear);
-      publishedTargetYear = Number.isInteger(candidateYear) && candidateYear >= 1800 && candidateYear <= 2399
+      publishedTargetYear = Number.isInteger(candidateYear) && candidateYear >= 600 && candidateYear <= 2999
         ? candidateYear : Number(defaultDate().slice(0, 4));
       publishedTargetType = String(data && data.targetType || '');
       const candidateDate = String(data && data.targetEventDate || '');
