@@ -260,13 +260,10 @@ for (const year of [1800, 1900, 2026, 2399]) {
     toIstText(calculated) + ' vs ' + retained[3] + '.');
 }
 
-console.log('Scanning real Swiss planetary motion and combustion boundaries.');
 const firstScanStart = MIN_RANGE_START_UTC;
 const firstScanEnd = fromIstText(existingByYear.get(1800)[3]);
 const secondScanStart = Date.UTC(2400, 0, 1);
 const secondScanEnd = MAX_RANGE_END_UTC;
-const firstEvents = scanEvents(firstScanStart, firstScanEnd, '600-1799');
-const secondEvents = scanEvents(secondScanStart, secondScanEnd, '2400-2999');
 
 function collectEvents(...groups) {
   const combined = Array.from({length:BODIES.length * 2}, () => []);
@@ -276,7 +273,7 @@ function collectEvents(...groups) {
   for (const items of combined) items.sort((a, b) => a[0] - b[0]);
   return combined;
 }
-let allEvents = collectEvents(firstEvents, secondEvents);
+let allEvents = null;
 
 function rowsForYear(year, startMs, endMs) {
   const events = [];
@@ -308,14 +305,27 @@ function rowsForYear(year, startMs, endMs) {
 const referenceYear = 2026;
 const referenceSource = existingByYear.get(referenceYear);
 const referenceEnd = fromIstText(existingByYear.get(referenceYear + 1)[3]);
-const referenceEvents = scanEvents(Date.UTC(referenceYear, 0, 1), referenceEnd, '1800-2399 source-rule verification');
-const fullRangeEvents = allEvents;
-allEvents = referenceEvents;
+console.log('Checking the existing 2026 annual event rows before the full-range scan.');
+allEvents = scanEvents(Date.UTC(referenceYear, 0, 1), referenceEnd, '2026 retained-source rule check');
 const calculatedReference = rowsForYear(referenceYear,
   fromIstText(referenceSource[3]), fromIstText(referenceSource[4]));
-allEvents = fullRangeEvents;
-assert(JSON.stringify(calculatedReference[5]) === JSON.stringify(referenceSource[5]),
-  'Swiss station/combustion detector does not exactly reproduce retained 2026 events; refusing to rewrite full-range datasets.');
+if (JSON.stringify(calculatedReference[5]) !== JSON.stringify(referenceSource[5])) {
+  const count = Math.max(calculatedReference[5].length, referenceSource[5].length);
+  for (let index = 0; index < count; index++) {
+    const actual = calculatedReference[5][index] || null;
+    const expected = referenceSource[5][index] || null;
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      console.log('2026 event mismatch at row ' + index + ': calculated=' +
+        JSON.stringify(actual) + ' source=' + JSON.stringify(expected));
+    }
+  }
+  throw new Error('Swiss station/combustion detector does not exactly reproduce retained 2026 events; refusing to rewrite full-range datasets.');
+}
+
+console.log('Scanning real Swiss planetary motion and combustion boundaries.');
+const firstEvents = scanEvents(firstScanStart, firstScanEnd, '600-1799');
+const secondEvents = scanEvents(secondScanStart, secondScanEnd, '2400-2999');
+allEvents = collectEvents(firstEvents, secondEvents);
 
 const generatedByYear = new Map();
 for (let year = MIN_YEAR; year <= 1799; year++) {
