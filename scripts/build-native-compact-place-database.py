@@ -98,6 +98,14 @@ def quick_sort_key(entry: tuple) -> tuple:
     return (score, -population, display_name.casefold(), term, place_id)
 
 
+class QuickSuggestionBuckets(dict):
+    """Top-35 buckets with a cached worst key to avoid rescanning every bucket."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.worst_keys: dict[tuple[int, str], tuple] = {}
+
+
 def add_quick_candidate(
     buckets: dict[tuple[int, str], dict[int, tuple]],
     dataset: int,
@@ -108,6 +116,46 @@ def add_quick_candidate(
     key = (dataset, prefix)
     bucket = buckets.setdefault(key, {})
     previous = bucket.get(place_id)
+
+    # Production uses this optimized subclass. Once a bucket is full, most
+    # candidates are worse than its cached worst row; reject them in O(1)
+    # instead of recalculating max() across 35 candidates for every place.
+    if isinstance(buckets, QuickSuggestionBuckets):
+        candidate_key = quick_sort_key(candidate)
+        if previous is not None:
+            previous_key = quick_sort_key(previous)
+            if candidate_key >= previous_key:
+                return
+            bucket[place_id] = candidate
+            if buckets.worst_keys.get(key) == previous_key:
+                worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
+                buckets.worst_keys[key] = quick_sort_key(bucket[worst_id])
+            return
+
+        if len(bucket) < MAX_RESULTS:
+            bucket[place_id] = candidate
+            if len(bucket) == MAX_RESULTS:
+                worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
+                buckets.worst_keys[key] = quick_sort_key(bucket[worst_id])
+            return
+
+        worst_key = buckets.worst_keys.get(key)
+        if worst_key is None:
+            worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
+            worst_key = quick_sort_key(bucket[worst_id])
+            buckets.worst_keys[key] = worst_key
+        if candidate_key >= worst_key:
+            return
+
+        bucket[place_id] = candidate
+        worst_id = max(bucket, key=lambda item: quick_sort_key(bucket[item]))
+        del bucket[worst_id]
+        buckets.worst_keys[key] = quick_sort_key(bucket[max(
+            bucket, key=lambda item: quick_sort_key(bucket[item])
+        )])
+        return
+
+    # Keep the original reference implementation for self-tests/benchmarks.
     if previous is None or quick_sort_key(candidate) < quick_sort_key(previous):
         bucket[place_id] = candidate
     if len(bucket) > MAX_RESULTS:
@@ -175,6 +223,8 @@ def insert_dataset(
     total_terms = 0
     non_latin_or_numeric = 0
     now = time.perf_counter()
+    dataset_label = "India" if dataset == INDIA_DATASET else "Worldwide"
+    print(f"[place-db] Starting {dataset_label}: {expected_count:,} unique records expected.", flush=True)
 
     for row_number, row in enumerate(rows, start=1):
         if dataset == INDIA_DATASET:
@@ -212,6 +262,11 @@ def insert_dataset(
             raise ValueError(f"Place {place_id} has invalid coordinates")
 
         seen.add(place_id)
+        if len(seen) % 25000 == 0:
+            print(
+                f"[place-db] {dataset_label}: {len(seen):,}/{expected_count:,} unique records read.",
+                flush=True,
+            )
         timezone_value = str(timezone).strip()
         place_batch.append((
             dataset, place_id, name, display_name, lat, lon,
@@ -221,18 +276,28 @@ def insert_dataset(
         terms = make_terms(name, ascii_name, [str(alias) for alias in aliases], dataset)
         if not terms:
             raise ValueError(f"Place {place_id} has no searchable name or alias")
-        if not normalize_name(name)[:1].isascii() or not normalize_name(name)[:1].isalpha():
+        primary_term = normalize_name(name)
+        if not primary_term[:1].isascii() or not primary_term[:1].isalpha():
             non_latin_or_numeric += 1
 
+        # A place can have several aliases beginning with the same character.
+        # Collapse them to its best candidate before touching the top-35 bucket.
+        quick_candidates: dict[tuple[int, str], tuple] = {}
         for term, score in terms.items():
             term_batch.append((dataset, term, place_id, score))
             if quick_buckets is not None:
                 candidate = (score, population_value, display_name, term, name, place_id)
+                candidate_key = quick_sort_key(candidate)
                 for prefix_length in quick_prefix_lengths:
                     if len(term) >= prefix_length:
-                        add_quick_candidate(
-                            quick_buckets, dataset, term[:prefix_length], place_id, candidate
-                        )
+                        quick_key = (prefix_length, term[:prefix_length])
+                        previous_candidate = quick_candidates.get(quick_key)
+                        if previous_candidate is None or candidate_key < quick_sort_key(previous_candidate):
+                            quick_candidates[quick_key] = candidate
+
+        if quick_buckets is not None:
+            for (_, prefix), candidate in quick_candidates.items():
+                add_quick_candidate(quick_buckets, dataset, prefix, place_id, candidate)
 
         if len(place_batch) >= BATCH_SIZE:
             connection.executemany(
@@ -258,6 +323,11 @@ def insert_dataset(
         )
 
     elapsed = time.perf_counter() - now
+    print(
+        f"[place-db] Finished {dataset_label}: {len(seen):,} unique records, "
+        f"{total_terms:,} search terms flushed, {elapsed:.1f}s.",
+        flush=True,
+    )
     return {
         "sourceUniqueRecords": len(seen),
         "sourceSearchTerms": total_terms,
@@ -473,8 +543,14 @@ def compact_place_metadata_layout(connection: sqlite3.Connection) -> dict:
     # Reclaim those freed pages before GZIP so the production asset follows the
     # same measured physical layout instead of retaining the old row payloads.
     connection.commit()
+    print("[place-db] VACUUM started: reclaiming the dropped wide-table pages.", flush=True)
+    vacuum_started = time.perf_counter()
     connection.execute("VACUUM")
     connection.commit()
+    print(
+        f"[place-db] VACUUM completed in {time.perf_counter() - vacuum_started:.1f}s.",
+        flush=True,
+    )
     return {
         "layout": "physical-table-display-suffix-timezone-country-dictionaries",
         "placeRowsPreserved": after,
@@ -612,21 +688,25 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
         compressed_path.unlink()
 
     world_rows, world_manifest = load_world_rows(world_root)
-    quick_buckets: dict[tuple[int, str], dict[int, tuple]] = {}
+    quick_buckets = QuickSuggestionBuckets()
     connection = sqlite3.connect(database_path)
     try:
         create_schema(connection)
         started = time.perf_counter()
+        print("[place-db] Importing canonical India and Worldwide sources into SQLite.", flush=True)
         india_meta = insert_dataset(
             connection, INDIA_DATASET, load_india_rows(india_root), 557995, quick_buckets
         )
         connection.commit()
+        print("[place-db] India source imported; now indexing Worldwide.", flush=True)
         world_meta = insert_dataset(
             connection, WORLD_DATASET, world_rows, int(world_manifest["records"]), quick_buckets
         )
         connection.commit()
 
+        print("[place-db] Writing the final ranked quick-suggestion rows.", flush=True)
         quick_count = write_quick_suggestions(connection, quick_buckets)
+        print(f"[place-db] Wrote {quick_count:,} quick-suggestion rows.", flush=True)
         connection.executemany(
             "INSERT INTO database_info(key,value) VALUES (?,?)",
             [
@@ -679,6 +759,7 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
             if actual != expected:
                 raise ValueError(f"{label} database rows {actual} do not match source records {expected}")
 
+        print("[place-db] Compacting metadata dictionaries and validating indexed search.", flush=True)
         metadata_compression = compact_place_metadata_layout(connection)
         benchmark = run_compact_benchmarks(connection)
         connection.execute("PRAGMA optimize")
@@ -687,6 +768,7 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
         connection = None
         raw_db_bytes = database_path.stat().st_size
 
+        print(f"[place-db] Compressing the compact SQLite file ({raw_db_bytes:,} bytes) with GZIP.", flush=True)
         with database_path.open("rb") as source, compressed_path.open("wb") as raw_target:
             with gzip.GzipFile(fileobj=raw_target, mode="wb", compresslevel=9, mtime=0) as target:
                 while True:
@@ -735,7 +817,8 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
             "COMPACT PLACE DATABASE: "
             f"India {place_counts['india']:,}; Worldwide {place_counts['worldwide']:,}; "
             f"search terms {sum(term_counts.values()):,}; quick rows {quick_count:,}; "
-            f"SQLite {raw_db_bytes:,} bytes; gzip {compressed_bytes:,} bytes."
+            f"SQLite {raw_db_bytes:,} bytes; gzip {compressed_bytes:,} bytes.",
+            flush=True,
         )
         for dataset, prefixes in benchmark.items():
             print("SEARCH BENCHMARK " + dataset + ": " + json.dumps(prefixes, ensure_ascii=False))
@@ -745,12 +828,48 @@ def build_database(india_root: Path, world_root: Path, output_root: Path) -> dic
             connection.close()
 
 
+def quick_bucket_optimization_self_test() -> None:
+    reference: dict[tuple[int, str], dict[int, tuple]] = {}
+    optimized = QuickSuggestionBuckets()
+    # Mix alphabetic and digit-leading keys, varying scores/populations, and
+    # late alias improvements for IDs that may already have fallen outside top 35.
+    for dataset in (INDIA_DATASET, WORLD_DATASET):
+        for index in range(180):
+            if index % 3 == 0:
+                name = f"7Town{index:03d}"
+                term = f"7town{index:03d}"
+                prefix = "7"
+            else:
+                name = f"Place{index:03d}"
+                term = f"place{index:03d}"
+                prefix = "p"
+            display = f"{name}, Region, Country"
+            population = (index * 7919) % 100000
+            score = index % 4
+            place_id = index + 1000
+            first = (score, population, display, term, name, place_id)
+            add_quick_candidate(reference, dataset, prefix, place_id, first)
+            add_quick_candidate(optimized, dataset, prefix, place_id, first)
+            if index % 5 == 0:
+                improved = (
+                    0, population + 250000, display, term + " alias", name, place_id
+                )
+                add_quick_candidate(reference, dataset, prefix, place_id, improved)
+                add_quick_candidate(optimized, dataset, prefix, place_id, improved)
+
+    if {key: dict(value) for key, value in reference.items()} != {
+        key: dict(value) for key, value in optimized.items()
+    }:
+        raise AssertionError("Optimized top-35 quick suggestions changed the reference ordering.")
+
+
 def self_test() -> None:
+    quick_bucket_optimization_self_test()
     with tempfile.TemporaryDirectory(prefix="smv-place-db-test-") as directory:
         db_path = Path(directory) / "test.sqlite"
         connection = sqlite3.connect(db_path)
         create_schema(connection)
-        quick: dict[tuple[int, str], dict[int, tuple]] = {}
+        quick = QuickSuggestionBuckets()
         india = [
             {
                 "id": 101, "name": "Perambalur", "display": "Perambalur, Tamil Nadu, India",
