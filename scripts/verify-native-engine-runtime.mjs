@@ -58,7 +58,7 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
   assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
   const started = Date.now();
   const result = await api[methodName](input);
-  validate(result);
+  await validate(result, api);
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
@@ -106,11 +106,36 @@ await runEngine(
     utcOffsetMinutes: 330,
     language: 'ta'
   },
-  result => {
+  async (result, api) => {
     assert.equal(result?.ok, true, 'Calendar engine must return ok=true');
     assert.ok(result?.panchang?.tithi && result?.panchang?.nakshatra,
       'Calendar Panchangam must include Tithi and Nakshatra');
     assert.ok(result?.sunrise && result?.sunset, 'Calendar must include local sunrise and sunset');
     assert.ok(result?.panchaPakshi?.model, 'existing Pancha Pakshi day model must be present');
+
+    // Exercise the exact standalone Android Muhurtham operation, not only the
+    // daily report's best-effort background Muhurtham calculation.
+    const muhurtham = await api.execute({
+      date: '2026-12-06',
+      time: '11:00:00',
+      lat: 11.23,
+      lon: 78.88,
+      timezone: 'Asia/Kolkata',
+      timeZone: 'Asia/Kolkata',
+      utcOffsetMinutes: 330,
+      language: 'ta',
+      operation: 'muhurthamSelect',
+      category: 'asubha',
+      eventId: 'tithiTarpanam',
+      profileValues: {}
+    });
+    assert.equal(muhurtham?.ok, true, 'Native Muhurtham selector must return ok=true');
+    assert.ok(Array.isArray(muhurtham?.ta), 'Native Muhurtham must return Tamil render blocks');
+    assert.ok(muhurtham.ta.some(block => block?.type === 'cards' &&
+      block.items?.some(item => item?.label === 'இறந்த தேதி மற்றும் நேரம்')),
+      'Tithi Tarpanam must be converted into native-renderable cards');
+    const rendered = JSON.stringify(muhurtham.ta);
+    assert.ok(!rendered.includes('"selectionRule"'), 'Native Muhurtham UI model must not expose raw result JSON');
+    assert.ok(!rendered.includes('function('), 'Native Muhurtham UI model must not expose bundled JavaScript');
   }
 );
