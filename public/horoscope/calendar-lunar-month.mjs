@@ -74,7 +74,7 @@ export async function calculateAmantaLunarMonth({
   const offsetAt = parts => {
     if (timezone && typeof getOffset === 'function') {
       try {
-        const value = Number(getOffset(timezone, parts.date, parts.time.slice(0, 5)));
+        const value = Number(getOffset(timezone, parts.date, parts.time.slice(0, 5), true));
         if (Number.isFinite(value)) return value;
       } catch { /* use the selected date's known offset */ }
     }
@@ -84,7 +84,7 @@ export async function calculateAmantaLunarMonth({
     const parts = localParts(timestamp);
     const positions = await calculateSunMoon({
       date: parts.date, time: parts.time, lat, lon,
-      utcOffsetMinutes: offsetAt(parts)
+      utcOffsetMinutes: offsetAt(parts), allowAdjacentYear: true
     });
     const sun = Number(positions?.sunLongitude), moon = Number(positions?.moonLongitude);
     if (!Number.isFinite(sun) || !Number.isFinite(moon)) {
