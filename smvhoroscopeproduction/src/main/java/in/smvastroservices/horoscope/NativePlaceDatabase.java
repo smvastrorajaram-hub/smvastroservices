@@ -31,11 +31,11 @@ import java.util.zip.GZIPInputStream;
 final class NativePlaceDatabase {
     static final int INDIA = 0;
     static final int WORLDWIDE = 1;
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
     private static final int MAX_RESULTS = 35;
     private static final String ASSET_PATH = "native/places/places.sqlite.gz";
     private static final String MANIFEST_ASSET_PATH = "native/places/manifest.json";
-    private static final String DATABASE_FILE_PREFIX = "smv-place-search-v1-";
+    private static final String DATABASE_FILE_PREFIX = "smv-place-search-v2-";
     private static final Object DATABASE_LOCK = new Object();
     private static volatile SQLiteDatabase cachedDatabase;
     private static volatile String cachedDatabaseId;
@@ -61,22 +61,34 @@ final class NativePlaceDatabase {
 
         String sql;
         String[] args;
+        String displayName = "(p.name || p.display_suffix)";
+        String countryCode = "CASE WHEN p.dataset=0 THEN 'IN' ELSE cc.value END";
+        String metadataJoins =
+                "JOIN timezone_dictionary tz ON tz.id=p.timezone_id " +
+                "LEFT JOIN country_dictionary cc ON cc.id=p.country_id ";
+
         if (codepoints <= 1) {
-            sql = "SELECT p.id, p.name, p.display_name, p.latitude, p.longitude, " +
-                    "p.timezone, p.population, p.country_code, q.score " +
+            sql = "SELECT p.id,p.name," + displayName + " AS display_name," +
+                    "p.latitude,p.longitude,tz.value AS timezone,p.population," +
+                    countryCode + " AS country_code,q.score " +
                     "FROM quick_suggestions q " +
-                    "JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id " +
+                    "CROSS JOIN places p ON p.dataset=q.dataset AND p.id=q.place_id " +
+                    metadataJoins +
                     "WHERE q.dataset=? AND q.prefix=? " +
                     "ORDER BY q.rank LIMIT ?";
             args = new String[]{String.valueOf(dataset), normalizedQuery, String.valueOf(limit)};
         } else {
             String order = numericPrefix
-                    ? "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, p.display_name COLLATE NOCASE ASC"
-                    : "MIN(t.score) ASC, p.population DESC, p.display_name COLLATE NOCASE ASC";
-            sql = "SELECT p.id, p.name, p.display_name, p.latitude, p.longitude, " +
-                    "p.timezone, p.population, p.country_code, MIN(t.score) AS match_score " +
+                    ? "CAST(p.name AS INTEGER) ASC, p.name COLLATE NOCASE ASC, " +
+                            displayName + " COLLATE NOCASE ASC"
+                    : "MIN(t.score) ASC, p.population DESC, " +
+                            displayName + " COLLATE NOCASE ASC";
+            sql = "SELECT p.id,p.name," + displayName + " AS display_name," +
+                    "p.latitude,p.longitude,tz.value AS timezone,p.population," +
+                    countryCode + " AS country_code,MIN(t.score) AS match_score " +
                     "FROM search_terms t " +
-                    "JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id " +
+                    "CROSS JOIN places p ON p.dataset=t.dataset AND p.id=t.place_id " +
+                    metadataJoins +
                     "WHERE t.dataset=? AND t.term GLOB ? " +
                     "GROUP BY p.id ORDER BY " + order + " LIMIT ?";
             // normalize() removes GLOB metacharacters, so the appended wildcard is safe.
@@ -175,6 +187,9 @@ final class NativePlaceDatabase {
             int count;
             while ((count = buffered.read(block)) != -1) bytes.write(block, 0, count);
             JSONObject manifest = new JSONObject(bytes.toString(StandardCharsets.UTF_8.name()));
+            if (manifest.optInt("schemaVersion", -1) != SCHEMA_VERSION) {
+                throw new IOException("The compact place database schema version is not supported.");
+            }
             String value = manifest.optString("databaseId", "");
             if (!value.matches("[0-9a-f]{16}")) {
                 throw new IOException("The compact place database fingerprint is missing or invalid.");
