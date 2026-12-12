@@ -74,7 +74,9 @@ test('India and worldwide native readers provide incremental full-name prefix se
     Pera: ['Perambalur, Tamil Nadu, India', 'Pera, Greece'],
     Peram: ['Perambalur, Tamil Nadu, India'],
     Peramb: ['Perambalur, Tamil Nadu, India'],
-    Perambu: ['Perambalur, Tamil Nadu, India']
+    Peramba: ['Perambalur, Tamil Nadu, India'],
+    Perambal: ['Perambalur, Tamil Nadu, India'],
+    Perambalu: ['Perambalur, Tamil Nadu, India']
   };
   for (const [prefix, matches] of Object.entries(expected)) {
     assert.deepEqual(names.filter(name => name.toLowerCase().startsWith(prefix.toLowerCase())), matches, prefix);
