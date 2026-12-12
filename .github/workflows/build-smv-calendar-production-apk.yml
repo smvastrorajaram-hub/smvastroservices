@@ -9,7 +9,7 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "public/horoscope/daily-calendar.mjs", "public/horoscope/native-calendar-engine.mjs", "public/horoscope/native-calendar-report.mjs", "public/horoscope/calendar-worker.mjs", "public/horoscope/calendar-worker-bootstrap.mjs", "public/horoscope/calendar-muhurta-day.mjs", "public/horoscope/calendar-muhurtham-event-catalog.mjs", "public/horoscope/calendar-graha-periods-engine.mjs", "public/horoscope/calendar-rasi-palan.mjs", "public/horoscope/calendar-rasi-palan-admin.mjs", "public/horoscope/calendar/calendar-rasi-palan.mjs", "public/horoscope/calendar/calendar-admin.mjs", "public/horoscope/offline/swiss_vedic.browser.mjs", "tests/calendar-graha-periods-engine.test.mjs", "tests/calendar-muhurtham-event-catalog.test.mjs", "tests/calendar-graha-periods-regression.mjs", "tests/calendar-swiss-ephemeris-lazy-files.test.mjs", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
     paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
@@ -45,6 +45,13 @@ jobs:
       # HOROSCOPE-specific UI and Firebase assertions stay in the independent HOROSCOPE workflow.
       - name: Run focused CALENDAR P1 UI and compact place database regression tests
         run: node --test test/android-calendar-p1-ui.test.mjs test/native-worldwide-place-dataset.test.mjs
+      - name: Verify Calendar year range 600–2999 and Muhurtham calculations
+        run: |
+          node --check public/horoscope/calendar-graha-periods-engine.mjs
+          node --check public/horoscope/calendar-worker.mjs
+          node --check public/horoscope/calendar-muhurta-day.mjs
+          node --check public/horoscope/native-calendar-report.mjs
+          node --test tests/calendar-graha-periods-engine.test.mjs tests/calendar-muhurtham-event-catalog.test.mjs tests/calendar-graha-periods-regression.mjs tests/calendar-swiss-ephemeris-lazy-files.test.mjs
       - name: Run existing CALENDAR native UI regression tests
         run: |
           node --test --test-name-pattern='native date and time input supports year|native Calendar renders every SMV CALENDAR website section with native views|Calendar Native UI|Calendar month cells' test/android-native-offline-ui.test.mjs
