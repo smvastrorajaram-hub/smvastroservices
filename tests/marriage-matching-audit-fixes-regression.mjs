@@ -60,7 +60,8 @@ test('Tamil name numerology is explicitly unavailable; English spelling still ca
 test('English mode retains English labels',()=>{
   const X=load('public/horoscope/marriage-matching.js','en');
   const pap=strip(X.papasamyamPanel(mk(0),mk(1)));
-  assert.match(pap,/Lagna:/);\n  assert.match(pap,/ H\\d+ \\(/);
+  assert.match(pap,/Lagna:/);
+  assert.match(pap,/ H\d+ \(/);
   const yoni=X.porutham(mk(1),mk(9)).rows.find(r=>r[0]==='Yoni');
   assert.match(yoni[2],/Elephant \/ Rat/);
 });
