@@ -270,47 +270,54 @@ def run(args: argparse.Namespace) -> dict:
     world_rows, world_stats = collect_sample(args.worldwide, "worldwide", args.sample_fraction)
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
-    quick = build_variant("sample-with-quick", output, india_rows, world_rows, True)
-    indexed = build_variant("sample-index-only", output, india_rows, world_rows, False)
+
+    legacy = build_variant(
+        "sample-legacy-quick-1-and-2", output, india_rows, world_rows, (1, 2), "legacy_quick"
+    )
+    hybrid = build_variant(
+        "sample-hybrid-quick-1-prefix-2plus", output, india_rows, world_rows, (1,), "hybrid"
+    )
+    indexed = build_variant(
+        "sample-index-only", output, india_rows, world_rows, None, "index_only"
+    )
 
     full_records = india_stats["fullUniqueRecords"] + world_stats["fullUniqueRecords"]
     sample_records = india_stats["sampleUniqueRecords"] + world_stats["sampleUniqueRecords"]
     factor = full_records / sample_records
+    variants = {
+        "legacyQuickOneAndTwoCharacters": {**legacy, "linearProjection": full_projection(legacy, factor)},
+        "hybridQuickOnePrefixTwoPlus": {**hybrid, "linearProjection": full_projection(hybrid, factor)},
+        "indexedPrefixOnly": {**indexed, "linearProjection": full_projection(indexed, factor)},
+    }
 
-    def projection(variant: dict) -> dict:
-        projected = round(variant["gzipLevel9Bytes"] * factor)
-        return {
-            "estimatedFullGzipBytes": projected,
-            "estimatedFullGzipMiB": round(projected / (1024 * 1024), 2),
-            "estimatedFullSqliteBytes": round(variant["sqliteBytes"] * factor),
-            "method": "sample GZIP bytes scaled by full unique record count / sampled unique record count",
-            "caution": "Linear projection only. It is not a full database build or APK measurement.",
-        }
-
-    saving = quick["gzipLevel9Bytes"] - indexed["gzipLevel9Bytes"]
+    saving = legacy["gzipLevel9Bytes"] - hybrid["gzipLevel9Bytes"]
     report = {
         "measurementType": "same stratified sample, side-by-side database variants; not a full APK build",
         "sampleFractionRequested": args.sample_fraction,
         "sampleRecords": sample_records,
         "datasets": {"india": india_stats, "worldwide": world_stats},
-        "variants": {
-            "quickSuggestions": {**quick, "linearProjection": projection(quick)},
-            "indexedPrefixOnly": {**indexed, "linearProjection": projection(indexed)},
-        },
+        "variants": variants,
         "comparison": {
-            "quickSuggestionsBytesSavedByRemovingTable": saving,
-            "sampleGzipReductionPercent": round(saving / quick["gzipLevel9Bytes"] * 100, 2),
+            "hybridBytesSavedVsLegacy": saving,
+            "sampleGzipReductionPercent": round(saving / legacy["gzipLevel9Bytes"] * 100, 2),
             "fullDatasetEstimatedGzipReductionMiB": round(
-                (projection(quick)["estimatedFullGzipBytes"]
-                 - projection(indexed)["estimatedFullGzipBytes"]) / (1024 * 1024), 2
+                (variants["legacyQuickOneAndTwoCharacters"]["linearProjection"]["estimatedFullGzipBytes"]
+                 - variants["hybridQuickOnePrefixTwoPlus"]["linearProjection"]["estimatedFullGzipBytes"])
+                / (1024 * 1024), 2
             ),
-            "warning": "Check 1- and 2-character latency before selecting indexed-prefix-only for production.",
+            "hybridTop35ResultsMatchLegacyForAllBenchmarkedQueries": all(
+                entry["top35Overlap"] == entry["selectedResults"]
+                and entry["selectedResults"] == entry["indexedResults"]
+                for dataset in hybrid["selectedVsIndexedTop35"].values()
+                for entry in dataset.values()
+            ),
+            "recommendationGuard": "Do not ship hybrid unless one-character quick lookup stays fast and all required search examples remain covered.",
         },
     }
     (output / "benchmark-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print("QUICK SUGGESTIONS VS INDEXED-PREFIX-ONLY DATABASE BENCHMARK")
+    print("LEGACY VS HYBRID VS INDEXED-PREFIX-ONLY DATABASE BENCHMARK")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return report
 
@@ -330,8 +337,9 @@ def self_test() -> None:
     ]
     with tempfile.TemporaryDirectory(prefix="smv-place-db-compare-") as directory:
         output = Path(directory)
-        quick = build_variant("quick-test", output, india_rows, world_rows, True)
-        indexed = build_variant("indexed-test", output, india_rows, world_rows, False)
+        quick = build_variant("quick-test", output, india_rows, world_rows, (1, 2), "legacy_quick")
+        hybrid = build_variant("hybrid-test", output, india_rows, world_rows, (1,), "hybrid")
+        indexed = build_variant("indexed-test", output, india_rows, world_rows, None, "index_only")
         quick_db = output / "quick-test.sqlite"
         indexed_db = output / "indexed-test.sqlite"
         with sqlite3.connect(quick_db) as connection:
@@ -339,6 +347,14 @@ def self_test() -> None:
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='quick_suggestions'"
             ).fetchone()[0]
             quick_rows = connection.execute("SELECT COUNT(*) FROM quick_suggestions").fetchone()[0]
+            assert [row[1] for row in BUILDER.query_quick_suggestions(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
+        hybrid_db = output / "hybrid-test.sqlite"
+        with sqlite3.connect(hybrid_db) as connection:
+            hybrid_prefixes = sorted(row[0] for row in connection.execute(
+                "SELECT DISTINCT prefix FROM quick_suggestions WHERE dataset=?", (BUILDER.INDIA_DATASET,)
+            ))
+            assert hybrid_prefixes == ["p", "ப", "7"]
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "p")] == ["Perambalur"]
             assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "pe")] == ["Perambalur"]
         with sqlite3.connect(indexed_db) as connection:
             indexed_table = connection.execute(
@@ -348,9 +364,12 @@ def self_test() -> None:
             assert [row[1] for row in query_indexed_prefix(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
         assert quick_table == 1 and quick_rows > 0
         assert indexed_table == 0 and indexed["quickSuggestionRows"] == 0
-        assert quick["integrityCheck"] == indexed["integrityCheck"] == "ok"
-        assert quick["gzipLevel9Bytes"] > indexed["gzipLevel9Bytes"]
-    print("PASS: quick-suggestions and indexed-prefix-only variants build, search, and retain Unicode/numeric sample places")
+        assert quick["integrityCheck"] == hybrid["integrityCheck"] == indexed["integrityCheck"] == "ok"
+        assert quick["gzipLevel9Bytes"] > hybrid["gzipLevel9Bytes"] > indexed["gzipLevel9Bytes"]
+        with sqlite3.connect(output / "hybrid-test.sqlite") as connection:
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.INDIA_DATASET, "பு")] == ["புதியூர்"]
+            assert [row[1] for row in BUILDER.query_database(connection, BUILDER.WORLD_DATASET, "tok")] == ["東京"]
+    print("PASS: legacy, hybrid and indexed-prefix-only variants build and preserve Unicode/numeric search")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
