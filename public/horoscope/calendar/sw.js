@@ -68,6 +68,18 @@ const DEFERRED_ASSETS = new Set([
   '../offline/ephe/sepl_18.se1','../offline/ephe/semo_18.se1',
   '../offline/ephe/sepl_24.se1','../offline/ephe/semo_24.se1'
 ]);
+// Keep Swiss JavaScript runtime modules aligned with this Calendar release.
+ // The large .se1/WASM binaries remain in the shared offline cache.
+const CALENDAR_SWISS_RUNTIME_CODE = new Set([
+ '../offline/wasm-provider.mjs',
+ '../offline/swiss_vedic.browser.mjs',
+ '../offline/swiss-solar-events.browser.mjs',
+ '../offline/node-rasi-dignity.mjs',
+ '../offline/transit_panchang.browser.mjs'
+].map(path => new URL(path, self.registration.scope).pathname));
+function isCalendarSwissRuntimeCode(url){
+ return url.origin===self.location.origin&&CALENDAR_SWISS_RUNTIME_CODE.has(url.pathname);
+}
 const cacheURL = path => new URL(path, self.registration.scope).href;
 const backgroundRefreshes=new Set();
 function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheKey){
@@ -237,7 +249,8 @@ async function cacheCore(concurrency=6,{skipDeferred=false}={}){
  const c=await caches.open(CACHE);let i=0;const failures=[];
  const job=async()=>{while(i<CORE.length){
   const path=CORE[i++];if(skipDeferred&&DEFERRED_ASSETS.has(path))continue;const url=cacheURL(path),request=new Request(url,{cache:'reload'});
-  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
+  const versionedSwissCode=isCalendarSwissRuntimeCode(new URL(url));
+  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c));
   const canReusePriorShellAsset=!path.includes('/offline/');
   const exactSaved=await target.match(request);
   let saved=exactSaved||await target.match(url,{ignoreSearch:true})||
@@ -290,7 +303,8 @@ self.addEventListener('fetch',e=>{
  if(isSharedOfflineAsset(u)){
   e.respondWith((async()=>{
    const placeAsset=isIndiaPlaceAsset(u);
-   const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+   const versionedSwissCode=isCalendarSwissRuntimeCode(u);
+   const target=await caches.open(versionedSwissCode?CACHE:placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
    const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
    const hit=await target.match(e.request)||(!versionedShard?
     await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
