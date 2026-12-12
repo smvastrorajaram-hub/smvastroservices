@@ -41,7 +41,6 @@ import java.util.concurrent.Future;
 public final class NativeHoroscopeActivity extends Activity {
     private static final String LOCATION_BACKEND = "https://smvastroservices.astroservices.workers.dev";
     private final ExecutorService locationWorker = Executors.newSingleThreadExecutor();
-    private final ExecutorService locationWorldwideWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationOnlineWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService locationTimezoneWorker = Executors.newSingleThreadExecutor();
     private volatile HttpURLConnection activeOnlineLocationConnection;
@@ -54,20 +53,16 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView locationResultsScroll;
     private LinearLayout locationResults;
     private final List<JSONObject> offlineLocationResults = new ArrayList<>();
-    private final List<JSONObject> worldwideOfflineLocationResults = new ArrayList<>();
     private final List<JSONObject> onlineLocationResults = new ArrayList<>();
-    private String indiaOfflineLocationError;
-    private String worldwideOfflineLocationError;
+    private String offlineLocationError;
     private Runnable pendingLocationSearch;
     private Runnable pendingOnlineLocationSearch;
-    private Future<?> indiaOfflineSearchTask;
-    private Future<?> worldwideOfflineSearchTask;
+    private Future<?> offlineSearchTask;
     private Future<?> onlineLocationSearchTask;
-    private boolean indiaOfflineSearchComplete;
-    private boolean worldwideOfflineSearchComplete;
+    private boolean offlineSearchComplete;
     private Runnable pendingUtcDisplayUpdate;
     private long utcDisplayGeneration;
-    private long locationSearchGeneration;
+    private volatile long locationSearchGeneration;
     private boolean suppressLocationWatcher;
     private Button calculate;
     private TextView status, output;
@@ -138,15 +133,9 @@ public final class NativeHoroscopeActivity extends Activity {
         super.onCreate(state);
         deleteSharedPreferences("smv-horoscope-native-auth");
         buildUi();
-        // Expand the compressed shared place database on a background worker at
-        // startup so the first typed location prefix is not blocked by extraction.
-        locationWorker.submit(() -> {
-            try {
-                NativePlaceDatabase.prepare(getApplicationContext());
-            } catch (Exception ignored) {
-                // A later search retries extraction and reports an actionable error.
-            }
-        });
+        // Map the single India + worldwide offline place index in the background so the
+        // very first location keystroke is answered immediately.
+        locationWorker.execute(() -> NativeOfflinePlaceSearch.warm(getApplicationContext()));
         status.setText("Swiss Ephemeris கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
         SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.HOROSCOPE)
@@ -208,25 +197,6 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch = field(page, "பிறந்த இடம் / Birth Place", "");
         locationSearch.setHint("Type city, town or village");
 
-        locationResultsScroll = new LocationResultsScrollView(this);
-        locationResults = new LinearLayout(this);
-        locationResults.setOrientation(LinearLayout.VERTICAL);
-        locationResultsScroll.setFillViewport(false);
-        locationResultsScroll.setVerticalScrollBarEnabled(true);
-        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        locationResultsScroll.addView(locationResults,
-                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT));
-        locationResultsScroll.setVisibility(android.view.View.GONE);
-        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
-        locationResultsParams.bottomMargin = dp(6);
-        page.addView(locationResultsScroll, locationResultsParams);
-
-        locationStatus = text("இடத்தைத் தேட ஒரு எழுத்து உள்ளிடவும். முடிவுகள் இங்கே தோன்றும்.", 13, false);
-        NativeUi.styleStatus(locationStatus);
-        page.addView(locationStatus, params());
-
         LinearLayout coordinatesRow = new LinearLayout(this);
         coordinatesRow.setOrientation(LinearLayout.HORIZONTAL);
         coordinatesRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -256,6 +226,25 @@ public final class NativeHoroscopeActivity extends Activity {
         longitude.setClickable(false);
         longitude.setLongClickable(false);
         longitude.setCursorVisible(false);
+
+        locationResultsScroll = new LocationResultsScrollView(this);
+        locationResults = new LinearLayout(this);
+        locationResults.setOrientation(LinearLayout.VERTICAL);
+        locationResultsScroll.setFillViewport(false);
+        locationResultsScroll.setVerticalScrollBarEnabled(true);
+        locationResultsScroll.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        locationResultsScroll.addView(locationResults,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+        locationResultsScroll.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams locationResultsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+        locationResultsParams.bottomMargin = dp(6);
+        page.addView(locationResultsScroll, locationResultsParams);
+
+        locationStatus = text("இரண்டு எழுத்துகள் உள்ளிட்டவுடன் ஊர்ப் பெயர்கள் இங்கே தோன்றும்.", 13, false);
+        NativeUi.styleStatus(locationStatus);
+        page.addView(locationStatus, params());
 
         heading("UTC நேர மாற்றம் / UTC Time");
         utcStatus = text("பிறந்த இடம் தேர்வு செய்த பிறகு, பிறந்த தேதி மற்றும் நேரத்திற்கான UTC விவரம் இங்கே காட்டப்படும்.", 14, false);
@@ -457,49 +446,40 @@ public final class NativeHoroscopeActivity extends Activity {
                 if (pendingOnlineLocationSearch != null) locationHandler.removeCallbacks(pendingOnlineLocationSearch);
                 cancelPendingLocationSearches();
                 offlineLocationResults.clear();
-                worldwideOfflineLocationResults.clear();
                 onlineLocationResults.clear();
-                indiaOfflineLocationError = null;
-                worldwideOfflineLocationError = null;
-                indiaOfflineSearchComplete = false;
-                worldwideOfflineSearchComplete = false;
+                offlineLocationError = null;
+                offlineSearchComplete = false;
                 locationResults.removeAllViews();
                 locationResultsScroll.setVisibility(android.view.View.GONE);
-                if (query.isEmpty()) {
-                    locationStatus.setText("இடத்தைத் தேட குறைந்தது ஒரு எழுத்து உள்ளிடவும்.");
+                if (query.length() < 2) {
+                    locationStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும்.");
                     return;
                 }
                 locationStatus.setText("Offline இடங்களில் உடனடியாகத் தேடுகிறது…");
-                // Start both bundled offline datasets from the first character.
+                // The indexed offline place database answers from the second character.
                 pendingLocationSearch = () -> {
                     pendingLocationSearch = null;
                     searchOfflineBirthLocations(query, generation);
                 };
-                locationHandler.postDelayed(pendingLocationSearch, 120L);
-                // Online fallback waits for two characters; the first-character search is offline.
-                if (query.length() >= 2) {
-                    pendingOnlineLocationSearch = () -> {
-                        pendingOnlineLocationSearch = null;
-                        searchOnlineBirthLocation(query, generation);
-                    };
-                    locationHandler.postDelayed(pendingOnlineLocationSearch, 240L);
-                }
+                locationHandler.post(pendingLocationSearch);
+                // Online worldwide results are an optional, debounced fallback.
+                pendingOnlineLocationSearch = () -> {
+                    pendingOnlineLocationSearch = null;
+                    searchOnlineBirthLocation(query, generation);
+                };
+                locationHandler.postDelayed(pendingOnlineLocationSearch, 240L);
             }
         });
     }
 
     /**
-     * Cancel queued offline work without interrupting an active shard load.
-     * Let an active load populate its cache so the newest query reuses it.
+     * Cancel queued offline work. A search that is already running is never
+     * interrupted; it only takes a few milliseconds and the newest query follows it.
      */
     private void cancelPendingLocationSearches() {
-        if (indiaOfflineSearchTask != null) {
-            indiaOfflineSearchTask.cancel(true);
-            indiaOfflineSearchTask = null;
-        }
-        if (worldwideOfflineSearchTask != null) {
-            worldwideOfflineSearchTask.cancel(true);
-            worldwideOfflineSearchTask = null;
+        if (offlineSearchTask != null) {
+            offlineSearchTask.cancel(false);
+            offlineSearchTask = null;
         }
         if (onlineLocationSearchTask != null) {
             onlineLocationSearchTask.cancel(true);
@@ -511,39 +491,21 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void searchOfflineBirthLocations(String query, long generation) {
-        indiaOfflineSearchTask = locationWorker.submit(() -> {
-            List<JSONObject> indiaRows;
-            String indiaError = null;
+        offlineSearchTask = locationWorker.submit(() -> {
+            // A newer keystroke already replaced this query; skip the work entirely.
+            if (generation != locationSearchGeneration) return;
+            List<JSONObject> rows;
+            String failure = null;
             try {
-                indiaRows = NativeIndiaPlaceSearch.search(getApplicationContext(), query, 70);
-            } catch (InterruptedException cancelled) {
-                Thread.currentThread().interrupt();
-                return;
+                rows = NativeOfflinePlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
-                indiaRows = new ArrayList<>();
-                indiaError = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "India offline place data could not be opened." : error.getMessage());
+                rows = new ArrayList<>();
+                failure = error.getClass().getSimpleName() + ": " +
+                        (error.getMessage() == null ? "Offline place data could not be opened." : error.getMessage());
             }
-            List<JSONObject> result = indiaRows;
-            String failure = indiaError;
-            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, failure));
-        });
-        worldwideOfflineSearchTask = locationWorldwideWorker.submit(() -> {
-            List<JSONObject> worldwideRows;
-            String worldwideError = null;
-            try {
-                worldwideRows = NativeWorldwidePlaceSearch.search(getApplicationContext(), query, 70);
-            } catch (InterruptedException cancelled) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (Exception error) {
-                worldwideRows = new ArrayList<>();
-                worldwideError = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "Worldwide offline place data could not be opened." : error.getMessage());
-            }
-            List<JSONObject> result = worldwideRows;
-            String failure = worldwideError;
-            runOnUiThread(() -> updateWorldwideBirthLocationSuggestions(query, generation, result, failure));
+            List<JSONObject> result = rows;
+            String errorText = failure;
+            runOnUiThread(() -> updateBirthLocationSuggestions(query, generation, true, result, errorText));
         });
     }
 
@@ -607,8 +569,8 @@ public final class NativeHoroscopeActivity extends Activity {
         if (offline) {
             offlineLocationResults.clear();
             if (rows != null) offlineLocationResults.addAll(rows);
-            indiaOfflineLocationError = offlineError;
-            indiaOfflineSearchComplete = true;
+            offlineLocationError = offlineError;
+            offlineSearchComplete = true;
         } else {
             onlineLocationResults.clear();
             if (rows != null) onlineLocationResults.addAll(rows);
@@ -616,24 +578,14 @@ public final class NativeHoroscopeActivity extends Activity {
         renderBirthLocationSuggestions(query, generation);
     }
 
-    private void updateWorldwideBirthLocationSuggestions(String query, long generation,
-                                                          List<JSONObject> rows, String offlineError) {
-        if (generation != locationSearchGeneration
-                || !locationSearch.getText().toString().trim().equals(query)) return;
-        worldwideOfflineLocationResults.clear();
-        if (rows != null) worldwideOfflineLocationResults.addAll(rows);
-        worldwideOfflineLocationError = offlineError;
-        worldwideOfflineSearchComplete = true;
-        renderBirthLocationSuggestions(query, generation);
-    }
-
     private void renderBirthLocationSuggestions(String query, long generation) {
         if (generation != locationSearchGeneration
                 || !locationSearch.getText().toString().trim().equals(query)) return;
 
+        // The place database returns India and worldwide places already ranked
+        // (best name match first, then population), so keep its order as is.
         Map<String, JSONObject> merged = new LinkedHashMap<>();
-        // Alternate sources so India cannot consume the entire 70-item suggestion list.
-        addBalancedOfflineLocationRows(merged, offlineLocationResults, worldwideOfflineLocationResults);
+        addUniqueLocationRows(merged, offlineLocationResults);
         addUniqueLocationRows(merged, onlineLocationResults);
 
         locationResults.removeAllViews();
@@ -661,13 +613,12 @@ public final class NativeHoroscopeActivity extends Activity {
 
         if (shown == 0) {
             locationResultsScroll.setVisibility(android.view.View.GONE);
-            if (!indiaOfflineSearchComplete || !worldwideOfflineSearchComplete) {
+            if (!offlineSearchComplete) {
                 locationStatus.setText("Offline இடத் தரவு தேடப்படுகிறது…");
                 return;
             }
-            if (indiaOfflineLocationError != null && worldwideOfflineLocationError != null) {
-                locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை: "
-                        + indiaOfflineLocationError + " • " + worldwideOfflineLocationError);
+            if (offlineLocationError != null) {
+                locationStatus.setText("Offline இடத் தரவைத் திறக்க முடியவில்லை: " + offlineLocationError);
             } else {
                 locationStatus.setText("Offline-ல் பொருத்தமான இடம் கிடைக்கவில்லை. வேறு பெயரை முயற்சிக்கவும்.");
             }
@@ -678,33 +629,12 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private void addBalancedOfflineLocationRows(Map<String, JSONObject> target,
-                                                List<JSONObject> indiaRows,
-                                                List<JSONObject> worldwideRows) {
-        int indiaIndex = 0;
-        int worldwideIndex = 0;
-        while (target.size() < 70
-                && (indiaIndex < indiaRows.size() || worldwideIndex < worldwideRows.size())) {
-            if (indiaIndex < indiaRows.size()) {
-                addUniqueLocationRow(target, indiaRows.get(indiaIndex++));
-            }
-            if (worldwideIndex < worldwideRows.size()) {
-                addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++));
-            }
-        }
-    }
-
     private void addUniqueLocationRows(Map<String, JSONObject> target, List<JSONObject> rows) {
         for (JSONObject place : rows) {
-            if (target.size() >= 70) break;
-            addUniqueLocationRow(target, place);
+            if (place == null || target.size() >= 70) break;
+            String key = locationResultKey(place);
+            if (!key.isEmpty()) target.putIfAbsent(key, place);
         }
-    }
-
-    private void addUniqueLocationRow(Map<String, JSONObject> target, JSONObject place) {
-        if (place == null || target.size() >= 70) return;
-        String key = locationResultKey(place);
-        if (!key.isEmpty()) target.putIfAbsent(key, place);
     }
 
     private String locationResultKey(JSONObject place) {
@@ -731,10 +661,8 @@ public final class NativeHoroscopeActivity extends Activity {
         locationSearch.setText(place.optString("place", ""));
         suppressLocationWatcher = false;
         offlineLocationResults.clear();
-        worldwideOfflineLocationResults.clear();
         onlineLocationResults.clear();
-        indiaOfflineLocationError = null;
-        worldwideOfflineLocationError = null;
+        offlineLocationError = null;
         locationResults.removeAllViews();
         locationResultsScroll.setVisibility(android.view.View.GONE);
         resolveBirthLocation(place);
@@ -760,7 +688,7 @@ public final class NativeHoroscopeActivity extends Activity {
         final String selectedName = place.optString("place", "");
         locationStatus.setText("இடத்தின் Time Zone உறுதிப்படுத்தப்படுகிறது…");
         // Keep timezone lookups separate from the offline search executor. A slow
-        // worldwide provider can therefore never block the next offline keystroke.
+        // network provider can therefore never block the next offline keystroke.
         locationTimezoneWorker.execute(() -> {
             try {
                 String address = LOCATION_BACKEND + "/api/locations/timezone?lat="
@@ -903,7 +831,6 @@ public final class NativeHoroscopeActivity extends Activity {
         pendingOnlineLocationSearch = null;
         cancelPendingLocationSearches();
         locationWorker.shutdownNow();
-        locationWorldwideWorker.shutdownNow();
         locationOnlineWorker.shutdownNow();
         locationTimezoneWorker.shutdownNow();
         if (runtime != null) runtime.close();
