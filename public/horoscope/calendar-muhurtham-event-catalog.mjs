@@ -198,10 +198,6 @@ export function eligibleMuhurthamEvents(results, weddingProfile = null) {
       eligible.push({ ...event, details: { kind: 'source-rule' } });
       continue;
     }
-    if (result?.status === 'not-classified') {
-      eligible.push({ ...event, notClassified: true, reasons: result.reasons || [], windows: [] });
-      continue;
-    }
     if (EVENT_PROFILE_IDS.has(event.id)) {
       if (weddingProfile?.scope !== event.id) {
         eligible.push({ ...event, needsProfile: true, windows: [] });
