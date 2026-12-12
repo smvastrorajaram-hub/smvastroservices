@@ -11,6 +11,11 @@ import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurt
 import {calculateLocalGowriNallaNeram} from './calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1';
 
 const MIN=60000,DAY=86400000;
+// Authoritative five-planet combustion data is limited to the supplied Tamil-year
+// table. Boundaries below are the first and last Tamil-year instants, converted
+// from IST to UTC exactly as the compact Asta intervals are stored.
+const ASTA_DATA_START_TS=Date.parse('1800-04-11T10:42:58Z')-330*MIN;
+const ASTA_DATA_END_TS=Date.parse('2400-04-19T06:37:02Z')-330*MIN;
 const norm=n=>((n%360)+360)%360;
 const NAK_SPAN=360/27;
 const GRAHA_NAMES=['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
@@ -94,6 +99,8 @@ function astaTable(){
  return astaIntervals;
 }
 function isAsta(planetIndex,ts){
+ // Outside the source interval, null means unknown (never "not combust").
+ if(ts<ASTA_DATA_START_TS||ts>=ASTA_DATA_END_TS)return null;
  const intervals=astaTable()[planetIndex];
  let low=0,high=intervals.length-1;
  while(low<=high){
@@ -213,6 +220,7 @@ export async function muhurtaDay(input){
   localNallaNeram:calculateLocalGowriNallaNeram({sunriseTs,sunsetTs,weekday,bad:[rahu,yama,gulikai].filter(Boolean)}),
   maskStartTs:t0,maskEndDayTs:sunsetTs,maskEndNightTs:t1,spanStartTs:t0,spanEndTs:t1,
   sunNak,mruta:[sunNak===1?27:sunNak-1,sunNak,sunNak===27?1:sunNak+1],ardraDays,
+  astaDataAvailable:t0>=ASTA_DATA_START_TS&&t1<=ASTA_DATA_END_TS,
   twoTithiTwoNak:dayTithis>=2&&dayNaks>=2,
   soolam:SOOLAM[weekday],
   bad,rahu,yama,gulikai,thyajyam,
