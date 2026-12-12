@@ -83,6 +83,11 @@ const CALENDAR_SWISS_RUNTIME_CODE = new Set([
 function isCalendarSwissRuntimeCode(url){
  return url.origin===self.location.origin&&CALENDAR_SWISS_RUNTIME_CODE.has(url.pathname);
 }
+function calendarSwissRuntimeCacheRequest(url){
+ const key=new URL(url);
+ key.searchParams.set('smv-calendar-runtime',SMV_CACHE_RELEASE);
+ return new Request(key.href);
+}
 const cacheURL = path => new URL(path, self.registration.scope).href;
 const backgroundRefreshes=new Set();
 function refreshCachedAssetInBackground(event,request,cache,url,cacheName,cacheKey){
@@ -251,18 +256,20 @@ async function cacheCore(concurrency=6,{skipDeferred=false}={}){
  await preservePreviousOfflineCore(await caches.open(OFFLINE_CACHE));
  const c=await caches.open(CACHE);let i=0;const failures=[];
  const job=async()=>{while(i<CORE.length){
-  const path=CORE[i++];if(skipDeferred&&DEFERRED_ASSETS.has(path))continue;const url=cacheURL(path),request=new Request(url,{cache:'reload'});
+  const path=CORE[i++];if(skipDeferred&&DEFERRED_ASSETS.has(path))continue;const url=cacheURL(path);
   const versionedSwissCode=isCalendarSwissRuntimeCode(new URL(url));
-  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(versionedSwissCode?c:(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c));
-  const canReusePriorShellAsset=!path.includes('/offline/');
+  const request=versionedSwissCode?calendarSwissRuntimeCacheRequest(url):new Request(url,{cache:'reload'});
+  const cacheKey=request.url;
+  const target=isIndiaPlaceCachePath(path)?await caches.open(LOCATION_CACHE):(path.includes('/offline/')?await caches.open(OFFLINE_CACHE):c);
+  const canReusePriorShellAsset=!path.includes('/offline/')&&!versionedSwissCode;
   const exactSaved=await target.match(request);
-  let saved=exactSaved||await target.match(url,{ignoreSearch:true})||
+  let saved=exactSaved||(versionedSwissCode?null:await target.match(url,{ignoreSearch:true}))||
    (canReusePriorShellAsset?await caches.match(url,{ignoreSearch:true}):null);
-  if(saved?.ok)await target.put(url,fixed(url,saved));
+  if(saved?.ok)await target.put(cacheKey,fixed(cacheKey,saved));
   if(exactSaved?.ok&&/\.(?:se1|wasm|data)$/i.test(new URL(url).pathname))continue;
   try{
    const response=await fetchWithTimeout(request,path.endsWith('.se1')?25000:(path.includes('/offline/')?12000:10000));
-   if(response?.ok)await target.put(url,fixed(url,response));
+   if(response?.ok)await target.put(cacheKey,fixed(cacheKey,response));
    else if(REQUIRED_CORE.has(path)&&!saved)failures.push(path+' (HTTP '+(response?.status||'unknown')+')');
   }catch(error){
    // Keep the complete cached shell/calculation set when online refresh is slow.
@@ -307,18 +314,21 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{
    const placeAsset=isIndiaPlaceAsset(u);
    const versionedSwissCode=isCalendarSwissRuntimeCode(u);
-   const target=await caches.open(versionedSwissCode?CACHE:placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+   const target=await caches.open(placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+   const swissRuntimeKey=versionedSwissCode?calendarSwissRuntimeCacheRequest(u):null;
    const versionedShard=/\/offline\/places\/india\/[^/]+\.json$/i.test(u.pathname)&&u.searchParams.has('v');
-   const hit=await target.match(e.request)||(!versionedShard?
-    await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
+   const hit=versionedSwissCode?await target.match(swissRuntimeKey):
+    await target.match(e.request)||(!versionedShard?
+     await target.match(e.request,{ignoreSearch:true})||await target.match(u.pathname,{ignoreSearch:true}):null);
    if(hit){
-    if(!versionedShard)refreshCachedAssetInBackground(e,e.request,target,u,placeAsset?LOCATION_CACHE:OFFLINE_CACHE);
+    if(!versionedShard)refreshCachedAssetInBackground(e,e.request,target,u,placeAsset?LOCATION_CACHE:OFFLINE_CACHE,swissRuntimeKey);
     return fixed(u.href,hit);
    }
    try{
     const response=await fetch(e.request,{cache:'no-store'});
     if(response?.ok){
-     await target.put(versionedShard?e.request:new Request(u.origin+u.pathname),fixed(u.href,response));
+     const cacheKey=swissRuntimeKey||(versionedShard?e.request:new Request(u.origin+u.pathname));
+     await target.put(cacheKey,fixed(cacheKey.url,response));
      return fixed(u.href,response);
     }
     return response||new Response('Shared SMV offline calculation asset is not cached.',{status:503});
