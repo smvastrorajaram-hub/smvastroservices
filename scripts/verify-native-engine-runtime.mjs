@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nativeDir = path.resolve(process.argv[2] || path.join(root, 'smvnative/build/generated/nativeAssets/native'));
 const files = new Map([
   ['smv-swiss-wasm', 'swisseph.wasm'],
-  ...['06','12','18','24'].flatMap(suffix => [
+  ...['00','06','12','18','24','30'].flatMap(suffix => [
     ['smv-sepl-' + suffix, 'sepl_' + suffix + '.se1'],
     ['smv-semo-' + suffix, 'semo_' + suffix + '.se1']
   ])
@@ -117,7 +117,6 @@ await runEngine(
     // supported endpoints. The full report also invokes Muhurtham, Pancha
     // Pakshi and the dynamic Graha-period fallback outside the published table.
     for (const date of ['0600-01-01', '2999-12-31']) {
-      console.log('START native Calendar boundary report', date);
       const boundary = await api.execute({
         operation: 'report',
         date,
