@@ -54,7 +54,7 @@ test('Native India and Worldwide search use one compact indexed SQLite database'
   assert.ok(placeDatabase.includes('quick_suggestions'));
   assert.ok(placeDatabase.includes('search_terms'));
   assert.ok(placeDatabase.includes('term GLOB ?'));
-  assert.ok(placeDatabase.includes('codepoints <= 2'));
+  assert.ok(placeDatabase.includes('codepoints <= 1'));
   assert.ok(placeDatabase.includes('MIN(t.score)'));
   assert.ok(placeDatabase.includes('NativePlaceDatabase.prepare(getApplicationContext())') === false,
     'The database reader must stay independent from the Activity lifecycle');
