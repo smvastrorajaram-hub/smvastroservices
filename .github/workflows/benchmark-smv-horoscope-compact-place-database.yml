@@ -56,7 +56,7 @@ jobs:
       - name: Generate stratified Worldwide benchmark sample
         run: node scripts/build-native-worldwide-place-sample.mjs "$SAMPLE_FRACTION" "$RUNNER_TEMP/smv-worldwide-sample"
 
-      - name: Compare quick, indexed-only and deduplicated dictionary SQLite variants
+      - name: Compare hybrid strings, delta-varint and zlib-delta-varint posting variants
         run: |
           set -euo pipefail
           python3 scripts/benchmark-native-compact-place-database.py \
@@ -70,7 +70,7 @@ jobs:
           {
             echo "## SMV HOROSCOPE compact place database benchmark"
             echo
-            echo "This is a stratified sample measurement, not a full APK build. It compares legacy 1+2-char quick, one-char hybrid, indexed-prefix-only, and one-char quick with deduplicated integer term postings."
+            echo "This is a stratified sample measurement, not a full APK build. It compares legacy and current hybrid string postings with binary delta-varint and zlib-compressed delta-varint postings. Exact top-35 ordering is checked against the string-backed hybrid."
             echo
             cat "$RUNNER_TEMP/smv-compact-place-benchmark/benchmark-report.json"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -84,6 +84,7 @@ jobs:
             ${{ runner.temp }}/smv-compact-place-benchmark/sample-legacy-quick-1-and-2.sqlite.gz
             ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-quick-1-prefix-2plus.sqlite.gz
             ${{ runner.temp }}/smv-compact-place-benchmark/sample-index-only.sqlite.gz
-            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-dictionary.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-delta-varint.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-hybrid-zlib-delta-varint.sqlite.gz
           if-no-files-found: error
           retention-days: 14
