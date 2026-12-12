@@ -70,7 +70,7 @@ jobs:
           {
             echo "## SMV HOROSCOPE compact place database benchmark"
             echo
-            echo "This is a stratified sample measurement, not a full APK build."
+            echo "This is a stratified sample measurement, not a full APK build. It compares legacy 1+2-char quick, one-char hybrid, and indexed-prefix-only variants."
             echo
             cat "$RUNNER_TEMP/smv-compact-place-benchmark/benchmark-report.json"
           } >> "$GITHUB_STEP_SUMMARY"
