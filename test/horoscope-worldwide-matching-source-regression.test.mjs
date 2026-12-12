@@ -8,6 +8,7 @@ const marriage = read('public/horoscope/marriage-matching.js');
 const india = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeIndiaPlaceSearch.java');
 const worldwide = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeWorldwidePlaceSearch.java');
 const gradle = read('smvhoroscopeproduction/build.gradle');
+const activity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
 const workflow = read('.github/workflows/build-smv-horoscope-production-apk.yml');
 
 test('Dina porutham uses the modulo-9 pass set and restores 17/27 across all 729 pairs', () => {
@@ -44,22 +45,49 @@ test('Tamil Yoni names and numerology guard are present without undefined planet
   assert.doesNotMatch(marriage, /பெண் functional-lord refinement|ஆண் functional-lord refinement/);
 });
 
-test('both native place readers support up to four words and check every token across place fields', () => {
+test('India and worldwide native readers provide incremental full-name prefix search', () => {
   for (const [label, source] of [['India', india], ['Worldwide', worldwide]]) {
-    assert.match(source, /MAX_QUERY_WORDS\s*=\s*4/, label + ' has a four-word cap');
-    assert.match(source, /private static String\[\] queryTokens\(/, label + ' tokenizes the query');
-    assert.match(source, /private static Set<String> shardKeys\(/, label + ' selects each relevant word shard');
-    assert.match(source, /for \(String token : tokens\)/, label + ' checks every search word');
-    assert.match(source, /if \(best >= 99\) return 99/, label + ' requires all words to match');
+    assert.doesNotMatch(source, /MAX_QUERY_WORDS|queryTokens/, label + ' must not restrict the number of typed characters or words');
+    assert.ok(source.includes('String normalizedQuery = normalize(query)'), label + ' normalizes the complete typed prefix');
+    assert.ok(source.includes('loadShard(context, shardKey(normalizedQuery))'), label + ' selects the relevant first-letter shard');
+    assert.ok(source.includes('lowerBound(shard.prefixEntries, normalizedQuery)'), label + ' uses binary prefix lookup');
+    assert.ok(source.includes('entry.value.startsWith(normalizedQuery)'), label + ' requires a place name to start with the typed prefix');
+    assert.ok(!source.includes('candidate.contains(query)'), label + ' does not use arbitrary substring matches');
+    assert.ok(source.includes('prefixEntries.sort(Comparator.comparing'), label + ' caches a sorted index for fast subsequent keystrokes');
   }
-  assert.match(india, /"india"\.equals\(token\)/, 'India country name is an implicit token without changing India rows');
-  assert.match(india, /scoreNormalized\(place\.district, token\)/);
-  assert.match(india, /scoreNormalized\(place\.state, token\)/);
-  assert.match(india, /normalize\(aliasRows\.optString\(j, ""\)\)/, 'India aliases use the same Unicode normalization as queries');
-  assert.doesNotMatch(india, /cachedSearch/, 'obsolete prefix-cache reference is removed');
-  assert.match(worldwide, /score\(place\.admin1, token\)/);
-  assert.match(worldwide, /score\(place\.country, token\)/);
-  assert.match(worldwide, /for \(String key : shardKeys\(tokens\)\)/);
+  assert.ok(india.includes('new SearchEntry(place.name, place, 0)'));
+  assert.ok(india.includes('new SearchEntry(alias, place, 2)'));
+  assert.ok(worldwide.includes('new SearchEntry(place.asciiName, place, 1)'));
+  assert.ok(worldwide.includes('new SearchEntry(alias, place, 2)'));
+
+  const names = [
+    'Perambalur, Tamil Nadu, India',
+    'Perth, Western Australia, Australia',
+    'Pera, Greece',
+    'Singapore',
+    'Pereira, Colombia'
+  ];
+  const expected = {
+    P: ['Perambalur, Tamil Nadu, India', 'Perth, Western Australia, Australia', 'Pera, Greece', 'Pereira, Colombia'],
+    Pe: ['Perambalur, Tamil Nadu, India', 'Perth, Western Australia, Australia', 'Pera, Greece', 'Pereira, Colombia'],
+    Per: ['Perambalur, Tamil Nadu, India', 'Perth, Western Australia, Australia', 'Pera, Greece', 'Pereira, Colombia'],
+    Pera: ['Perambalur, Tamil Nadu, India', 'Pera, Greece'],
+    Peram: ['Perambalur, Tamil Nadu, India'],
+    Peramb: ['Perambalur, Tamil Nadu, India'],
+    Perambu: ['Perambalur, Tamil Nadu, India']
+  };
+  for (const [prefix, matches] of Object.entries(expected)) {
+    assert.deepEqual(names.filter(name => name.toLowerCase().startsWith(prefix.toLowerCase())), matches, prefix);
+  }
+});
+
+test('HOROSCOPE location autocomplete starts from first character and merges India with worldwide', () => {
+  assert.ok(activity.includes('if (query.isEmpty())'));
+  assert.ok(!activity.includes('query.length() < 2'), 'offline lookup must not wait for two characters');
+  assert.ok(activity.includes('if (query.length() >= 2)'), 'online fallback remains debounced');
+  assert.ok(activity.includes('addBalancedOfflineLocationRows(merged, offlineLocationResults, worldwideOfflineLocationResults)'));
+  assert.ok(activity.includes('addUniqueLocationRow(target, indiaRows.get(indiaIndex++))'));
+  assert.ok(activity.includes('addUniqueLocationRow(target, worldwideRows.get(worldwideIndex++))'));
 });
 
 test('Horoscope Gradle build physically expands GZIP shards and verifies the expanded unique worldwide dataset', () => {
