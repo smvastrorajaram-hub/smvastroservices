@@ -108,12 +108,11 @@ final class NativePlaceDatabase {
     }
 
     private static SQLiteDatabase database(Context context) throws Exception {
-        String databaseId = readDatabaseId(context);
         SQLiteDatabase current = cachedDatabase;
-        if (current != null && current.isOpen() && databaseId.equals(cachedDatabaseId)) {
-            return current;
-        }
+        String currentId = cachedDatabaseId;
+        if (current != null && current.isOpen() && currentId != null) return current;
 
+        String databaseId = readDatabaseId(context);
         synchronized (DATABASE_LOCK) {
             current = cachedDatabase;
             if (current != null && current.isOpen()) {
