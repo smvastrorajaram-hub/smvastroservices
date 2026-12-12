@@ -603,25 +603,47 @@ function presentDaily(data, tamil) {
       [text(L(tamil, 'Saturn transit calculation is unavailable.', 'சனி கோச்சாரக் கணக்கீடு தற்போது கிடைக்கவில்லை.'))]));
   }
 
-  // Five planet retrograde and combustion periods (Tamil year table)
+  // Five-planet periods use the supplied, source-backed Tamil-year table only.
+  // Render each period as a vertical card so dates remain readable on narrow native screens.
   const year = TAMIL_GRAHA_YEAR_DATA.find(item => date >= String(item[3] || '').slice(0, 10) && date < String(item[4] || '').slice(0, 10));
+  const enNames = ['Mars','Mercury','Jupiter','Venus','Saturn'];
+  const grahaBlocks = [];
   if (year) {
-    const dt = raw => { const r = String(raw || ''); return (r.length >= 10 ? r.slice(8, 10) + '-' + r.slice(5, 7) + '-' + r.slice(0, 4) : '—') + ' · ' + (r.slice(11, 16) || '—'); };
-    const enNames = ['Mars','Mercury','Jupiter','Venus','Saturn'];
-    const blocks = [text(tamil ? year[0] + ' ' + year[1] + ' ஆண்டு' : year[0] + ' ' + year[2] + ' Year', 'info')];
+    const dt = raw => {
+      const value = String(raw || '');
+      return (value.length >= 10 ? value.slice(8, 10) + '-' + value.slice(5, 7) + '-' + value.slice(0, 4) : '—') +
+        ' · ' + (value.slice(11, 16) || '—');
+    };
+    grahaBlocks.push(text(tamil ? year[0] + ' ' + year[1] + ' ஆண்டு' : year[0] + ' ' + year[2] + ' Year', 'info'));
     TAMIL_GRAHA_PLANETS.forEach((name, index) => {
-      blocks.push({type: 'subtitle', text: tamil ? name : enNames[index]});
-      const rows = [];
+      grahaBlocks.push({type: 'subtitle', text: tamil ? name : enNames[index]});
       TAMIL_GRAHA_TYPES.forEach((type, typeIndex) => {
-        const events = year[5].filter(e => e[0] === index && e[1] === typeIndex);
+        const events = year[5].filter(event => event[0] === index && event[1] === typeIndex);
         const label = tamil ? type : ['Retrograde','Combustion'][typeIndex];
-        if (!events.length) rows.push([label, '—', '—']);
-        events.forEach(e => rows.push([label, dt(e[2]), dt(e[3])]));
+        const items = events.length ? events.map(event => ({
+          label,
+          value: dt(event[2]) + ' – ' + dt(event[3]),
+          sub: event[4] && event[5]
+            ? L(tamil, 'முந்தைய தமிழ் ஆண்டிலிருந்து தொடர்ந்து அடுத்த ஆண்டிலும் நீடிக்கிறது', 'Continues from the previous Tamil year into the next')
+            : event[4]
+              ? L(tamil, 'முந்தைய தமிழ் ஆண்டிலிருந்து தொடர்கிறது', 'Continues from the previous Tamil year')
+              : event[5]
+                ? L(tamil, 'அடுத்த தமிழ் ஆண்டிலும் தொடர்கிறது', 'Continues into the next Tamil year')
+                : ''
+        })) : [{label, value: '—'}];
+        grahaBlocks.push(cards(items));
       });
-      blocks.push(table([L(tamil, 'Type', 'வகை'), L(tamil, 'Start', 'தொடக்கம்'), L(tamil, 'End', 'முடிவு')], rows));
     });
-    out.push(section('grahaPeriods', L(tamil, 'Five Planet Retrograde and Combustion Periods', 'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்'), blocks));
+  } else {
+    const firstDate = String(TAMIL_GRAHA_YEAR_DATA[0]?.[3] || '').slice(0, 10);
+    const lastDate = String(TAMIL_GRAHA_YEAR_DATA[TAMIL_GRAHA_YEAR_DATA.length - 1]?.[4] || '').slice(0, 10);
+    grahaBlocks.push(text(
+      L(tamil,
+        'ஐந்து கிரகங்களின் வக்ரம் / அஸ்தமனத்திற்கான வழங்கப்பட்ட மூலத் தரவு ' + firstDate + ' முதல் ' + lastDate + ' வரை மட்டுமே உள்ளது. இந்த வரம்பிற்கு வெளியே தேதிகள் ஊகித்து காட்டப்படவில்லை.',
+        'The supplied five-planet retrograde/combustion source data covers ' + firstDate + ' through ' + lastDate + ' only. Periods outside this range are not inferred.'),
+      'info'));
   }
+  out.push(section('grahaPeriods', L(tamil, 'Five Planet Retrograde and Combustion Periods', 'ஐந்து கிரகங்களின் வக்ரம் மற்றும் அஸ்தமன காலங்கள்'), grahaBlocks));
 
   // Rasi Palan placeholder (rendered interactively by the app)
   out.push(section('rasiPalan', L(tamil, 'Rasi Palan & Planetary Transits', 'ராசி பலன் & கிரகப் பெயர்ச்சிகள்'), [
