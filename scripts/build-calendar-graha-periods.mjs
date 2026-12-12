@@ -1,5 +1,6 @@
 // Build the full SMV CALENDAR five-planet retrograde/combustion annual table.
 // The existing 1800-2399 rows are imported and preserved unchanged.
+// New outer-range rows reuse the shared SMV HOROSCOPE planetary-state helper.
 // Missing years use the same SMV HOROSCOPE planetary-state rules.
 // Missing years are generated with the bundled local Swiss Ephemeris SWIEPH files.
 // Usage: node scripts/build-calendar-graha-periods.mjs
