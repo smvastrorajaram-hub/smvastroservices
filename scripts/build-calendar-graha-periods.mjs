@@ -83,7 +83,7 @@ const swe = await createSMVSwissEph();
 await swe.ensureAllEphemerisFiles();
 swe.setSiderealLahiri();
 console.log('Loaded local .se1 assets: ' + swe.loadedEphemerisFiles.join(', '));
-const retrogradeBoundarySpeeds = Array.from({length:BODIES.length}, () => []);
+const retrogradeBoundarySpeeds = Array.from({length:BODIES.length}, () => [[], []]);
 for (const yearRow of EXISTING_YEARS) {
   for (const event of yearRow[5]) {
     if (event[1] !== 0) continue;
@@ -94,16 +94,18 @@ for (const yearRow of EXISTING_YEARS) {
       const stamp = julian(fromIstText(event[side]));
       const value = swe.calc(stamp.et, body.id, FLAGS);
       assert((Number(value.retFlag) & 2) === 2, 'Source station boundary must use local SWIEPH.');
-      retrogradeBoundarySpeeds[event[0]].push(Number(value.speed));
+      retrogradeBoundarySpeeds[event[0]][side - 2].push(Number(value.speed));
     }
   }
 }
 for (let index = 0; index < BODIES.length; index++) {
-  const values = retrogradeBoundarySpeeds[index].sort((a,b)=>a-b);
-  const quantile = q => values[Math.min(values.length-1,Math.floor(q*(values.length-1)))];
-  console.log('Source retrograde speed distribution planet ' + index +
-    ': n=' + values.length + ' p10=' + quantile(.1).toFixed(10) +
-    ' median=' + quantile(.5).toFixed(10) + ' p90=' + quantile(.9).toFixed(10));
+  for (let side = 0; side < 2; side++) {
+    const values = retrogradeBoundarySpeeds[index][side].sort((a,b)=>a-b);
+    const quantile = q => values[Math.min(values.length-1,Math.floor(q*(values.length-1)))];
+    console.log('Source retrograde ' + (side===0?'START':'END') + ' speed distribution planet ' + index +
+      ': n=' + values.length + ' p10=' + quantile(.1).toFixed(10) +
+      ' median=' + quantile(.5).toFixed(10) + ' p90=' + quantile(.9).toFixed(10));
+  }
 }
 for (const probe of [
   '0600-01-01','0600-01-02','0600-01-03','0600-01-05','0600-01-10',
