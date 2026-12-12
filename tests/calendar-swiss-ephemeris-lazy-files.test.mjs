@@ -53,6 +53,9 @@ test('Calendar release-keys Swiss runtime code in both nested and parent app ser
   // activates. It must apply the same release guard, not return the old entry.
   assert.ok(parentSw.includes("const CALENDAR_RUNTIME_REVISION='smv-calendar-swiss-runtime-20261212-v2';"));
   assert.ok(parentSw.includes('function calendarRuntimeCacheRequest(url)'));
+  assert.ok(parentSw.includes("'./calendar/index.html'") &&
+    parentSw.includes("'./calendar/calendar-pwa.mjs'"),
+    'the parent worker installs the Calendar HTML and its PWA bootstrap as versioned runtime assets');
   assert.ok(parentSw.includes('const versionedCalendarRuntime=isCalendarRuntimeAsset(assetUrl);'),
     'the parent install cache stores Calendar modules with the revision key');
   assert.ok(parentSw.includes('const saved=await cache.match(cacheKey);'),
