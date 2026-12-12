@@ -40,6 +40,10 @@ test('Website and Native Calendar share the 600–2999 Swiss calculation path', 
   assert.match(nativeReport, /call\('graha-periods', input\)/);
   assert.match(daily, /workerCall\('graha-periods'/);
   assert.match(worker, /kind==='graha-periods'.{0,100}await getSwe\(\{date:input\.date\}\)/);
+  assert.match(loader, /first:1,last:599,suffix:'00'/);
+  assert.match(loader, /first:3000,last:3599,suffix:'30'/);
+  assert.match(loader, /year===600&&month===1&&day===1/);
+  assert.match(loader, /year===2999&&month===12&&day===31/);
   assert.match(worker, /calculateSwissPositionsSync/);
   assert.match(grahaEngine, /min:\s*600,\s*max:\s*2999/);
   assert.match(muhurtaDay, /calculatedAsta\?\.\[planetIndex\]===true/);
