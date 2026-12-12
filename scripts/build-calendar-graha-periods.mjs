@@ -73,14 +73,20 @@ const swe = await createSMVSwissEph();
 await swe.ensureAllEphemerisFiles();
 swe.setSiderealLahiri();
 console.log('Loaded local .se1 assets: ' + swe.loadedEphemerisFiles.join(', '));
-for (const probeYear of [600, 1200, 1800, 2400, 2999]) {
-  const probeMs = Date.UTC(probeYear, 3, 14, 12, 0, 0);
+for (const probe of [
+  '0600-01-01','0600-02-01','0600-03-01','0600-03-15','0600-03-20',
+  '0600-03-25','0600-03-28','0600-04-01','0600-04-05','0600-04-10','0600-04-14',
+  '1200-03-01','1200-04-14','1800-03-01','1800-04-14','2400-03-01','2400-04-14',
+  '2999-03-01','2999-04-14'
+]) {
+  const [year, month, day] = probe.split('-').map(Number);
+  const probeMs = Date.UTC(year, month - 1, day, 12, 0, 0);
   try {
-    const probe = calcBody(julian(probeMs).et, SUN_ID, 'Swiss Ephemeris probe ' + probeYear);
-    console.log('SWIEPH probe PASS ' + probeYear + ': longitude=' + probe.longitude.toFixed(8) +
-      ', retFlag=' + probe.retFlag);
+    const result = swe.calc(julian(probeMs).et, SUN_ID, FLAGS);
+    console.log('SWIEPH date probe ' + probe + ': retFlag=' + result.retFlag +
+      ', longitude=' + result.longitude.toFixed(8));
   } catch (error) {
-    console.log('SWIEPH probe FAIL ' + probeYear + ': ' + String(error.message || error));
+    console.log('SWIEPH date probe ' + probe + ' FAIL: ' + String(error.message || error));
   }
 }
 
