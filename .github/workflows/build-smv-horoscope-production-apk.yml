@@ -16,8 +16,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: smv-horoscope-signed-release-${{ github.ref }}
-  cancel-in-progress: false
+  group: smv-horoscope-signed-release-${{ github.event.pull_request.number || github.ref }}
+  # Superseded PR checks should not occupy the sole branch queue. Keep actual
+  # main-branch/manual signed releases non-cancellable.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: ubuntu-latest
