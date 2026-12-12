@@ -1,5 +1,6 @@
 // Build the full SMV CALENDAR five-planet retrograde/combustion annual table.
 // The existing 1800-2399 rows are imported and preserved unchanged.
+// A 2026 retained-year golden comparison prevents rule drift before any write.
 // Missing years are generated with the bundled local Swiss Ephemeris SWIEPH files.
 // Usage: node scripts/build-calendar-graha-periods.mjs
 import {writeFile} from 'node:fs/promises';
@@ -228,7 +229,7 @@ function collectEvents(...groups) {
   for (const items of combined) items.sort((a, b) => a[0] - b[0]);
   return combined;
 }
-const allEvents = collectEvents(firstEvents, secondEvents);
+let allEvents = collectEvents(firstEvents, secondEvents);
 
 function rowsForYear(year, startMs, endMs) {
   const events = [];
@@ -254,6 +255,20 @@ function rowsForYear(year, startMs, endMs) {
   assert(names, 'Missing Tamil name pair for year ' + year + '.');
   return [year, names[0], names[1], toIstText(startMs), toIstText(endMs), events];
 }
+
+// Before generating any new-range files, prove the detector reproduces a complete
+// retained source year exactly. A changed station/orb convention blocks publication.
+const referenceYear = 2026;
+const referenceSource = existingByYear.get(referenceYear);
+const referenceEnd = fromIstText(existingByYear.get(referenceYear + 1)[3]);
+const referenceEvents = scanEvents(Date.UTC(referenceYear, 0, 1), referenceEnd, '1800-2399 source-rule verification');
+const fullRangeEvents = allEvents;
+allEvents = referenceEvents;
+const calculatedReference = rowsForYear(referenceYear,
+  fromIstText(referenceSource[3]), fromIstText(referenceSource[4]));
+allEvents = fullRangeEvents;
+assert(JSON.stringify(calculatedReference[5]) === JSON.stringify(referenceSource[5]),
+  'Swiss station/combustion detector does not exactly reproduce retained 2026 events; refusing to rewrite full-range datasets.');
 
 const generatedByYear = new Map();
 for (let year = MIN_YEAR; year <= 1799; year++) {
