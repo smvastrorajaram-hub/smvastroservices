@@ -56,7 +56,7 @@ jobs:
       - name: Generate stratified Worldwide benchmark sample
         run: node scripts/build-native-worldwide-place-sample.mjs "$SAMPLE_FRACTION" "$RUNNER_TEMP/smv-worldwide-sample"
 
-      - name: Build stratified SQLite sample and measure size/search
+      - name: Compare Quick Suggestions and indexed-prefix-only SQLite variants
         run: |
           set -euo pipefail
           python3 scripts/benchmark-native-compact-place-database.py \
@@ -81,6 +81,7 @@ jobs:
           name: smv-horoscope-compact-place-database-sample-benchmark
           path: |
             ${{ runner.temp }}/smv-compact-place-benchmark/benchmark-report.json
-            ${{ runner.temp }}/smv-compact-place-benchmark/sample.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-with-quick.sqlite.gz
+            ${{ runner.temp }}/smv-compact-place-benchmark/sample-index-only.sqlite.gz
           if-no-files-found: error
           retention-days: 14
