@@ -102,7 +102,7 @@ export function offsetMinutesAt(timeZone,date,time,allowAdjacentYear=false){
  // Moldova aligned DST transition instants with the EU since 2022 (IANA 2026a).
  // Bucharest uses the same EU clock shifts but may be newer than Chisinau in ICU.
  if((zone==='Europe/Chisinau'||zone==='Europe/Tiraspol')&&String(date)>='2022-01-01')
-  return offsetMinutesAt('Europe/Bucharest',date,time);
+  return offsetMinutesAt('Europe/Bucharest',date,time,allowAdjacentYear);
 
  const offsets=new Set();
  // Include second-precision pre-standardisation local mean times (e.g. 19th century)
