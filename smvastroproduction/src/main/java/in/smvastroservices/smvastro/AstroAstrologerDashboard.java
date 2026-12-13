@@ -413,7 +413,7 @@ public final class AstroAstrologerDashboard {
         counts.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         counts.setSingleLine(true);
         counts.setHorizontallyScrolling(true);
-        counts.setPadding(dp(2), dp(7), dp(2), dp(7));
+        counts.setPadding(kit.dp(2), kit.dp(7), kit.dp(2), kit.dp(7));
         kit.page.addView(counts, kit.params());
 
         String callPrice = firstProfilePrice(profile, "callPricePerMinute", "pricePerMinute", "callRatePerMinute");
@@ -547,7 +547,7 @@ public final class AstroAstrologerDashboard {
                 }
             }
             PowerManager power = (PowerManager) kit.activity.getSystemService(android.content.Context.POWER_SERVICE);
-            if (power != null) status.append("\nBattery optimization ignored: ").append(power.isIgnoringBatteryOptimizations(kit.activity) ? "Yes" : "No");
+            if (power != null) status.append("\nBattery optimization ignored: ").append(power.isIgnoringBatteryOptimizations(kit.activity.getPackageName()) ? "Yes" : "No");
             status.append("\nLive event connection: ").append(liveEventsConnected ? "Connected" : "Not connected");
         } catch (Exception error) {
             status.append("\nUnable to read every Android sound setting: ").append(error.getMessage());
