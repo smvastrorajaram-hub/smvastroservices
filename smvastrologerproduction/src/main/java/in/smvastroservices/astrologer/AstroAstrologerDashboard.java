@@ -215,7 +215,8 @@ public final class AstroAstrologerDashboard {
         kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
         kit.card("My Public Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
         kit.button("Refresh Dashboard", this::show);
-        kit.button("Logout", () -> host.logout(""));\n        scheduleScheduledBookingPoll();
+        kit.button("Logout", () -> host.logout(""));
+        scheduleScheduledBookingPoll();
         primeScheduledAppointmentBaseline();
     }
 
