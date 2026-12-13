@@ -588,14 +588,15 @@ test("Settings renderer parses stringified JSON into cards and hides audit ident
 test("This PR's Native APK build scope is limited to CUSTOMER, ASTROLOGER and ADMIN", () => {
   const aggregate = read(".github/workflows/build-all-smv-native-apks.yml");
   assert.ok(aggregate.includes("Build Three SMV Native Role Android APKs"));
-  assert.doesNotMatch(aggregate, /\\bpull_request:/);
-  assert.doesNotMatch(aggregate, /smvastroproduction|smvlive\\/\\*/);
-  assert.doesNotMatch(aggregate, /app_key: astro\\n/);
+  assert.ok(!aggregate.includes("pull_request:"));
+  assert.ok(!aggregate.includes("smvastroproduction"));
+  assert.ok(!aggregate.includes("smvlive/**"));
+  assert.ok(!aggregate.includes("app_key: astro\\n"));
   for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
     assert.ok(aggregate.includes("module: " + module));
   }
 
   const astroWorkflow = read(".github/workflows/build-smv-astro-production-apk.yml");
-  assert.doesNotMatch(astroWorkflow, /\\bpull_request:/);
-  assert.match(astroWorkflow, /push:\\n    branches: \\[main\\]/);
+  assert.ok(!astroWorkflow.includes("pull_request:"));
+  assert.ok(astroWorkflow.includes("push:\\n    branches: [main]"));
 });
