@@ -391,7 +391,8 @@ test("Native role login offers Google sign-in without exposing Firebase implemen
     const source = read(path);
     assert.ok(source.includes('button("Sign in with Google"'));
     assert.ok(source.includes("GoogleSignIn.start("));
-    assert.ok(source.includes("accounts:signInWithIdp"));
+    assert.ok(source.includes("signInWithIdp?key="));
+    assert.ok(source.includes("signInWithIdp?key="));
     assert.ok(!source.includes('note("Firebase Authentication'));
     assert.ok(!source.includes('task("Firebase Login...'));
     assert.ok(!source.includes("Firebase    Load account data"));
