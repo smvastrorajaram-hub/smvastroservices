@@ -1376,6 +1376,30 @@ app.get("/public/astrologers", async (req, res) => {
       return res.json({success:true,astrologers:publicAstrologersCache.data,cached:true});
     }
     const snap=await sharedPublicRead("astrologers",()=>db.collection("smv_astrologers").where("status","==","approved").limit(200).get());
+
+    // The Native Android APK reads this Render endpoint directly. Build the same
+    // approved-review average that the Cloudflare directory exposes so the APK
+    // receives a numeric rating instead of "New" and five unfilled stars.
+    const reviewSummaries = new Map();
+    try {
+      const reviewSnap = await sharedPublicRead("public-astrologer-review-summaries", () =>
+        db.collection("smv_reviews").orderBy("createdAt", "desc").limit(1000).get());
+      for (const reviewDoc of reviewSnap.docs) {
+        const review = reviewDoc.data() || {};
+        const approved = review.approved === true || String(review.status || "").toLowerCase() === "approved";
+        if (!approved) continue;
+        const astrologerId = String(review.astrologerId || "").trim();
+        const ratingValue = Number(review.rating || 0);
+        if (!astrologerId || !Number.isFinite(ratingValue) || ratingValue <= 0) continue;
+        const summary = reviewSummaries.get(astrologerId) || { total: 0, reviewCount: 0 };
+        summary.total += Math.max(0, Math.min(5, ratingValue));
+        summary.reviewCount += 1;
+        reviewSummaries.set(astrologerId, summary);
+      }
+    } catch (reviewError) {
+      console.warn("Public Astrologer rating summary is temporarily unavailable:", reviewError?.message || reviewError);
+    }
+
     const checked=await Promise.all(snap.docs.map(async d=>{
       const x=d.data()||{};
       try{
@@ -1395,7 +1419,23 @@ app.get("/public/astrologers", async (req, res) => {
       const configuredCallRate=callRateCandidates.find(v=>Number.isFinite(v)&&v>0);
       const chatRateCandidates=[x.chatPricePerMinute,x.liveChatPricePerMinute,x.chatRatePerMinute].map(Number);
       const configuredChatRate=chatRateCandidates.find(v=>Number.isFinite(v)&&v>0);
-      return {id:d.id,name:x.name||"Astrologer",expertise:x.expertise||x.specialization||"Astrology",specialization:x.specialization||x.expertise||"Astrology",experience:x.experience||0,profileDescription:x.profileDescription||x.bio||x.about||"",bio:x.profileDescription||x.bio||x.about||"",about:x.profileDescription||x.about||x.bio||"",photoData:x.photoData||x.photoURL||x.photoUrl||"",rating:x.rating||x.averageRating||"New",publicId:x.publicId||"",languages,availabilityStatus,manualAvailabilityStatus,activeSessionCount,liveCallEnabled,liveChatEnabled,callPricePerMinute:configuredCallRate??null,chatPricePerMinute:configuredChatRate??null,chatPrice:Number(x.pricePerQuestion||0),status:x.status||""};
+      const summary = reviewSummaries.get(d.id);
+      const reviewCount = summary ? summary.reviewCount : 0;
+      const storedRating = [x.rating, x.averageRating].map(Number)
+        .find(value => Number.isFinite(value) && value > 0);
+      const rating = reviewCount > 0
+        ? summary.total / reviewCount
+        : (Number.isFinite(storedRating) ? Math.max(0, Math.min(5, storedRating)) : "New");
+      return {
+        id:d.id,name:x.name||"Astrologer",expertise:x.expertise||x.specialization||"Astrology",
+        specialization:x.specialization||x.expertise||"Astrology",experience:x.experience||0,
+        profileDescription:x.profileDescription||x.bio||x.about||"",bio:x.profileDescription||x.bio||x.about||"",
+        about:x.profileDescription||x.about||x.bio||"",photoData:x.photoData||x.photoURL||x.photoUrl||"",
+        rating,averageRating:typeof rating==="number"?rating:0,reviewCount,ratingCount:reviewCount,
+        publicId:x.publicId||"",languages,availabilityStatus,manualAvailabilityStatus,activeSessionCount,
+        liveCallEnabled,liveChatEnabled,callPricePerMinute:configuredCallRate??null,
+        chatPricePerMinute:configuredChatRate??null,chatPrice:Number(x.pricePerQuestion||0),status:x.status||""
+      };
     }));
     const astrologers=checked.filter(Boolean);
     publicAstrologersCache={expiresAt:now+60000,data:astrologers};

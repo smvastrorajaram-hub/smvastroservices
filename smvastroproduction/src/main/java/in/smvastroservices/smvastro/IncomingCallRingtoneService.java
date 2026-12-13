@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
@@ -20,6 +21,7 @@ public final class IncomingCallRingtoneService extends Service {
     private static volatile IncomingCallRingtoneService instance;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private MediaPlayer player;
+    private Ringtone nativeRingtone;
     private String sessionId="",bookingId="";
     private int activeNotificationId=-1;
     private boolean foregroundStarted;
@@ -36,7 +38,9 @@ public final class IncomingCallRingtoneService extends Service {
         String requestedBooking=value(intent,NativeCallNotifications.EXTRA_BOOKING_ID);
         boolean sameSession=!requestedSession.isEmpty()&&requestedSession.equals(sessionId);
         boolean sameBooking=requestedSession.isEmpty()&&!requestedBooking.isEmpty()&&requestedBooking.equals(bookingId);
-        if(foregroundStarted&&(sameSession||sameBooking)&&player!=null&&player.isPlaying())return START_NOT_STICKY;
+        boolean ringtoneAlreadyPlaying = (nativeRingtone != null && nativeRingtone.isPlaying())
+                || (player != null && player.isPlaying());
+        if(foregroundStarted&&(sameSession||sameBooking)&&ringtoneAlreadyPlaying)return START_NOT_STICKY;
         clearAudioAndTimeout();
         if(activeNotificationId>=0) {
             android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
@@ -60,18 +64,60 @@ public final class IncomingCallRingtoneService extends Service {
         return START_NOT_STICKY;
     }
     private void startLoopingRingtone() {
+        Uri ringtone = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE);
+        if (ringtone == null) ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        if (ringtone == null) ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        if (ringtone == null) {
+            Log.w(LOG_TAG, "No default Android ringtone is configured.");
+            return;
+        }
+
+        // Android 9+ provides a native ringtone player with system-managed audio focus.
+        // Prefer it on Android 10 devices; retain MediaPlayer as a compatibility fallback.
+        if (Build.VERSION.SDK_INT >= 28) {
+            Ringtone candidate = null;
+            try {
+                candidate = RingtoneManager.getRingtone(this, ringtone);
+                if (candidate != null) {
+                    candidate.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                    candidate.setLooping(true);
+                    candidate.play();
+                    if (candidate.isPlaying()) {
+                        nativeRingtone = candidate;
+                        Log.i(LOG_TAG, "Incoming alert is playing through Android native Ringtone.");
+                        return;
+                    }
+                    candidate.stop();
+                }
+                Log.w(LOG_TAG, "Android native Ringtone did not start; trying MediaPlayer fallback.");
+            } catch (Exception error) {
+                if (candidate != null) {
+                    try { candidate.stop(); } catch (Exception ignored) { }
+                }
+                Log.w(LOG_TAG, "Android native Ringtone playback failed; trying MediaPlayer fallback.", error);
+            }
+        }
+
         try {
-            Uri ringtone=RingtoneManager.getActualDefaultRingtoneUri(this,RingtoneManager.TYPE_RINGTONE);
-            if(ringtone==null)ringtone=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-            if(ringtone==null)ringtone=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            if(ringtone==null){Log.w(LOG_TAG,"No default Android ringtone is configured.");return;}
-            player=new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            player.setDataSource(this,ringtone);player.setLooping(true);
-            player.setOnErrorListener((mp,what,extra)->{Log.w(LOG_TAG,"Ringtone playback failed: "+what+"/"+extra);clearPlayer();return true;});
-            player.prepare();player.start();
-        } catch(Exception error){Log.w(LOG_TAG,"Could not play the device ringtone; the audible notification-channel fallback remains active.",error);clearPlayer();}
+            player = new MediaPlayer();
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            player.setDataSource(this, ringtone);
+            player.setLooping(true);
+            player.setOnErrorListener((mp, what, extra) -> {
+                Log.w(LOG_TAG, "Ringtone playback failed: " + what + "/" + extra);
+                clearPlayer();
+                return true;
+            });
+            player.prepare();
+            player.start();
+        } catch (Exception error) {
+            Log.w(LOG_TAG, "Could not play the device ringtone; the audible notification-channel fallback remains active.", error);
+            clearPlayer();
+        }
     }
     private void stopMatching(String sid,String bid) {
         String s=value(sid),b=value(bid); boolean unscoped=s.isEmpty()&&b.isEmpty();
@@ -110,7 +156,7 @@ public final class IncomingCallRingtoneService extends Service {
         activeNotificationId=-1;sessionId="";bookingId="";stopSelf();
     }
     private void clearAudioAndTimeout(){handler.removeCallbacks(ringTimeout);clearPlayer();}
-    private void clearPlayer(){if(player!=null){try{if(player.isPlaying())player.stop();}catch(Exception ignored){}try{player.reset();player.release();}catch(Exception ignored){}player=null;}}
+    private void clearPlayer(){if(nativeRingtone!=null){try{nativeRingtone.stop();}catch(Exception ignored){}nativeRingtone=null;}if(player!=null){try{if(player.isPlaying())player.stop();}catch(Exception ignored){}try{player.reset();player.release();}catch(Exception ignored){}player=null;}}
     private static String value(Intent intent,String key){String v=intent==null?null:intent.getStringExtra(key);return v==null?"":v.trim();}
     private static String value(String value){return value==null?"":value.trim();}
     @Override public void onDestroy(){clearAudioAndTimeout();if(activeNotificationId>=0){android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(nm!=null)nm.cancel(activeNotificationId);}if(foregroundStarted){if(Build.VERSION.SDK_INT>=24)stopForeground(STOP_FOREGROUND_REMOVE);else stopForeground(true);}if(instance==this)instance=null;super.onDestroy();}

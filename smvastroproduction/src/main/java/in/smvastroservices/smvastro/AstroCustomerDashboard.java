@@ -4,6 +4,7 @@ import in.smvastroservices.live.*;
 
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
@@ -236,26 +237,23 @@ public final class AstroCustomerDashboard {
         for (int i = start; i < end; i++) {
             JSONObject a = list.optJSONObject(i);
             if (a == null) continue;
-            StringBuilder langBuilder = new StringBuilder();
-            JSONArray langArray = a.optJSONArray("languages");
-            if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
-            String langs = langBuilder.toString();
             LinearLayout astrologerCard = kit.recordBox();
             JSONObject publicProfile = AstroNativeProfileView.singleBiography(a);
-            publicProfile.remove("rating");
-            publicProfile.remove("averageRating");
-            publicProfile.remove("reviewCount");
-            publicProfile.remove("ratingCount");
+            removeProfileValues(publicProfile,
+                    "id", "astrologerId", "publicId", "uid",
+                    "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
+                    "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
+                    "languages", "spokenLanguages", "language",
+                    "profileDescription", "bio", "about", "description",
+                    "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
+                    "callPricePerMinute", "pricePerMinute", "callRatePerMinute",
+                    "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute",
+                    "chatPrice", "pricePerQuestion", "privateChatPrice");
             JsonView.fill(kit, astrologerCard, publicProfile);
-            double averageRating = a.optDouble("rating", Double.NaN);
-            if (!Double.isFinite(averageRating)) averageRating = a.optDouble("averageRating", Double.NaN);
-            int reviewCount = Math.max(0, a.optInt("reviewCount", a.optInt("ratingCount", 0)));
-            String ratingLabel = Double.isFinite(averageRating) && averageRating > 0
-                    ? String.format(Locale.US, "%.1f", Math.max(0d, Math.min(5d, averageRating)))
-                    : "New";
-            kit.addStars(astrologerCard, ratingLabel, String.valueOf(reviewCount));
+            addStatusAndRatingRow(astrologerCard, a);
+            addLanguagesRow(astrologerCard, a);
+            addBioSection(astrologerCard, a);
             kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
-
         }
         if (end < list.length()) kit.buttonOnce("  Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
         kit.say("");
@@ -264,15 +262,268 @@ public final class AstroCustomerDashboard {
     private void astrologerActions(JSONObject a) {
         kit.begin(a.optString("name"));
         kit.heading(a.optString("name"));
-        JsonView.card(kit, AstroNativeProfileView.singleBiography(a));
-        kit.button("Live Call", () -> liveForm(a, "call"));
-        kit.button("Live Chat", () -> liveForm(a, "chat"));
-        kit.button("Book a Call or Chat", () -> bookForm(a));
-        kit.button("Private Chat", () -> privateForm(a));
-        kit.button("Ratings & Reviews", () -> astrologerReviews(a));
+
+        // Render the public details without raw IDs, duplicate availability flags,
+        // inline price rows or the quoted Bio decoration from JsonView.
+        JSONObject profile = AstroNativeProfileView.singleBiography(a);
+        removeProfileValues(profile,
+                "id", "astrologerId", "publicId", "uid",
+                "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
+                "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
+                "languages", "spokenLanguages", "language",
+                "profileDescription", "bio", "about", "description",
+                "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
+                "callPricePerMinute", "pricePerMinute", "callRatePerMinute",
+                "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute",
+                "chatPrice", "pricePerQuestion", "privateChatPrice");
+        LinearLayout details = kit.recordBox();
+        JsonView.fill(kit, details, profile);
+        addStatusAndRatingRow(details, a);
+        addLanguagesRow(details, a);
+        addPriceBoxes(details, a);
+        addBioSection(details, a);
+
+        // All consultation choices stay inside this one profile box.
+        boolean online = "online".equalsIgnoreCase(a.optString("availabilityStatus", "offline"));
+        boolean liveCallEnabled = online && a.optBoolean("liveCallEnabled", false);
+        boolean liveChatEnabled = online && a.optBoolean("liveChatEnabled", false);
+        if (liveCallEnabled || liveChatEnabled) {
+            LinearLayout liveActions = compactActionRow(details);
+            if (liveCallEnabled) addCompactActionButton(liveActions, "Live Call", () -> liveForm(a, "call"));
+            if (liveChatEnabled) addCompactActionButton(liveActions, "Live Chat", () -> liveForm(a, "chat"));
+        } else {
+            String state = a.optString("availabilityStatus", "offline");
+            kit.addParagraph(details, "Live Call / Live Chat: " +
+                    ("busy".equalsIgnoreCase(state) ? "Busy" : "Offline"));
+        }
+
+        LinearLayout bookingActions = compactActionRow(details);
+        addCompactActionButton(bookingActions, "Book Call / Chat", () -> bookForm(a));
+        addCompactActionButton(bookingActions, "Private Chat", () -> privateForm(a));
+
+        LinearLayout reviewActions = compactActionRow(details);
+        addCompactActionButton(reviewActions, "Ratings & Reviews", () -> astrologerReviews(a));
         kit.button("Back", this::astrologers);
     }
 
+    /** Keep profile actions together instead of creating a tall stack of full-width boxes. */
+    private LinearLayout compactActionRow(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(kit.activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(5);
+        parent.addView(row, rowParams);
+        return row;
+    }
+
+    private void addCompactActionButton(LinearLayout row, String label, Runnable action) {
+        android.widget.Button button = new android.widget.Button(kit.activity);
+        button.setText(label);
+        NativeUi.styleButton(button);
+        button.setTextSize(12f);
+        button.setMinHeight(dp(40));
+        button.setPadding(dp(5), dp(2), dp(5), dp(2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(button, params);
+        button.setOnClickListener(view -> action.run());
+    }
+
+    private int dp(float value) {
+        return Math.round(value * kit.activity.getResources().getDisplayMetrics().density);
+    }
+
+
+    /** Remove generic fields that are rendered in dedicated, compact profile sections. */
+    private static void removeProfileValues(JSONObject profile, String... keys) {
+        if (profile == null || keys == null) return;
+        for (String key : keys) profile.remove(key);
+    }
+
+    /** Shows status at the left and the real public rating at the right in the same row. */
+    private void addStatusAndRatingRow(LinearLayout parent, JSONObject source) {
+        String rawStatus = source.optString("availabilityStatus", source.optString("onlineStatus", "offline"));
+        String status = "online".equalsIgnoreCase(rawStatus) ? "Online"
+                : ("busy".equalsIgnoreCase(rawStatus) ? "Busy" : "Offline");
+        LinearLayout row = new LinearLayout(kit.activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView statusBox = new TextView(kit.activity);
+        statusBox.setText(status);
+        NativeUi.styleStatus(statusBox);
+        row.addView(statusBox, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        double average = source.optDouble("rating", Double.NaN);
+        if (!Double.isFinite(average) || average <= 0d) average = source.optDouble("averageRating", Double.NaN);
+        int reviewCount = Math.max(0, source.optInt("reviewCount", source.optInt("ratingCount", 0)));
+        String ratingText;
+        if (Double.isFinite(average) && average > 0d) {
+            average = Math.max(0d, Math.min(5d, average));
+            ratingText = ratingStars(average);
+            if (reviewCount > 0) ratingText += " (" + reviewCount + ")";
+        } else {
+            ratingText = ratingStars(0d);
+        }
+        TextView ratingBox = new TextView(kit.activity);
+        ratingBox.setText(ratingText);
+        ratingBox.setTextColor(NativeUi.ACCENT);
+        ratingBox.setTextSize(13f);
+        ratingBox.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        ratingBox.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.END);
+        LinearLayout.LayoutParams ratingParams = new LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ratingParams.leftMargin = dp(8);
+        row.addView(ratingBox, ratingParams);
+
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(8);
+        parent.addView(row, rowParams);
+    }
+
+    /** Convert language arrays or delimited strings into the actual language names. */
+    private static String languagesText(JSONObject source) {
+        if (source == null) return "";
+        Object raw = source.opt("languages");
+        if (raw == null || raw == JSONObject.NULL) raw = source.opt("spokenLanguages");
+        if (raw == null || raw == JSONObject.NULL) raw = source.opt("language");
+        StringBuilder result = new StringBuilder();
+        if (raw instanceof JSONArray) {
+            JSONArray values = (JSONArray) raw;
+            for (int i = 0; i < values.length(); i++) {
+                String value = values.optString(i, "").trim();
+                if (!value.isEmpty() && !"null".equalsIgnoreCase(value)) {
+                    if (result.length() > 0) result.append(", ");
+                    result.append(value);
+                }
+            }
+        } else if (raw != null && raw != JSONObject.NULL) {
+            String value = String.valueOf(raw).trim();
+            if (value.startsWith("[") && value.endsWith("]")) {
+                try {
+                    JSONArray values = new JSONArray(value);
+                    for (int i = 0; i < values.length(); i++) {
+                        String item = values.optString(i, "").trim();
+                        if (!item.isEmpty() && !"null".equalsIgnoreCase(item)) {
+                            if (result.length() > 0) result.append(", ");
+                            result.append(item);
+                        }
+                    }
+                } catch (Exception ignored) { }
+            }
+            if (result.length() == 0 && !value.isEmpty()) {
+                String[] values = value.split("[,;|]");
+                for (String item : values) {
+                    String language = item.trim();
+                    if (!language.isEmpty() && !"null".equalsIgnoreCase(language)) {
+                        if (result.length() > 0) result.append(", ");
+                        result.append(language);
+                    }
+                }
+            }
+        }
+        return result.toString();
+    }
+
+    private void addLanguagesRow(LinearLayout parent, JSONObject source) {
+        String languages = languagesText(source);
+        kit.addRow(parent, "Languages", languages.isEmpty() ? "Not specified" : languages, null);
+    }
+
+    /** Bio is plain text, not JsonView's quoted paragraph with its left accent bar. */
+    private void addBioSection(LinearLayout parent, JSONObject source) {
+        if (source == null) return;
+        String bio = source.optString("profileDescription",
+                source.optString("bio", source.optString("about", source.optString("description", "")))).trim();
+        if (bio.isEmpty() || "null".equalsIgnoreCase(bio)) return;
+        TextView heading = new TextView(kit.activity);
+        NativeUi.styleLabel(heading);
+        heading.setText("Bio");
+        parent.addView(heading, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView body = new TextView(kit.activity);
+        body.setText(bio);
+        body.setTextColor(NativeUi.INK);
+        body.setTextSize(14f);
+        body.setLineSpacing(dp(2), 1.05f);
+        body.setPadding(0, dp(3), 0, dp(3));
+        parent.addView(body, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Shows live Call Price/min and Private Chat Price as two side-by-side boxes. */
+    private void addPriceBoxes(LinearLayout parent, JSONObject source) {
+        String callPrice = firstPrice(source, new String[]{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"}, "/min");
+        String privateChatPrice = firstPrice(source, new String[]{"chatPrice", "pricePerQuestion", "privateChatPrice"}, "");
+        LinearLayout row = new LinearLayout(kit.activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        addPriceBox(row, "Call Price", callPrice);
+        addPriceBox(row, "Chat Price", privateChatPrice);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(9);
+        parent.addView(row, params);
+    }
+
+    private void addPriceBox(LinearLayout row, String label, String value) {
+        LinearLayout box = new LinearLayout(kit.activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(8), dp(9), dp(8), dp(9));
+        box.setBackground(NativeUi.inputBackground(kit.activity));
+        TextView title = new TextView(kit.activity);
+        title.setText(label);
+        title.setTextColor(NativeUi.MUTED);
+        title.setTextSize(12f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        title.setGravity(android.view.Gravity.CENTER);
+        box.addView(title, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView amount = new TextView(kit.activity);
+        amount.setText(value);
+        amount.setTextColor(NativeUi.INK);
+        amount.setTextSize(17f);
+        amount.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        amount.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams amountParams = new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        amountParams.topMargin = dp(3);
+        box.addView(amount, amountParams);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(box, params);
+    }
+
+    private static String firstPrice(JSONObject source, String[] keys, String suffix) {
+        if (source != null) for (String key : keys) {
+            Object raw = source.opt(key);
+            if (raw == null || raw == JSONObject.NULL) continue;
+            String normalized = String.valueOf(raw).replace(",", "").replace("₹", "").trim();
+            try {
+                double amount = Double.parseDouble(normalized);
+                if (!Double.isFinite(amount) || amount <= 0d) continue;
+                String display = Math.abs(amount - Math.rint(amount)) < 0.005d
+                        ? String.format(Locale.US, "%.0f", amount)
+                        : String.format(Locale.US, "%.2f", amount).replaceAll("0+$", "").replaceAll("\\.$", "");
+                return "₹" + display + suffix;
+            } catch (Exception ignored) { }
+        }
+        return "Not set";
+    }
 
     private static String ratingStars(double rawRating) {
         double rating = Double.isFinite(rawRating) ? Math.max(0d, Math.min(5d, rawRating)) : 0d;
@@ -362,7 +613,7 @@ public final class AstroCustomerDashboard {
     }
 
     private EditText timePickerField(String label, String initialTime) {
-        EditText field = kit.field(label, "HH:MM:SS", false);
+        EditText field = kit.field(label, "", false);
         field.setFocusable(false);
         field.setClickable(true);
         if (initialTime != null && !initialTime.isEmpty()) {

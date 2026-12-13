@@ -47,7 +47,7 @@ test("SMV ASTRO Customer booking forms use native date and time pickers", () => 
   assert.ok(source.includes("new DatePickerDialog"));
   assert.ok(source.includes("new TimePickerDialog"));
   assert.ok(source.includes('"DD/MM/YYYY"'));
-  assert.ok(source.includes('"HH:MM:SS"'));
+  assert.ok(source.includes('Enter a valid 24-hour time in HH:MM:SS format.'));
   assert.ok(source.includes("backendDate(f[1])"));
   assert.ok(source.includes("backendTime(f[2])"));
 });
