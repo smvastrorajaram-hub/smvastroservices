@@ -97,7 +97,9 @@ public final class GoogleSignIn {
                                 if (!activity.isFinishing() && !activity.isDestroyed()) {
                                     callback.onError(error instanceof GetCredentialCancellationException
                                             ? "Google sign-in was cancelled."
-                                            : "Google sign-in could not start on this device. Update Google Play services and try again.");
+                                            : "Google sign-in could not start ("
+                                                    + error.getClass().getSimpleName()
+                                                    + "). Update Google Play services and try again.");
                                 }
                             } finally {
                                 IN_PROGRESS.set(false);
@@ -108,7 +110,9 @@ public final class GoogleSignIn {
             IN_PROGRESS.set(false);
             Log.w(TAG, "Unable to start Google sign-in.", error);
             if (!activity.isFinishing() && !activity.isDestroyed()) {
-                callback.onError("Unable to open Google sign-in. Please update Google Play services and try again.");
+                callback.onError("Unable to open Google sign-in ("
+                        + error.getClass().getSimpleName()
+                        + "). Please update Google Play services and try again.");
             }
         }
     }
