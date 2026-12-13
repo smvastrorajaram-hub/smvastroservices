@@ -387,7 +387,8 @@ public final class AstroAstrologerDashboard {
             String normalized = key == null ? "" : key.trim().toLowerCase(java.util.Locale.US);
             if ("ref".equals(normalized) || "reference".equals(normalized)
                     || "referenceid".equals(normalized) || "profileid".equals(normalized)
-                    || "id".equals(normalized) || normalized.endsWith("id")) {
+                    || "id".equals(normalized) || key.endsWith("Id")
+                    || normalized.endsWith("_id") || normalized.endsWith("-id")) {
                 remove.add(key);
             }
         }
