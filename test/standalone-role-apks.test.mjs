@@ -318,3 +318,23 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
   }
 });
+
+
+test("WebRTC call teardown disposes native resources and ignores late SDP callbacks", () => {
+  const voice = read("smvlive/src/main/java/in/smvastroservices/live/SmvVoice.java");
+  assert.match(voice, /private volatile boolean remoteSet = false, closed = false/);
+  assert.match(voice, /if \(closed \|\| peer != activePeer\) return/);
+  assert.match(voice, /oldPeer\.close\(\)/);
+  assert.match(voice, /oldPeer\.dispose\(\)/);
+  assert.match(voice, /oldTrack\.dispose\(\)/);
+  assert.match(voice, /oldSource\.dispose\(\)/);
+  assert.match(voice, /oldFactory\.dispose\(\)/);
+  assert.match(voice, /queuedIce\.clear\(\)/);
+});
+
+test("Pagination controls are one-shot to prevent duplicate cards on repeated taps", () => {
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.match(kit, /public Button buttonOnce\(String label, Runnable action\)/);
+  assert.match(kit, /view\.setEnabled\(false\)/);
+  assert.match(kit, /if \(!view\.isEnabled\(\) \|\| destroyed\) return/);
+});
