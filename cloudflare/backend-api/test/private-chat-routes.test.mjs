@@ -219,6 +219,26 @@ test('create-order trusts the Admin price, creates a six-digit smvqt ID and reus
   assert.equal(state.calls.filter(call=>call[0]==='createOrder').length,1);
 });
 
+test('Private Chat accepts legacy Native DD/MM/YYYY and HH:MM:SS birth details and stores canonical values',async()=>{
+  const state=setup();
+  const created=response();
+  await state.app.handlers.get('POST /private-chat/create-order')(
+    request({body:{
+      astrologerId:'astro-1',customerName:'Customer One',
+      birthDetails:{birthDate:'02/01/1990',birthTime:'08:30:45',birthPlace:'  Perambalur  ',birthGender:'Female'},
+      question:'Please explain my career prospects.',requestId:'request-legacy-native-1'
+    }}),created
+  );
+  assert.equal(created.statusCode,200);
+  const saved=state.firestore.documents.get('smv_questions/'+created.body.questionId);
+  assert.equal(saved.birthDate,'1990-01-02');
+  assert.equal(saved.birthTime,'08:30');
+  assert.equal(saved.birthPlace,'Perambalur');
+  assert.equal(saved.birthDetails.birthDate,'1990-01-02');
+  assert.equal(saved.birthDetails.birthTime,'08:30');
+  assert.equal(saved.birthDetails.birthPlace,'Perambalur');
+});
+
 test('payment verification writes the private payment ID and assigns the paid question to its selected Astrologer',async()=>{
   const state=setup();
   const created=response();
