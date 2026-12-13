@@ -42,7 +42,7 @@ public final class NativeUi {
     private static final int STATUS_STROKE = Color.parseColor("#5547B5");
     private static final int STATUS_TEXT = Color.parseColor("#FFD98A");
 
-    private static final String BRAND_TEXT = "☾  SMV ASTROLOGER";
+    private static final String BRAND_TEXT = "■  SMV ASTROLOGER";
     private static final boolean HEADER_CENTERED = true;
     private static final boolean HEADER_HAS_BAR = true;
     private static final boolean BUTTON_CAPS = false;
@@ -200,6 +200,12 @@ public final class NativeUi {
         d.setStroke(dp(view, strokeDp), stroke);
         return d;
     }
+
+    public static int surfaceColor() { return SURFACE; }
+    public static int radiusDp() { return CARD_RADIUS_DP; }
+
+    public static int surfaceColor() { return SURFACE; }
+    public static int radiusDp() { return CARD_RADIUS_DP; }
 
     private static int dp(View view, float value) {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
