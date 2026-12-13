@@ -6,6 +6,11 @@ on:
       - Build Three SMV Native Role Android APKs
     types:
       - completed
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-three-signed-role-apks.yml"
 
 permissions:
   actions: read
@@ -13,7 +18,7 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    if: ${{ github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
     name: Publish SMV ${{ matrix.display_name }} Signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -41,13 +46,45 @@ jobs:
             tag_prefix: smv-admin-apk
 
     steps:
+      - name: Resolve the completed signed APK build run
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          WORKFLOW_RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            if [[ "$WORKFLOW_RUN_BRANCH" != "main" || "$WORKFLOW_RUN_CONCLUSION" != "success" ]]; then
+              echo "::error::Only a successful Main-branch role APK build can be published."
+              exit 1
+            fi
+            run_id="$WORKFLOW_RUN_ID"
+            run_number="$WORKFLOW_RUN_NUMBER"
+          else
+            source_run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-all-smv-native-apks.yml/runs?branch=main&status=success&per_page=20" --jq '[.workflow_runs[] | select(.event == "push" and .head_branch == "main" and .conclusion == "success")][0]')"
+            run_id="$(jq -r '.id // empty' <<< "$source_run")"
+            run_number="$(jq -r '.run_number // empty' <<< "$source_run")"
+            if [[ -z "$run_id" || -z "$run_number" ]]; then
+              echo "::error::No successful Main-branch role APK build was found."
+              exit 1
+            fi
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "run_number=$run_number" >> "$GITHUB_OUTPUT"
+          echo "Using successful signed APK build run #$run_number."
+
       - name: Download the matching signed APK artifact from the completed build run
         uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           path: release-apk
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.source.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Java 17 and Android build tools for APK verification
@@ -71,7 +108,7 @@ jobs:
           APK_NAME: ${{ matrix.apk_name }}
           EXPECTED_PACKAGE: ${{ matrix.expected_package }}
           TAG_PREFIX: ${{ matrix.tag_prefix }}
-          SOURCE_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          SOURCE_RUN_NUMBER: ${{ steps.source.outputs.run_number }}
         run: |
           set -euo pipefail
           apk="release-apk/$APK_NAME"
@@ -84,7 +121,7 @@ jobs:
             echo "::error::APK package mismatch. Expected $EXPECTED_PACKAGE; found $package"
             exit 1
           fi
-          if [[ ! "$version_name" =~ ^v[1-9][0-9]*\\.[0-9]{1,3}$ ]]; then
+          if [[ ! "$version_name" =~ ^v[1-9][0-9]*[.][0-9]{1,3}$ ]]; then
             echo "::error::Unexpected APK version name: $version_name"
             exit 1
           fi
@@ -105,8 +142,8 @@ jobs:
           body: |
             Permanent signed Android Release APK for SMV ${{ matrix.display_name }}.
 
-            Source build: ${{ github.event.workflow_run.html_url }}
-            Source commit: ${{ github.event.workflow_run.head_sha }}
+            Source build run: #${{ steps.source.outputs.run_number }}
+            Source commit: ${{ github.sha }}
 
             Package: ${{ matrix.expected_package }}
             Version: ${{ steps.apk.outputs.version_name }}
