@@ -184,6 +184,7 @@ jobs:
           test/native-smv-astro-dashboards-pr850.test.mjs
           test/native-smv-astro-dashboard-fixes.test.mjs
           test/native-smv-astro-webrtc-routing.test.mjs
+          test/live-push-notifications.test.js
           test/native-smv-astro-customer-birth-rating.test.mjs
           cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
           cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs
