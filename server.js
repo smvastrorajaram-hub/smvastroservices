@@ -1420,7 +1420,16 @@ app.get("/public/astrologers", async (req, res) => {
       const chatRateCandidates=[x.chatPricePerMinute,x.liveChatPricePerMinute,x.chatRatePerMinute].map(Number);
       const configuredChatRate=chatRateCandidates.find(v=>Number.isFinite(v)&&v>0);
       const summary = reviewSummaries.get(d.id);
-      const reviewCount = summary ? summary.reviewCount : 0;
+      const reviewCount = summary ? summary.reviewCount : Math.max(0, Number(x.reviewCount || x.ratingCount || 0));
+      let totalSessionCount = Math.max(0, Number(x.totalSessionCount || 0));
+      try {
+        if (liveSessionService && typeof liveSessionService.countStartedSessionsForAstrologer === "function") {
+          totalSessionCount = Math.max(totalSessionCount,
+            await liveSessionService.countStartedSessionsForAstrologer(d.id));
+        }
+      } catch (sessionCountError) {
+        console.warn("Public Astrologer started-session count is temporarily unavailable:", d.id, sessionCountError?.message || sessionCountError);
+      }
       const storedRating = [x.rating, x.averageRating].map(Number)
         .find(value => Number.isFinite(value) && value > 0);
       const rating = reviewCount > 0
@@ -1433,7 +1442,8 @@ app.get("/public/astrologers", async (req, res) => {
         about:x.profileDescription||x.about||x.bio||"",photoData:x.photoData||x.photoURL||x.photoUrl||"",
         rating,averageRating:typeof rating==="number"?rating:0,reviewCount,ratingCount:reviewCount,
         publicId:x.publicId||"",languages,availabilityStatus,manualAvailabilityStatus,activeSessionCount,
-        liveCallEnabled,liveChatEnabled,callPricePerMinute:configuredCallRate??null,
+        liveCallEnabled,liveChatEnabled,totalSessionCount,
+        callPricePerMinute:configuredCallRate??null,
         chatPricePerMinute:configuredChatRate??null,chatPrice:Number(x.pricePerQuestion||0),status:x.status||""
       };
     }));
