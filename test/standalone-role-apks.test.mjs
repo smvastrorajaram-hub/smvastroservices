@@ -382,7 +382,7 @@ test("Native role theme assignment is isolated from SMV ASTRO", () => {
   const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
   assert.ok(admin.includes("#120E2B") || admin.includes("#120e2b"));
   assert.ok(astrologer.includes("#ECEFF3") || astrologer.includes("#eceff3"));
-  assert.ok(customer.includes("Color.rgb(255,247,249)"));
+  assert.ok(customer.includes('PAGE_BG = Color.parseColor("#FFF7F9")'));
   assert.equal(astro.includes("surfaceColor()"), false);
 });
 
