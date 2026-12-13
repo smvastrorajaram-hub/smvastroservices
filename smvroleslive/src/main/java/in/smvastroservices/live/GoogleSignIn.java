@@ -67,7 +67,9 @@ public final class GoogleSignIn {
                                 Credential credential = response == null ? null : response.getCredential();
                                 if (!(credential instanceof CustomCredential)
                                         || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
-                                    callback.onError("Google did not return a supported account. Please try again.");
+                                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                        callback.onError("Google did not return a supported account. Please try again.");
+                                    }
                                     return;
                                 }
                                 GoogleIdTokenCredential google =
