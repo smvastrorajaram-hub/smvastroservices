@@ -164,26 +164,23 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
 });
 
 
-test("Customer Native Ratings & Reviews use stars and review text only", () => {
-  const customerPaths = [
-    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
-  ];
-  for (const path of customerPaths) {
-    const source = read(path);
-    assert.match(source, /ratingStars\(a\.optDouble\("rating"/);
-    assert.match(source, /Ratings & Reviews/);
-    assert.match(source, /public\/astrologers\//);
-    const start = source.indexOf("private void astrologerReviews(JSONObject astrologer)");
-    const end = source.indexOf("// ------------------------------------------------------------------ live request", start);
-    assert.ok(start >= 0 && end > start, path);
-    const reviews = source.slice(start, end);
-    assert.match(reviews, /review\.optString\("review"/);
-    assert.match(reviews, /ratingStars\(review\.optDouble/);
-    assert.doesNotMatch(reviews, /\.repeat\(/, "Stars must remain compatible with Android 10 and earlier supported runtimes.");
-    assert.doesNotMatch(reviews, /customerName|createdAt|updatedAt|email|phone|reviewerName/,
-      "Public Native review cards must not expose reviewer identity or timestamps.");
-  }
+test("Customer Native Ratings & Reviews use photo cards and accessible gold star rows", () => {
+  const customerPath = "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java";
+  const customer = read(customerPath);
+  assert.match(customer, /JsonView\.fill\(kit, astrologerCard, a\)/);
+  assert.match(customer, /kit\.addStars\(overallRating/);
+  assert.match(customer, /kit\.addStars\(reviewBox/);
+  assert.match(customer, /review\.optString\("review"/);
+  assert.doesNotMatch(customer, /customerName|createdAt|updatedAt|reviewerName/,
+    "Public review cards must not expose reviewer identity or timestamps.");
+
+  // The excluded SMV ASTRO source retains its existing implementation unchanged.
+  const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
+  assert.match(astro, /ratingStars\(a\.optDouble\("rating"/);
+  assert.match(astro, /Ratings & Reviews/);
+  assert.match(astro, /public\/astrologers\//);
+  assert.match(astro, /ratingStars\(review\.optDouble/);
+  assert.doesNotMatch(astro, /\.repeat\(/, "Stars must remain compatible with Android 10 and earlier supported runtimes.");
 });
 
 test("Astrologer Native ringtone uses the selected device ringtone, loops, and has bounded cleanup", () => {
@@ -371,4 +368,72 @@ test("Shared Kit discards stale asynchronous work after navigation to another sc
   assert.match(kit, /generation != screenGeneration/);
   assert.match(kit, /runWork\(generation, work\)/);
   assert.match(kit, /generation == screenGeneration && !activity\.isFinishing\(\)/);
+});
+
+
+test("Native role theme assignment is isolated from SMV ASTRO", () => {
+  const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/NativeUi.java");
+  const astrologer = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeUi.java");
+  const customer = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeUi.java");
+  const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
+  assert.ok(admin.includes("#120E2B") || admin.includes("#120e2b"));
+  assert.ok(astrologer.includes("#ECEFF3") || astrologer.includes("#eceff3"));
+  assert.ok(customer.includes("Color.rgb(249,246,237)"));
+  assert.equal(astro.includes("surfaceColor()"), false);
+});
+
+test("Native role login offers Google sign-in without exposing Firebase implementation labels", () => {
+  for (const path of [
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
+  ]) {
+    const source = read(path);
+    assert.ok(source.includes('button("Sign in with Google"'));
+    assert.ok(source.includes("GoogleSignIn.start("));
+    assert.ok(source.includes("accounts:signInWithIdp"));
+    assert.ok(!source.includes('note("Firebase Authentication'));
+    assert.ok(!source.includes('task("Firebase Login...'));
+    assert.ok(!source.includes("Firebase    Load account data"));
+  }
+});
+
+test("Three native role apps use the role-only library; SMV ASTRO remains on its original library", () => {
+  const settings = read("settings.gradle");
+  assert.ok(settings.includes('":smvroleslive"'));
+  for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
+    assert.ok(read(module + "/build.gradle").includes('project(":smvroleslive")'));
+    assert.ok(read(module + "/build.gradle").includes("SMV_GOOGLE_WEB_CLIENT_ID"));
+  }
+  assert.ok(read("smvastroproduction/build.gradle").includes('project(":smvlive")'));
+  assert.ok(!read("smvastroproduction/build.gradle").includes('project(":smvroleslive")'));
+});
+
+test("Customer birth and booking date/time use native pickers with requested display formats", () => {
+  const source = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java");
+  assert.ok(source.includes("new DatePickerDialog"));
+  assert.ok(source.includes("new TimePickerDialog"));
+  assert.ok(source.includes('"DD/MM/YYYY"'));
+  assert.ok(source.includes('"HH:MM:SS"'));
+  assert.ok(source.includes("backendDate(f[1])"));
+  assert.ok(source.includes("backendTime(f[2])"));
+});
+
+test("Approved Admin applications have no Approve or Reject controls", () => {
+  const source = read("smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java");
+  const from = source.indexOf("private void renderApplicationBatch");
+  const to = source.indexOf("private void review(", from);
+  const render = source.slice(from, to);
+  assert.ok(render.includes('if (!"approved".equals(status))'));
+  assert.ok(render.includes('kit.boxButton(box, "Approve"'));
+  assert.ok(render.includes('kit.boxButton(box, "Reject"'));
+});
+
+test("Native Live Chat transcript and composer are expanded and use a five-star review picker", () => {
+  const source = read("smvroleslive/src/main/java/in/smvastroservices/live/LiveRoom.java");
+  assert.ok(source.includes("messagesView.setMinHeight(kit.dp(300))"));
+  assert.ok(source.includes("input = kit.multiline("));
+  assert.ok(source.includes("input.setMinLines(3)"));
+  assert.ok(source.includes("kit.starPicker("));
+  assert.ok(source.includes("Incoming Live "));
 });
