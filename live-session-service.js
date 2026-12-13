@@ -1911,7 +1911,10 @@ async function rejectOrCancel(sessionId, user, reason) {
       if (token.length < 30 || token.length > 8192 || /\s/.test(token)) {
         return res.status(400).json({ success: false, error: 'The browser push token is invalid. Enable Background Alerts again.' });
       }
-      const platform = String(req.body?.platform || 'web').trim().toLowerCase();
+      const requestedPlatform = String(req.body?.platform || 'web').trim().toLowerCase();
+      // v8.6 Native ASTRO sent the legacy reversed spelling. Normalize it so
+      // installed devices can register while new APKs use the canonical name.
+      const platform = requestedPlatform === 'android-native' ? 'native-android' : requestedPlatform;
       if (!['web', 'native-android'].includes(platform)) {
         return res.status(400).json({ success: false, error: 'Unsupported background alert platform.' });
       }
