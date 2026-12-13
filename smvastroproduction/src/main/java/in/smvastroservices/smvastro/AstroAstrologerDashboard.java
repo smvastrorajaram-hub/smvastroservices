@@ -430,7 +430,7 @@ public final class AstroAstrologerDashboard {
         if ("Not set".equals(privatePrice)) {
             privatePrice = firstProfilePrice(profile, "chatPrice", "pricePerQuestion", "privateChatPrice");
         }
-        kit.note("Call Price: " + callPrice + "\nChat Price: " + chatPrice + "\\nPrivate Chat Price: " + privatePrice);
+        kit.note("Call Price: " + callPrice + "\nChat Price: " + chatPrice + "\nPrivate Chat Price: " + privatePrice);
     }
 
     private static String profileLanguages(JSONObject profile) {
