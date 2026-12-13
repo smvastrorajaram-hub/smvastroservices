@@ -44,7 +44,7 @@ public final class SmvVoice {
     private int previousMode = AudioManager.MODE_NORMAL;
     private boolean previousSpeaker = false;
     private final List<IceCandidate> queuedIce = new ArrayList<>();
-    private boolean remoteSet = false, closed = false;
+    private volatile boolean remoteSet = false, closed = false;
     private static boolean factoryInitialised = false;
 
     public SmvVoice(Context context, boolean makesOffer, Callback callback) {
@@ -127,20 +127,26 @@ public final class SmvVoice {
     }
 
     private void createOffer() {
+        PeerConnection activePeer = peer;
+        if (closed || activePeer == null) return;
         MediaConstraints constraints = new MediaConstraints();
         constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"));
-        peer.createOffer(new SimpleSdp() {
+        activePeer.createOffer(new SimpleSdp() {
             @Override public void onCreateSuccess(SessionDescription sdp) {
-                peer.setLocalDescription(new SimpleSdp() {
-                    @Override public void onSetSuccess() { sendDescription(sdp); }
-                    @Override public void onSetFailure(String e) { callback.onError("Offer set failed: " + e); }
+                if (closed || peer != activePeer) return;
+                activePeer.setLocalDescription(new SimpleSdp() {
+                    @Override public void onSetSuccess() {
+                        if (!closed && peer == activePeer) sendDescription(sdp);
+                    }
+                    @Override public void onSetFailure(String e) { if (!closed) callback.onError("Offer set failed: " + e); }
                 }, sdp);
             }
-            @Override public void onCreateFailure(String e) { callback.onError("Offer failed: " + e); }
+            @Override public void onCreateFailure(String e) { if (!closed) callback.onError("Offer failed: " + e); }
         }, constraints);
     }
 
     private void sendDescription(SessionDescription sdp) {
+        if (closed) return;
         try { callback.onSignal(sdp.type == SessionDescription.Type.OFFER ? "offer" : "answer",
                 new JSONObject().put("type", sdp.type.canonicalForm()).put("sdp", sdp.description)); }
         catch (Exception ignored) { }
@@ -148,42 +154,51 @@ public final class SmvVoice {
 
     /** Feed an incoming signal (from SSE or the /signals recovery poll). Returns false if it must be retried. */
     public synchronized boolean handleSignal(String type, JSONObject payload) {
-        if (peer == null || closed) return false;
+        PeerConnection activePeer = peer;
+        if (activePeer == null || closed || payload == null) return false;
         try {
             if ("offer".equals(type) || "answer".equals(type)) {
                 JSONObject description = payload.optJSONObject("description") != null ? payload.optJSONObject("description") : payload;
                 SessionDescription remote = new SessionDescription(
                     "offer".equals(type) ? SessionDescription.Type.OFFER : SessionDescription.Type.ANSWER,
                     description.optString("sdp"));
-                peer.setRemoteDescription(new SimpleSdp() {
+                activePeer.setRemoteDescription(new SimpleSdp() {
                     @Override public void onSetSuccess() {
-                        remoteSet = true;
-                        for (IceCandidate c : queuedIce) peer.addIceCandidate(c);
-                        queuedIce.clear();
+                        synchronized (SmvVoice.this) {
+                            if (closed || peer != activePeer) return;
+                            remoteSet = true;
+                            for (IceCandidate c : queuedIce) activePeer.addIceCandidate(c);
+                            queuedIce.clear();
+                        }
                         if ("offer".equals(type)) createAnswer();
                     }
-                    @Override public void onSetFailure(String e) { callback.onError("Remote description failed: " + e); }
+                    @Override public void onSetFailure(String e) { if (!closed) callback.onError("Remote description failed: " + e); }
                 }, remote);
             } else if ("ice".equals(type)) {
                 JSONObject c = payload.optJSONObject("candidate") != null ? payload.optJSONObject("candidate") : payload;
                 IceCandidate candidate = new IceCandidate(c.optString("sdpMid", "0"), c.optInt("sdpMLineIndex", 0), c.optString("candidate"));
-                if (!remoteSet) queuedIce.add(candidate); else peer.addIceCandidate(candidate);
+                if (!remoteSet) queuedIce.add(candidate); else activePeer.addIceCandidate(candidate);
             }
             return true;
         } catch (Exception error) { return false; }
     }
 
     private void createAnswer() {
+        PeerConnection activePeer = peer;
+        if (closed || activePeer == null) return;
         MediaConstraints constraints = new MediaConstraints();
         constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"));
-        peer.createAnswer(new SimpleSdp() {
+        activePeer.createAnswer(new SimpleSdp() {
             @Override public void onCreateSuccess(SessionDescription sdp) {
-                peer.setLocalDescription(new SimpleSdp() {
-                    @Override public void onSetSuccess() { sendDescription(sdp); }
-                    @Override public void onSetFailure(String e) { callback.onError("Answer set failed: " + e); }
+                if (closed || peer != activePeer) return;
+                activePeer.setLocalDescription(new SimpleSdp() {
+                    @Override public void onSetSuccess() {
+                        if (!closed && peer == activePeer) sendDescription(sdp);
+                    }
+                    @Override public void onSetFailure(String e) { if (!closed) callback.onError("Answer set failed: " + e); }
                 }, sdp);
             }
-            @Override public void onCreateFailure(String e) { callback.onError("Answer failed: " + e); }
+            @Override public void onCreateFailure(String e) { if (!closed) callback.onError("Answer failed: " + e); }
         }, constraints);
     }
 
@@ -194,11 +209,26 @@ public final class SmvVoice {
     public synchronized void close() {
         if (closed) return;
         closed = true;
-        try { if (peer != null) peer.close(); } catch (Exception ignored) { }
-        try { if (audioSource != null) audioSource.dispose(); } catch (Exception ignored) { }
-        try { if (factory != null) factory.dispose(); } catch (Exception ignored) { }
-        peer = null; audioSource = null; audioTrack = null; factory = null;
-        if (audioManager != null) { audioManager.setMode(previousMode); audioManager.setSpeakerphoneOn(previousSpeaker); }
+
+        PeerConnection oldPeer = peer;
+        AudioTrack oldTrack = audioTrack;
+        AudioSource oldSource = audioSource;
+        PeerConnectionFactory oldFactory = factory;
+        peer = null;
+        audioTrack = null;
+        audioSource = null;
+        factory = null;
+        queuedIce.clear();
+
+        try { if (oldPeer != null) { oldPeer.close(); oldPeer.dispose(); } } catch (Exception ignored) { }
+        try { if (oldTrack != null) { oldTrack.setEnabled(false); oldTrack.dispose(); } } catch (Exception ignored) { }
+        try { if (oldSource != null) oldSource.dispose(); } catch (Exception ignored) { }
+        try { if (oldFactory != null) oldFactory.dispose(); } catch (Exception ignored) { }
+        if (audioManager != null) {
+            try { audioManager.setMode(previousMode); audioManager.setSpeakerphoneOn(previousSpeaker); }
+            catch (Exception ignored) { }
+            audioManager = null;
+        }
         callback.onState("closed");
     }
 
