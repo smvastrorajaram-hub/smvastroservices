@@ -121,7 +121,7 @@ public final class AstroAstrologerDashboard {
             JSONObject booking = bookings.optJSONObject(i);
             if (booking != null) showIncomingBooking(booking);
         }
-        if (end < bookings.length()) kit.button("மேலும் Incoming Requests / Load more (" + (bookings.length() - end) + ")", () -> renderIncomingBookingBatch(bookings, end));
+        if (end < bookings.length()) kit.buttonOnce("மேலும் Incoming Requests / Load more (" + (bookings.length() - end) + ")", () -> renderIncomingBookingBatch(bookings, end));
     }
 
     private void showIncomingBooking(JSONObject booking) {
@@ -255,7 +255,7 @@ public final class AstroAstrologerDashboard {
                 kit.ui(this::pendingBookings);
             }));
         }
-        if (end < list.length()) kit.button("மேலும் கோரிக்கைகள் / Load more (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
+        if (end < list.length()) kit.buttonOnce("மேலும் கோரிக்கைகள் / Load more (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
     }
 
     private void appointments() {
@@ -359,7 +359,7 @@ public final class AstroAstrologerDashboard {
                     + "\nSubmitted: " + question.optString("submittedAt", "—")
                     + " · Answer: " + question.optString("answerSubmittedAt", "—"), () -> answerForm(question));
         }
-        if (end < questions.length()) kit.button("மேலும் கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
+        if (end < questions.length()) kit.buttonOnce("மேலும் கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
     }
 
     private void answerForm(JSONObject q) {
