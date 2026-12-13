@@ -375,7 +375,6 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   const savedHeading = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
   assert.ok(savedHeading >= 0 && create > savedHeading);
   assert.ok(activity.slice(savedHeading, create).includes('renderSavedHoroscopes();'), 'Saved Horoscope list appears before the new-chart form.');
-  assert.match(activity.slice(activity.indexOf('heading(\"சேமித்த ஜாதகங்கள் / Saved Horoscopes\"'), create),
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
