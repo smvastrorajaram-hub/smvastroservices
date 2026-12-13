@@ -17,7 +17,13 @@ on:
     paths:
       - ".github/workflows/build-smv-customer-production-apk.yml"
       - "smvcustomerproduction/**"
+      - "smvastroproduction/**"
+      - "smvlive/**"
       - "smvroleslive/**"
+      - "public/public-content.mjs"
+      - "cloudflare/backend-api/src/private-chat-routes.mjs"
+      - "cloudflare/backend-api/test/private-chat-routes.test.mjs"
+      - "test/native-role-dashboard-parity.test.mjs"
       - "settings.gradle"
       - "test/standalone-role-apks.test.mjs"
 
@@ -42,6 +48,11 @@ jobs:
           node --test test/native-role-dashboard-parity.test.mjs
           node --check cloudflare/backend-api/src/private-chat-routes.mjs
           node --test cloudflare/backend-api/test/private-chat-routes.test.mjs
+      - name: Build Production Worker bundle without deploying
+        working-directory: cloudflare/backend-api
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npx wrangler deploy --dry-run --config wrangler.production.jsonc
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
