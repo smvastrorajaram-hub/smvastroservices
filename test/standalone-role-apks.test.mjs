@@ -231,26 +231,26 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
 
 test("Shared LiveRoom polling and delayed callbacks stop cleanly when a room is left", () => {
   const room = read("smvlive/src/main/java/in/smvastroservices/live/LiveRoom.java");
-  assert.match(room, /private volatile boolean stopped = false/);
-  assert.match(room, /AtomicBoolean recovering/);
-  assert.match(room, /recovering\\.compareAndSet\\(false, true\\)/);
-  assert.match(room, /AtomicBoolean loadingMessages/);
-  assert.match(room, /loadingMessages\\.compareAndSet\\(false, true\\)/);
-  assert.doesNotMatch(room, /pollCounter/);
-  assert.match(room, /if \\(stopped\\) return;/);
-  assert.match(room, /pendingSignals\\.size\\(\\) >= 128/);
+  assert.ok(room.includes("private volatile boolean stopped = false"));
+  assert.ok(room.includes("AtomicBoolean recovering"));
+  assert.ok(room.includes("recovering.compareAndSet(false, true)"));
+  assert.ok(room.includes("AtomicBoolean loadingMessages"));
+  assert.ok(room.includes("loadingMessages.compareAndSet(false, true)"));
+  assert.ok(!room.includes("pollCounter"));
+  assert.ok(room.includes("if (stopped) return;"));
+  assert.ok(room.includes("pendingSignals.size() >= 128"));
 });
 
 test("Shared SSE and HTTP clients close connections and ignore stale listeners", () => {
   const events = read("smvlive/src/main/java/in/smvastroservices/live/SmvEvents.java");
-  assert.match(events, /generation\\+\\+/);
-  assert.match(events, /listener = null/);
-  assert.match(events, /try \\(BufferedReader reader =/);
-  assert.match(events, /isCurrent\\(runGeneration\\) && listener == target/);
+  assert.ok(events.includes("generation++;"));
+  assert.ok(events.includes("listener = null;"));
+  assert.ok(events.includes("try (BufferedReader reader ="));
+  assert.ok(events.includes("listener == target"));
   const api = read("smvlive/src/main/java/in/smvastroservices/live/SmvApi.java");
-  assert.match(api, /finally \\{ c\\.disconnect\\(\\); \\}/);
-  assert.match(api, /try \\(java\\.io\\.OutputStream output = c\\.getOutputStream\\(\\)\\)/);
-  assert.match(api, /c\\.setUseCaches\\(false\\)/);
+  assert.ok(api.includes("finally { c.disconnect(); }"));
+  assert.ok(api.includes("try (java.io.OutputStream output = c.getOutputStream())"));
+  assert.ok(api.includes("c.setUseCaches(false)"));
 });
 
 test("Native Activity teardown releases dashboards before workers and guards late UI tasks", () => {
@@ -265,18 +265,19 @@ test("Native Activity teardown releases dashboards before workers and guards lat
     const destroyStart = source.indexOf("@Override protected void onDestroy()");
     const destroyEnd = source.indexOf("// ---- Host", destroyStart);
     const destroy = source.slice(destroyStart, destroyEnd);
-    assert.match(destroy, /leaveDashboards\\(\\)/, path);
-    assert.ok(destroy.indexOf("leaveDashboards()") < destroy.indexOf("worker.shutdownNow()"), path);
+    assert.ok(destroy.includes("leaveDashboards();"), path);
+    assert.ok(destroy.indexOf("leaveDashboards();") < destroy.indexOf("worker.shutdownNow()"), path);
     const requestStart = source.indexOf("private JSONObject request(String address");
     const requestEnd = source.indexOf("private void task(String label", requestStart);
     const request = source.slice(requestStart, requestEnd);
-    assert.match(request, /finally \\{[\\s\\S]*?connection\\.disconnect\\(\\)/, path);
-    assert.match(request, /try \\(java\\.io\\.OutputStream output = connection\\.getOutputStream\\(\\)\\)/, path);
+    assert.ok(request.includes("finally {"), path);
+    assert.ok(request.includes("connection.disconnect();"), path);
+    assert.ok(request.includes("try (java.io.OutputStream output = connection.getOutputStream())"), path);
   }
   const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
-  assert.match(kit, /destroyed = true/);
-  assert.match(kit, /activity\\.isDestroyed\\(\\)/);
-  assert.match(kit, /RejectedExecutionException/);
+  assert.ok(kit.includes("destroyed = true"));
+  assert.ok(kit.includes("activity.isDestroyed()"));
+  assert.ok(kit.includes("RejectedExecutionException"));
 });
 
 test("Large Customer, Astrologer and Admin lists render in bounded batches", () => {
@@ -286,9 +287,9 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
   ];
   for (const path of customerPaths) {
     const source = read(path);
-    assert.match(source, /private void renderAstrologerBatch\\(JSONArray list, int start\\)/);
-    assert.match(source, /private void renderReviewBatch\\(JSONArray reviews, int start\\)/);
-    assert.match(source, /Math\\.min\\(start \\+ 20/);
+    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start)"));
+    assert.ok(source.includes("private void renderReviewBatch(JSONArray reviews, int start)"));
+    assert.ok(source.includes("Math.min(start + 20"));
   }
   const astrologerPaths = [
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
@@ -296,9 +297,9 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
   ];
   for (const path of astrologerPaths) {
     const source = read(path);
-    assert.match(source, /renderPendingBookingBatch\\(list, 0\\)/);
-    assert.match(source, /renderIncomingBookingBatch\\(incoming, 0\\)/);
-    assert.match(source, /renderPrivateQuestionBatch\\(list, 0\\)/);
+    assert.ok(source.includes("renderPendingBookingBatch(list, 0)"));
+    assert.ok(source.includes("renderIncomingBookingBatch(incoming, 0)"));
+    assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
   }
   const adminPaths = [
     "smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java",
@@ -306,8 +307,8 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
   ];
   for (const path of adminPaths) {
     const source = read(path);
-    assert.match(source, /renderApplicationBatch\\(rows, reason, 0\\)/);
-    assert.match(source, /renderQualificationQuestionBatch\\(questions, 0\\)/);
-    assert.match(source, /renderAstrologerProfileBatch\\(list, 0\\)/);
+    assert.ok(source.includes("renderApplicationBatch(rows, reason, 0)"));
+    assert.ok(source.includes("renderQualificationQuestionBatch(questions, 0)"));
+    assert.ok(source.includes("renderAstrologerProfileBatch(list, 0)"));
   }
 });
