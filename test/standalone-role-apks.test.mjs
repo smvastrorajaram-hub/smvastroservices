@@ -543,3 +543,59 @@ test("Firebase native Google ID-token exchange uses the documented native reques
   const google = read("smvroleslive/src/main/java/in/smvastroservices/live/GoogleSignIn.java");
   assert.ok(google.includes("error.getClass().getSimpleName()"));
 });
+
+
+test("All three role APKs guard Dashboard UI startup and sanitize Native task exceptions", () => {
+  for (const [module, pkg] of [
+    ["smvcustomerproduction","customer"],
+    ["smvastrologerproduction","astrologer"],
+    ["smvadminproduction","admin"]
+  ]) {
+    const source = read(module + "/src/main/java/in/smvastroservices/" + pkg + "/NativeRoleActivity.java");
+    assert.ok(source.includes("catch (RuntimeException | LinkageError error)"), pkg + " dashboard/UI guard");
+    assert.ok(source.includes("Native screen initialization failed."), pkg + " diagnostic log");
+    assert.ok(source.includes("UserMessages.fromException(error)"), pkg + " safe task errors");
+    assert.ok(source.includes("Please tap Refresh Dashboard or reopen the app."), pkg + " recovery message");
+  }
+  const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java");
+  const astrologer = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java");
+  assert.ok(admin.includes("Admin dashboard could not be initialized."));
+  assert.ok(astrologer.includes("Astrologer dashboard could not be initialized."));
+  assert.ok(astrologer.includes("Live updates could not be connected."));
+});
+
+test("Razorpay cancel/failure payloads are converted to safe customer messages", () => {
+  const messages = read("smvroleslive/src/main/java/in/smvastroservices/live/UserMessages.java");
+  const customer = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java");
+  const dashboard = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java");
+  assert.ok(messages.includes("public static String payment(String raw, int sdkCode)"));
+  assert.ok(messages.includes("Payment was cancelled. You can try again whenever you are ready."));
+  assert.ok(messages.includes("If money was deducted, check your wallet before trying again."));
+  assert.ok(customer.includes("cb.onFailure(UserMessages.payment(description, code))"));
+  assert.ok(customer.includes("callback.onFailure(UserMessages.payment(error.getMessage(), 0))"));
+  assert.ok(dashboard.includes("kit.say(UserMessages.payment(message, 0))"));
+  assert.ok(!dashboard.includes('kit.say("Payment : " + message)'));
+});
+
+test("Shared API and dashboard tasks never expose raw nested JSON errors", () => {
+  const messages = read("smvroleslive/src/main/java/in/smvastroservices/live/UserMessages.java");
+  const api = read("smvroleslive/src/main/java/in/smvastroservices/live/SmvApi.java");
+  const kit = read("smvroleslive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.ok(api.includes("UserMessages.friendly(rawMessage, code"));
+  assert.ok(kit.includes("UserMessages.fromException(error)"));
+  assert.ok(messages.includes('looksStructured(original)'));
+  assert.ok(messages.includes("BAD_REQUEST_ERROR"));
+  assert.ok(messages.includes("PAYMENT_ERROR"));
+});
+
+test("Settings renderer parses stringified JSON into cards and hides audit identity fields", () => {
+  const source = read("smvroleslive/src/main/java/in/smvastroservices/live/JsonView.java");
+  assert.ok(source.includes("Object value = structured(raw)"));
+  assert.ok(source.includes("structuredValues.put(key, value)"));
+  assert.ok(source.includes("private static Object structured(Object value)"));
+  assert.ok(source.includes('lower.equals("updatedby")'));
+  assert.ok(source.includes('lower.equals("createdby")'));
+  assert.ok(source.includes("private static String summarize(JSONObject object)"));
+  assert.ok(source.includes("Object rawValue = structured(o.opt(key))"));
+  assert.ok(!source.includes('kit.addParagraph(box, clean(o.optString(key))'));
+});
