@@ -52,9 +52,8 @@ test("each standalone release workflow has dedicated signing secrets and module 
   for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) assert.ok(settings.includes(module));
 });
 
-test("all four native apps show the complete role dashboard in grouped branded sections", () => {
+test("three Native role apps show the complete dashboard in grouped branded sections", () => {
   const modules = [
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java",
     "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
     "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
@@ -68,19 +67,19 @@ test("all four native apps show the complete role dashboard in grouped branded s
     assert.match(source, /Back to Dashboard/);
     assert.match(source, /Logout/);
   }
-  const customer = read(modules[1]);
+  const customer = read(modules[0]);
   for (const endpoint of [
     "/customer/appointments", "/customer/consultations", "/customer/private-consultations",
     "/live/bookings/mine", "/wallet", "/wallet/transactions", "/wallet/recharge-offers",
     "/customer/reviews"
   ]) assert.ok(customer.includes(endpoint), "Customer dashboard missing " + endpoint);
-  const astrologer = read(modules[2]);
+  const astrologer = read(modules[1]);
   for (const endpoint of [
     "/astrologer/appointments", "/astrologer/open-questions", "/astrologer/private-consultations",
     "/astrologer/earnings", "/live/bookings/pending", "/live/bookings/mine",
     "/astrologer/qualification-config"
   ]) assert.ok(astrologer.includes(endpoint), "Astrologer dashboard missing " + endpoint);
-  const admin = read(modules[3]);
+  const admin = read(modules[2]);
   for (const endpoint of [
     "/admin-data", "/admin/appointments", "/admin/astrologers-data", "/admin/questions-data",
     "/admin/private-consultations-data", "/admin/settings-data", "/admin/withdrawals-data",
@@ -91,7 +90,6 @@ test("all four native apps show the complete role dashboard in grouped branded s
 
 test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed role resolver", () => {
   const nativePaths = [
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java",
     "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
     "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
@@ -178,19 +176,11 @@ test("Customer Native Ratings & Reviews use photo cards and accessible gold star
   assert.doesNotMatch(reviewSection, /customerName|createdAt|updatedAt|reviewerName/,
     "Public review cards must not expose reviewer identity or timestamps.");
 
-  // The excluded SMV ASTRO source retains its existing implementation unchanged.
-  const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
-  assert.match(astro, /ratingStars\(a\.optDouble\("rating"/);
-  assert.match(astro, /Ratings & Reviews/);
-  assert.match(astro, /public\/astrologers\//);
-  assert.match(astro, /ratingStars\(review\.optDouble/);
-  assert.doesNotMatch(astro, /\.repeat\(/, "Stars must remain compatible with Android 10 and earlier supported runtimes.");
 });
 
 test("Astrologer Native ringtone uses the selected device ringtone, loops, and has bounded cleanup", () => {
   const paths = [
-    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java"
   ];
   for (const path of paths) {
     const source = read(path);
@@ -204,8 +194,7 @@ test("Astrologer Native ringtone uses the selected device ringtone, loops, and h
 
 test("Astrologer incoming bookings and active sessions are grouped at the top of Live Sessions", () => {
   const paths = [
-    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java"
   ];
   for (const path of paths) {
     const source = read(path);
@@ -231,7 +220,7 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
 
 
 test("Shared LiveRoom polling and delayed callbacks stop cleanly when a room is left", () => {
-  const room = read("smvlive/src/main/java/in/smvastroservices/live/LiveRoom.java");
+  const room = read("smvroleslive/src/main/java/in/smvastroservices/live/LiveRoom.java");
   assert.ok(room.includes("private volatile boolean stopped = false"));
   assert.ok(room.includes("AtomicBoolean recovering"));
   assert.ok(room.includes("recovering.compareAndSet(false, true)"));
@@ -243,12 +232,12 @@ test("Shared LiveRoom polling and delayed callbacks stop cleanly when a room is 
 });
 
 test("Shared SSE and HTTP clients close connections and ignore stale listeners", () => {
-  const events = read("smvlive/src/main/java/in/smvastroservices/live/SmvEvents.java");
+  const events = read("smvroleslive/src/main/java/in/smvastroservices/live/SmvEvents.java");
   assert.ok(events.includes("generation++;"));
   assert.ok(events.includes("listener = null;"));
   assert.ok(events.includes("try (BufferedReader reader ="));
   assert.ok(events.includes("listener == target"));
-  const api = read("smvlive/src/main/java/in/smvastroservices/live/SmvApi.java");
+  const api = read("smvroleslive/src/main/java/in/smvastroservices/live/SmvApi.java");
   assert.ok(api.includes("finally { c.disconnect(); }"));
   assert.ok(api.includes("try (java.io.OutputStream output = c.getOutputStream())"));
   assert.ok(api.includes("c.setUseCaches(false)"));
@@ -258,8 +247,7 @@ test("Native Activity teardown releases dashboards before workers and guards lat
   const paths = [
     "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
-    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java"
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java"
   ];
   for (const path of paths) {
     const source = read(path);
@@ -278,7 +266,7 @@ test("Native Activity teardown releases dashboards before workers and guards lat
     assert.ok(request.includes("connection.disconnect();"), path);
     assert.ok(request.includes("try (java.io.OutputStream output = connection.getOutputStream())"), path);
   }
-  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  const kit = read("smvroleslive/src/main/java/in/smvastroservices/live/Kit.java");
   assert.ok(kit.includes("destroyed = true"));
   assert.ok(kit.includes("activity.isDestroyed()"));
   assert.ok(kit.includes("RejectedExecutionException"));
@@ -286,8 +274,7 @@ test("Native Activity teardown releases dashboards before workers and guards lat
 
 test("Large Customer, Astrologer and Admin lists render in bounded batches", () => {
   const customerPaths = [
-    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java"
   ];
   for (const path of customerPaths) {
     const source = read(path);
@@ -300,8 +287,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
   }
   const astrologerPaths = [
-    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java"
   ];
   for (const path of astrologerPaths) {
     const source = read(path);
@@ -312,8 +298,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
   }
   const adminPaths = [
-    "smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java",
-    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAdminDashboard.java"
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java"
   ];
   for (const path of adminPaths) {
     const source = read(path);
@@ -328,7 +313,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
 
 
 test("WebRTC call teardown disposes native resources and ignores late SDP callbacks", () => {
-  const voice = read("smvlive/src/main/java/in/smvastroservices/live/SmvVoice.java");
+  const voice = read("smvroleslive/src/main/java/in/smvastroservices/live/SmvVoice.java");
   assert.match(voice, /private volatile boolean remoteSet = false, closed = false/);
   assert.match(voice, /if \(closed \|\| peer != activePeer\) return/);
   assert.match(voice, /oldPeer\.close\(\)/);
@@ -340,16 +325,15 @@ test("WebRTC call teardown disposes native resources and ignores late SDP callba
 });
 
 test("Pagination controls are one-shot to prevent duplicate cards on repeated taps", () => {
-  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  const kit = read("smvroleslive/src/main/java/in/smvastroservices/live/Kit.java");
   assert.match(kit, /public Button buttonOnce\(String label, Runnable action\)/);
   assert.match(kit, /view\.setEnabled\(false\)/);
   assert.match(kit, /if \(!view\.isEnabled\(\) \|\| destroyed\) return/);
 });
 
 
-test("All four native applications disable automatic backup of local session preferences", () => {
+test("Three Native role apps disable automatic backup of local session preferences", () => {
   const manifests = [
-    "smvastroproduction/src/main/AndroidManifest.xml",
     "smvcustomerproduction/src/main/AndroidManifest.xml",
     "smvastrologerproduction/src/main/AndroidManifest.xml",
     "smvadminproduction/src/main/AndroidManifest.xml"
@@ -363,7 +347,7 @@ test("All four native applications disable automatic backup of local session pre
 
 
 test("Shared Kit discards stale asynchronous work after navigation to another screen", () => {
-  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  const kit = read("smvroleslive/src/main/java/in/smvastroservices/live/Kit.java");
   assert.match(kit, /private volatile long screenGeneration = 0L/);
   assert.match(kit, /private final ThreadLocal<Long> workGeneration/);
   assert.match(kit, /screenGeneration\+\+/);
@@ -375,16 +359,14 @@ test("Shared Kit discards stale asynchronous work after navigation to another sc
 });
 
 
-test("Native role theme assignment is isolated from SMV ASTRO", () => {
+test("Three Native role app themes retain their assigned palettes", () => {
   const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/NativeUi.java");
   const astrologer = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeUi.java");
   const customer = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeUi.java");
-  const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
   assert.ok(admin.includes("#120E2B") || admin.includes("#120e2b"));
   assert.ok(astrologer.includes("#ECEFF3") || astrologer.includes("#eceff3"));
   assert.ok(customer.includes('PAGE_BG = Color.parseColor("#FFF7F9")'));
-  assert.equal(astro.includes("surfaceColor()"), false);
-});
+ });
 
 test("Native role login offers Google sign-in without exposing Firebase implementation labels", () => {
   for (const path of [
@@ -404,15 +386,13 @@ test("Native role login offers Google sign-in without exposing Firebase implemen
   }
 });
 
-test("Three native role apps use the role-only library; SMV ASTRO remains on its original library", () => {
+test("The three Native role apps use the isolated role-only library", () => {
   const settings = read("settings.gradle");
   assert.ok(settings.includes('":smvroleslive"'));
   for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
     assert.ok(read(module + "/build.gradle").includes('project(":smvroleslive")'));
     assert.ok(read(module + "/build.gradle").includes("SMV_GOOGLE_WEB_CLIENT_ID"));
   }
-  assert.ok(read("smvastroproduction/build.gradle").includes('project(":smvlive")'));
-  assert.ok(!read("smvastroproduction/build.gradle").includes('project(":smvroleslive")'));
 });
 
 test("Native arithmetic and Live room clocks preserve division operations after UI translation", () => {
