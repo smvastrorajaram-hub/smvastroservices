@@ -19,6 +19,7 @@ on:
         type: boolean
         default: true
   push:
+    branches: [main]
     paths:
       - ".github/workflows/build-smv-astro-production-apk.yml"
       - "public/sw.js"
