@@ -129,6 +129,18 @@ public final class Kit {
         LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp); return view;
     }
 
+    /** A one-shot action button for pagination / Load more controls. */
+    public Button buttonOnce(String label, Runnable action) {
+        Button view = new Button(activity); view.setText(label); ui.styleButton(view);
+        view.setOnClickListener(v -> {
+            if (!view.isEnabled() || destroyed) return;
+            view.setEnabled(false);
+            view.setText("Loading…");
+            action.run();
+        });
+        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp); return view;
+    }
+
     public Button card(String title, String detail, Runnable action) {
         Button view = new Button(activity); view.setAllCaps(false); view.setText(title + "\n" + detail);
         ui.styleCard(view); view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
