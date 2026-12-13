@@ -42,7 +42,7 @@ test("Render public Astrologer directory supplies approved-review average and co
 });
 test("Consult an Astrologer list shows the rating beside the availability status", () => {
   assert.ok(customer.includes('addStatusAndRatingRow(astrologerCard, a)'));
-  assert.ok(customer.includes('JsonView.starsText(average)'));
+  assert.ok(customer.includes('ratingStars(average)'));
   assert.ok(customer.includes('source.optDouble("rating", Double.NaN)'));
   assert.ok(customer.includes('source.optInt("reviewCount", source.optInt("ratingCount", 0))'));
 });
