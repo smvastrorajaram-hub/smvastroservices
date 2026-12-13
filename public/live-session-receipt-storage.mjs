@@ -29,7 +29,7 @@ function validReceiptId(id){
 
 export async function saveLiveReceipt(id,html,createdAtMs=Date.now()){
   const safeId=validReceiptId(id);
-  if(typeof html!=='string'||!/^\\s*<html[\\s>]/i.test(html))throw new Error('Invalid Live Session receipt document.');
+  if(typeof html!=='string'||!/^\s*<html[\s>]/i.test(html))throw new Error('Invalid Live Session receipt document.');
   const database=await openReceiptDatabase();
   return new Promise((resolve,reject)=>{
     const transaction=database.transaction(STORE_NAME,'readwrite');
