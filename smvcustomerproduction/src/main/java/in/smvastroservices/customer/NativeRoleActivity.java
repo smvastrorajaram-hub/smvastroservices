@@ -709,7 +709,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     private void ui(Runnable action) {
         if (activityDestroyed || action == null) return;
         runOnUiThread(() -> {
-            if (activityDestroyed || isFinishing() || isDestroyed()) return;
+            if (!activityDestroyed && !isFinishing() && !isDestroyed()) {
             try {
                 action.run();
             } catch (RuntimeException | LinkageError error) {
@@ -721,6 +721,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                 } catch (RuntimeException ignored) {
                     try { setMessage(safeMessage); } catch (RuntimeException ignoredAgain) { }
                 }
+            }
             }
         });
     }
