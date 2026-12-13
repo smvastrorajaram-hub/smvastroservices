@@ -118,7 +118,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   // Report sections in website order.
   const order = ['yearReckoning(date)', 'birthPanchang(panchang', 'rasiChart(chart', 'navamsaChart(chart', 'planetTable(chart)',
     'bhavaChart(chart', 'bhavaTable(chart)', 'strengthTable(chart)', 'shadbala(chart)', 'bhavaBala(chart)',
-    'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"))'];
+    'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels)'];
   let last = -1;
   for (const call of order) {
     const index = report.indexOf(call);
@@ -370,7 +370,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
   assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
   assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
-  assert.ok(activity.slice(Math.max(0, create - 120), create).includes('NativeUi.addGap(page, this, 8);'));
+  assert.ok(activity.slice(Math.max(0, create - 260), create).includes('NativeUi.addGap(page, this, 4);'));
   assert.ok(activity.slice(create, language).includes('NativeUi.addGap(page, this, 8);'));
   const resultHostPosition = activity.indexOf('page.addView(resultHost, params())');
   const actionsPosition = activity.indexOf('page.addView(reportActions, params())');
@@ -620,7 +620,11 @@ test('SMV HOROSCOPE Native report provides a separate A4 PDF download through An
   assert.match(activity, /new PdfDocument\(\)/);
   assert.match(activity, /PdfDocument\.PageInfo\.Builder/);
   assert.match(activity, /Print|PDF_PAGE_WIDTH/);
-  assert.match(activity, /resultHost\.draw\(canvas\)/);
+  assert.match(activity, /exportHost\.draw\(raster\)/);
+  assert.match(activity, /Bitmap\.createBitmap/);
+  assert.match(activity, /pdfCanvas\.drawBitmap\(pageBitmap/);
+  assert.match(activity, /hasVisiblePdfContent\(pageBitmap\)/);
+  assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
   assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
   assert.match(activity, /PDF downloaded successfully/);
 });
