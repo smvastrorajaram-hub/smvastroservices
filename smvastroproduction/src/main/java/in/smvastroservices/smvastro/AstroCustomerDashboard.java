@@ -365,10 +365,10 @@ public final class AstroCustomerDashboard {
         String ratingText;
         if (Double.isFinite(average) && average > 0d) {
             average = Math.max(0d, Math.min(5d, average));
-            ratingText = JsonView.starsText(average) + "  " + String.format(Locale.US, "%.1f", average);
+            ratingText = ratingStars(average);
             if (reviewCount > 0) ratingText += " (" + reviewCount + ")";
         } else {
-            ratingText = JsonView.starsText(0d) + "  New";
+            ratingText = ratingStars(0d);
         }
         TextView ratingBox = new TextView(kit.activity);
         ratingBox.setText(ratingText);
