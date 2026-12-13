@@ -1,6 +1,13 @@
 package in.smvastroservices.horoscope;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.pdf.PdfDocument;
+import android.net.Uri;
+import android.view.View;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +29,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -29,6 +42,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.UUID;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,6 +62,10 @@ public final class NativeHoroscopeActivity extends Activity {
     private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private SmvNativeCalculationRuntime runtime;
     private LinearLayout page;
+    private ScrollView rootScroll;
+    private LinearLayout savedReportsHost;
+    private LinearLayout reportActions;
+    private Button saveReportButton, downloadPdfButton;
     private EditText name, date, time, latitude, longitude, timezone;
     private EditText locationSearch;
     private TextView locationStatus, utcStatus;
@@ -73,7 +92,11 @@ public final class NativeHoroscopeActivity extends Activity {
     private Button languageTamil, languageEnglish, styleSouth, styleNorth, styleEast;
     private Button genderMale, genderFemale;
     private String selectedGender = "";
-    private JSONObject lastResult, lastGochara;
+    private JSONObject lastResult, lastGochara, lastInput;
+    private static final int REQUEST_CREATE_HOROSCOPE_PDF = 7421;
+    private static final int PDF_PAGE_WIDTH = 595;
+    private static final int PDF_PAGE_HEIGHT = 842;
+    private static final int PDF_MARGIN = 30;
     private String selectedPlace = "";
 
     /**
@@ -160,6 +183,12 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
         NativeUi.addGap(page, this, 4);
+        heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes", NativeUi.BRIGHT_BOLD_GOLD, 18);
+        savedReportsHost = new LinearLayout(this);
+        savedReportsHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(savedReportsHost, params());
+        renderSavedHoroscopes();
+        NativeUi.addGap(page, this, 8);
         heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20);
         NativeUi.addGap(page, this, 8);
         TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
@@ -277,11 +306,32 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
+        reportActions = new LinearLayout(this);
+        reportActions.setOrientation(LinearLayout.HORIZONTAL);
+        reportActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        saveReportButton = new Button(this);
+        saveReportButton.setText("பெயரில் சேமி / Save");
+        NativeUi.styleButton(saveReportButton);
+        saveReportButton.setEnabled(false);
+        downloadPdfButton = new Button(this);
+        downloadPdfButton.setText("PDF Download");
+        NativeUi.styleButton(downloadPdfButton);
+        downloadPdfButton.setEnabled(false);
+        LinearLayout.LayoutParams reportActionParams =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        reportActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
+        reportActions.addView(saveReportButton, new LinearLayout.LayoutParams(reportActionParams));
+        reportActions.addView(downloadPdfButton, new LinearLayout.LayoutParams(reportActionParams));
+        reportActions.setVisibility(View.GONE);
+        page.addView(reportActions, params());
         resultHost = new LinearLayout(this);
         resultHost.setOrientation(LinearLayout.VERTICAL);
         page.addView(resultHost, params());
         report = new HoroscopeReport(this, resultHost);
         calculate.setOnClickListener(view -> calculate());
+        saveReportButton.setOnClickListener(view -> saveCurrentHoroscope());
+        downloadPdfButton.setOnClickListener(view -> requestHoroscopePdfDownload());
+        rootScroll = scroll;
         setContentView(scroll);
     }
 
@@ -305,6 +355,7 @@ public final class NativeHoroscopeActivity extends Activity {
             Date now = new Date();
             input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
             input.put("dailyTime", new SimpleDateFormat("HH:mm:ss", Locale.US).format(now));
+            lastInput = new JSONObject(input.toString());
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 if (error != null) {
                     calculate.setEnabled(true);
@@ -348,6 +399,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void finishCalculation() {
         calculate.setEnabled(true);
         status.setText(englishResult ? "Horoscope calculation complete • Offline" : "ஜாதகக் கணக்கீடு முடிந்தது • Offline");
+        showReportActions();
         renderReport();
     }
 
@@ -355,6 +407,293 @@ public final class NativeHoroscopeActivity extends Activity {
         if (lastResult == null || report == null) return;
         output.setVisibility(android.view.View.GONE);
         report.render(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name.getText().toString());
+    }
+
+    private void showReportActions() {
+        boolean available = lastResult != null && lastInput != null;
+        if (reportActions != null) reportActions.setVisibility(available ? View.VISIBLE : View.GONE);
+        if (saveReportButton != null) saveReportButton.setEnabled(available);
+        if (downloadPdfButton != null) downloadPdfButton.setEnabled(available);
+    }
+
+    private File savedHoroscopeDirectory() {
+        return new File(getFilesDir(), "saved-horoscopes");
+    }
+
+    private JSONObject readSavedHoroscope(File file) throws IOException, org.json.JSONException {
+        StringBuilder raw = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) raw.append(line);
+        }
+        return new JSONObject(raw.toString());
+    }
+
+    private void renderSavedHoroscopes() {
+        if (savedReportsHost == null) return;
+        savedReportsHost.removeAllViews();
+        File directory = savedHoroscopeDirectory();
+        File[] files = directory.listFiles(file ->
+                file.isFile() && file.getName().endsWith(".json"));
+        if (files == null || files.length == 0) {
+            TextView empty = text("இன்னும் ஜாதகம் சேமிக்கப்படவில்லை. கணக்கீட்டிற்குப் பிறகு பெயரில் சேமிக்கலாம்.",
+                    13, false);
+            NativeUi.styleStatus(empty);
+            savedReportsHost.addView(empty, params());
+            return;
+        }
+        Arrays.sort(files, (left, right) -> Long.compare(right.lastModified(), left.lastModified()));
+        int shown = 0;
+        for (File savedFile : files) {
+            try {
+                JSONObject record = readSavedHoroscope(savedFile);
+                String savedName = record.optString("nativeName", "").trim();
+                if (savedName.isEmpty()) continue;
+                String detail = record.optString("birthDateText", "") + "  •  "
+                        + record.optString("birthTimeText", "") + "  •  "
+                        + record.optString("place", "");
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                row.setBackground(NativeUi.inputBackground(this));
+                row.setClickable(true);
+                row.setFocusable(true);
+                TextView title = text(savedName, 16, true);
+                title.setTextColor(NativeUi.INK);
+                TextView subtitle = text(detail, 12, false);
+                subtitle.setTextColor(NativeUi.MUTED);
+                row.addView(title, params());
+                row.addView(subtitle, params());
+                row.setContentDescription(savedName + ", " + detail);
+                row.setOnClickListener(view -> openSavedHoroscope(savedFile));
+                LinearLayout.LayoutParams rowParams = params();
+                rowParams.bottomMargin = dp(6);
+                savedReportsHost.addView(row, rowParams);
+                shown++;
+            } catch (Exception ignored) {
+                // A damaged individual file must not prevent other saved charts opening.
+            }
+        }
+        if (shown == 0) {
+            TextView empty = text("சேமித்த ஜாதகங்களைத் திறக்க முடியவில்லை.", 13, false);
+            NativeUi.styleStatus(empty);
+            savedReportsHost.addView(empty, params());
+        }
+    }
+
+    private void saveCurrentHoroscope() {
+        if (lastResult == null || lastInput == null) {
+            Toast.makeText(this, "முதலில் ஜாதகக் கணக்கீட்டை முடிக்கவும்.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String nativeName = name.getText().toString().trim();
+        if (nativeName.isEmpty()) {
+            name.setError("ஜாதகர் பெயரை உள்ளிடவும் / Enter native name");
+            name.requestFocus();
+            return;
+        }
+        String birthPlace = selectedPlace == null || selectedPlace.trim().isEmpty()
+                ? locationSearch.getText().toString().trim() : selectedPlace.trim();
+        try {
+            File directory = savedHoroscopeDirectory();
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IOException("Saved Horoscope folder could not be created.");
+            }
+            JSONObject record = new JSONObject();
+            record.put("schemaVersion", 1);
+            record.put("id", UUID.randomUUID().toString());
+            record.put("nativeName", nativeName);
+            record.put("birthDateText", date.getText().toString().trim());
+            record.put("birthTimeText", time.getText().toString().trim());
+            record.put("place", birthPlace);
+            record.put("latitude", latitude.getText().toString().trim());
+            record.put("longitude", longitude.getText().toString().trim());
+            record.put("timezone", timezone.getText().toString().trim());
+            record.put("gender", selectedGender);
+            record.put("chartStyle", chartStyle.name());
+            record.put("englishResult", englishResult);
+            record.put("savedAt", System.currentTimeMillis());
+            record.put("input", new JSONObject(lastInput.toString()));
+            record.put("result", new JSONObject(lastResult.toString()));
+            record.put("gochara", lastGochara == null
+                    ? JSONObject.NULL : new JSONObject(lastGochara.toString()));
+
+            String id = record.optString("id");
+            File temporary = new File(directory, id + ".tmp");
+            File destination = new File(directory, id + ".json");
+            try (FileOutputStream outputStream = new FileOutputStream(temporary)) {
+                outputStream.write(record.toString().getBytes(StandardCharsets.UTF_8));
+                outputStream.getFD().sync();
+            }
+            if (!temporary.renameTo(destination)) {
+                temporary.delete();
+                throw new IOException("Saved Horoscope record could not be committed.");
+            }
+            renderSavedHoroscopes();
+            Toast.makeText(this, nativeName + " — ஜாதகம் சேமிக்கப்பட்டது.", Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "ஜாதகத்தைச் சேமிக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openSavedHoroscope(File savedFile) {
+        try {
+            JSONObject record = readSavedHoroscope(savedFile);
+            JSONObject savedResult = record.optJSONObject("result");
+            JSONObject savedInput = record.optJSONObject("input");
+            if (savedResult == null || savedInput == null || savedResult.optJSONObject("chart") == null) {
+                throw new IOException("Saved Horoscope data is incomplete.");
+            }
+            lastResult = new JSONObject(savedResult.toString());
+            lastInput = new JSONObject(savedInput.toString());
+            JSONObject gochara = record.optJSONObject("gochara");
+            lastGochara = gochara == null ? null : new JSONObject(gochara.toString());
+
+            name.setText(record.optString("nativeName", ""));
+            date.setText(record.optString("birthDateText", ""));
+            time.setText(record.optString("birthTimeText", ""));
+            suppressLocationWatcher = true;
+            locationSearch.setText(record.optString("place", ""));
+            suppressLocationWatcher = false;
+            selectedPlace = record.optString("place", "");
+            latitude.setText(record.optString("latitude", ""));
+            longitude.setText(record.optString("longitude", ""));
+            timezone.setText(record.optString("timezone", ""));
+            selectedGender = record.optString("gender", "");
+            try {
+                chartStyle = HoroscopeChartView.Style.valueOf(
+                        record.optString("chartStyle", HoroscopeChartView.Style.SOUTH.name()));
+            } catch (IllegalArgumentException ignored) {
+                chartStyle = HoroscopeChartView.Style.SOUTH;
+            }
+            englishResult = record.optBoolean("englishResult", false);
+            refreshChoices();
+            output.setVisibility(View.GONE);
+            showReportActions();
+            status.setText(englishResult
+                    ? "Saved Horoscope opened • Native report"
+                    : "சேமித்த ஜாதகம் திறக்கப்பட்டது • Native report");
+            renderReport();
+            if (rootScroll != null) {
+                rootScroll.post(() -> rootScroll.smoothScrollTo(0,
+                        Math.max(0, reportActions.getTop() - dp(12))));
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, "சேமித்த ஜாதகத்தைத் திறக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String horoscopePdfFilename() {
+        String value = name == null ? "" : name.getText().toString().trim();
+        if (value.isEmpty()) value = "SMV-Horoscope";
+        value = value.replaceAll("[^\\p{L}\\p{N}._-]+", "_");
+        value = value.replaceAll("^_+|_+$", "");
+        if (value.isEmpty()) value = "SMV-Horoscope";
+        return value + "-Horoscope.pdf";
+    }
+
+    private void requestHoroscopePdfDownload() {
+        if (lastResult == null || resultHost == null || resultHost.getChildCount() == 0) {
+            Toast.makeText(this, "முதலில் ஒரு ஜாதகத்தை உருவாக்கவும் அல்லது சேமித்த ஜாதகத்தைத் திறக்கவும்.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent createPdf = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        createPdf.addCategory(Intent.CATEGORY_OPENABLE);
+        createPdf.setType("application/pdf");
+        createPdf.putExtra(Intent.EXTRA_TITLE, horoscopePdfFilename());
+        try {
+            startActivityForResult(createPdf, REQUEST_CREATE_HOROSCOPE_PDF);
+        } catch (Exception error) {
+            Toast.makeText(this, "PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+        int sourceWidth = resultHost.getWidth();
+        if (sourceWidth <= 0 && rootScroll != null) sourceWidth = rootScroll.getWidth();
+        if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels;
+        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
+
+        resultHost.measure(
+                View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int sourceHeight = resultHost.getMeasuredHeight();
+        if (sourceHeight <= 0) throw new IOException("Horoscope report is empty.");
+        resultHost.layout(0, 0, sourceWidth, sourceHeight);
+
+        float contentWidth = PDF_PAGE_WIDTH - (PDF_MARGIN * 2f);
+        float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
+        float scale = contentWidth / sourceWidth;
+        float sourcePageHeight = contentHeight / scale;
+        int pageCount = (int) Math.ceil(sourceHeight / sourcePageHeight);
+        if (pageCount < 1 || pageCount > 80) {
+            throw new IOException("Horoscope PDF page count is outside the supported range.");
+        }
+
+        PdfDocument document = new PdfDocument();
+        try {
+            for (int index = 0; index < pageCount; index++) {
+                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
+                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
+                PdfDocument.Page pdfPage = document.startPage(info);
+                Canvas canvas = pdfPage.getCanvas();
+                canvas.drawColor(Color.WHITE);
+                float sourceTop = index * sourcePageHeight;
+                canvas.save();
+                canvas.translate(PDF_MARGIN, PDF_MARGIN);
+                canvas.scale(scale, scale);
+                canvas.clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight);
+                canvas.translate(0f, -sourceTop);
+                resultHost.draw(canvas);
+                canvas.restore();
+
+                Paint footer = new Paint(Paint.ANTI_ALIAS_FLAG);
+                footer.setColor(Color.DKGRAY);
+                footer.setTextSize(9f);
+                canvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
+                        PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
+                document.finishPage(pdfPage);
+            }
+            try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {
+                document.writeTo(outputStream);
+                outputStream.getFD().sync();
+            }
+        } finally {
+            document.close();
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_CREATE_HOROSCOPE_PDF || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        Uri destination = data.getData();
+        File temporaryPdf = new File(getCacheDir(),
+                "smv-horoscope-" + UUID.randomUUID() + ".pdf");
+        try {
+            writeNativeHoroscopePdf(temporaryPdf);
+            OutputStream destinationStream = getContentResolver().openOutputStream(destination, "w");
+            if (destinationStream == null) throw new IOException("PDF destination is not writable.");
+            try (InputStream source = new FileInputStream(temporaryPdf);
+                 OutputStream outputStream = destinationStream) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = source.read(buffer)) != -1) outputStream.write(buffer, 0, count);
+                outputStream.flush();
+            }
+            temporaryPdf.delete();
+            Toast.makeText(this, "PDF சேமிக்கப்பட்டது / PDF downloaded successfully.",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            temporaryPdf.delete();
+            Toast.makeText(this, "PDF உருவாக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     /**
