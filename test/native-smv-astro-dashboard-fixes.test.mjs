@@ -79,12 +79,13 @@ test("Astrologer Details owns Live service toggles; status is automatic and Busy
   assert.match(controls, /"Busy \(automatic\)"/);
   const home = source.slice(source.indexOf("public void show()"), source.indexOf("private void generic"));
   assert.doesNotMatch(home, /Set Online, Busy or Offline/);
+  assert.doesNotMatch(home, /My Public Profile/);
 });
 
 test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
   const source = read(astrologerPath);
   const profileStart = source.indexOf("private void profileSummary()");
-  const profileEnd = source.indexOf("// ------------------------------------------------------------------ availability", profileStart);
+  const profileEnd = source.indexOf("private void renderAvailabilityControls", profileStart);
   assert.ok(profileStart >= 0 && profileEnd > profileStart);
   const profile = source.slice(profileStart, profileEnd);
   assert.doesNotMatch(profile, /Approval & Quiz Status/);
