@@ -24,7 +24,7 @@ test("Birth Date accepts DD/MM/YYYY, validates real calendar dates and sends ISO
 });
 test("Time of Birth accepts HH:MM and HH:MM:SS and normalizes to HH:MM", () => {
   assert.ok(customer.includes('value.substring(0, 5)'));
-  assert.ok(customer.includes('Enter a valid 24-hour time in HH:MM:SS format.'));
+  assert.ok(customer.includes('Enter a valid 24-hour time in HH:MM format.'));
   assert.ok(customer.includes('.put("birthTime", birthTime)'));
   const timeField = customer.slice(customer.indexOf("private EditText timePickerField"), customer.indexOf("private String backendDate"));
   assert.match(timeField, /kit\.field\(label, "", false\)/);
