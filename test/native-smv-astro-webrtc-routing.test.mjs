@@ -60,6 +60,7 @@ test("FCM and foreground SSE use one keyed looping Native Android ringtone servi
 
 test("Android 10 incoming alerts prefer the native looping Ringtone player and retain fallback cleanup", () => {
   assert.match(ringtoneService, /private Ringtone nativeRingtone/);
+  assert.match(ringtoneService, /nativeRingtone != null && nativeRingtone\.isPlaying\(\)/);
   assert.match(ringtoneService, /Build\.VERSION\.SDK_INT >= 28/);
   assert.match(ringtoneService, /RingtoneManager\.getRingtone\(this, ringtone\)/);
   assert.match(ringtoneService, /candidate\.setLooping\(true\)/);
