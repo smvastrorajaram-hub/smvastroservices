@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const customer = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
 const publicRoute = read("cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs");
 const publicTest = read("cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs");
+const server = read("server.js");
 const activity = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java");
 
 test("Birth Date accepts DD/MM/YYYY, validates real calendar dates and sends ISO YYYY-MM-DD", () => {
@@ -20,6 +21,8 @@ test("Time of Birth accepts HH:MM and HH:MM:SS and normalizes to HH:MM", () => {
   assert.ok(customer.includes('value.substring(0, 5)'));
   assert.ok(customer.includes('Enter a valid 24-hour time in HH:MM:SS format.'));
   assert.ok(customer.includes('.put("birthTime", birthTime)'));
+  const timeField = customer.slice(customer.indexOf("private EditText timePickerField"), customer.indexOf("private String backendDate"));
+  assert.match(timeField, /kit\.field\(label, "", false\)/);
 });
 test("Public Astrologer directory returns approved-review average and count", () => {
   assert.ok(publicRoute.includes("collectionPath: 'smv_reviews'"));
@@ -27,6 +30,15 @@ test("Public Astrologer directory returns approved-review average and count", ()
   assert.ok(publicRoute.includes('entry.total += Math.max(0, Math.min(5, ratingValue))'));
   assert.ok(publicRoute.includes('reviewCount: summary.reviewCount, averageRating: summary.total / summary.reviewCount'));
   assert.ok(publicTest.includes('approved-review average and count for list cards'));
+});
+test("Render public Astrologer directory supplies approved-review average and count to Native APK", () => {
+  const start = server.indexOf('app.get("/public/astrologers"');
+  const end = server.indexOf("\\n});", start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.match(route, /smv_reviews"\)\.orderBy\("createdAt","desc"\)\.limit\(1000\)\.get\(\)/);
+  assert.match(route, /review\.approved === true \|\| String\(review\.status \|\| ""\)\.toLowerCase\(\) === "approved"/);
+  assert.match(route, /averageRating:typeof rating==="number"\?rating:0,reviewCount,ratingCount:reviewCount/);
 });
 test("Consult an Astrologer list uses Native gold stars and displays review count", () => {
   assert.ok(customer.includes('kit.addStars(astrologerCard, ratingLabel, String.valueOf(reviewCount))'));
