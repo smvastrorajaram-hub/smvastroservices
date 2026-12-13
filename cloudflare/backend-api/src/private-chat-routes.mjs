@@ -292,7 +292,9 @@ export function registerPrivateChatRoutes({
       if(!questionText||questionText.length>10000)missingFields.push('Question details');
       if(!requestId)missingFields.push('request reference');
       if(missingFields.length){
-        const error=apiError('PRIVATE_CHAT_FORM_INVALID','Please check these Private Chat fields: '+missingFields.join(', ')+'.',400);\n        error.details={missingFields};\n        throw error;
+        const error=apiError('PRIVATE_CHAT_FORM_INVALID','Please check these Private Chat fields: '+missingFields.join(', ')+'.',400);
+        error.details={missingFields};
+        throw error;
       }
       const astrologerSnapshot=await firestore.getDocument('smv_astrologers/'+astrologerId);
       if(!astrologerSnapshot.exists||String(astrologerSnapshot.data?.status||'').toLowerCase()!=='approved'){
