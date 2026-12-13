@@ -1,0 +1,28 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace "in.smvastroservices.live.roles"
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Razorpay Checkout and WebRTC are compile-only here: the Customer, Astrologer and
+    // SMV ASTRO apps add them as implementation. The Admin app never loads those classes,
+    // so it does not ship the payment or WebRTC libraries.
+    compileOnly "com.razorpay:checkout:1.6.40"
+    compileOnly "io.getstream:stream-webrtc-android:1.3.8"
+    api "androidx.credentials:credentials:1.3.0"
+    api "androidx.credentials:credentials-play-services-auth:1.3.0"
+    api "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+}

@@ -1,13 +1,8 @@
-name: Build All Four SMV Native Android APKs
+name: Build Three SMV Native Role Android APKs
 
 on:
   workflow_dispatch:
     inputs:
-      astro_version_name:
-        description: "SMV ASTRO version (vMAJOR.MINOR)"
-        required: true
-        type: string
-        default: "v8.1"
       customer_version_name:
         description: "SMV CUSTOMER version (vMAJOR.MINOR)"
         required: true
@@ -30,22 +25,7 @@ on:
       - "gradle.properties"
       - "build.gradle"
       - "settings.gradle"
-      - "smvlive/**"
-      - "smvastroproduction/**"
-      - "smvcustomerproduction/**"
-      - "smvastrologerproduction/**"
-      - "smvadminproduction/**"
-      - "test/standalone-role-apks.test.mjs"
-      - ".github/workflows/build-all-smv-native-apks.yml"
-
-  pull_request:
-    branches: [main]
-    paths:
-      - "gradle.properties"
-      - "build.gradle"
-      - "settings.gradle"
-      - "smvlive/**"
-      - "smvastroproduction/**"
+      - "smvroleslive/**"
       - "smvcustomerproduction/**"
       - "smvastrologerproduction/**"
       - "smvadminproduction/**"
@@ -64,20 +44,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app_key: astro
-            display_name: ASTRO
-            module: smvastroproduction
-            default_version: "v8.1"
-            version_input: astro_version_name
-            version_variable: SMV_ANDROID_VERSION_NAME
-            keystore_base64_secret: SMV_ANDROID_KEYSTORE_BASE64
-            keystore_password_secret: SMV_ANDROID_KEYSTORE_PASSWORD
-            key_alias_secret: SMV_ANDROID_KEY_ALIAS
-            key_password_secret: SMV_ANDROID_KEY_PASSWORD
-            keystore_path_env: SMV_ANDROID_KEYSTORE_PATH
-            keystore_password_env: SMV_ANDROID_KEYSTORE_PASSWORD
-            key_alias_env: SMV_ANDROID_KEY_ALIAS
-            key_password_env: SMV_ANDROID_KEY_PASSWORD
           - app_key: customer
             display_name: CUSTOMER
             module: smvcustomerproduction

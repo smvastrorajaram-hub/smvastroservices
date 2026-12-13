@@ -12,6 +12,8 @@ final class NativeLiveUi implements LiveUi {
     @Override public int ink() { return NativeUi.INK; }
     @Override public int muted() { return NativeUi.MUTED; }
     @Override public int accent() { return NativeUi.ACCENT; }
+    @Override public int surface() { return NativeUi.surfaceColor(); }
+    @Override public int radius() { return NativeUi.radiusDp(); }
     @Override public void stylePage(LinearLayout page) { NativeUi.stylePage(page); }
     @Override public void addHeader(LinearLayout page, Context context, String title, String subtitle) { NativeUi.addHeader(page, context, title, subtitle); }
     @Override public void styleLabel(TextView view) { NativeUi.styleLabel(view); }
