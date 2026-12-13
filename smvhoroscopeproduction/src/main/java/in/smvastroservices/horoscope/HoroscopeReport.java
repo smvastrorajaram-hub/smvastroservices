@@ -42,6 +42,11 @@ final class HoroscopeReport {
 
     void render(JSONObject result, JSONObject gochara, boolean english, HoroscopeChartView.Style style,
                 String place, String nativeName) {
+        render(result, gochara, english, style, place, nativeName, false);
+    }
+
+    void render(JSONObject result, JSONObject gochara, boolean english, HoroscopeChartView.Style style,
+                String place, String nativeName, boolean expandAllDashaLevels) {
         en = english;
         host.removeAllViews();
         JSONObject chart = result == null ? null : result.optJSONObject("chart");
@@ -67,7 +72,7 @@ final class HoroscopeReport {
         bhavaBala(chart);
         transit(result.optJSONObject("transit"), style);
         gochara(gochara, birth == null ? "" : birth.optString("timezone"));
-        vimshottari(chart.optJSONObject("dashas"));
+        vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels);
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
     }
@@ -398,7 +403,7 @@ final class HoroscopeReport {
         }
     }
 
-    private void vimshottari(JSONObject dashas) {
+    private void vimshottari(JSONObject dashas, boolean expandAllLevels) {
         JSONArray periods = dashas == null ? null : dashas.optJSONArray("periods");
         if (periods == null || periods.length() == 0) return;
         LinearLayout card = NativeUi.addSectionCard(host, context, t("📅 விம்சோத்தரி தசை", "📅 Vimshottari Dasha"));
@@ -432,14 +437,14 @@ final class HoroscopeReport {
             card.addView(bar, lp);
             LinearLayout children = new LinearLayout(context);
             children.setOrientation(LinearLayout.VERTICAL);
-            children.setVisibility(active ? View.VISIBLE : View.GONE);
+            children.setVisibility(expandAllLevels || active ? View.VISIBLE : View.GONE);
             card.addView(children, matchWrap());
             bar.setOnClickListener(v -> children.setVisibility(children.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
-            fillBhuktis(children, p, today);
+            fillBhuktis(children, p, today, expandAllLevels);
         }
     }
 
-    private void fillBhuktis(LinearLayout container, JSONObject md, String today) {
+    private void fillBhuktis(LinearLayout container, JSONObject md, String today, boolean expandAllLevels) {
         JSONArray bhuktis = md.optJSONArray("antardashas");
         if (bhuktis == null) return;
         TextView head = new TextView(context);
@@ -460,7 +465,7 @@ final class HoroscopeReport {
             container.addView(bar, lp);
             LinearLayout antara = new LinearLayout(context);
             antara.setOrientation(LinearLayout.VERTICAL);
-            antara.setVisibility(isActive(b, today) ? View.VISIBLE : View.GONE);
+            antara.setVisibility(expandAllLevels || isActive(b, today) ? View.VISIBLE : View.GONE);
             LinearLayout.LayoutParams alp = matchWrap();
             alp.leftMargin = NativeUi.dpValue(context, 12);
             alp.rightMargin = NativeUi.dpValue(context, 12);

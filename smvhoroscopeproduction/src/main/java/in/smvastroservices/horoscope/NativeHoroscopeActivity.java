@@ -2,6 +2,7 @@ package in.smvastroservices.horoscope;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -183,12 +184,6 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
         NativeUi.addGap(page, this, 4);
-        heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes", NativeUi.BRIGHT_BOLD_GOLD, 18);
-        savedReportsHost = new LinearLayout(this);
-        savedReportsHost.setOrientation(LinearLayout.VERTICAL);
-        page.addView(savedReportsHost, params());
-        renderSavedHoroscopes();
-        NativeUi.addGap(page, this, 8);
         heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20);
         NativeUi.addGap(page, this, 8);
         TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
@@ -306,28 +301,49 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleOutput(output);
         output.setTextIsSelectable(true);
         page.addView(output);
-        reportActions = new LinearLayout(this);
-        reportActions.setOrientation(LinearLayout.HORIZONTAL);
-        reportActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        saveReportButton = new Button(this);
-        saveReportButton.setText("பெயரில் சேமி / Save");
-        NativeUi.styleButton(saveReportButton);
-        saveReportButton.setEnabled(false);
-        downloadPdfButton = new Button(this);
-        downloadPdfButton.setText("PDF Download");
-        NativeUi.styleButton(downloadPdfButton);
-        downloadPdfButton.setEnabled(false);
-        LinearLayout.LayoutParams reportActionParams =
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        reportActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
-        reportActions.addView(saveReportButton, new LinearLayout.LayoutParams(reportActionParams));
-        reportActions.addView(downloadPdfButton, new LinearLayout.LayoutParams(reportActionParams));
-        reportActions.setVisibility(View.GONE);
-        page.addView(reportActions, params());
         resultHost = new LinearLayout(this);
         resultHost.setOrientation(LinearLayout.VERTICAL);
         page.addView(resultHost, params());
         report = new HoroscopeReport(this, resultHost);
+
+        // Equal-sized actions at the end of the report: Tamil label first, English second.
+        reportActions = new LinearLayout(this);
+        reportActions.setOrientation(LinearLayout.HORIZONTAL);
+        reportActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        saveReportButton = new Button(this);
+        saveReportButton.setText("பெயரில் சேமி\nSave");
+        NativeUi.styleButton(saveReportButton);
+        saveReportButton.setTextSize(14);
+        saveReportButton.setMaxLines(2);
+        saveReportButton.setGravity(android.view.Gravity.CENTER);
+        saveReportButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        saveReportButton.setEnabled(false);
+        downloadPdfButton = new Button(this);
+        downloadPdfButton.setText("பதிவிறக்கு\nDownload");
+        NativeUi.styleButton(downloadPdfButton);
+        downloadPdfButton.setTextSize(14);
+        downloadPdfButton.setMaxLines(2);
+        downloadPdfButton.setGravity(android.view.Gravity.CENTER);
+        downloadPdfButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        downloadPdfButton.setEnabled(false);
+        LinearLayout.LayoutParams saveActionParams =
+                new LinearLayout.LayoutParams(0, dp(72), 1f);
+        saveActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+        LinearLayout.LayoutParams pdfActionParams =
+                new LinearLayout.LayoutParams(0, dp(72), 1f);
+        pdfActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+        reportActions.addView(saveReportButton, saveActionParams);
+        reportActions.addView(downloadPdfButton, pdfActionParams);
+        reportActions.setVisibility(View.GONE);
+        page.addView(reportActions, params());
+
+        NativeUi.addGap(page, this, 10);
+        heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes", NativeUi.BRIGHT_BOLD_GOLD, 18);
+        savedReportsHost = new LinearLayout(this);
+        savedReportsHost.setOrientation(LinearLayout.VERTICAL);
+        page.addView(savedReportsHost, params());
+        renderSavedHoroscopes();
+
         calculate.setOnClickListener(view -> calculate());
         saveReportButton.setOnClickListener(view -> saveCurrentHoroscope());
         downloadPdfButton.setOnClickListener(view -> requestHoroscopePdfDownload());
@@ -620,18 +636,49 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
-        int sourceWidth = resultHost.getWidth();
-        if (sourceWidth <= 0 && rootScroll != null) sourceWidth = rootScroll.getWidth();
-        if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels;
-        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
-
-        resultHost.measure(
+    private LinearLayout createCompletePdfReportView(int sourceWidth) throws IOException {
+        LinearLayout exportHost = new LinearLayout(this);
+        exportHost.setOrientation(LinearLayout.VERTICAL);
+        exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
+        HoroscopeReport exportReport = new HoroscopeReport(this, exportHost);
+        // Export mode opens every Mahadasha, Bhukti and Antaram level.
+        exportReport.render(lastResult, lastGochara, englishResult, chartStyle,
+                selectedPlace, name.getText().toString(), true);
+        exportHost.measure(
                 View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int sourceHeight = resultHost.getMeasuredHeight();
-        if (sourceHeight <= 0) throw new IOException("Horoscope report is empty.");
-        resultHost.layout(0, 0, sourceWidth, sourceHeight);
+        int measuredHeight = exportHost.getMeasuredHeight();
+        if (measuredHeight <= 0) throw new IOException("Horoscope report content could not be measured.");
+        exportHost.layout(0, 0, sourceWidth, measuredHeight);
+        return exportHost;
+    }
+
+    private boolean hasVisiblePdfContent(Bitmap bitmap) {
+        int visiblePixels = 0;
+        for (int y = PDF_MARGIN; y < bitmap.getHeight() - PDF_MARGIN; y += 3) {
+            for (int x = PDF_MARGIN; x < bitmap.getWidth() - PDF_MARGIN; x += 3) {
+                int pixel = bitmap.getPixel(x, y);
+                if (Color.red(pixel) < 232 || Color.green(pixel) < 222 || Color.blue(pixel) < 205) {
+                    visiblePixels++;
+                    if (visiblePixels >= 25) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+        int sourceWidth = page == null ? 0
+                : page.getWidth() - page.getPaddingLeft() - page.getPaddingRight();
+        if (sourceWidth <= 0 && rootScroll != null) {
+            sourceWidth = rootScroll.getWidth() - rootScroll.getPaddingLeft() - rootScroll.getPaddingRight();
+        }
+        if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
+        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
+
+        // Use a dedicated off-screen report so PDF layout never re-measures the visible screen.
+        LinearLayout exportHost = createCompletePdfReportView(sourceWidth);
+        int sourceHeight = exportHost.getMeasuredHeight();
 
         float contentWidth = PDF_PAGE_WIDTH - (PDF_MARGIN * 2f);
         float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
@@ -639,36 +686,54 @@ public final class NativeHoroscopeActivity extends Activity {
         float sourcePageHeight = contentHeight / scale;
         int pageCount = (int) Math.ceil(sourceHeight / sourcePageHeight);
         if (pageCount < 1 || pageCount > 80) {
-            throw new IOException("Horoscope PDF page count is outside the supported range.");
+            throw new IOException("Horoscope PDF page count is outside the supported range (1–80).");
         }
 
         PdfDocument document = new PdfDocument();
+        Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        Paint footer = new Paint(Paint.ANTI_ALIAS_FLAG);
+        footer.setColor(Color.DKGRAY);
+        footer.setTextSize(9f);
         try {
             for (int index = 0; index < pageCount; index++) {
-                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
-                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
-                PdfDocument.Page pdfPage = document.startPage(info);
-                Canvas canvas = pdfPage.getCanvas();
-                canvas.drawColor(Color.WHITE);
-                float sourceTop = index * sourcePageHeight;
-                canvas.save();
-                canvas.translate(PDF_MARGIN, PDF_MARGIN);
-                canvas.scale(scale, scale);
-                canvas.clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight);
-                canvas.translate(0f, -sourceTop);
-                resultHost.draw(canvas);
-                canvas.restore();
+                Bitmap pageBitmap = Bitmap.createBitmap(
+                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, Bitmap.Config.ARGB_8888);
+                try {
+                    Canvas raster = new Canvas(pageBitmap);
+                    raster.drawColor(Color.WHITE);
+                    float sourceTop = index * sourcePageHeight;
+                    raster.save();
+                    raster.translate(PDF_MARGIN, PDF_MARGIN);
+                    raster.scale(scale, scale);
+                    raster.clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight);
+                    raster.translate(0f, -sourceTop);
+                    exportHost.draw(raster);
+                    raster.restore();
 
-                Paint footer = new Paint(Paint.ANTI_ALIAS_FLAG);
-                footer.setColor(Color.DKGRAY);
-                footer.setTextSize(9f);
-                canvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
-                        PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
-                document.finishPage(pdfPage);
+                    if (!hasVisiblePdfContent(pageBitmap)) {
+                        throw new IOException("PDF page " + (index + 1)
+                                + " rendered blank; export stopped instead of saving a white page.");
+                    }
+
+                    PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
+                            PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
+                    PdfDocument.Page pdfPage = document.startPage(info);
+                    Canvas pdfCanvas = pdfPage.getCanvas();
+                    pdfCanvas.drawColor(Color.WHITE);
+                    pdfCanvas.drawBitmap(pageBitmap, 0f, 0f, bitmapPaint);
+                    pdfCanvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
+                            PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
+                    document.finishPage(pdfPage);
+                } finally {
+                    pageBitmap.recycle();
+                }
             }
             try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {
                 document.writeTo(outputStream);
                 outputStream.getFD().sync();
+            }
+            if (!outputFile.isFile() || outputFile.length() < 4096) {
+                throw new IOException("The generated Horoscope PDF is unexpectedly small.");
             }
         } finally {
             document.close();

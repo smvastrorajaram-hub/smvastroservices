@@ -118,7 +118,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   // Report sections in website order.
   const order = ['yearReckoning(date)', 'birthPanchang(panchang', 'rasiChart(chart', 'navamsaChart(chart', 'planetTable(chart)',
     'bhavaChart(chart', 'bhavaTable(chart)', 'strengthTable(chart)', 'shadbala(chart)', 'bhavaBala(chart)',
-    'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"))'];
+    'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels)'];
   let last = -1;
   for (const call of order) {
     const index = report.indexOf(call);
@@ -370,11 +370,18 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
   assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
   assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
-  assert.ok(activity.slice(Math.max(0, create - 120), create).includes('NativeUi.addGap(page, this, 8);'));
+  assert.ok(activity.slice(Math.max(0, create - 260), create).includes('NativeUi.addGap(page, this, 4);'));
   assert.ok(activity.slice(create, language).includes('NativeUi.addGap(page, this, 8);'));
+  const resultHostPosition = activity.indexOf('page.addView(resultHost, params())');
+  const actionsPosition = activity.indexOf('page.addView(reportActions, params())');
   const savedHeading = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
-  assert.ok(savedHeading >= 0 && create > savedHeading);
-  assert.ok(activity.slice(savedHeading, create).includes('renderSavedHoroscopes();'), 'Saved Horoscope list appears before the new-chart form.');
+  assert.ok(resultHostPosition >= 0 && actionsPosition > resultHostPosition);
+  assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and action boxes.');
+  assert.ok(activity.slice(savedHeading).includes('renderSavedHoroscopes();'));
+  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
+  assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
+  assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(72\), 1f\)/g) || []).length, 2,
+    'Both report action boxes use the same height and equal width weight.');
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
@@ -613,7 +620,11 @@ test('SMV HOROSCOPE Native report provides a separate A4 PDF download through An
   assert.match(activity, /new PdfDocument\(\)/);
   assert.match(activity, /PdfDocument\.PageInfo\.Builder/);
   assert.match(activity, /Print|PDF_PAGE_WIDTH/);
-  assert.match(activity, /resultHost\.draw\(canvas\)/);
+  assert.match(activity, /exportHost\.draw\(raster\)/);
+  assert.match(activity, /Bitmap\.createBitmap/);
+  assert.match(activity, /pdfCanvas\.drawBitmap\(pageBitmap/);
+  assert.match(activity, /hasVisiblePdfContent\(pageBitmap\)/);
+  assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
   assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
   assert.match(activity, /PDF downloaded successfully/);
 });
