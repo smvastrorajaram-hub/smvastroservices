@@ -184,12 +184,58 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
     }
     /** Background Live-request alerts (FCM) are for Astrologers only, exactly like the website. */
     private void registerPush() {
+        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("Requesting FCM token...");
         try {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
-                if (token == null || token.length() < 30) return;
-                kit.quiet(() -> api.post("/live/push/register", new JSONObject().put("token", token).put("platform", "android-native")));
-            });
-        } catch (Exception ignored) { }
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> {
+                    if (token == null || token.length() < 30) {
+                        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("FAILED: FCM returned an empty token.");
+                        return;
+                    }
+                    try {
+                        worker.execute(() -> {
+                            try {
+                                api.post("/live/push/register", new JSONObject()
+                                        .put("token", token).put("platform", "android-native"));
+                                runOnUiThread(() -> {
+                                    if (!activityDestroyed && astrologerDash != null)
+                                        astrologerDash.setPushRegistrationStatus("REGISTERED");
+                                });
+                            } catch (Exception error) {
+                                String detail = String.valueOf(error.getMessage() == null ? "Server registration failed." : error.getMessage());
+                                runOnUiThread(() -> {
+                                    if (!activityDestroyed && astrologerDash != null)
+                                        astrologerDash.setPushRegistrationStatus("FAILED: " + detail);
+                                });
+                            }
+                        });
+                    } catch (RejectedExecutionException error) {
+                        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("FAILED: App background worker is unavailable.");
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (astrologerDash != null) astrologerDash.setPushRegistrationStatus(
+                            "FAILED: " + String.valueOf(error == null ? "FCM token request failed." : error.getMessage()));
+                });
+        } catch (Exception error) {
+            if (astrologerDash != null) astrologerDash.setPushRegistrationStatus(
+                    "FAILED: " + String.valueOf(error.getMessage() == null ? "FCM is unavailable." : error.getMessage()));
+        }
+    }
+
+    private void startEventStream() {
+        if (events == null) return;
+        events.start(new SmvEvents.Listener() {
+            @Override public void onEvent(JSONObject event) { routeEvent(event); }
+            @Override public void onState(boolean connected) {
+                if (astrologerDash != null) astrologerDash.setEventConnectionState(connected);
+            }
+        });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (events != null && api != null && api.signedIn() && !sessionRole.isEmpty()) startEventStream();
     }
 
 
@@ -430,10 +476,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
                     astrologerDash.show();
                     registerPush();
                 }
-                events.start(new SmvEvents.Listener() {
-                    @Override public void onEvent(JSONObject e) { routeEvent(e); }
-                    @Override public void onState(boolean c) { }
-                });
+                startEventStream();
                 routePendingIncomingRequest();
             } catch (RuntimeException | LinkageError error) {
                 android.util.Log.e("SMVNativeDashboard", "Native screen initialization failed.", error);
