@@ -7,6 +7,8 @@ const publicRoute = read("cloudflare/backend-api/src/legacy-route-parity-gap-rou
 const publicTest = read("cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs");
 const server = read("server.js");
 const activity = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java");
+const web = read("smvastro.mjs");
+const liveService = read("live-session-service.js");
 
 test("Birth Date accepts DD/MM/YYYY, validates real calendar dates and sends ISO YYYY-MM-DD", () => {
   assert.ok(customer.includes('value.substring(6, 10)'));
@@ -51,4 +53,30 @@ test("Native ASTRO user interface is English-only and Login/Register copy is pro
   assert.doesNotMatch(activity, /Firebase Authentication|Firebase Login|Firebase account verified|Firebase server-side Admin authorization/i);
   assert.ok(activity.includes('note("Secure account sign-in")'));
   assert.ok(activity.includes('googleButton("Continue with Google"'));
+});
+
+test("Historical approved ratings remain visible when the detailed review endpoint returns no rows", () => {
+  assert.match(customer, /final double average = rated > 0 \? total \/ rated[\s\S]*astrologer\.optDouble\("rating", astrologer\.optDouble\("averageRating", 0d\)\)/);
+  assert.match(customer, /response\.optInt\("reviewCount",\s*astrologer\.optInt\("reviewCount", astrologer\.optInt\("ratingCount", 0\)\)\)/);
+  assert.ok(customer.includes("Historical approved rating is included above."));
+  assert.match(web, /const avg=liveSummary\.avg\|\|clampRating\(a\.rating\|\|a\.averageRating\)/);
+  assert.match(web, /a\.reviewCount\|\|a\.ratingCount/);
+});
+
+test("Astrologer Start Session Count includes previously completed sessions and is not the Busy counter", () => {
+  assert.match(server, /liveSessionService\.countStartedSessionsForAstrologer\(d\.id\)/);
+  assert.match(server, /totalSessionCount/);
+  assert.match(liveService, /async function countStartedSessionsForAstrologer\(astrologerUid\)/);
+  assert.match(liveService, /if \(sessionHistoryDb && sessionHistoryDb !== db\) stores\.push\(sessionHistoryDb\)/);
+  assert.match(liveService, /timestampMillis\(session\.startedAt\)/);
+  assert.match(liveService, /startedIds\.add\(String\(document\.id\)\)/);
+  assert.match(customer, /row\.setText\("Start Session Count: " \+ count\)/);
+  assert.match(customer, /source\.optInt\("totalSessionCount"/);
+});
+
+test("Website and Native directory receive the Start Session Count in a single line", () => {
+  assert.match(web, /Start Session Count:<\/b>/);
+  assert.match(web, /a\.totalSessionCount\|\|0/);
+  assert.match(server, /totalSessionCount,/);
+  assert.match(customer, /Start Session Count: /);
 });
