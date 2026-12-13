@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * One Live Call / Live Chat session, for either the Customer or the Astrologer. It follows the same state machine the website
@@ -40,11 +41,13 @@ public final class LiveRoom {
     private final List<JSONObject> pendingSignals = new ArrayList<>();
     private long messageSinceMs = 0L, signalSinceMs = 0L;
     private SmvVoice voice;
-    private boolean voiceStarting = false, readySent = false, muted = false, speaker = false, stopped = false;
+    private boolean voiceStarting = false, readySent = false, muted = false, speaker = false;
+    private volatile boolean stopped = false;
+    private final AtomicBoolean recovering = new AtomicBoolean(false);
+    private final AtomicBoolean loadingMessages = new AtomicBoolean(false);
     private final Runnable tick = new Runnable() {
         @Override public void run() { if (stopped) return; updateClock(); main.postDelayed(this, 1000L); }
     };
-    private int pollCounter = 0;
     private final Runnable poll = new Runnable() {
         @Override public void run() { if (stopped) return; recover(); main.postDelayed(this, 5000L); }
     };
@@ -65,7 +68,9 @@ public final class LiveRoom {
     }
 
     public void stop() {
+        if (stopped) return;
         stopped = true;
+        voiceStarting = false;
         main.removeCallbacks(tick); main.removeCallbacks(poll);
         if (voice != null) { voice.close(); voice = null; }
     }
@@ -78,6 +83,7 @@ public final class LiveRoom {
 
     // ------------------------------------------------------------------ events from SSE
     public void onEvent(JSONObject ev) {
+        if (stopped || ev == null) return;
         String type = ev.optString("type");
         JSONObject s = ev.optJSONObject("session");
         if (s != null && id.equals(s.optString("id"))) { apply(s); return; }
@@ -86,7 +92,7 @@ public final class LiveRoom {
     }
 
     private void apply(JSONObject next) {
-        if (next == null) return;
+        if (stopped || next == null) return;
         session = next;
         String now = state();
         if (!now.equals(lastRenderedState)) render(); else updateClock();
@@ -96,6 +102,7 @@ public final class LiveRoom {
 
     // ------------------------------------------------------------------ rendering
     private void render() {
+        if (stopped) return;
         if (input != null) draft = Kit.text(input);
         lastRenderedState = state();
         String state = lastRenderedState;
@@ -197,7 +204,6 @@ public final class LiveRoom {
             if (started > 0) {
                 long left = Math.max(0L, started + total - System.currentTimeMillis());
                 clock.setText(String.format(Locale.US, "⏱ Remaining %02d:%02d", left / 60000L, (left / 1000L) % 60L));
-                if (left == 0L && pollCounter++ % 3 == 0) recover();
             }
         } else if ("preparing".equals(state)) {
             long until = parseMs(session.optString("preparationUntil"));
@@ -207,54 +213,72 @@ public final class LiveRoom {
 
     // ------------------------------------------------------------------ actions
     private void accept() {
+        if (stopped) return;
         kit.task("Accepting…", () -> {
+            if (stopped) return;
             JSONObject r = api.post("/live/sessions/" + enc(id) + "/accept", new JSONObject());
             JSONObject s = r.optJSONObject("session");
-            kit.ui(() -> { if (s != null) apply(s); kit.say("ஏற்கப்பட்டது."); });
+            if (stopped) return;
+            kit.ui(() -> { if (stopped) return; if (s != null) apply(s); kit.say("ஏற்கப்பட்டது."); });
         });
     }
 
     private void reject() {
+        if (stopped) return;
         kit.task("Rejecting…", () -> {
+            if (stopped) return;
             api.post("/live/sessions/" + enc(id) + "/reject", new JSONObject());
-            kit.ui(() -> { stop(); onClose.run(); });
+            if (stopped) return;
+            kit.ui(() -> { if (stopped) return; stop(); onClose.run(); });
         });
     }
 
     private void end(String reason) {
+        if (stopped) return;
         kit.task("Ending session…", () -> {
+            if (stopped) return;
             JSONObject r = api.post("/live/sessions/" + enc(id) + "/end", new JSONObject().put("reason", reason));
             JSONObject s = r.optJSONObject("session");
-            kit.ui(() -> { if (voice != null) { voice.close(); voice = null; } if (s != null) apply(s); else { stop(); onClose.run(); } });
+            if (stopped) return;
+            kit.ui(() -> { if (stopped) return; if (voice != null) { voice.close(); voice = null; } if (s != null) apply(s); else { stop(); onClose.run(); } });
         });
     }
 
     private void sendReady(boolean force) {
-        if (readySent && !force) return;
+        if (stopped || (readySent && !force)) return;
         readySent = true;
         kit.quiet(() -> {
             try {
+                if (stopped) return;
                 JSONObject r = api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", false));
                 JSONObject s = r.optJSONObject("session");
-                if (s != null) kit.ui(() -> apply(s));
-            } catch (Exception error) { readySent = false; kit.ui(() -> kit.say(error.getMessage())); }
+                if (!stopped && s != null) kit.ui(() -> { if (!stopped) apply(s); });
+            } catch (Exception error) {
+                readySent = false;
+                if (!stopped) kit.ui(() -> { if (!stopped) kit.say(error.getMessage()); });
+            }
         });
     }
 
     private void sendMessage() {
+        if (stopped || input == null) return;
         String text = Kit.text(input);
         if (text.isEmpty()) return;
         input.setText("");
         kit.quiet(() -> {
             try {
+                if (stopped) return;
                 JSONObject r = api.post("/live/sessions/" + enc(id) + "/messages", new JSONObject().put("text", text));
                 JSONObject m = r.optJSONObject("message");
-                if (m != null) kit.ui(() -> appendMessage(m));
-            } catch (Exception error) { kit.ui(() -> { kit.say(error.getMessage()); if (input != null) input.setText(text); }); }
+                if (!stopped && m != null) kit.ui(() -> { if (!stopped) appendMessage(m); });
+            } catch (Exception error) {
+                if (!stopped) kit.ui(() -> { if (!stopped) { kit.say(error.getMessage()); if (input != null) input.setText(text); } });
+            }
         });
     }
 
     private void appendMessage(JSONObject m) {
+        if (stopped || m == null) return;
         String mid = m.optString("id");
         if (!mid.isEmpty() && !seenMessages.add(mid)) return;
         boolean mine = api.uid().equals(m.optString("senderUid"));
@@ -264,35 +288,48 @@ public final class LiveRoom {
     }
 
     private void loadMessages() {
+        if (stopped || !loadingMessages.compareAndSet(false, true)) return;
         kit.quiet(() -> {
-            JSONObject r = api.get("/live/sessions/" + enc(id) + "/messages?afterMs=" + messageSinceMs + "&limit=100");
-            JSONArray list = r.optJSONArray("messages");
-            if (list == null) return;
-            kit.ui(() -> { for (int i = 0; i < list.length(); i++) { JSONObject m = list.optJSONObject(i); if (m != null) appendMessage(m); } });
+            try {
+                if (stopped) return;
+                JSONObject r = api.get("/live/sessions/" + enc(id) + "/messages?afterMs=" + messageSinceMs + "&limit=100");
+                JSONArray list = r.optJSONArray("messages");
+                if (stopped || list == null) return;
+                kit.ui(() -> {
+                    if (stopped) return;
+                    for (int i = 0; i < list.length(); i++) { JSONObject m = list.optJSONObject(i); if (m != null) appendMessage(m); }
+                });
+            } finally { loadingMessages.set(false); }
         });
     }
 
     // ------------------------------------------------------------------ WebRTC
     private void connectVoice() {
-        if (voiceStarting || voice != null) return;
+        if (stopped || voiceStarting || voice != null) return;
         host.requireMicrophone(() -> {
+            if (stopped || voiceStarting || voice != null) return;
             voiceStarting = true;
             kit.say("Voice connection தயாராகிறது…");
             kit.quiet(() -> {
+                if (stopped) { voiceStarting = false; return; }
                 JSONArray servers = null;
                 try { servers = api.get("/live/ice-config").optJSONArray("iceServers"); } catch (Exception ignored) { }
                 JSONArray ice = servers;
+                if (stopped) { voiceStarting = false; return; }
                 kit.ui(() -> {
+                    if (stopped) { voiceStarting = false; return; }
                     voice = new SmvVoice(kit.activity, isCustomer, new SmvVoice.Callback() {
                         @Override public void onSignal(String type, JSONObject payload) {
-                            kit.quiet(() -> api.post("/live/sessions/" + enc(id) + "/signal", new JSONObject().put("type", type).put("payload", payload)));
+                            if (stopped) return;
+                            kit.quiet(() -> { if (!stopped) api.post("/live/sessions/" + enc(id) + "/signal", new JSONObject().put("type", type).put("payload", payload)); });
                         }
-                        @Override public void onState(String s) {
-                            kit.ui(() -> { if (voiceStatus != null) voiceStatus.setText("Voice: " + s); });
-                            if ("connected".equals(s)) kit.quiet(() -> { api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", true)); });
-                            if ("failed".equals(s)) kit.ui(() -> kit.say("Voice network இணைப்பு தோல்வியடைந்தது."));
+                        @Override public void onState(String state) {
+                            if (stopped) return;
+                            kit.ui(() -> { if (!stopped && voiceStatus != null) voiceStatus.setText("Voice: " + state); });
+                            if ("connected".equals(state)) kit.quiet(() -> { if (!stopped) api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", true)); });
+                            if ("failed".equals(state)) kit.ui(() -> { if (!stopped) kit.say("Voice network இணைப்பு தோல்வியடைந்தது."); });
                         }
-                        @Override public void onError(String message) { kit.ui(() -> kit.say(message)); }
+                        @Override public void onError(String errorMessage) { if (!stopped) kit.ui(() -> { if (!stopped) kit.say(errorMessage); }); }
                     });
                     voice.start(ice);
                     voiceStarting = false;
@@ -306,10 +343,15 @@ public final class LiveRoom {
     }
 
     private void handleSignal(JSONObject sig) {
+        if (stopped || sig == null) return;
         String sid = sig.optString("id");
         if (!sid.isEmpty() && seenSignals.contains(sid)) return;
         if (api.uid().equals(sig.optString("senderUid"))) { seenSignals.add(sid); return; }
-        if (voice == null) { pendingSignals.add(sig); return; }
+        if (voice == null) {
+            if (pendingSignals.size() >= 128) pendingSignals.remove(0);
+            pendingSignals.add(sig);
+            return;
+        }
         JSONObject payload = sig.optJSONObject("payload");
         if (payload == null) return;
         if (voice.handleSignal(sig.optString("type"), payload)) {
@@ -320,18 +362,25 @@ public final class LiveRoom {
 
     // ------------------------------------------------------------------ recovery polling (SSE can drop in the background)
     private void recover() {
-        if (stopped) return;
+        if (stopped || !recovering.compareAndSet(false, true)) return;
         kit.quiet(() -> {
-            JSONObject r = api.get("/live/sessions/" + enc(id));
-            JSONObject s = r.optJSONObject("session");
-            if (s != null) kit.ui(() -> apply(s));
-            String state = s == null ? "" : s.optString("state");
-            if ("active".equals(state) && !isCall()) loadMessages();
-            if (isCall() && voice != null && ("connecting".equals(state) || "active".equals(state))) {
-                JSONObject sr = api.get("/live/sessions/" + enc(id) + "/signals?afterMs=" + Math.max(0L, signalSinceMs - 1L) + "&limit=100");
-                JSONArray list = sr.optJSONArray("signals");
-                if (list != null) kit.ui(() -> { for (int i = 0; i < list.length(); i++) { JSONObject sig = list.optJSONObject(i); if (sig != null) handleSignal(sig); } });
-            }
+            try {
+                if (stopped) return;
+                JSONObject response = api.get("/live/sessions/" + enc(id));
+                JSONObject currentSession = response.optJSONObject("session");
+                if (stopped) return;
+                if (currentSession != null) kit.ui(() -> { if (!stopped) apply(currentSession); });
+                String currentState = currentSession == null ? "" : currentSession.optString("state");
+                if ("active".equals(currentState) && !isCall()) loadMessages();
+                if (!stopped && isCall() && voice != null && ("connecting".equals(currentState) || "active".equals(currentState))) {
+                    JSONObject signalResponse = api.get("/live/sessions/" + enc(id) + "/signals?afterMs=" + Math.max(0L, signalSinceMs - 1L) + "&limit=100");
+                    JSONArray list = signalResponse.optJSONArray("signals");
+                    if (!stopped && list != null) kit.ui(() -> {
+                        if (stopped) return;
+                        for (int i = 0; i < list.length(); i++) { JSONObject sig = list.optJSONObject(i); if (sig != null) handleSignal(sig); }
+                    });
+                }
+            } finally { recovering.set(false); }
         });
     }
 
