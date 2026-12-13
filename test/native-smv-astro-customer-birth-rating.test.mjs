@@ -36,7 +36,7 @@ test("Render public Astrologer directory supplies approved-review average and co
   const end = server.indexOf("\n});", start);
   assert.ok(start >= 0 && end > start);
   const route = server.slice(start, end);
-  assert.match(route, /smv_reviews"\)\.orderBy\("createdAt","desc"\)\.limit\(1000\)\.get\(\)/);
+  assert.match(route, /smv_reviews"\)\.orderBy\("createdAt",\s*"desc"\)\.limit\(1000\)\.get\(\)/);
   assert.match(route, /review\.approved === true \|\| String\(review\.status \|\| ""\)\.toLowerCase\(\) === "approved"/);
   assert.match(route, /averageRating:typeof rating==="number"\?rating:0,reviewCount,ratingCount:reviewCount/);
 });
