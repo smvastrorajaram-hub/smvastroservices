@@ -1,0 +1,68 @@
+name: Validate SMV ASTRO Native Dashboards Only
+
+on:
+  push:
+    branches:
+      - feature/smv-astro-native-dashboards-pr850-20261213
+    paths:
+      - "smvastroproduction/**"
+      - "smvlive/**"
+      - "test/native-smv-astro-customer-dashboard.test.mjs"
+      - "test/native-smv-astro-dashboards-pr850.test.mjs"
+      - "test/android-permanent-release.test.mjs"
+      - ".github/workflows/validate-smv-astro-native-dashboards-only.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-astro-only:
+    name: SMV ASTRO Native regression and Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run SMV ASTRO-only regression tests
+        run: >-
+          node --test
+          test/android-permanent-release.test.mjs
+          test/native-smv-astro-customer-dashboard.test.mjs
+          test/native-smv-astro-dashboards-pr850.test.mjs
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Build only the SMV ASTRO Native Debug APK
+        run: gradle --no-daemon --console=plain :smvastroproduction:assembleDebug
+
+      - name: Upload SMV ASTRO Native Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ASTRO-NATIVE-DEBUG-APK
+          path: smvastroproduction/build/outputs/apk/debug/smvastroproduction-debug.apk
+          if-no-files-found: error
+          retention-days: 30
