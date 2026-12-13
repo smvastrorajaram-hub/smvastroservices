@@ -27,7 +27,8 @@ test("PR #850 dashboard improvements are ported only into the SMV ASTRO package"
 
 test("SMV ASTRO Admin application cards use structured rows and approval-aware controls", () => {
   const source = read(paths.admin);
-  assert.ok(source.includes("JsonView.card(kit, application)"));
+  assert.ok(source.includes("AstroNativeProfileView.singleBiography(application)"));
+  assert.ok(source.includes("JsonView.card(kit, visibleApplication)"));
   assert.ok(source.includes('kit.boxButton(box, "Approve"'));
   assert.ok(source.includes('kit.boxButton(box, "Reject"'));
   assert.ok(source.includes('if (!"approved".equals(status))'));
