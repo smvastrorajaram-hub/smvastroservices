@@ -292,6 +292,8 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("Math.min(start + 20"));
     assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 2);
     assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
+    assert.ok(source.includes("renderLiveBookingBatch(live, 0)"));
+    assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
   }
   const astrologerPaths = [
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
@@ -316,6 +318,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("renderAstrologerProfileBatch(list, 0)"));
     assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 3);
     assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
+    assert.ok(source.includes("renderOfferBatch(list, 0)"));
   }
 });
 
