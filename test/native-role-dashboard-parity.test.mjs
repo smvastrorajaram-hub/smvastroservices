@@ -38,11 +38,21 @@ test("SMV CUSTOMER Private Chat sends normalized ISO date and HH:MM birth time a
   assert.match(customer, /Enter a valid date in DD\/MM\/YYYY format/);
 });
 
-test("SMV ASTRO and CUSTOMER Native Private Chat validate name, birth details and question before creating an order", () => {
+test("SMV ASTRO and CUSTOMER Native Private Chat validate all required fields and send nested plus flat compatibility payloads", () => {
   for (const source of [astroCustomer, customer]) {
-    assert.match(source, /customerName\.length\(\) < 2/);
-    assert.match(source, /questionText\.isEmpty\(\)/);
-    assert.match(source, /birth = birthJson\(f, gender\)/);
+    assert.match(source, /customerName\\.length\\(\\) < 2/);
+    assert.match(source, /questionText\\.isEmpty\\(\\)/);
+    assert.match(source, /birth = birthJson\\(f, gender\\)/);
+    assert.match(source, /normalizePrivateChatGender\\(Kit\\.selected\\(gender\\)\\)/);
+    assert.match(source, /selected Astrologer ID is unavailable/);
+    assert.match(source, /Select your Gender before continuing/);
+    assert.match(source, /\\.put\\("birthDetails", birth\\)/);
+    assert.match(source, /\\.put\\("birthDate", birthDate\\)/);
+    assert.match(source, /\\.put\\("birthTime", birthTime\\)/);
+    assert.match(source, /\\.put\\("birthPlace", birthPlace\\)/);
+    assert.match(source, /\\.put\\("birthGender", genderValue\\)/);
+    assert.match(source, /\\.put\\("questionText", questionText\\)/);
+    assert.match(source, /\\.put\\("clientRequestId", requestId\\)/);
     assert.match(source, /Check your Date, Time and Place of Birth and try again/);
   }
 });
