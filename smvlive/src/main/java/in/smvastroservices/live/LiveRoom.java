@@ -82,6 +82,11 @@ public final class LiveRoom {
     private String other() {
         return isCustomer ? session.optString("astrologerName", "Astrologer") : session.optString("customerName", "Customer");
     }
+    private String ownName() {
+        String value = session.optString(isCustomer ? "customerName" : "astrologerName", "").trim();
+        if (value.isEmpty() || "null".equalsIgnoreCase(value)) return isCustomer ? "Customer" : "Astrologer";
+        return value;
+    }
 
     // ------------------------------------------------------------------ events from SSE
     public void onEvent(JSONObject ev) {
@@ -291,7 +296,7 @@ public final class LiveRoom {
         String mid = m.optString("id");
         if (!mid.isEmpty() && !seenMessages.add(mid)) return;
         boolean mine = api.uid().equals(m.optString("senderUid"));
-        transcript.append(mine ? ": " : other() + ": ").append(m.optString("text")).append("\n");
+        transcript.append((mine ? ownName() : other()) + ": ").append(m.optString("text")).append("\n");
         long ms = parseMs(m.optString("createdAt")); if (ms > messageSinceMs) messageSinceMs = ms;
         if (messagesView != null) messagesView.setText(transcript.toString());
     }
