@@ -1,5 +1,12 @@
 plugins { id "com.android.application" }
 
+def googleWebClientId = providers.gradleProperty("smvGoogleWebClientId")
+        .orElse(providers.environmentVariable("SMV_GOOGLE_WEB_CLIENT_ID"))
+        .getOrElse("299081899217-ht47n60l8t2c7gbo07nd4lpm8i51jk3m.apps.googleusercontent.com")
+if (!(googleWebClientId ==~ /^[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com$/)) {
+    throw new GradleException("SMV_GOOGLE_WEB_CLIENT_ID must be a valid Google OAuth Web Client ID.")
+}
+
 def releaseKeystorePath = providers.environmentVariable("SMV_ASTROLOGER_ANDROID_KEYSTORE_PATH").orNull
 def releaseKeystorePassword = providers.environmentVariable("SMV_ASTROLOGER_ANDROID_KEYSTORE_PASSWORD").orNull
 def releaseKeyAlias = providers.environmentVariable("SMV_ASTROLOGER_ANDROID_KEY_ALIAS").orNull
@@ -22,6 +29,7 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         buildConfigField "String", "SMV_FIREBASE_API_KEY", '"AIzaSyCKXyfZ9sjGmej7ygxHpzHNcNysMXHuvSs"'
+        buildConfigField "String", "SMV_GOOGLE_WEB_CLIENT_ID", '"' + googleWebClientId + '"'
     }
     buildFeatures { buildConfig true }
     signingConfigs {
@@ -42,6 +50,6 @@ android {
 }
 
 dependencies {
-    implementation project(":smvlive")
+    implementation project(":smvroleslive")
     implementation "io.getstream:stream-webrtc-android:1.3.8"
 }
