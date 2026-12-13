@@ -220,7 +220,10 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
 
     @Override protected void onResume() {
         super.onResume();
-        if (events != null && api != null && api.signedIn() && !sessionRole.isEmpty()) startEventStream();
+        if (events != null && api != null && api.signedIn() && !sessionRole.isEmpty()) {
+            if ("astrologer".equals(sessionRole)) registerPush();
+            startEventStream();
+        }
     }
 
 
