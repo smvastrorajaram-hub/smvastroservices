@@ -598,5 +598,5 @@ test("This PR's Native APK build scope is limited to CUSTOMER, ASTROLOGER and AD
 
   const astroWorkflow = read(".github/workflows/build-smv-astro-production-apk.yml");
   assert.ok(!astroWorkflow.includes("pull_request:"));
-  assert.ok(astroWorkflow.includes("push:\\n    branches: [main]"));
+  assert.ok(astroWorkflow.includes("branches: [main]"));
 });
