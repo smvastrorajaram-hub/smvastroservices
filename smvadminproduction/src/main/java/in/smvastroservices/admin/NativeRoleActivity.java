@@ -93,7 +93,7 @@ public final class NativeRoleActivity extends Activity implements Host {
         if (adminDash != null) { adminDash.leave(); adminDash = null; }
     }
     private void routeEvent(JSONObject event) { }
-    @Override public void openCheckout(JSONObject options, Host.PaymentCallback callback) { callback.onFailure(" app- Razorpay payment ."); }
+    @Override public void openCheckout(JSONObject options, Host.PaymentCallback callback) { callback.onFailure("Payment checkout is not available from this screen."); }
 
 
     private void base(String subtitle) {
@@ -618,7 +618,7 @@ public final class NativeRoleActivity extends Activity implements Host {
         setMessage(label);
         worker.execute(() -> {
             try { work.run(); }
-            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? " ." : error.getMessage())); }
+            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? "Something went wrong. Please try again." : error.getMessage())); }
         });
     }
     private interface Work { void run() throws Exception; }
