@@ -158,7 +158,11 @@ public final class JsonView {
 
         for (String key : PARAGRAPH_KEYS) {
             if (used.contains(key) || key.equals(titleKey)) continue;
-            String value = clean(o.optString(key));
+            Object rawValue = structured(o.opt(key));
+            String value;
+            if (rawValue instanceof JSONObject) value = summarize((JSONObject) rawValue);
+            else if (rawValue instanceof JSONArray) value = ((JSONArray) rawValue).length() + " items";
+            else value = clean(rawValue == null || rawValue == JSONObject.NULL ? "" : String.valueOf(rawValue));
             if (value.isEmpty()) continue;
             kit.addParagraph(box, value.length() > 400 ? value.substring(0, 400) + "\u2026" : value);
             used.add(key);
