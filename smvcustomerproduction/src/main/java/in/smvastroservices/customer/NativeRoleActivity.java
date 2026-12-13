@@ -54,7 +54,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         kit = new Kit(this, new NativeLiveUi(), "SMV CUSTOMER");
         showHome("");
         if (api.hasStoredLogin()) {
-            setMessage("Session …");
+            setMessage("Restoring session...");
             worker.execute(() -> {
                 try {
                     if (!api.restore()) { ui(() -> setMessage("")); return; }
@@ -90,7 +90,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         if (request == 7301) {
             Runnable next = micGranted; micGranted = null;
             if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && next != null) next.run();
-            else kit.say("Microphone   Live Call .");
+            else kit.say("Microphone permission is required for Live Calls.");
         }
     }
     private void leaveDashboards() {
@@ -135,57 +135,57 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private void showHome(String status) {
         base("SMV CUSTOMER");
-        heading("Login ");
-        email = field("Email ", "name@example.com", false);
-        password = field("Password ", "Password", true);
+        heading("Sign in");
+        email = field("Email", "name@example.com", false);
+        password = field("Password", "Password", true);
         button("Sign in with Google", () -> googleLogin());
         button("Sign in with Email", () -> login());
-        button("Forgot Password  ?", () -> sendPasswordReset());
+        button("Forgot Password?", () -> sendPasswordReset());
         registrationCard("Register", () -> showCustomerForm());
         
         if (status != null && !status.isEmpty()) setMessage(status);
     }
 
     private void showCustomerForm() {
-        base("  • Customer Registration");
-        heading("Customer details  ");
-        name = field("  Full name", "Your full name", false);
-        phone = field("  Mobile number", "+91", false);
-        email = field("Email ", "name@example.com", false);
-        password = field("Password ", "At least 6 characters", true);
-        button("Submit Customer Registration  ", () -> registerCustomer());
-        button("Back to Home  ", () -> showHome(""));
+        base("Customer Registration");
+        heading("Customer Details");
+        name = field("Full Name", "Your full name", false);
+        phone = field("Mobile Number", "+91", false);
+        email = field("Email", "name@example.com", false);
+        password = field("Password", "At least 6 characters", true);
+        button("Submit Customer Registration", () -> registerCustomer());
+        button("Back to Home", () -> showHome(""));
     }
 
     private void showAstrologerForm() {
         photoData = "";
-        base("  • Astrologer Registration");
-        heading("Account details  ");
-        name = field("  Full name", "Your full name", false);
-        phone = field("  Mobile number", "+91", false);
-        email = field("Email ", "name@example.com", false);
-        password = field("Password ", "At least 6 characters", true);
-        heading("Professional details  ");
-        specialization = field("Specialization ", "Vedic astrology", false);
-        experience = field("Experience in years ", "0", false);
-        bio = field("Professional bio ", "Describe your experience", false);
-        languages = field("Languages ", "Tamil, English", false);
+        base("Astrologer Registration");
+        heading("Account Details");
+        name = field("Full Name", "Your full name", false);
+        phone = field("Mobile Number", "+91", false);
+        email = field("Email", "name@example.com", false);
+        password = field("Password", "At least 6 characters", true);
+        heading("Professional Details");
+        specialization = field("Specialization", "Vedic astrology", false);
+        experience = field("Experience in Years", "0", false);
+        bio = field("Professional Bio", "Describe your experience", false);
+        languages = field("Languages", "Tamil, English", false);
         callRate = field("Live Call rate ₹/minute (1–30)", "5", false);
         chatRate = field("Live Chat rate ₹/minute (1–30)", "5", false);
-        heading("Payout details   ");
+        heading("Payout Details");
         bank = field("Bank name ", "Bank name", false);
-        account = field("Account holder name  ", "Name as per bank", false);
-        accountNo = field("Account number  ", "Account number", false);
+        account = field("Account Holder Name", "Name as per bank", false);
+        accountNo = field("Account Number", "Account number", false);
         ifsc = field("IFSC code", "IFSC", false);
         upi = field("UPI ID (optional)", "name@bank", false);
-        heading("Profile photo  ");
+        heading("Profile Photo");
         photoStatus = new TextView(this);
         NativeUi.styleCard(photoStatus);
-        photoStatus.setText("   No photo selected");
+        photoStatus.setText("No photo selected");
         page.addView(photoStatus, params());
-        button("Choose Photo   ", () -> pickPhoto());
-        button("Submit Astrologer Registration  ", () -> registerAstrologer());
-        button("Back to Home  ", () -> showHome(""));
+        button("Choose Photo", () -> pickPhoto());
+        button("Submit Astrologer Application", () -> registerAstrologer());
+        button("Back to Home", () -> showHome(""));
     }
 
     private JSONObject registerOrSignInFirebaseUser(String emailAddress, String passwordValue) throws Exception {
@@ -241,7 +241,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private void login() {
         String e = val(email), p = val(password);
-        if (e.isEmpty() || p.isEmpty()) { setMessage("Email  Password ."); return; }
+        if (e.isEmpty() || p.isEmpty()) { setMessage("Enter your Email and Password."); return; }
         task("Signing in...", () -> {
             JSONObject auth = post(FIREBASE + "signInWithPassword?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
                     new JSONObject().put("email", e).put("password", p).put("returnSecureToken", true), null);
@@ -252,20 +252,20 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     private void sendPasswordReset() {
         String address = val(email).trim();
         if (address.isEmpty()) {
-            setMessage("Password reset  Email  .");
+            setMessage("Enter the Email address associated with your account.");
             return;
         }
         task("Password reset request...", () -> {
             post(FIREBASE + "sendOobCode?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
                     new JSONObject().put("requestType", "PASSWORD_RESET").put("email", address), null);
-            ui(() -> showHome("Password reset link  Email  . Inbox Spam ."));
+            ui(() -> showHome("Password reset link sent. Check your inbox and spam folder."));
         });
     }
 
     private void registerCustomer() {
         String e = val(email), p = val(password), n = val(name), m = val(phone);
         if (e.isEmpty() || p.length() < 6 || n.isEmpty() || m.isEmpty()) {
-            setMessage(", , Email   6  Password ."); return;
+            setMessage("Enter your name, mobile number, Email and a password of at least 6 characters."); return;
         }
         task("Customer account creation...", () -> {
             JSONObject auth = registerOrSignInFirebaseUser(e, p);
@@ -274,8 +274,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                     new JSONObject().put("name", n).put("phone", m).put("language", "ta"), token);
             if (!profile.optBoolean("ok")) throw new Exception("Customer profile creation failed.");
             try { post(BACKEND + "/auth/send-verification-email", new JSONObject(), token); } catch (Exception ignored) { }
-            ui(() -> showHome(" . Customer ID: " + profile.optString("publicId") +
-                    ". Email verification   Login ."));
+            ui(() -> showHome("Customer registration successful. ID: " + profile.optString("publicId") + ". Verify your Email before signing in."));
         });
     }
 
@@ -286,7 +285,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                 val(languages).isEmpty() || val(bank).isEmpty() || val(account).isEmpty() ||
                 val(accountNo).isEmpty() || val(ifsc).isEmpty() || photoData.isEmpty() ||
                 exp < 0 || call < 1 || call > 30 || chat < 1 || chat > 30) {
-            setMessage("    Photo  . Call/Chat rate ₹1–₹30   .");
+            setMessage("Select a profile photo and set Live Call and Live Chat rates between ₹1 and ₹30 per minute.");
             return;
         }
         task("Astrologer registration...", () -> {
@@ -300,8 +299,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
             JSONObject result = post(BACKEND + "/register-astrologer-profile", payload, token);
             if (!result.optBoolean("ok")) throw new Exception("Astrologer application was not accepted.");
             try { post(BACKEND + "/auth/send-verification-email", new JSONObject(), token); } catch (Exception ignored) { }
-            ui(() -> showHome("  . ID: " + result.optString("publicId") +
-                    ". Admin Approval  Login ."));
+            ui(() -> showHome("Astrologer application submitted. ID: " + result.optString("publicId") + ". Your profile is pending Admin approval."));
         });
     }
 
@@ -338,11 +336,11 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         String id = val(adminAstrologerId).trim();
         String reason = val(adminRejectionReason).trim();
         if (id.isEmpty()) {
-            setMessage("Astrologer profile ID .");
+            setMessage("Enter the Astrologer profile ID.");
             return;
         }
         if (!approve && reason.isEmpty()) {
-            setMessage("  .");
+            setMessage("Enter a rejection reason.");
             return;
         }
         task(approve ? "Approving Astrologer..." : "Rejecting Astrologer...", () -> {
@@ -358,7 +356,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     private void respondToScheduledBooking(String action) {
         String id = val(astrologerBookingId).trim();
         if (id.isEmpty()) {
-            setMessage("Appointment document ID .");
+            setMessage("Enter a valid appointment ID.");
             return;
         }
         task(action.equals("accept") ? "Accepting booking..." : "Rejecting booking...", () -> {
@@ -371,7 +369,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private void showCustomerDashboard() {
         base("Customer Dashboard • ");
-        heading(" • Customer Dashboard");
+        heading("Customer Dashboard");
 
         dashboardSection("01", "Bookings & Consultations   ",
                 " ,      .");
@@ -385,7 +383,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                 " ,     Recharge Offers.");
         dashboardAction("My Wallet ", "Current wallet balance and account summary", "/wallet");
         dashboardAction("Wallet Transactions  ", "Credits, debits, reservations and refunds", "/wallet/transactions");
-        dashboardAction("Recharge Offers Recharge ", "Available wallet recharge offers", "/wallet/recharge-offers");
+        dashboardAction("Recharge Offers", "Available wallet recharge offers", "/wallet/recharge-offers");
 
         dashboardSection("03", "Reviews & Feedback ",
                 "    .");
@@ -395,7 +393,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private void showAstrologerDashboard() {
         base("Astrologer Dashboard • ");
-        heading(" • Astrologer Dashboard");
+        heading("Astrologer Dashboard");
         heading("Scheduled booking response  ");
         astrologerBookingId = field("Appointment document ID", "Appointments   ID", false);
         button("Accept scheduled booking ", () -> respondToScheduledBooking("accept"));
@@ -424,7 +422,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private void showAdminDashboard() {
         base("Admin Dashboard • ");
-        heading(" • Admin Dashboard");
+        heading("Admin Dashboard");
         heading("Astrologer application review   ");
         adminAstrologerId = field("Astrologer profile ID", "Applications   document ID", false);
         adminRejectionReason = field("Rejection reason  ", " ", false);
@@ -449,13 +447,13 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         dashboardSection("04", "Payments & Payouts    ",
                 "Withdrawals  Wallet transaction audit .");
         dashboardAction("Withdrawals  ", "Astrologer withdrawal requests and payout status", "/admin/withdrawals-data");
-        dashboardAction("Wallet Transaction Audit Wallet  ", "Platform wallet credits, debits and refunds", "/admin/wallet/transactions");
+        dashboardAction("Wallet Transaction Audit", "Platform wallet credits, debits and refunds", "/admin/wallet/transactions");
 
         dashboardSection("05", "Reviews, Content & App Releases ,   App ",
                 "Customer feedback, website content  Android app release management.");
         dashboardAction("Customer Reviews  ", "Review moderation and customer feedback", "/admin/reviews-data");
         dashboardAction("Website Content & Media  ", "Published content, blogs and downloadable media", "/admin/content");
-        dashboardAction("Android App Release Management Android App ", "Current Android app release and upload status", "/admin/android-app");
+        dashboardAction("Android App Release Management", "Current Android app release and upload status", "/admin/android-app");
         dashboardFooter();
     }
 
@@ -473,7 +471,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     }
 
     private void loadDashboardData(String title, String endpoint) {
-        if (sessionToken.isEmpty()) { showHome(" Login ."); return; }
+        if (sessionToken.isEmpty()) { showHome("Please sign in first."); return; }
         task(title + " loading...", () -> {
             JSONObject data = get(BACKEND + endpoint, sessionToken);
             ui(() -> {
@@ -482,12 +480,12 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                 dashboardRenderedItems = 0;
                 renderDashboardValue(title, data, 0);
                 if (dashboardRenderedItems >= 45) note("  .   Refresh .");
-                button("Back to Dashboard ", () -> {
+                button("Back to Dashboard", () -> {
                     if ("admin".equals(sessionRole)) showAdminDashboard();
                     else if ("customer".equals(sessionRole)) showCustomerDashboard();
                     else showAstrologerDashboard();
                 });
-                button("Logout ", () -> logout());
+                button("Logout", () -> logout());
             });
         });
     }
@@ -561,12 +559,12 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     }
 
     private void dashboardFooter() {
-        button("Refresh Dashboard ", () -> {
+        button("Refresh Dashboard", () -> {
             if ("admin".equals(sessionRole)) showAdminDashboard();
             else if ("customer".equals(sessionRole)) showCustomerDashboard();
             else showAstrologerDashboard();
         });
-        button("Logout ", () -> logout());
+        button("Logout", () -> logout());
     }
 
     private void logout() { logout("  ."); }
