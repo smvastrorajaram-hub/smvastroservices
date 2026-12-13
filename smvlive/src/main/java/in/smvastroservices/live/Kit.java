@@ -22,16 +22,40 @@ public final class Kit {
     public final LiveUi ui;
     private final String brand;
     private final ExecutorService worker = Executors.newFixedThreadPool(3);
+    private volatile boolean destroyed = false;
+    private volatile long screenGeneration = 0L;
+    private final ThreadLocal<Long> workGeneration = new ThreadLocal<>();
     public LinearLayout page;
     private TextView message;
     private ScrollView scroll;
 
     public Kit(Activity activity, LiveUi ui, String brand) { this.activity = activity; this.ui = ui; this.brand = brand; }
 
-    public void destroy() { worker.shutdownNow(); }
+    public void destroy() {
+        destroyed = true;
+        screenGeneration++;
+        worker.shutdownNow();
+    }
+
+    private long currentGeneration() {
+        Long inherited = workGeneration.get();
+        return inherited == null ? screenGeneration : inherited;
+    }
+
+    private void runWork(long generation, Work work) throws Exception {
+        Long previous = workGeneration.get();
+        workGeneration.set(generation);
+        try { work.run(); }
+        finally {
+            if (previous == null) workGeneration.remove();
+            else workGeneration.set(previous);
+        }
+    }
 
     /** Start a fresh screen. */
     public void begin(String subtitle) {
+        if (destroyed) return;
+        screenGeneration++;
         scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         page = new LinearLayout(activity);
@@ -45,23 +69,48 @@ public final class Kit {
         activity.setContentView(scroll);
     }
 
-    public void ui(Runnable action) { activity.runOnUiThread(action); }
-
-    public void say(String text) { if (message != null) message.setText(text == null ? "" : text); }
-
-    public void task(String label, Work work) {
-        say(label);
-        worker.execute(() -> {
-            try { work.run(); }
-            catch (Exception error) {
-                String m = error.getMessage();
-                ui(() -> say(m == null || m.isEmpty() ? "செயல்பாடு தோல்வியடைந்தது." : m));
-            }
+    public void ui(Runnable action) {
+        long generation = currentGeneration();
+        if (destroyed || action == null || generation != screenGeneration) return;
+        activity.runOnUiThread(() -> {
+            if (!destroyed && generation == screenGeneration && !activity.isFinishing() && !activity.isDestroyed()) action.run();
         });
     }
 
+    public void say(String text) {
+        if (!destroyed && currentGeneration() == screenGeneration && message != null)
+            message.setText(text == null ? "" : text);
+    }
+
+    public void task(String label, Work work) {
+        if (destroyed || work == null) return;
+        long generation = currentGeneration();
+        if (generation != screenGeneration) return;
+        say(label);
+        try {
+            worker.execute(() -> {
+                if (destroyed || generation != screenGeneration) return;
+                try { runWork(generation, work); }
+                catch (Exception error) {
+                    String m = error.getMessage();
+                    ui(() -> say(m == null || m.isEmpty() ? "செயல்பாடு தோல்வியடைந்தது." : m));
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+    }
+
     /** Run background work without changing the status line (used by pollers). */
-    public void quiet(Work work) { worker.execute(() -> { try { work.run(); } catch (Exception ignored) { } }); }
+    public void quiet(Work work) {
+        if (destroyed || work == null) return;
+        long generation = currentGeneration();
+        if (generation != screenGeneration) return;
+        try {
+            worker.execute(() -> {
+                if (destroyed || generation != screenGeneration) return;
+                try { runWork(generation, work); } catch (Exception ignored) { }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+    }
 
     public LinearLayout.LayoutParams params() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -110,6 +159,18 @@ public final class Kit {
     public Button button(String label, Runnable action) {
         Button view = new Button(activity); view.setText(label); ui.styleButton(view);
         view.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp); return view;
+    }
+
+    /** A one-shot action button for pagination / Load more controls. */
+    public Button buttonOnce(String label, Runnable action) {
+        Button view = new Button(activity); view.setText(label); ui.styleButton(view);
+        view.setOnClickListener(v -> {
+            if (!view.isEnabled() || destroyed) return;
+            view.setEnabled(false);
+            view.setText("Loading…");
+            action.run();
+        });
         LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp); return view;
     }
 

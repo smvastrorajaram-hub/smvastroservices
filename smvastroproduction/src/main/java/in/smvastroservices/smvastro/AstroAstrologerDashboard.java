@@ -115,6 +115,15 @@ public final class AstroAstrologerDashboard {
         });
     }
 
+    private void renderIncomingBookingBatch(JSONArray bookings, int start) {
+        int end = Math.min(start + 20, bookings.length());
+        for (int i = start; i < end; i++) {
+            JSONObject booking = bookings.optJSONObject(i);
+            if (booking != null) showIncomingBooking(booking);
+        }
+        if (end < bookings.length()) kit.buttonOnce("மேலும் Incoming Requests / Load more (" + (bookings.length() - end) + ")", () -> renderIncomingBookingBatch(bookings, end));
+    }
+
     private void showIncomingBooking(JSONObject booking) {
         String id = booking.optString("id").trim();
         if (id.isEmpty()) return;
@@ -222,25 +231,31 @@ public final class AstroAstrologerDashboard {
             kit.ui(() -> {
                 stopRing();
                 if (list == null || list.length() == 0) kit.note("நிலுவை booking எதுவும் இல்லை.");
-                else for (int i = 0; i < list.length(); i++) {
-                    JSONObject b = list.optJSONObject(i);
-                    if (b == null) continue;
-                    String bid = android.net.Uri.encode(b.optString("id"));
-                    kit.note("Customer: " + b.optString("customerName") + "\nMode: " + b.optString("mode") + " • " + b.optString("minutes") + " min\nStatus: " + b.optString("status")
-                        + "\nBooking ID: " + b.optString("id"));
-                    kit.button("Accept / ஏற்கவும்", () -> kit.task("Accepting…", () -> {
-                        JSONObject r = api.post("/live/bookings/" + bid + "/accept", new JSONObject());
-                        JSONObject s = r.optJSONObject("session");
-                        kit.ui(() -> { if (s != null) openRoom(s); else pendingBookings(); });
-                    }));
-                    kit.button("Reject / நிராகரிக்கவும்", () -> kit.task("Rejecting…", () -> {
-                        api.post("/live/bookings/" + bid + "/reject", new JSONObject());
-                        kit.ui(this::pendingBookings);
-                    }));
-                }
+                else renderPendingBookingBatch(list, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderPendingBookingBatch(JSONArray list, int start) {
+        int end = Math.min(start + 20, list.length());
+        for (int i = start; i < end; i++) {
+            JSONObject booking = list.optJSONObject(i);
+            if (booking == null) continue;
+            String bid = android.net.Uri.encode(booking.optString("id"));
+            kit.note("Customer: " + booking.optString("customerName") + "\nMode: " + booking.optString("mode") + " • " + booking.optString("minutes") + " min\nStatus: " + booking.optString("status")
+                + "\nBooking ID: " + booking.optString("id"));
+            kit.button("Accept / ஏற்கவும்", () -> kit.task("Accepting…", () -> {
+                JSONObject response = api.post("/live/bookings/" + bid + "/accept", new JSONObject());
+                JSONObject session = response.optJSONObject("session");
+                kit.ui(() -> { if (session != null) openRoom(session); else pendingBookings(); });
+            }));
+            kit.button("Reject / நிராகரிக்கவும்", () -> kit.task("Rejecting…", () -> {
+                api.post("/live/bookings/" + bid + "/reject", new JSONObject());
+                kit.ui(this::pendingBookings);
+            }));
+        }
+        if (end < list.length()) kit.buttonOnce("மேலும் கோரிக்கைகள் / Load more (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
     }
 
     private void appointments() {
@@ -289,10 +304,7 @@ public final class AstroAstrologerDashboard {
                 if (incoming == null || incoming.length() == 0) {
                     kit.note("தற்போது incoming booking requests இல்லை.");
                 } else {
-                    for (int i = 0; i < incoming.length(); i++) {
-                        JSONObject booking = incoming.optJSONObject(i);
-                        if (booking != null) showIncomingBooking(booking);
-                    }
+                    renderIncomingBookingBatch(incoming, 0);
                 }
 
                 kit.heading("Active & Recent Live Sessions / நடப்பு மற்றும் முந்தைய அமர்வுகள்");
@@ -330,18 +342,24 @@ public final class AstroAstrologerDashboard {
             JSONArray list = api.get("/astrologer/private-chat/questions").optJSONArray("questions");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) kit.note("கேள்விகள் எதுவும் இல்லை.");
-                else for (int i = 0; i < list.length(); i++) {
-                    JSONObject q = list.optJSONObject(i);
-                    if (q == null) continue;
-                    kit.card(q.optString("customerName", "Customer") + " • " + q.optString("status"),
-                        q.optString("question") + "\nQuestion ID: " + q.optString("questionId", q.optString("id"))
-                            + "\nPayment ID: " + q.optString("customerPaymentId", q.optString("paymentId", "—"))
-                            + "\nSubmitted: " + q.optString("submittedAt", "—")
-                            + " · Answer: " + q.optString("answerSubmittedAt", "—"), () -> answerForm(q));
-                }
+                else renderPrivateQuestionBatch(list, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderPrivateQuestionBatch(JSONArray questions, int start) {
+        int end = Math.min(start + 20, questions.length());
+        for (int i = start; i < end; i++) {
+            JSONObject question = questions.optJSONObject(i);
+            if (question == null) continue;
+            kit.card(question.optString("customerName", "Customer") + " • " + question.optString("status"),
+                question.optString("question") + "\nQuestion ID: " + question.optString("questionId", question.optString("id"))
+                    + "\nPayment ID: " + question.optString("customerPaymentId", question.optString("paymentId", "—"))
+                    + "\nSubmitted: " + question.optString("submittedAt", "—")
+                    + " · Answer: " + question.optString("answerSubmittedAt", "—"), () -> answerForm(question));
+        }
+        if (end < questions.length()) kit.buttonOnce("மேலும் கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
     }
 
     private void answerForm(JSONObject q) {

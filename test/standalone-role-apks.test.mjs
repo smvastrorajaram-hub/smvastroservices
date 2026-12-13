@@ -227,3 +227,148 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
     assert.match(home, /My Live Sessions/);
   }
 });
+
+
+test("Shared LiveRoom polling and delayed callbacks stop cleanly when a room is left", () => {
+  const room = read("smvlive/src/main/java/in/smvastroservices/live/LiveRoom.java");
+  assert.ok(room.includes("private volatile boolean stopped = false"));
+  assert.ok(room.includes("AtomicBoolean recovering"));
+  assert.ok(room.includes("recovering.compareAndSet(false, true)"));
+  assert.ok(room.includes("AtomicBoolean loadingMessages"));
+  assert.ok(room.includes("loadingMessages.compareAndSet(false, true)"));
+  assert.ok(!room.includes("pollCounter"));
+  assert.ok(room.includes("if (stopped) return;"));
+  assert.ok(room.includes("pendingSignals.size() >= 128"));
+});
+
+test("Shared SSE and HTTP clients close connections and ignore stale listeners", () => {
+  const events = read("smvlive/src/main/java/in/smvastroservices/live/SmvEvents.java");
+  assert.ok(events.includes("generation++;"));
+  assert.ok(events.includes("listener = null;"));
+  assert.ok(events.includes("try (BufferedReader reader ="));
+  assert.ok(events.includes("listener == target"));
+  const api = read("smvlive/src/main/java/in/smvastroservices/live/SmvApi.java");
+  assert.ok(api.includes("finally { c.disconnect(); }"));
+  assert.ok(api.includes("try (java.io.OutputStream output = c.getOutputStream())"));
+  assert.ok(api.includes("c.setUseCaches(false)"));
+});
+
+test("Native Activity teardown releases dashboards before workers and guards late UI tasks", () => {
+  const paths = [
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/NativeRoleActivity.java",
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/NativeRoleActivity.java",
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java"
+  ];
+  for (const path of paths) {
+    const source = read(path);
+    const destroyStart = source.indexOf("@Override protected void onDestroy()");
+    const destroyEnd = source.indexOf("// ---- Host", destroyStart);
+    const destroy = source.slice(destroyStart, destroyEnd);
+    assert.ok(destroy.includes("leaveDashboards();"), path);
+    assert.ok(destroy.indexOf("leaveDashboards();") < destroy.indexOf("worker.shutdownNow()"), path);
+    assert.ok(destroy.includes("activityDestroyed = true;"), path);
+    assert.ok(source.includes("if (activityDestroyed || action == null) return;"), path);
+    assert.ok(source.includes("!activityDestroyed && !isFinishing() && !isDestroyed()"), path);
+    const requestStart = source.indexOf("private JSONObject request(String address");
+    const requestEnd = source.indexOf("private void task(String label", requestStart);
+    const request = source.slice(requestStart, requestEnd);
+    assert.ok(request.includes("finally {"), path);
+    assert.ok(request.includes("connection.disconnect();"), path);
+    assert.ok(request.includes("try (java.io.OutputStream output = connection.getOutputStream())"), path);
+  }
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.ok(kit.includes("destroyed = true"));
+  assert.ok(kit.includes("activity.isDestroyed()"));
+  assert.ok(kit.includes("RejectedExecutionException"));
+});
+
+test("Large Customer, Astrologer and Admin lists render in bounded batches", () => {
+  const customerPaths = [
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
+  ];
+  for (const path of customerPaths) {
+    const source = read(path);
+    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start)"));
+    assert.ok(source.includes("private void renderReviewBatch(JSONArray reviews, int start)"));
+    assert.ok(source.includes("Math.min(start + 20"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 2);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
+    assert.ok(source.includes("renderLiveBookingBatch(live, 0)"));
+    assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
+  }
+  const astrologerPaths = [
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+  ];
+  for (const path of astrologerPaths) {
+    const source = read(path);
+    assert.ok(source.includes("renderPendingBookingBatch(list, 0)"));
+    assert.ok(source.includes("renderIncomingBookingBatch(incoming, 0)"));
+    assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 3);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
+  }
+  const adminPaths = [
+    "smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAdminDashboard.java"
+  ];
+  for (const path of adminPaths) {
+    const source = read(path);
+    assert.ok(source.includes("renderApplicationBatch(rows, reason, 0)"));
+    assert.ok(source.includes("renderQualificationQuestionBatch(questions, 0)"));
+    assert.ok(source.includes("renderAstrologerProfileBatch(list, 0)"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 3);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
+    assert.ok(source.includes("renderOfferBatch(list, 0)"));
+  }
+});
+
+
+test("WebRTC call teardown disposes native resources and ignores late SDP callbacks", () => {
+  const voice = read("smvlive/src/main/java/in/smvastroservices/live/SmvVoice.java");
+  assert.match(voice, /private volatile boolean remoteSet = false, closed = false/);
+  assert.match(voice, /if \(closed \|\| peer != activePeer\) return/);
+  assert.match(voice, /oldPeer\.close\(\)/);
+  assert.match(voice, /oldPeer\.dispose\(\)/);
+  assert.match(voice, /oldTrack\.dispose\(\)/);
+  assert.match(voice, /oldSource\.dispose\(\)/);
+  assert.match(voice, /oldFactory\.dispose\(\)/);
+  assert.match(voice, /queuedIce\.clear\(\)/);
+});
+
+test("Pagination controls are one-shot to prevent duplicate cards on repeated taps", () => {
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.match(kit, /public Button buttonOnce\(String label, Runnable action\)/);
+  assert.match(kit, /view\.setEnabled\(false\)/);
+  assert.match(kit, /if \(!view\.isEnabled\(\) \|\| destroyed\) return/);
+});
+
+
+test("All four native applications disable automatic backup of local session preferences", () => {
+  const manifests = [
+    "smvastroproduction/src/main/AndroidManifest.xml",
+    "smvcustomerproduction/src/main/AndroidManifest.xml",
+    "smvastrologerproduction/src/main/AndroidManifest.xml",
+    "smvadminproduction/src/main/AndroidManifest.xml"
+  ];
+  for (const path of manifests) {
+    const manifest = read(path);
+    assert.match(manifest, /android:allowBackup="false"/, path);
+    assert.match(manifest, /android:usesCleartextTraffic="false"/, path);
+  }
+});
+
+
+test("Shared Kit discards stale asynchronous work after navigation to another screen", () => {
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.match(kit, /private volatile long screenGeneration = 0L/);
+  assert.match(kit, /private final ThreadLocal<Long> workGeneration/);
+  assert.match(kit, /screenGeneration\+\+/);
+  assert.match(kit, /private long currentGeneration\(\)/);
+  assert.match(kit, /private void runWork\(long generation, Work work\)/);
+  assert.match(kit, /generation != screenGeneration/);
+  assert.match(kit, /runWork\(generation, work\)/);
+  assert.match(kit, /generation == screenGeneration && !activity\.isFinishing\(\)/);
+});

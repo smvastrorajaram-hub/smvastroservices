@@ -33,6 +33,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     private static final String AUTHZ = "https://smvastroservices.onrender.com/account/role";
     private static final int PICK_PHOTO = 41;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private volatile boolean activityDestroyed = false;
     private LinearLayout page;
     private TextView message, photoStatus;
     private EditText email, password, name, phone, specialization, experience, bio, languages,
@@ -62,7 +63,16 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
             });
         }
     }
-    @Override protected void onDestroy() { events.stop(); kit.destroy(); worker.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        activityDestroyed = true;
+        leaveDashboards();
+        if (events != null) events.stop();
+        if (kit != null) kit.destroy();
+        worker.shutdownNow();
+        micGranted = null;
+        paymentCallback = null;
+        super.onDestroy();
+    }
 
     // ---- Host: services the shared online dashboards (smvlive) need from this app
     @Override public Kit kit() { return kit; }
@@ -561,24 +571,35 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
 
     private JSONObject request(String address, String method, JSONObject body, String token) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
-        connection.setRequestMethod(method);
-        connection.setConnectTimeout(20000); connection.setReadTimeout(30000);
-        connection.setRequestProperty("Accept", "application/json");
-        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
-        if (body != null) {
-            connection.setDoOutput(true); connection.setRequestProperty("Content-Type", "application/json");
-            connection.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
+        int code;
+        String raw;
+        try {
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(30000);
+            connection.setRequestProperty("Accept", "application/json");
+            if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                try (java.io.OutputStream output = connection.getOutputStream()) {
+                    output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            code = connection.getResponseCode();
+            InputStream input = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            if (input != null) {
+                try (InputStream stream = input) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = stream.read(buffer)) > 0) output.write(buffer, 0, count);
+                }
+            }
+            raw = new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } finally {
+            connection.disconnect();
         }
-        int code = connection.getResponseCode();
-        InputStream input = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        if (input != null) {
-            byte[] buffer = new byte[8192]; int count;
-            while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
-            input.close();
-        }
-        String raw = new String(output.toByteArray(), StandardCharsets.UTF_8);
-        connection.disconnect();
         JSONObject json;
         try { json = new JSONObject(raw); }
         catch (Exception error) { throw new Exception("Server response invalid (HTTP " + code + ")."); }
@@ -595,7 +616,12 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         });
     }
     private interface Work { void run() throws Exception; }
-    private void ui(Runnable action) { runOnUiThread(action); }
+    private void ui(Runnable action) {
+        if (activityDestroyed || action == null) return;
+        runOnUiThread(() -> {
+            if (!activityDestroyed && !isFinishing() && !isDestroyed()) action.run();
+        });
+    }
     private String val(EditText field) { return field == null ? "" : field.getText().toString().trim(); }
     private double num(EditText field) { try { return Double.parseDouble(val(field)); } catch (Exception ignored) { return 0; } }
 
