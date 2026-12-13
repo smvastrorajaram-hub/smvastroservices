@@ -94,7 +94,7 @@ test("Each separate Native role app has its own profile normalizer in its own Ja
   }
 });
 
-test("Premium icon artwork is not regenerated or replaced as part of the dashboard parity update", () => {
+test("CUSTOMER and ASTROLOGER keep their own adaptive vector launcher layers after dashboard parity updates", () => {
   const manifestAndResources = [
     ["smvcustomerproduction", "smv_customer"],
     ["smvastrologerproduction", "smv_astrologer"]

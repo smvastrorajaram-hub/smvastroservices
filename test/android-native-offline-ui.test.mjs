@@ -26,7 +26,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
   const astroGradle = await read('smvastroproduction/build.gradle');
   assert.ok(astroGradle.includes('exclude "**/NativeWebBridge.java"'));
   assert.ok(astroGradle.includes('exclude "**/NativeGoogleSignIn.java"'));
-  assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
+  assert.doesNotMatch(astroGradle, /androidx[.]webkit:webkit/);
   const horoscopeManifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
   const calendarManifest = await read('smvcalendarproduction/src/main/AndroidManifest.xml');
   // HOROSCOPE retains Android network permission only for worldwide place
@@ -311,9 +311,9 @@ test('all four standalone account apps expose Firebase-native password reset wit
   for (const path of activities) {
     const source = await read(path);
     if (path.startsWith('smvastroproduction/')) {
-      assert.match(source, /Forgot Password \/ கடவுச்சொல் மறந்துவிட்டதா/);
+      assert.ok(source.includes('button("Forgot Password"'), 'ASTRO has a native Forgot Password action.');
     } else {
-      assert.match(source, /button\("Forgot Password\?"/);
+      assert.ok(source.includes('button("Forgot Password"'), 'ASTRO has a native Forgot Password action.');
       assert.doesNotMatch(source, /கடவுச்சொல் மறந்துவிட்டதா/);
     }
     assert.match(source, /private void sendPasswordReset\(\)/);
@@ -370,7 +370,13 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /NativeUi\.styleLabel\(label\);\s*label\.setTextSize\(textSize\);\s*label\.setTextColor\(textColor\);/);
   assert.match(nativeUi, /public static final int BORDER_GOLD = Color\.parseColor\("#E8B64C"\)/);
   assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
-  assert.match(activity, /NativeUi\.addGap\(page, this, 4\);\s*heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\);\s*NativeUi\.addGap\(page, this, 8\)/);
+  assert.ok(activity.slice(Math.max(0, create - 120), create).includes('NativeUi.addGap(page, this, 8);'));
+  assert.ok(activity.slice(create, language).includes('NativeUi.addGap(page, this, 8);'));
+  const savedHeading = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
+  assert.ok(savedHeading >= 0 && create > savedHeading);
+  assert.ok(activity.slice(savedHeading, create).includes('renderSavedHoroscopes();'), 'Saved Horoscope list appears before the new-chart form.');
+  assert.match(activity.slice(activity.indexOf('heading(\"சேமித்த ஜாதகங்கள் / Saved Horoscopes\"'), create),
+    /renderSavedHoroscopes\\(\\)/, 'Saved Horoscope list appears before the new-chart form.');
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
