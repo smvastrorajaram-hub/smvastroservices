@@ -13,7 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
-import in.smvastroservices.live.*;
 import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -23,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class NativeRoleActivity extends Activity implements Host {
+public final class NativeRoleActivity extends Activity {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
     private static final String BACKEND = "https://smvastroservices.onrender.com";
     private static final String AUTHZ = "https://smvastroservices.onrender.com/account/role";
@@ -34,64 +33,10 @@ public final class NativeRoleActivity extends Activity implements Host {
     private EditText email, password, name, phone, specialization, experience, bio, languages,
             callRate, chatRate, bank, account, accountNo, ifsc, upi;
     private EditText adminAstrologerId, adminRejectionReason, astrologerBookingId;
-    private SmvApi api;
-    private SmvEvents events;
-    private Kit kit;
-    private CustomerDashboard customerDash;
-    private AstrologerDashboard astrologerDash;
-    private AdminDashboard adminDash;
-    private Runnable micGranted;
-    private Host.PaymentCallback paymentCallback;
     private String photoData = "", sessionToken = "", sessionUid = "", sessionRole = "";
 
-    @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        api = new SmvApi(this, BuildConfig.SMV_FIREBASE_API_KEY);
-        events = new SmvEvents(this, api);
-        kit = new Kit(this, new NativeLiveUi(), "SMV ASTROLOGER");
-        showHome("");
-        if (api.hasStoredLogin()) {
-            setMessage("Session மீட்கப்படுகிறது…");
-            worker.execute(() -> {
-                try {
-                    if (!api.restore()) { ui(() -> setMessage("")); return; }
-                    authorize(new JSONObject().put("idToken", api.token()).put("localId", api.uid()));
-                } catch (Exception error) { ui(() -> setMessage("")); }
-            });
-        }
-    }
-    @Override protected void onDestroy() { events.stop(); kit.destroy(); worker.shutdownNow(); super.onDestroy(); }
-
-    // ---- Host: services the shared online dashboards (smvlive) need from this app
-    @Override public Kit kit() { return kit; }
-    @Override public SmvApi api() { return api; }
-    @Override public SmvEvents events() { return events; }
-    @Override public String brand() { return "SMV ASTROLOGER"; }
-    @Override public void logout(String message) { leaveDashboards(); events.stop(); api.signOutLocal(); sessionToken = ""; sessionUid = ""; sessionRole = ""; showHome(message); }
-    @Override public void requireMicrophone(Runnable whenGranted) {
-        if (android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { whenGranted.run(); return; }
-        micGranted = whenGranted;
-        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7301);
-    }
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(request, permissions, results);
-        if (request == 7301) {
-            Runnable next = micGranted; micGranted = null;
-            if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && next != null) next.run();
-            else kit.say("Microphone அனுமதி இல்லாமல் Live Call இயங்காது.");
-        }
-    }
-    private void leaveDashboards() {
-        if (customerDash != null) { customerDash.leave(); customerDash = null; }
-        if (astrologerDash != null) { astrologerDash.leave(); astrologerDash = null; }
-        if (adminDash != null) { adminDash.leave(); adminDash = null; }
-    }
-    private void routeEvent(JSONObject event) {
-        if (customerDash != null) customerDash.onEvent(event);
-        if (astrologerDash != null) astrologerDash.onEvent(event);
-    }
-    @Override public void openCheckout(JSONObject options, Host.PaymentCallback callback) { callback.onFailure("இந்த app-ல் Razorpay payment இல்லை."); }
-
+    @Override protected void onCreate(Bundle state) { super.onCreate(state); showHome(""); }
+    @Override protected void onDestroy() { worker.shutdownNow(); super.onDestroy(); }
 
     private void base(String subtitle) {
         ScrollView scroll = new ScrollView(this);
@@ -247,7 +192,6 @@ public final class NativeRoleActivity extends Activity implements Host {
 
     private void authorize(JSONObject auth) throws Exception {
         String token = auth.getString("idToken");
-        api.adoptAuth(auth, val(email));
         JSONObject result = get(AUTHZ, token);
         if (!result.optBoolean("success") && !result.optBoolean("ok"))
             throw new Exception("Server authorization failed.");
@@ -261,17 +205,10 @@ public final class NativeRoleActivity extends Activity implements Host {
 
     private void openDashboard(String role, String token, String uid) {
         sessionRole = role; sessionToken = token; sessionUid = uid;
-        api.setRole(role, true);
         ui(() -> {
-            leaveDashboards();
-            if ("admin".equals(role)) { adminDash = new AdminDashboard(this); adminDash.show(); }
-            else if ("customer".equals(role)) {
-                customerDash = new CustomerDashboard(this); customerDash.show();
-                events.start(new SmvEvents.Listener() { @Override public void onEvent(JSONObject e) { routeEvent(e); } @Override public void onState(boolean c) { } });
-            } else {
-                astrologerDash = new AstrologerDashboard(this); astrologerDash.show();
-                events.start(new SmvEvents.Listener() { @Override public void onEvent(JSONObject e) { routeEvent(e); } @Override public void onState(boolean c) { } });
-            }
+            if ("admin".equals(role)) showAdminDashboard();
+            else if ("customer".equals(role)) showCustomerDashboard();
+            else showAstrologerDashboard();
         });
     }
 
@@ -513,7 +450,10 @@ public final class NativeRoleActivity extends Activity implements Host {
         button("Logout / வெளியேறு", () -> logout());
     }
 
-    private void logout() { logout("நீங்கள் பாதுகாப்பாக வெளியேறிவிட்டீர்கள்."); }
+    private void logout() {
+        sessionToken = ""; sessionUid = ""; sessionRole = "";
+        showHome("நீங்கள் பாதுகாப்பாக வெளியேறிவிட்டீர்கள்.");
+    }
 
     private void pickPhoto() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
