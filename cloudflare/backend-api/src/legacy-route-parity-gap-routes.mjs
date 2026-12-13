@@ -1110,7 +1110,10 @@ export function registerLegacyRouteParityGapRoutes({
       if (token.length < 30 || token.length > 8192 || /\s/.test(token)) {
         return res.status(400).json({ success: false, error: 'The browser push token is invalid. Enable Background Alerts again.' });
       }
-      const platform = String(req.body?.platform || 'web').trim().toLowerCase();
+      const requestedPlatform = String(req.body?.platform || 'web').trim().toLowerCase();
+      // v8.6 Native ASTRO sent the legacy reversed spelling. Persist one
+      // canonical platform so push delivery includes both old and new apps.
+      const platform = requestedPlatform === 'android-native' ? 'native-android' : requestedPlatform;
       if (!['web', 'native-android'].includes(platform)) return res.status(400).json({
         success: false, error: 'Unsupported background alert platform.'
       });
