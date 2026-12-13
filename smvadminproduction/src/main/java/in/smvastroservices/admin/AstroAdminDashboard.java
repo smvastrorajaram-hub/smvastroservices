@@ -174,8 +174,8 @@ public final class AstroAdminDashboard {
         Spinner enabled = kit.choice("Status", "OFF — Do not award", "ON — Award");
         if (o != null) {
             name.setText(o.optString("name"));
-            min.setText(String.valueOf(o.optLong("minimumRechargeAmountPaise") 100d));
-            bonus.setText(String.format(java.util.Locale.US, "%.2f", o.optLong("bonusCreditAmountPaise") 100d));
+            min.setText(String.valueOf(o.optLong("minimumRechargeAmountPaise") / 100d));
+            bonus.setText(String.format(java.util.Locale.US, "%.2f", o.optLong("bonusCreditAmountPaise") / 100d));
             per.setText(String.valueOf(o.optInt("perCustomerLimit")));
             total.setText(String.valueOf(o.optInt("totalUsageLimit")));
             priority.setText(String.valueOf(o.optInt("priority")));
