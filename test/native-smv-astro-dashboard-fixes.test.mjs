@@ -63,17 +63,19 @@ test("Native Google sign-in matches the gold action buttons and Astrologer Bio i
 
 test("Customer Astrologer profile actions are compact and Live modes respect public availability", () => {
   const source = read(customerPath);
-  const start = source.indexOf("private void astrologerActions");
-  const end = source.indexOf("private static String ratingStars", start);
+  const start = source.indexOf("private void addConsultationActions");
+  const end = source.indexOf("private LinearLayout compactActionRow", start);
   assert.ok(start >= 0 && end > start);
-  const screen = source.slice(start, end);
-  assert.match(screen, /"online"\.equalsIgnoreCase\(a\.optString\("availabilityStatus", "offline"\)\)/);
-  assert.match(screen, /online && a\.optBoolean\("liveCallEnabled", false\)/);
-  assert.match(screen, /online && a\.optBoolean\("liveChatEnabled", false\)/);
-  assert.match(screen, /compactActionRow\(details\)/);
-  assert.match(screen, /addCompactActionButton\(bookingActions, "Book Call \/ Chat"/);
-  assert.doesNotMatch(screen, /kit\.button\("Live Call"/);
-  assert.doesNotMatch(screen, /kit\.button\("Live Chat"/);
+  const actions = source.slice(start, end);
+  assert.match(actions, /"online"\.equalsIgnoreCase\(a\.optString\("availabilityStatus", "offline"\)\)/);
+  assert.match(actions, /online && a\.optBoolean\("liveCallEnabled", false\)/);
+  assert.match(actions, /online && a\.optBoolean\("liveChatEnabled", false\)/);
+  assert.match(actions, /compactActionRow\(details\)/);
+  assert.match(actions, /addCompactActionButton\(bookingActions, "Book Call \/ Chat"/);
+  assert.match(actions, /addCompactActionButton\(bookingActions, "Private Chat"/);
+  assert.match(actions, /addCompactActionButton\(reviewActions, "Ratings & Reviews"/);
+  assert.doesNotMatch(source, /Open Profile/);
+  assert.doesNotMatch(source, /private void astrologerActions/);
 });
 
 test("Astrologer Details owns Live service toggles; status is automatic and Busy is not selectable", () => {
@@ -138,7 +140,7 @@ test("Customer Consult and Astrologer Public Profile render one normalized biogr
 test("Customer Astrologer cards show real languages, status and rating together without IDs or Bio quote bar", () => {
   const source = read(customerPath);
   const listStart = source.indexOf("private void renderAstrologerBatch");
-  const listEnd = source.indexOf("private void astrologerActions", listStart);
+  const listEnd = source.indexOf("private void addConsultationActions", listStart);
   const list = source.slice(listStart, listEnd);
   assert.match(list, /"languages", "spokenLanguages", "language"/);
   assert.match(list, /addStatusAndRatingRow\(astrologerCard, a\)/);
@@ -152,25 +154,59 @@ test("Customer Astrologer cards show real languages, status and rating together 
   assert.doesNotMatch(source, /kit\.addParagraph\(.*bio/);
 });
 
-test("Customer Open Profile replaces price rows with Call and Private Chat price boxes and hides Reference/Live enabled rows", () => {
+
+test("Customer directory shows the whole profile immediately without an Open Profile step", () => {
   const source = read(customerPath);
-  const start = source.indexOf("private void astrologerActions");
-  const end = source.indexOf("private LinearLayout compactActionRow", start);
-  const profile = source.slice(start, end);
-  assert.match(profile, /"id", "astrologerId", "publicId", "uid"/);
-  assert.match(profile, /"liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled"/);
-  assert.match(profile, /"callPricePerMinute", "pricePerMinute", "callRatePerMinute"/);
-  assert.match(profile, /"chatPrice", "pricePerQuestion", "privateChatPrice"/);
-  assert.match(profile, /addStatusAndRatingRow\(details, a\)/);
-  assert.match(profile, /addPriceBoxes\(details, a\)/);
-  assert.match(profile, /addBioSection\(details, a\)/);
-  assert.doesNotMatch(profile, /JsonView\.card\(kit, AstroNativeProfileView\.singleBiography\(a\)\)/);
-  const helperStart = source.indexOf("private void addPriceBoxes");
-  const helperEnd = source.indexOf("private static String ratingStars", helperStart);
-  const helpers = source.slice(helperStart, helperEnd);
-  assert.match(helpers, /"Call Price"/);
-  assert.match(helpers, /"Chat Price"/);
-  assert.match(helpers, /"chatPrice", "pricePerQuestion", "privateChatPrice"/);
-  assert.ok(helpers.includes('"/min"'));
-  assert.match(helpers, /private void addPriceBox/);
+  const start = source.indexOf("private void renderAstrologerBatch");
+  const end = source.indexOf("private void addConsultationActions", start);
+  assert.ok(start >= 0 && end > start);
+  const cards = source.slice(start, end);
+  assert.match(cards, /addStatusAndRatingRow\(astrologerCard, a\)/);
+  assert.match(cards, /addSessionCountRow\(astrologerCard, a\)/);
+  assert.match(cards, /addLanguagesRow\(astrologerCard, a\)/);
+  assert.match(cards, /addPriceBoxes\(astrologerCard, a, privateChatPrice\)/);
+  assert.match(cards, /addBioSection\(astrologerCard, a\)/);
+  assert.match(cards, /addConsultationActions\(astrologerCard, a\)/);
+  assert.doesNotMatch(source, /Open Profile/);
+});
+
+test("Customer Astrologer prices appear as three equal boxes in Call, Chat, Private Chat order", () => {
+  const source = read(customerPath);
+  const start = source.indexOf("private void addPriceBoxes");
+  const end = source.indexOf("private static String ratingStars", start);
+  assert.ok(start >= 0 && end > start);
+  const prices = source.slice(start, end);
+  const call = prices.indexOf('addPriceBox(row, "Call Price"');
+  const chat = prices.indexOf('addPriceBox(row, "Chat Price"');
+  const privateChat = prices.indexOf('addPriceBox(row, "Private Chat Price"');
+  assert.ok(call >= 0 && chat > call && privateChat > chat);
+  assert.match(prices, /new String\[\]\{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"\}/);
+  assert.match(prices, /new String\[\]\{"chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute"\}/);
+  assert.match(prices, /firstPrice\(privatePrice, new String\[\]\{"privateChatPrice"\}\)/);
+  assert.match(prices, /0, android\.view\.ViewGroup\.LayoutParams\.WRAP_CONTENT, 1f/);
+});
+
+test("Customer Astrologer status boxes use distinct Online green, Offline red and Busy orange fills", () => {
+  const source = read(customerPath);
+  const start = source.indexOf("private void addStatusAndRatingRow");
+  const end = source.indexOf("private void addSessionCountRow", start);
+  const status = source.slice(start, end);
+  assert.match(status, /"online"\.equalsIgnoreCase\(rawStatus\)/);
+  assert.match(status, /"busy"\.equalsIgnoreCase\(rawStatus\)/);
+  assert.match(status, /Color\.rgb\(218, 242, 222\)/);
+  assert.match(status, /Color\.rgb\(255, 225, 225\)/);
+  assert.match(status, /Color\.rgb\(255, 237, 210\)/);
+  assert.match(status, /statusBox\.setBackground\(statusBackground\)/);
+});
+
+test("Start Session Count is one horizontal line and includes total started sessions", () => {
+  const source = read(customerPath);
+  assert.match(source, /row\.setText\("Start Session Count: " \+ count\)/);
+  assert.match(source, /source\.optInt\("totalSessionCount",\s*source\.optInt\("startedSessionCount", 0\)\)/);
+});
+
+test("SMV ASTRO heading uses the full corrected brand name without the diamond mark", () => {
+  const ui = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
+  assert.ok(ui.includes('brand.setText("SRI MADURAI VEERAIAH ASTRO")'));
+  assert.doesNotMatch(ui, /✦\s*SMV ASTRO/);
 });
