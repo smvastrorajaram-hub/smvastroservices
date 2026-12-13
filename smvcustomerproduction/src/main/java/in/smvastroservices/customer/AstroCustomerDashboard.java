@@ -121,7 +121,7 @@ public final class AstroCustomerDashboard {
         if (rupees < 1) { kit.say(" ₹1 ."); return; }
         kit.task("Razorpay Checkout …", () -> {
             JSONObject order = api.post("/wallet/recharge/create-order",
-                new JSONObject().put("amount", Math.round(rupees * 100d) 100d).put("idempotencyKey", UUID.randomUUID().toString()), 90000);
+                new JSONObject().put("amount", Math.round(rupees * 100d) / 100d).put("idempotencyKey", UUID.randomUUID().toString()), 90000);
             if (order.optBoolean("alreadyPaid")) { kit.ui(() -> { kit.say(" recharge  . Wallet ."); wallet(); }); return; }
             if (order.optString("rechargeId").isEmpty() || order.optString("orderId").isEmpty() || order.optString("keyId").isEmpty())
                 throw new Exception("Backend  recharge order .");
@@ -238,7 +238,7 @@ public final class AstroCustomerDashboard {
                     if (rating > 0d) { total += Math.max(0d, Math.min(5d, rating)); rated++; }
                 }
             }
-            final double average = rated > 0 ? total rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
+            final double average = rated > 0 ? total / rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
             final int count = rated;
             kit.ui(() -> {
                 kit.heading("Overall Rating  ");
