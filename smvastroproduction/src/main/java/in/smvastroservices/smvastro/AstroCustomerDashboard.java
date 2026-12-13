@@ -745,9 +745,9 @@ public final class AstroCustomerDashboard {
     }
 
     /**
-     * Every Native SMV ASTRO birth-place box uses live GeoNames suggestions.
-     * No offline city list is consulted; a submitted place must be selected
-     * from the current online results.
+     * Shared online search field used by every Native ASTRO Customer birth-details form.
+     * Results are rendered as an explicit list below the field (not only an Android popup),
+     * and manual place names remain valid when the provider is unavailable or has no match.
      */
     private EditText onlineLocationField(String label) {
         TextView caption = new TextView(kit.activity);
@@ -761,7 +761,7 @@ public final class AstroCustomerDashboard {
         place.setThreshold(2);
         place.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        place.setHint("Type city, town or village (online search)");
+        place.setHint("Type city, town or village (online search or manual entry)");
         place.setTag(Boolean.FALSE);
         LinearLayout.LayoutParams placeParams = kit.params();
         placeParams.bottomMargin = dp(4);
@@ -770,28 +770,35 @@ public final class AstroCustomerDashboard {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(kit.activity,
                 android.R.layout.simple_dropdown_item_1line, new java.util.ArrayList<>());
         place.setAdapter(adapter);
-        place.setDropDownHeight(dp(240));
-        TextView searchStatus = kit.note("Enter at least 2 letters. Place suggestions are searched online.");
+        place.setDropDownHeight(dp(220));
+        TextView searchStatus = kit.note("Type at least 2 letters to search online. Manual entry is also accepted.");
+        LinearLayout suggestionsList = new LinearLayout(kit.activity);
+        suggestionsList.setOrientation(LinearLayout.VERTICAL);
+        kit.page.addView(suggestionsList, kit.params());
+
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable[] pendingSearch = new Runnable[1];
         int[] requestGeneration = {0};
         boolean[] applyingSelection = {false};
 
-        place.setOnItemClickListener((parent, view, position, id) -> {
-            String selected = adapter.getItem(position);
-            if (selected == null || selected.trim().length() < 2) {
-                place.setTag(Boolean.FALSE);
-                return;
-            }
+        java.util.function.Consumer<String> choosePlace = selected -> {
+            String value = selected == null ? "" : selected.trim();
+            if (value.length() < 2) return;
             requestGeneration[0]++;
             if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
             applyingSelection[0] = true;
-            place.setText(selected, false);
+            place.setText(value);
             place.setSelection(place.getText().length());
             applyingSelection[0] = false;
             place.setTag(Boolean.TRUE);
-            searchStatus.setText("Online place selected.");
+            suggestionsList.removeAllViews();
+            searchStatus.setText("Selected online place: " + value);
             place.dismissDropDown();
+        };
+
+        place.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = adapter.getItem(position);
+            choosePlace.accept(selected);
         });
 
         place.addTextChangedListener(new TextWatcher() {
@@ -802,29 +809,30 @@ public final class AstroCustomerDashboard {
                 place.setTag(Boolean.FALSE);
                 int generation = ++requestGeneration[0];
                 if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
-                String query = value == null ? "" : value.toString().trim();
                 adapter.clear();
+                suggestionsList.removeAllViews();
+                String query = value == null ? "" : value.toString().trim();
                 if (query.length() < 2) {
-                    searchStatus.setText("Enter at least 2 letters. Place suggestions are searched online.");
+                    searchStatus.setText("Type at least 2 letters to search online. Manual entry is also accepted.");
                     place.dismissDropDown();
                     return;
                 }
-                searchStatus.setText("Searching places online...");
+                searchStatus.setText("Searching online places...");
                 pendingSearch[0] = () -> kit.quiet(() -> {
                     try {
                         JSONObject response = api.getPublic("/api/locations/search?q="
                                 + Uri.encode(query) + "&limit=8&lang=en");
+                        if (!response.optBoolean("ok", true)) {
+                            throw new Exception(response.optString("error", "Online location provider is unavailable."));
+                        }
                         JSONArray rows = response.optJSONArray("rows");
                         java.util.ArrayList<String> suggestions = new java.util.ArrayList<>();
                         if (rows != null) {
                             for (int i = 0; i < rows.length(); i++) {
                                 JSONObject row = rows.optJSONObject(i);
                                 if (row == null) continue;
-                                String valueText = row.optString("place",
-                                        row.optString("name", "")).trim();
-                                if (!valueText.isEmpty() && !suggestions.contains(valueText)) {
-                                    suggestions.add(valueText);
-                                }
+                                String valueText = row.optString("place", row.optString("name", "")).trim();
+                                if (!valueText.isEmpty() && !suggestions.contains(valueText)) suggestions.add(valueText);
                             }
                         }
                         kit.ui(() -> {
@@ -833,12 +841,26 @@ public final class AstroCustomerDashboard {
                             adapter.clear();
                             adapter.addAll(suggestions);
                             adapter.notifyDataSetChanged();
+                            suggestionsList.removeAllViews();
                             if (suggestions.isEmpty()) {
-                                searchStatus.setText("No online place matches. Try another spelling.");
+                                searchStatus.setText("No online match found. You may continue with manual entry.");
                                 place.dismissDropDown();
-                            } else {
-                                searchStatus.setText("Choose a place from the online suggestions.");
-                                place.showDropDown();
+                                return;
+                            }
+                            searchStatus.setText("Choose an online place below, or keep your own manual entry.");
+                            for (String suggestion : suggestions) {
+                                TextView option = new TextView(kit.activity);
+                                option.setText(suggestion);
+                                option.setTextColor(NativeUi.INK);
+                                option.setTextSize(14f);
+                                option.setPadding(dp(12), dp(11), dp(12), dp(11));
+                                option.setBackground(NativeUi.inputBackground(kit.activity));
+                                option.setClickable(true);
+                                option.setFocusable(true);
+                                LinearLayout.LayoutParams optionParams = kit.params();
+                                optionParams.topMargin = dp(3);
+                                suggestionsList.addView(option, optionParams);
+                                option.setOnClickListener(v -> choosePlace.accept(suggestion));
                             }
                         });
                     } catch (Exception error) {
@@ -846,12 +868,17 @@ public final class AstroCustomerDashboard {
                             if (generation != requestGeneration[0]
                                     || !query.equals(Kit.text(place).trim())) return;
                             adapter.clear();
-                            searchStatus.setText("Online place search is unavailable. Check your internet connection and retry.");
+                            suggestionsList.removeAllViews();
+                            String detail = String.valueOf(error.getMessage() == null ? "" : error.getMessage()).trim();
+                            if (detail.length() > 180) detail = detail.substring(0, 180);
+                            searchStatus.setText("Online search unavailable"
+                                    + (detail.isEmpty() ? "." : ": " + detail)
+                                    + " Manual entry is accepted.");
                             place.dismissDropDown();
                         });
                     }
                 });
-                handler.postDelayed(pendingSearch[0], 400L);
+                handler.postDelayed(pendingSearch[0], 350L);
             }
 
             @Override public void afterTextChanged(Editable value) { }
@@ -864,9 +891,8 @@ public final class AstroCustomerDashboard {
         String birthTime = backendTime(f[2]);
         validateBirthDateNotFuture(birthDate);
         String birthPlace = Kit.text(f[3]).trim();
-        if (!Boolean.TRUE.equals(f[3].getTag())
-                || birthPlace.length() < 2 || birthPlace.length() > 200) {
-            throw new Exception("Choose a valid Place of Birth from the online suggestions.");
+        if (birthPlace.length() < 2 || birthPlace.length() > 200) {
+            throw new Exception("Enter a valid Place of Birth (2–200 characters). Online suggestions or manual entry are accepted.");
         }
         return new JSONObject().put("birthDate", birthDate).put("birthTime", birthTime)
             .put("birthPlace", birthPlace).put("birthGender", Kit.selected(gender));
