@@ -199,7 +199,9 @@ public final class AstroCustomerDashboard {
     private static String ratingStars(double rawRating) {
         double rating = Double.isFinite(rawRating) ? Math.max(0d, Math.min(5d, rawRating)) : 0d;
         int filled = Math.max(0, Math.min(5, (int) Math.round(rating)));
-        String stars = "★".repeat(filled) + "☆".repeat(5 - filled);
+        StringBuilder starBuilder = new StringBuilder(5);
+        for (int i = 0; i < 5; i++) starBuilder.append(i < filled ? "★" : "☆");
+        String stars = starBuilder.toString();
         return rating > 0d ? stars + "  " + String.format(Locale.US, "%.1f/5", rating) : stars + "  No ratings yet";
     }
 

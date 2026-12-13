@@ -180,6 +180,7 @@ test("Customer Native Ratings & Reviews use stars and review text only", () => {
     const reviews = source.slice(start, end);
     assert.match(reviews, /review\.optString\("review"/);
     assert.match(reviews, /ratingStars\(review\.optDouble/);
+    assert.doesNotMatch(reviews, /\.repeat\(/, "Stars must remain compatible with Android 10 and earlier supported runtimes.");
     assert.doesNotMatch(reviews, /customerName|createdAt|updatedAt|email|phone|reviewerName/,
       "Public Native review cards must not expose reviewer identity or timestamps.");
   }
@@ -217,6 +218,7 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
     assert.match(source, /private static boolean isInFlight\(String state\)/);
     assert.match(source, /private void showIncomingBooking\(JSONObject booking\)/);
     assert.match(source, /private void respondToLiveBooking\(String bookingId, boolean accept\)/);
+    assert.match(source, /if \(room == null\) sessions\(\)/, "A new booking should open the Live Sessions request section immediately.");
     assert.match(source, /live\.booking\.pending/);
     const homeStart = source.indexOf("public void show() {");
     const homeEnd = source.indexOf("private void generic(", homeStart);

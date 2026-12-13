@@ -39,8 +39,9 @@ public final class AstroAstrologerDashboard {
             JSONObject booking = ev.optJSONObject("booking");
             if (booking != null && api.uid().equals(booking.optString("astrologerUid"))) {
                 startRing();
-                kit.say("புதிய Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
-                    + " request. அதை My Live Sessions பகுதியில் ஏற்க / நிராகரிக்கலாம்.");
+                if (room == null) sessions();
+                else kit.say("புதிய Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
+                    + " request. தற்போதைய session முடிந்ததும் My Live Sessions பகுதியில் திறக்கவும்.");
             }
         }
 
@@ -119,7 +120,7 @@ public final class AstroAstrologerDashboard {
         if (id.isEmpty()) return;
         String mode = booking.optString("mode", "call").toUpperCase(java.util.Locale.US);
         String customer = booking.optString("customerName", "Customer");
-        kit.card("📞 Incoming " + mode + " Request", customer + " • " + booking.optString("minutes") + " min • " + booking.optString("status"), () -> { });
+        kit.note("📞 Incoming " + mode + " Request\n" + customer + " • " + booking.optString("minutes") + " min • " + booking.optString("status"));
         kit.button("ACCEPT / ஏற்கவும்", () -> respondToLiveBooking(id, true));
         kit.button("REJECT / நிராகரிக்கவும்", () -> respondToLiveBooking(id, false));
     }
