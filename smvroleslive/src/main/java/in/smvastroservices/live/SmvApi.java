@@ -211,21 +211,19 @@ public final class SmvApi {
         try { json = new JSONObject(raw.isEmpty() ? "{}" : raw); }
         catch (Exception invalid) { throw new ApiException("Server response invalid (HTTP " + code + ").", code, "BAD_JSON"); }
         if (code < 200 || code >= 300 || json.optBoolean("success", true) == false && json.has("success")) {
-            String message = json.optString("error", json.optString("message", ""));
-            if (message.isEmpty() && json.optJSONObject("error") != null) message = json.optJSONObject("error").optString("message", "");
-            if (message.isEmpty()) message = "Request failed (HTTP " + code + ").";
-            throw new ApiException(friendly(message), code, json.optString("code", ""));
+            Object errorValue = json.opt("error");
+            String rawMessage = errorValue == null || errorValue == JSONObject.NULL
+                    ? json.optString("message", "")
+                    : (errorValue instanceof JSONObject || errorValue instanceof org.json.JSONArray
+                        ? errorValue.toString() : String.valueOf(errorValue));
+            if (json.has("message")) rawMessage = rawMessage + " " + json.optString("message", "");
+            String safeMessage = UserMessages.friendly(rawMessage, code, json.optString("code", ""));
+            android.util.Log.w("SMVNativeApi", "API request failed with HTTP " + code + " (" + json.optString("code", "no-code") + ").");
+            throw new ApiException(safeMessage, code, json.optString("code", ""));
         }
         return json;
     }
 
-    private static String friendly(String message) {
-        if (message.contains("INVALID_LOGIN_CREDENTIALS") || message.contains("INVALID_PASSWORD") || message.contains("EMAIL_NOT_FOUND"))
-            return "Email அல்லது Password தவறானது.";
-        if (message.contains("TOO_MANY_ATTEMPTS")) return "பல முறை முயற்சிக்கப்பட்டது. சிறிது நேரம் கழித்து முயற்சிக்கவும்.";
-        if (message.contains("USER_DISABLED")) return "இந்த கணக்கு முடக்கப்பட்டுள்ளது.";
-        return message;
-    }
 
     private static String readAll(InputStream input) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
