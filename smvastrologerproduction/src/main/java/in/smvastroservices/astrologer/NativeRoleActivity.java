@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -311,12 +312,23 @@ public final class NativeRoleActivity extends Activity implements Host {
         api.setRole(role, true);
         ui(() -> {
             leaveDashboards();
-            astrologerDash = new AstroAstrologerDashboard(this);
-            astrologerDash.show();
-            events.start(new SmvEvents.Listener() {
-                @Override public void onEvent(JSONObject event) { routeEvent(event); }
-                @Override public void onState(boolean connected) { }
-            });
+            try {
+                astrologerDash = new AstroAstrologerDashboard(this);
+                astrologerDash.show();
+            } catch (RuntimeException | LinkageError error) {
+                Log.e("SMVAstrologerNative", "Astrologer dashboard could not be initialized.", error);
+                if (kit != null) kit.say("The Astrologer dashboard could not be opened. Please refresh the app and try again.");
+                return;
+            }
+            try {
+                events.start(new SmvEvents.Listener() {
+                    @Override public void onEvent(JSONObject event) { routeEvent(event); }
+                    @Override public void onState(boolean connected) { }
+                });
+            } catch (RuntimeException | LinkageError error) {
+                Log.e("SMVAstrologerNative", "Live updates could not be connected.", error);
+                if (kit != null) kit.say("Dashboard is open. Live updates could not connect; use Refresh Dashboard to retry.");
+            }
         });
     }
 
@@ -672,9 +684,8 @@ public final class NativeRoleActivity extends Activity implements Host {
             worker.execute(() -> {
                 try { work.run(); }
                 catch (Exception error) {
-                    String messageText = error.getMessage() == null
-                            ? "Something went wrong. Please try again."
-                            : error.getMessage();
+                    Log.e("SMVASTROLOGERNative", "Background action failed.", error);
+                    String messageText = UserMessages.fromException(error);
                     ui(() -> setMessage(messageText));
                 }
             });
@@ -686,7 +697,19 @@ public final class NativeRoleActivity extends Activity implements Host {
     private void ui(Runnable action) {
         if (activityDestroyed || action == null) return;
         runOnUiThread(() -> {
-            if (!activityDestroyed && !isFinishing() && !isDestroyed()) action.run();
+            if (activityDestroyed || isFinishing() || isDestroyed()) return;
+            try {
+                action.run();
+            } catch (RuntimeException | LinkageError error) {
+                Log.e("SMVASTROLOGERNative", "Native screen initialization failed.", error);
+                String safeMessage = "This screen could not be opened. Please tap Refresh Dashboard or reopen the app.";
+                try {
+                    if (kit != null) kit.say(safeMessage);
+                    else setMessage(safeMessage);
+                } catch (RuntimeException ignored) {
+                    try { setMessage(safeMessage); } catch (RuntimeException ignoredAgain) { }
+                }
+            }
         });
     }
     private String val(EditText field) { return field == null ? "" : field.getText().toString().trim(); }
