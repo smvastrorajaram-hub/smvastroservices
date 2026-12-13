@@ -29,6 +29,7 @@ on:
       - ".github/workflows/build-smv-astro-production-apk.yml"
       - "test/native-smv-astro-webrtc-routing.test.mjs"
       - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java"
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
       - "test/native-smv-astro-dashboard-fixes.test.mjs"
       - "test/android-permanent-release.test.mjs"
       - "test/native-smv-astro-dashboards-pr850.test.mjs"
