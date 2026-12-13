@@ -147,7 +147,7 @@ test("Customer Astrologer cards show real languages, status and rating together 
   assert.match(source, /private static String languagesText\(JSONObject source\)/);
   assert.match(source, /values\.optString\(i, ""\)/);
   assert.match(source, /private void addStatusAndRatingRow/);
-  assert.match(source, /JsonView\.starsText\(average\)/);
+  assert.match(source, /ratingStars\(average\)/);
   assert.match(source, /body\.setText\(bio\)/);
   assert.doesNotMatch(source, /kit\.addParagraph\(.*bio/);
 });
