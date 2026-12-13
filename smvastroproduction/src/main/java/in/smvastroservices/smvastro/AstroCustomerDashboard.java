@@ -264,13 +264,60 @@ public final class AstroCustomerDashboard {
     private void astrologerActions(JSONObject a) {
         kit.begin(a.optString("name"));
         kit.heading(a.optString("name"));
-        JsonView.card(kit, AstroNativeProfileView.singleBiography(a));
-        kit.button("Live Call", () -> liveForm(a, "call"));
-        kit.button("Live Chat", () -> liveForm(a, "chat"));
-        kit.button("Book a Call or Chat", () -> bookForm(a));
-        kit.button("Private Chat", () -> privateForm(a));
-        kit.button("Ratings & Reviews", () -> astrologerReviews(a));
+        LinearLayout details = JsonView.card(kit, AstroNativeProfileView.singleBiography(a));
+
+        // Live actions are shown only when the Astrologer is Online and that mode is enabled.
+        boolean online = "online".equalsIgnoreCase(a.optString("availabilityStatus", "offline"));
+        boolean liveCallEnabled = online && a.optBoolean("liveCallEnabled", false);
+        boolean liveChatEnabled = online && a.optBoolean("liveChatEnabled", false);
+        if (liveCallEnabled || liveChatEnabled) {
+            LinearLayout liveActions = compactActionRow(details);
+            if (liveCallEnabled) addCompactActionButton(liveActions, "Live Call", () -> liveForm(a, "call"));
+            if (liveChatEnabled) addCompactActionButton(liveActions, "Live Chat", () -> liveForm(a, "chat"));
+        } else {
+            String state = a.optString("availabilityStatus", "offline");
+            kit.addParagraph(details, "Live Call / Live Chat: " +
+                    ("busy".equalsIgnoreCase(state) ? "Busy" : "Offline"));
+        }
+
+        LinearLayout bookingActions = compactActionRow(details);
+        addCompactActionButton(bookingActions, "Book Call / Chat", () -> bookForm(a));
+        addCompactActionButton(bookingActions, "Private Chat", () -> privateForm(a));
+
+        LinearLayout reviewActions = compactActionRow(details);
+        addCompactActionButton(reviewActions, "Ratings & Reviews", () -> astrologerReviews(a));
         kit.button("Back", this::astrologers);
+    }
+
+    /** Keep profile actions together instead of creating a tall stack of full-width boxes. */
+    private LinearLayout compactActionRow(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(kit.activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(5);
+        parent.addView(row, rowParams);
+        return row;
+    }
+
+    private void addCompactActionButton(LinearLayout row, String label, Runnable action) {
+        android.widget.Button button = new android.widget.Button(kit.activity);
+        button.setText(label);
+        NativeUi.styleButton(button);
+        button.setTextSize(12f);
+        button.setMinHeight(dp(40));
+        button.setPadding(dp(5), dp(2), dp(5), dp(2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(button, params);
+        button.setOnClickListener(view -> action.run());
+    }
+
+    private int dp(float value) {
+        return Math.round(value * kit.activity.getResources().getDisplayMetrics().density);
     }
 
 
