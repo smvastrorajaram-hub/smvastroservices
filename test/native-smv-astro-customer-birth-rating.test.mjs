@@ -44,7 +44,7 @@ test("Render public Astrologer directory supplies approved-review average and co
   assert.match(route, /smv_reviews"\)\.orderBy\("createdAt",\s*"desc"\)\.limit\(1000\)\.get\(\)/);
   assert.match(route, /review\.approved === true \|\| String\(review\.status \|\| ""\)\.toLowerCase\(\) === "approved"/);
   assert.match(route, /averageRating:typeof rating==="number"\?rating:0,reviewCount,ratingCount:reviewCount/);
-});
+  assert.match(route, /const rating = summary && summary\\.reviewCount > 0/);\n  assert.match(publicRoute, /const storedCount = Math\\.max\\(0, Number\\(value\\.reviewCount/);\n});
 test("Consult an Astrologer list shows the rating beside the availability status", () => {
   assert.ok(customer.includes('addStatusAndRatingRow(astrologerCard, a)'));
   assert.ok(customer.includes('ratingStars(average)'));
