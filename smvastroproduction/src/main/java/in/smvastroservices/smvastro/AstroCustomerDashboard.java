@@ -7,6 +7,7 @@ import android.widget.Spinner;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.UUID;
+import java.util.Locale;
 
 /** Customer dashboard online functions, ASTRO APK-only role dashboard copy. Drawn with the host app's own NativeUi. */
 public final class AstroCustomerDashboard {
@@ -172,7 +173,7 @@ public final class AstroCustomerDashboard {
                     if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
                     String langs = langBuilder.toString();
                     kit.card(a.optString("name") + "  • " + a.optString("availabilityStatus", "offline").toUpperCase(),
-                        a.optString("expertise") + " • " + a.optString("experience") + " yrs • ⭐ " + a.optString("rating") + "\n" + langs
+                        a.optString("expertise") + " • " + a.optString("experience") + " yrs\n" + ratingStars(a.optDouble("rating", a.optDouble("averageRating", 0d))) + "\n" + langs
                             + "\nCall ₹" + a.optString("callPricePerMinute", "-") + "/min • Chat ₹" + a.optString("chatPricePerMinute", "-") + "/min",
                         () -> astrologerActions(a));
                 }
@@ -190,8 +191,60 @@ public final class AstroCustomerDashboard {
         kit.button("Live Chat / நேரடி சாட்", () -> liveForm(a, "chat"));
         kit.button("Book Call / Chat / முன்பதிவு", () -> bookForm(a));
         kit.button("Private Chat / தனிப்பட்ட கேள்வி", () -> privateForm(a));
-        kit.button("Reviews & Ratings", () -> generic("Reviews • " + a.optString("name"), "/public/astrologers/" + android.net.Uri.encode(a.optString("id")) + "/reviews"));
+        kit.button("Ratings & Reviews / மதிப்பீடுகள்", () -> astrologerReviews(a));
         kit.button("Back / திரும்பு", this::astrologers);
+    }
+
+
+    private static String ratingStars(double rawRating) {
+        double rating = Double.isFinite(rawRating) ? Math.max(0d, Math.min(5d, rawRating)) : 0d;
+        int filled = Math.max(0, Math.min(5, (int) Math.round(rating)));
+        String stars = "★".repeat(filled) + "☆".repeat(5 - filled);
+        return rating > 0d ? stars + "  " + String.format(Locale.US, "%.1f/5", rating) : stars + "  No ratings yet";
+    }
+
+    /** Concise public review view: rating stars and review text only. */
+    private void astrologerReviews(JSONObject astrologer) {
+        String astrologerId = astrologer.optString("id", astrologer.optString("astrologerId", "")).trim();
+        kit.begin("Ratings & Reviews");
+        kit.heading("Ratings & Reviews / மதிப்பீடுகள் மற்றும் விமர்சனங்கள்");
+        kit.button("Back / திரும்பு", () -> astrologerActions(astrologer));
+        if (astrologerId.isEmpty()) {
+            kit.note("Astrologer profile ID கிடைக்கவில்லை.");
+            return;
+        }
+        kit.task("Reviews ஏற்றப்படுகிறது…", () -> {
+            JSONObject response = api.get("/public/astrologers/" + android.net.Uri.encode(astrologerId) + "/reviews");
+            JSONArray reviews = response.optJSONArray("reviews");
+            double total = 0d;
+            int rated = 0;
+            if (reviews != null) {
+                for (int i = 0; i < reviews.length(); i++) {
+                    JSONObject review = reviews.optJSONObject(i);
+                    if (review == null) continue;
+                    double rating = review.optDouble("rating", 0d);
+                    if (rating > 0d) { total += Math.max(0d, Math.min(5d, rating)); rated++; }
+                }
+            }
+            final double average = rated > 0 ? total / rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
+            final int count = rated;
+            kit.ui(() -> {
+                kit.heading("Overall Rating / மொத்த மதிப்பீடு");
+                kit.note(ratingStars(average) + (count > 0 ? "\n" + count + " ratings" : ""));
+                if (reviews == null || reviews.length() == 0) {
+                    kit.note("இன்னும் approved reviews இல்லை.");
+                } else {
+                    for (int i = 0; i < reviews.length(); i++) {
+                        JSONObject review = reviews.optJSONObject(i);
+                        if (review == null) continue;
+                        String message = review.optString("review", review.optString("message", "")).trim();
+                        kit.card(ratingStars(review.optDouble("rating", 0d)),
+                            message.isEmpty() ? "Rating only" : message, () -> { });
+                    }
+                }
+                kit.say("");
+            });
+        });
     }
 
     // ------------------------------------------------------------------ live request

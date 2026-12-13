@@ -2,8 +2,13 @@ package in.smvastroservices.astrologer;
 
 import in.smvastroservices.live.*;
 
+import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.EditText;
 import android.widget.Spinner;
 import org.json.JSONArray;
@@ -16,6 +21,8 @@ public final class AstroAstrologerDashboard {
     private final SmvApi api;
     private LiveRoom room;
     private Ringtone ringtone;
+    private final Handler ringHandler = new Handler(Looper.getMainLooper());
+    private final Runnable ringTimeout = this::stopRing;
 
     public AstroAstrologerDashboard(Host host) { this.host = host; this.kit = host.kit(); this.api = host.api(); }
 
@@ -24,31 +31,65 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ SSE events
     public void onEvent(JSONObject ev) {
         String type = ev.optString("type");
-        JSONObject s = ev.optJSONObject("session");
+        JSONObject session = ev.optJSONObject("session");
+
+        // A booking event carries a booking object, not a session object. Keep it visible
+        // in the Live Sessions screen and do not let an already-open room swallow it.
+        if ("live.booking.pending".equals(type)) {
+            JSONObject booking = ev.optJSONObject("booking");
+            if (booking != null && api.uid().equals(booking.optString("astrologerUid"))) {
+                startRing();
+                kit.say("புதிய Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
+                    + " request. அதை My Live Sessions பகுதியில் ஏற்க / நிராகரிக்கலாம்.");
+            }
+        }
+
         if (room != null) {
             room.onEvent(ev);
-            if (s != null && room.sessionId().equals(s.optString("id")) && !"ringing".equals(s.optString("state"))) stopRing();
+            if (session != null && room.sessionId().equals(session.optString("id")) && !"ringing".equals(session.optString("state"))) stopRing();
             return;
         }
-        if (s != null && ("live.session.request".equals(type) || "live.session.updated".equals(type)) && ev.optBoolean("replayed") == false) {
-            String state = s.optString("state");
-            if ("ringing".equals(state) && api.uid().equals(s.optString("astrologerUid"))) { startRing(); openRoom(s); }
-            else if (("preparing".equals(state) || "connecting".equals(state) || "active".equals(state)) && api.uid().equals(s.optString("astrologerUid"))) openRoom(s);
-        } else if ("live.booking.pending".equals(type) || "live.booking.updated".equals(type)) {
-            if ("live.booking.pending".equals(type)) startRing();
-            kit.say("புதிய Live booking கோரிக்கை — 'Pending Live Bookings' பகுதியைத் திறக்கவும்.");
+
+        if (session != null && ("live.session.request".equals(type) || "live.session.updated".equals(type)) && !ev.optBoolean("replayed")) {
+            String state = session.optString("state");
+            if ("ringing".equals(state) && api.uid().equals(session.optString("astrologerUid"))) {
+                startRing();
+                openRoom(session);
+            } else if (isInFlight(state) && api.uid().equals(session.optString("astrologerUid"))) {
+                openRoom(session);
+            }
         }
     }
 
     private void startRing() {
         try {
             if (ringtone != null && ringtone.isPlaying()) return;
-            ringtone = RingtoneManager.getRingtone(kit.activity, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
-            if (ringtone != null) ringtone.play();
-        } catch (Exception ignored) { }
+            Uri uri = RingtoneManager.getActualDefaultRingtoneUri(kit.activity, RingtoneManager.TYPE_RINGTONE);
+            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (uri == null) return;
+            ringtone = RingtoneManager.getRingtone(kit.activity, uri);
+            if (ringtone == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                ringtone.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) ringtone.setLooping(true);
+            ringtone.play();
+            ringHandler.removeCallbacks(ringTimeout);
+            ringHandler.postDelayed(ringTimeout, 120_000L);
+        } catch (Exception error) {
+            stopRing();
+            android.util.Log.w("SMVAstrologerRing", "Could not play the device ringtone.", error);
+        }
     }
 
-    private void stopRing() { try { if (ringtone != null) ringtone.stop(); } catch (Exception ignored) { } ringtone = null; }
+    private void stopRing() {
+        ringHandler.removeCallbacks(ringTimeout);
+        try { if (ringtone != null) ringtone.stop(); } catch (Exception ignored) { }
+        ringtone = null;
+    }
 
     private void openRoom(JSONObject session) {
         if (room != null) room.stop();
@@ -74,16 +115,6 @@ public final class AstroAstrologerDashboard {
         kit.card("My Profile & Public Description / சுயவிவரம்", "Public profile, rates, languages and qualification details", this::profileSummary);
         kit.button("Refresh Dashboard / புதுப்பிக்க", this::show);
         kit.button("Logout / வெளியேறு", () -> host.logout("நீங்கள் பாதுகாப்பாக வெளியேறிவிட்டீர்கள்."));
-        kit.quiet(() -> {
-            JSONArray sessions = api.get("/live/sessions/status").optJSONArray("sessions");
-            if (sessions != null) for (int i = 0; i < sessions.length(); i++) {
-                JSONObject s = sessions.optJSONObject(i);
-                if (s == null) continue;
-                String state = s.optString("state");
-                if ("ringing".equals(state) || "preparing".equals(state) || "connecting".equals(state) || "active".equals(state))
-                    kit.ui(() -> kit.card("▶ " + state.toUpperCase() + " • " + s.optString("mode") + " • " + s.optString("customerName"), "Session " + s.optString("id"), () -> openRoom(s)));
-            }
-        });
     }
 
     private void generic(String title, String path) {
@@ -220,17 +251,42 @@ public final class AstroAstrologerDashboard {
 
     private void sessions() {
         kit.begin("My Live Sessions");
-        kit.heading("My Live Sessions");
+        kit.heading("My Live Sessions / நேரடி ஆலோசனைகள்");
         kit.button("Back / திரும்பு", this::show);
-        kit.task("Sessions ஏற்றப்படுகிறது…", () -> {
+        kit.task("Incoming requests மற்றும் Live sessions ஏற்றப்படுகிறது…", () -> {
+            JSONArray incoming = api.get("/live/bookings/pending").optJSONArray("bookings");
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("Session எதுவும் இல்லை.");
-                else for (int i = 0; i < Math.min(list.length(), 40); i++) {
-                    JSONObject s = list.optJSONObject(i);
-                    if (s == null) continue;
-                    kit.card(s.optString("mode").toUpperCase() + " • " + s.optString("customerName") + " • " + s.optString("state"),
-                        s.optInt("billableMinutes") + " min • " + Kit.rupees(s.optLong("actualServiceAmountPaise")) + " • " + s.optString("createdAt"), () -> openRoom(s));
+                kit.heading("Incoming Call / Chat Requests / புதிய கோரிக்கைகள்");
+                if (incoming == null || incoming.length() == 0) {
+                    kit.note("தற்போது incoming booking requests இல்லை.");
+                } else {
+                    for (int i = 0; i < incoming.length(); i++) {
+                        JSONObject booking = incoming.optJSONObject(i);
+                        if (booking != null) showIncomingBooking(booking);
+                    }
+                }
+
+                kit.heading("Active & Recent Live Sessions / நடப்பு மற்றும் முந்தைய அமர்வுகள்");
+                if (list == null || list.length() == 0) {
+                    kit.note("Session எதுவும் இல்லை.");
+                } else {
+                    int shown = 0;
+                    // Ringing / preparing / connecting / active sessions are always listed first.
+                    for (int pass = 0; pass < 2; pass++) {
+                        for (int i = 0; i < Math.min(list.length(), 60); i++) {
+                            JSONObject session = list.optJSONObject(i);
+                            if (session == null) continue;
+                            boolean active = isInFlight(session.optString("state"));
+                            if (active != (pass == 0)) continue;
+                            shown++;
+                            String label = active ? "📞 " + session.optString("state").toUpperCase(java.util.Locale.US) : session.optString("state").toUpperCase(java.util.Locale.US);
+                            kit.card(label + " • " + session.optString("mode").toUpperCase(java.util.Locale.US) + " • " + session.optString("customerName"),
+                                session.optInt("billableMinutes") + " min • " + Kit.rupees(session.optLong("actualServiceAmountPaise")) + " • " + session.optString("createdAt"),
+                                () -> openRoom(session));
+                        }
+                    }
+                    if (shown == 0) kit.note("Session எதுவும் இல்லை.");
                 }
                 kit.say("");
             });

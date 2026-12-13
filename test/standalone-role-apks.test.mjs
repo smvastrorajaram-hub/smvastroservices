@@ -162,3 +162,63 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
     !horoscopeAuthSource.includes("smvAuthTimingPanel"),
     "Temporary mobile auth diagnostics must be removed.");
 });
+
+
+test("Customer Native Ratings & Reviews use stars and review text only", () => {
+  const customerPaths = [
+    "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
+  ];
+  for (const path of customerPaths) {
+    const source = read(path);
+    assert.match(source, /ratingStars\(a\.optDouble\("rating"/);
+    assert.match(source, /Ratings & Reviews/);
+    assert.match(source, /public\/astrologers\//);
+    const start = source.indexOf("private void astrologerReviews(JSONObject astrologer)");
+    const end = source.indexOf("// ------------------------------------------------------------------ live request", start);
+    assert.ok(start >= 0 && end > start, path);
+    const reviews = source.slice(start, end);
+    assert.match(reviews, /review\.optString\("review"/);
+    assert.match(reviews, /ratingStars\(review\.optDouble/);
+    assert.doesNotMatch(reviews, /customerName|createdAt|updatedAt|email|phone|reviewerName/,
+      "Public Native review cards must not expose reviewer identity or timestamps.");
+  }
+});
+
+test("Astrologer Native ringtone uses the selected device ringtone, loops, and has bounded cleanup", () => {
+  const paths = [
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+  ];
+  for (const path of paths) {
+    const source = read(path);
+    assert.match(source, /getActualDefaultRingtoneUri\(kit\.activity, RingtoneManager\.TYPE_RINGTONE\)/);
+    assert.match(source, /USAGE_NOTIFICATION_RINGTONE/);
+    assert.match(source, /setLooping\(true\)/);
+    assert.match(source, /ringHandler\.postDelayed\(ringTimeout, 120_000L\)/);
+    assert.match(source, /private void stopRing\(\)[\s\S]*?ringHandler\.removeCallbacks\(ringTimeout\)/);
+  }
+});
+
+test("Astrologer incoming bookings and active sessions are grouped at the top of Live Sessions", () => {
+  const paths = [
+    "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
+    "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java"
+  ];
+  for (const path of paths) {
+    const source = read(path);
+    const start = source.indexOf("private void sessions() {");
+    const end = source.indexOf("// ------------------------------------------------------------------ private chat", start);
+    const sessions = source.slice(start, end);
+    assert.ok(start >= 0 && end > start, path);
+    assert.ok(sessions.indexOf("/live/bookings/pending") < sessions.indexOf("/live/sessions"));
+    assert.ok(sessions.indexOf("Incoming Call / Chat Requests") < sessions.indexOf("Active & Recent Live Sessions"));
+    assert.match(sessions, /isInFlight\(session\.optString\("state"\)\)/);
+    assert.match(source, /live\.booking\.pending/);
+    const homeStart = source.indexOf("public void show() {");
+    const homeEnd = source.indexOf("private void generic(", homeStart);
+    const home = source.slice(homeStart, homeEnd);
+    assert.doesNotMatch(home, /kit\.quiet\(\(\) -> \{\s*JSONArray sessions/);
+    assert.match(home, /My Live Sessions/);
+  }
+});
