@@ -234,6 +234,27 @@ test('Public Astrologer directory provides approved-review average and count for
   assert.equal(query.limit,1000);
 });
 
+test('Public Astrologer directory includes total previously started sessions without changing Busy state',async()=>{
+  const firestore=fixture({queries:{
+    smv_astrologers:[{id:'approved-1',data:{
+      status:'approved',name:'Verified Astro',liveCallEnabled:true,activeSessionCount:0,startedSessionCount:0
+    }}]
+  }});
+  const liveService={
+    async listStartedSessionCountsForAstrologers({astrologerUids}) {
+      assert.deepEqual(astrologerUids,['approved-1']);
+      return {'approved-1':17};
+    }
+  };
+  const {app}=register({firestore,liveService});
+  const res=response();
+  await app.handlers.get('GET /public/astrologers')(request(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.equal(res.body.astrologers[0].totalSessionCount,17);
+  assert.equal(res.body.astrologers[0].startedSessionCount,0);
+  assert.equal(res.body.astrologers[0].availabilityStatus,'online');
+});
+
 test('Astrologer payout method is owner-scoped, approved-only and pending Admin review',async()=>{
   const firestore=fixture({docs:{
     'smv_users/astro-1':{exists:true,data:{role:'astrologer'}},
