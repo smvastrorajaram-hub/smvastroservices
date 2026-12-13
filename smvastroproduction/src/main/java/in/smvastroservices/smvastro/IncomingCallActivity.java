@@ -35,7 +35,7 @@ public final class IncomingCallActivity extends Activity {
         TextView headline=new TextView(this);headline.setText(title.isEmpty()?incomingLabel():title);headline.setTextColor(Color.WHITE);headline.setTextSize(28f);
         headline.setGravity(Gravity.CENTER);headline.setPadding(0,dp(36),0,dp(14));root.addView(headline,fullWidth());
         TextView description=new TextView(this);description.setText((body.isEmpty()?"SMV ASTRO notification":body)+
-            "\n\nOpen SMV ASTRO to accept or reject this request.");
+            "\n\nThis offline app opens its native dashboard. Consultation controls are not part of this static build.");
         description.setTextColor(Color.rgb(235,229,242));description.setTextSize(16f);description.setGravity(Gravity.CENTER);root.addView(description,fullWidth());
         Button open=new Button(this);open.setText("OPEN SMV ASTRO APP");open.setOnClickListener(v->openAstro());
         LinearLayout.LayoutParams p=fullWidth();p.topMargin=dp(34);root.addView(open,p);

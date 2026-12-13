@@ -40,7 +40,3 @@ android {
         release { minifyEnabled false; if (releaseSigningConfigured) signingConfig signingConfigs.release }
     }
 }
-
-dependencies {
-    implementation project(":smvlive")
-}
