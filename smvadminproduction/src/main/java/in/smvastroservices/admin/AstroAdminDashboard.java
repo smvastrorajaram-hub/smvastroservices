@@ -35,7 +35,7 @@ public final class AstroAdminDashboard {
         kit.card("Private Chat Questions", "Private Chat workflow & refunds", () -> data("Private Chat Questions", "/admin/private-chat/questions"));
         kit.heading("03 · Offers, Commission & Settings");
         kit.card("Wallet Recharge Offers", "Configure bonus-credit offers and availability.", this::offers);
-        kit.card("Live Booking Commission ", "Astrologer % + Admin % = 100", this::commission);
+        kit.card("Live Booking Commission", "Set Astrologer and Admin shares. The total must equal 100%.", this::commission);
         kit.card("Private Chat Settings", "Price, commission, minimum words, approval", this::privateChatSettings);
         kit.card("Settings & Pricing (read)", "Current platform settings", () -> data("Settings", "/admin/settings-data"));
         kit.heading("04 · Payments & Payouts");
