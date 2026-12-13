@@ -21,7 +21,7 @@ test('SMV ASTRO uses ordered vMAJOR.MINOR names and monotonically increasing And
   assert.ok(gradle.includes('versionCode appVersionCode'));
   assert.ok(gradle.includes('versionName appVersionName'));
   assert.ok(gradle.includes('calculatedVersionCode = versionMajor * 1000L + versionMinor'));
-  assert.match(workflow, /default: "v8\.5"/);
+  assert.match(workflow, /default: "v8\\.6"/);
   assert.ok(workflow.includes('version_name'));
   assert.ok(workflow.includes('version_code=$((10#$major * 1000 + 10#$minor))'));
   assert.match(docs, /v1\.0[\s\S]*v1\.1[\s\S]*v1\.2/);
