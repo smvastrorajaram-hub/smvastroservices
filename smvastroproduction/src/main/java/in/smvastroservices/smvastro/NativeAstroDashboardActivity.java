@@ -26,6 +26,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 public final class NativeAstroDashboardActivity extends Activity implements Host, PaymentResultWithDataListener {
     private static final String FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts:";
@@ -102,7 +103,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
             checkout.setKeyID(options.getString("key"));
             options.remove("key");
             checkout.open(this, options);
-        } catch (Exception error) { paymentCallback = null; callback.onFailure(String.valueOf(error.getMessage())); }
+        } catch (Exception error) { paymentCallback = null; callback.onFailure(UserMessages.payment(error.getMessage(), 0)); }
     }
     @Override public void onPaymentSuccess(String paymentId, PaymentData data) {
         Host.PaymentCallback cb = paymentCallback; paymentCallback = null;
@@ -110,7 +111,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
     }
     @Override public void onPaymentError(int code, String description, PaymentData data) {
         Host.PaymentCallback cb = paymentCallback; paymentCallback = null;
-        if (cb != null) cb.onFailure(description == null || description.isEmpty() ? "Payment cancelled" : description);
+        if (cb != null) cb.onFailure(UserMessages.payment(description, code));
     }
     private void leaveDashboards() {
         if (customerDash != null) { customerDash.leave(); customerDash = null; }
@@ -305,12 +306,81 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         sessionRole = role; sessionToken = token; sessionUid = uid;
         api.setRole(role, true);
         ui(() -> {
-            leaveDashboards();
-            if ("admin".equals(role)) { adminDash = new AstroAdminDashboard(this); adminDash.show(); return; }
-            if ("customer".equals(role)) { customerDash = new AstroCustomerDashboard(this); customerDash.show(); }
-            else { astrologerDash = new AstroAstrologerDashboard(this); astrologerDash.show(); registerPush(); }
-            events.start(new SmvEvents.Listener() { @Override public void onEvent(JSONObject e) { routeEvent(e); } @Override public void onState(boolean c) { } });
+            try {
+                leaveDashboards();
+                if ("admin".equals(role)) {
+                    adminDash = new AstroAdminDashboard(this);
+                    adminDash.show();
+                    return;
+                }
+                if ("customer".equals(role)) {
+                    customerDash = new AstroCustomerDashboard(this);
+                    customerDash.show();
+                } else {
+                    astrologerDash = new AstroAstrologerDashboard(this);
+                    astrologerDash.show();
+                    registerPush();
+                }
+                events.start(new SmvEvents.Listener() {
+                    @Override public void onEvent(JSONObject e) { routeEvent(e); }
+                    @Override public void onState(boolean c) { }
+                });
+            } catch (RuntimeException | LinkageError error) {
+                android.util.Log.e("SMVNativeDashboard", "Native screen initialization failed.", error);
+                try { leaveDashboards(); } catch (RuntimeException | LinkageError cleanupError) {
+                    android.util.Log.w("SMVNativeDashboard", "Dashboard cleanup failed.", cleanupError);
+                }
+                try { if (events != null) events.stop(); } catch (RuntimeException | LinkageError stopError) {
+                    android.util.Log.w("SMVNativeDashboard", "Live event shutdown failed.", stopError);
+                }
+                showDashboardRecovery(role);
+            }
         });
+    }
+
+    private void showDashboardRecovery(String role) {
+        final String messageText = "SMV ASTRO\\n\\nThe dashboard could not be initialized.\\nPlease tap Refresh Dashboard or reopen the app.";
+        try {
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(24), dp(28), dp(24), dp(28));
+            content.setBackgroundColor(Color.rgb(249, 246, 237));
+
+            TextView messageView = new TextView(this);
+            messageView.setText(messageText);
+            messageView.setTextColor(NativeUi.INK);
+            messageView.setTextSize(16);
+            messageView.setPadding(dp(16), dp(18), dp(16), dp(18));
+            content.addView(messageView, params());
+
+            Button refreshButton = new Button(this);
+            refreshButton.setText("Refresh Dashboard");
+            NativeUi.styleButton(refreshButton);
+            refreshButton.setOnClickListener(view -> openDashboard(role, sessionToken, sessionUid));
+            LinearLayout.LayoutParams refreshParams = params();
+            refreshParams.topMargin = dp(12);
+            content.addView(refreshButton, refreshParams);
+
+            Button logoutButton = new Button(this);
+            logoutButton.setText("Logout");
+            NativeUi.styleButton(logoutButton);
+            logoutButton.setOnClickListener(view -> logout(""));
+            LinearLayout.LayoutParams logoutParams = params();
+            logoutParams.topMargin = dp(8);
+            content.addView(logoutButton, logoutParams);
+
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(content);
+            setContentView(scroll);
+        } catch (RuntimeException | LinkageError recoveryError) {
+            android.util.Log.e("SMVNativeDashboard", "Dashboard recovery screen could not be rendered.", recoveryError);
+            TextView fallback = new TextView(this);
+            fallback.setText(messageText);
+            fallback.setTextColor(Color.BLACK);
+            fallback.setTextSize(16);
+            fallback.setPadding(dp(24), dp(24), dp(24), dp(24));
+            setContentView(fallback);
+        }
     }
 
     private void reviewAstrologerApplication(boolean approve) {
@@ -668,17 +738,33 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         JSONObject json;
         try { json = new JSONObject(raw); }
         catch (Exception error) { throw new Exception("Server response invalid (HTTP " + code + ")."); }
-        if (code < 200 || code >= 300)
-            throw new Exception(json.optString("error", json.optString("message", "Request failed (HTTP " + code + ").")));
+        if (code < 200 || code >= 300) {
+            Object errorValue = json.opt("error");
+            String rawMessage = errorValue == null || errorValue == JSONObject.NULL
+                    ? json.optString("message", "")
+                    : (errorValue instanceof JSONObject || errorValue instanceof JSONArray
+                        ? errorValue.toString() : String.valueOf(errorValue));
+            if (json.has("message")) rawMessage = rawMessage + " " + json.optString("message", "");
+            String safeMessage = UserMessages.friendly(rawMessage, code, json.optString("code", ""));
+            android.util.Log.w("SMVNativeApi", "Native request failed with HTTP " + code
+                    + " (" + json.optString("code", "no-code") + ").");
+            throw new Exception(safeMessage);
+        }
         return json;
     }
 
     private void task(String label, Work work) {
         setMessage(label);
-        worker.execute(() -> {
-            try { work.run(); }
-            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? "செயல்பாடு தோல்வியடைந்தது." : error.getMessage())); }
-        });
+        try {
+            worker.execute(() -> {
+                try { work.run(); }
+                catch (Exception error) {
+                    android.util.Log.e("SMVNativeDashboard", "Native task failed.", error);
+                    String safeMessage = UserMessages.fromException(error);
+                    ui(() -> setMessage(safeMessage));
+                }
+            });
+        } catch (RejectedExecutionException ignored) { }
     }
     private interface Work { void run() throws Exception; }
     private void ui(Runnable action) {
