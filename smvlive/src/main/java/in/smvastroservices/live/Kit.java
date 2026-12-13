@@ -23,16 +23,39 @@ public final class Kit {
     private final String brand;
     private final ExecutorService worker = Executors.newFixedThreadPool(3);
     private volatile boolean destroyed = false;
+    private volatile long screenGeneration = 0L;
+    private final ThreadLocal<Long> workGeneration = new ThreadLocal<>();
     public LinearLayout page;
     private TextView message;
     private ScrollView scroll;
 
     public Kit(Activity activity, LiveUi ui, String brand) { this.activity = activity; this.ui = ui; this.brand = brand; }
 
-    public void destroy() { destroyed = true; worker.shutdownNow(); }
+    public void destroy() {
+        destroyed = true;
+        screenGeneration++;
+        worker.shutdownNow();
+    }
+
+    private long currentGeneration() {
+        Long inherited = workGeneration.get();
+        return inherited == null ? screenGeneration : inherited;
+    }
+
+    private void runWork(long generation, Work work) throws Exception {
+        Long previous = workGeneration.get();
+        workGeneration.set(generation);
+        try { work.run(); }
+        finally {
+            if (previous == null) workGeneration.remove();
+            else workGeneration.set(previous);
+        }
+    }
 
     /** Start a fresh screen. */
     public void begin(String subtitle) {
+        if (destroyed) return;
+        screenGeneration++;
         scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         page = new LinearLayout(activity);
@@ -47,23 +70,27 @@ public final class Kit {
     }
 
     public void ui(Runnable action) {
-        if (destroyed || action == null) return;
+        long generation = currentGeneration();
+        if (destroyed || action == null || generation != screenGeneration) return;
         activity.runOnUiThread(() -> {
-            if (!destroyed && !activity.isFinishing() && !activity.isDestroyed()) action.run();
+            if (!destroyed && generation == screenGeneration && !activity.isFinishing() && !activity.isDestroyed()) action.run();
         });
     }
 
     public void say(String text) {
-        if (!destroyed && message != null) message.setText(text == null ? "" : text);
+        if (!destroyed && currentGeneration() == screenGeneration && message != null)
+            message.setText(text == null ? "" : text);
     }
 
     public void task(String label, Work work) {
         if (destroyed || work == null) return;
+        long generation = currentGeneration();
+        if (generation != screenGeneration) return;
         say(label);
         try {
             worker.execute(() -> {
-                if (destroyed) return;
-                try { work.run(); }
+                if (destroyed || generation != screenGeneration) return;
+                try { runWork(generation, work); }
                 catch (Exception error) {
                     String m = error.getMessage();
                     ui(() -> say(m == null || m.isEmpty() ? "செயல்பாடு தோல்வியடைந்தது." : m));
@@ -75,8 +102,14 @@ public final class Kit {
     /** Run background work without changing the status line (used by pollers). */
     public void quiet(Work work) {
         if (destroyed || work == null) return;
-        try { worker.execute(() -> { if (!destroyed) try { work.run(); } catch (Exception ignored) { } }); }
-        catch (java.util.concurrent.RejectedExecutionException ignored) { }
+        long generation = currentGeneration();
+        if (generation != screenGeneration) return;
+        try {
+            worker.execute(() -> {
+                if (destroyed || generation != screenGeneration) return;
+                try { runWork(generation, work); } catch (Exception ignored) { }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
     }
 
     public LinearLayout.LayoutParams params() {
