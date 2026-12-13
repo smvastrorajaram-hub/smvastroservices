@@ -1699,26 +1699,38 @@ async function rejectOrCancel(sessionId, user, reason) {
     return { success: true, signalId: signalRef.id };
   }
 
-  // Count sessions that were actually started, including ended/completed history.
-  // Keep this separate from startedSessionCount used for the live Busy state.
+  // Count only sessions which actually reached startedAt. When history is
+  // archived, count the primary active/pending rows and the secondary ended rows
+  // without double-counting archived primary copies.
   async function countStartedSessionsForAstrologer(astrologerUid) {
     const uid = String(astrologerUid || '').trim();
     if (!uid || uid.length > 160 || uid.includes('/')) return 0;
-    const stores = [db];
-    if (sessionHistoryDb && sessionHistoryDb !== db) stores.push(sessionHistoryDb);
-    const snapshots = await Promise.all(stores.map(store =>
-      store.collection(SESSIONS).where('astrologerUid', '==', uid).get()
-    ));
-    const startedIds = new Set();
-    for (const snapshot of snapshots) {
-      for (const document of snapshot.docs || []) {
-        const session = document.data() || {};
-        const startedAtMs = timestampMillis(session.startedAt) ||
-          (Number.isFinite(Number(session.startedAtMs)) ? Number(session.startedAtMs) : 0);
-        if (startedAtMs > 0) startedIds.add(String(document.id));
-      }
+    const epoch = new Date(0);
+    const count = async query => {
+      const result = await query.count().get();
+      return Math.max(0, Number(result.data()?.count || 0));
+    };
+    if (!sessionHistoryDb || sessionHistoryDb === db) {
+      return count(db.collection(SESSIONS)
+        .where('astrologerUid', '==', uid)
+        .where('startedAt', '>', epoch));
     }
-    return startedIds.size;
+    const [activePrimary, pendingArchivePrimary, archivedEnded] = await Promise.all([
+      count(db.collection(SESSIONS)
+        .where('astrologerUid', '==', uid)
+        .where('state', 'in', ['preparing', 'ringing', 'connecting', 'active'])
+        .where('startedAt', '>', epoch)),
+      count(db.collection(SESSIONS)
+        .where('astrologerUid', '==', uid)
+        .where('state', '==', 'ended')
+        .where('historyArchivedToSecondary', '==', false)
+        .where('startedAt', '>', epoch)),
+      count(sessionHistoryDb.collection(SESSIONS)
+        .where('astrologerUid', '==', uid)
+        .where('state', '==', 'ended')
+        .where('startedAt', '>', epoch))
+    ]);
+    return activePrimary + pendingArchivePrimary + archivedEnded;
   }
 
   async function listSessions(uid, role) {
