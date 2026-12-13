@@ -12,7 +12,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:name=".SmvAstroApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/smv_astro_launcher"
         android:roundIcon="@mipmap/smv_astro_launcher_round"
