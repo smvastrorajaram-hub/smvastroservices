@@ -182,44 +182,31 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         if (customerDash != null) customerDash.onEvent(event);
         if (astrologerDash != null) astrologerDash.onEvent(event);
     }
-    /** Background Live-request alerts (FCM) are for Astrologers only, exactly like the website. */
+    /** Register this Android installation for Astrologer-only background Live request alerts. */
     private void registerPush() {
-        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("Requesting FCM token...");
         try {
             com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
                 .addOnSuccessListener(token -> {
-                    if (token == null || token.length() < 30) {
-                        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("FAILED: FCM returned an empty token.");
-                        return;
-                    }
+                    if (token == null || token.length() < 30 || activityDestroyed) return;
                     try {
                         worker.execute(() -> {
+                            if (activityDestroyed) return;
                             try {
                                 api.post("/live/push/register", new JSONObject()
-                                        .put("token", token).put("platform", "android-native"));
-                                runOnUiThread(() -> {
-                                    if (!activityDestroyed && astrologerDash != null)
-                                        astrologerDash.setPushRegistrationStatus("REGISTERED");
-                                });
+                                        .put("token", token).put("platform", "native-android"));
                             } catch (Exception error) {
-                                String detail = String.valueOf(error.getMessage() == null ? "Server registration failed." : error.getMessage());
-                                runOnUiThread(() -> {
-                                    if (!activityDestroyed && astrologerDash != null)
-                                        astrologerDash.setPushRegistrationStatus("FAILED: " + detail);
-                                });
+                                android.util.Log.w("SMVAstroPush",
+                                        "Could not register this installation for background alerts.", error);
                             }
                         });
                     } catch (RejectedExecutionException error) {
-                        if (astrologerDash != null) astrologerDash.setPushRegistrationStatus("FAILED: App background worker is unavailable.");
+                        android.util.Log.w("SMVAstroPush", "Background alert registration worker is unavailable.", error);
                     }
                 })
-                .addOnFailureListener(error -> {
-                    if (astrologerDash != null) astrologerDash.setPushRegistrationStatus(
-                            "FAILED: " + String.valueOf(error == null ? "FCM token request failed." : error.getMessage()));
-                });
+                .addOnFailureListener(error ->
+                        android.util.Log.w("SMVAstroPush", "FCM token request failed.", error));
         } catch (Exception error) {
-            if (astrologerDash != null) astrologerDash.setPushRegistrationStatus(
-                    "FAILED: " + String.valueOf(error.getMessage() == null ? "FCM is unavailable." : error.getMessage()));
+            android.util.Log.w("SMVAstroPush", "FCM background alert registration is unavailable.", error);
         }
     }
 
@@ -227,9 +214,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         if (events == null) return;
         events.start(new SmvEvents.Listener() {
             @Override public void onEvent(JSONObject event) { routeEvent(event); }
-            @Override public void onState(boolean connected) {
-                if (astrologerDash != null) astrologerDash.setEventConnectionState(connected);
-            }
+            @Override public void onState(boolean connected) { }
         });
     }
 
