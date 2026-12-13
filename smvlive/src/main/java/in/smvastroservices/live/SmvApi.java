@@ -132,12 +132,15 @@ public final class SmvApi {
         if (refreshToken.isEmpty()) throw new ApiException("மீண்டும் Login செய்யவும்.", 401, "NO_REFRESH");
         String form = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refreshToken, "UTF-8");
         HttpURLConnection c = (HttpURLConnection) new URL(FIREBASE_REFRESH + apiKey).openConnection();
-        c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(20000); c.setReadTimeout(20000);
-        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-        c.getOutputStream().write(form.getBytes(StandardCharsets.UTF_8));
-        int code = c.getResponseCode();
-        String raw = readAll(code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream());
-        c.disconnect();
+        int code;
+        String raw;
+        try {
+            c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(20000); c.setReadTimeout(20000);
+            c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            try (java.io.OutputStream output = c.getOutputStream()) { output.write(form.getBytes(StandardCharsets.UTF_8)); }
+            code = c.getResponseCode();
+            raw = readAll(code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream());
+        } finally { c.disconnect(); }
         JSONObject json = new JSONObject(raw);
         if (code < 200 || code >= 300) { signOutLocal(); throw new ApiException("Session காலாவதியானது. மீண்டும் Login செய்யவும்.", 401, "REFRESH_FAILED"); }
         adopt(json.getString("id_token"), json.optString("refresh_token"), json.optString("user_id"), json.optString("expires_in", "3600"), email);
@@ -178,26 +181,32 @@ public final class SmvApi {
 
     public HttpURLConnection openStream(String path) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(backendFor(path) + path).openConnection();
-        c.setRequestMethod("GET"); c.setConnectTimeout(20000); c.setReadTimeout(60000);
-        c.setRequestProperty("Authorization", "Bearer " + token());
-        c.setRequestProperty("Accept", "text/event-stream");
-        c.setRequestProperty("Cache-Control", "no-cache");
-        return c;
+        try {
+            c.setRequestMethod("GET"); c.setConnectTimeout(20000); c.setReadTimeout(60000);
+            c.setUseCaches(false);
+            c.setRequestProperty("Authorization", "Bearer " + token());
+            c.setRequestProperty("Accept", "text/event-stream");
+            c.setRequestProperty("Cache-Control", "no-cache");
+            return c;
+        } catch (Exception error) { c.disconnect(); throw error; }
     }
 
     private static JSONObject rawRequest(String address, String method, JSONObject body, String bearer, int timeoutMs) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
-        c.setRequestMethod(method);
-        c.setConnectTimeout(20000); c.setReadTimeout(timeoutMs);
-        c.setRequestProperty("Accept", "application/json");
-        if (bearer != null) c.setRequestProperty("Authorization", "Bearer " + bearer);
-        if (body != null) {
-            c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
-            c.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
-        }
-        int code = c.getResponseCode();
-        String raw = readAll(code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream());
-        c.disconnect();
+        int code;
+        String raw;
+        try {
+            c.setRequestMethod(method);
+            c.setConnectTimeout(20000); c.setReadTimeout(timeoutMs);
+            c.setRequestProperty("Accept", "application/json");
+            if (bearer != null) c.setRequestProperty("Authorization", "Bearer " + bearer);
+            if (body != null) {
+                c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
+                try (java.io.OutputStream output = c.getOutputStream()) { output.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+            }
+            code = c.getResponseCode();
+            raw = readAll(code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream());
+        } finally { c.disconnect(); }
         JSONObject json;
         try { json = new JSONObject(raw.isEmpty() ? "{}" : raw); }
         catch (Exception invalid) { throw new ApiException("Server response invalid (HTTP " + code + ").", code, "BAD_JSON"); }
@@ -220,7 +229,12 @@ public final class SmvApi {
 
     private static String readAll(InputStream input) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        if (input != null) { byte[] buffer = new byte[8192]; int n; while ((n = input.read(buffer)) > 0) out.write(buffer, 0, n); input.close(); }
+        if (input != null) {
+            try (InputStream stream = input) {
+                byte[] buffer = new byte[8192]; int n;
+                while ((n = stream.read(buffer)) > 0) out.write(buffer, 0, n);
+            }
+        }
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 }
