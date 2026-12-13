@@ -40,20 +40,24 @@ test("SMV CUSTOMER Private Chat sends normalized ISO date and HH:MM birth time a
 
 test("SMV ASTRO and CUSTOMER Native Private Chat validate all required fields and send nested plus flat compatibility payloads", () => {
   for (const source of [astroCustomer, customer]) {
-    assert.match(source, /customerName\\.length\\(\\) < 2/);
-    assert.match(source, /questionText\\.isEmpty\\(\\)/);
-    assert.match(source, /birth = birthJson\\(f, gender\\)/);
-    assert.match(source, /normalizePrivateChatGender\\(Kit\\.selected\\(gender\\)\\)/);
-    assert.match(source, /selected Astrologer ID is unavailable/);
-    assert.match(source, /Select your Gender before continuing/);
-    assert.match(source, /\\.put\\("birthDetails", birth\\)/);
-    assert.match(source, /\\.put\\("birthDate", birthDate\\)/);
-    assert.match(source, /\\.put\\("birthTime", birthTime\\)/);
-    assert.match(source, /\\.put\\("birthPlace", birthPlace\\)/);
-    assert.match(source, /\\.put\\("birthGender", genderValue\\)/);
-    assert.match(source, /\\.put\\("questionText", questionText\\)/);
-    assert.match(source, /\\.put\\("clientRequestId", requestId\\)/);
-    assert.match(source, /Check your Date, Time and Place of Birth and try again/);
+    for (const token of [
+      "customerName.length() < 2",
+      "questionText.isEmpty()",
+      "birth = birthJson(f, gender)",
+      "normalizePrivateChatGender(Kit.selected(gender))",
+      "selected Astrologer ID is unavailable",
+      "Select your Gender before continuing",
+      '.put("birthDetails", birth)',
+      '.put("birthDate", birthDate)',
+      '.put("birthTime", birthTime)',
+      '.put("birthPlace", birthPlace)',
+      '.put("birthGender", genderValue)',
+      '.put("questionText", questionText)',
+      '.put("clientRequestId", requestId)',
+      "Check your Date, Time and Place of Birth and try again"
+    ]) {
+      assert.ok(source.includes(token), "Native Private Chat source is missing " + token);
+    }
   }
 });
 
