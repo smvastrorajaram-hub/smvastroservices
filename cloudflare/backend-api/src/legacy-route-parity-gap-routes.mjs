@@ -113,6 +113,8 @@ function publicAstrologerView(id, value = {}, reviewSummary = null, lifetimeStar
     : (Number.isSafeInteger(Number(value.totalSessionCount))
       ? Math.max(0, Number(value.totalSessionCount)) : 0);
   const summaryCount = Math.max(0, Number(reviewSummary?.reviewCount || 0));
+  const storedCount = Math.max(0, Number(value.reviewCount ?? value.ratingCount ?? value.reviewsCount ?? 0));
+  const reviewCount = summaryCount > 0 ? summaryCount : storedCount;
   const summaryAverage = Number(reviewSummary?.averageRating);
   const storedRating = Number(value.rating ?? value.averageRating);
   const rating = summaryCount > 0 && Number.isFinite(summaryAverage)
@@ -130,8 +132,8 @@ function publicAstrologerView(id, value = {}, reviewSummary = null, lifetimeStar
     photoData: String(value.photoData || value.photoURL || value.photoUrl || ''),
     rating,
     averageRating: typeof rating === 'number' ? rating : 0,
-    reviewCount: summaryCount,
-    ratingCount: summaryCount,
+    reviewCount,
+    ratingCount: reviewCount,
     publicId: String(value.publicId || ''),
     languages,
     availabilityStatus: availability,
