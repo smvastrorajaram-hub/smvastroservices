@@ -132,7 +132,7 @@ public final class AstroCustomerDashboard {
             String rechargeId = order.getString("rechargeId");
             kit.ui(() -> host.openCheckout(options, new Host.PaymentCallback() {
                 @Override public void onSuccess(String paymentId, String orderId, String signature) { verifyRecharge(rechargeId, paymentId, orderId, signature); }
-                @Override public void onFailure(String message) { kit.say("Payment : " + message); }
+                @Override public void onFailure(String message) { kit.say(UserMessages.payment(message, 0)); }
             }));
         });
     }
@@ -152,7 +152,9 @@ public final class AstroCustomerDashboard {
                 } catch (Exception error) { last = error; Thread.sleep(1000L * (attempt + 1)); }
             }
             if (verified == null || !verified.optBoolean("verified"))
-                throw new Exception(last != null ? last.getMessage() : "Payment verification is still pending. Check your wallet before trying again.");
+                throw new Exception(last != null
+                        ? UserMessages.fromException(last)
+                        : "Payment verification is still pending. Check your wallet before trying again.");
             long bonus = verified.optLong("bonusCreditCreditedPaise");
             String text = "Payment verified. Payment ID: " + verified.optString("customerPaymentId") + "\nWallet: " + Kit.rupees(verified.optLong("availableBalancePaise"))
                 + (bonus > 0 ? "\nBonus Credit : " + Kit.rupees(bonus) : "");
@@ -528,7 +530,8 @@ public final class AstroCustomerDashboard {
 
     private void startPrivatePayment(JSONObject order) throws Exception {
         String questionId = order.optString("questionId");
-        if (questionId.isEmpty() || order.optString("orderId").isEmpty() || order.optString("keyId").isEmpty()) throw new Exception("Backend  order .");
+        if (questionId.isEmpty() || order.optString("orderId").isEmpty() || order.optString("keyId").isEmpty())
+            throw new Exception("Unable to start the payment. Please try again.");
         JSONObject options = new JSONObject().put("key", order.getString("keyId")).put("amount", order.optLong("amount"))
             .put("currency", order.optString("currency", "INR")).put("name", "SMV ASTRO").put("description", "Private Chat question")
             .put("order_id", order.getString("orderId")).put("prefill", new JSONObject().put("email", api.email()));
