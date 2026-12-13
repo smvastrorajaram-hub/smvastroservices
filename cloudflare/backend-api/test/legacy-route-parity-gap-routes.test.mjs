@@ -426,13 +426,21 @@ test('Push registration hashes tokens and refuses tokens owned by another accoun
   const invalid=response();
   await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:'short'}}),invalid);
   assert.equal(invalid.statusCode,400);
+  const legacyToken='f'.repeat(48);
   const res=response();
-  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:'f'.repeat(48),platform:'native-android'}}),res);
+  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:legacyToken,platform:'android-native'}}),res);
   assert.equal(res.statusCode,200);
   const saved=firestore.calls.writes.find(w=>w.path.startsWith('smv_push_tokens/'));
   assert.ok(saved);
-  assert.notEqual(saved.path,'smv_push_tokens/'+'f'.repeat(48));
+  assert.notEqual(saved.path,'smv_push_tokens/'+legacyToken);
   assert.equal(saved.data.platform,'native-android');
+
+  const canonicalToken='k'.repeat(48);
+  const canonical=response();
+  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:canonicalToken,platform:'native-android'}}),canonical);
+  assert.equal(canonical.statusCode,200);
+  const canonicalSaved=firestore.calls.writes.find(w=>w.path==='smv_push_tokens/'+(await sha(canonicalToken)));
+  assert.equal(canonicalSaved.data.platform,'native-android');
 
   const takenStore=fixture({docs:{['smv_push_tokens/'+(await sha('g'.repeat(48)))]:{exists:true,data:{uid:'someone-else'}}}});
   const taken=register({firestore:takenStore});
