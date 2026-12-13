@@ -580,3 +580,32 @@ test('Native HOROSCOPE packages all India places and the worldwide GeoNames plac
   assert.match(workflow, /scripts\/build-native-worldwide-places\.mjs/);
   assert.match(workflow, /test\/native-worldwide-place-dataset\.test\.mjs/);
 });
+
+
+test('SMV HOROSCOPE saves completed native reports by native name and reopens them in the native report UI', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(activity, /lastInput = new JSONObject\(input\.toString\(\)\)/);
+  assert.match(activity, /new File\(getFilesDir\(\), "saved-horoscopes"\)/);
+  assert.match(activity, /record\.put\("nativeName", nativeName\)/);
+  assert.match(activity, /record\.put\("result", new JSONObject\(lastResult\.toString\(\)\)\)/);
+  assert.match(activity, /record\.put\("gochara", lastGochara == null/);
+  assert.match(activity, /private void saveCurrentHoroscope\(\)/);
+  assert.match(activity, /private void openSavedHoroscope\(File savedFile\)/);
+  assert.match(activity, /row\.setOnClickListener\(view -> openSavedHoroscope\(savedFile\)\)/);
+  assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name\.getText\(\)\.toString\(\)\)/);
+  assert.match(activity, /Saved Horoscopes/);
+});
+
+test('SMV HOROSCOPE Native report provides a separate A4 PDF download through Android document picker', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.match(activity, /private void requestHoroscopePdfDownload\(\)/);
+  assert.match(activity, /new Intent\(Intent\.ACTION_CREATE_DOCUMENT\)/);
+  assert.match(activity, /createPdf\.setType\("application\/pdf"\)/);
+  assert.match(activity, /private void writeNativeHoroscopePdf\(File outputFile\)/);
+  assert.match(activity, /new PdfDocument\(\)/);
+  assert.match(activity, /PdfDocument\.PageInfo\.Builder/);
+  assert.match(activity, /Print|PDF_PAGE_WIDTH/);
+  assert.match(activity, /resultHost\.draw\(canvas\)/);
+  assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
+  assert.match(activity, /PDF downloaded successfully/);
+});
