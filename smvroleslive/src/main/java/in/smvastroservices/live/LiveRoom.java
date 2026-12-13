@@ -117,36 +117,36 @@ public final class LiveRoom {
         if ("ringing".equals(state)) {
             if (isCustomer) {
                 kit.note("Your call request has been sent to the astrologer. Please wait for acceptance.");
-                kit.button("Cancel request  ", () -> end("customer_cancelled"));
+                kit.button("Cancel request", () -> end("customer_cancelled"));
             } else {
-                kit.button("Accept ", this::accept);
-                kit.button("Reject ", this::reject);
+                kit.button("Accept", this::accept);
+                kit.button("Reject", this::reject);
             }
         } else if ("preparing".equals(state)) {
             kit.note(isCustomer ? "The astrologer is preparing your birth chart..." : "Prepare the customer birth chart. The customer is waiting.");
             birthDetailsCard();
-            kit.button("Cancel session  ", () -> end("participant_ended"));
+            kit.button("Cancel session", () -> end("participant_ended"));
         } else if ("connecting".equals(state)) {
             birthDetailsCard();
             if (isCall()) callControls(false);
-            else if (!isCustomer) kit.button("Connect Customer Chat now  ", () -> sendReady(true));
+            else if (!isCustomer) kit.button("Connect Customer Chat", () -> sendReady(true));
             else kit.note("Connecting chat...");
             kit.button("Cancel session  ", () -> end("participant_ended"));
         } else if ("active".equals(state)) {
             if (isCall()) callControls(true); else chatArea();
-            kit.button("END SESSION ", () -> end("participant_ended"));
+            kit.button("End Session", () -> end("participant_ended"));
         } else if ("ended".equals(state) || "rejected".equals(state) || "expired".equals(state)) {
             endedSummary();
         }
-        kit.button("Back to Dashboard ", () -> { stop(); onClose.run(); });
+        kit.button("Back to Dashboard", () -> { stop(); onClose.run(); });
         updateClock();
     }
 
     private String statusText(String state) {
         switch (state) {
-            case "ringing": return isCustomer ? "…" : " Live " + (isCall() ? "Call" : "Chat") + " ";
-            case "preparing": return " ";
-            case "connecting": return "";
+            case "ringing": return isCustomer ? "Calling the astrologer..." : "Incoming Live " + (isCall() ? "Call" : "Chat") + " request";
+            case "preparing": return "Preparing the birth chart...";
+            case "connecting": return "Connecting...";
             case "active": return "Session active";
             case "ended": return "Session ended: " + session.optString("endReason");
             default: return state;
@@ -171,15 +171,15 @@ public final class LiveRoom {
         input.setMaxLines(6);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setText(draft);
-        kit.button("Send ", this::sendMessage);
+        kit.button("Send", this::sendMessage);
         loadMessages();
     }
 
     private void callControls(boolean active) {
         voiceStatus = kit.note(voice == null ? "Tap below to connect your microphone." : "Voice: connecting...");
-        if (voice == null) kit.button(isCustomer ? "CONNECT TO ASTROLOGER " : "CONNECT CUSTOMER CALL MICROPHONE", this::connectVoice);
+        if (voice == null) kit.button(isCustomer ? "Connect to Astrologer" : "Connect Customer Call", this::connectVoice);
         else {
-            kit.button(muted ? "Unmute  " : "Mute  ", () -> { muted = !muted; voice.setMuted(muted); render(); });
+            kit.button(muted ? "Unmute" : "Mute", () -> { muted = !muted; voice.setMuted(muted); render(); });
             kit.button(speaker ? "Earpiece" : "Speaker", () -> { speaker = !speaker; voice.setSpeaker(speaker); render(); });
         }
     }
@@ -192,12 +192,12 @@ public final class LiveRoom {
                 + "\nBonus Credit used: " + Kit.rupees(session.optLong("bonusCreditUsedPaise"))
                 + "\nReleased to wallet: " + Kit.rupees(session.optLong("releasedAmountPaise")) : ""));
         if (isCustomer && session.optInt("billableMinutes") > 0) {
-            kit.heading("Review & Rating ");
-            Spinner rating = kit.choice("Rating", "5", "4", "3", "2", "1");
+            kit.heading("Review & Rating");
+            Kit.StarPicker rating = kit.starPicker("Rating", 5);
             EditText review = kit.multiline("Your review", "Share your experience");
-            kit.button("Submit Review ", () -> kit.task("Submitting review…", () -> {
-                api.post("/live/sessions/" + enc(id) + "/review", new JSONObject().put("rating", Integer.parseInt(Kit.selected(rating))).put("review", Kit.text(review)));
-                kit.ui(() -> kit.say(" Admin  . !"));
+            kit.button("Submit Review", () -> kit.task("Submitting review…", () -> {
+                api.post("/live/sessions/" + enc(id) + "/review", new JSONObject().put("rating", rating.value()).put("review", Kit.text(review)));
+                kit.ui(() -> kit.say("Review submitted for Admin approval. Thank you!"));
             }));
         }
     }
