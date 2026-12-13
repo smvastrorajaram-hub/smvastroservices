@@ -113,7 +113,17 @@ test("Astrologer Details removes generated Reference fields and renders Bio with
   assert.match(helpers, /normalized\.endsWith\("_id"\)/);
   assert.match(helpers, /"reference"\.equals\(normalized\)/);
   assert.match(helpers, /body\.setText\(value\)/);
+  assert.match(helpers, /kit\.heading\("Bio"\)/);
+  assert.doesNotMatch(helpers, /kit\.note\("Bio"\)/);
   assert.doesNotMatch(helpers, /kit\.addParagraph/);
+  const rowsStart = source.indexOf("private void addAstrologerProfileRows");
+  const rowsEnd = source.indexOf("private static String profileLanguages", rowsStart);
+  assert.ok(rowsStart >= 0 && rowsEnd > rowsStart);
+  const rows = source.slice(rowsStart, rowsEnd);
+  assert.match(rows, /firstProfilePrice\(profile, "callPricePerMinute", "pricePerMinute", "callRatePerMinute"\)/);
+  assert.match(rows, /firstProfilePrice\(profile, "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute"\)/);
+  assert.match(rows, /Private Chat Price: /);
+  assert.match(rows, /\\nChat Price: /);
 });
 
 test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
