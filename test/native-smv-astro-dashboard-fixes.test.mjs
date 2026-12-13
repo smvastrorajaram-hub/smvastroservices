@@ -158,6 +158,6 @@ test("Customer Open Profile replaces price rows with Call and Private Chat price
   assert.match(helpers, /"Call Price"/);
   assert.match(helpers, /"Chat Price"/);
   assert.match(helpers, /"chatPrice", "pricePerQuestion", "privateChatPrice"/);
-  assert.match(helpers, /"/min"/);
+  assert.ok(helpers.includes('"/min"'));
   assert.match(helpers, /private void addPriceBox/);
 });
