@@ -34,6 +34,20 @@ test("SMV ASTRO Native buttons, cards and blank status area are compact", () => 
   assert.match(host, /message\.setVisibility\(value\.isEmpty\(\) \? android\.view\.View\.GONE : android\.view\.View\.VISIBLE\)/);
 });
 
+test("Native Google sign-in matches the gold action buttons and Astrologer Bio is multiline", () => {
+  const ui = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
+  assert.match(ui, /styleGoogleButton\(Button button\)\{styleButton\(button\);\}/);
+  const host = read(hostPath);
+  const bioStart = host.indexOf('bio = field("Professional Bio"');
+  const bioEnd = host.indexOf('languages = field("Languages"', bioStart);
+  assert.ok(bioStart >= 0 && bioEnd > bioStart);
+  const bioField = host.slice(bioStart, bioEnd);
+  assert.match(bioField, /setSingleLine\(false\)/);
+  assert.match(bioField, /setMinLines\(5\)/);
+  assert.match(bioField, /TYPE_TEXT_FLAG_MULTI_LINE/);
+  assert.match(bioField, /setMinHeight\(dp\(124\)\)/);
+});
+
 test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
   const source = read(astrologerPath);
   const profileStart = source.indexOf("private void profileSummary()");
