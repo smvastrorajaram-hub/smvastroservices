@@ -458,10 +458,8 @@ public final class AstroCustomerDashboard {
             JSONObject user = users != null && users.length() > 0 ? users.optJSONObject(0) : null;
             kit.ui(() -> {
                 if (user == null) { kit.note("Profile is not available."); kit.say(""); return; }
-                kit.note("CUSTOMER\nWelcome, " + user.optString("displayName", "Customer")
-                    + "\nEmail: " + user.optString("email", api.email())
-                    + "\nEmail verification: " + (user.optBoolean("emailVerified") ? "✓ Verified" : "Not verified")
-                    + "\nMobile: Private\nCustomer ID: " + user.optString("localId", api.uid()));
+                JsonView.card(kit, user);
+                kit.note("Mobile number: Private");
                 kit.say("");
             });
         });
@@ -499,19 +497,8 @@ public final class AstroCustomerDashboard {
             if (s == null) s = fallback;
             JSONObject receipt = s;
             kit.ui(() -> {
-                LinearLayout receiptBox = JsonView.card(kit, receipt);\n                kit.addParagraph(receiptBox, "Receipt reference: " + sessionId);\n                /* Receipt details are rendered below as structured rows. */\n                kit.note("Receipt Session ID: " + sessionId
-                    + "\nAstrologer: " + receipt.optString("astrologerName", "—")
-                    + "\nMode: " + receipt.optString("mode", "—")
-                    + "\nStarted: " + receipt.optString("startedAt", "—")
-                    + "\nEnded: " + receipt.optString("endedAt", "—")
-                    + "\nBillable minutes: " + receipt.optInt("billableMinutes")
-                    + "\nService value: " + Kit.rupees(receipt.optLong("actualServiceAmountPaise"))
-                    + "\nWallet charged: " + Kit.rupees(receipt.optLong("actualChargePaise"))
-                    + "\nBonus Credit used: " + Kit.rupees(receipt.optLong("bonusCreditUsedPaise"))
-                    + "\nReleased to wallet: " + Kit.rupees(receipt.optLong("releasedAmountPaise"))
-                    + "\nEnd reason: " + receipt.optString("endReason", "—"));
-                kit.heading("Full Receipt Details");
-                JsonView.object(kit, receipt, 0);
+                LinearLayout receiptBox = JsonView.card(kit, receipt);\n                kit.addParagraph(receiptBox, "Receipt reference: " + sessionId);\n                /* Receipt details are rendered below as structured rows. */\n                kit.heading("Receipt Details");
+                JsonView.card(kit, receipt);
                 kit.say("");
             });
         });
