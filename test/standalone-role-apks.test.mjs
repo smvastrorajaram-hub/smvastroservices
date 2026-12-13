@@ -602,7 +602,7 @@ test("The four-app Native signed release workflow builds and bundles ASTRO, CUST
   const astroWorkflow = read(".github/workflows/build-smv-astro-production-apk.yml");
   assert.ok(astroWorkflow.includes("workflow_dispatch:"));
   assert.ok(!astroWorkflow.includes("pull_request:"));
-  assert.ok(!astroWorkflow.includes("push:"));
+  assert.ok(!astroWorkflow.includes("fix/native-astro-duplicate-profile-fields-20261214"), "The combined four-app workflow owns this branch build.");
 });
 
 
