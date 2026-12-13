@@ -112,7 +112,7 @@ test("Native ringtone diagnostics expose actual delivery, device audio state and
   assert.match(astrologer, /areNotificationsEnabled\(\)/);
   assert.match(astrologer, /getNotificationChannel\(NativeCallNotifications\.CHANNEL_INCOMING\)/);
   assert.match(astrologer, /getSound\(\) == null/);
-  assert.match(activity, /private void startEventStream\(\)/);
+  assert.match(astro, /private void startEventStream\(\)/);
   assert.match(activity, /onState\(boolean connected\)/);
   assert.match(activity, /setPushRegistrationStatus\("REGISTERED"\)/);
   assert.match(ringtoneService, /ACTION_TEST_RING/);
