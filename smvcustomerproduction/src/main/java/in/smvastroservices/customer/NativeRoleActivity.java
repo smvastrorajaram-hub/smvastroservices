@@ -643,7 +643,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
         setMessage(label);
         worker.execute(() -> {
             try { work.run(); }
-            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? " ." : error.getMessage())); }
+            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? "Something went wrong. Please try again." : error.getMessage())); }
         });
     }
     private interface Work { void run() throws Exception; }
