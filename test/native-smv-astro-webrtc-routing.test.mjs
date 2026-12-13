@@ -63,6 +63,7 @@ test("SMV ASTRO Native requests notification and microphone permissions", () => 
   assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
   assert.match(astro, /requestPermissions\(new String\[\]\{android\.Manifest\.permission\.POST_NOTIFICATIONS\}/);
   assert.match(astro, /requestPermissions\(new String\[\]\{android\.Manifest\.permission\.RECORD_AUDIO\}/);
+  assert.match(astro, /final String displayMessage = safeMessage/);
 });
 
 test("Customer and Astrologer use the same native WebRTC LiveRoom with the correct offerer role", () => {

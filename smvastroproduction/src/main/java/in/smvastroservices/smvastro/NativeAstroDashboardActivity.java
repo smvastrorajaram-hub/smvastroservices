@@ -867,7 +867,8 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
                     if (safeMessage.toLowerCase(java.util.Locale.US).contains("firebase")) {
                         safeMessage = "Sign-in or registration could not be completed. Please check your details and try again.";
                     }
-                    ui(() -> setMessage(safeMessage));
+                    final String displayMessage = safeMessage;
+                    ui(() -> setMessage(displayMessage));
                 }
             });
         } catch (RejectedExecutionException ignored) { }
