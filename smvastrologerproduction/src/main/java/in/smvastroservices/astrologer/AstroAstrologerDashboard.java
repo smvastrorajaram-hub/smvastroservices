@@ -463,7 +463,7 @@ public final class AstroAstrologerDashboard {
             double v = Kit.number(amount);
             if (v <= 0) { kit.say("Enter an amount."); return; }
             kit.task("Sending withdrawal request...", () -> {
-                JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) 100d), 60000);
+                JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) / 100d), 60000);
                 kit.ui(() -> { earnings(); kit.say("Withdrawal request received: " + r.optString("withdrawalId", r.optString("paymentId"))); });
             });
         });
