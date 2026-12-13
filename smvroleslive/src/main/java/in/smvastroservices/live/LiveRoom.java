@@ -210,11 +210,11 @@ public final class LiveRoom {
             long total = session.optLong("minutes") * 60000L;
             if (started > 0) {
                 long left = Math.max(0L, started + total - System.currentTimeMillis());
-                clock.setText(String.format(Locale.US, "⏱ Remaining %02d:%02d", left 60000L, (left 1000L) % 60L));
+                clock.setText(String.format(Locale.US, "⏱ Remaining %02d:%02d", left / 60000L, (left / 1000L) % 60L));
             }
         } else if ("preparing".equals(state)) {
             long until = parseMs(session.optString("preparationUntil"));
-            if (until > 0) { long left = Math.max(0L, until - System.currentTimeMillis()); clock.setText(String.format(Locale.US, "⏳ Preparation %02d:%02d", left 60000L, (left 1000L) % 60L)); }
+            if (until > 0) { long left = Math.max(0L, until - System.currentTimeMillis()); clock.setText(String.format(Locale.US, "⏳ Preparation %02d:%02d", left / 60000L, (left / 1000L) % 60L)); }
         } else clock.setText("");
     }
 
