@@ -1699,6 +1699,28 @@ async function rejectOrCancel(sessionId, user, reason) {
     return { success: true, signalId: signalRef.id };
   }
 
+  // Count sessions that were actually started, including ended/completed history.
+  // Keep this separate from startedSessionCount used for the live Busy state.
+  async function countStartedSessionsForAstrologer(astrologerUid) {
+    const uid = String(astrologerUid || '').trim();
+    if (!uid || uid.length > 160 || uid.includes('/')) return 0;
+    const stores = [db];
+    if (sessionHistoryDb && sessionHistoryDb !== db) stores.push(sessionHistoryDb);
+    const snapshots = await Promise.all(stores.map(store =>
+      store.collection(SESSIONS).where('astrologerUid', '==', uid).get()
+    ));
+    const startedIds = new Set();
+    for (const snapshot of snapshots) {
+      for (const document of snapshot.docs || []) {
+        const session = document.data() || {};
+        const startedAtMs = timestampMillis(session.startedAt) ||
+          (Number.isFinite(Number(session.startedAtMs)) ? Number(session.startedAtMs) : 0);
+        if (startedAtMs > 0) startedIds.add(String(document.id));
+      }
+    }
+    return startedIds.size;
+  }
+
   async function listSessions(uid, role) {
     const field = role === 'astrologer' ? 'astrologerUid' : 'customerUid';
     let rows;
@@ -2404,7 +2426,7 @@ async function rejectOrCancel(sessionId, user, reason) {
   ensurePricingDocument().catch(error => console.warn('[Live Session] Pricing defaults were not persisted yet:', error?.message || error));
   restoreTimers().catch(() => {});
 
-  return { createRequest, acceptBooking, rejectBooking, cancelBooking, acceptSession, readySession, endSession, sendMessage, signal, listSessions, getSessionForParticipant, listBookings, listCustomerBookings, notifyAstrologerPush };
+  return { createRequest, acceptBooking, rejectBooking, cancelBooking, acceptSession, readySession, endSession, sendMessage, signal, listSessions, countStartedSessionsForAstrologer, getSessionForParticipant, listBookings, listCustomerBookings, notifyAstrologerPush };
 }
 
 function registerLiveSessionRoutes(options) {
