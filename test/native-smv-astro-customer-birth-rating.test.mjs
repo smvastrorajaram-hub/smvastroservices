@@ -9,6 +9,7 @@ const server = read("server.js");
 const activity = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java");
 const web = read("smvastro.mjs");
 const liveService = read("live-session-service.js");
+const d1LiveService = read("shared/backend-platform/d1-live-session-service.mjs");
 
 test("Birth Date accepts DD/MM/YYYY, validates real calendar dates and sends ISO YYYY-MM-DD", () => {
   assert.ok(customer.includes('value.substring(6, 10)'));
@@ -67,9 +68,12 @@ test("Astrologer Start Session Count includes previously completed sessions and 
   assert.match(server, /liveSessionService\.countStartedSessionsForAstrologer\(d\.id\)/);
   assert.match(server, /totalSessionCount/);
   assert.match(liveService, /async function countStartedSessionsForAstrologer\(astrologerUid\)/);
-  assert.match(liveService, /if \(sessionHistoryDb && sessionHistoryDb !== db\) stores\.push\(sessionHistoryDb\)/);
-  assert.match(liveService, /timestampMillis\(session\.startedAt\)/);
-  assert.match(liveService, /startedIds\.add\(String\(document\.id\)\)/);
+  assert.match(liveService, /if \(!sessionHistoryDb \|\| sessionHistoryDb === db\)/);
+  assert.match(liveService, /\.count\(\)\.get\(\)/);
+  assert.match(liveService, /historyArchivedToSecondary/);
+  assert.match(d1LiveService, /async function listStartedSessionCountsForAstrologers/);
+  assert.match(d1LiveService, /started_at_ms IS NOT NULL AND started_at_ms>0/);
+  assert.match(publicRoute, /listStartedSessionCountsForAstrologers/);
   assert.match(customer, /row\.setText\("Start Session Count: " \+ count\)/);
   assert.match(customer, /source\.optInt\("totalSessionCount"/);
 });
