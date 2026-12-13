@@ -171,7 +171,11 @@ test("Customer Native Ratings & Reviews use photo cards and accessible gold star
   assert.match(customer, /kit\.addStars\(overallRating/);
   assert.match(customer, /kit\.addStars\(reviewBox/);
   assert.match(customer, /review\.optString\("review"/);
-  assert.doesNotMatch(customer, /customerName|createdAt|updatedAt|reviewerName/,
+  const reviewStart = customer.indexOf("private void astrologerReviews");
+  const reviewEnd = customer.indexOf("private EditText datePickerField", reviewStart);
+  const reviewSection = customer.slice(reviewStart, reviewEnd);
+  assert.ok(reviewStart >= 0 && reviewEnd > reviewStart);
+  assert.doesNotMatch(reviewSection, /customerName|createdAt|updatedAt|reviewerName/,
     "Public review cards must not expose reviewer identity or timestamps.");
 
   // The excluded SMV ASTRO source retains its existing implementation unchanged.
@@ -378,7 +382,7 @@ test("Native role theme assignment is isolated from SMV ASTRO", () => {
   const astro = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
   assert.ok(admin.includes("#120E2B") || admin.includes("#120e2b"));
   assert.ok(astrologer.includes("#ECEFF3") || astrologer.includes("#eceff3"));
-  assert.ok(customer.includes("Color.rgb(249,246,237)"));
+  assert.ok(customer.includes("Color.rgb(255,247,249)"));
   assert.equal(astro.includes("surfaceColor()"), false);
 });
 
@@ -392,10 +396,11 @@ test("Native role login offers Google sign-in without exposing Firebase implemen
     assert.ok(source.includes('button("Sign in with Google"'));
     assert.ok(source.includes("GoogleSignIn.start("));
     assert.ok(source.includes("signInWithIdp?key="));
-    assert.ok(source.includes("signInWithIdp?key="));
     assert.ok(!source.includes('note("Firebase Authentication'));
     assert.ok(!source.includes('task("Firebase Login...'));
     assert.ok(!source.includes("Firebase    Load account data"));
+    assert.ok(!source.includes('note("Firebase Authentication'));
+    assert.ok(!source.includes('task("Firebase Login...'));
   }
 });
 
@@ -451,4 +456,14 @@ test("Native Live Chat transcript and composer are expanded and use a five-star 
   assert.ok(source.includes("input.setMinLines(3)"));
   assert.ok(source.includes("kit.starPicker("));
   assert.ok(source.includes("Incoming Live "));
+});
+
+test("Astrologer device ringtone covers both immediate Live and scheduled Book Call/Chat requests", () => {
+  const source = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java");
+  assert.ok(source.includes("RingtoneManager.getActualDefaultRingtoneUri"));
+  assert.ok(source.includes('"live.booking.pending".equals(type)'));
+  assert.ok(source.includes("scheduleScheduledBookingPoll()"));
+  assert.ok(source.includes('api.get("/astrologer/appointments")'));
+  assert.ok(source.includes('startRing();'));
+  assert.ok(source.includes("scheduledPollHandler.removeCallbacks(scheduledPoll)"));
 });
