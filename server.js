@@ -1432,8 +1432,10 @@ app.get("/public/astrologers", async (req, res) => {
       }
       const storedRating = [x.rating, x.averageRating].map(Number)
         .find(value => Number.isFinite(value) && value > 0);
-      const rating = reviewCount > 0
-        ? summary.total / reviewCount
+      // A stored historical reviewCount can exist without any of the newest
+      // 1,000 detailed review rows. Do not dereference a missing summary in that case.
+      const rating = summary && summary.reviewCount > 0
+        ? summary.total / summary.reviewCount
         : (Number.isFinite(storedRating) ? Math.max(0, Math.min(5, storedRating)) : "New");
       return {
         id:d.id,name:x.name||"Astrologer",expertise:x.expertise||x.specialization||"Astrology",
