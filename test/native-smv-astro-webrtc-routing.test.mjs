@@ -100,4 +100,23 @@ test("Native WebRTC builds the audio peer, exchanges SDP and ICE, enables remote
   assert.match(liveRoom, /SmvVoice failedVoice = voice/);
   assert.match(liveRoom, /voice = null/);
   assert.match(liveRoom, /tap Connect to retry/);
+test("Native ringtone diagnostics expose actual delivery, device audio state and an isolated 8-second test", () => {
+  assert.match(astrologer, /liveEventStatus = kit\.note/);
+  assert.match(astrologer, /setEventConnectionState\(boolean connected\)/);
+  assert.match(astrologer, /setPushRegistrationStatus\(String status\)/);
+  assert.match(astrologer, /Test Ringtone \(8 seconds\)/);
+  assert.match(astrologer, /Check Ringtone Settings/);
+  assert.match(astrologer, /AudioManager\.STREAM_RING/);
+  assert.match(astrologer, /areNotificationsEnabled\(\)/);
+  assert.match(astrologer, /getNotificationChannel\(NativeCallNotifications\.CHANNEL_INCOMING\)/);
+  assert.match(astrologer, /getSound\(\) == null/);
+  assert.match(activity, /private void startEventStream\(\)/);
+  assert.match(activity, /onState\(boolean connected\)/);
+  assert.match(activity, /setPushRegistrationStatus\("REGISTERED"\)/);
+  assert.match(ringtoneService, /ACTION_TEST_RING/);
+  assert.match(ringtoneService, /TEST_RING_TIMEOUT_MILLIS=8_000L/);
+  assert.match(ringtoneService, /public static void startTest\(Context context\)/);
+  assert.match(notifications, /buildRingtoneTestNotification\(Context context\)/);
+});
+
 });
