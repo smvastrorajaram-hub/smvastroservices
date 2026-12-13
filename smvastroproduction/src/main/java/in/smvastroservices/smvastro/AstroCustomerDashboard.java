@@ -1077,21 +1077,59 @@ public final class AstroCustomerDashboard {
                 kit.say("Enter your question (up to 10,000 characters).");
                 return;
             }
+            String astrologerId = a.optString("id", "").trim();
+            if (astrologerId.isEmpty()) astrologerId = a.optString("astrologerId", "").trim();
+            if (astrologerId.isEmpty()) astrologerId = a.optString("uid", "").trim();
+            if (astrologerId.isEmpty()) astrologerId = a.optString("publicId", "").trim();
+            if (astrologerId.isEmpty()) {
+                kit.say("The selected Astrologer ID is unavailable. Return to the Astrologer List and select the Astrologer again.");
+                return;
+            }
+            String genderValue = normalizePrivateChatGender(Kit.selected(gender));
+            if (genderValue.isEmpty()) {
+                kit.say("Select your Gender before continuing.");
+                return;
+            }
             final JSONObject birth;
             try {
                 birth = birthJson(f, gender);
+                // Keep the canonical gender explicitly in the nested and flat request fields.
+                birth.put("birthGender", genderValue);
+                birth.put("gender", genderValue);
             } catch (Exception validationError) {
                 String message = validationError.getMessage();
                 kit.say(message == null || message.trim().isEmpty()
                         ? "Check your Date, Time and Place of Birth and try again." : message);
                 return;
             }
-            kit.task("Order …", () -> {
-                JSONObject order = api.post("/private-chat/create-order", new JSONObject().put("astrologerId", a.optString("id"))
-                    .put("customerName", customerName).put("birthDetails", birth).put("question", questionText)
-                    .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
-                startPrivatePayment(order);
-            });
+            String requestId = UUID.randomUUID().toString().replace("-", "");
+            try {
+                String birthDate = birth.getString("birthDate");
+                String birthTime = birth.getString("birthTime");
+                String birthPlace = birth.getString("birthPlace");
+                // Send both the canonical nested contract and flat aliases. This keeps
+                // the Native APK compatible with both current and older Worker handlers.
+                JSONObject payload = new JSONObject()
+                    .put("astrologerId", astrologerId)
+                    .put("selectedAstrologerId", astrologerId)
+                    .put("customerName", customerName)
+                    .put("birthDetails", birth)
+                    .put("birthDate", birthDate)
+                    .put("birthTime", birthTime)
+                    .put("birthPlace", birthPlace)
+                    .put("birthGender", genderValue)
+                    .put("gender", genderValue)
+                    .put("question", questionText)
+                    .put("questionText", questionText)
+                    .put("requestId", requestId)
+                    .put("clientRequestId", requestId);
+                kit.task("Order …", () -> {
+                    JSONObject order = api.post("/private-chat/create-order", payload, 90000);
+                    startPrivatePayment(order);
+                });
+            } catch (Exception payloadError) {
+                kit.say("Unable to prepare the Private Chat details. Please review the entered information and try again.");
+            }
         });
         kit.button("Back", this::astrologers);
         kit.quiet(() -> {
@@ -1099,6 +1137,14 @@ public final class AstroCustomerDashboard {
             JSONObject inner = s.optJSONObject("settings") != null ? s.optJSONObject("settings") : s;
             kit.ui(() -> priceNote.setText("Private Chat price: ₹" + inner.optString("price", "-") + "\nMinimum answer length: " + inner.optString("minimumAnswerWords", "-") + " words."));
         });
+    }
+
+    private static String normalizePrivateChatGender(String raw) {
+        String value = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+        if ("male".equals(value) || "m".equals(value)) return "Male";
+        if ("female".equals(value) || "f".equals(value)) return "Female";
+        if ("other".equals(value) || "others".equals(value)) return "Other";
+        return "";
     }
 
     private void startPrivatePayment(JSONObject order) throws Exception {
