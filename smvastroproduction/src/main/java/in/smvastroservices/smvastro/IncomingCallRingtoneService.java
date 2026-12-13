@@ -16,9 +16,7 @@ import android.util.Log;
 public final class IncomingCallRingtoneService extends Service {
     public static final String ACTION_RING="in.smvastroservices.smvastro.ACTION_RING_INCOMING";
     public static final String ACTION_STOP_RINGING="in.smvastroservices.smvastro.ACTION_STOP_RINGING";
-    public static final String ACTION_TEST_RING="in.smvastroservices.smvastro.ACTION_TEST_RING";
     private static final long RING_TIMEOUT_MILLIS=120_000L;
-    private static final long TEST_RING_TIMEOUT_MILLIS=8_000L;
     private static final String LOG_TAG="SMVCallRingtone";
     private static volatile IncomingCallRingtoneService instance;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -33,24 +31,6 @@ public final class IncomingCallRingtoneService extends Service {
         if(intent==null){stopSelf(startId);return START_NOT_STICKY;}
         if(ACTION_STOP_RINGING.equals(intent.getAction())) {
             stopMatching(intent.getStringExtra(NativeCallNotifications.EXTRA_SESSION_ID),intent.getStringExtra(NativeCallNotifications.EXTRA_BOOKING_ID));
-            return START_NOT_STICKY;
-        }
-        if(ACTION_TEST_RING.equals(intent.getAction())) {
-            clearAudioAndTimeout();
-            activeNotificationId=19998;
-            try {
-                Notification test=NativeCallNotifications.buildRingtoneTestNotification(this);
-                if(Build.VERSION.SDK_INT>=29)startForeground(activeNotificationId,test,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                else startForeground(activeNotificationId,test);
-                foregroundStarted=true;
-                startLoopingRingtone();
-                handler.postDelayed(ringTimeout,TEST_RING_TIMEOUT_MILLIS);
-            } catch(Exception error) {
-                Log.w(LOG_TAG,"Test ringtone foreground service could not start.",error);
-                stopSelf(startId);
-                NativeCallNotifications.showStandardAlert(this,"ringtone_test","SMV ASTRO ringtone test",
-                        "Android could not start the ringtone service. Check notification permission and app sound settings.","","smv-ringtone-test");
-            }
             return START_NOT_STICKY;
         }
         if(!ACTION_RING.equals(intent.getAction()))return START_NOT_STICKY;
@@ -161,17 +141,6 @@ public final class IncomingCallRingtoneService extends Service {
         } catch(Exception error) {
             Log.w(LOG_TAG,"Could not start native ringtone service.",error);
             NativeCallNotifications.showStandardAlert(context,value(type),value(title),value(body),value(sessionId),value(bookingId));
-        }
-    }
-    public static void startTest(Context context) {
-        if(context==null)return;
-        Intent test=new Intent(context,IncomingCallRingtoneService.class).setAction(ACTION_TEST_RING);
-        try {
-            if(Build.VERSION.SDK_INT>=26)context.startForegroundService(test); else context.startService(test);
-        } catch(Exception error) {
-            Log.w(LOG_TAG,"Could not start Native Android ringtone test.",error);
-            NativeCallNotifications.showStandardAlert(context,"ringtone_test","SMV ASTRO ringtone test",
-                    "Could not start the ringtone service. Check Android notification and sound settings.","","smv-ringtone-test");
         }
     }
     public static void stopFor(Context context,String sessionId,String bookingId) {
