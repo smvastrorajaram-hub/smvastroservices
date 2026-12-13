@@ -313,7 +313,7 @@ test('all four standalone account apps expose Firebase-native password reset wit
     if (path.startsWith('smvastroproduction/')) {
       assert.match(source, /Forgot Password \/ கடவுச்சொல் மறந்துவிட்டதா/);
     } else {
-      assert.match(source, /button\("Forgot Password"/);
+      assert.match(source, /button\("Forgot Password\?"/);
       assert.doesNotMatch(source, /கடவுச்சொல் மறந்துவிட்டதா/);
     }
     assert.match(source, /private void sendPasswordReset\(\)/);
