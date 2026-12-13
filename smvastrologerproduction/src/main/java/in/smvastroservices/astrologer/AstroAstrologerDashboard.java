@@ -30,7 +30,6 @@ public final class AstroAstrologerDashboard {
     private final Handler scheduledPollHandler = new Handler(Looper.getMainLooper());
     private final Runnable scheduledPoll = this::pollScheduledBookings;
     private final Set<String> seenScheduledBookings = new HashSet<>();
-    private boolean scheduledPollPrimed = false;
     private final java.util.Set<String> knownScheduledAppointmentIds = new java.util.HashSet<>();
     private volatile boolean scheduledAppointmentBaselineReady = false;
 
@@ -112,11 +111,7 @@ public final class AstroAstrologerDashboard {
                     String bookingStatus = booking.optString("bookingStatus", "").trim().toLowerCase(java.util.Locale.US);
                     String status = booking.optString("status", "").trim().toLowerCase(java.util.Locale.US);
                     boolean requested = "requested".equals(bookingStatus) || "new".equals(status);
-                    if (scheduledPollPrimed && fresh && requested) freshPending = true;
-                }
-                if (!scheduledPollPrimed) {
-                    scheduledPollPrimed = true;
-                    return;
+                    if (fresh && requested) freshPending = true;
                 }
                 if (freshPending) {
                     startRing();
