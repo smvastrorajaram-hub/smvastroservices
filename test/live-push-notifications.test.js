@@ -1210,10 +1210,17 @@ test('Print/Save is exposed only for ended sessions and Chat print retrieves the
   assert.ok(frontend.includes("window.location.assign('/live-session-receipt.html?session='+encodeURIComponent(id));"));
   assert.ok(frontend.includes("sessionStorage.setItem('smv_live_receipt_'+id,bill);"));
   assert.ok(frontend.includes("localStorage.setItem(key,fallback);"), 'A receipt-scoped fallback protects handoff when WebView session storage changes context.');
+  assert.ok(frontend.includes("await saveLiveReceipt(id,bill);"), 'The receipt is durably saved before navigating to a separate page.');
+  const receiptStorage=read('public/live-session-receipt-storage.mjs');
+  assert.ok(receiptStorage.includes("indexedDB.open(DB_NAME,DB_VERSION)"));
+  assert.ok(receiptStorage.includes("store.put({id:safeId,createdAtMs:Number(createdAtMs)||Date.now(),html},safeId)"));
+  assert.ok(receiptStorage.includes("get(safeId)"));
   const receiptPage=read('public/live-session-receipt.mjs');
   assert.ok(receiptPage.includes('RECEIPT_TTL_MS=5*60*1000'), 'The fallback expires after five minutes.');
   assert.ok(receiptPage.includes('localStorage.getItem(key)'), 'Receipt page reads the exact session fallback.');
   assert.ok(receiptPage.includes('localStorage.removeItem(key)'), 'Receipt page removes only the consumed session key.');
+  assert.ok(receiptPage.includes('loadLiveReceipt(sessionId)'), 'The IDB receipt lookup is scoped to the session query parameter.');
+  assert.ok(receiptPage.includes('await removeLiveReceipt(sessionId)'), 'The consumed IDB receipt is deleted after rendering.');
   assert.doesNotMatch(receiptPage,/localStorage\.clear\(|sessionStorage\.clear\(/, 'Receipt recovery never clears origin-wide storage.');
   assert.ok(!frontend.includes('<iframe title="SMV ASTRO Live Session Bill"'), 'Live receipt is a full page, not a sandboxed iframe modal.');
   assert.ok(frontend.includes("typeof b.viewLiveReceiptPdf===&quot;function&quot;"), 'Live Receipt must use a dedicated Android bridge, not the Horoscope viewPdf method.');
