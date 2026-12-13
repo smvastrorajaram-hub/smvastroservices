@@ -106,6 +106,7 @@ test("Native WebRTC builds the audio peer, exchanges SDP and ICE, enables remote
 
 test("Native FCM registration uses the backend platform and old v8.6 tokens remain compatible", () => {
   assert.match(astro, /put\("platform", "native-android"\)/);
+  assert.match(astro, /if \("astrologer"\.equals\(sessionRole\)\) registerPush\(\)/);
   assert.doesNotMatch(astro, /android-native/);
   assert.match(renderPush, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
   assert.match(cloudflarePush, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
