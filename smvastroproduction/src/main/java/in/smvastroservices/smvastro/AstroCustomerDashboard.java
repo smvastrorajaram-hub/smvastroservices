@@ -671,11 +671,11 @@ public final class AstroCustomerDashboard {
     }
 
     private EditText timePickerField(String label, String initialTime) {
-        EditText field = kit.field(label, "", false);
+        EditText field = kit.field(label, "HH:MM", false);
         field.setFocusable(false);
         field.setClickable(true);
         if (initialTime != null && !initialTime.isEmpty()) {
-            field.setText(initialTime.length() == 5 ? initialTime + ":00" : initialTime);
+            field.setText(initialTime.length() > 5 ? initialTime.substring(0, 5) : initialTime);
         }
         field.setOnClickListener(view -> {
             Calendar now = Calendar.getInstance();
@@ -688,7 +688,7 @@ public final class AstroCustomerDashboard {
                 }
             } catch (Exception ignored) { }
             new TimePickerDialog(kit.activity, (picker, h, m) ->
-                    field.setText(String.format(Locale.US, "%02d:%02d:00", h, m)),
+                    field.setText(String.format(Locale.US, "%02d:%02d", h, m)),
                     hour, minute, true).show();
         });
         return field;
@@ -719,10 +719,10 @@ public final class AstroCustomerDashboard {
         String value = Kit.text(field).trim();
         if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d")) return value;
         if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d")) {
-            // The Native picker displays seconds; the Live API accepts HH:mm only.
+            // Older saved values may include seconds; new Native inputs use HH:mm only.
             return value.substring(0, 5);
         }
-        throw new Exception("Enter a valid 24-hour time in HH:MM:SS format.");
+        throw new Exception("Enter a valid 24-hour time in HH:MM format.");
     }
 
     private void validateBirthDateNotFuture(String isoDate) throws Exception {
