@@ -612,3 +612,13 @@ test("Unrelated Storage and Service Worker regression is not part of Native role
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("branches: [main]"));
 });
+
+test("Android release dependency resolution prefers the Google Maven Central mirror and retains Maven Central fallback", () => {
+  const settings = read("settings.gradle");
+  const start = settings.indexOf("dependencyResolutionManagement");
+  const end = settings.indexOf("rootProject.name", start);
+  const repositories = settings.slice(start, end);
+  assert.ok(repositories.includes("https://maven-central.storage-download.googleapis.com/maven2/"));
+  assert.ok(repositories.includes("mavenCentral()"));
+  assert.ok(repositories.indexOf("GoogleMavenCentralMirror") < repositories.indexOf("mavenCentral()"));
+});
