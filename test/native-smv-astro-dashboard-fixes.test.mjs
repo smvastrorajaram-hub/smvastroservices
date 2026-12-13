@@ -182,7 +182,7 @@ test("Customer Astrologer prices appear as three equal boxes in Call, Chat, Priv
   assert.ok(call >= 0 && chat > call && privateChat > chat);
   assert.match(prices, /new String\[\]\{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"\}/);
   assert.match(prices, /new String\[\]\{"chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute"\}/);
-  assert.match(prices, /firstPrice\(privatePrice, new String\[\]\{"privateChatPrice"\}\)/);
+  assert.match(prices, /firstPrice\(privatePrice, new String\[\]\{"privateChatPrice"\}, ""\)/);
   assert.match(prices, /0, android\.view\.ViewGroup\.LayoutParams\.WRAP_CONTENT, 1f/);
 });
 
