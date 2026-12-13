@@ -33,6 +33,9 @@ public final class UserMessages {
         if (containsAny(combined, "NETWORK ERROR", "UNKNOWNHOSTEXCEPTION", "CONNECTEXCEPTION", "SOCKETTIMEOUTEXCEPTION"))
             return "Connection unavailable. Check your internet connection and try again.";
 
+        if ("PRIVATE_CHAT_FORM_INVALID".equalsIgnoreCase(errorCode) && !original.isEmpty()) {
+            return original.length() > 360 ? original.substring(0, 357) + "..." : original;
+        }
         boolean structured = looksStructured(original);
         String candidate = details.trim();
         if (structured || looksTechnical(original)) {
