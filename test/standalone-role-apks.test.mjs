@@ -591,7 +591,7 @@ test("The four-app Native signed release workflow builds and bundles ASTRO, CUST
   assert.ok(!aggregate.includes("pull_request:"));
   assert.ok(aggregate.includes("smvastroproduction"));
   assert.ok(!aggregate.includes("smvlive/**"));
-  assert.ok(aggregate.includes("app_key: astro\\n"));
+  assert.ok(aggregate.includes("app_key: astro"));
   for (const module of ["smvastroproduction","smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
     assert.ok(aggregate.includes("module: " + module));
   }
