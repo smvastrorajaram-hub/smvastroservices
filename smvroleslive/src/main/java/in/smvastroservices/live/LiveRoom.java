@@ -2,6 +2,8 @@ package in.smvastroservices.live;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
+import android.text.method.ScrollingMovementMethod;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ScrollView;
