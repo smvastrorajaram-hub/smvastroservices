@@ -16,6 +16,8 @@ const manifest = read("smvastroproduction/src/main/AndroidManifest.xml");
 const gradle = read("smvastroproduction/build.gradle");
 const liveRoom = read("smvlive/src/main/java/in/smvastroservices/live/LiveRoom.java");
 const voice = read("smvlive/src/main/java/in/smvastroservices/live/SmvVoice.java");
+const renderPush = read("live-session-service.js");
+const cloudflarePush = read("cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs");
 
 test("Native incoming notification preserves the request ID and routes into Astrologer acceptance UI", () => {
   assert.match(notifications, /putExtra\(EXTRA_TYPE,type\)/);
@@ -102,21 +104,18 @@ test("Native WebRTC builds the audio peer, exchanges SDP and ICE, enables remote
   assert.match(liveRoom, /tap Connect to retry/);
 });
 
-test("Native ringtone diagnostics expose actual delivery, device audio state and an isolated 8-second test", () => {
-  assert.match(astrologer, /liveEventStatus = kit\.note/);
-  assert.match(astrologer, /setEventConnectionState\(boolean connected\)/);
-  assert.match(astrologer, /setPushRegistrationStatus\(String status\)/);
-  assert.match(astrologer, /Test Ringtone \(8 seconds\)/);
-  assert.match(astrologer, /Check Ringtone Settings/);
-  assert.match(astrologer, /AudioManager\.STREAM_RING/);
-  assert.match(astrologer, /areNotificationsEnabled\(\)/);
-  assert.match(astrologer, /getNotificationChannel\(NativeCallNotifications\.CHANNEL_INCOMING\)/);
-  assert.match(astrologer, /getSound\(\) == null/);
-  assert.match(astro, /private void startEventStream\(\)/);
-  assert.match(astro, /onState\(boolean connected\)/);
-  assert.match(astro, /setPushRegistrationStatus\("REGISTERED"\)/);
-  assert.match(ringtoneService, /ACTION_TEST_RING/);
-  assert.match(ringtoneService, /TEST_RING_TIMEOUT_MILLIS=8_000L/);
-  assert.match(ringtoneService, /public static void startTest\(Context context\)/);
-  assert.match(notifications, /buildRingtoneTestNotification\(Context context\)/);
+test("Native FCM registration uses the backend platform and old v8.6 tokens remain compatible", () => {
+  assert.match(astro, /put\("platform", "native-android"\)/);
+  assert.doesNotMatch(astro, /android-native/);
+  assert.match(renderPush, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
+  assert.match(cloudflarePush, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
+  assert.match(renderPush, /\['web', 'native-android'\]\.includes\(platform\)/);
+  assert.match(cloudflarePush, /\['web', 'native-android'\]\.includes\(platform\)/);
+});
+
+test("Astrologer dashboard no longer exposes ringtone or push diagnosis controls after correction", () => {
+  assert.doesNotMatch(astrologer, /Test Ringtone|Check Ringtone Settings|ringtoneDiagnostic|liveEventStatus|pushRegistrationStatus/);
+  assert.doesNotMatch(astro, /setPushRegistrationStatus|setEventConnectionState/);
+  assert.doesNotMatch(ringtoneService, /ACTION_TEST_RING|startTest\(Context context\)/);
+  assert.doesNotMatch(notifications, /buildRingtoneTestNotification/);
 });
