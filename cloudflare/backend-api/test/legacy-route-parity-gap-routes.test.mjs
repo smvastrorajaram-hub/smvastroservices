@@ -210,6 +210,30 @@ test('Public astrologer listing excludes unverified and disabled Firebase accoun
   assert.equal(res.body.astrologers[0].availabilityStatus,'online');
 });
 
+test('Public Astrologer directory provides approved-review average and count for list cards',async()=>{
+  const firestore=fixture({queries:{
+    smv_astrologers:[{id:'approved-1',data:{status:'approved',name:'Verified Astro'}}],
+    smv_reviews:[
+      {id:'r1',data:{astrologerId:'approved-1',approved:true,rating:5,review:'Excellent'}},
+      {id:'r2',data:{astrologerId:'approved-1',status:'approved',rating:3,review:'Helpful'}},
+      {id:'r3',data:{astrologerId:'approved-1',status:'pending',rating:1,review:'Pending'}},
+      {id:'r4',data:{astrologerId:'another-astro',approved:true,rating:5,review:'Other profile'}}
+    ]
+  }});
+  const {app}=register({firestore});
+  const res=response();
+  await app.handlers.get('GET /public/astrologers')(request(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.equal(res.body.astrologers.length,1);
+  assert.equal(res.body.astrologers[0].rating,4);
+  assert.equal(res.body.astrologers[0].averageRating,4);
+  assert.equal(res.body.astrologers[0].reviewCount,2);
+  assert.equal(res.body.astrologers[0].ratingCount,2);
+  assert.equal('review' in res.body.astrologers[0],false);
+  const query=firestore.calls.queries.find(item=>item.collectionPath==='smv_reviews');
+  assert.equal(query.limit,1000);
+});
+
 test('Astrologer payout method is owner-scoped, approved-only and pending Admin review',async()=>{
   const firestore=fixture({docs:{
     'smv_users/astro-1':{exists:true,data:{role:'astrologer'}},

@@ -67,7 +67,7 @@ public final class NativeCallNotifications {
     }
     public static void showStandardAlert(Context context,String type,String title,String body,String sessionId,String bookingId) {
         createChannels(context);
-        Intent open=mainIntent(context,sessionId,bookingId); int id=notificationId(sessionId,bookingId)+6000;
+        Intent open=mainIntent(context,type,"",sessionId,bookingId); int id=notificationId(sessionId,bookingId)+6000;
         PendingIntent pending=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_UPDATE_CURRENT|immutableFlag());
         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,CHANNEL_ALERTS):new Notification.Builder(context);
         Notification notification=builder.setSmallIcon(R.drawable.smv_notification_call)
@@ -79,8 +79,12 @@ public final class NativeCallNotifications {
             .setContentIntent(pending).setColor(0xFF24103F).build();
         NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE); if(manager!=null)manager.notify(id,notification);
     }
-    static Intent mainIntent(Context context,String sessionId,String bookingId) {
+    static Intent mainIntent(Context context,String type,String mode,String sessionId,String bookingId) {
         return new Intent(context,NativeAstroDashboardActivity.class)
+            .putExtra(EXTRA_TYPE,type)
+            .putExtra(EXTRA_MODE,mode)
+            .putExtra(EXTRA_SESSION_ID,sessionId)
+            .putExtra(EXTRA_BOOKING_ID,bookingId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
     static int immutableFlag(){return Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0;}

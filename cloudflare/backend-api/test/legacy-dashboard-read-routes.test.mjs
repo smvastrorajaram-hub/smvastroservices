@@ -123,14 +123,24 @@ test('Customer appointments require Customer role and filter only scheduled Call
   assert.equal(denied.statusCode,403);
 });
 
-test('Customer review status returns only question ID references for the signed-in customer', async () => {
+test('Customer reviews return rating and review content only for the signed-in customer', async () => {
   const app=harness(), firestore=firestoreFixture({queries:{smv_reviews:[
-    {id:'r1',data:{questionId:'q1',sessionId:'session-1',sourceType:'booked_chat'}},{id:'r2',data:{questionId:''}}
+    {id:'r1',data:{
+      questionId:'q1',sessionId:'session-1',sourceType:'booked_chat',sourceLabel:'Booked Chat',
+      astrologerName:'Astrologer One',rating:5,review:'Very helpful consultation.',
+      status:'approved',approved:true,createdAt:'2026-12-13T10:00:00.000Z',
+      customerName:'Private Customer Name',customerEmail:'private@example.com',webhookSecret:'must-not-leak'
+    }},
+    {id:'r2',data:{questionId:''}}
   ]}});
   registerLegacyDashboardReadRoutes({app,firestore,identityService:{async authenticateAuthorization(){return {uid:'cus-1',role:'customer'};}}});
   const res=response();
   await app.handlers.get('GET /customer/reviews')(req(),res);
-  assert.deepEqual(res.body,{success:true,reviews:[{id:'r1',questionId:'q1',sessionId:'session-1',sourceType:'booked_chat'}]});
+  assert.deepEqual(res.body,{success:true,reviews:[{
+    id:'r1',questionId:'q1',sessionId:'session-1',sourceType:'booked_chat',sourceLabel:'Booked Chat',
+    astrologerName:'Astrologer One',rating:5,review:'Very helpful consultation.',
+    status:'approved',approved:true,createdAt:'2026-12-13T10:00:00.000Z'
+  }]});
   assert.equal(firestore.queryCalls[0].filters[0].value,'cus-1');
 });
 

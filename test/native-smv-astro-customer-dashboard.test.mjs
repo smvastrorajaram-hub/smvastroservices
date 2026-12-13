@@ -23,5 +23,5 @@ test("Customer Live bookings render native details and cancel only pending booki
   assert.match(source, /POST/);
   assert.match(source, /\/live\/bookings\//);
   assert.match(source, /if \(!result\.optBoolean\("success"\)\)/);
-  assert.match(source, /loadDashboardData\("Live Bookings \/ நேரடி முன்பதிவுகள்", "\/live\/bookings\/mine"\)/);
+  assert.ok(source.includes('loadDashboardData("Live Bookings", "/live/bookings/mine")'));
 });

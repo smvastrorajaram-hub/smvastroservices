@@ -35,7 +35,7 @@ public final class IncomingCallActivity extends Activity {
         TextView headline=new TextView(this);headline.setText(title.isEmpty()?incomingLabel():title);headline.setTextColor(Color.WHITE);headline.setTextSize(28f);
         headline.setGravity(Gravity.CENTER);headline.setPadding(0,dp(36),0,dp(14));root.addView(headline,fullWidth());
         TextView description=new TextView(this);description.setText((body.isEmpty()?"SMV ASTRO notification":body)+
-            "\n\nThis offline app opens its native dashboard. Consultation controls are not part of this static build.");
+            "\n\nOpen this request in the SMV ASTRO Native Dashboard and choose Accept or Reject.");
         description.setTextColor(Color.rgb(235,229,242));description.setTextSize(16f);description.setGravity(Gravity.CENTER);root.addView(description,fullWidth());
         Button open=new Button(this);open.setText("OPEN SMV ASTRO APP");open.setOnClickListener(v->openAstro());
         LinearLayout.LayoutParams p=fullWidth();p.topMargin=dp(34);root.addView(open,p);
@@ -46,7 +46,7 @@ public final class IncomingCallActivity extends Activity {
         setContentView(root);
     }
     private String incomingLabel(){String m=mode.isEmpty()?"":" "+mode.toUpperCase(java.util.Locale.US);return ("live_booking".equals(type)||"scheduled_booking".equals(type)||"scheduled_booking_reminder".equals(type))?"Scheduled Live"+m+" Booking":"Incoming Live"+m;}
-    private void openAstro(){IncomingCallRingtoneService.stopFor(this,sessionId,bookingId);cancelIncomingNotification();startActivity(NativeCallNotifications.mainIntent(this,sessionId,bookingId));finish();}
+    private void openAstro(){IncomingCallRingtoneService.stopFor(this,sessionId,bookingId);cancelIncomingNotification();startActivity(NativeCallNotifications.mainIntent(this,type,mode,sessionId,bookingId));finish();}
     private void silenceOnly(){IncomingCallRingtoneService.stopFor(this,sessionId,bookingId);cancelIncomingNotification();finish();}
     private void cancelIncomingNotification(){if(notificationId<0)return;android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(nm!=null)nm.cancel(notificationId);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);readIntent(intent);showIncomingView();}

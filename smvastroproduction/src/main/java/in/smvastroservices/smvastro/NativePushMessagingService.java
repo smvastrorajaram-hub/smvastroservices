@@ -42,17 +42,8 @@ public final class NativePushMessagingService extends FirebaseMessagingService {
         String type = value(data,"type"), sessionId = value(data,"sessionId"), bookingId = value(data,"bookingId");
         if ("stop_ringing".equals(type)) { IncomingCallRingtoneService.stopFor(this,sessionId,bookingId); return; }
         if (type.equals("live_request") || type.equals("live_booking") || type.equals("scheduled_booking") || type.equals("scheduled_booking_reminder")) {
-            Intent ring = new Intent(this,IncomingCallRingtoneService.class)
-                .setAction(IncomingCallRingtoneService.ACTION_RING)
-                .putExtra(NativeCallNotifications.EXTRA_TYPE,type)
-                .putExtra(NativeCallNotifications.EXTRA_MODE,value(data,"mode"))
-                .putExtra(NativeCallNotifications.EXTRA_SESSION_ID,sessionId)
-                .putExtra(NativeCallNotifications.EXTRA_BOOKING_ID,bookingId)
-                .putExtra(NativeCallNotifications.EXTRA_TITLE,value(data,"title"))
-                .putExtra(NativeCallNotifications.EXTRA_BODY,value(data,"body"))
-                .putExtra(NativeCallNotifications.EXTRA_TAG,value(data,"tag"));
-            try { if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(ring); else startService(ring); }
-            catch (Exception error) { Log.w(LOG_TAG,"Could not start native ring service.",error); NativeCallNotifications.showStandardAlert(this,data); }
+            IncomingCallRingtoneService.startFor(this,type,value(data,"mode"),sessionId,bookingId,
+                    value(data,"title"),value(data,"body"),value(data,"tag"));
             return;
         }
         NativeCallNotifications.showStandardAlert(this,data);

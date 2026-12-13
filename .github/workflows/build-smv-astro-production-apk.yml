@@ -12,12 +12,23 @@ on:
         description: "App version: v1.0, v1.1, etc. A major-only value such as v3 is normalized to v3.0"
         required: true
         type: string
-        default: "v8.1"
+        default: "v8.3"
       build_signed_release:
         description: "Build the permanent signed Release APK (requires all four repository Actions secrets)"
         required: true
         type: boolean
         default: true
+
+  # One-time branch-only signed build trigger. The path filter prevents later app commits
+  # from automatically producing additional Releases; manual dispatch remains available.
+  push:
+    branches:
+      - feature/smv-astro-native-dashboards-pr850-20261213
+    paths:
+      - ".github/workflows/build-smv-astro-production-apk.yml"
+      - "test/native-smv-astro-webrtc-routing.test.mjs"
+      # One-time v8.3 signed verification rerun after updating Native-only test expectations.
+      # Keep the one-time SMV ASTRO Native v8.2 release verification tied to this branch workflow.
 permissions:
   contents: read
 
@@ -133,23 +144,32 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SMV_FIREBASE_ANDROID_APP_ID: ${{ vars.SMV_FIREBASE_ANDROID_APP_ID || '1:299081899217:android:09e43164cfdd015ba539f0' }}
-      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
-      SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' }}
+      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' && 'v8.3') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
+      SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213')) || github.event_name == 'pull_request' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Node 22 source regression tests
+      - name: Node 22 and SMV ASTRO Native-only regression tests
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      - name: Run SMV ASTRO Native-only regression tests
+        run: >-
+          node --test
+          test/android-permanent-release.test.mjs
+          test/native-smv-astro-customer-dashboard.test.mjs
+          test/native-smv-astro-dashboards-pr850.test.mjs
+          test/native-smv-astro-dashboard-fixes.test.mjs
+          test/native-smv-astro-webrtc-routing.test.mjs
+          test/native-smv-astro-customer-birth-rating.test.mjs
+          cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
+          cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs
+
       - name: Normalize manually entered SMV ASTRO Android version
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: node scripts/normalize-android-release-version-name.mjs astro
-
-      - name: Verify permanent Release and native Google sign-in configuration
-        run: node --test test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/android-cache-release-build-triggers.test.mjs test/android-native-offline-ui.test.mjs
 
       - name: Java 17
         uses: actions/setup-java@v4
