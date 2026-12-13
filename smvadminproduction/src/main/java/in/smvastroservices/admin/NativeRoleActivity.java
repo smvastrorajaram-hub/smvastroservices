@@ -175,8 +175,8 @@ public final class NativeRoleActivity extends Activity implements Host {
             return post(FIREBASE + "signUp?key=" + BuildConfig.SMV_FIREBASE_API_KEY, credentials, null);
         } catch (Exception createError) {
             String detail = String.valueOf(createError.getMessage());
-            if (!detail.contains("EMAIL_EXISTS")) throw createError;
-            // Reuse the existing Firebase Auth identity. The existing server profile
+            if (!detail.contains("EMAIL_EXISTS" ")) throw createError;
+            // Reuse the existing Auth identity. The existing server profile
             // endpoints enforce role ownership and return a conflict for another role.
             return post(FIREBASE + "signInWithPassword?key=" + BuildConfig.SMV_FIREBASE_API_KEY, credentials, null);
         }
@@ -440,7 +440,7 @@ public final class NativeRoleActivity extends Activity implements Host {
     }
 
     private void dashboardAction(String title, String endpoint) {
-        dashboardAction(title, "Firebase    Load account data", endpoint);
+        dashboardAction(title, "Load account data", endpoint);
     }
 
     private void dashboardAction(String title, String description, String endpoint) {
