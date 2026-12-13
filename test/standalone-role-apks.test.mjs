@@ -359,3 +359,16 @@ test("All four native applications disable automatic backup of local session pre
     assert.match(manifest, /android:usesCleartextTraffic="false"/, path);
   }
 });
+
+
+test("Shared Kit discards stale asynchronous work after navigation to another screen", () => {
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  assert.match(kit, /private volatile long screenGeneration = 0L/);
+  assert.match(kit, /private final ThreadLocal<Long> workGeneration/);
+  assert.match(kit, /screenGeneration\+\+/);
+  assert.match(kit, /private long currentGeneration\(\)/);
+  assert.match(kit, /private void runWork\(long generation, Work work\)/);
+  assert.match(kit, /generation != screenGeneration/);
+  assert.match(kit, /runWork\(generation, work\)/);
+  assert.match(kit, /generation == screenGeneration && !activity\.isFinishing\(\)/);
+});
