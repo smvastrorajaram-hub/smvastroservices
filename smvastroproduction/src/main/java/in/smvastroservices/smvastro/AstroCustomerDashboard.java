@@ -5,6 +5,13 @@ import in.smvastroservices.live.*;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.AutoCompleteTextView;
+import android.widget.ArrayAdapter;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.os.Handler;
+import android.os.Looper;
+import android.net.Uri;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
@@ -733,8 +740,117 @@ public final class AstroCustomerDashboard {
         name.setText(nameDefault);
         EditText date = datePickerField("Date of birth", "");
         EditText time = timePickerField("Time of birth (24-hour)", "");
-        EditText place = kit.field("Place of birth", "City, State, Country", false);
+        EditText place = onlineLocationField("Place of birth");
         return new EditText[]{name, date, time, place};
+    }
+
+    /**
+     * Every Native SMV ASTRO birth-place box uses live GeoNames suggestions.
+     * No offline city list is consulted; a submitted place must be selected
+     * from the current online results.
+     */
+    private EditText onlineLocationField(String label) {
+        TextView caption = new TextView(kit.activity);
+        NativeUi.styleLabel(caption);
+        caption.setText(label);
+        kit.page.addView(caption, kit.params());
+
+        AutoCompleteTextView place = new AutoCompleteTextView(kit.activity);
+        NativeUi.styleField(place);
+        place.setSingleLine(true);
+        place.setThreshold(2);
+        place.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        place.setHint("Type city, town or village (online search)");
+        place.setTag(Boolean.FALSE);
+        LinearLayout.LayoutParams placeParams = kit.params();
+        placeParams.bottomMargin = dp(4);
+        kit.page.addView(place, placeParams);
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(kit.activity,
+                android.R.layout.simple_dropdown_item_1line, new java.util.ArrayList<>());
+        place.setAdapter(adapter);
+        place.setDropDownHeight(dp(240));
+        TextView searchStatus = kit.note("Enter at least 2 letters. Place suggestions are searched online.");
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] pendingSearch = new Runnable[1];
+        int[] requestGeneration = {0};
+
+        place.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = adapter.getItem(position);
+            if (selected == null || selected.trim().length() < 2) {
+                place.setTag(Boolean.FALSE);
+                return;
+            }
+            place.setText(selected, false);
+            place.setSelection(place.getText().length());
+            place.setTag(Boolean.TRUE);
+            searchStatus.setText("Online place selected.");
+            handler.removeCallbacks(pendingSearch[0] == null ? () -> { } : pendingSearch[0]);
+        });
+
+        place.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                place.setTag(Boolean.FALSE);
+                int generation = ++requestGeneration[0];
+                if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
+                String query = value == null ? "" : value.toString().trim();
+                adapter.clear();
+                if (query.length() < 2) {
+                    searchStatus.setText("Enter at least 2 letters. Place suggestions are searched online.");
+                    place.dismissDropDown();
+                    return;
+                }
+                searchStatus.setText("Searching places online...");
+                pendingSearch[0] = () -> kit.quiet(() -> {
+                    try {
+                        JSONObject response = api.getPublic("/api/locations/search?q="
+                                + Uri.encode(query) + "&limit=8&lang=en");
+                        JSONArray rows = response.optJSONArray("rows");
+                        java.util.ArrayList<String> suggestions = new java.util.ArrayList<>();
+                        if (rows != null) {
+                            for (int i = 0; i < rows.length(); i++) {
+                                JSONObject row = rows.optJSONObject(i);
+                                if (row == null) continue;
+                                String valueText = row.optString("place",
+                                        row.optString("name", "")).trim();
+                                if (!valueText.isEmpty() && !suggestions.contains(valueText)) {
+                                    suggestions.add(valueText);
+                                }
+                            }
+                        }
+                        kit.ui(() -> {
+                            if (generation != requestGeneration[0]
+                                    || !query.equals(Kit.text(place).trim())) return;
+                            adapter.clear();
+                            adapter.addAll(suggestions);
+                            adapter.notifyDataSetChanged();
+                            if (suggestions.isEmpty()) {
+                                searchStatus.setText("No online place matches. Try another spelling.");
+                                place.dismissDropDown();
+                            } else {
+                                searchStatus.setText("Choose a place from the online suggestions.");
+                                place.showDropDown();
+                            }
+                        });
+                    } catch (Exception error) {
+                        kit.ui(() -> {
+                            if (generation != requestGeneration[0]
+                                    || !query.equals(Kit.text(place).trim())) return;
+                            adapter.clear();
+                            searchStatus.setText("Online place search is unavailable. Check your internet connection and retry.");
+                            place.dismissDropDown();
+                        });
+                    }
+                });
+                handler.postDelayed(pendingSearch[0], 400L);
+            }
+
+            @Override public void afterTextChanged(Editable value) { }
+        });
+        return place;
     }
 
     private JSONObject birthJson(EditText[] f, Spinner gender) throws Exception {
@@ -742,8 +858,9 @@ public final class AstroCustomerDashboard {
         String birthTime = backendTime(f[2]);
         validateBirthDateNotFuture(birthDate);
         String birthPlace = Kit.text(f[3]).trim();
-        if (birthPlace.length() < 2 || birthPlace.length() > 200) {
-            throw new Exception("Enter a valid Place of Birth (2–200 characters).");
+        if (!Boolean.TRUE.equals(f[3].getTag())
+                || birthPlace.length() < 2 || birthPlace.length() > 200) {
+            throw new Exception("Choose a valid Place of Birth from the online suggestions.");
         }
         return new JSONObject().put("birthDate", birthDate).put("birthTime", birthTime)
             .put("birthPlace", birthPlace).put("birthGender", Kit.selected(gender));
