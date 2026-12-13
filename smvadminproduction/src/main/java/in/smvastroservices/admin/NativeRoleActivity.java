@@ -656,11 +656,21 @@ public final class NativeRoleActivity extends Activity implements Host {
     }
 
     private void task(String label, Work work) {
+        if (activityDestroyed || isFinishing() || isDestroyed()) return;
         setMessage(label);
-        worker.execute(() -> {
-            try { work.run(); }
-            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? "Something went wrong. Please try again." : error.getMessage())); }
-        });
+        try {
+            worker.execute(() -> {
+                try { work.run(); }
+                catch (Exception error) {
+                    String messageText = error.getMessage() == null
+                            ? "Something went wrong. Please try again."
+                            : error.getMessage();
+                    ui(() -> setMessage(messageText));
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // The Activity has already shut down its worker. Ignore late auth callbacks.
+        }
     }
     private interface Work { void run() throws Exception; }
     private void ui(Runnable action) {
