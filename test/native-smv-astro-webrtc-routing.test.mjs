@@ -58,6 +58,16 @@ test("FCM and foreground SSE use one keyed looping Native Android ringtone servi
   assert.match(manifest, /android:name="\.IncomingCallRingtoneService"/);
 });
 
+test("Android 10 incoming alerts prefer the native looping Ringtone player and retain fallback cleanup", () => {
+  assert.match(ringtoneService, /private Ringtone nativeRingtone/);
+  assert.match(ringtoneService, /Build\.VERSION\.SDK_INT >= 28/);
+  assert.match(ringtoneService, /RingtoneManager\.getRingtone\(this, ringtone\)/);
+  assert.match(ringtoneService, /candidate\.setLooping\(true\)/);
+  assert.match(ringtoneService, /candidate\.play\(\)/);
+  assert.match(ringtoneService, /nativeRingtone\.stop\(\)/);
+  assert.match(ringtoneService, /player\.setLooping\(true\)/);
+});
+
 test("SMV ASTRO Native requests notification and microphone permissions", () => {
   assert.match(manifest, /android\.permission\.POST_NOTIFICATIONS/);
   assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
