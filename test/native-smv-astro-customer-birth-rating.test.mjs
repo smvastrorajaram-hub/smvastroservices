@@ -27,7 +27,7 @@ test("Time of Birth accepts HH:MM and HH:MM:SS and normalizes to HH:MM", () => {
   assert.ok(customer.includes('Enter a valid 24-hour time in HH:MM format.'));
   assert.ok(customer.includes('.put("birthTime", birthTime)'));
   const timeField = customer.slice(customer.indexOf("private EditText timePickerField"), customer.indexOf("private String backendDate"));
-  assert.match(timeField, /kit\.field\(label, "", false\)/);
+  assert.match(timeField, /kit\.field\(label, "HH:MM", false\)/);
 });
 test("Public Astrologer directory returns approved-review average and count", () => {
   assert.ok(publicRoute.includes("collectionPath: 'smv_reviews'"));
