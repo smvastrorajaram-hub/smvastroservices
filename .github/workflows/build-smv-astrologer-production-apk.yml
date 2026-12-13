@@ -17,6 +17,7 @@ on:
     paths:
       - ".github/workflows/build-smv-astrologer-production-apk.yml"
       - "smvastrologerproduction/**"
+      - "smvroleslive/**"
       - "settings.gradle"
       - "test/standalone-role-apks.test.mjs"
 
