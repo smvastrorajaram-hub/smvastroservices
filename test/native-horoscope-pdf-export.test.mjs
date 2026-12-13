@@ -14,10 +14,8 @@ test('HOROSCOPE places Save, PDF Download and Saved Horoscopes after the generat
   const saved = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
   assert.ok(result >= 0 && actions > result && saved > actions);
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
-  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\
-Save"\)/);
-  assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\
-Download"\)/);
+  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
+  assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(72\), 1f\)/g) || []).length, 2);
   assert.match(activity, /saveActionParams\.setMargins/);
   assert.match(activity, /pdfActionParams\.setMargins/);
