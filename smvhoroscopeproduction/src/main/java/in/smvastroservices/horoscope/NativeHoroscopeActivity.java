@@ -705,8 +705,11 @@ public final class NativeHoroscopeActivity extends Activity {
                     raster.save();
                     raster.translate(PDF_MARGIN, PDF_MARGIN);
                     raster.scale(scale, scale);
-                    raster.clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight);
+                    // Canvas clips are fixed in device space at clipRect() time.
+                    // Move the current source-page slice to the output origin first;
+                    // clipping before this translation pushed page 2+ below the bitmap.
                     raster.translate(0f, -sourceTop);
+                    raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight);
                     exportHost.draw(raster);
                     raster.restore();
 
