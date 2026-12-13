@@ -37,6 +37,11 @@ jobs:
           node-version: "22"
       - name: Verify standalone app role boundaries
         run: node --test test/standalone-role-apks.test.mjs
+      - name: Verify Native role parity and Private Chat Worker contract
+        run: |
+          node --test test/native-role-dashboard-parity.test.mjs
+          node --check cloudflare/backend-api/src/private-chat-routes.mjs
+          node --test cloudflare/backend-api/test/private-chat-routes.test.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
