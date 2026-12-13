@@ -116,8 +116,8 @@ public final class NativeRoleActivity extends Activity implements Host {
         heading("Sign in");
         email = field("Email", "name@example.com", false);
         password = field("Password", "Password", true);
-        button("Sign in with Google", () -> googleLogin());
         button("Sign in with Email", () -> login());
+        button("Sign in with Google", () -> googleLogin());
         button("Forgot Password?", () -> sendPasswordReset());
         
         
@@ -287,10 +287,13 @@ public final class NativeRoleActivity extends Activity implements Host {
         JSONObject result = get(AUTHZ, token);
         if (!result.optBoolean("success") && !result.optBoolean("ok"))
             throw new Exception("Server authorization failed.");
-        String role = result.optString("role", "unknown").trim().toLowerCase();
-        // /account/role returns "admin" only after the server's protected Admin checks pass.
+        String role = result.optString("role", "unknown").trim().toLowerCase(java.util.Locale.US);
         if ("admin".equals(role)) openDashboard("admin", token, auth.optString("localId"));
-        else throw new Exception(" app Admin account-  . Server role: " + role);
+        else if ("customer".equals(role))
+            throw new Exception("This account has Customer access, not Admin access. Use the authorised Admin account.");
+        else if ("astrologer".equals(role))
+            throw new Exception("This is an Astrologer account. Use the SMV ASTROLOGER app.");
+        else throw new Exception("This account is not authorised for the SMV ADMIN app.");
     }
 
     private void openDashboard(String role, String token, String uid) {
@@ -610,8 +613,46 @@ public final class NativeRoleActivity extends Activity implements Host {
         try { json = new JSONObject(raw); }
         catch (Exception error) { throw new Exception("Server response invalid (HTTP " + code + ")."); }
         if (code < 200 || code >= 300)
-            throw new Exception(json.optString("error", json.optString("message", "Request failed (HTTP " + code + ").")));
+            throw new Exception(friendlyHttpError(json, code));
         return json;
+    }
+
+    private String friendlyHttpError(JSONObject payload, int httpCode) {
+        JSONObject detail = payload.optJSONObject("error");
+        String errorCode = detail != null
+                ? detail.optString("message", detail.optString("status", ""))
+                : payload.optString("code", payload.optString("error", payload.optString("message", "")));
+        errorCode = errorCode == null ? "" : errorCode.trim().toUpperCase(java.util.Locale.US);
+        switch (errorCode) {
+            case "INVALID_LOGIN_CREDENTIALS":
+            case "EMAIL_NOT_FOUND":
+            case "INVALID_PASSWORD":
+            case "INVALID_EMAIL":
+                return "Email or password is incorrect. Check your details and try again.";
+            case "USER_DISABLED":
+                return "This account is disabled. Contact SMV support.";
+            case "TOO_MANY_ATTEMPTS_TRY_LATER":
+                return "Too many sign-in attempts. Please try again later.";
+            case "OPERATION_NOT_ALLOWED":
+                return "This sign-in method is not enabled for the account. Contact SMV support.";
+            case "EMAIL_EXISTS":
+                return "An account with this Email already exists. Sign in using the existing account.";
+            case "AUTH_TOKEN_INVALID":
+            case "INVALID_ID_TOKEN":
+                return "Your sign-in session has expired. Please sign in again.";
+            default:
+                String messageText = detail == null
+                        ? payload.optString("message", payload.optString("error", ""))
+                        : detail.optString("message", "");
+                if (messageText != null && !messageText.trim().isEmpty()
+                        && !messageText.trim().startsWith("{")
+                        && !messageText.trim().startsWith("[")) {
+                    return messageText.trim();
+                }
+                return httpCode == 429
+                        ? "Too many requests. Please wait a moment and try again."
+                        : "Unable to sign in right now. Please check your connection and try again.";
+        }
     }
 
     private void task(String label, Work work) {
