@@ -18,6 +18,7 @@ public final class NativeUi {
     private NativeUi() {}
     public static void stylePage(LinearLayout page) { page.setBackgroundColor(Color.rgb(249,246,237)); page.setPadding(dp(page,18),dp(page,18),dp(page,18),dp(page,30)); }
     public static void addHeader(LinearLayout page, Context context, String title, String subtitle) {
+        // Keep the SMV ASTRO brand, Dashboard title and subtitle on the same center axis.
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
