@@ -17,6 +17,7 @@ on:
     paths:
       - ".github/workflows/build-smv-admin-production-apk.yml"
       - "smvadminproduction/**"
+      - "smvroleslive/**"
       - "settings.gradle"
       - "test/standalone-role-apks.test.mjs"
 
