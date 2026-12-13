@@ -15,6 +15,11 @@ public interface LiveUi {
     int ink();
     int muted();
     int accent();
+
+    /** Default surface and corner radius keep older NativeUi adapters source-compatible. */
+    default int surface() { return 0xFFFFFFFF; }
+    default int radius() { return 16; }
+
     void stylePage(LinearLayout page);
     void addHeader(LinearLayout page, Context context, String title, String subtitle);
     void styleLabel(TextView view);
