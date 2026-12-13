@@ -183,9 +183,12 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   assert.match(gradle, /firebase-bom:35\.1\.0/);
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
-  assert.doesNotMatch(gradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
+  assert.match(gradle, /androidx\\.credentials:credentials/);
+  assert.match(gradle, /googleid:1\\.1\\.1/);
+  assert.doesNotMatch(gradle, /androidx[.]webkit:webkit/);
     assert.equal(manifest.includes('android:name=".MainActivity"'), false);
-  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
+  assert.match(manifest, /android\\.permission\\.MODIFY_AUDIO_SETTINGS/);
   assert.match(gradle, /SMV_FIREBASE_ANDROID_APP_ID/);
   assert.match(strings, /<string name="app_name">SMV ASTRO<\/string>/);
   assert.match(manifest, /android\.permission\.USE_FULL_SCREEN_INTENT/);
@@ -1364,7 +1367,8 @@ test('Live Session route authorization separates Astrologer decisions from parti
 test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
   const gradle = read('smvastroproduction/build.gradle');
-  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
+  assert.match(manifest, /android\\.permission\\.MODIFY_AUDIO_SETTINGS/);
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
 });
