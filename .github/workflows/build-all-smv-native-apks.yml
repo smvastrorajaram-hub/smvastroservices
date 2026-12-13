@@ -38,6 +38,20 @@ on:
       - "test/standalone-role-apks.test.mjs"
       - ".github/workflows/build-all-smv-native-apks.yml"
 
+  pull_request:
+    branches: [main]
+    paths:
+      - "gradle.properties"
+      - "build.gradle"
+      - "settings.gradle"
+      - "smvlive/**"
+      - "smvastroproduction/**"
+      - "smvcustomerproduction/**"
+      - "smvastrologerproduction/**"
+      - "smvadminproduction/**"
+      - "test/standalone-role-apks.test.mjs"
+      - ".github/workflows/build-all-smv-native-apks.yml"
+
 permissions:
   contents: read
 
