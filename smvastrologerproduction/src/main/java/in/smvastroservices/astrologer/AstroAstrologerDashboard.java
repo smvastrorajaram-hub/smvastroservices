@@ -201,10 +201,10 @@ public final class AstroAstrologerDashboard {
         kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
         kit.card("Availability & Live Call/Chat ON-OFF", "Set Online, Busy or Offline and control Live Call and Live Chat.", this::availability);
         kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
-        kit.card( "Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
+        kit.card("Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
         kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
-        kit.card("Private Chat Questions  ", "Write answers to customer questions.", this::privateQuestions);
-        kit.card("Open Questions  ", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
+        kit.card("Private Chat Questions", "Write answers to customer questions.", this::privateQuestions);
+        kit.card("Open Questions", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
         kit.card("Earnings & Withdrawals", "Earnings history and withdrawal requests.", this::earnings);
         kit.card("Payout Method", "Update bank or UPI payout details.", this::payout);
         kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
@@ -228,7 +228,7 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
     private void profileSummary() {
         kit.begin("My Astrologer Profile");
-        kit.heading( "Profile & Qualification");
+        kit.heading("Profile & Qualification");
         kit.note("Public profile descriptions are managed under Admin permissions and approval.");
         kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
