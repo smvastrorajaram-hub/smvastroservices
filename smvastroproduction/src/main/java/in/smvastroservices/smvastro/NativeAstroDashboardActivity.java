@@ -245,6 +245,13 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         specialization = field("Specialization", "Vedic astrology", false);
         experience = field("Experience (Years)", "0", false);
         bio = field("Professional Bio", "Describe your experience", false);
+        bio.setSingleLine(false);
+        bio.setMinLines(5);
+        bio.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        bio.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        bio.setMinHeight(dp(124));
         languages = field("Languages", "Tamil, English", false);
         callRate = field("Live Call rate ₹/minute (1–30)", "5", false);
         chatRate = field("Live Chat rate ₹/minute (1–30)", "5", false);
