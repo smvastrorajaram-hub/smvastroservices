@@ -137,18 +137,24 @@ public final class AstroAdminDashboard {
             JSONArray list = api.get("/admin/offers").optJSONArray("offers");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) kit.note("Offer எதுவும் இல்லை.");
-                else for (int i = 0; i < list.length(); i++) {
-                    JSONObject o = list.optJSONObject(i);
-                    if (o == null) continue;
-                    kit.card(o.optString("name") + " • " + (o.optBoolean("enabled") ? "ON" : "OFF"),
-                        "Min recharge " + Kit.rupees(o.optLong("minimumRechargeAmountPaise")) + " • Bonus " + Kit.rupees(o.optLong("bonusCreditAmountPaise"))
-                            + "\nRedemptions " + o.optInt("usedCount") + " / " + (o.optInt("totalUsageLimit") == 0 ? "unlimited" : o.optInt("totalUsageLimit"))
-                            + " · Per customer " + o.optInt("perCustomerLimit")
-                            + "\nBonus Credit given " + Kit.rupees(o.optLong("totalBonusCreditPaiseAwarded")), () -> offerForm(o));
-                }
+                else renderOfferBatch(list, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderOfferBatch(JSONArray offers, int start) {
+        int end = Math.min(start + 20, offers.length());
+        for (int i = start; i < end; i++) {
+            JSONObject offer = offers.optJSONObject(i);
+            if (offer == null) continue;
+            kit.card(offer.optString("name") + " • " + (offer.optBoolean("enabled") ? "ON" : "OFF"),
+                "Min recharge " + Kit.rupees(offer.optLong("minimumRechargeAmountPaise")) + " • Bonus " + Kit.rupees(offer.optLong("bonusCreditAmountPaise"))
+                    + "\nRedemptions " + offer.optInt("usedCount") + " / " + (offer.optInt("totalUsageLimit") == 0 ? "unlimited" : offer.optInt("totalUsageLimit"))
+                    + " · Per customer " + offer.optInt("perCustomerLimit")
+                    + "\nBonus Credit given " + Kit.rupees(offer.optLong("totalBonusCreditPaiseAwarded")), () -> offerForm(offer));
+        }
+        if (end < offers.length()) kit.buttonOnce("மேலும் சலுகைகள் / Load more (" + (offers.length() - end) + ")", () -> renderOfferBatch(offers, end));
     }
 
     private void offerForm(JSONObject o) {
