@@ -12,7 +12,7 @@ on:
         description: "App version: v1.0, v1.1, etc. A major-only value such as v3 is normalized to v3.0"
         required: true
         type: string
-        default: "v8.5"
+        default: "v8.6"
       build_signed_release:
         description: "Build the permanent signed Release APK (requires all four repository Actions secrets)"
         required: true
@@ -40,7 +40,13 @@ on:
       - "smvastro.mjs"
       - "test/native-smv-astro-customer-birth-rating.test.mjs"
       - "test/dashboard-status-alerts-regression.test.js"
-      # Build the signed v8.5 SMV ASTRO APK with inline customer profile cards.
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java"
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeCallNotifications.java"
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/IncomingCallRingtoneService.java"
+      - "smvlive/src/main/java/in/smvastroservices/live/SmvApi.java"
+      - "cloudflare/backend-api/src/legacy-dashboard-read-routes.mjs"
+      - "cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs"
+      # Build the signed v8.6 SMV ASTRO APK with ringtone diagnostics and corrected reviews/location search.
 permissions:
   contents: read
 
@@ -156,7 +162,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SMV_FIREBASE_ANDROID_APP_ID: ${{ vars.SMV_FIREBASE_ANDROID_APP_ID || '1:299081899217:android:09e43164cfdd015ba539f0' }}
-      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/fix/native-customer-astrologer-cards-session-rating-price-20261213' && 'v8.5') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/native-android-ringtone-rating-ui-20261213' && 'v8.4') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' && 'v8.3') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
+      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/fix/native-customer-astrologer-cards-session-rating-price-20261213' && 'v8.6') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/native-android-ringtone-rating-ui-20261213' && 'v8.4') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' && 'v8.3') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
       SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' || github.ref == 'refs/heads/fix/native-android-ringtone-rating-ui-20261213' || github.ref == 'refs/heads/fix/native-customer-astrologer-cards-session-rating-price-20261213')) || github.event_name == 'pull_request' }}
     steps:
       - name: Checkout
