@@ -23,6 +23,19 @@ test("SMV ASTRO Native home exposes Google sign-in and exchanges the token with 
   assert.match(gradle, /googleid:1\.1\.1/);
 });
 
+test("SMV ASTRO dashboard brand and Dashboard heading are horizontally centered", () => {
+  const ui = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
+  const start = ui.indexOf("public static void addHeader");
+  const end = ui.indexOf("public static void styleLabel", start);
+  assert.ok(start >= 0 && end > start);
+  const header = ui.slice(start, end);
+  assert.match(header, /setGravity\(android\.view\.Gravity\.CENTER_HORIZONTAL\)/);
+  assert.match(header, /brand\.setGravity\(android\.view\.Gravity\.CENTER\)/);
+  assert.match(header, /heading\.setGravity\(android\.view\.Gravity\.CENTER\)/);
+  assert.match(header, /ViewGroup\.LayoutParams\.MATCH_PARENT/);
+  assert.match(header, /detail\.setGravity\(android\.view\.Gravity\.CENTER\)/);
+});
+
 test("SMV ASTRO Native buttons, cards and blank status area are compact", () => {
   const ui = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
   assert.match(ui, /setMinHeight\(dp\(button,44\)\)/);
