@@ -32,22 +32,9 @@ public final class NativeCallNotifications {
         incoming.setSound(ringtone,ringAttributes); incoming.enableVibration(true); incoming.setShowBadge(true);
         manager.createNotificationChannel(incoming);
         NotificationChannel alerts=new NotificationChannel(CHANNEL_ALERTS,"SMV ASTRO Background Alerts",NotificationManager.IMPORTANCE_HIGH);
-        alerts.setDescription("Audible ringtone fallback for scheduled bookings and notification tests.");
+        alerts.setDescription("Audible notification fallback for scheduled booking alerts.");
         alerts.setSound(ringtone,ringAttributes);
         alerts.enableVibration(true); manager.createNotificationChannel(alerts);
-    }
-    public static Notification buildRingtoneTestNotification(Context context) {
-        createChannels(context);
-        Notification.Builder builder=Build.VERSION.SDK_INT>=26
-                ? new Notification.Builder(context,CHANNEL_ALERTS) : new Notification.Builder(context);
-        return builder.setSmallIcon(R.drawable.smv_notification_call)
-            .setContentTitle("SMV ASTRO ringtone test")
-            .setContentText("The Native Android ringtone test is running.")
-            .setCategory(Notification.CATEGORY_STATUS)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setColor(0xFF24103F)
-            .build();
     }
     public static int notificationId(String sessionId,String bookingId) {
         String id=!empty(sessionId)?sessionId:bookingId; if(empty(id))id="smv-incoming";
