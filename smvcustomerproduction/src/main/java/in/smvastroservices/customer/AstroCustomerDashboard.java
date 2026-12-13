@@ -93,8 +93,8 @@ public final class AstroCustomerDashboard {
 
     // ------------------------------------------------------------------ wallet + Razorpay
     private void wallet() {
-        kit.begin("My Wallet • ");
-        kit.heading("My Wallet ");
+        kit.begin("My Wallet");
+        kit.heading("My Wallet");
         android.widget.TextView[] balance = new android.widget.TextView[1];
         balance[0] = kit.note(lastWallet == null ? "…" : walletText(lastWallet));
         kit.note("Available balance, reserved balance and bonus credit are shown separately.");
@@ -103,7 +103,7 @@ public final class AstroCustomerDashboard {
         kit.button("Recharge Wallet", () -> recharge(Kit.number(amount)));
         kit.button("Recharge Offers", () -> generic("Recharge Offers", "/wallet/recharge-offers"));
         kit.heading("Recent Wallet Transactions");
-        kit.button("Back ", this::show);
+        kit.button("Back", this::show);
         kit.task("Wallet transactions…", () -> {
             JSONObject data = api.get("/wallet/transactions?limit=20");
             JSONObject w = data.optJSONObject("wallet");
@@ -163,12 +163,12 @@ public final class AstroCustomerDashboard {
     // ------------------------------------------------------------------ astrologers
     private void astrologers() {
         kit.begin("Approved Astrologers");
-        kit.heading("Approved Astrologers ");
-        kit.button("Back ", this::show);
+        kit.heading("Approved Astrologers");
+        kit.button("Back", this::show);
         kit.task("Astrologers …", () -> {
             JSONArray list = api.get("/public/astrologers").optJSONArray("astrologers");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) { kit.note("  ."); kit.say(""); return; }
+                if (list == null || list.length() == 0) { kit.note("No approved Astrologers are available."); kit.say(""); return; }
                 renderAstrologerBatch(list, 0);
             });
         });
@@ -197,12 +197,12 @@ public final class AstroCustomerDashboard {
         kit.begin(a.optString("name"));
         kit.heading(a.optString("name"));
         JsonView.card(kit, a);
-        kit.button("Live Call  ", () -> liveForm(a, "call"));
-        kit.button("Live Chat  ", () -> liveForm(a, "chat"));
-        kit.button("Book Call Chat ", () -> bookForm(a));
-        kit.button("Private Chat  ", () -> privateForm(a));
-        kit.button("Ratings & Reviews ", () -> astrologerReviews(a));
-        kit.button("Back ", this::astrologers);
+        kit.button("Live Call", () -> liveForm(a, "call"));
+        kit.button("Live Chat", () -> liveForm(a, "chat"));
+        kit.button("Book a Call or Chat", () -> bookForm(a));
+        kit.button("Private Chat", () -> privateForm(a));
+        kit.button("Ratings & Reviews", () -> astrologerReviews(a));
+        kit.button("Back", this::astrologers);
     }
 
 
@@ -220,7 +220,7 @@ public final class AstroCustomerDashboard {
         String astrologerId = astrologer.optString("id", astrologer.optString("astrologerId", "")).trim();
         kit.begin("Ratings & Reviews");
         kit.heading("Ratings & Reviews   ");
-        kit.button("Back ", () -> astrologerActions(astrologer));
+        kit.button("Back", () -> astrologerActions(astrologer));
         if (astrologerId.isEmpty()) {
             kit.note("Astrologer profile ID is missing.");
             return;
@@ -241,7 +241,7 @@ public final class AstroCustomerDashboard {
             final double average = rated > 0 ? total / rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
             final int count = rated;
             kit.ui(() -> {
-                kit.heading("Overall Rating  ");
+                kit.heading("Overall Rating");
                 LinearLayout overallRating = kit.recordBox();
                 kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
                 if (reviews == null || reviews.length() == 0) {
@@ -365,7 +365,7 @@ public final class AstroCustomerDashboard {
                 else kit.ui(() -> { bookings(); kit.say("The astrologer is busy. Your Live booking request has been sent."); });
             });
         });
-        kit.button("Back ", () -> astrologerActions(a));
+        kit.button("Back", () -> astrologerActions(a));
     }
 
     // ------------------------------------------------------------------ scheduled booking
@@ -391,13 +391,13 @@ public final class AstroCustomerDashboard {
             JSONObject r = api.post("/appointment-booking", body, 60000);
             kit.ui(() -> { bookings(); kit.say("Booking created. ID: " + r.optString("bookingId") + ". The Astrologer will review your request."); });
         }));
-        kit.button("Back ", () -> astrologerActions(a));
+        kit.button("Back", () -> astrologerActions(a));
     }
 
     private void bookings() {
         kit.begin("Live & Booked Call/Chat");
         kit.heading("Live Bookings");
-        kit.button("Back ", this::show);
+        kit.button("Back", this::show);
         kit.task("Loading bookings...", () -> {
             JSONArray live = api.get("/live/bookings/mine").optJSONArray("bookings");
             JSONArray scheduled = null;
@@ -406,7 +406,7 @@ public final class AstroCustomerDashboard {
             kit.ui(() -> {
                 if (live == null || live.length() == 0) kit.note("No Live bookings found.");
                 else renderLiveBookingBatch(live, 0);
-                kit.heading("Scheduled Appointments  ");
+                kit.heading("Scheduled Appointments");
                 JsonView.records(kit, sched, "No scheduled appointments found.", 20);
                 kit.say("");
             });
@@ -430,8 +430,8 @@ public final class AstroCustomerDashboard {
 
     private void sessions() {
         kit.begin("My Live Sessions");
-        kit.heading("My Live Sessions  ");
-        kit.button("Back ", this::show);
+        kit.heading("My Live Sessions");
+        kit.button("Back", this::show);
         kit.task("Sessions …", () -> {
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
@@ -451,7 +451,7 @@ public final class AstroCustomerDashboard {
     private void profile() {
         kit.begin("My Customer Profile");
         kit.heading("Customer Profile");
-        kit.button("Back ", this::show);
+        kit.button("Back", this::show);
         kit.task("Loading account profile...", () -> {
             JSONObject lookup = api.firebaseCall("lookup", new JSONObject().put("idToken", api.token()));
             JSONArray users = lookup.optJSONArray("users");
@@ -470,7 +470,7 @@ public final class AstroCustomerDashboard {
         kit.begin("Session Receipts");
         kit.heading("My Live Session Receipts");
         kit.button("Refresh", this::receipts);
-        kit.button("Back ", this::show);
+        kit.button("Back", this::show);
         kit.task("Session history …", () -> {
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
@@ -490,14 +490,15 @@ public final class AstroCustomerDashboard {
     private void receiptDetail(String sessionId, JSONObject fallback) {
         kit.begin("Session Receipt");
         kit.heading("Session Receipt  ");
-        kit.button("Back ", this::receipts);
+        kit.button("Back", this::receipts);
         kit.task("Receipt  …", () -> {
             JSONObject result = api.get("/live/sessions/" + android.net.Uri.encode(sessionId));
             JSONObject s = result.optJSONObject("session");
             if (s == null) s = fallback;
             JSONObject receipt = s;
             kit.ui(() -> {
-                LinearLayout receiptBox = JsonView.card(kit, receipt);\n                kit.addParagraph(receiptBox, "Receipt reference: " + sessionId);\n                /* Receipt details are rendered below as structured rows. */\n                kit.heading("Receipt Details");
+                JsonView.card(kit, receipt);
+                kit.heading("Receipt Details");
                 JsonView.card(kit, receipt);
                 kit.say("");
             });
@@ -518,11 +519,11 @@ public final class AstroCustomerDashboard {
                 .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
             startPrivatePayment(order);
         }));
-        kit.button("Back ", () -> astrologerActions(a));
+        kit.button("Back", () -> astrologerActions(a));
         kit.quiet(() -> {
             JSONObject s = api.get("/private-chat/settings");
             JSONObject inner = s.optJSONObject("settings") != null ? s.optJSONObject("settings") : s;
-            kit.ui(() -> priceNote.setText("Private Chat : ₹" + inner.optString("price", "-") + "\n   " + inner.optString("minimumAnswerWords", "-") + " ."));
+            kit.ui(() -> priceNote.setText("Private Chat price: ₹" + inner.optString("price", "-") + "\nMinimum answer length: " + inner.optString("minimumAnswerWords", "-") + " words."));
         });
     }
 
@@ -540,14 +541,14 @@ public final class AstroCustomerDashboard {
                     kit.ui(() -> { privateQuestions(); kit.say("Payment verified. Your question has been submitted."); });
                 });
             }
-            @Override public void onFailure(String message) { kit.say("Payment : " + message + " —  'Payment Pending'- ; Retry Payment ."); privateQuestions(); }
+            @Override public void onFailure(String message) { kit.say("Payment was not completed. Your question remains pending. Retry it from the Questions section."); privateQuestions(); }
         }));
     }
 
     private void privateQuestions() {
         kit.begin("Private Chat Questions");
-        kit.heading("Private Chat Questions  ");
-        kit.button("Back ", this::show);
+        kit.heading("Private Chat Questions");
+        kit.button("Back", this::show);
         kit.task("Questions …", () -> {
             JSONArray list = api.get("/customer/private-chat/questions").optJSONArray("questions");
             kit.ui(() -> {
