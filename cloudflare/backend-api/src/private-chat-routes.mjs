@@ -91,6 +91,14 @@ function normalizePrivateBirthTime(value){
   if(!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(raw))return '';
   return raw.slice(0,5);
 }
+function normalizePrivateBirthGender(value){
+  const raw=String(value||'').trim().toLowerCase();
+  if(raw==='male'||raw==='m')return 'Male';
+  if(raw==='female'||raw==='f')return 'Female';
+  if(raw==='other'||raw==='others')return 'Other';
+  return '';
+}
+
 
 export function registerPrivateChatRoutes({
   app,firestore,identityService,razorpay,razorpayKeyId,
@@ -260,20 +268,42 @@ export function registerPrivateChatRoutes({
       const user=await authenticate(req,['customer']);
       const settings=await readSettings();
       if(!settings.enabled)throw apiError('PRIVATE_CHAT_DISABLED','Private Chat is not currently available. Please try again later.',409);
-      const astrologerId=safeId(req.body?.astrologerId,160);
-      const customerName=String(req.body?.customerName||'').trim();
-      const birth=req.body?.birthDetails||{};
-      const birthDate=normalizePrivateBirthDate(birth.birthDate,now);
-      const birthTime=normalizePrivateBirthTime(birth.birthTime);
-      const birthPlace=String(birth.birthPlace||'').trim();
-      const gender=String(birth.birthGender||'').trim();
-      const questionText=String(req.body?.question||'').trim();
-      const requestId=safeId(req.body?.requestId,100);
-      if(!astrologerId||customerName.length<2||customerName.length>120||
-         !birthDate||!birthTime||birthPlace.length<2||birthPlace.length>200||
-         !gender||!['Male','Female','Other'].includes(gender)||
-         !questionText||questionText.length>10000||!requestId){
-        throw apiError('PRIVATE_CHAT_FORM_INVALID','Complete your name, date/time/place of birth and question before continuing.',400);
+      const astrologerId=safeId(
+        req.body?.astrologerId ?? req.body?.selectedAstrologerId ?? req.body?.astrologerUid,160
+      );
+      const customerName=String(req.body?.customerName ?? req.body?.name ?? '').trim();
+      const nestedBirth=req.body?.birthDetails&&typeof req.body.birthDetails==='object'&&!Array.isArray(req.body.birthDetails)
+        ?req.body.birthDetails
+        :(req.body?.birth&&typeof req.body.birth==='object'&&!Array.isArray(req.body.birth)?req.body.birth:{});
+      const birthDate=normalizePrivateBirthDate(
+        nestedBirth.birthDate ?? nestedBirth.dateOfBirth ?? req.body?.birthDate ?? req.body?.dateOfBirth,now
+      );
+      const birthTime=normalizePrivateBirthTime(
+        nestedBirth.birthTime ?? nestedBirth.timeOfBirth ?? req.body?.birthTime ?? req.body?.timeOfBirth
+      );
+      const birthPlace=String(
+        nestedBirth.birthPlace ?? nestedBirth.placeOfBirth ?? req.body?.birthPlace ?? req.body?.placeOfBirth ?? ''
+      ).trim();
+      const gender=normalizePrivateBirthGender(
+        nestedBirth.birthGender ?? nestedBirth.gender ?? req.body?.birthGender ?? req.body?.gender
+      );
+      const questionText=String(req.body?.question ?? req.body?.questionText ?? req.body?.message ?? '').trim();
+      const requestId=safeId(req.body?.requestId ?? req.body?.clientRequestId,100);
+      const missingFields=[];
+      if(!astrologerId)missingFields.push('selected Astrologer');
+      if(customerName.length<2||customerName.length>120)missingFields.push('Customer name');
+      if(!birthDate)missingFields.push('Date of birth');
+      if(!birthTime)missingFields.push('Time of birth');
+      if(birthPlace.length<2||birthPlace.length>200)missingFields.push('Place of birth');
+      if(!gender)missingFields.push('Gender');
+      if(!questionText||questionText.length>10000)missingFields.push('Question details');
+      if(!requestId)missingFields.push('request reference');
+      if(missingFields.length){
+        throw apiError(
+          'PRIVATE_CHAT_FORM_INVALID',
+          'Please check these Private Chat fields: '+missingFields.join(', ')+'.',
+          400
+        );
       }
       const astrologerSnapshot=await firestore.getDocument('smv_astrologers/'+astrologerId);
       if(!astrologerSnapshot.exists||String(astrologerSnapshot.data?.status||'').toLowerCase()!=='approved'){
