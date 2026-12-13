@@ -58,7 +58,7 @@ test('HOROSCOPE PDF translates each source page slice before clipping it to the 
   const clip = writer.indexOf('raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight)');
   const draw = writer.indexOf('exportHost.draw(raster)');
   assert.ok(translate >= 0 && clip > translate && draw > clip);
-  assert.doesNotMatch(writer, /clipRect\\(0f, sourceTop, sourceWidth, sourceTop \\+ sourcePageHeight\\)/);
-  assert.match(writer, /float sourceTop = index \\* sourcePageHeight/);
-  assert.match(writer, /PageInfo.Builder\\([\\s\\S]*index \\+ 1/);
+  assert.equal(writer.includes('clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight)'), false);
+  assert.ok(writer.includes('float sourceTop = index * sourcePageHeight'));
+  assert.ok(writer.includes('new PdfDocument.PageInfo.Builder(PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1)'));
 });
