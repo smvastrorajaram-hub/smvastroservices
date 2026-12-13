@@ -23,18 +23,18 @@ public final class AstroAdminDashboard {
     public void leave() { }
 
     public void show() {
-        kit.begin("Admin Dashboard • ");
-        kit.heading(" • Admin Dashboard");
-        kit.note("Server-side Admin authorization .");
+        kit.begin("Admin Dashboard");
+        kit.heading("Admin Dashboard");
+        kit.note("Admin access verified.");
         kit.heading("01 · Overview & Astrologers");
         kit.card("Admin Overview  ", "Customers, astrologers, applications", () -> data("Admin Overview", "/admin-data"));
-        kit.card("Astrologer Applications ", " ", this::applications);
-        kit.card("Astrologer Pricing ", "  Call/Chat ₹ per minute", this::pricing);
+        kit.card("Astrologer Applications", "Review new applications and update approval status.", this::applications);
+        kit.card("Astrologer Pricing", "Set Live Call and Live Chat rates per minute.", this::pricing);
         kit.heading("02 · Appointments & Questions");
         kit.card("Appointments ", "Customer & astrologer appointments", () -> data("Appointments", "/admin/appointments"));
         kit.card("Private Chat Questions", "Private Chat workflow & refunds", () -> data("Private Chat Questions", "/admin/private-chat/questions"));
         kit.heading("03 · Offers, Commission & Settings");
-        kit.card("Wallet Recharge Offers ", "Bonus Credit offers: , ON/OFF", this::offers);
+        kit.card("Wallet Recharge Offers", "Configure bonus-credit offers and availability.", this::offers);
         kit.card("Live Booking Commission ", "Astrologer % + Admin % = 100", this::commission);
         kit.card("Private Chat Settings", "Price, commission, minimum words, approval", this::privateChatSettings);
         kit.card("Settings & Pricing (read)", "Current platform settings", () -> data("Settings", "/admin/settings-data"));
@@ -45,21 +45,21 @@ public final class AstroAdminDashboard {
         kit.card("Customer Reviews", "Review moderation data", () -> data("Customer Reviews", "/admin/reviews-data"));
         kit.card("Website Content & Media", "Blogs and downloadable media", () -> data("Content", "/admin/content"));
         kit.card("Android App Releases", "Current APK versions", () -> data("Android App", "/admin/android-app"));
-        kit.heading("06 · Advanced Online Management  ");
+        kit.heading("06 · Advanced Management");
         kit.card("Astrologer Qualification Test  ", "Google Form, Pass Mark, bilingual 25-question bank", this::qualificationManager);
         kit.card("Astrologer Profile Management  ", "Public description, permission, expertise, languages and rates", this::profileManagement);
         kit.card("General Question Workflow  ", "Edit, allocate, reallocate and Admin answer", this::questionWorkflow);
         kit.card("Private Chat Approval & Refund  ", "Question allocation, answer approval, reject and refund retry", this::privateChatModeration);
         kit.card("Horoscope Feature Settings  ", "Advanced Analysis and Marriage Matching access and pricing", this::horoscopeSettings);
         kit.card("Razorpay Connectivity Test ", "Server-side payment gateway status", this::razorpayTest);
-        kit.button("Refresh Dashboard ", this::show);
-        kit.button("Logout ", () -> host.logout("  ."));
+        kit.button("Refresh Dashboard", this::show);
+        kit.button("Logout", () -> host.logout(""));
     }
 
     private void data(String title, String path) {
         kit.begin(title);
         kit.heading(title);
-        kit.button("Back ", this::show);
+        kit.button("Back", this::show);
         kit.task(title + " …", () -> {
             JSONObject d = api.get(path);
             kit.ui(() -> { JsonView.object(kit, d, 0); kit.say(""); });
@@ -69,7 +69,7 @@ public final class AstroAdminDashboard {
     // ------------------------------------------------------------------ astrologer approval
     private void applications() {
         kit.begin("Astrologer Applications");
-        kit.heading("Astrologer Applications ");
+        kit.heading("Astrologer Applications");
         kit.button("Back ", this::show);
         kit.task("Astrologers …", () -> {
             JSONObject d = api.get("/admin/astrologers-data");
@@ -77,8 +77,8 @@ public final class AstroAdminDashboard {
             if (list == null) list = d.optJSONArray("applications");
             JSONArray rows = list;
             kit.ui(() -> {
-                if (rows == null || rows.length() == 0) { kit.note("Astrologer   ."); kit.say(""); return; }
-                EditText reason = kit.field("Rejection reason ( )", "", false);
+                if (rows == null || rows.length() == 0) { kit.note("No astrologer applications found."); kit.say(""); return; }
+                EditText reason = kit.field("Rejection reason (required)", "Enter a reason for rejection", false);
                 renderApplicationBatch(rows, reason, 0);
                 kit.say("");
             });
@@ -115,11 +115,11 @@ public final class AstroAdminDashboard {
 
     private void pricing() {
         kit.begin("Astrologer Pricing");
-        kit.heading("Astrologer Pricing ");
+        kit.heading("Astrologer Pricing");
         EditText id = kit.field("Astrologer ID", "Applications   ID", false);
         EditText call = kit.numberField("Live Call ₹/min (   )", "15");
         EditText chat = kit.numberField("Live Chat ₹/min", "8");
-        kit.button("SAVE ", () -> kit.task("…", () -> {
+        kit.button("Save", () -> kit.task("…", () -> {
             JSONObject body = new JSONObject().put("astrologerId", Kit.text(id));
             if (!Kit.text(call).isEmpty()) body.put("callPricePerMinute", Kit.number(call));
             if (!Kit.text(chat).isEmpty()) body.put("chatPricePerMinute", Kit.number(chat));
@@ -132,14 +132,14 @@ public final class AstroAdminDashboard {
     // ------------------------------------------------------------------ offers
     private void offers() {
         kit.begin("Wallet Recharge Offers");
-        kit.heading("Wallet Recharge Offers ");
+        kit.heading("Wallet Recharge Offers");
         kit.note("Offer ON  Start/End   Home  . Bonus Credit promotional;   .");
         kit.button("Back ", this::show);
         kit.button("+ New Offer  ", () -> offerForm(null));
         kit.task("Offers …", () -> {
             JSONArray list = api.get("/admin/offers").optJSONArray("offers");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("Offer  .");
+                if (list == null || list.length() == 0) kit.note("No recharge offers found.");
                 else renderOfferBatch(list, 0);
                 kit.say("");
             });
@@ -183,7 +183,7 @@ public final class AstroAdminDashboard {
             if (!o.isNull("endAt")) end.setText(o.optString("endAt"));
             enabled.setSelection(o.optBoolean("enabled") ? 1 : 0);
         }
-        kit.button("SAVE OFFER ", () -> kit.task("…", () -> {
+        kit.button("Save Offer", () -> kit.task("…", () -> {
             JSONObject body = new JSONObject().put("name", Kit.text(name)).put("bannerTheme", o == null ? "Auto" : o.optString("bannerTheme", "Auto"))
                 .put("minimumRechargeAmount", Kit.number(min)).put("bonusCreditAmount", String.format(java.util.Locale.US, "%.2f", Kit.number(bonus)))
                 .put("perCustomerLimit", (int) Kit.number(per)).put("totalUsageLimit", (int) Kit.number(total)).put("priority", (int) Kit.number(priority))
@@ -195,7 +195,7 @@ public final class AstroAdminDashboard {
             if (!r.optBoolean("success", true)) throw new Exception(r.optString("error", "Offer ."));
             kit.ui(() -> { offers(); kit.say("Offer ."); });
         }));
-        if (o != null && o.optInt("usedCount") == 0) kit.button("DELETE OFFER ", () -> new AlertDialog.Builder(kit.activity)
+        if (o != null && o.optInt("usedCount") == 0) kit.button("Delete Offer", () -> new AlertDialog.Builder(kit.activity)
             .setTitle("Delete this offer?").setMessage(" Offer- redemption history . ?")
             .setNegativeButton("Cancel", null).setPositiveButton("DELETE", (dialog, which) -> kit.task("…", () -> {
                 api.post("/admin/offers/delete", new JSONObject().put("id", o.optString("id")));
@@ -212,7 +212,7 @@ public final class AstroAdminDashboard {
         kit.note("Live Call, Live Chat   Live booking- .   100%   .");
         EditText astro = kit.numberField("Astrologer %", "70");
         EditText admin = kit.numberField("Admin %", "30");
-        kit.button("SAVE COMMISSION ", () -> kit.task("…", () -> {
+        kit.button("Save Commission", () -> kit.task("…", () -> {
             double a = Kit.number(astro), d = Kit.number(admin);
             if (Math.abs(a + d - 100d) > 0.0001d) throw new Exception("Astrologer % + Admin % = 100   .");
             api.post("/admin/live/commission", new JSONObject().put("astroPercent", a).put("adminPercent", d));
@@ -267,7 +267,7 @@ public final class AstroAdminDashboard {
         EditText form = kit.field("Published Google Form URL", "https://docs.google.com/forms/...", false);
         EditText script = kit.field("Apps Script Web App URL", "https://script.google.com/macros/s/.../exec", false);
         kit.note("Webhook secret server-side- .   ROTATE    secret  copy  .");
-        kit.button("SAVE AUTO APPROVAL ", () -> saveAutoApproval(enabled, pass, form, script, false));
+        kit.button("Save Auto Approval", () -> saveAutoApproval(enabled, pass, form, script, false));
         kit.button("ROTATE WEBHOOK SECRET  Secret", () -> new AlertDialog.Builder(kit.activity)
             .setTitle("Rotate webhook secret?")
             .setMessage("Google Form Apps Script webhook-   secret  .  secret- server-  ?")
@@ -302,7 +302,7 @@ public final class AstroAdminDashboard {
                     script.setText(auto.optString("syncWebAppUrl"));
                 }
                 kit.heading("Question Manager  ");
-                if (questions == null || questions.length() == 0) kit.note(" . Default 25 questions     .");
+                if (questions == null || questions.length() == 0) kit.note("No qualification questions found. Load the default 25-question bank to begin.");
                 else renderQualificationQuestionBatch(questions, 0);
                 kit.say("");
             });
@@ -323,7 +323,7 @@ public final class AstroAdminDashboard {
 
     private void saveAutoApproval(Spinner enabled, EditText pass, EditText form, EditText script, boolean rotate) {
         int mark = (int) Kit.number(pass);
-        if (mark < 1 || mark > 25) { kit.say("Pass Mark 1  25   ."); return; }
+        if (mark < 1 || mark > 25) { kit.say("Pass Mark must be between 1 and 25."); return; }
         if (enabled.getSelectedItemPosition() == 1 && !Kit.text(form).startsWith("https://docs.google.com/forms/")) {
             kit.say("Auto Approval ON   Published Google Form URL ."); return;
         }
@@ -375,7 +375,7 @@ public final class AstroAdminDashboard {
             correct.setSelection(Math.max(0, Math.min(3, existing.optInt("correctIndex"))));
             status.setSelection(existing.optBoolean("enabled", true) ? 0 : 1);
         } else { order.setText("1"); }
-        kit.button("SAVE QUESTION ", () -> {
+        kit.button("Save Question", () -> {
             if (Kit.text(ta).isEmpty() || Kit.text(en).isEmpty()) { kit.say("Tamil  English   ."); return; }
             JSONArray t = new JSONArray(), e = new JSONArray();
             for (int i = 0; i < 4; i++) {
@@ -459,7 +459,7 @@ public final class AstroAdminDashboard {
         }));
         kit.button("SAVE PUBLIC DESCRIPTION", () -> {
             String value = Kit.text(description);
-            if (value.length() < 20 || value.length() > 2000) { kit.say("Description 20–2000 characters  ."); return; }
+            if (value.length() < 20 || value.length() > 2000) { kit.say("Description must contain 20 to 2,000 characters."); return; }
             kit.task("Description …", () -> {
                 api.post("/admin/astrologer-profile-description", new JSONObject().put("astrologerId", id).put("action", "save").put("description", value));
                 kit.ui(() -> kit.say("Public description ."));
@@ -478,7 +478,7 @@ public final class AstroAdminDashboard {
             }));
         }
         kit.button("SAVE EXPERTISE & EXPERIENCE", () -> {
-            if (Kit.text(expertise).isEmpty()) { kit.say("Expertise ."); return; }
+            if (Kit.text(expertise).isEmpty()) { kit.say("Enter the Astrologer expertise."); return; }
             kit.task("Professional details …", () -> {
                 api.post("/admin/astrologer-professional-details", new JSONObject().put("astrologerId", id).put("expertise", Kit.text(expertise)).put("experience", (int) Kit.number(experience)));
                 kit.ui(() -> kit.say("Expertise & experience ."));
@@ -539,8 +539,8 @@ public final class AstroAdminDashboard {
     private void manageQuestion(JSONObject q, JSONArray astrologers) {
         String id = q.optString("id", q.optString("questionId"));
         kit.begin("Question • " + id);
-        kit.heading("Question Answer Approval");
-        kit.note(JsonView.flat(q));
+        kit.heading("Question Details and Approval");
+        JsonView.card(kit, q);
         EditText updatedQuestion = kit.multiline("Edit Question", "Question text"); updatedQuestion.setText(q.optString("question"));
         EditText astrologerId = kit.field("Astrologer ID (approved profile)", "Astrologer ID", false);
         EditText percent = kit.numberField("Astrologer Commission %", "70"); percent.setText("70");
@@ -579,14 +579,14 @@ public final class AstroAdminDashboard {
     // ------------------------------------------------------------------ Private Chat approval and refund controls
     private void privateChatModeration() {
         kit.begin("Private Chat Approval & Refund");
-        kit.heading("Private Chat Questions  ");
-        kit.button("REFRESH ", this::privateChatModeration);
+        kit.heading("Private Chat Questions");
+        kit.button("Refresh", this::privateChatModeration);
         kit.button("Back ", this::show);
         kit.task("Private Chat questions …", () -> {
             JSONObject data = api.get("/admin/private-chat/questions");
             JSONArray list = data.optJSONArray("questions");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("Private Chat  .");
+                if (list == null || list.length() == 0) kit.note("No Private Chat questions found.");
                 else for (int i = 0; i < Math.min(list.length(), 50); i++) {
                     JSONObject q = list.optJSONObject(i); if (q == null) continue;
                     String id = q.optString("questionId", q.optString("id"));
@@ -603,17 +603,17 @@ public final class AstroAdminDashboard {
         String id = q.optString("questionId", q.optString("id"));
         kit.begin("Private Chat • " + id);
         kit.heading("Private Question Management");
-        kit.note(JsonView.flat(q));
+        JsonView.card(kit, q);
         EditText astrologerId = kit.field("Approved Astrologer ID (for allocation/reallocation)", "Astrologer ID", false);
         EditText reason = kit.multiline("Reason (required for reject/refund)", "Enter reason");
         kit.button("APPROVE QUESTION ALLOCATE", () -> kit.task("Question approve …", () -> {
             JSONObject body = new JSONObject().put("questionId", id);
             if (!Kit.text(astrologerId).isEmpty()) body.put("astrologerId", Kit.text(astrologerId));
             api.post("/admin/private-chat/approve-question", body);
-            kit.ui(() -> { kit.say("Private Chat question approved allocated."); });
+            kit.ui(() -> { kit.say("Private Chat question approved and allocated."); });
         }));
         kit.button("REALLOCATE ASTROLOGER", () -> {
-            if (Kit.text(astrologerId).isEmpty()) { kit.say("Astrologer ID ."); return; }
+            if (Kit.text(astrologerId).isEmpty()) { kit.say("Enter an Astrologer ID."); return; }
             kit.task("Reallocating…", () -> {
                 api.post("/admin/private-chat/reallocate", new JSONObject().put("questionId", id).put("astrologerId", Kit.text(astrologerId)));
                 kit.ui(() -> kit.say("Astrologer reallocated."));
@@ -626,7 +626,7 @@ public final class AstroAdminDashboard {
                 kit.ui(() -> kit.say("Answer approved and released."));
             })).show());
         kit.button("REJECT ANSWER & REFUND", () -> {
-            if (Kit.text(reason).isEmpty()) { kit.say("Refund reason ."); return; }
+            if (Kit.text(reason).isEmpty()) { kit.say("Enter a refund reason."); return; }
             new AlertDialog.Builder(kit.activity).setTitle("Reject answer and refund?")
                 .setMessage("Answer ; backend refund workflow .")
                 .setNegativeButton("Cancel", null).setPositiveButton("REJECT & REFUND", (d,w) -> kit.task("Answer reject/refund…", () -> {
@@ -635,7 +635,7 @@ public final class AstroAdminDashboard {
                 })).show();
         });
         kit.button("REJECT QUESTION & REFUND", () -> {
-            if (Kit.text(reason).isEmpty()) { kit.say("Refund reason ."); return; }
+            if (Kit.text(reason).isEmpty()) { kit.say("Enter a refund reason."); return; }
             new AlertDialog.Builder(kit.activity).setTitle("Reject question and refund?")
                 .setMessage("Paid Private Chat question  Customer refund workflow .")
                 .setNegativeButton("Cancel", null).setPositiveButton("REJECT & REFUND", (d,w) -> kit.task("Question reject/refund…", () -> {
@@ -687,7 +687,7 @@ public final class AstroAdminDashboard {
     private void razorpayTest() {
         kit.begin("Razorpay Connectivity");
         kit.heading("Payment Gateway Test  ");
-        kit.button("TEST CONNECTION ", () -> kit.task("Razorpay status …", () -> {
+        kit.button("Test Connection", () -> kit.task("Razorpay status …", () -> {
             JSONObject result = api.get("/test-razorpay");
             kit.ui(() -> { JsonView.object(kit, result, 0); kit.say(""); });
         }));
@@ -697,17 +697,17 @@ public final class AstroAdminDashboard {
     // ------------------------------------------------------------------ withdrawals
     private void withdrawals() {
         kit.begin("Withdrawals");
-        kit.heading("Astrologer Withdrawals  ");
+        kit.heading("Astrologer Withdrawals");
         kit.button("Back ", this::show);
         kit.task("Withdrawals …", () -> {
             JSONObject d = api.get("/admin/withdrawals-data");
             JSONArray list = d.optJSONArray("withdrawals");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("Withdrawal  .");
+                if (list == null || list.length() == 0) kit.note("No withdrawal requests found.");
                 else for (int i = 0; i < Math.min(list.length(), 30); i++) {
                     JSONObject w = list.optJSONObject(i);
                     if (w == null) continue;
-                    kit.note(JsonView.flat(w));
+                    LinearLayout withdrawalBox = JsonView.card(kit, w);
                     String doc = w.optString("id", w.optString("withdrawalDocId", w.optString("withdrawalId")));
                     String status = w.optString("status").toLowerCase();
                     if (status.equals("requested") || status.equals("pending"))
@@ -718,7 +718,7 @@ public final class AstroAdminDashboard {
                     }
                     kit.button("Show private payout details", () -> kit.task("Loading…", () -> {
                         JSONObject p = api.get("/admin/withdrawal-payout/" + android.net.Uri.encode(doc));
-                        kit.ui(() -> kit.note(JsonView.flat(p)));
+                        kit.ui(() -> JsonView.card(kit, p));
                     }));
                 }
                 kit.say("");
