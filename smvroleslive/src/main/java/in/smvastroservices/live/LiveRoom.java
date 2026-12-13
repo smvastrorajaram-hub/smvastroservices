@@ -116,21 +116,21 @@ public final class LiveRoom {
 
         if ("ringing".equals(state)) {
             if (isCustomer) {
-                kit.note("Astrologer-  .   …");
+                kit.note("Your call request has been sent to the astrologer. Please wait for acceptance.");
                 kit.button("Cancel request  ", () -> end("customer_cancelled"));
             } else {
                 kit.button("Accept ", this::accept);
                 kit.button("Reject ", this::reject);
             }
         } else if ("preparing".equals(state)) {
-            kit.note(isCustomer ? "Astrologer    …" : "   .  .");
+            kit.note(isCustomer ? "The astrologer is preparing your birth chart..." : "Prepare the customer birth chart. The customer is waiting.");
             birthDetailsCard();
             kit.button("Cancel session  ", () -> end("participant_ended"));
         } else if ("connecting".equals(state)) {
             birthDetailsCard();
             if (isCall()) callControls(false);
             else if (!isCustomer) kit.button("Connect Customer Chat now  ", () -> sendReady(true));
-            else kit.note("Chat …");
+            else kit.note("Connecting chat...");
             kit.button("Cancel session  ", () -> end("participant_ended"));
         } else if ("active".equals(state)) {
             if (isCall()) callControls(true); else chatArea();
@@ -156,7 +156,7 @@ public final class LiveRoom {
     private void birthDetailsCard() {
         JSONObject b = session.optJSONObject("birthDetails");
         if (b == null) return;
-        kit.note("Birth details  \nDate: " + b.optString("birthDate") + "  Time: " + b.optString("birthTime")
+        kit.note("Birth details\nDate: " + b.optString("birthDate") + "  Time: " + b.optString("birthTime")
             + "\nPlace: " + b.optString("birthPlace") + "\nGender: " + b.optString("birthGender"));
     }
 
@@ -176,7 +176,7 @@ public final class LiveRoom {
     }
 
     private void callControls(boolean active) {
-        voiceStatus = kit.note(voice == null ? "   ." : "Voice: connecting…");
+        voiceStatus = kit.note(voice == null ? "Tap below to connect your microphone." : "Voice: connecting...");
         if (voice == null) kit.button(isCustomer ? "CONNECT TO ASTROLOGER " : "CONNECT CUSTOMER CALL MICROPHONE", this::connectVoice);
         else {
             kit.button(muted ? "Unmute  " : "Mute  ", () -> { muted = !muted; voice.setMuted(muted); render(); });
