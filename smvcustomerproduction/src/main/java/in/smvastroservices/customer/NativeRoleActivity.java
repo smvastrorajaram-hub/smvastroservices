@@ -212,7 +212,7 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
                     String postBody = "id_token=" + Uri.encode(googleIdToken) + "&providerId=google.com";
                     JSONObject requestBody = new JSONObject()
                             .put("postBody", postBody)
-                            .put("requestUri", "https://smvastroservices.in/")
+                            .put("requestUri", "http://localhost")
                             .put("returnSecureToken", true)
                             .put("returnIdpCredential", true);
                     JSONObject auth;
