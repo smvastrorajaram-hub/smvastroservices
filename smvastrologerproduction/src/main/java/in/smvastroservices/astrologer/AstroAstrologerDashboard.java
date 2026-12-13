@@ -30,8 +30,7 @@ public final class AstroAstrologerDashboard {
     private final Handler scheduledPollHandler = new Handler(Looper.getMainLooper());
     private final Runnable scheduledPoll = this::pollScheduledBookings;
     private final Set<String> seenScheduledBookings = new HashSet<>();
-    private final java.util.Set<String> knownScheduledAppointmentIds = new java.util.HashSet<>();
-    private volatile boolean scheduledAppointmentBaselineReady = false;
+    private boolean scheduledPollPrimed = false;
 
     public AstroAstrologerDashboard(Host host) { this.host = host; this.kit = host.kit(); this.api = host.api(); }
 
@@ -51,7 +50,10 @@ public final class AstroAstrologerDashboard {
                 if ("appointments".equals(kinds.optString(i))) { appointmentsChanged = true; break; }
             }
         }
-        if (appointmentsChanged) refreshScheduledAppointments(true);
+        if (appointmentsChanged) {
+            scheduledPollHandler.removeCallbacks(scheduledPoll);
+            scheduledPollHandler.post(scheduledPoll);
+        }
         JSONObject session = ev.optJSONObject("session");
 
         // A booking event carries a booking object, not a session object. Keep it visible
@@ -111,8 +113,9 @@ public final class AstroAstrologerDashboard {
                     String bookingStatus = booking.optString("bookingStatus", "").trim().toLowerCase(java.util.Locale.US);
                     String status = booking.optString("status", "").trim().toLowerCase(java.util.Locale.US);
                     boolean requested = "requested".equals(bookingStatus) || "new".equals(status);
-                    if (fresh && requested) freshPending = true;
+                    if (scheduledPollPrimed && fresh && requested) freshPending = true;
                 }
+                if (!scheduledPollPrimed) scheduledPollPrimed = true;
                 if (freshPending) {
                     startRing();
                     kit.say("New scheduled Book Call / Book Chat request. Open Scheduled Appointments.");
@@ -152,6 +155,7 @@ public final class AstroAstrologerDashboard {
     }
 
     private void openRoom(JSONObject session) {
+        scheduledPollHandler.removeCallbacks(scheduledPoll);
         if (room != null) room.stop();
         room = new LiveRoom(host, session, false, () -> { stopRing(); room = null; show(); });
         room.show();
@@ -212,7 +216,6 @@ public final class AstroAstrologerDashboard {
         kit.button("Refresh Dashboard", this::show);
         kit.button("Logout", () -> host.logout(""));
         scheduleScheduledBookingPoll();
-        primeScheduledAppointmentBaseline();
     }
 
     private void generic(String title, String path) {
