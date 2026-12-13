@@ -1,0 +1,242 @@
+name: Build All Four SMV Native Android APKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      astro_version_name:
+        description: "SMV ASTRO version (vMAJOR.MINOR)"
+        required: true
+        type: string
+        default: "v8.1"
+      customer_version_name:
+        description: "SMV CUSTOMER version (vMAJOR.MINOR)"
+        required: true
+        type: string
+        default: "v1.0"
+      astrologer_version_name:
+        description: "SMV ASTROLOGER version (vMAJOR.MINOR)"
+        required: true
+        type: string
+        default: "v1.0"
+      admin_version_name:
+        description: "SMV ADMIN version (vMAJOR.MINOR)"
+        required: true
+        type: string
+        default: "v1.0"
+
+  push:
+    branches: [main]
+    paths:
+      - "gradle.properties"
+      - "build.gradle"
+      - "settings.gradle"
+      - "smvlive/**"
+      - "smvastroproduction/**"
+      - "smvcustomerproduction/**"
+      - "smvastrologerproduction/**"
+      - "smvadminproduction/**"
+      - "test/standalone-role-apks.test.mjs"
+      - ".github/workflows/build-all-smv-native-apks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build SMV ${{ matrix.display_name }} APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app_key: astro
+            display_name: ASTRO
+            module: smvastroproduction
+            default_version: "v8.1"
+            version_input: astro_version_name
+            version_variable: SMV_ANDROID_VERSION_NAME
+            keystore_base64_secret: SMV_ANDROID_KEYSTORE_BASE64
+            keystore_password_secret: SMV_ANDROID_KEYSTORE_PASSWORD
+            key_alias_secret: SMV_ANDROID_KEY_ALIAS
+            key_password_secret: SMV_ANDROID_KEY_PASSWORD
+            keystore_path_env: SMV_ANDROID_KEYSTORE_PATH
+            keystore_password_env: SMV_ANDROID_KEYSTORE_PASSWORD
+            key_alias_env: SMV_ANDROID_KEY_ALIAS
+            key_password_env: SMV_ANDROID_KEY_PASSWORD
+          - app_key: customer
+            display_name: CUSTOMER
+            module: smvcustomerproduction
+            default_version: "v1.0"
+            version_input: customer_version_name
+            version_variable: SMV_CUSTOMER_ANDROID_VERSION_NAME
+            keystore_base64_secret: SMV_CUSTOMER_ANDROID_KEYSTORE_BASE64
+            keystore_password_secret: SMV_CUSTOMER_ANDROID_KEYSTORE_PASSWORD
+            key_alias_secret: SMV_CUSTOMER_ANDROID_KEY_ALIAS
+            key_password_secret: SMV_CUSTOMER_ANDROID_KEY_PASSWORD
+            keystore_path_env: SMV_CUSTOMER_ANDROID_KEYSTORE_PATH
+            keystore_password_env: SMV_CUSTOMER_ANDROID_KEYSTORE_PASSWORD
+            key_alias_env: SMV_CUSTOMER_ANDROID_KEY_ALIAS
+            key_password_env: SMV_CUSTOMER_ANDROID_KEY_PASSWORD
+          - app_key: astrologer
+            display_name: ASTROLOGER
+            module: smvastrologerproduction
+            default_version: "v1.0"
+            version_input: astrologer_version_name
+            version_variable: SMV_ASTROLOGER_ANDROID_VERSION_NAME
+            keystore_base64_secret: SMV_ASTROLOGER_ANDROID_KEYSTORE_BASE64
+            keystore_password_secret: SMV_ASTROLOGER_ANDROID_KEYSTORE_PASSWORD
+            key_alias_secret: SMV_ASTROLOGER_ANDROID_KEY_ALIAS
+            key_password_secret: SMV_ASTROLOGER_ANDROID_KEY_PASSWORD
+            keystore_path_env: SMV_ASTROLOGER_ANDROID_KEYSTORE_PATH
+            keystore_password_env: SMV_ASTROLOGER_ANDROID_KEYSTORE_PASSWORD
+            key_alias_env: SMV_ASTROLOGER_ANDROID_KEY_ALIAS
+            key_password_env: SMV_ASTROLOGER_ANDROID_KEY_PASSWORD
+          - app_key: admin
+            display_name: ADMIN
+            module: smvadminproduction
+            default_version: "v1.0"
+            version_input: admin_version_name
+            version_variable: SMV_ADMIN_ANDROID_VERSION_NAME
+            keystore_base64_secret: SMV_ADMIN_ANDROID_KEYSTORE_BASE64
+            keystore_password_secret: SMV_ADMIN_ANDROID_KEYSTORE_PASSWORD
+            key_alias_secret: SMV_ADMIN_ANDROID_KEY_ALIAS
+            key_password_secret: SMV_ADMIN_ANDROID_KEY_PASSWORD
+            keystore_path_env: SMV_ADMIN_ANDROID_KEYSTORE_PATH
+            keystore_password_env: SMV_ADMIN_ANDROID_KEYSTORE_PASSWORD
+            key_alias_env: SMV_ADMIN_ANDROID_KEY_ALIAS
+            key_password_env: SMV_ADMIN_ANDROID_KEY_PASSWORD
+    env:
+      SMV_ANDROID_VERSION_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs[matrix.version_input]) || vars[matrix.version_variable] || matrix.default_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify native app role boundaries
+        run: node --test test/standalone-role-apks.test.mjs
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android 36 platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Restore permanent signing key when configured
+        id: signing
+        shell: bash
+        env:
+          APP_KEY: ${{ matrix.app_key }}
+          KEYSTORE_BASE64: ${{ secrets[matrix.keystore_base64_secret] }}
+          KEYSTORE_PASSWORD: ${{ secrets[matrix.keystore_password_secret] }}
+          KEY_ALIAS: ${{ secrets[matrix.key_alias_secret] }}
+          KEY_PASSWORD: ${{ secrets[matrix.key_password_secret] }}
+          KEYSTORE_PATH_ENV: ${{ matrix.keystore_path_env }}
+          KEYSTORE_PASSWORD_ENV: ${{ matrix.keystore_password_env }}
+          KEY_ALIAS_ENV: ${{ matrix.key_alias_env }}
+          KEY_PASSWORD_ENV: ${{ matrix.key_password_env }}
+        run: |
+          set -euo pipefail
+          present=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -n "${!name:-}" ]]; then
+              present=$((present + 1))
+            fi
+          done
+          if (( present != 0 && present != 4 )); then
+            echo "::error::The $APP_KEY signing secrets are only partially configured."
+            exit 1
+          fi
+          if (( present == 0 )); then
+            echo "signed_release=false" >> "$GITHUB_OUTPUT"
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::No permanent $APP_KEY key is configured; building an installable debug-signed APK."
+            exit 0
+          fi
+          set +x
+          umask 077
+          keystore_path="$RUNNER_TEMP/$APP_KEY-release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          test -s "$keystore_path"
+          keytool -list -keystore "$keystore_path" -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            printf '%s=%s\n' "$KEYSTORE_PATH_ENV" "$keystore_path"
+            printf '%s=%s\n' "$KEYSTORE_PASSWORD_ENV" "$KEYSTORE_PASSWORD"
+            printf '%s=%s\n' "$KEY_ALIAS_ENV" "$KEY_ALIAS"
+            printf '%s=%s\n' "$KEY_PASSWORD_ENV" "$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "signed_release=true" >> "$GITHUB_OUTPUT"
+          echo "variant=release" >> "$GITHUB_OUTPUT"
+          echo "Permanent signing key validated for $APP_KEY."
+
+      - name: Build signed Release APK
+        if: ${{ steps.signing.outputs.signed_release == 'true' }}
+        env:
+          MODULE: ${{ matrix.module }}
+        run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleRelease"
+
+      - name: Build installable Debug APK
+        if: ${{ steps.signing.outputs.signed_release == 'false' }}
+        env:
+          MODULE: ${{ matrix.module }}
+        run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleDebug"
+
+      - name: Verify APK signature and prepare artifact
+        id: package
+        shell: bash
+        env:
+          APP_KEY: ${{ matrix.app_key }}
+          DISPLAY_NAME: ${{ matrix.display_name }}
+          MODULE: ${{ matrix.module }}
+          VARIANT: ${{ steps.signing.outputs.variant }}
+        run: |
+          set -euo pipefail
+          apk="$MODULE/build/outputs/apk/$VARIANT/$MODULE-$VARIANT.apk"
+          test -s "$apk"
+          cert_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")"
+          printf '%s\n' "$cert_output"
+          if [[ "$APP_KEY" == "astro" && "$VARIANT" == "release" ]]; then
+            grep -Fqi "Signer #1 certificate SHA-256 digest: 7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401" <<< "$cert_output"
+          fi
+          size_bytes=$(stat -c '%s' "$apk")
+          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=SMV-$DISPLAY_NAME-NATIVE-ANDROID-$VARIANT-APK" >> "$GITHUB_OUTPUT"
+          {
+            echo "## SMV $DISPLAY_NAME Android APK"
+            echo
+            echo "- Version: $SMV_ANDROID_VERSION_NAME"
+            echo "- Build type: $VARIANT"
+            echo "- APK size: $size_bytes bytes"
+            echo "- Signature: verified"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: ${{ steps.package.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing keystore
+        if: ${{ always() }}
+        env:
+          APP_KEY: ${{ matrix.app_key }}
+        run: rm -f "$RUNNER_TEMP/$APP_KEY-release.p12"
