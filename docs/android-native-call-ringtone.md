@@ -19,6 +19,14 @@ Changing one source image triggers only its corresponding Android build workflow
 - A swiped-away or process-killed app can be started by Android for a delivered high-priority FCM data message. Android does not deliver FCM while the user has force-stopped the app from system App Info; the user must launch it again. Notification permission, DND/silent mode, ringtone volume, battery management, OEM background limits and network/FCM delivery remain controlled by Android and the device owner.
 - Browser notifications are separate from the native Android service. A browser tab that remains open can play its in-page alert sound, but web notifications cannot reliably force the phone's selected ringtone while the browser/tab is closed; the browser's system notification behavior is therefore left unchanged.
 
+## Native FCM background registration and Location search
+
+Native SMV ASTRO registers the Firebase Cloud Messaging token for the signed-in Astrologer using the canonical backend platform value `native-android`. The earlier v8.6 app used the reversed alias `android-native`; the Render and Cloudflare registration routes now normalize that legacy value to `native-android` so existing v8.6 installations can register as well. The push sender targets only registered Astrologer-owned tokens. Foreground Live events and background FCM delivery are separate paths.
+
+Android incoming-call alerts use the existing foreground ringtone service and the Incoming SMV ASTRO Calls and Chats notification channel. Do not force-stop SMV ASTRO from Android App Info; Android does not deliver FCM while an app is force-stopped. Device notification permission, DND/silent mode, ringtone volume, battery management, OEM background limits and network/FCM delivery remain controlled by Android and the device owner.
+
+Native Customer Place of Birth search displays online GeoNames matches in an explicit list beneath the field. Selecting a match fills the field, but a manually typed place name is also accepted. Online search tries the Cloudflare Worker first and Render second; both providers require a valid server-side `GEONAMES_USERNAME` configuration for live GeoNames results.
+
 ## Firebase Android configuration
 
 The verified Android app is registered in Firebase project `smv-astro` with package `in.smvastroservices.smvastro` and Android App ID `1:299081899217:android:09e43164cfdd015ba539f0`. The workflow checks the expected Firebase project number prefix. The app ID is public client configuration; do not put Firebase Admin credentials or private service-account keys in the Android app.

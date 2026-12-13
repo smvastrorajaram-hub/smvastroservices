@@ -1,5 +1,6 @@
 import { ensureRazorpayCheckout } from './razorpay-checkout-loader.mjs?v=20261026-payment-reliability-v1';
 import { createCoalescedRefresh } from './coalesced-refresh.mjs?v=20261104-wallet-single-flight-v1';
+import { saveLiveReceipt } from './live-session-receipt-storage.mjs?v=20261214-live-session-receipt-idb-v1';
 import './chat-moderation.js?v=20261030-chat-moderation-v1';
 
 // SMV ASTRO merged frontend application module
@@ -5108,6 +5109,8 @@ async function smvLiveOpenReceiptPage(session){
  const key='smv_live_receipt_'+id;
  const fallback=JSON.stringify({createdAtMs:Date.now(),html:bill});
  let stored=false;
+ // IndexedDB is shared across same-origin tabs and survives the full-page receipt navigation.
+ try{await saveLiveReceipt(id,bill);stored=true;}catch(error){}
  try{sessionStorage.setItem('smv_live_receipt_'+id,bill);stored=true;}catch(error){}
  try{localStorage.setItem(key,fallback);stored=true;}catch(error){}
  if(!stored)throw new Error('The Live Session receipt could not be prepared in this app. Please allow site storage and retry.');

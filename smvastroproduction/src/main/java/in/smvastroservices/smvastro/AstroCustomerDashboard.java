@@ -5,6 +5,13 @@ import in.smvastroservices.live.*;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.AutoCompleteTextView;
+import android.widget.ArrayAdapter;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.os.Handler;
+import android.os.Looper;
+import android.net.Uri;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
@@ -224,15 +231,29 @@ public final class AstroCustomerDashboard {
         kit.button("Back", this::show);
         kit.task("Loading astrologers...", () -> {
             JSONArray list = api.get("/public/astrologers").optJSONArray("astrologers");
+            String privateChatPrice = "";
+            try {
+                JSONObject settingsResponse = api.get("/private-chat/settings");
+                JSONObject settings = settingsResponse.optJSONObject("settings") != null
+                        ? settingsResponse.optJSONObject("settings") : settingsResponse;
+                privateChatPrice = settings.optString("price", "");
+            } catch (Exception priceError) {
+                android.util.Log.w("SMVNativeAstro", "Private Chat price is temporarily unavailable.");
+            }
+            final String displayedPrivateChatPrice = privateChatPrice;
             kit.ui(() -> {
-                if (list == null || list.length() == 0) { kit.note("No approved Astrologers are available."); kit.say(""); return; }
-                renderAstrologerBatch(list, 0);
+                if (list == null || list.length() == 0) {
+                    kit.note("No approved Astrologers are available.");
+                    kit.say("");
+                    return;
+                }
+                renderAstrologerBatch(list, 0, displayedPrivateChatPrice);
             });
         });
     }
 
-    // Build a limited number of cards at a time so large catalogues do not freeze the UI.
-    private void renderAstrologerBatch(JSONArray list, int start) {
+    // Show the complete public profile and all consultation choices in each card.
+    private void renderAstrologerBatch(JSONArray list, int start, String privateChatPrice) {
         int end = Math.min(start + 20, list.length());
         for (int i = start; i < end; i++) {
             JSONObject a = list.optJSONObject(i);
@@ -243,6 +264,7 @@ public final class AstroCustomerDashboard {
                     "id", "astrologerId", "publicId", "uid",
                     "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
                     "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
+                    "startedSessionCount", "totalSessionCount",
                     "languages", "spokenLanguages", "language",
                     "profileDescription", "bio", "about", "description",
                     "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
@@ -251,39 +273,20 @@ public final class AstroCustomerDashboard {
                     "chatPrice", "pricePerQuestion", "privateChatPrice");
             JsonView.fill(kit, astrologerCard, publicProfile);
             addStatusAndRatingRow(astrologerCard, a);
+            addSessionCountRow(astrologerCard, a);
             addLanguagesRow(astrologerCard, a);
+            addPriceBoxes(astrologerCard, a, privateChatPrice);
             addBioSection(astrologerCard, a);
-            kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
+            addConsultationActions(astrologerCard, a);
         }
-        if (end < list.length()) kit.buttonOnce("  Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
+        if (end < list.length()) {
+            kit.buttonOnce("  Load more (" + (list.length() - end) + ")",
+                    () -> renderAstrologerBatch(list, end, privateChatPrice));
+        }
         kit.say("");
     }
 
-    private void astrologerActions(JSONObject a) {
-        kit.begin(a.optString("name"));
-        kit.heading(a.optString("name"));
-
-        // Render the public details without raw IDs, duplicate availability flags,
-        // inline price rows or the quoted Bio decoration from JsonView.
-        JSONObject profile = AstroNativeProfileView.singleBiography(a);
-        removeProfileValues(profile,
-                "id", "astrologerId", "publicId", "uid",
-                "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
-                "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
-                "languages", "spokenLanguages", "language",
-                "profileDescription", "bio", "about", "description",
-                "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
-                "callPricePerMinute", "pricePerMinute", "callRatePerMinute",
-                "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute",
-                "chatPrice", "pricePerQuestion", "privateChatPrice");
-        LinearLayout details = kit.recordBox();
-        JsonView.fill(kit, details, profile);
-        addStatusAndRatingRow(details, a);
-        addLanguagesRow(details, a);
-        addPriceBoxes(details, a);
-        addBioSection(details, a);
-
-        // All consultation choices stay inside this one profile box.
+    private void addConsultationActions(LinearLayout details, JSONObject a) {
         boolean online = "online".equalsIgnoreCase(a.optString("availabilityStatus", "offline"));
         boolean liveCallEnabled = online && a.optBoolean("liveCallEnabled", false);
         boolean liveChatEnabled = online && a.optBoolean("liveChatEnabled", false);
@@ -296,14 +299,11 @@ public final class AstroCustomerDashboard {
             kit.addParagraph(details, "Live Call / Live Chat: " +
                     ("busy".equalsIgnoreCase(state) ? "Busy" : "Offline"));
         }
-
         LinearLayout bookingActions = compactActionRow(details);
         addCompactActionButton(bookingActions, "Book Call / Chat", () -> bookForm(a));
         addCompactActionButton(bookingActions, "Private Chat", () -> privateForm(a));
-
         LinearLayout reviewActions = compactActionRow(details);
         addCompactActionButton(reviewActions, "Ratings & Reviews", () -> astrologerReviews(a));
-        kit.button("Back", this::astrologers);
     }
 
     /** Keep profile actions together instead of creating a tall stack of full-width boxes. */
@@ -354,7 +354,29 @@ public final class AstroCustomerDashboard {
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView statusBox = new TextView(kit.activity);
         statusBox.setText(status);
-        NativeUi.styleStatus(statusBox);
+        statusBox.setTextSize(13f);
+        statusBox.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        statusBox.setPadding(dp(13), dp(11), dp(13), dp(11));
+        int statusFill, statusStroke, statusText;
+        if ("online".equalsIgnoreCase(rawStatus)) {
+            statusFill = android.graphics.Color.rgb(218, 242, 222);
+            statusStroke = android.graphics.Color.rgb(67, 157, 83);
+            statusText = android.graphics.Color.rgb(26, 112, 46);
+        } else if ("busy".equalsIgnoreCase(rawStatus)) {
+            statusFill = android.graphics.Color.rgb(255, 237, 210);
+            statusStroke = android.graphics.Color.rgb(222, 139, 35);
+            statusText = android.graphics.Color.rgb(158, 83, 0);
+        } else {
+            statusFill = android.graphics.Color.rgb(255, 225, 225);
+            statusStroke = android.graphics.Color.rgb(202, 67, 67);
+            statusText = android.graphics.Color.rgb(157, 30, 30);
+        }
+        statusBox.setTextColor(statusText);
+        android.graphics.drawable.GradientDrawable statusBackground = new android.graphics.drawable.GradientDrawable();
+        statusBackground.setColor(statusFill);
+        statusBackground.setCornerRadius(dp(12));
+        statusBackground.setStroke(dp(1), statusStroke);
+        statusBox.setBackground(statusBackground);
         row.addView(statusBox, new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -386,6 +408,22 @@ public final class AstroCustomerDashboard {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         rowParams.topMargin = dp(8);
         parent.addView(row, rowParams);
+    }
+
+    /** Keep the label and total completed/started count on one horizontal line. */
+    private void addSessionCountRow(LinearLayout parent, JSONObject source) {
+        int count = Math.max(0, source.optInt("totalSessionCount",
+                source.optInt("startedSessionCount", 0)));
+        TextView row = new TextView(kit.activity);
+        row.setText("Start Session Count: " + count);
+        row.setTextColor(NativeUi.INK);
+        row.setTextSize(13f);
+        row.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(2), dp(6), dp(2), dp(6));
+        parent.addView(row, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** Convert language arrays or delimited strings into the actual language names. */
@@ -460,15 +498,22 @@ public final class AstroCustomerDashboard {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** Shows live Call Price/min and Private Chat Price as two side-by-side boxes. */
-    private void addPriceBoxes(LinearLayout parent, JSONObject source) {
-        String callPrice = firstPrice(source, new String[]{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"}, "/min");
-        String privateChatPrice = firstPrice(source, new String[]{"chatPrice", "pricePerQuestion", "privateChatPrice"}, "");
+    /** Three equal-width prices, kept together in one horizontal row. */
+    private void addPriceBoxes(LinearLayout parent, JSONObject source, String privateChatPriceValue) {
+        String callPrice = firstPrice(source,
+                new String[]{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"}, "/min");
+        String chatPrice = firstPrice(source,
+                new String[]{"chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute"}, "/min");
+        JSONObject privatePrice = new JSONObject();
+        try { privatePrice.put("privateChatPrice", privateChatPriceValue); } catch (Exception ignored) { }
+        String privateChatPrice = firstPrice(privatePrice, new String[]{"privateChatPrice"}, "");
+
         LinearLayout row = new LinearLayout(kit.activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         addPriceBox(row, "Call Price", callPrice);
-        addPriceBox(row, "Chat Price", privateChatPrice);
+        addPriceBox(row, "Chat Price", chatPrice);
+        addPriceBox(row, "Private Chat Price", privateChatPrice);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -480,21 +525,23 @@ public final class AstroCustomerDashboard {
         LinearLayout box = new LinearLayout(kit.activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(android.view.Gravity.CENTER);
-        box.setPadding(dp(8), dp(9), dp(8), dp(9));
+        box.setPadding(dp(4), dp(9), dp(4), dp(9));
+        box.setMinimumHeight(dp(66));
         box.setBackground(NativeUi.inputBackground(kit.activity));
         TextView title = new TextView(kit.activity);
         title.setText(label);
         title.setTextColor(NativeUi.MUTED);
-        title.setTextSize(12f);
+        title.setTextSize(10f);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         title.setGravity(android.view.Gravity.CENTER);
+        title.setMaxLines(2);
         box.addView(title, new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView amount = new TextView(kit.activity);
         amount.setText(value);
         amount.setTextColor(NativeUi.INK);
-        amount.setTextSize(17f);
+        amount.setTextSize(14f);
         amount.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         amount.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams amountParams = new LinearLayout.LayoutParams(
@@ -504,7 +551,7 @@ public final class AstroCustomerDashboard {
         box.addView(amount, amountParams);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        params.setMargins(dp(3), 0, dp(3), 0);
+        params.setMargins(dp(2), 0, dp(2), 0);
         row.addView(box, params);
     }
 
@@ -539,7 +586,7 @@ public final class AstroCustomerDashboard {
         String astrologerId = astrologer.optString("id", astrologer.optString("astrologerId", "")).trim();
         kit.begin("Ratings & Reviews");
         kit.heading("Ratings & Reviews");
-        kit.button("Back", () -> astrologerActions(astrologer));
+        kit.button("Back", this::astrologers);
         if (astrologerId.isEmpty()) {
             kit.note("Astrologer profile ID is missing.");
             return;
@@ -557,14 +604,25 @@ public final class AstroCustomerDashboard {
                     if (rating > 0d) { total += Math.max(0d, Math.min(5d, rating)); rated++; }
                 }
             }
-            final double average = rated > 0 ? total / rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
-            final int count = rated;
+            final double average = rated > 0 ? total / rated
+                    : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
+            final int count = rated > 0 ? rated
+                    : Math.max(0, response.optInt("reviewCount",
+                            astrologer.optInt("reviewCount", astrologer.optInt("ratingCount", 0))));
             kit.ui(() -> {
                 kit.heading("Overall Rating");
                 LinearLayout overallRating = kit.recordBox();
-                kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
+                if (average > 0d) {
+                    kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
+                } else {
+                    kit.addStars(overallRating, "0.0", String.valueOf(count));
+                }
                 if (reviews == null || reviews.length() == 0) {
-                    kit.note("No approved reviews yet.");
+                    if (average > 0d || count > 0) {
+                        kit.note("Historical approved rating is included above. Individual review details are not available.");
+                    } else {
+                        kit.note("No approved reviews yet.");
+                    }
                 } else {
                     renderReviewBatch(reviews, 0);
                 }
@@ -613,11 +671,11 @@ public final class AstroCustomerDashboard {
     }
 
     private EditText timePickerField(String label, String initialTime) {
-        EditText field = kit.field(label, "", false);
+        EditText field = kit.field(label, "HH:MM", false);
         field.setFocusable(false);
         field.setClickable(true);
         if (initialTime != null && !initialTime.isEmpty()) {
-            field.setText(initialTime.length() == 5 ? initialTime + ":00" : initialTime);
+            field.setText(initialTime.length() > 5 ? initialTime.substring(0, 5) : initialTime);
         }
         field.setOnClickListener(view -> {
             Calendar now = Calendar.getInstance();
@@ -630,7 +688,7 @@ public final class AstroCustomerDashboard {
                 }
             } catch (Exception ignored) { }
             new TimePickerDialog(kit.activity, (picker, h, m) ->
-                    field.setText(String.format(Locale.US, "%02d:%02d:00", h, m)),
+                    field.setText(String.format(Locale.US, "%02d:%02d", h, m)),
                     hour, minute, true).show();
         });
         return field;
@@ -661,10 +719,10 @@ public final class AstroCustomerDashboard {
         String value = Kit.text(field).trim();
         if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d")) return value;
         if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d")) {
-            // The Native picker displays seconds; the Live API accepts HH:mm only.
+            // Older saved values may include seconds; new Native inputs use HH:mm only.
             return value.substring(0, 5);
         }
-        throw new Exception("Enter a valid 24-hour time in HH:MM:SS format.");
+        throw new Exception("Enter a valid 24-hour time in HH:MM format.");
     }
 
     private void validateBirthDateNotFuture(String isoDate) throws Exception {
@@ -682,8 +740,150 @@ public final class AstroCustomerDashboard {
         name.setText(nameDefault);
         EditText date = datePickerField("Date of birth", "");
         EditText time = timePickerField("Time of birth (24-hour)", "");
-        EditText place = kit.field("Place of birth", "City, State, Country", false);
+        EditText place = onlineLocationField("Place of birth");
         return new EditText[]{name, date, time, place};
+    }
+
+    /**
+     * Shared online search field used by every Native ASTRO Customer birth-details form.
+     * Results are rendered as an explicit list below the field (not only an Android popup),
+     * and manual place names remain valid when the provider is unavailable or has no match.
+     */
+    private EditText onlineLocationField(String label) {
+        TextView caption = new TextView(kit.activity);
+        NativeUi.styleLabel(caption);
+        caption.setText(label);
+        kit.page.addView(caption, kit.params());
+
+        AutoCompleteTextView place = new AutoCompleteTextView(kit.activity);
+        NativeUi.styleField(place);
+        place.setSingleLine(true);
+        place.setThreshold(2);
+        place.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        place.setHint("Type city, town or village (online search or manual entry)");
+        place.setTag(Boolean.FALSE);
+        LinearLayout.LayoutParams placeParams = kit.params();
+        placeParams.bottomMargin = dp(4);
+        kit.page.addView(place, placeParams);
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(kit.activity,
+                android.R.layout.simple_dropdown_item_1line, new java.util.ArrayList<>());
+        place.setAdapter(adapter);
+        place.setDropDownHeight(dp(220));
+        TextView searchStatus = kit.note("Type at least 2 letters to search online. Manual entry is also accepted.");
+        LinearLayout suggestionsList = new LinearLayout(kit.activity);
+        suggestionsList.setOrientation(LinearLayout.VERTICAL);
+        kit.page.addView(suggestionsList, kit.params());
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] pendingSearch = new Runnable[1];
+        int[] requestGeneration = {0};
+        boolean[] applyingSelection = {false};
+
+        java.util.function.Consumer<String> choosePlace = selected -> {
+            String value = selected == null ? "" : selected.trim();
+            if (value.length() < 2) return;
+            requestGeneration[0]++;
+            if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
+            applyingSelection[0] = true;
+            place.setText(value);
+            place.setSelection(place.getText().length());
+            applyingSelection[0] = false;
+            place.setTag(Boolean.TRUE);
+            suggestionsList.removeAllViews();
+            searchStatus.setText("Selected online place: " + value);
+            place.dismissDropDown();
+        };
+
+        place.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = adapter.getItem(position);
+            choosePlace.accept(selected);
+        });
+
+        place.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                if (applyingSelection[0]) return;
+                place.setTag(Boolean.FALSE);
+                int generation = ++requestGeneration[0];
+                if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
+                adapter.clear();
+                suggestionsList.removeAllViews();
+                String query = value == null ? "" : value.toString().trim();
+                if (query.length() < 2) {
+                    searchStatus.setText("Type at least 2 letters to search online. Manual entry is also accepted.");
+                    place.dismissDropDown();
+                    return;
+                }
+                searchStatus.setText("Searching online places...");
+                pendingSearch[0] = () -> kit.quiet(() -> {
+                    try {
+                        JSONObject response = api.getPublic("/api/locations/search?q="
+                                + Uri.encode(query) + "&limit=8&lang=en");
+                        if (!response.optBoolean("ok", true)) {
+                            throw new Exception(response.optString("error", "Online location provider is unavailable."));
+                        }
+                        JSONArray rows = response.optJSONArray("rows");
+                        java.util.ArrayList<String> suggestions = new java.util.ArrayList<>();
+                        if (rows != null) {
+                            for (int i = 0; i < rows.length(); i++) {
+                                JSONObject row = rows.optJSONObject(i);
+                                if (row == null) continue;
+                                String valueText = row.optString("place", row.optString("name", "")).trim();
+                                if (!valueText.isEmpty() && !suggestions.contains(valueText)) suggestions.add(valueText);
+                            }
+                        }
+                        kit.ui(() -> {
+                            if (generation != requestGeneration[0]
+                                    || !query.equals(Kit.text(place).trim())) return;
+                            adapter.clear();
+                            adapter.addAll(suggestions);
+                            adapter.notifyDataSetChanged();
+                            suggestionsList.removeAllViews();
+                            if (suggestions.isEmpty()) {
+                                searchStatus.setText("No online match found. You may continue with manual entry.");
+                                place.dismissDropDown();
+                                return;
+                            }
+                            searchStatus.setText("Choose an online place below, or keep your own manual entry.");
+                            for (String suggestion : suggestions) {
+                                TextView option = new TextView(kit.activity);
+                                option.setText(suggestion);
+                                option.setTextColor(NativeUi.INK);
+                                option.setTextSize(14f);
+                                option.setPadding(dp(12), dp(11), dp(12), dp(11));
+                                option.setBackground(NativeUi.inputBackground(kit.activity));
+                                option.setClickable(true);
+                                option.setFocusable(true);
+                                LinearLayout.LayoutParams optionParams = kit.params();
+                                optionParams.topMargin = dp(3);
+                                suggestionsList.addView(option, optionParams);
+                                option.setOnClickListener(v -> choosePlace.accept(suggestion));
+                            }
+                        });
+                    } catch (Exception error) {
+                        kit.ui(() -> {
+                            if (generation != requestGeneration[0]
+                                    || !query.equals(Kit.text(place).trim())) return;
+                            adapter.clear();
+                            suggestionsList.removeAllViews();
+                            String detail = String.valueOf(error.getMessage() == null ? "" : error.getMessage()).trim();
+                            if (detail.length() > 180) detail = detail.substring(0, 180);
+                            searchStatus.setText("Online search unavailable"
+                                    + (detail.isEmpty() ? "." : ": " + detail)
+                                    + " Manual entry is accepted.");
+                            place.dismissDropDown();
+                        });
+                    }
+                });
+                handler.postDelayed(pendingSearch[0], 350L);
+            }
+
+            @Override public void afterTextChanged(Editable value) { }
+        });
+        return place;
     }
 
     private JSONObject birthJson(EditText[] f, Spinner gender) throws Exception {
@@ -692,7 +892,7 @@ public final class AstroCustomerDashboard {
         validateBirthDateNotFuture(birthDate);
         String birthPlace = Kit.text(f[3]).trim();
         if (birthPlace.length() < 2 || birthPlace.length() > 200) {
-            throw new Exception("Enter a valid Place of Birth (2–200 characters).");
+            throw new Exception("Enter a valid Place of Birth (2–200 characters). Online suggestions or manual entry are accepted.");
         }
         return new JSONObject().put("birthDate", birthDate).put("birthTime", birthTime)
             .put("birthPlace", birthPlace).put("birthGender", Kit.selected(gender));
@@ -719,7 +919,7 @@ public final class AstroCustomerDashboard {
                 else kit.ui(() -> { bookings(); kit.say("The astrologer is busy. Your Live booking request has been sent."); });
             });
         });
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
     }
 
     // ------------------------------------------------------------------ scheduled booking
@@ -745,7 +945,7 @@ public final class AstroCustomerDashboard {
             JSONObject r = api.post("/appointment-booking", body, 60000);
             kit.ui(() -> { bookings(); kit.say("Booking created. ID: " + r.optString("bookingId") + ". The Astrologer will review your request."); });
         }));
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
     }
 
     private void bookings() {
@@ -872,7 +1072,7 @@ public final class AstroCustomerDashboard {
                 .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
             startPrivatePayment(order);
         }));
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
         kit.quiet(() -> {
             JSONObject s = api.get("/private-chat/settings");
             JSONObject inner = s.optJSONObject("settings") != null ? s.optJSONObject("settings") : s;

@@ -234,6 +234,27 @@ test('Public Astrologer directory provides approved-review average and count for
   assert.equal(query.limit,1000);
 });
 
+test('Public Astrologer directory includes total previously started sessions without changing Busy state',async()=>{
+  const firestore=fixture({queries:{
+    smv_astrologers:[{id:'approved-1',data:{
+      status:'approved',name:'Verified Astro',liveCallEnabled:true,activeSessionCount:0,startedSessionCount:0
+    }}]
+  }});
+  const liveService={
+    async listStartedSessionCountsForAstrologers({astrologerUids}) {
+      assert.deepEqual(astrologerUids,['approved-1']);
+      return {'approved-1':17};
+    }
+  };
+  const {app}=register({firestore,liveService});
+  const res=response();
+  await app.handlers.get('GET /public/astrologers')(request(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.equal(res.body.astrologers[0].totalSessionCount,17);
+  assert.equal(res.body.astrologers[0].startedSessionCount,0);
+  assert.equal(res.body.astrologers[0].availabilityStatus,'online');
+});
+
 test('Astrologer payout method is owner-scoped, approved-only and pending Admin review',async()=>{
   const firestore=fixture({docs:{
     'smv_users/astro-1':{exists:true,data:{role:'astrologer'}},
@@ -405,13 +426,22 @@ test('Push registration hashes tokens and refuses tokens owned by another accoun
   const invalid=response();
   await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:'short'}}),invalid);
   assert.equal(invalid.statusCode,400);
+  const legacyToken='f'.repeat(48);
   const res=response();
-  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:'f'.repeat(48),platform:'native-android'}}),res);
+  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:legacyToken,platform:'android-native'}}),res);
   assert.equal(res.statusCode,200);
   const saved=firestore.calls.writes.find(w=>w.path.startsWith('smv_push_tokens/'));
   assert.ok(saved);
-  assert.notEqual(saved.path,'smv_push_tokens/'+'f'.repeat(48));
+  assert.notEqual(saved.path,'smv_push_tokens/'+legacyToken);
   assert.equal(saved.data.platform,'native-android');
+
+  const canonicalToken='k'.repeat(48);
+  const canonical=response();
+  await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:canonicalToken,platform:'native-android'}}),canonical);
+  assert.equal(canonical.statusCode,200);
+  const canonicalId=await sha(canonicalToken);
+  const canonicalSaved=firestore.calls.writes.find(w=>w.path==='smv_push_tokens/'+canonicalId);
+  assert.equal(canonicalSaved.data.platform,'native-android');
 
   const takenStore=fixture({docs:{['smv_push_tokens/'+(await sha('g'.repeat(48)))]:{exists:true,data:{uid:'someone-else'}}}});
   const taken=register({firestore:takenStore});

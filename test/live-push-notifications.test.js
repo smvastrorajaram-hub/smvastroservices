@@ -183,9 +183,12 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   assert.match(gradle, /firebase-bom:35\.1\.0/);
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
-  assert.doesNotMatch(gradle, /androidx[.]webkit:webkit|androidx[.]credentials|googleid:/);
+  assert.ok(gradle.includes("androidx.credentials:credentials"));
+  assert.ok(gradle.includes("googleid:1.1.1"));
+  assert.doesNotMatch(gradle, /androidx[.]webkit:webkit/);
     assert.equal(manifest.includes('android:name=".MainActivity"'), false);
-  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.ok(manifest.includes("android.permission.RECORD_AUDIO"));
+  assert.ok(manifest.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
   assert.match(gradle, /SMV_FIREBASE_ANDROID_APP_ID/);
   assert.match(strings, /<string name="app_name">SMV ASTRO<\/string>/);
   assert.match(manifest, /android\.permission\.USE_FULL_SCREEN_INTENT/);
@@ -217,6 +220,7 @@ test('SMV ASTRO Production app package and native ringing stay separate from the
 test('native Android device tokens remain Astrologer-owned and the backend sends ring-stop signals on session decisions', () => {
   const service = read('live-session-service.js');
   const frontend = read('public/smvastro.mjs');
+  assert.match(service, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
   assert.match(service, /\['web', 'native-android'\]\.includes\(platform\)/);
   assert.match(service, /uid: auth\.user\.uid, token, platform/);
   assert.match(service, /type: 'stop_ringing'/);
@@ -1206,10 +1210,17 @@ test('Print/Save is exposed only for ended sessions and Chat print retrieves the
   assert.ok(frontend.includes("window.location.assign('/live-session-receipt.html?session='+encodeURIComponent(id));"));
   assert.ok(frontend.includes("sessionStorage.setItem('smv_live_receipt_'+id,bill);"));
   assert.ok(frontend.includes("localStorage.setItem(key,fallback);"), 'A receipt-scoped fallback protects handoff when WebView session storage changes context.');
+  assert.ok(frontend.includes("await saveLiveReceipt(id,bill);"), 'The receipt is durably saved before navigating to a separate page.');
+  const receiptStorage=read('public/live-session-receipt-storage.mjs');
+  assert.ok(receiptStorage.includes("indexedDB.open(DB_NAME,DB_VERSION)"));
+  assert.ok(receiptStorage.includes("store.put({id:safeId,createdAtMs:Number(createdAtMs)||Date.now(),html},safeId)"));
+  assert.ok(receiptStorage.includes("get(safeId)"));
   const receiptPage=read('public/live-session-receipt.mjs');
   assert.ok(receiptPage.includes('RECEIPT_TTL_MS=5*60*1000'), 'The fallback expires after five minutes.');
   assert.ok(receiptPage.includes('localStorage.getItem(key)'), 'Receipt page reads the exact session fallback.');
   assert.ok(receiptPage.includes('localStorage.removeItem(key)'), 'Receipt page removes only the consumed session key.');
+  assert.ok(receiptPage.includes('loadLiveReceipt(sessionId)'), 'The IDB receipt lookup is scoped to the session query parameter.');
+  assert.ok(receiptPage.includes('await removeLiveReceipt(sessionId)'), 'The consumed IDB receipt is deleted after rendering.');
   assert.doesNotMatch(receiptPage,/localStorage\.clear\(|sessionStorage\.clear\(/, 'Receipt recovery never clears origin-wide storage.');
   assert.ok(!frontend.includes('<iframe title="SMV ASTRO Live Session Bill"'), 'Live receipt is a full page, not a sandboxed iframe modal.');
   assert.ok(frontend.includes("typeof b.viewLiveReceiptPdf===&quot;function&quot;"), 'Live Receipt must use a dedicated Android bridge, not the Horoscope viewPdf method.');
@@ -1363,7 +1374,8 @@ test('Live Session route authorization separates Astrologer decisions from parti
 test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
   const gradle = read('smvastroproduction/build.gradle');
-  assert.doesNotMatch(manifest, /android[.]permission[.](RECORD_AUDIO|MODIFY_AUDIO_SETTINGS)/);
+  assert.ok(manifest.includes("android.permission.RECORD_AUDIO"));
+  assert.ok(manifest.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
 });
@@ -1493,7 +1505,7 @@ test('Cloudflare native Live notifications open the static native dashboard with
   assert.match(notifications, /CHANNEL_INCOMING\s*=\s*"smv_native_incoming_call_v2"/);
   assert.match(notifications, /incoming\.setSound\(ringtone,ringAttributes\)/);
   assert.match(notifications, /alerts\.setSound\(ringtone,ringAttributes\)/);
-  assert.match(nativePush, /startForegroundService\(ring\)/);
+  assert.match(nativePush, /IncomingCallRingtoneService\.startFor\(/);
   assert.equal(nativePush.includes('MainActivity.isAppVisible()'),false,
     'native call ringtone must start while the app is foregrounded as well as backgrounded');
   assert.match(frontend, /window\.SMVNativeCalls&&typeof window\.SMVNativeCalls\.isNativeApp==='function'/);
@@ -1560,8 +1572,8 @@ test('Scheduled booking and Preferred-Time pushes use the same Android looping d
   assert.ok(ringtone.includes('player.setLooping(true)'));
   assert.ok(ringtone.includes('RING_TIMEOUT_MILLIS'));
   assert.ok(ringtone.includes('showStandardAlert(this,type,title,body,sessionId,bookingId)'));
-  assert.ok(ringtone.includes('Ringtone playback failed: "+what+"/"+extra);clearPlayer();return true;'));
-  assert.ok(ringtone.includes('Could not play the device ringtone; the audible notification-channel fallback remains active.",error);clearPlayer();'));
+  assert.match(ringtone, /Log\.w\(LOG_TAG, "Ringtone playback failed: " \+ what \+ "\/" \+ extra\)/);
+  assert.match(ringtone, /Could not play the device ringtone; the audible notification-channel fallback remains active/);
 });
 
 test('Scheduled session Start promotes an earlier idempotent queue into one real session and never stores a booking ID as liveSessionId', () => {
@@ -1653,5 +1665,5 @@ test('Live / Booked Call and Chat Customer reviews use the existing smv_reviews 
   assert.ok(backend.includes("session.origin||'')==='accepted_booking'"));
   assert.ok(liveService.includes("origin:String(d.origin||'direct')"));
   assert.ok(readRoute.includes("collectionPath: 'smv_reviews'"));
-  assert.ok(readRoute.includes("sessionId: String(document.data.sessionId)"));
+  assert.ok(readRoute.includes("averageRating: rated.length ? total / rated.length : 0"));
 });

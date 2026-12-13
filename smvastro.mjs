@@ -1273,11 +1273,16 @@ async function smvLoadAstroCards(){
     row.className="smv-astro-directory-row";
     const photo=a.photoData||a.photoURL||a.photoUrl||"";
     const description=a.profileDescription||a.bio||a.about||"Professional astrologer";
-    row.innerHTML=`<div class="smv-astro-directory-head">${photo?`<img loading="lazy" decoding="async" src="${escapeHtml(photo)}" alt="${escapeHtml(a.name||'Astrologer')} photo">`:''}<div><h3>${escapeHtml(a.name||"Astrologer")}</h3><p class="smv-astro-speciality"><b>${escapeHtml(a.expertise||a.specialization||"Astrology")}</b></p><p class="small">${escapeHtml(a.experience||"Experienced")} years experience</p></div></div><div class="smv-astro-rating-summary"><span class="smv-rating-loading">Loading ratings...</span></div><p class="smv-astro-description">${escapeHtml(description)}</p><button class="btn gray smv-review-toggle" type="button" aria-expanded="false">REVIEWS &amp; RATINGS</button><div class="smv-inline-reviews hidden"><div class="empty">Reviews will load when opened.</div></div>`;
+    row.innerHTML=`<div class="smv-astro-directory-head">${photo?`<img loading="lazy" decoding="async" src="${escapeHtml(photo)}" alt="${escapeHtml(a.name||'Astrologer')} photo">`:''}<div><h3>${escapeHtml(a.name||"Astrologer")}</h3><p class="smv-astro-speciality"><b>${escapeHtml(a.expertise||a.specialization||"Astrology")}</b></p><p class="small">${escapeHtml(a.experience||"Experienced")} years experience</p></div></div><div class="smv-astro-rating-summary"><span class="smv-rating-loading">Loading ratings...</span></div><p class="smv-astro-description">${escapeHtml(description)}</p><p class="small"><b>Start Session Count:</b> ${Math.max(0,Number(a.totalSessionCount||0))}</p><button class="btn gray smv-review-toggle" type="button" aria-expanded="false">REVIEWS &amp; RATINGS</button><div class="smv-inline-reviews hidden"><div class="empty">Reviews will load when opened.</div></div>`;
     const btn=row.querySelector('.smv-review-toggle'),reviewBox=row.querySelector('.smv-inline-reviews'),summaryBox=row.querySelector('.smv-astro-rating-summary');
     let loaded=false,reviewsCache=null;
     const ensureReviews=async()=>{if(reviewsCache)return reviewsCache;reviewsCache=await getReviews(a);return reviewsCache;};
-    const displayRating=reviews=>{const avg=reviews?ratingSummary(reviews).avg:clampRating(a.rating||a.averageRating);summaryBox.innerHTML=avg?`${ratingStars(avg)} <strong>${Number(avg.toFixed(1))}/5</strong>`:'<span class="smv-rating-none">No ratings yet</span>';};
+    const displayRating=reviews=>{
+      const liveSummary=reviews?ratingSummary(reviews):{avg:0,count:0};
+      const avg=liveSummary.avg||clampRating(a.rating||a.averageRating);
+      const count=liveSummary.count||Math.max(0,Number(a.reviewCount||a.ratingCount||0));
+      summaryBox.innerHTML=avg?`${ratingStars(avg)} <strong>${Number(avg.toFixed(1))}/5</strong>${count?` <small>(${count})</small>`:''}`:'<span class="smv-rating-none">No ratings yet</span>';
+    };
     displayRating(null);
     btn.onclick=async()=>{
       const opening=reviewBox.classList.contains('hidden');
@@ -1287,7 +1292,7 @@ async function smvLoadAstroCards(){
       reviewBox.innerHTML='<div class="empty">Loading reviews...</div>';
       try{
         const reviews=await ensureReviews();displayRating(reviews);
-        reviewBox.innerHTML=reviews.length?reviews.map(r=>`<div class="smv-directory-review"><div class="stars">${ratingStars(r.rating)}</div><p>${escapeHtml(r.review||'Verified customer review')}</p><span class="smv-review-customer">${escapeHtml(r.customerName||r.name||'Verified customer')}</span></div>`).join(''):'<div class="empty">No approved reviews for this astrologer yet.</div>';
+        reviewBox.innerHTML=reviews.length?reviews.map(r=>`<div class="smv-directory-review"><div class="stars">${ratingStars(r.rating)}</div><p>${escapeHtml(r.review||'Verified customer review')}</p><span class="smv-review-customer">${escapeHtml(r.customerName||r.name||'Verified customer')}</span></div>`).join(''):(Number(a.rating||a.averageRating)>0?'<div class="empty">The historical approved rating is included in the summary above. Individual review details are not available.</div>':'<div class="empty">No approved reviews for this astrologer yet.</div>');
         loaded=true;
       }catch(err){console.error('Directory review load failed:',err);reviewBox.innerHTML='<div class="empty error">Reviews are temporarily unavailable.</div>';}
     };

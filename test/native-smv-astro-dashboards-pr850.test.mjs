@@ -47,7 +47,10 @@ test("SMV ASTRO Customer booking forms use native date and time pickers", () => 
   assert.ok(source.includes("new DatePickerDialog"));
   assert.ok(source.includes("new TimePickerDialog"));
   assert.ok(source.includes('"DD/MM/YYYY"'));
-  assert.ok(source.includes('Enter a valid 24-hour time in HH:MM:SS format.'));
+  assert.ok(source.includes('kit.field(label, "HH:MM", false)'));
+  assert.ok(source.includes('"%02d:%02d"'));
+  assert.ok(!source.includes('"%02d:%02d:00"'));
+  assert.ok(source.includes('Enter a valid 24-hour time in HH:MM format.'));
   assert.ok(source.includes("backendDate(f[1])"));
   assert.ok(source.includes("backendTime(f[2])"));
 });
@@ -96,4 +99,13 @@ test("SMV ASTRO Live Chat retains the expanded transcript and native review cont
   assert.ok(room.includes("messagesView.setMinHeight(kit.dp(300))"));
   assert.ok(room.includes("input.setMinLines(3)"));
   assert.ok(room.includes("kit.starPicker("));
+});
+
+
+test("SMV ASTRO Native Live Chat shows the sender's own Astrologer or Customer name", () => {
+  const room = read(paths.room);
+  assert.match(room, /private String ownName\(\)/);
+  assert.match(room, /session\.optString\(isCustomer \? "customerName" : "astrologerName", ""\)/);
+  assert.match(room, /transcript\.append\(\(mine \? ownName\(\) : other\(\)\)/);
+  assert.doesNotMatch(room, /transcript\.append\(mine \? ": "/);
 });

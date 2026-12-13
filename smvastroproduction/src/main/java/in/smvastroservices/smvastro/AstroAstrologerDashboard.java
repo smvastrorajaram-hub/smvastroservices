@@ -7,7 +7,7 @@ import android.os.Looper;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
-import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
@@ -262,8 +262,7 @@ public final class AstroAstrologerDashboard {
         leave();
         kit.begin("Astrologer Dashboard");
         kit.heading("Astrologer Dashboard");
-        kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
-        kit.card("Astrologer Details & Availability", "View your public profile and turn Live Call / Live Chat on or off.", this::profileSummary);
+        kit.card("Astrologer Details & Availability", "View your public profile, ratings, reviews and service availability.", this::profileSummary);
         kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
         kit.card("Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
         kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
@@ -309,10 +308,10 @@ public final class AstroAstrologerDashboard {
     private void profileSummary() {
         kit.begin("Astrologer Details & Availability");
         kit.heading("Astrologer Details");
-        kit.note("Your approved public profile and Live Call / Live Chat settings.");
+        kit.note("Your approved public profile, service prices, ratings and availability.");
         kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
-        kit.task("Loading Astrologer details and availability...", () -> {
+        kit.task("Loading Astrologer details, reviews and availability...", () -> {
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
             JSONObject mine = null;
@@ -326,21 +325,208 @@ public final class AstroAstrologerDashboard {
             JSONObject availabilityResponse = api.get("/astrologer/availability");
             JSONObject availability = availabilityResponse.optJSONObject("availability") != null
                     ? availabilityResponse.optJSONObject("availability") : availabilityResponse;
-            JSONObject profile = AstroNativeProfileView.singleBiography(mine);
+            JSONObject privateSettings = new JSONObject();
+            try {
+                JSONObject settingsResponse = api.get("/private-chat/settings");
+                privateSettings = settingsResponse.optJSONObject("settings") != null
+                        ? settingsResponse.optJSONObject("settings") : settingsResponse;
+            } catch (Exception ignored) { }
+            JSONArray reviews = new JSONArray();
+            String reviewError = "";
+            if (mine != null) {
+                try {
+                    JSONObject reviewResponse = api.get("/public/astrologers/"
+                            + android.net.Uri.encode(api.uid()) + "/reviews");
+                    reviews = reviewResponse.optJSONArray("reviews");
+                    if (reviews == null) reviews = new JSONArray();
+                } catch (Exception error) {
+                    reviewError = String.valueOf(error.getMessage() == null ? "Reviews unavailable." : error.getMessage());
+                }
+            }
+            JSONObject visibleProfile = AstroNativeProfileView.singleBiography(mine);
+            String visibleBiography = visibleProfile.optString("profileDescription", "").trim();
+            visibleProfile.remove("profileDescription");
+            visibleProfile.remove("bio");
+            visibleProfile.remove("about");
+            visibleProfile.remove("description");
+            JSONArray visibleReviews = reviews;
+            JSONObject priceSettings = privateSettings;
+            String visibleReviewError = reviewError;
             boolean profileAvailable = mine != null;
+            JSONObject profileSource = mine;
             kit.ui(() -> {
-                if (profileAvailable) JsonView.card(kit, profile);
-                else kit.note("Your approved public profile is not currently visible.");
+                if (profileAvailable) {
+                    for (String key : new String[]{"id", "astrologerId", "uid", "rating", "averageRating",
+                            "reviewCount", "ratingCount", "reviewsCount", "languages", "spokenLanguages", "language",
+                            "availabilityStatus", "onlineStatus", "manualAvailabilityStatus", "activeSessionCount",
+                            "startedSessionCount", "totalSessionCount", "callPricePerMinute", "pricePerMinute",
+                            "callRatePerMinute", "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute",
+                            "chatPrice", "pricePerQuestion", "privateChatPrice", "liveCallEnabled", "liveChatEnabled"}) {
+                        visibleProfile.remove(key);
+                    }
+                    removeProfileReferenceFields(visibleProfile);
+                    JsonView.card(kit, visibleProfile);
+                    addPlainBiography(visibleBiography);
+                    addAstrologerProfileRows(profileSource, priceSettings);
+                    kit.button("Ratings & Reviews", () -> showPublicReviews(profileSource, visibleReviews, visibleReviewError));
+                } else {
+                    kit.note("Your approved public profile is not currently visible.");
+                }
                 renderAvailabilityControls(availability);
-                kit.say("");
+                kit.say(visibleReviewError.isEmpty() ? "" : "Reviews could not be loaded: " + visibleReviewError);
             });
         });
     }
 
-    /**
-     * Availability is derived from the service switches: either switch ON means Online;
-     * both OFF means Offline. Busy is display-only and is set automatically by active sessions.
-     */
+    private static void removeProfileReferenceFields(JSONObject profile) {
+        if (profile == null) return;
+        java.util.ArrayList<String> remove = new java.util.ArrayList<>();
+        java.util.Iterator<String> keys = profile.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            String normalized = key == null ? "" : key.trim().toLowerCase(java.util.Locale.US);
+            if ("ref".equals(normalized) || "reference".equals(normalized)
+                    || "referenceid".equals(normalized) || "profileid".equals(normalized)
+                    || "id".equals(normalized) || key.endsWith("Id")
+                    || normalized.endsWith("_id") || normalized.endsWith("-id")) {
+                remove.add(key);
+            }
+        }
+        for (String key : remove) profile.remove(key);
+    }
+
+    private void addPlainBiography(String biography) {
+        String value = biography == null ? "" : biography.trim();
+        if (value.isEmpty()) return;
+        kit.heading("Bio");
+        TextView body = new TextView(kit.activity);
+        body.setText(value);
+        body.setTextColor(NativeUi.INK);
+        body.setTextSize(14f);
+        body.setLineSpacing(kit.dp(3), 1.05f);
+        body.setPadding(kit.dp(2), kit.dp(3), kit.dp(2), kit.dp(5));
+        kit.page.addView(body, kit.params());
+    }
+
+    private void addAstrologerProfileRows(JSONObject profile, JSONObject privateSettings) {
+        String languages = profileLanguages(profile);
+        if (!languages.isEmpty()) kit.note("Languages: " + languages);
+        int started = Math.max(0, profile.optInt("startedSessionCount",
+                profile.optInt("totalSessionCount", 0)));
+        int active = Math.max(0, profile.optInt("activeSessionCount", 0));
+        TextView counts = new TextView(kit.activity);
+        counts.setText("Started Session Count: " + started + "    Active Session Count: " + active);
+        counts.setTextColor(NativeUi.INK);
+        counts.setTextSize(11f);
+        counts.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        counts.setSingleLine(true);
+        counts.setHorizontallyScrolling(true);
+        counts.setPadding(kit.dp(2), kit.dp(7), kit.dp(2), kit.dp(7));
+        kit.page.addView(counts, kit.params());
+
+        String callPrice = firstProfilePrice(profile, "callPricePerMinute", "pricePerMinute", "callRatePerMinute");
+        String chatPrice = firstProfilePrice(profile, "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute");
+        String privatePrice = firstProfilePrice(privateSettings, "price");
+        if ("Not set".equals(privatePrice)) {
+            privatePrice = firstProfilePrice(profile, "chatPrice", "pricePerQuestion", "privateChatPrice");
+        }
+        kit.note("Call Price: " + callPrice + "\nChat Price: " + chatPrice + "\nPrivate Chat Price: " + privatePrice);
+    }
+
+    private static String profileLanguages(JSONObject profile) {
+        if (profile == null) return "";
+        Object raw = profile.opt("languages");
+        if (raw == null || raw == JSONObject.NULL) raw = profile.opt("spokenLanguages");
+        if (raw == null || raw == JSONObject.NULL) raw = profile.opt("language");
+        if (raw instanceof JSONArray) {
+            java.util.ArrayList<String> items = new java.util.ArrayList<>();
+            JSONArray values = (JSONArray) raw;
+            for (int i = 0; i < values.length(); i++) {
+                String item = values.optString(i, "").trim();
+                if (!item.isEmpty() && !"null".equalsIgnoreCase(item)) items.add(item);
+            }
+            return android.text.TextUtils.join(", ", items);
+        }
+        String value = raw == null || raw == JSONObject.NULL ? "" : String.valueOf(raw).trim();
+        if (value.startsWith("[") && value.endsWith("]")) {
+            try {
+                JSONArray values = new JSONArray(value);
+                java.util.ArrayList<String> items = new java.util.ArrayList<>();
+                for (int i = 0; i < values.length(); i++) {
+                    String item = values.optString(i, "").trim();
+                    if (!item.isEmpty() && !"null".equalsIgnoreCase(item)) items.add(item);
+                }
+                if (!items.isEmpty()) return android.text.TextUtils.join(", ", items);
+            } catch (Exception ignored) { }
+        }
+        if (value.isEmpty() || "null".equalsIgnoreCase(value)) return "";
+        return value.replaceAll("^[\\[\\]\\s]+|[\\[\\]\\s]+$", "").replaceAll("[,;|]\\s*", ", ");
+    }
+
+    private static String firstProfilePrice(JSONObject source, String... keys) {
+        if (source != null) for (String key : keys) {
+            Object raw = source.opt(key);
+            if (raw == null || raw == JSONObject.NULL) continue;
+            String value = String.valueOf(raw).replace(",", "").replace("₹", "").trim();
+            try {
+                double amount = Double.parseDouble(value);
+                if (Double.isFinite(amount) && amount > 0d)
+                    return "₹" + (Math.abs(amount - Math.rint(amount)) < 0.005d
+                            ? String.format(java.util.Locale.US, "%.0f", amount)
+                            : String.format(java.util.Locale.US, "%.2f", amount));
+            } catch (Exception ignored) { }
+        }
+        return "Not set";
+    }
+
+    private void showPublicReviews(JSONObject profile, JSONArray reviews, String reviewError) {
+        kit.begin("Ratings & Reviews");
+        kit.heading("Ratings & Reviews");
+        kit.button("Back", this::profileSummary);
+        if (reviews == null) reviews = new JSONArray();
+        double total = 0d;
+        int count = 0;
+        for (int i = 0; i < reviews.length(); i++) {
+            JSONObject review = reviews.optJSONObject(i);
+            if (review == null) continue;
+            double rating = review.optDouble("rating", 0d);
+            if (rating > 0d) { total += Math.max(0d, Math.min(5d, rating)); count++; }
+        }
+        double average = count > 0 ? total / count
+                : profile.optDouble("rating", profile.optDouble("averageRating", 0d));
+        int totalReviews = count > 0 ? count
+                : Math.max(0, profile.optInt("reviewCount", profile.optInt("ratingCount", 0)));
+        kit.heading("Overall Rating");
+        LinearLayout ratingBox = kit.recordBox();
+        kit.addStars(ratingBox, String.format(java.util.Locale.US, "%.1f", average), String.valueOf(totalReviews));
+        if (reviews.length() == 0) {
+            if (!reviewError.isEmpty()) kit.note("Reviews endpoint unavailable: " + reviewError);
+            else if (average > 0d || totalReviews > 0)
+                kit.note("Historical approved rating is included above. Individual review entries are not currently returned by the service.");
+            else kit.note("No approved reviews yet.");
+            return;
+        }
+        renderPublicReviewBatch(reviews, 0);
+    }
+
+    private void renderPublicReviewBatch(JSONArray reviews, int start) {
+        int end = Math.min(start + 20, reviews.length());
+        for (int i = start; i < end; i++) {
+            JSONObject review = reviews.optJSONObject(i);
+            if (review == null) continue;
+            LinearLayout box = kit.recordBox();
+            kit.addStars(box, String.format(java.util.Locale.US, "%.1f", review.optDouble("rating", 0d)), "");
+            String text = review.optString("review",
+                    review.optString("comment", review.optString("feedback", ""))).trim();
+            String customer = review.optString("customerName", "Verified Customer").trim();
+            if (!customer.isEmpty()) kit.note("Customer: " + customer);
+            kit.addParagraph(box, text.isEmpty() ? "Rating only" : text);
+        }
+        if (end < reviews.length()) kit.buttonOnce("Load more reviews (" + (reviews.length() - end) + ")",
+                () -> renderPublicReviewBatch(reviews, end));
+    }
+
+
     private void renderAvailabilityControls(JSONObject initial) {
         kit.heading("Live Call / Live Chat Availability");
         Spinner call = kit.choice("Live Call", "ON", "OFF");

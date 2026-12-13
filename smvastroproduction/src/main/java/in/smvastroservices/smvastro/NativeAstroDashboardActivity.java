@@ -182,14 +182,48 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         if (customerDash != null) customerDash.onEvent(event);
         if (astrologerDash != null) astrologerDash.onEvent(event);
     }
-    /** Background Live-request alerts (FCM) are for Astrologers only, exactly like the website. */
+    /** Register this Android installation for Astrologer-only background Live request alerts. */
     private void registerPush() {
         try {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
-                if (token == null || token.length() < 30) return;
-                kit.quiet(() -> api.post("/live/push/register", new JSONObject().put("token", token).put("platform", "android-native")));
-            });
-        } catch (Exception ignored) { }
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> {
+                    if (token == null || token.length() < 30 || activityDestroyed) return;
+                    try {
+                        worker.execute(() -> {
+                            if (activityDestroyed) return;
+                            try {
+                                api.post("/live/push/register", new JSONObject()
+                                        .put("token", token).put("platform", "native-android"));
+                            } catch (Exception error) {
+                                android.util.Log.w("SMVAstroPush",
+                                        "Could not register this installation for background alerts.", error);
+                            }
+                        });
+                    } catch (RejectedExecutionException error) {
+                        android.util.Log.w("SMVAstroPush", "Background alert registration worker is unavailable.", error);
+                    }
+                })
+                .addOnFailureListener(error ->
+                        android.util.Log.w("SMVAstroPush", "FCM token request failed.", error));
+        } catch (Exception error) {
+            android.util.Log.w("SMVAstroPush", "FCM background alert registration is unavailable.", error);
+        }
+    }
+
+    private void startEventStream() {
+        if (events == null) return;
+        events.start(new SmvEvents.Listener() {
+            @Override public void onEvent(JSONObject event) { routeEvent(event); }
+            @Override public void onState(boolean connected) { }
+        });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (events != null && api != null && api.signedIn() && !sessionRole.isEmpty()) {
+            if ("astrologer".equals(sessionRole)) registerPush();
+            startEventStream();
+        }
     }
 
 
@@ -430,10 +464,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
                     astrologerDash.show();
                     registerPush();
                 }
-                events.start(new SmvEvents.Listener() {
-                    @Override public void onEvent(JSONObject e) { routeEvent(e); }
-                    @Override public void onState(boolean c) { }
-                });
+                startEventStream();
                 routePendingIncomingRequest();
             } catch (RuntimeException | LinkageError error) {
                 android.util.Log.e("SMVNativeDashboard", "Native screen initialization failed.", error);

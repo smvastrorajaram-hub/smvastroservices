@@ -32,7 +32,7 @@ public final class NativeCallNotifications {
         incoming.setSound(ringtone,ringAttributes); incoming.enableVibration(true); incoming.setShowBadge(true);
         manager.createNotificationChannel(incoming);
         NotificationChannel alerts=new NotificationChannel(CHANNEL_ALERTS,"SMV ASTRO Background Alerts",NotificationManager.IMPORTANCE_HIGH);
-        alerts.setDescription("Audible ringtone fallback for scheduled bookings and notification tests.");
+        alerts.setDescription("Audible notification fallback for scheduled booking alerts.");
         alerts.setSound(ringtone,ringAttributes);
         alerts.enableVibration(true); manager.createNotificationChannel(alerts);
     }

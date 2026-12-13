@@ -144,16 +144,24 @@ test('Customer reviews return rating and review content only for the signed-in c
   assert.equal(firestore.queryCalls[0].filters[0].value,'cus-1');
 });
 
-test('Public reviews expose only approved reviews for the requested astrologer', async () => {
+test('Public reviews expose every approved review and safe aggregate rating fields only', async () => {
   const app=harness(), firestore=firestoreFixture({queries:{smv_reviews:[
-    {id:'approved',data:{status:'approved',astrologerId:'astro-1'}},
-    {id:'pending',data:{status:'pending',astrologerId:'astro-1'}}
+    {id:'approved-1',data:{status:'approved',approved:true,astrologerId:'astro-1',rating:5,review:'Very helpful.',customerName:'Customer One',customerEmail:'private@example.com'}},
+    {id:'approved-2',data:{status:'approved',astrologerId:'astro-1',rating:3,comment:'Good consultation.',customerName:'Customer Two'}},
+    {id:'pending',data:{status:'pending',astrologerId:'astro-1',rating:1,review:'Not approved'}}
   ]}});
   registerLegacyDashboardReadRoutes({app,firestore,identityService:{async authenticateAuthorization(){throw new Error('should not authenticate public reviews');}}});
   const res=response();
   await app.handlers.get('GET /public/astrologers/:astrologerId/reviews')(req(),res);
-  assert.deepEqual(res.body.reviews.map(x=>x.id),['approved']);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.deepEqual(res.body.reviews.map(x=>x.id),['approved-1','approved-2']);
+  assert.equal(res.body.reviewCount,2);
+  assert.equal(res.body.ratingCount,2);
+  assert.equal(res.body.averageRating,4);
+  assert.equal(res.body.reviews[0].review,'Very helpful.');
+  assert.equal('customerEmail' in res.body.reviews[0],false);
   assert.equal(firestore.queryCalls[0].filters[0].value,'astro-1');
+  assert.equal(firestore.queryCalls[0].limit,1000);
 });
 
 test('Astrologer open questions remain unavailable until profile approved and Admin workflow opens', async () => {
