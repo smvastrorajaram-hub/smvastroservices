@@ -3,7 +3,7 @@ import { loadLiveReceipt, removeLiveReceipt } from './live-session-receipt-stora
 const loading=document.getElementById('liveReceiptLoading');
 const sessionId=String(new URLSearchParams(location.search).get('session')||'').trim();
 const RECEIPT_TTL_MS=5*60*1000;
-const isReceiptHtml=value=>typeof value==='string'&&/^\\s*<html[\\s>]/i.test(value);
+const isReceiptHtml=value=>typeof value==='string'&&/^\s*<html[\s>]/i.test(value);
 const showError=message=>{
   if(loading)loading.innerHTML='<h1>SMV ASTRO Receipt</h1><p>'+message+'</p><p>Return to the Dashboard and open the ended Live Session again.</p>';
 };
