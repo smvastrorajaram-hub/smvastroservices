@@ -6,7 +6,7 @@
         android:pathData="M25,59 C31,35 51,22 69,27 C86,32 91,51 83,67 C73,87 47,87 32,73 C27,68 25,64 25,59 Z"/>
     <path android:fillColor="#000000"
         android:pathData="M54,27 L61,45 L80,52 L61,59 L54,78 L47,59 L28,52 L47,45 Z"/>
-    <path android:fillColor="#000000" android:pathData="M78,22 A4.2,4.2 0 1,0 78.01,22 Z"/>
-    <path android:fillColor="#000000" android:pathData="M27,34 A3.2,3.2 0 1,0 27.01,34 Z"/>
-    <path android:fillColor="#000000" android:pathData="M78,75 A3.5,3.5 0 1,0 78.01,75 Z"/>
+    <path android:fillColor="#000000" android:pathData="M78,17.8 C80.32,17.8 82.2,19.68 82.2,22 C82.2,24.32 80.32,26.2 78,26.2 C75.68,26.2 73.8,24.32 73.8,22 C73.8,19.68 75.68,17.8 78,17.8 Z"/>
+    <path android:fillColor="#000000" android:pathData="M27,30.8 C28.77,30.8 30.2,32.23 30.2,34 C30.2,35.77 28.77,37.2 27,37.2 C25.23,37.2 23.8,35.77 23.8,34 C23.8,32.23 25.23,30.8 27,30.8 Z"/>
+    <path android:fillColor="#000000" android:pathData="M78,71.5 C79.93,71.5 81.5,73.07 81.5,75 C81.5,76.93 79.93,78.5 78,78.5 C76.07,78.5 74.5,76.93 74.5,75 C74.5,73.07 76.07,71.5 78,71.5 Z"/>
 </vector>
