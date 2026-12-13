@@ -1,0 +1,355 @@
+package in.smvastroservices.live;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * One Live Call / Live Chat session, for either the Customer or the Astrologer. It follows the same state machine the website
+ * uses (ringing -> preparing -> connecting -> active -> ended) and is driven by the SSE events plus a light recovery poll.
+ * The screen is drawn with the owning app's own NativeUi through {@link Kit}.
+ */
+public final class LiveRoom {
+    private final Host host;
+    private final Kit kit;
+    private final SmvApi api;
+    private final boolean isCustomer;
+    private final Runnable onClose;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private JSONObject session;
+    private String id;
+    private String lastRenderedState = "";
+    private TextView clock, status, messagesView, voiceStatus;
+    private EditText input;
+    private String draft = "";
+    private final StringBuilder transcript = new StringBuilder();
+    private final Set<String> seenMessages = new HashSet<>();
+    private final Set<String> seenSignals = new HashSet<>();
+    private final List<JSONObject> pendingSignals = new ArrayList<>();
+    private long messageSinceMs = 0L, signalSinceMs = 0L;
+    private SmvVoice voice;
+    private boolean voiceStarting = false, readySent = false, muted = false, speaker = false, stopped = false;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() { if (stopped) return; updateClock(); main.postDelayed(this, 1000L); }
+    };
+    private int pollCounter = 0;
+    private final Runnable poll = new Runnable() {
+        @Override public void run() { if (stopped) return; recover(); main.postDelayed(this, 5000L); }
+    };
+
+    public LiveRoom(Host host, JSONObject session, boolean isCustomer, Runnable onClose) {
+        this.host = host; this.kit = host.kit(); this.api = host.api();
+        this.session = session; this.id = session.optString("id"); this.isCustomer = isCustomer; this.onClose = onClose;
+    }
+
+    public String sessionId() { return id; }
+
+    public void show() {
+        stopped = false;
+        render();
+        main.postDelayed(tick, 1000L);
+        main.postDelayed(poll, 4000L);
+        recover();
+    }
+
+    public void stop() {
+        stopped = true;
+        main.removeCallbacks(tick); main.removeCallbacks(poll);
+        if (voice != null) { voice.close(); voice = null; }
+    }
+
+    private String state() { return session.optString("state", session.optString("status", "")); }
+    private boolean isCall() { return "call".equalsIgnoreCase(session.optString("mode")); }
+    private String other() {
+        return isCustomer ? session.optString("astrologerName", "Astrologer") : session.optString("customerName", "Customer");
+    }
+
+    // ------------------------------------------------------------------ events from SSE
+    public void onEvent(JSONObject ev) {
+        String type = ev.optString("type");
+        JSONObject s = ev.optJSONObject("session");
+        if (s != null && id.equals(s.optString("id"))) { apply(s); return; }
+        if ("live.chat.message".equals(type)) { JSONObject m = ev.optJSONObject("message"); if (m != null && id.equals(m.optString("sessionId"))) appendMessage(m); }
+        else if ("live.call.signal".equals(type)) { JSONObject sig = ev.optJSONObject("signal"); if (sig != null && id.equals(sig.optString("sessionId"))) handleSignal(sig); }
+    }
+
+    private void apply(JSONObject next) {
+        if (next == null) return;
+        session = next;
+        String now = state();
+        if (!now.equals(lastRenderedState)) render(); else updateClock();
+        if ("ended".equals(now) && voice != null) { voice.close(); voice = null; }
+        if ("connecting".equals(now) && !isCall() && isCustomer) sendReady(false);
+    }
+
+    // ------------------------------------------------------------------ rendering
+    private void render() {
+        if (input != null) draft = Kit.text(input);
+        lastRenderedState = state();
+        String state = lastRenderedState;
+        kit.begin((isCall() ? "Live Call" : "Live Chat") + " • " + other());
+        kit.heading((isCall() ? "📞 Live Call" : "💬 Live Chat") + " • " + other());
+        kit.note("Session ID: " + id + "\nDuration booked: " + session.optInt("minutes") + " min • Rate: " + Kit.rupees(session.optLong("ratePerMinutePaise")) + "/min"
+            + (session.optString("origin").isEmpty() ? "" : "\nType: " + session.optString("origin")));
+        clock = kit.small("");
+        status = kit.note(statusText(state));
+        messagesView = null; input = null; voiceStatus = null;
+
+        if ("ringing".equals(state)) {
+            if (isCustomer) {
+                kit.note("Astrologer-க்கு அழைப்பு அனுப்பப்பட்டுள்ளது. ஏற்கும் வரை காத்திருக்கவும்…");
+                kit.button("Cancel request / ரத்து செய்", () -> end("customer_cancelled"));
+            } else {
+                kit.button("Accept / ஏற்கவும்", this::accept);
+                kit.button("Reject / நிராகரிக்கவும்", this::reject);
+            }
+        } else if ("preparing".equals(state)) {
+            kit.note(isCustomer ? "Astrologer உங்கள் ஜாதகத்தைத் தயார் செய்கிறார்…" : "வாடிக்கையாளர் ஜாதகத்தைத் தயார் செய்யவும். வாடிக்கையாளர் காத்திருக்கிறார்.");
+            birthDetailsCard();
+            kit.button("Cancel session / ரத்து செய்", () -> end("participant_ended"));
+        } else if ("connecting".equals(state)) {
+            birthDetailsCard();
+            if (isCall()) callControls(false);
+            else if (!isCustomer) kit.button("Connect Customer Chat now / சாட்டை இணைக்கவும்", () -> sendReady(true));
+            else kit.note("Chat இணைக்கப்படுகிறது…");
+            kit.button("Cancel session / ரத்து செய்", () -> end("participant_ended"));
+        } else if ("active".equals(state)) {
+            if (isCall()) callControls(true); else chatArea();
+            kit.button("END SESSION / முடிக்கவும்", () -> end("participant_ended"));
+        } else if ("ended".equals(state) || "rejected".equals(state) || "expired".equals(state)) {
+            endedSummary();
+        }
+        kit.button("Back to Dashboard / திரும்பு", () -> { stop(); onClose.run(); });
+        updateClock();
+    }
+
+    private String statusText(String state) {
+        switch (state) {
+            case "ringing": return isCustomer ? "அழைக்கிறது…" : "புதிய Live " + (isCall() ? "Call" : "Chat") + " கோரிக்கை";
+            case "preparing": return "ஜாதகம் தயாராகிறது";
+            case "connecting": return "இணைக்கப்படுகிறது";
+            case "active": return "Session active";
+            case "ended": return "Session ended: " + session.optString("endReason");
+            default: return state;
+        }
+    }
+
+    private void birthDetailsCard() {
+        JSONObject b = session.optJSONObject("birthDetails");
+        if (b == null) return;
+        kit.note("Birth details / பிறப்பு விவரம்\nDate: " + b.optString("birthDate") + "  Time: " + b.optString("birthTime")
+            + "\nPlace: " + b.optString("birthPlace") + "\nGender: " + b.optString("birthGender"));
+    }
+
+    private void chatArea() {
+        messagesView = kit.note(transcript.length() == 0 ? "செய்திகள் இங்கே தோன்றும்…" : transcript.toString());
+        input = kit.field("Message / செய்தி", "Type your message", false);
+        input.setText(draft);
+        kit.button("Send / அனுப்பு", this::sendMessage);
+        loadMessages();
+    }
+
+    private void callControls(boolean active) {
+        voiceStatus = kit.note(voice == null ? "மைக்ரோஃபோனை இணைக்க கீழே தட்டவும்." : "Voice: connecting…");
+        if (voice == null) kit.button(isCustomer ? "CONNECT TO ASTROLOGER / இணை" : "CONNECT CUSTOMER CALL / MICROPHONE", this::connectVoice);
+        else {
+            kit.button(muted ? "Unmute / ஒலி இயக்கு" : "Mute / ஒலி நிறுத்து", () -> { muted = !muted; voice.setMuted(muted); render(); });
+            kit.button(speaker ? "Earpiece" : "Speaker", () -> { speaker = !speaker; voice.setSpeaker(speaker); render(); });
+        }
+    }
+
+    private void endedSummary() {
+        stop();
+        long charged = session.optLong("actualServiceAmountPaise", session.optLong("actualChargePaise"));
+        kit.note("Billable minutes: " + session.optInt("billableMinutes") + "\nService value: " + Kit.rupees(charged)
+            + (isCustomer ? "\nWallet charged: " + Kit.rupees(session.optLong("actualChargePaise"))
+                + "\nBonus Credit used: " + Kit.rupees(session.optLong("bonusCreditUsedPaise"))
+                + "\nReleased to wallet: " + Kit.rupees(session.optLong("releasedAmountPaise")) : ""));
+        if (isCustomer && session.optInt("billableMinutes") > 0) {
+            kit.heading("Review & Rating / மதிப்புரை");
+            Spinner rating = kit.choice("Rating", "5", "4", "3", "2", "1");
+            EditText review = kit.multiline("Your review", "Share your experience");
+            kit.button("Submit Review / சமர்ப்பி", () -> kit.task("Submitting review…", () -> {
+                api.post("/live/sessions/" + enc(id) + "/review", new JSONObject().put("rating", Integer.parseInt(Kit.selected(rating))).put("review", Kit.text(review)));
+                kit.ui(() -> kit.say("மதிப்புரை Admin ஒப்புதலுக்கு அனுப்பப்பட்டது. நன்றி!"));
+            }));
+        }
+    }
+
+    private void updateClock() {
+        if (clock == null) return;
+        String state = state();
+        if ("active".equals(state)) {
+            long started = parseMs(session.optString("startedAt"));
+            long total = session.optLong("minutes") * 60000L;
+            if (started > 0) {
+                long left = Math.max(0L, started + total - System.currentTimeMillis());
+                clock.setText(String.format(Locale.US, "⏱ Remaining %02d:%02d", left / 60000L, (left / 1000L) % 60L));
+                if (left == 0L && pollCounter++ % 3 == 0) recover();
+            }
+        } else if ("preparing".equals(state)) {
+            long until = parseMs(session.optString("preparationUntil"));
+            if (until > 0) { long left = Math.max(0L, until - System.currentTimeMillis()); clock.setText(String.format(Locale.US, "⏳ Preparation %02d:%02d", left / 60000L, (left / 1000L) % 60L)); }
+        } else clock.setText("");
+    }
+
+    // ------------------------------------------------------------------ actions
+    private void accept() {
+        kit.task("Accepting…", () -> {
+            JSONObject r = api.post("/live/sessions/" + enc(id) + "/accept", new JSONObject());
+            JSONObject s = r.optJSONObject("session");
+            kit.ui(() -> { if (s != null) apply(s); kit.say("ஏற்கப்பட்டது."); });
+        });
+    }
+
+    private void reject() {
+        kit.task("Rejecting…", () -> {
+            api.post("/live/sessions/" + enc(id) + "/reject", new JSONObject());
+            kit.ui(() -> { stop(); onClose.run(); });
+        });
+    }
+
+    private void end(String reason) {
+        kit.task("Ending session…", () -> {
+            JSONObject r = api.post("/live/sessions/" + enc(id) + "/end", new JSONObject().put("reason", reason));
+            JSONObject s = r.optJSONObject("session");
+            kit.ui(() -> { if (voice != null) { voice.close(); voice = null; } if (s != null) apply(s); else { stop(); onClose.run(); } });
+        });
+    }
+
+    private void sendReady(boolean force) {
+        if (readySent && !force) return;
+        readySent = true;
+        kit.quiet(() -> {
+            try {
+                JSONObject r = api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", false));
+                JSONObject s = r.optJSONObject("session");
+                if (s != null) kit.ui(() -> apply(s));
+            } catch (Exception error) { readySent = false; kit.ui(() -> kit.say(error.getMessage())); }
+        });
+    }
+
+    private void sendMessage() {
+        String text = Kit.text(input);
+        if (text.isEmpty()) return;
+        input.setText("");
+        kit.quiet(() -> {
+            try {
+                JSONObject r = api.post("/live/sessions/" + enc(id) + "/messages", new JSONObject().put("text", text));
+                JSONObject m = r.optJSONObject("message");
+                if (m != null) kit.ui(() -> appendMessage(m));
+            } catch (Exception error) { kit.ui(() -> { kit.say(error.getMessage()); if (input != null) input.setText(text); }); }
+        });
+    }
+
+    private void appendMessage(JSONObject m) {
+        String mid = m.optString("id");
+        if (!mid.isEmpty() && !seenMessages.add(mid)) return;
+        boolean mine = api.uid().equals(m.optString("senderUid"));
+        transcript.append(mine ? "நான்: " : other() + ": ").append(m.optString("text")).append("\n");
+        long ms = parseMs(m.optString("createdAt")); if (ms > messageSinceMs) messageSinceMs = ms;
+        if (messagesView != null) messagesView.setText(transcript.toString());
+    }
+
+    private void loadMessages() {
+        kit.quiet(() -> {
+            JSONObject r = api.get("/live/sessions/" + enc(id) + "/messages?afterMs=" + messageSinceMs + "&limit=100");
+            JSONArray list = r.optJSONArray("messages");
+            if (list == null) return;
+            kit.ui(() -> { for (int i = 0; i < list.length(); i++) { JSONObject m = list.optJSONObject(i); if (m != null) appendMessage(m); } });
+        });
+    }
+
+    // ------------------------------------------------------------------ WebRTC
+    private void connectVoice() {
+        if (voiceStarting || voice != null) return;
+        host.requireMicrophone(() -> {
+            voiceStarting = true;
+            kit.say("Voice connection தயாராகிறது…");
+            kit.quiet(() -> {
+                JSONArray servers = null;
+                try { servers = api.get("/live/ice-config").optJSONArray("iceServers"); } catch (Exception ignored) { }
+                JSONArray ice = servers;
+                kit.ui(() -> {
+                    voice = new SmvVoice(kit.activity, isCustomer, new SmvVoice.Callback() {
+                        @Override public void onSignal(String type, JSONObject payload) {
+                            kit.quiet(() -> api.post("/live/sessions/" + enc(id) + "/signal", new JSONObject().put("type", type).put("payload", payload)));
+                        }
+                        @Override public void onState(String s) {
+                            kit.ui(() -> { if (voiceStatus != null) voiceStatus.setText("Voice: " + s); });
+                            if ("connected".equals(s)) kit.quiet(() -> { api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", true)); });
+                            if ("failed".equals(s)) kit.ui(() -> kit.say("Voice network இணைப்பு தோல்வியடைந்தது."));
+                        }
+                        @Override public void onError(String message) { kit.ui(() -> kit.say(message)); }
+                    });
+                    voice.start(ice);
+                    voiceStarting = false;
+                    render();
+                    for (JSONObject sig : new ArrayList<>(pendingSignals)) handleSignal(sig);
+                    pendingSignals.clear();
+                    recover();
+                });
+            });
+        });
+    }
+
+    private void handleSignal(JSONObject sig) {
+        String sid = sig.optString("id");
+        if (!sid.isEmpty() && seenSignals.contains(sid)) return;
+        if (api.uid().equals(sig.optString("senderUid"))) { seenSignals.add(sid); return; }
+        if (voice == null) { pendingSignals.add(sig); return; }
+        JSONObject payload = sig.optJSONObject("payload");
+        if (payload == null) return;
+        if (voice.handleSignal(sig.optString("type"), payload)) {
+            if (!sid.isEmpty()) seenSignals.add(sid);
+            long ms = parseMs(sig.optString("createdAt")); if (ms > signalSinceMs) signalSinceMs = ms;
+        }
+    }
+
+    // ------------------------------------------------------------------ recovery polling (SSE can drop in the background)
+    private void recover() {
+        if (stopped) return;
+        kit.quiet(() -> {
+            JSONObject r = api.get("/live/sessions/" + enc(id));
+            JSONObject s = r.optJSONObject("session");
+            if (s != null) kit.ui(() -> apply(s));
+            String state = s == null ? "" : s.optString("state");
+            if ("active".equals(state) && !isCall()) loadMessages();
+            if (isCall() && voice != null && ("connecting".equals(state) || "active".equals(state))) {
+                JSONObject sr = api.get("/live/sessions/" + enc(id) + "/signals?afterMs=" + Math.max(0L, signalSinceMs - 1L) + "&limit=100");
+                JSONArray list = sr.optJSONArray("signals");
+                if (list != null) kit.ui(() -> { for (int i = 0; i < list.length(); i++) { JSONObject sig = list.optJSONObject(i); if (sig != null) handleSignal(sig); } });
+            }
+        });
+    }
+
+    private static String enc(String v) { return android.net.Uri.encode(v == null ? "" : v); }
+
+    private static long parseMs(String iso) {
+        if (iso == null || iso.isEmpty()) return 0L;
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            String base = iso.length() >= 19 ? iso.substring(0, 19) : iso;
+            long ms = f.parse(base).getTime();
+            int dot = iso.indexOf('.');
+            if (dot > 0 && iso.length() > dot + 1) {
+                String frac = iso.substring(dot + 1).replaceAll("[^0-9].*$", "");
+                if (!frac.isEmpty()) ms += Long.parseLong((frac + "00").substring(0, 3));
+            }
+            return ms;
+        } catch (Exception e) { return 0L; }
+    }
+}

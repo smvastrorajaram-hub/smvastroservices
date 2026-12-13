@@ -1,0 +1,119 @@
+package in.smvastroservices.live;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Native client for GET /live/events (server-sent events) - the same real-time channel the website
+ * uses for incoming Live requests, session state changes, chat messages and WebRTC signals.
+ * The replay cursor is stored so a reconnect after the app was in the background resumes
+ * from the last handled event instead of losing a call request.
+ */
+public final class SmvEvents {
+    public interface Listener { void onEvent(JSONObject event); void onState(boolean connected); }
+
+    private final SmvApi api;
+    private final SharedPreferences prefs;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile Listener listener;
+    private volatile boolean running = false;
+    private volatile HttpURLConnection current;
+    private Thread thread;
+
+    public SmvEvents(Context context, SmvApi api) {
+        this.api = api;
+        this.prefs = context.getApplicationContext().getSharedPreferences("smv_live_cursor", Context.MODE_PRIVATE);
+    }
+
+    public synchronized void start(Listener target) {
+        listener = target;
+        if (running) return;
+        running = true;
+        thread = new Thread(this::loop, "smv-live-events");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    public synchronized void stop() {
+        running = false;
+        HttpURLConnection c = current;
+        if (c != null) { try { c.disconnect(); } catch (Exception ignored) { } }
+        if (thread != null) thread.interrupt();
+        thread = null;
+    }
+
+    private long cursor(String uid) { return prefs.getLong("c:" + uid, 0L); }
+    private void saveCursor(String uid, long value, boolean reset) {
+        long next = Math.max(0L, value);
+        long old = cursor(uid);
+        prefs.edit().putLong("c:" + uid, reset ? next : Math.max(old, next)).apply();
+    }
+
+    private void loop() {
+        long backoff = 1500L;
+        while (running) {
+            String uid = api.uid();
+            boolean gotReady = false;
+            try {
+                HttpURLConnection c = api.openStream("/live/events?after=" + cursor(uid));
+                current = c;
+                int code = c.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder data = new StringBuilder();
+                long frameId = 0L;
+                String line;
+                long lastByteAt = System.currentTimeMillis();
+                while (running && (line = reader.readLine()) != null) {
+                    lastByteAt = System.currentTimeMillis();
+                    if (line.isEmpty()) {
+                        if (data.length() > 0) {
+                            try {
+                                JSONObject event = new JSONObject(data.toString());
+                                if ("live.ready".equals(event.optString("type"))) {
+                                    gotReady = true;
+                                    backoff = 1500L;
+                                    saveCursor(uid, event.optLong("cursor", frameId), event.optBoolean("resetCursor", false));
+                                    notifyState(true);
+                                }
+                                dispatch(event);
+                                if (frameId > 0) saveCursor(uid, frameId, false);
+                            } catch (Exception ignoredFrame) { }
+                        }
+                        data.setLength(0); frameId = 0L;
+                    } else if (line.startsWith("data:")) {
+                        data.append(line.substring(5).trim());
+                    } else if (line.startsWith("id:")) {
+                        try { frameId = Long.parseLong(line.substring(3).trim()); } catch (Exception ignored) { }
+                    }
+                }
+            } catch (Exception error) {
+                // Read timeout (no heartbeat for 60s) or network loss: reconnect below.
+            } finally {
+                HttpURLConnection c = current; current = null;
+                if (c != null) { try { c.disconnect(); } catch (Exception ignored) { } }
+            }
+            if (gotReady) notifyState(false);
+            if (!running) break;
+            try { Thread.sleep(backoff); } catch (InterruptedException stopped) { break; }
+            backoff = Math.min(backoff * 2L, 15000L);
+        }
+    }
+
+    private void dispatch(JSONObject event) {
+        Listener l = listener;
+        if (l != null) main.post(() -> l.onEvent(event));
+    }
+
+    private void notifyState(boolean connected) {
+        Listener l = listener;
+        if (l != null) main.post(() -> l.onState(connected));
+    }
+}
