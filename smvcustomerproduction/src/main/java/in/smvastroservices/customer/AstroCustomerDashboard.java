@@ -1066,12 +1066,33 @@ public final class AstroCustomerDashboard {
         EditText[] f = birthFields("");
         Spinner gender = kit.choice("Gender ", "Male", "Female", "Other");
         EditText question = kit.multiline("Your question ", "Write your question");
-        kit.button("Pay & Submit", () -> kit.task("Order …", () -> {
-            JSONObject order = api.post("/private-chat/create-order", new JSONObject().put("astrologerId", a.optString("id"))
-                .put("customerName", Kit.text(f[0])).put("birthDetails", birthJson(f, gender)).put("question", Kit.text(question))
-                .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
-            startPrivatePayment(order);
-        }));
+        kit.button("Pay & Submit", () -> {
+            String customerName = Kit.text(f[0]).trim();
+            if (customerName.length() < 2 || customerName.length() > 120) {
+                kit.say("Enter your Customer name (2–120 characters).");
+                return;
+            }
+            String questionText = Kit.text(question).trim();
+            if (questionText.isEmpty() || questionText.length() > 10000) {
+                kit.say("Enter your question (up to 10,000 characters).");
+                return;
+            }
+            final JSONObject birth;
+            try {
+                birth = birthJson(f, gender);
+            } catch (Exception validationError) {
+                String message = validationError.getMessage();
+                kit.say(message == null || message.trim().isEmpty()
+                        ? "Check your Date, Time and Place of Birth and try again." : message);
+                return;
+            }
+            kit.task("Order …", () -> {
+                JSONObject order = api.post("/private-chat/create-order", new JSONObject().put("astrologerId", a.optString("id"))
+                    .put("customerName", customerName).put("birthDetails", birth).put("question", questionText)
+                    .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
+                startPrivatePayment(order);
+            });
+        });
         kit.button("Back", this::astrologers);
         kit.quiet(() -> {
             JSONObject s = api.get("/private-chat/settings");
