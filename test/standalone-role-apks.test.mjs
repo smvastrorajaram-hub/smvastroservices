@@ -409,6 +409,20 @@ test("Three native role apps use the role-only library; SMV ASTRO remains on its
   assert.ok(!read("smvastroproduction/build.gradle").includes('project(":smvroleslive")'));
 });
 
+test("Native arithmetic and Live room clocks preserve division operations after UI translation", () => {
+  const customer = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java");
+  const astrologer = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java");
+  const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java");
+  const room = read("smvroleslive/src/main/java/in/smvastroservices/live/LiveRoom.java");
+  assert.ok(customer.includes("total / rated"));
+  assert.ok(customer.includes("Math.round(rupees * 100d) / 100d"));
+  assert.ok(astrologer.includes("Math.round(v * 100d) / 100d"));
+  assert.ok(admin.includes('optLong("minimumRechargeAmountPaise") / 100d'));
+  assert.ok(admin.includes('optLong("bonusCreditAmountPaise") / 100d'));
+  assert.ok(room.includes("left / 60000L"));
+  assert.ok(room.includes("(left / 1000L)"));
+});
+
 test("Customer birth and booking date/time use native pickers with requested display formats", () => {
   const source = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java");
   assert.ok(source.includes("new DatePickerDialog"));
