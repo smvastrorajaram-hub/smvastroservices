@@ -183,12 +183,12 @@ test('SMV ASTRO static Android app has no WebView and retains native FCM notific
   assert.match(gradle, /firebase-bom:35\.1\.0/);
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
-  assert.match(gradle, /androidx\\.credentials:credentials/);
-  assert.match(gradle, /googleid:1\\.1\\.1/);
+  assert.ok(gradle.includes("androidx.credentials:credentials"));
+  assert.ok(gradle.includes("googleid:1.1.1"));
   assert.doesNotMatch(gradle, /androidx[.]webkit:webkit/);
     assert.equal(manifest.includes('android:name=".MainActivity"'), false);
-  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
-  assert.match(manifest, /android\\.permission\\.MODIFY_AUDIO_SETTINGS/);
+  assert.ok(manifest.includes("android.permission.RECORD_AUDIO"));
+  assert.ok(manifest.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
   assert.match(gradle, /SMV_FIREBASE_ANDROID_APP_ID/);
   assert.match(strings, /<string name="app_name">SMV ASTRO<\/string>/);
   assert.match(manifest, /android\.permission\.USE_FULL_SCREEN_INTENT/);
