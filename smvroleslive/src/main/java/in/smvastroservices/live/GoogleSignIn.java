@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -14,7 +15,7 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import java.util.concurrent.Executor;
@@ -28,6 +29,7 @@ public final class GoogleSignIn {
     }
 
     private static final AtomicBoolean IN_PROGRESS = new AtomicBoolean(false);
+    private static final String TAG = "SMVGoogleSignIn";
     private static final Executor MAIN = command -> new Handler(Looper.getMainLooper()).post(command);
 
     private GoogleSignIn() { }
@@ -46,10 +48,10 @@ public final class GoogleSignIn {
             return;
         }
         try {
-            GetGoogleIdOption option = new GetGoogleIdOption.Builder()
-                    .setServerClientId(webClientId)
-                    .setFilterByAuthorizedAccounts(false)
-                    .build();
+            // This is the explicit Sign in with Google button flow.
+            // GetGoogleIdOption is the account-picker / bottom-sheet flow.
+            GetSignInWithGoogleOption option =
+                    new GetSignInWithGoogleOption.Builder(webClientId).build();
             GetCredentialRequest request = new GetCredentialRequest.Builder()
                     .addCredentialOption(option)
                     .build();
@@ -75,18 +77,26 @@ public final class GoogleSignIn {
                                     callback.onError("Google returned an empty sign-in token.");
                                     return;
                                 }
-                                callback.onSuccess(token);
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    callback.onSuccess(token);
+                                }
                             } catch (Exception error) {
-                                callback.onError("Google sign-in could not be completed. Please try again.");
+                                Log.w(TAG, "Unable to parse Google sign-in credential.", error);
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    callback.onError("Google sign-in could not be completed. Please try again.");
+                                }
                             } finally {
                                 IN_PROGRESS.set(false);
                             }
                         }
                         @Override public void onError(GetCredentialException error) {
                             try {
-                                callback.onError(error instanceof GetCredentialCancellationException
-                                        ? "Google sign-in was cancelled."
-                                        : "Google sign-in is unavailable. Check Google Play services and try again.");
+                                Log.w(TAG, "Google sign-in request failed: " + error.getClass().getSimpleName(), error);
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    callback.onError(error instanceof GetCredentialCancellationException
+                                            ? "Google sign-in was cancelled."
+                                            : "Google sign-in could not start on this device. Update Google Play services and try again.");
+                                }
                             } finally {
                                 IN_PROGRESS.set(false);
                             }
@@ -94,7 +104,10 @@ public final class GoogleSignIn {
                     });
         } catch (Exception error) {
             IN_PROGRESS.set(false);
-            callback.onError("Unable to open Google sign-in. Please update Google Play services and try again.");
+            Log.w(TAG, "Unable to start Google sign-in.", error);
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                callback.onError("Unable to open Google sign-in. Please update Google Play services and try again.");
+            }
         }
     }
 }
