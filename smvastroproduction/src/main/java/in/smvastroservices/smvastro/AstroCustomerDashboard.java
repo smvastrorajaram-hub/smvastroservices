@@ -775,6 +775,7 @@ public final class AstroCustomerDashboard {
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable[] pendingSearch = new Runnable[1];
         int[] requestGeneration = {0};
+        boolean[] applyingSelection = {false};
 
         place.setOnItemClickListener((parent, view, position, id) -> {
             String selected = adapter.getItem(position);
@@ -782,17 +783,22 @@ public final class AstroCustomerDashboard {
                 place.setTag(Boolean.FALSE);
                 return;
             }
+            requestGeneration[0]++;
+            if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
+            applyingSelection[0] = true;
             place.setText(selected, false);
             place.setSelection(place.getText().length());
+            applyingSelection[0] = false;
             place.setTag(Boolean.TRUE);
             searchStatus.setText("Online place selected.");
-            handler.removeCallbacks(pendingSearch[0] == null ? () -> { } : pendingSearch[0]);
+            place.dismissDropDown();
         });
 
         place.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
 
             @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                if (applyingSelection[0]) return;
                 place.setTag(Boolean.FALSE);
                 int generation = ++requestGeneration[0];
                 if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
