@@ -338,3 +338,18 @@ test("Pagination controls are one-shot to prevent duplicate cards on repeated ta
   assert.match(kit, /view\.setEnabled\(false\)/);
   assert.match(kit, /if \(!view\.isEnabled\(\) \|\| destroyed\) return/);
 });
+
+
+test("All four native applications disable automatic backup of local session preferences", () => {
+  const manifests = [
+    "smvastroproduction/src/main/AndroidManifest.xml",
+    "smvcustomerproduction/src/main/AndroidManifest.xml",
+    "smvastrologerproduction/src/main/AndroidManifest.xml",
+    "smvadminproduction/src/main/AndroidManifest.xml"
+  ];
+  for (const path of manifests) {
+    const manifest = read(path);
+    assert.match(manifest, /android:allowBackup="false"/, path);
+    assert.match(manifest, /android:usesCleartextTraffic="false"/, path);
+  }
+});
