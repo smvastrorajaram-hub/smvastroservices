@@ -165,7 +165,7 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
 test("Customer Native Ratings & Reviews use photo cards and accessible gold star rows", () => {
   const customerPath = "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java";
   const customer = read(customerPath);
-  assert.match(customer, /JsonView\.fill\(kit, astrologerCard, a\)/);
+  assert.match(customer, /JsonView\.fill\(kit, astrologerCard, publicProfile\)/);
   assert.match(customer, /kit\.addStars\(overallRating/);
   assert.match(customer, /kit\.addStars\(reviewBox/);
   assert.match(customer, /review\.optString\("review"/);
@@ -203,7 +203,7 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
     const sessions = source.slice(start, end);
     assert.ok(start >= 0 && end > start, path);
     assert.ok(sessions.indexOf("/live/bookings/pending") < sessions.indexOf("/live/sessions"));
-    assert.ok(sessions.indexOf("Incoming Call / Chat Requests") < sessions.indexOf("Active & Recent Live Sessions"));
+    assert.ok(sessions.indexOf("Incoming Call/Chat Requests") < sessions.indexOf("Active & Recent Live Sessions"));
     assert.match(sessions, /isInFlight\(session\.optString\("state"\)\)/);
     assert.match(source, /private static boolean isInFlight\(String state\)/);
     assert.match(source, /private void showIncomingBooking\(JSONObject booking\)/);
@@ -278,7 +278,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
   ];
   for (const path of customerPaths) {
     const source = read(path);
-    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start)"));
+    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start, String privateChatPrice)"));
     assert.ok(source.includes("private void renderReviewBatch(JSONArray reviews, int start)"));
     assert.ok(source.includes("Math.min(start + 20"));
     assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 2);
@@ -414,7 +414,7 @@ test("Customer birth and booking date/time use native pickers with requested dis
   assert.ok(source.includes("new DatePickerDialog"));
   assert.ok(source.includes("new TimePickerDialog"));
   assert.ok(source.includes('"DD/MM/YYYY"'));
-  assert.ok(source.includes('"HH:MM:SS"'));
+  assert.ok(source.includes('"HH:MM"'));
   assert.ok(source.includes("backendDate(f[1])"));
   assert.ok(source.includes("backendTime(f[2])"));
 });
@@ -585,21 +585,24 @@ test("Settings renderer parses stringified JSON into cards and hides audit ident
 });
 
 
-test("This PR's Native APK build scope is limited to CUSTOMER, ASTROLOGER and ADMIN", () => {
+test("The four-app Native signed release workflow builds and bundles ASTRO, CUSTOMER, ASTROLOGER and ADMIN", () => {
   const aggregate = read(".github/workflows/build-all-smv-native-apks.yml");
-  assert.ok(aggregate.includes("Build Three SMV Native Role Android APKs"));
+  assert.ok(aggregate.includes("Build and bundle four SMV Native signed Android APKs"));
   assert.ok(!aggregate.includes("pull_request:"));
-  assert.ok(!aggregate.includes("smvastroproduction"));
+  assert.ok(aggregate.includes("smvastroproduction"));
   assert.ok(!aggregate.includes("smvlive/**"));
-  assert.ok(!aggregate.includes("app_key: astro\\n"));
-  for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
+  assert.ok(aggregate.includes("app_key: astro"));
+  for (const module of ["smvastroproduction","smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
     assert.ok(aggregate.includes("module: " + module));
   }
+  assert.ok(aggregate.includes("All four permanent signing secrets must be configured"));
+  assert.ok(aggregate.includes("SMV-NATIVE-ANDROID-FOUR-APPS.zip"));
+  assert.ok(aggregate.includes("needs: build"));
 
   const astroWorkflow = read(".github/workflows/build-smv-astro-production-apk.yml");
   assert.ok(astroWorkflow.includes("workflow_dispatch:"));
   assert.ok(!astroWorkflow.includes("pull_request:"));
-  assert.ok(!astroWorkflow.includes("push:"));
+  assert.ok(!astroWorkflow.includes("fix/native-astro-duplicate-profile-fields-20261214"), "The combined four-app workflow owns this branch build.");
 });
 
 
@@ -608,4 +611,14 @@ test("Unrelated Storage and Service Worker regression is not part of Native role
   assert.ok(!workflow.includes("pull_request:"));
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("branches: [main]"));
+});
+
+test("Android release dependency resolution prefers the Google Maven Central mirror and retains Maven Central fallback", () => {
+  const settings = read("settings.gradle");
+  const start = settings.indexOf("dependencyResolutionManagement");
+  const end = settings.indexOf("rootProject.name", start);
+  const repositories = settings.slice(start, end);
+  assert.ok(repositories.includes("https://maven-central.storage-download.googleapis.com/maven2/"));
+  assert.ok(repositories.includes("mavenCentral()"));
+  assert.ok(repositories.indexOf("GoogleMavenCentralMirror") < repositories.indexOf("mavenCentral()"));
 });

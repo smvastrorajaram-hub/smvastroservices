@@ -107,3 +107,41 @@ test('the five non-ASTRO apps use five different native UI designs (colors, shap
     assert.doesNotMatch(read(module + '/src/main/java/' + pkg + '/' + cls + '.java'), /nativeengine\.NativeUi/);
   }
 });
+
+test('CUSTOMER and ASTROLOGER premium adaptive icons use distinct jade-profile and indigo-astral vector systems', () => {
+  const customerBase = 'smvcustomerproduction/src/main/res/drawable/smv_customer_launcher_';
+  const astrologerBase = 'smvastrologerproduction/src/main/res/drawable/smv_astrologer_launcher_';
+  const customerBackground = read(customerBase + 'background.xml');
+  const customerForeground = read(customerBase + 'foreground.xml');
+  const customerMonochrome = read(customerBase + 'monochrome.xml');
+  const astrologerBackground = read(astrologerBase + 'background.xml');
+  const astrologerForeground = read(astrologerBase + 'foreground.xml');
+  const astrologerMonochrome = read(astrologerBase + 'monochrome.xml');
+
+  assert.match(customerBackground, /#103B37/);
+  assert.match(customerForeground, /#78D6B8/);
+  assert.match(customerForeground, /#E7F4E8/);
+  assert.match(customerForeground, /#FF9E91/);
+  assert.match(customerForeground, /M22,81 L22,54 C22,36[.]3/);
+  assert.match(customerMonochrome, /android:strokeColor="#000000"/);
+
+  assert.match(astrologerBackground, /#171A35/);
+  assert.match(astrologerForeground, /#8791D2/);
+  assert.match(astrologerForeground, /#A4B5FF/);
+  assert.match(astrologerForeground, /#51D9CF/);
+  assert.match(astrologerForeground, /M54,35 L60,48 L73,54/);
+  assert.match(astrologerMonochrome, /android:strokeColor="#000000"/);
+  const customerLegacy = read('smvcustomerproduction/src/main/res/mipmap/smv_customer_launcher.xml');
+  const astrologerLegacy = read('smvastrologerproduction/src/main/res/mipmap/smv_astrologer_launcher.xml');
+  assert.match(customerLegacy, /#103B37/);
+  assert.match(customerLegacy, /#FF9E91/);
+  assert.match(astrologerLegacy, /#171A35/);
+  assert.match(astrologerLegacy, /#51D9CF/);
+
+  assert.doesNotMatch(customerBackground + customerForeground + astrologerBackground + astrologerForeground,
+    /#D8B979|#E8CC91|#FFE8AE|#F2C45A/,
+    'New vector artwork must not reuse the rejected gold/bronze icon palette.');
+  assert.doesNotMatch(customerForeground + astrologerForeground,
+    /<bitmap|png|webp|android:src=/i,
+    'Adaptive icon art stays in native VectorDrawable paths.');
+});

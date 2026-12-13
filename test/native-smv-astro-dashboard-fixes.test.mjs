@@ -239,3 +239,27 @@ test("SMV ASTRO heading uses the full corrected brand name without the diamond m
   assert.ok(ui.includes('brand.setText("SRI MADURAI VEERAIAH ASTRO")'));
   assert.doesNotMatch(ui, /✦\s*SMV ASTRO/);
 });
+
+
+test("All Native ASTRO astrologer profile screens collapse Bio, Expertise and Experience aliases", () => {
+  const profile = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroNativeProfileView.java");
+  assert.match(profile, /first\(source, "profileDescription", "bio", "about", "description"\)/);
+  assert.match(profile, /first\(source, "expertise", "specialization", "speciality", "specialty"\)/);
+  assert.match(profile, /firstValue\(source, "experience", "experienceYears", "yearsOfExperience", "yearsExperience"\)/);
+  assert.match(profile, /isBiographyAlias\(key\) \|\| isExpertiseAlias\(key\) \|\| isExperienceAlias\(key\)/);
+  assert.match(profile, /"specialization".equals\(key\)/);
+  assert.match(profile, /"experienceYears".equals\(key\)/);
+
+  const customer = read(customerPath);
+  const astrologer = read(astrologerPath);
+  const admin = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAdminDashboard.java");
+  assert.match(customer, /singleBiography\(a\)/);
+  assert.match(astrologer, /singleBiography\(mine\)/);
+  const adminStart = admin.indexOf("private void renderApplicationBatch");
+  const adminEnd = admin.indexOf("private void review", adminStart);
+  assert.ok(adminStart >= 0 && adminEnd > adminStart);
+  const applicationCards = admin.slice(adminStart, adminEnd);
+  assert.match(applicationCards, /AstroNativeProfileView\.singleBiography\(application\)/);
+  assert.match(applicationCards, /JsonView\.card\(kit, visibleApplication\)/);
+  assert.doesNotMatch(applicationCards, /JsonView\.card\(kit, application\)/);
+});

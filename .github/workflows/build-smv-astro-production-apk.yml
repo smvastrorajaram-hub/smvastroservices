@@ -31,6 +31,8 @@ on:
       - "test/native-smv-astro-webrtc-routing.test.mjs"
       - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java"
       - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java"
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroNativeProfileView.java"
+      - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAdminDashboard.java"
       - "test/native-smv-astro-dashboard-fixes.test.mjs"
       - "test/android-permanent-release.test.mjs"
       - "test/native-smv-astro-dashboards-pr850.test.mjs"
@@ -53,7 +55,7 @@ on:
       - "cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs"
       - "cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs"
       - "test/live-push-notifications.test.js"
-      # Build the signed v8.8 SMV ASTRO APK with receipt, Live Chat sender name, profile and HH:MM fixes.
+      # Build signed v8.9 SMV ASTRO APK with duplicate astrologer profile-field normalization.
 permissions:
   contents: read
 
