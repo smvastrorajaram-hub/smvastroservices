@@ -32,6 +32,11 @@ public final class IncomingCallRingtoneService extends Service {
             return START_NOT_STICKY;
         }
         if(!ACTION_RING.equals(intent.getAction()))return START_NOT_STICKY;
+        String requestedSession=value(intent,NativeCallNotifications.EXTRA_SESSION_ID);
+        String requestedBooking=value(intent,NativeCallNotifications.EXTRA_BOOKING_ID);
+        boolean sameSession=!requestedSession.isEmpty()&&requestedSession.equals(sessionId);
+        boolean sameBooking=requestedSession.isEmpty()&&!requestedBooking.isEmpty()&&requestedBooking.equals(bookingId);
+        if(foregroundStarted&&(sameSession||sameBooking)&&player!=null&&player.isPlaying())return START_NOT_STICKY;
         clearAudioAndTimeout();
         if(activeNotificationId>=0) {
             android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
@@ -73,7 +78,27 @@ public final class IncomingCallRingtoneService extends Service {
         boolean matches=(!s.isEmpty()&&s.equals(sessionId))||(!b.isEmpty()&&b.equals(bookingId));
         if(unscoped||matches)stopRingingNow();
     }
+    public static void startFor(Context context,String type,String mode,String sessionId,String bookingId,
+                                String title,String body,String tag) {
+        if(context==null)return;
+        Intent ring=new Intent(context,IncomingCallRingtoneService.class)
+            .setAction(ACTION_RING)
+            .putExtra(NativeCallNotifications.EXTRA_TYPE,value(type))
+            .putExtra(NativeCallNotifications.EXTRA_MODE,value(mode))
+            .putExtra(NativeCallNotifications.EXTRA_SESSION_ID,value(sessionId))
+            .putExtra(NativeCallNotifications.EXTRA_BOOKING_ID,value(bookingId))
+            .putExtra(NativeCallNotifications.EXTRA_TITLE,value(title))
+            .putExtra(NativeCallNotifications.EXTRA_BODY,value(body))
+            .putExtra(NativeCallNotifications.EXTRA_TAG,value(tag));
+        try {
+            if(Build.VERSION.SDK_INT>=26)context.startForegroundService(ring); else context.startService(ring);
+        } catch(Exception error) {
+            Log.w(LOG_TAG,"Could not start native ringtone service.",error);
+            NativeCallNotifications.showStandardAlert(context,value(type),value(title),value(body),value(sessionId),value(bookingId));
+        }
+    }
     public static void stopFor(Context context,String sessionId,String bookingId) {
+        if(context==null)return;
         IncomingCallRingtoneService active=instance;
         if(active!=null){active.stopMatching(sessionId,bookingId);return;}
         context.stopService(new Intent(context,IncomingCallRingtoneService.class));

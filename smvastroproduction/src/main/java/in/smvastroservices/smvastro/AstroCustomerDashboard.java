@@ -7,6 +7,10 @@ import android.widget.LinearLayout;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.TimeZone;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import android.widget.Spinner;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -95,7 +99,7 @@ public final class AstroCustomerDashboard {
             JSONArray reviews = response.optJSONArray("reviews");
             kit.ui(() -> {
                 if (reviews == null || reviews.length() == 0) {
-                    kit.note("நீங்கள் இதுவரை எந்த மதிப்புரையும் சமர்ப்பிக்கவில்லை.");
+                    kit.note("You have not submitted any reviews yet.");
                 } else {
                     renderCustomerReviewBatch(reviews, 0);
                 }
@@ -237,7 +241,19 @@ public final class AstroCustomerDashboard {
             if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
             String langs = langBuilder.toString();
             LinearLayout astrologerCard = kit.recordBox();
-            JsonView.fill(kit, astrologerCard, AstroNativeProfileView.singleBiography(a));
+            JSONObject publicProfile = AstroNativeProfileView.singleBiography(a);
+            publicProfile.remove("rating");
+            publicProfile.remove("averageRating");
+            publicProfile.remove("reviewCount");
+            publicProfile.remove("ratingCount");
+            JsonView.fill(kit, astrologerCard, publicProfile);
+            double averageRating = a.optDouble("rating", Double.NaN);
+            if (!Double.isFinite(averageRating)) averageRating = a.optDouble("averageRating", Double.NaN);
+            int reviewCount = Math.max(0, a.optInt("reviewCount", a.optInt("ratingCount", 0)));
+            String ratingLabel = Double.isFinite(averageRating) && averageRating > 0
+                    ? String.format(Locale.US, "%.1f", Math.max(0d, Math.min(5d, averageRating)))
+                    : "New";
+            kit.addStars(astrologerCard, ratingLabel, String.valueOf(reviewCount));
             kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
 
         }
@@ -369,17 +385,45 @@ public final class AstroCustomerDashboard {
         return field;
     }
 
-    private String backendDate(EditText field) {
-        String value = Kit.text(field);
-        if (value.length() == 10 && value.charAt(2) == '/')
-            return value.substring(6, 10) + "-" + value.substring(3, 5) + "-" + value.substring(0, 2);
-        return value;
+    private String backendDate(EditText field) throws Exception {
+        String value = Kit.text(field).trim();
+        String iso;
+        if (value.matches("\\d{2}/\\d{2}/\\d{4}")) {
+            iso = value.substring(6, 10) + "-" + value.substring(3, 5) + "-" + value.substring(0, 2);
+        } else if (value.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            iso = value;
+        } else {
+            throw new Exception("Enter a valid date in DD/MM/YYYY format.");
+        }
+        SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        parser.setLenient(false);
+        parser.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+        ParsePosition position = new ParsePosition(0);
+        Date parsed = parser.parse(iso, position);
+        if (parsed == null || position.getIndex() != iso.length()) {
+            throw new Exception("Enter a valid calendar date in DD/MM/YYYY format.");
+        }
+        return iso;
     }
 
-    private String backendTime(EditText field) {
-        String value = Kit.text(field);
-        if (value.length() == 5) return value + ":00";
-        return value;
+    private String backendTime(EditText field) throws Exception {
+        String value = Kit.text(field).trim();
+        if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d")) return value;
+        if (value.matches("(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d")) {
+            // The Native picker displays seconds; the Live API accepts HH:mm only.
+            return value.substring(0, 5);
+        }
+        throw new Exception("Enter a valid 24-hour time in HH:MM:SS format.");
+    }
+
+    private void validateBirthDateNotFuture(String isoDate) throws Exception {
+        SimpleDateFormat dayFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        dayFormat.setLenient(false);
+        dayFormat.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+        String today = dayFormat.format(new Date());
+        if (isoDate.compareTo(today) > 0) {
+            throw new Exception("Date of Birth cannot be in the future.");
+        }
     }
 
     private EditText[] birthFields(String nameDefault) {
@@ -392,8 +436,15 @@ public final class AstroCustomerDashboard {
     }
 
     private JSONObject birthJson(EditText[] f, Spinner gender) throws Exception {
-        return new JSONObject().put("birthDate", backendDate(f[1])).put("birthTime", backendTime(f[2]))
-            .put("birthPlace", Kit.text(f[3])).put("birthGender", Kit.selected(gender));
+        String birthDate = backendDate(f[1]);
+        String birthTime = backendTime(f[2]);
+        validateBirthDateNotFuture(birthDate);
+        String birthPlace = Kit.text(f[3]).trim();
+        if (birthPlace.length() < 2 || birthPlace.length() > 200) {
+            throw new Exception("Enter a valid Place of Birth (2–200 characters).");
+        }
+        return new JSONObject().put("birthDate", birthDate).put("birthTime", birthTime)
+            .put("birthPlace", birthPlace).put("birthGender", Kit.selected(gender));
     }
 
     private void liveForm(JSONObject a, String mode) {

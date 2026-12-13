@@ -92,7 +92,7 @@ function newestActivity(item = {}) {
     timestampMillis(item.paidAt), timestampMillis(item.requestedAt)
   );
 }
-function publicAstrologerView(id, value = {}) {
+function publicAstrologerView(id, value = {}, reviewSummary = null) {
   const rawLanguages = value.languages ?? value.spokenLanguages ?? value.language ?? [];
   const languages = Array.isArray(rawLanguages)
     ? rawLanguages.map(item => String(item || '').trim()).filter(Boolean)
@@ -108,6 +108,12 @@ function publicAstrologerView(id, value = {}) {
   const callEnabled = value.liveCallEnabled === true;
   const chatEnabled = value.liveChatEnabled === true;
   const availability = started > 0 ? 'busy' : (callEnabled || chatEnabled ? 'online' : 'offline');
+  const summaryCount = Math.max(0, Number(reviewSummary?.reviewCount || 0));
+  const summaryAverage = Number(reviewSummary?.averageRating);
+  const storedRating = Number(value.rating ?? value.averageRating);
+  const rating = summaryCount > 0 && Number.isFinite(summaryAverage)
+    ? summaryAverage
+    : (Number.isFinite(storedRating) ? Math.max(0, Math.min(5, storedRating)) : 'New');
   return {
     id,
     name: String(value.name || 'Astrologer'),
@@ -118,7 +124,10 @@ function publicAstrologerView(id, value = {}) {
     bio: String(value.profileDescription || value.bio || value.about || ''),
     about: String(value.profileDescription || value.about || value.bio || ''),
     photoData: String(value.photoData || value.photoURL || value.photoUrl || ''),
-    rating: value.rating || value.averageRating || 'New',
+    rating,
+    averageRating: typeof rating === 'number' ? rating : 0,
+    reviewCount: summaryCount,
+    ratingCount: summaryCount,
     publicId: String(value.publicId || ''),
     languages,
     availabilityStatus: availability,
@@ -714,13 +723,39 @@ export function registerLegacyRouteParityGapRoutes({
         filters: [{ field: 'status', op: '==', value: 'approved' }],
         limit: 200
       });
+      const reviewSummaries = new Map();
+      try {
+        const reviewRows = await firestore.runQuery({
+          collectionPath: 'smv_reviews',
+          orderBy: [{ field: 'createdAt', direction: 'desc' }],
+          limit: 1000
+        });
+        for (const row of reviewRows) {
+          const review = row.data || {};
+          const approved = review.approved === true || String(review.status || '').toLowerCase() === 'approved';
+          if (!approved) continue;
+          const astrologerId = String(review.astrologerId || '').trim();
+          const ratingValue = Number(review.rating || 0);
+          if (!astrologerId || !Number.isFinite(ratingValue) || ratingValue <= 0) continue;
+          const entry = reviewSummaries.get(astrologerId) || { total: 0, reviewCount: 0 };
+          entry.total += Math.max(0, Math.min(5, ratingValue));
+          entry.reviewCount += 1;
+          reviewSummaries.set(astrologerId, entry);
+        }
+      } catch (reviewError) {
+        console.warn('[Public Astrologers] Rating summary is temporarily unavailable:', reviewError?.message || reviewError);
+      }
       const valid = [];
       for (let offset = 0; offset < rows.length; offset += 10) {
         const batch = rows.slice(offset, offset + 10);
         const checked = await Promise.all(batch.map(async row => {
           const account = await authAdmin.lookupByUid(row.id);
           if (!account || account.disabled || account.emailVerified !== true) return null;
-          return publicAstrologerView(row.id, row.data || {});
+          const summary = reviewSummaries.get(row.id);
+          const ratingSummary = summary
+            ? { reviewCount: summary.reviewCount, averageRating: summary.total / summary.reviewCount }
+            : null;
+          return publicAstrologerView(row.id, row.data || {}, ratingSummary);
         }));
         valid.push(...checked.filter(Boolean));
       }

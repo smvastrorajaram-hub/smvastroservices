@@ -10,8 +10,12 @@ on:
       - "test/native-smv-astro-customer-dashboard.test.mjs"
       - "test/native-smv-astro-dashboards-pr850.test.mjs"
       - "test/native-smv-astro-dashboard-fixes.test.mjs"
+      - "test/native-smv-astro-webrtc-routing.test.mjs"
+      - "test/native-smv-astro-customer-birth-rating.test.mjs"
       - "cloudflare/backend-api/src/legacy-dashboard-read-routes.mjs"
       - "cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs"
+      - "cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs"
+      - "cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs"
       - "test/android-permanent-release.test.mjs"
       - ".github/workflows/validate-smv-astro-native-dashboards-only.yml"
   workflow_dispatch:
@@ -40,7 +44,10 @@ jobs:
           test/native-smv-astro-customer-dashboard.test.mjs
           test/native-smv-astro-dashboards-pr850.test.mjs
           test/native-smv-astro-dashboard-fixes.test.mjs
+          test/native-smv-astro-webrtc-routing.test.mjs
+          test/native-smv-astro-customer-birth-rating.test.mjs
           cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
+          cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs
 
       - name: Java 17
         uses: actions/setup-java@v4

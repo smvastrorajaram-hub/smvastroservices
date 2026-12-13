@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const customer = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
+const publicRoute = read("cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs");
+const publicTest = read("cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs");
+const activity = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java");
+
+test("Birth Date accepts DD/MM/YYYY, validates real calendar dates and sends ISO YYYY-MM-DD", () => {
+  assert.ok(customer.includes('value.substring(6, 10)'));
+  assert.ok(customer.includes('value.substring(3, 5)'));
+  assert.ok(customer.includes('value.substring(0, 2)'));
+  assert.ok(customer.includes('parser.setLenient(false)'));
+  assert.ok(customer.includes('ParsePosition position = new ParsePosition(0)'));
+  assert.ok(customer.includes('validateBirthDateNotFuture(birthDate)'));
+  assert.ok(customer.includes('Date of Birth cannot be in the future.'));
+});
+test("Time of Birth accepts HH:MM and HH:MM:SS and normalizes to HH:MM", () => {
+  assert.ok(customer.includes('value.substring(0, 5)'));
+  assert.ok(customer.includes('Enter a valid 24-hour time in HH:MM:SS format.'));
+  assert.ok(customer.includes('.put("birthTime", birthTime)'));
+});
+test("Public Astrologer directory returns approved-review average and count", () => {
+  assert.ok(publicRoute.includes("collectionPath: 'smv_reviews'"));
+  assert.ok(publicRoute.includes("review.approved === true || String(review.status || '').toLowerCase() === 'approved'"));
+  assert.ok(publicRoute.includes('entry.total += Math.max(0, Math.min(5, ratingValue))'));
+  assert.ok(publicRoute.includes('reviewCount: summary.reviewCount, averageRating: summary.total / summary.reviewCount'));
+  assert.ok(publicTest.includes('approved-review average and count for list cards'));
+});
+test("Consult an Astrologer list uses Native gold stars and displays review count", () => {
+  assert.ok(customer.includes('kit.addStars(astrologerCard, ratingLabel, String.valueOf(reviewCount))'));
+  assert.ok(customer.includes('a.optDouble("rating", Double.NaN)'));
+  assert.ok(customer.includes('a.optInt("reviewCount", a.optInt("ratingCount", 0))'));
+});
+test("Native ASTRO user interface is English-only and Login/Register copy is provider-neutral", () => {
+  assert.doesNotMatch(activity, /[\u0B80-\u0BFF]/);
+  assert.doesNotMatch(activity, /Firebase Authentication|Firebase Login|Firebase account verified|Firebase server-side Admin authorization/i);
+  assert.ok(activity.includes('note("Secure account sign-in")'));
+  assert.ok(activity.includes('googleButton("Continue with Google"'));
+});

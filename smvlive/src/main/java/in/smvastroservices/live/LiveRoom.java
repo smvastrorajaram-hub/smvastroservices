@@ -333,12 +333,36 @@ public final class LiveRoom {
                             kit.quiet(() -> { if (!stopped) api.post("/live/sessions/" + enc(id) + "/signal", new JSONObject().put("type", type).put("payload", payload)); });
                         }
                         @Override public void onState(String state) {
-                            if (stopped) return;
+                            if (stopped || "closed".equals(state)) return;
+                            if ("failed".equals(state)) {
+                                kit.ui(() -> {
+                                    if (stopped) return;
+                                    SmvVoice failedVoice = voice;
+                                    voice = null;
+                                    voiceStarting = false;
+                                    if (failedVoice != null) failedVoice.close();
+                                    render();
+                                    kit.say("WebRTC call connection failed. Check your internet connection and tap Connect to retry.");
+                                });
+                                return;
+                            }
                             kit.ui(() -> { if (!stopped && voiceStatus != null) voiceStatus.setText("Voice: " + state); });
-                            if ("connected".equals(state)) kit.quiet(() -> { if (!stopped) api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", true)); });
-                            if ("failed".equals(state)) kit.ui(() -> { if (!stopped) kit.say("Voice network  ."); });
+                            if ("connected".equals(state)) kit.quiet(() -> {
+                                if (!stopped) api.post("/live/sessions/" + enc(id) + "/ready", new JSONObject().put("mediaConnected", true));
+                            });
                         }
-                        @Override public void onError(String errorMessage) { if (!stopped) kit.ui(() -> { if (!stopped) kit.say(errorMessage); }); }
+                        @Override public void onError(String errorMessage) {
+                            if (stopped) return;
+                            kit.ui(() -> {
+                                if (stopped) return;
+                                SmvVoice failedVoice = voice;
+                                voice = null;
+                                voiceStarting = false;
+                                if (failedVoice != null) failedVoice.close();
+                                render();
+                                kit.say(errorMessage);
+                            });
+                        }
                     });
                     voice.start(ice);
                     voiceStarting = false;

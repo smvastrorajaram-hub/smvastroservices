@@ -106,8 +106,12 @@ public final class SmvVoice {
                 @Override public void onRemoveStream(MediaStream s) { }
                 @Override public void onDataChannel(DataChannel d) { }
                 @Override public void onRenegotiationNeeded() { }
-                @Override public void onAddTrack(RtpReceiver r, MediaStream[] s) { }
-                @Override public void onTrack(RtpTransceiver t) { }
+                @Override public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
+                    enableRemoteAudio(receiver);
+                }
+                @Override public void onTrack(RtpTransceiver transceiver) {
+                    if (transceiver != null) enableRemoteAudio(transceiver.getReceiver());
+                }
             });
             if (peer == null) throw new IllegalStateException("PeerConnection could not be created.");
 
@@ -124,6 +128,12 @@ public final class SmvVoice {
             callback.onError("Microphone / WebRTC தொடங்க முடியவில்லை: " + error.getMessage());
             close();
         }
+    }
+
+    private static void enableRemoteAudio(RtpReceiver receiver) {
+        if (receiver == null) return;
+        org.webrtc.MediaStreamTrack remote = receiver.track();
+        if (remote instanceof AudioTrack) ((AudioTrack) remote).setEnabled(true);
     }
 
     private void createOffer() {
