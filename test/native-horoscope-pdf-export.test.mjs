@@ -47,3 +47,18 @@ test('HOROSCOPE PDF expands every Mahadasha, Bhukti and Antaram without changing
   assert.match(report, /JSONArray list = b\.optJSONArray\("pratyantars"\)/);
   assert.match(report, /centeredTable\(antara, rows\)/);
 });
+
+test('HOROSCOPE PDF translates each source page slice before clipping it to the output page', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const start = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
+  const end = activity.indexOf('@Override protected void onActivityResult', start);
+  assert.ok(start >= 0 && end > start, 'PDF writer method must exist');
+  const writer = activity.slice(start, end);
+  const translate = writer.indexOf('raster.translate(0f, -sourceTop)');
+  const clip = writer.indexOf('raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight)');
+  const draw = writer.indexOf('exportHost.draw(raster)');
+  assert.ok(translate >= 0 && clip > translate && draw > clip);
+  assert.doesNotMatch(writer, /clipRect\\(0f, sourceTop, sourceWidth, sourceTop \\+ sourcePageHeight\\)/);
+  assert.match(writer, /float sourceTop = index \\* sourcePageHeight/);
+  assert.match(writer, /PageInfo.Builder\\([\\s\\S]*index \\+ 1/);
+});
