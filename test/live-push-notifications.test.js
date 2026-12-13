@@ -1367,8 +1367,8 @@ test('Live Session route authorization separates Astrologer decisions from parti
 test('Static SMV ASTRO APK has no WebView microphone bridge', () => {
   const manifest = read('smvastroproduction/src/main/AndroidManifest.xml');
   const gradle = read('smvastroproduction/build.gradle');
-  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
-  assert.match(manifest, /android\\.permission\\.MODIFY_AUDIO_SETTINGS/);
+  assert.ok(manifest.includes("android.permission.RECORD_AUDIO"));
+  assert.ok(manifest.includes("android.permission.MODIFY_AUDIO_SETTINGS"));
   assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
   assert.ok(gradle.includes('exclude "**/NativeWebBridge.java"'));
 });
