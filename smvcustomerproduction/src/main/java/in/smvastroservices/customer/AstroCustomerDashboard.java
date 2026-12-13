@@ -3,6 +3,7 @@ package in.smvastroservices.customer;
 import in.smvastroservices.live.*;
 
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
@@ -183,10 +184,10 @@ public final class AstroCustomerDashboard {
             JSONArray langArray = a.optJSONArray("languages");
             if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
             String langs = langBuilder.toString();
-            kit.card(a.optString("name") + "  • " + a.optString("availabilityStatus", "offline").toUpperCase(),
-                a.optString("expertise") + " • " + a.optString("experience") + " yrs\n" + ratingStars(a.optDouble("rating", a.optDouble("averageRating", 0d))) + "\n" + langs
-                    + "\nCall ₹" + a.optString("callPricePerMinute", "-") + "/min • Chat ₹" + a.optString("chatPricePerMinute", "-") + "/min",
-                () -> astrologerActions(a));
+            LinearLayout astrologerCard = kit.recordBox();
+            JsonView.fill(kit, astrologerCard, a);
+            kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
+
         }
         if (end < list.length()) kit.buttonOnce("  Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
         kit.say("");
@@ -195,8 +196,7 @@ public final class AstroCustomerDashboard {
     private void astrologerActions(JSONObject a) {
         kit.begin(a.optString("name"));
         kit.heading(a.optString("name"));
-        kit.note(a.optString("profileDescription", a.optString("bio")) + "\n\nStatus: " + a.optString("availabilityStatus")
-            + "\nLive Call: " + (a.optBoolean("liveCallEnabled") ? "ON" : "OFF") + " • Live Chat: " + (a.optBoolean("liveChatEnabled") ? "ON" : "OFF"));
+        JsonView.card(kit, a);
         kit.button("Live Call  ", () -> liveForm(a, "call"));
         kit.button("Live Chat  ", () -> liveForm(a, "chat"));
         kit.button("Book Call Chat ", () -> bookForm(a));
@@ -242,7 +242,8 @@ public final class AstroCustomerDashboard {
             final int count = rated;
             kit.ui(() -> {
                 kit.heading("Overall Rating  ");
-                kit.note(ratingStars(average) + (count > 0 ? "\n" + count + " ratings" : ""));
+                LinearLayout overallRating = kit.recordBox();
+                kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
                 if (reviews == null || reviews.length() == 0) {
                     kit.note(" approved reviews .");
                 } else {
@@ -259,8 +260,9 @@ public final class AstroCustomerDashboard {
             JSONObject review = reviews.optJSONObject(i);
             if (review == null) continue;
             String message = review.optString("review", review.optString("message", "")).trim();
-            kit.card(ratingStars(review.optDouble("rating", 0d)),
-                message.isEmpty() ? "Rating only" : message, () -> { });
+            LinearLayout reviewBox = kit.recordBox();
+            kit.addStars(reviewBox, String.format(Locale.US, "%.1f", review.optDouble("rating", 0d)), "");
+            kit.addParagraph(reviewBox, message.isEmpty() ? "Rating only" : message);
         }
         if (end < reviews.length()) kit.buttonOnce("  Load more (" + (reviews.length() - end) + ")", () -> renderReviewBatch(reviews, end));
     }
