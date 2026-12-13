@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,6 +24,8 @@ public final class AstroAstrologerDashboard {
     private Ringtone ringtone;
     private final Handler ringHandler = new Handler(Looper.getMainLooper());
     private final Runnable ringTimeout = this::stopRing;
+    private final java.util.Set<String> knownScheduledAppointmentIds = new java.util.HashSet<>();
+    private volatile boolean scheduledAppointmentBaselineReady = false;
 
     public AstroAstrologerDashboard(Host host) { this.host = host; this.kit = host.kit(); this.api = host.api(); }
 
@@ -31,6 +34,14 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ SSE events
     public void onEvent(JSONObject ev) {
         String type = ev.optString("type");
+        JSONArray kinds = ev.optJSONArray("kinds");
+        boolean appointmentsChanged = false;
+        if ("change".equals(type) && kinds != null) {
+            for (int i = 0; i < kinds.length(); i++) {
+                if ("appointments".equals(kinds.optString(i))) { appointmentsChanged = true; break; }
+            }
+        }
+        if (appointmentsChanged) refreshScheduledAppointments(true);
         JSONObject session = ev.optJSONObject("session");
 
         // A booking event carries a booking object, not a session object. Keep it visible
@@ -141,23 +152,24 @@ public final class AstroAstrologerDashboard {
         kit.heading("Astrologer Dashboard");
         kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
         kit.card("Availability & Live Call/Chat ON-OFF", "Set Online, Busy or Offline and control Live Call and Live Chat.", this::availability);
-        kit.card("Pending Live Bookings Pending bookings", "Accept or reject customer requests.", this::pendingBookings);
-        kit.card("Scheduled Appointments  ", "Accept, reject or start when the appointment time arrives.", this::appointments);
-        kit.card("My Live Sessions Live sessions", "Active and completed sessions.", this::sessions);
+        kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
+        kit.card( "Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
+        kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
         kit.card("Private Chat Questions  ", "Write answers to customer questions.", this::privateQuestions);
         kit.card("Open Questions  ", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
-        kit.card("Earnings & Withdrawals Earnings", "Earnings history and withdrawal requests.", this::earnings);
-        kit.card("Payout Method Payout method", "Update bank or UPI payout details.", this::payout);
+        kit.card("Earnings & Withdrawals", "Earnings history and withdrawal requests.", this::earnings);
+        kit.card("Payout Method", "Update bank or UPI payout details.", this::payout);
         kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
-        kit.card("My Profile & Public Description Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
-        kit.button("Refresh Dashboard Refresh", this::show);
+        kit.card("My Public Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
+        kit.button("Refresh Dashboard", this::show);
         kit.button("Logout Logout", () -> host.logout("  ."));
+        primeScheduledAppointmentBaseline();
     }
 
     private void generic(String title, String path) {
         kit.begin(title);
         kit.heading(title);
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
         kit.task(title + " loading...", () -> {
             JSONObject data = api.get(path);
             kit.ui(() -> { JsonView.object(kit, data, 0); kit.say(""); });
@@ -167,10 +179,10 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
     private void profileSummary() {
         kit.begin("My Astrologer Profile");
-        kit.heading("Profile & Qualification Profile  ");
+        kit.heading( "Profile & Qualification");
         kit.note("Public description  Admin permission approval  .");
         kit.button("Refresh Refresh", this::profileSummary);
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
         kit.task("Profile  qualification loading...", () -> {
             JSONObject qualification = api.get("/astrologer/qualification-config");
             JSONObject catalog = api.get("/public/astrologers");
@@ -189,7 +201,7 @@ public final class AstroAstrologerDashboard {
                 JsonView.object(kit, qualification, 0);
                 if (profile != null) {
                     kit.heading("Current Public Profile");
-                    JsonView.object(kit, profile, 0);
+                    JsonView.card(kit, profile);
                 } else kit.note("Public profile   account- profile . Qualification approval   .");
                 kit.say("");
             });
@@ -199,7 +211,7 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ availability
     private void availability() {
         kit.begin("Availability");
-        kit.heading("Availability Availability");
+        kit.heading("Availability");
         Spinner status = kit.choice("Status", "online", "busy", "offline");
         Spinner call = kit.choice("Live Call", "ON", "OFF");
         Spinner chat = kit.choice("Live Chat", "ON", "OFF");
@@ -208,7 +220,7 @@ public final class AstroAstrologerDashboard {
                 .put("liveCallEnabled", "ON".equals(Kit.selected(call))).put("liveChatEnabled", "ON".equals(Kit.selected(chat))));
             kit.ui(() -> kit.say("Saved."));
         }));
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
         kit.quiet(() -> {
             JSONObject a = api.get("/astrologer/availability");
             JSONObject d = a.optJSONObject("availability") != null ? a.optJSONObject("availability") : a;
@@ -224,8 +236,8 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ bookings
     private void pendingBookings() {
         kit.begin("Pending Live Bookings");
-        kit.heading("Pending Live Bookings Pending bookings");
-        kit.button("Back Back", this::show);
+        kit.heading("Pending Live Bookings");
+        kit.button("Back", this::show);
         kit.task("Bookings loading...", () -> {
             JSONArray list = api.get("/live/bookings/pending").optJSONArray("bookings");
             kit.ui(() -> {
@@ -260,8 +272,8 @@ public final class AstroAstrologerDashboard {
 
     private void appointments() {
         kit.begin("Scheduled Appointments");
-        kit.heading("Scheduled Appointments  ");
-        kit.button("Back Back", this::show);
+        kit.heading( "Scheduled Appointments");
+        kit.button("Back", this::show);
         kit.task("Appointments loading...", () -> {
             JSONArray list = api.get("/astrologer/appointments").optJSONArray("appointments");
             kit.ui(() -> {
@@ -271,14 +283,18 @@ public final class AstroAstrologerDashboard {
                     if (a == null) continue;
                     String docId = a.optString("id", a.optString("appointmentId"));
                     String enc = android.net.Uri.encode(docId);
-                    kit.note(JsonView.flat(a));
-                    kit.button("Accept ", () -> respondAppointment(enc, "accept"));
-                    kit.button("Reject ", () -> respondAppointment(enc, "reject"));
-                    kit.button("START NOW Start now", () -> kit.task("Starting session...", () -> {
-                        JSONObject r = api.post("/live/scheduled-appointments/" + enc + "/start", new JSONObject(), 90000);
-                        JSONObject s = r.optJSONObject("session");
-                        kit.ui(() -> { if (s != null) openRoom(s); else kit.say("Session started."); });
-                    }));
+                    LinearLayout box = JsonView.card(kit, a);
+                    String bookingStatus = a.optString("bookingStatus", "requested").trim().toLowerCase(java.util.Locale.US);
+                    if ("requested".equals(bookingStatus)) {
+                        kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> respondAppointment(enc, "accept"));
+                        kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> respondAppointment(enc, "reject"));
+                    } else if ("accepted".equals(bookingStatus)) {
+                        kit.boxButton(box, "Start Now", Kit.TONE_GOOD, () -> kit.task("Starting session...", () -> {
+                            JSONObject r = api.post("/live/scheduled-appointments/" + enc + "/start", new JSONObject(), 90000);
+                            JSONObject s = r.optJSONObject("session");
+                            kit.ui(() -> { stopRing(); if (s != null) openRoom(s); else kit.say("Session started."); });
+                        }));
+                    }
                 }
                 kit.say("");
             });
@@ -288,26 +304,26 @@ public final class AstroAstrologerDashboard {
     private void respondAppointment(String encodedId, String action) {
         kit.task("Updating…", () -> {
             api.post("/astrologer/appointments/" + encodedId + "/respond", new JSONObject().put("action", action));
-            kit.ui(this::appointments);
+            kit.ui(() -> { stopRing(); appointments(); });
         });
     }
 
     private void sessions() {
         kit.begin("My Live Sessions");
-        kit.heading("My Live Sessions Live sessions");
-        kit.button("Back Back", this::show);
+        kit.heading("My Live Sessions");
+        kit.button("Back", this::show);
         kit.task("Incoming requests  Live sessions loading...", () -> {
             JSONArray incoming = api.get("/live/bookings/pending").optJSONArray("bookings");
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
-                kit.heading("Incoming Call Chat Requests Incoming requests");
+                kit.heading("Incoming Call/Chat Requests");
                 if (incoming == null || incoming.length() == 0) {
                     kit.note("There are no incoming booking requests.");
                 } else {
                     renderIncomingBookingBatch(incoming, 0);
                 }
 
-                kit.heading("Active & Recent Live Sessions Active and recent sessions");
+                kit.heading("Active & Recent Live Sessions");
                 if (list == null || list.length() == 0) {
                     kit.note("No sessions found.");
                 } else {
@@ -337,7 +353,7 @@ public final class AstroAstrologerDashboard {
     private void privateQuestions() {
         kit.begin("Private Chat Questions");
         kit.heading("Private Chat Questions");
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
         kit.task("Questions loading...", () -> {
             JSONArray list = api.get("/astrologer/private-chat/questions").optJSONArray("questions");
             kit.ui(() -> {
@@ -365,7 +381,7 @@ public final class AstroAstrologerDashboard {
     private void answerForm(JSONObject q) {
         String qid = q.optString("questionId", q.optString("id"));
         kit.begin("Answer • " + qid);
-        kit.heading("Answer Answer");
+        kit.heading("Answer");
         JSONObject b = q.optJSONObject("birthDetails");
         kit.note("Customer: " + q.optString("customerName") + (b == null ? "" : "\nBirth: " + b.optString("birthDate") + " " + b.optString("birthTime") + ", " + b.optString("birthPlace") + " (" + b.optString("birthGender") + ")")
             + "\n\nQuestion:\n" + q.optString("question"));
@@ -373,7 +389,7 @@ public final class AstroAstrologerDashboard {
         EditText answer = kit.multiline("Your answer" + (min > 0 ? " (At least " + min + " words)" : ""), "Write the answer");
         String existing = q.optString("answer", q.optString("astrologerAnswer"));
         if (!existing.isEmpty()) answer.setText(existing);
-        kit.button("SUBMIT ANSWER Answer Submit", () -> {
+        kit.button("Submit Answer", () -> {
             String text = Kit.text(answer);
             int words = text.isEmpty() ? 0 : text.split("\\s+").length;
             if (min > 0 && words < min) { kit.say("At least " + min + " words . : " + words); return; }
@@ -382,15 +398,15 @@ public final class AstroAstrologerDashboard {
                 kit.ui(() -> { privateQuestions(); kit.say("Answer Submit."); });
             });
         });
-        kit.button("Back Back", this::privateQuestions);
+        kit.button("Back", this::privateQuestions);
     }
 
     // ------------------------------------------------------------------ earnings
     private void earnings() {
         kit.begin("Earnings & Withdrawals");
-        kit.heading("Earnings & Withdrawals Earnings");
+        kit.heading("Earnings & Withdrawals");
         EditText amount = kit.numberField("Withdrawal amount (₹)", "100");
-        kit.button("REQUEST WITHDRAWAL Request withdrawal", () -> {
+        kit.button("Request Withdrawal", () -> {
             double v = Kit.number(amount);
             if (v <= 0) { kit.say("Enter an amount."); return; }
             kit.task("Sending withdrawal request...", () -> {
@@ -398,7 +414,7 @@ public final class AstroAstrologerDashboard {
                 kit.ui(() -> { earnings(); kit.say("Withdrawal request received: " + r.optString("withdrawalId", r.optString("paymentId"))); });
             });
         });
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
         kit.task("Earnings loading...", () -> {
             JSONObject data = api.get("/astrologer/earnings");
             kit.ui(() -> { JsonView.object(kit, data, 0); kit.say(""); });
@@ -407,7 +423,7 @@ public final class AstroAstrologerDashboard {
 
     private void payout() {
         kit.begin("Payout Method");
-        kit.heading("Payout Method Payout method");
+        kit.heading("Payout Method");
         kit.note("Changes take effect after Admin approval.");
         EditText bank = kit.field("Bank name", "Bank", false);
         EditText holder = kit.field("Account holder", "Name as per bank", false);
@@ -419,6 +435,6 @@ public final class AstroAstrologerDashboard {
                 .put("accountNumber", Kit.text(number)).put("ifsc", Kit.text(ifsc)).put("upi", Kit.text(upi)));
             kit.ui(() -> kit.say("Change request sent to Admin for approval."));
         }));
-        kit.button("Back Back", this::show);
+        kit.button("Back", this::show);
     }
 }
