@@ -220,8 +220,10 @@ public final class SmvVoice {
         factory = null;
         queuedIce.clear();
 
-        try { if (oldPeer != null) { oldPeer.close(); oldPeer.dispose(); } } catch (Exception ignored) { }
-        try { if (oldTrack != null) { oldTrack.setEnabled(false); oldTrack.dispose(); } } catch (Exception ignored) { }
+        try { if (oldPeer != null) oldPeer.close(); } catch (Exception ignored) { }
+        try { if (oldPeer != null) oldPeer.dispose(); } catch (Exception ignored) { }
+        try { if (oldTrack != null) oldTrack.setEnabled(false); } catch (Exception ignored) { }
+        try { if (oldTrack != null) oldTrack.dispose(); } catch (Exception ignored) { }
         try { if (oldSource != null) oldSource.dispose(); } catch (Exception ignored) { }
         try { if (oldFactory != null) oldFactory.dispose(); } catch (Exception ignored) { }
         if (audioManager != null) {
