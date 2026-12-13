@@ -40,8 +40,8 @@ public final class AstroAstrologerDashboard {
             if (booking != null && api.uid().equals(booking.optString("astrologerUid"))) {
                 startRing();
                 if (room == null) sessions();
-                else kit.say("புதிய Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
-                    + " request. தற்போதைய session முடிந்ததும் My Live Sessions பகுதியில் திறக்கவும்.");
+                else kit.say("Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
+                    + " request. Open it from My Live Sessions after the current session ends.");
             }
         }
 
@@ -121,7 +121,7 @@ public final class AstroAstrologerDashboard {
             JSONObject booking = bookings.optJSONObject(i);
             if (booking != null) showIncomingBooking(booking);
         }
-        if (end < bookings.length()) kit.buttonOnce("மேலும் Incoming Requests / Load more (" + (bookings.length() - end) + ")", () -> renderIncomingBookingBatch(bookings, end));
+        if (end < bookings.length()) kit.buttonOnce("Load more incoming requests (" + (bookings.length() - end) + ")", () -> renderIncomingBookingBatch(bookings, end));
     }
 
     private void showIncomingBooking(JSONObject booking) {
@@ -130,35 +130,35 @@ public final class AstroAstrologerDashboard {
         String mode = booking.optString("mode", "call").toUpperCase(java.util.Locale.US);
         String customer = booking.optString("customerName", "Customer");
         kit.note("📞 Incoming " + mode + " Request\n" + customer + " • " + booking.optString("minutes") + " min • " + booking.optString("status"));
-        kit.button("ACCEPT / ஏற்கவும்", () -> respondToLiveBooking(id, true));
-        kit.button("REJECT / நிராகரிக்கவும்", () -> respondToLiveBooking(id, false));
+        kit.button("Accept", () -> respondToLiveBooking(id, true));
+        kit.button("Reject", () -> respondToLiveBooking(id, false));
     }
 
     // ------------------------------------------------------------------ home
     public void show() {
         leave();
-        kit.begin("Astrologer Dashboard • ஜோதிடர்");
-        kit.heading("வணக்கம் • Astrologer Dashboard");
-        kit.note("Live events இணைப்பு செயலில் உள்ளது. புதிய Call/Chat கோரிக்கை வந்தால் இந்தத் திரை தானாகத் திறக்கும்.");
-        kit.card("Availability & Live Call/Chat ON-OFF", "Online / Busy / Offline மற்றும் Live Call, Live Chat ஸ்விட்ச்", this::availability);
-        kit.card("Pending Live Bookings / நிலுவை முன்பதிவுகள்", "Customer கோரிக்கைகளை ஏற்க / நிராகரிக்க", this::pendingBookings);
-        kit.card("Scheduled Appointments / திட்டமிட்ட முன்பதிவுகள்", "ஏற்க, நிராகரிக்க, நேரம் வந்ததும் தொடங்க", this::appointments);
-        kit.card("My Live Sessions / நேரடி ஆலோசனைகள்", "Active மற்றும் முடிந்த sessions", this::sessions);
-        kit.card("Private Chat Questions / தனிப்பட்ட கேள்விகள்", "கேள்விகளுக்குப் பதில் எழுத", this::privateQuestions);
-        kit.card("Open Questions / திறந்த கேள்விகள்", "பதிலளிக்கக் கிடைக்கும் கேள்விகள்", () -> generic("Open Questions", "/astrologer/open-questions"));
-        kit.card("Earnings & Withdrawals / வருமானம்", "வருமான வரலாறு, Withdrawal request", this::earnings);
-        kit.card("Payout Method / பணம் பெறும் முறை", "Bank / UPI விவரம் மாற்ற", this::payout);
-        kit.card("Qualification & Approval Status", "தகுதி மற்றும் approval நிலை", () -> generic("Qualification", "/astrologer/qualification-config"));
-        kit.card("My Profile & Public Description / சுயவிவரம்", "Public profile, rates, languages and qualification details", this::profileSummary);
-        kit.button("Refresh Dashboard / புதுப்பிக்க", this::show);
-        kit.button("Logout / வெளியேறு", () -> host.logout("நீங்கள் பாதுகாப்பாக வெளியேறிவிட்டீர்கள்."));
+        kit.begin("Astrologer Dashboard");
+        kit.heading("Astrologer Dashboard");
+        kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
+        kit.card("Availability & Live Call/Chat ON-OFF", "Set Online, Busy or Offline and control Live Call and Live Chat.", this::availability);
+        kit.card("Pending Live Bookings Pending bookings", "Accept or reject customer requests.", this::pendingBookings);
+        kit.card("Scheduled Appointments  ", "Accept, reject or start when the appointment time arrives.", this::appointments);
+        kit.card("My Live Sessions Live sessions", "Active and completed sessions.", this::sessions);
+        kit.card("Private Chat Questions  ", "Write answers to customer questions.", this::privateQuestions);
+        kit.card("Open Questions  ", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
+        kit.card("Earnings & Withdrawals Earnings", "Earnings history and withdrawal requests.", this::earnings);
+        kit.card("Payout Method Payout method", "Update bank or UPI payout details.", this::payout);
+        kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
+        kit.card("My Profile & Public Description Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
+        kit.button("Refresh Dashboard Refresh", this::show);
+        kit.button("Logout Logout", () -> host.logout("  ."));
     }
 
     private void generic(String title, String path) {
         kit.begin(title);
         kit.heading(title);
-        kit.button("Back / திரும்பு", this::show);
-        kit.task(title + " ஏற்றப்படுகிறது…", () -> {
+        kit.button("Back Back", this::show);
+        kit.task(title + " loading...", () -> {
             JSONObject data = api.get(path);
             kit.ui(() -> { JsonView.object(kit, data, 0); kit.say(""); });
         });
@@ -167,11 +167,11 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
     private void profileSummary() {
         kit.begin("My Astrologer Profile");
-        kit.heading("Profile & Qualification / சுயவிவரம் மற்றும் தகுதி");
-        kit.note("Public description மாற்றங்கள் Admin permission / approval விதிகளுக்குள் நிர்வகிக்கப்படும்.");
-        kit.button("REFRESH / புதுப்பிக்க", this::profileSummary);
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Profile மற்றும் qualification ஏற்றப்படுகிறது…", () -> {
+        kit.heading("Profile & Qualification Profile  ");
+        kit.note("Public description  Admin permission approval  .");
+        kit.button("Refresh Refresh", this::profileSummary);
+        kit.button("Back Back", this::show);
+        kit.task("Profile  qualification loading...", () -> {
             JSONObject qualification = api.get("/astrologer/qualification-config");
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
@@ -190,7 +190,7 @@ public final class AstroAstrologerDashboard {
                 if (profile != null) {
                     kit.heading("Current Public Profile");
                     JsonView.object(kit, profile, 0);
-                } else kit.note("Public profile பட்டியலில் இந்த account-ன் profile கிடைக்கவில்லை. Qualification / approval தகவல் மேலே காட்டப்பட்டுள்ளது.");
+                } else kit.note("Public profile   account- profile . Qualification approval   .");
                 kit.say("");
             });
         });
@@ -199,16 +199,16 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ availability
     private void availability() {
         kit.begin("Availability");
-        kit.heading("Availability / கிடைக்கும் நிலை");
+        kit.heading("Availability Availability");
         Spinner status = kit.choice("Status", "online", "busy", "offline");
         Spinner call = kit.choice("Live Call", "ON", "OFF");
         Spinner chat = kit.choice("Live Chat", "ON", "OFF");
-        kit.button("SAVE / சேமி", () -> kit.task("சேமிக்கப்படுகிறது…", () -> {
+        kit.button("Save", () -> kit.task("Saving...", () -> {
             api.post("/astrologer/availability", new JSONObject().put("availabilityStatus", Kit.selected(status))
                 .put("liveCallEnabled", "ON".equals(Kit.selected(call))).put("liveChatEnabled", "ON".equals(Kit.selected(chat))));
-            kit.ui(() -> kit.say("சேமிக்கப்பட்டது."));
+            kit.ui(() -> kit.say("Saved."));
         }));
-        kit.button("Back / திரும்பு", this::show);
+        kit.button("Back Back", this::show);
         kit.quiet(() -> {
             JSONObject a = api.get("/astrologer/availability");
             JSONObject d = a.optJSONObject("availability") != null ? a.optJSONObject("availability") : a;
@@ -224,13 +224,13 @@ public final class AstroAstrologerDashboard {
     // ------------------------------------------------------------------ bookings
     private void pendingBookings() {
         kit.begin("Pending Live Bookings");
-        kit.heading("Pending Live Bookings / நிலுவை முன்பதிவுகள்");
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Bookings ஏற்றப்படுகிறது…", () -> {
+        kit.heading("Pending Live Bookings Pending bookings");
+        kit.button("Back Back", this::show);
+        kit.task("Bookings loading...", () -> {
             JSONArray list = api.get("/live/bookings/pending").optJSONArray("bookings");
             kit.ui(() -> {
                 stopRing();
-                if (list == null || list.length() == 0) kit.note("நிலுவை booking எதுவும் இல்லை.");
+                if (list == null || list.length() == 0) kit.note("No pending bookings.");
                 else renderPendingBookingBatch(list, 0);
                 kit.say("");
             });
@@ -245,39 +245,39 @@ public final class AstroAstrologerDashboard {
             String bid = android.net.Uri.encode(booking.optString("id"));
             kit.note("Customer: " + booking.optString("customerName") + "\nMode: " + booking.optString("mode") + " • " + booking.optString("minutes") + " min\nStatus: " + booking.optString("status")
                 + "\nBooking ID: " + booking.optString("id"));
-            kit.button("Accept / ஏற்கவும்", () -> kit.task("Accepting…", () -> {
+            kit.button("Accept ", () -> kit.task("Accepting…", () -> {
                 JSONObject response = api.post("/live/bookings/" + bid + "/accept", new JSONObject());
                 JSONObject session = response.optJSONObject("session");
                 kit.ui(() -> { if (session != null) openRoom(session); else pendingBookings(); });
             }));
-            kit.button("Reject / நிராகரிக்கவும்", () -> kit.task("Rejecting…", () -> {
+            kit.button("Reject ", () -> kit.task("Rejecting…", () -> {
                 api.post("/live/bookings/" + bid + "/reject", new JSONObject());
                 kit.ui(this::pendingBookings);
             }));
         }
-        if (end < list.length()) kit.buttonOnce("மேலும் கோரிக்கைகள் / Load more (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
+        if (end < list.length()) kit.buttonOnce("Load more requests (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
     }
 
     private void appointments() {
         kit.begin("Scheduled Appointments");
-        kit.heading("Scheduled Appointments / திட்டமிட்ட முன்பதிவுகள்");
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Appointments ஏற்றப்படுகிறது…", () -> {
+        kit.heading("Scheduled Appointments  ");
+        kit.button("Back Back", this::show);
+        kit.task("Appointments loading...", () -> {
             JSONArray list = api.get("/astrologer/appointments").optJSONArray("appointments");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("Appointment எதுவும் இல்லை.");
+                if (list == null || list.length() == 0) kit.note("No appointments found.");
                 else for (int i = 0; i < Math.min(list.length(), 30); i++) {
                     JSONObject a = list.optJSONObject(i);
                     if (a == null) continue;
                     String docId = a.optString("id", a.optString("appointmentId"));
                     String enc = android.net.Uri.encode(docId);
                     kit.note(JsonView.flat(a));
-                    kit.button("Accept / ஏற்கவும்", () -> respondAppointment(enc, "accept"));
-                    kit.button("Reject / நிராகரிக்கவும்", () -> respondAppointment(enc, "reject"));
-                    kit.button("START NOW / இப்போது தொடங்கு", () -> kit.task("Session தொடங்குகிறது…", () -> {
+                    kit.button("Accept ", () -> respondAppointment(enc, "accept"));
+                    kit.button("Reject ", () -> respondAppointment(enc, "reject"));
+                    kit.button("START NOW Start now", () -> kit.task("Starting session...", () -> {
                         JSONObject r = api.post("/live/scheduled-appointments/" + enc + "/start", new JSONObject(), 90000);
                         JSONObject s = r.optJSONObject("session");
-                        kit.ui(() -> { if (s != null) openRoom(s); else kit.say("Session தொடங்கப்பட்டது."); });
+                        kit.ui(() -> { if (s != null) openRoom(s); else kit.say("Session started."); });
                     }));
                 }
                 kit.say("");
@@ -294,25 +294,25 @@ public final class AstroAstrologerDashboard {
 
     private void sessions() {
         kit.begin("My Live Sessions");
-        kit.heading("My Live Sessions / நேரடி ஆலோசனைகள்");
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Incoming requests மற்றும் Live sessions ஏற்றப்படுகிறது…", () -> {
+        kit.heading("My Live Sessions Live sessions");
+        kit.button("Back Back", this::show);
+        kit.task("Incoming requests  Live sessions loading...", () -> {
             JSONArray incoming = api.get("/live/bookings/pending").optJSONArray("bookings");
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
-                kit.heading("Incoming Call / Chat Requests / புதிய கோரிக்கைகள்");
+                kit.heading("Incoming Call Chat Requests Incoming requests");
                 if (incoming == null || incoming.length() == 0) {
-                    kit.note("தற்போது incoming booking requests இல்லை.");
+                    kit.note("There are no incoming booking requests.");
                 } else {
                     renderIncomingBookingBatch(incoming, 0);
                 }
 
-                kit.heading("Active & Recent Live Sessions / நடப்பு மற்றும் முந்தைய அமர்வுகள்");
+                kit.heading("Active & Recent Live Sessions Active and recent sessions");
                 if (list == null || list.length() == 0) {
-                    kit.note("Session எதுவும் இல்லை.");
+                    kit.note("No sessions found.");
                 } else {
                     int shown = 0;
-                    // Ringing / preparing / connecting / active sessions are always listed first.
+                    // Ringing preparing connecting active sessions are always listed first.
                     for (int pass = 0; pass < 2; pass++) {
                         for (int i = 0; i < Math.min(list.length(), 60); i++) {
                             JSONObject session = list.optJSONObject(i);
@@ -326,7 +326,7 @@ public final class AstroAstrologerDashboard {
                                 () -> openRoom(session));
                         }
                     }
-                    if (shown == 0) kit.note("Session எதுவும் இல்லை.");
+                    if (shown == 0) kit.note("No sessions found.");
                 }
                 kit.say("");
             });
@@ -337,11 +337,11 @@ public final class AstroAstrologerDashboard {
     private void privateQuestions() {
         kit.begin("Private Chat Questions");
         kit.heading("Private Chat Questions");
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Questions ஏற்றப்படுகிறது…", () -> {
+        kit.button("Back Back", this::show);
+        kit.task("Questions loading...", () -> {
             JSONArray list = api.get("/astrologer/private-chat/questions").optJSONArray("questions");
             kit.ui(() -> {
-                if (list == null || list.length() == 0) kit.note("கேள்விகள் எதுவும் இல்லை.");
+                if (list == null || list.length() == 0) kit.note("No questions found.");
                 else renderPrivateQuestionBatch(list, 0);
                 kit.say("");
             });
@@ -359,47 +359,47 @@ public final class AstroAstrologerDashboard {
                     + "\nSubmitted: " + question.optString("submittedAt", "—")
                     + " · Answer: " + question.optString("answerSubmittedAt", "—"), () -> answerForm(question));
         }
-        if (end < questions.length()) kit.buttonOnce("மேலும் கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
+        if (end < questions.length()) kit.buttonOnce("Load more questions (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
     }
 
     private void answerForm(JSONObject q) {
         String qid = q.optString("questionId", q.optString("id"));
         kit.begin("Answer • " + qid);
-        kit.heading("Answer / பதில்");
+        kit.heading("Answer Answer");
         JSONObject b = q.optJSONObject("birthDetails");
         kit.note("Customer: " + q.optString("customerName") + (b == null ? "" : "\nBirth: " + b.optString("birthDate") + " " + b.optString("birthTime") + ", " + b.optString("birthPlace") + " (" + b.optString("birthGender") + ")")
             + "\n\nQuestion:\n" + q.optString("question"));
         int min = q.optInt("answerMinWords", q.optInt("minimumAnswerWords", 0));
-        EditText answer = kit.multiline("Your answer" + (min > 0 ? " (குறைந்தது " + min + " சொற்கள்)" : ""), "Write the answer");
+        EditText answer = kit.multiline("Your answer" + (min > 0 ? " (At least " + min + " words)" : ""), "Write the answer");
         String existing = q.optString("answer", q.optString("astrologerAnswer"));
         if (!existing.isEmpty()) answer.setText(existing);
-        kit.button("SUBMIT ANSWER / பதில் சமர்ப்பி", () -> {
+        kit.button("SUBMIT ANSWER Answer Submit", () -> {
             String text = Kit.text(answer);
             int words = text.isEmpty() ? 0 : text.split("\\s+").length;
-            if (min > 0 && words < min) { kit.say("குறைந்தது " + min + " சொற்கள் தேவை. இப்போது: " + words); return; }
-            kit.task("பதில் அனுப்பப்படுகிறது…", () -> {
+            if (min > 0 && words < min) { kit.say("At least " + min + " words . : " + words); return; }
+            kit.task("Answer Submitting...", () -> {
                 api.post("/submit-answer", new JSONObject().put("questionId", qid).put("answer", text), 90000);
-                kit.ui(() -> { privateQuestions(); kit.say("பதில் சமர்ப்பிக்கப்பட்டது."); });
+                kit.ui(() -> { privateQuestions(); kit.say("Answer Submit."); });
             });
         });
-        kit.button("Back / திரும்பு", this::privateQuestions);
+        kit.button("Back Back", this::privateQuestions);
     }
 
     // ------------------------------------------------------------------ earnings
     private void earnings() {
         kit.begin("Earnings & Withdrawals");
-        kit.heading("Earnings & Withdrawals / வருமானம்");
+        kit.heading("Earnings & Withdrawals Earnings");
         EditText amount = kit.numberField("Withdrawal amount (₹)", "100");
-        kit.button("REQUEST WITHDRAWAL / பணம் கோரு", () -> {
+        kit.button("REQUEST WITHDRAWAL Request withdrawal", () -> {
             double v = Kit.number(amount);
-            if (v <= 0) { kit.say("தொகையை உள்ளிடவும்."); return; }
-            kit.task("Withdrawal கோரிக்கை அனுப்பப்படுகிறது…", () -> {
-                JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) / 100d), 60000);
-                kit.ui(() -> { earnings(); kit.say("Withdrawal கோரிக்கை பெறப்பட்டது: " + r.optString("withdrawalId", r.optString("paymentId"))); });
+            if (v <= 0) { kit.say("Enter an amount."); return; }
+            kit.task("Sending withdrawal request...", () -> {
+                JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) 100d), 60000);
+                kit.ui(() -> { earnings(); kit.say("Withdrawal request received: " + r.optString("withdrawalId", r.optString("paymentId"))); });
             });
         });
-        kit.button("Back / திரும்பு", this::show);
-        kit.task("Earnings ஏற்றப்படுகிறது…", () -> {
+        kit.button("Back Back", this::show);
+        kit.task("Earnings loading...", () -> {
             JSONObject data = api.get("/astrologer/earnings");
             kit.ui(() -> { JsonView.object(kit, data, 0); kit.say(""); });
         });
@@ -407,18 +407,18 @@ public final class AstroAstrologerDashboard {
 
     private void payout() {
         kit.begin("Payout Method");
-        kit.heading("Payout Method / பணம் பெறும் முறை");
-        kit.note("மாற்றம் Admin ஒப்புதலுக்குப் பிறகு செயல்படும்.");
+        kit.heading("Payout Method Payout method");
+        kit.note("Changes take effect after Admin approval.");
         EditText bank = kit.field("Bank name", "Bank", false);
         EditText holder = kit.field("Account holder", "Name as per bank", false);
         EditText number = kit.field("Account number", "Account number", false);
         EditText ifsc = kit.field("IFSC", "IFSC", false);
         EditText upi = kit.field("UPI ID (optional)", "name@bank", false);
-        kit.button("SUBMIT CHANGE / சமர்ப்பி", () -> kit.task("அனுப்பப்படுகிறது…", () -> {
+        kit.button("SUBMIT CHANGE Submit", () -> kit.task("Submitting...", () -> {
             api.post("/astrologer/change-payout", new JSONObject().put("bankName", Kit.text(bank)).put("accountName", Kit.text(holder))
                 .put("accountNumber", Kit.text(number)).put("ifsc", Kit.text(ifsc)).put("upi", Kit.text(upi)));
-            kit.ui(() -> kit.say("மாற்றக் கோரிக்கை Admin ஒப்புதலுக்கு அனுப்பப்பட்டது."));
+            kit.ui(() -> kit.say("Change request sent to Admin for approval."));
         }));
-        kit.button("Back / திரும்பு", this::show);
+        kit.button("Back Back", this::show);
     }
 }
