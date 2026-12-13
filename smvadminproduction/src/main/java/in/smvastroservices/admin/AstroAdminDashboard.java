@@ -98,7 +98,7 @@ public final class AstroAdminDashboard {
                 review(id, false, Kit.text(reason));
             });
         }
-        if (end < rows.length()) kit.button("மேலும் விண்ணப்பங்கள் / Load more (" + (rows.length() - end) + ")", () -> renderApplicationBatch(rows, reason, end));
+        if (end < rows.length()) kit.buttonOnce("மேலும் விண்ணப்பங்கள் / Load more (" + (rows.length() - end) + ")", () -> renderApplicationBatch(rows, reason, end));
     }
 
     private void review(String id, boolean approve, String reason) {
@@ -309,7 +309,7 @@ public final class AstroAdminDashboard {
             String detail = question.optString("questionTa") + "\n" + (question.optBoolean("enabled", true) ? "Enabled" : "Disabled") + " · ID: " + question.optString("id");
             kit.card(title, detail, () -> quizQuestionForm(question));
         }
-        if (end < questions.length()) kit.button("மேலும் தேர்வு கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderQualificationQuestionBatch(questions, end));
+        if (end < questions.length()) kit.buttonOnce("மேலும் தேர்வு கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderQualificationQuestionBatch(questions, end));
     }
 
     private void saveAutoApproval(Spinner enabled, EditText pass, EditText form, EditText script, boolean rotate) {
@@ -417,7 +417,7 @@ public final class AstroAdminDashboard {
             kit.card(name + " • " + profile.optString("status"), "ID: " + id + "\n" + profile.optString("specialization", profile.optString("expertise")) + " · " + profile.optString("experience") + " yrs",
                 () -> editAstrologerProfile(profile));
         }
-        if (end < profiles.length()) kit.button("மேலும் ஜோதிடர் சுயவிவரங்கள் / Load more (" + (profiles.length() - end) + ")", () -> renderAstrologerProfileBatch(profiles, end));
+        if (end < profiles.length()) kit.buttonOnce("மேலும் ஜோதிடர் சுயவிவரங்கள் / Load more (" + (profiles.length() - end) + ")", () -> renderAstrologerProfileBatch(profiles, end));
     }
 
     private void editAstrologerProfile(JSONObject profile) {
