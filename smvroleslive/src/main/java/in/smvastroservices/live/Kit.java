@@ -21,6 +21,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.Base64;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -147,8 +148,9 @@ public final class Kit {
                 if (destroyed || generation != screenGeneration) return;
                 try { runWork(generation, work); }
                 catch (Exception error) {
-                    String m = error.getMessage();
-                    ui(() -> say(m == null || m.isEmpty() ? "Something went wrong. Please try again." : m));
+                    Log.e("SMVNativeKit", "Dashboard request failed.", error);
+                    String message = UserMessages.fromException(error);
+                    ui(() -> say(message));
                 }
             });
         } catch (RejectedExecutionException ignored) { }
@@ -162,7 +164,8 @@ public final class Kit {
         try {
             worker.execute(() -> {
                 if (destroyed || generation != screenGeneration) return;
-                try { runWork(generation, work); } catch (Exception ignored) { }
+                try { runWork(generation, work); }
+                catch (Exception error) { Log.w("SMVNativeKit", "Background refresh failed.", error); }
             });
         } catch (RejectedExecutionException ignored) { }
     }
