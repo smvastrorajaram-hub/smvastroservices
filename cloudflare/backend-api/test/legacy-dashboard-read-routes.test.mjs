@@ -153,6 +153,7 @@ test('Public reviews expose every approved review and safe aggregate rating fiel
   registerLegacyDashboardReadRoutes({app,firestore,identityService:{async authenticateAuthorization(){throw new Error('should not authenticate public reviews');}}});
   const res=response();
   await app.handlers.get('GET /public/astrologers/:astrologerId/reviews')(req(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
   assert.deepEqual(res.body.reviews.map(x=>x.id),['approved-1','approved-2']);
   assert.equal(res.body.reviewCount,2);
   assert.equal(res.body.ratingCount,2);
