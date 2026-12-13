@@ -264,7 +264,7 @@ jobs:
       - name: Download all four signed APK artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: SMV-*-NATIVE-ANDROID-RELEASE-APK
+          pattern: SMV-*-NATIVE-ANDROID-release-APK
           path: ${{ runner.temp }}/smv-native-four-apps
           merge-multiple: true
 
