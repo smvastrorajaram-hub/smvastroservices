@@ -378,8 +378,8 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(resultHostPosition >= 0 && actionsPosition > resultHostPosition);
   assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and action boxes.');
   assert.ok(activity.slice(savedHeading).includes('renderSavedHoroscopes();'));
-  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\\\nSave"\)/);
-  assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\\\nDownload"\)/);
+  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
+  assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(72\), 1f\)/g) || []).length, 2,
     'Both report action boxes use the same height and equal width weight.');
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
