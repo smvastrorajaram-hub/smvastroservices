@@ -2,13 +2,8 @@ package in.smvastroservices.smvastro;
 
 import in.smvastroservices.live.*;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.media.AudioManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.PowerManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
@@ -29,23 +24,6 @@ public final class AstroAstrologerDashboard {
     private final Runnable scheduledPoll = this::pollScheduledBookings;
     private final Set<String> seenScheduledBookings = new HashSet<>();
     private boolean scheduledPollPrimed = false;
-    private TextView liveEventStatus, pushRegistrationStatus;
-    private boolean liveEventsConnected;
-
-    public void setEventConnectionState(boolean connected) {
-        liveEventsConnected = connected;
-        kit.ui(() -> {
-            if (liveEventStatus != null) liveEventStatus.setText(
-                    "Live event connection: " + (connected ? "CONNECTED" : "DISCONNECTED"));
-        });
-    }
-
-    public void setPushRegistrationStatus(String status) {
-        final String value = status == null || status.trim().isEmpty() ? "Unknown" : status.trim();
-        kit.ui(() -> {
-            if (pushRegistrationStatus != null) pushRegistrationStatus.setText("FCM push registration: " + value);
-        });
-    }
 
     public AstroAstrologerDashboard(Host host) { this.host = host; this.kit = host.kit(); this.api = host.api(); }
 
@@ -284,14 +262,7 @@ public final class AstroAstrologerDashboard {
         leave();
         kit.begin("Astrologer Dashboard");
         kit.heading("Astrologer Dashboard");
-        liveEventStatus = kit.note("Live event connection: " + (liveEventsConnected ? "CONNECTED" : "CONNECTING..."));
-        pushRegistrationStatus = kit.note("FCM push registration: Checking...");
         kit.card("Astrologer Details & Availability", "View your public profile, ratings, reviews and service availability.", this::profileSummary);
-        kit.button("Test Ringtone (8 seconds)", () -> {
-            IncomingCallRingtoneService.startTest(kit.activity);
-            kit.say("Test ringtone requested. Listen for 8 seconds; device volume and Silent / DND settings still apply.");
-        });
-        kit.button("Check Ringtone Settings", () -> kit.note(ringtoneDiagnostic()));
         kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
         kit.card("Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
         kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
@@ -373,6 +344,11 @@ public final class AstroAstrologerDashboard {
                 }
             }
             JSONObject visibleProfile = AstroNativeProfileView.singleBiography(mine);
+            String visibleBiography = visibleProfile.optString("profileDescription", "").trim();
+            visibleProfile.remove("profileDescription");
+            visibleProfile.remove("bio");
+            visibleProfile.remove("about");
+            visibleProfile.remove("description");
             JSONArray visibleReviews = reviews;
             JSONObject priceSettings = privateSettings;
             String visibleReviewError = reviewError;
@@ -388,7 +364,9 @@ public final class AstroAstrologerDashboard {
                             "chatPrice", "pricePerQuestion", "privateChatPrice", "liveCallEnabled", "liveChatEnabled"}) {
                         visibleProfile.remove(key);
                     }
+                    removeProfileReferenceFields(visibleProfile);
                     JsonView.card(kit, visibleProfile);
+                    addPlainBiography(visibleBiography);
                     addAstrologerProfileRows(profileSource, priceSettings);
                     kit.button("Ratings & Reviews", () -> showPublicReviews(profileSource, visibleReviews, visibleReviewError));
                 } else {
@@ -398,6 +376,35 @@ public final class AstroAstrologerDashboard {
                 kit.say(visibleReviewError.isEmpty() ? "" : "Reviews could not be loaded: " + visibleReviewError);
             });
         });
+    }
+
+    private static void removeProfileReferenceFields(JSONObject profile) {
+        if (profile == null) return;
+        java.util.ArrayList<String> remove = new java.util.ArrayList<>();
+        java.util.Iterator<String> keys = profile.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            String normalized = key == null ? "" : key.trim().toLowerCase(java.util.Locale.US);
+            if ("ref".equals(normalized) || "reference".equals(normalized)
+                    || "referenceid".equals(normalized) || "profileid".equals(normalized)
+                    || "id".equals(normalized) || normalized.endsWith("id")) {
+                remove.add(key);
+            }
+        }
+        for (String key : remove) profile.remove(key);
+    }
+
+    private void addPlainBiography(String biography) {
+        String value = biography == null ? "" : biography.trim();
+        if (value.isEmpty()) return;
+        kit.note("Bio");
+        TextView body = new TextView(kit.activity);
+        body.setText(value);
+        body.setTextColor(NativeUi.INK);
+        body.setTextSize(14f);
+        body.setLineSpacing(kit.dp(3), 1.05f);
+        body.setPadding(kit.dp(2), kit.dp(3), kit.dp(2), kit.dp(5));
+        kit.page.addView(body, kit.params());
     }
 
     private void addAstrologerProfileRows(JSONObject profile, JSONObject privateSettings) {
@@ -517,48 +524,7 @@ public final class AstroAstrologerDashboard {
                 () -> renderPublicReviewBatch(reviews, end));
     }
 
-    private String ringtoneDiagnostic() {
-        StringBuilder status = new StringBuilder("Ringtone diagnostics");
-        try {
-            AudioManager audio = (AudioManager) kit.activity.getSystemService(android.content.Context.AUDIO_SERVICE);
-            if (audio != null) {
-                int mode = audio.getRingerMode();
-                String modeText = mode == AudioManager.RINGER_MODE_NORMAL ? "Normal"
-                        : mode == AudioManager.RINGER_MODE_VIBRATE ? "Vibrate" : "Silent";
-                int volume = audio.getStreamVolume(AudioManager.STREAM_RING);
-                int max = audio.getStreamMaxVolume(AudioManager.STREAM_RING);
-                status.append("\nPhone mode: ").append(modeText)
-                        .append("\nRing volume: ").append(volume).append("/").append(max);
-                if (mode != AudioManager.RINGER_MODE_NORMAL || volume == 0)
-                    status.append("\nWarning: Enable Normal mode and raise Ring volume.");
-            }
-            NotificationManager manager = (NotificationManager) kit.activity.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
-            if (manager != null) {
-                status.append("\nApp notifications: ").append(manager.areNotificationsEnabled() ? "Allowed" : "BLOCKED");
-                if (Build.VERSION.SDK_INT >= 26) {
-                    NotificationChannel channel = manager.getNotificationChannel(NativeCallNotifications.CHANNEL_INCOMING);
-                    if (channel == null) status.append("\nIncoming notification channel: MISSING");
-                    else {
-                        status.append("\nIncoming channel importance: ").append(channel.getImportance())
-                                .append("\nIncoming channel sound: ").append(channel.getSound() == null ? "SILENT" : "Configured");
-                        if (channel.getImportance() == NotificationManager.IMPORTANCE_NONE || channel.getSound() == null)
-                            status.append("\nWarning: Allow sound for Incoming SMV ASTRO Calls and Chats in Android App notifications.");
-                    }
-                }
-            }
-            PowerManager power = (PowerManager) kit.activity.getSystemService(android.content.Context.POWER_SERVICE);
-            if (power != null) status.append("\nBattery optimization ignored: ").append(power.isIgnoringBatteryOptimizations(kit.activity.getPackageName()) ? "Yes" : "No");
-            status.append("\nLive event connection: ").append(liveEventsConnected ? "Connected" : "Not connected");
-        } catch (Exception error) {
-            status.append("\nUnable to read every Android sound setting: ").append(error.getMessage());
-        }
-        return status.toString();
-    }
 
-    /**
-     * Availability is derived from the service switches: either switch ON means Online;
-     * both OFF means Offline. Busy is display-only and is set automatically by active sessions.
-     */
     private void renderAvailabilityControls(JSONObject initial) {
         kit.heading("Live Call / Live Chat Availability");
         Spinner call = kit.choice("Live Call", "ON", "OFF");
