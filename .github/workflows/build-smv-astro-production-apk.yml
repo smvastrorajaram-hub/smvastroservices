@@ -26,6 +26,7 @@ on:
       - feature/smv-astro-native-dashboards-pr850-20261213
     paths:
       - ".github/workflows/build-smv-astro-production-apk.yml"
+      # Keep the one-time SMV ASTRO Native v8.2 release verification tied to this branch workflow.
 permissions:
   contents: read
 
