@@ -38,7 +38,9 @@ public final class IncomingCallRingtoneService extends Service {
         String requestedBooking=value(intent,NativeCallNotifications.EXTRA_BOOKING_ID);
         boolean sameSession=!requestedSession.isEmpty()&&requestedSession.equals(sessionId);
         boolean sameBooking=requestedSession.isEmpty()&&!requestedBooking.isEmpty()&&requestedBooking.equals(bookingId);
-        if(foregroundStarted&&(sameSession||sameBooking)&&player!=null&&player.isPlaying())return START_NOT_STICKY;
+        boolean ringtoneAlreadyPlaying = (nativeRingtone != null && nativeRingtone.isPlaying())
+                || (player != null && player.isPlaying());
+        if(foregroundStarted&&(sameSession||sameBooking)&&ringtoneAlreadyPlaying)return START_NOT_STICKY;
         clearAudioAndTimeout();
         if(activeNotificationId>=0) {
             android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
