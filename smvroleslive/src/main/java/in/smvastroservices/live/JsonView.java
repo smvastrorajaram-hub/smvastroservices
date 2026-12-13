@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 
 /**
@@ -32,9 +34,14 @@ public final class JsonView {
     private static void batch(final Kit kit, final JSONArray array, int start, final int size) {
         int end = Math.min(array.length(), start + size);
         for (int i = start; i < end; i++) {
-            Object item = array.opt(i);
+            Object item = structured(array.opt(i));
             if (item instanceof JSONObject) card(kit, (JSONObject) item);
-            else kit.note(String.valueOf(item));
+            else if (item instanceof JSONArray) {
+                kit.note(((JSONArray) item).length() + " items");
+            } else if (item != null && item != JSONObject.NULL) {
+                String text = display("item", item);
+                if (!text.isEmpty()) kit.note(text);
+            }
         }
         if (end < array.length()) {
             final int next = end;
@@ -47,25 +54,31 @@ public final class JsonView {
         LinearLayout summary = null;
         Iterator<String> keys = data.keys();
         List<String> complex = new ArrayList<>();
+        Map<String, Object> structuredValues = new LinkedHashMap<>();
         while (keys.hasNext()) {
             String key = keys.next();
-            Object v = data.opt(key);
-            if (v == null || v == JSONObject.NULL || "success".equals(key) || "ok".equals(key)) continue;
-            if (v instanceof JSONArray || v instanceof JSONObject) { complex.add(key); continue; }
-            String text = display(key, v);
+            Object raw = data.opt(key);
+            if (raw == null || raw == JSONObject.NULL || "success".equals(key) || "ok".equals(key)) continue;
+            Object value = structured(raw);
+            if (value instanceof JSONArray || value instanceof JSONObject) {
+                complex.add(key);
+                structuredValues.put(key, value);
+                continue;
+            }
+            String text = display(key, value);
             if (text.isEmpty()) continue;
             if (summary == null) summary = kit.recordBox();
             kit.addRow(summary, label(key), text, null);
         }
         if (summary == null && complex.isEmpty()) kit.note("No records found.");
         for (String key : complex) {
-            Object v = data.opt(key);
-            if (v instanceof JSONArray) {
+            Object value = structuredValues.get(key);
+            if (value instanceof JSONArray) {
                 kit.heading(Kit.readable(key));
-                records(kit, (JSONArray) v, "No records found.", 20);
-            } else if (v instanceof JSONObject && depth < 2) {
+                records(kit, (JSONArray) value, "No records found.", 20);
+            } else if (value instanceof JSONObject && depth < 3) {
                 kit.heading(Kit.readable(key));
-                card(kit, (JSONObject) v);
+                card(kit, (JSONObject) value);
             }
         }
     }
@@ -218,7 +231,10 @@ public final class JsonView {
     private static boolean hidden(String key) {
         String lower = key.toLowerCase(Locale.US);
         return isPhotoKey(key) || lower.contains("token") || lower.contains("secret") || lower.contains("signature")
-                || lower.contains("password") || lower.contains("webhook") || lower.equals("uid");
+                || lower.contains("password") || lower.contains("webhook") || lower.equals("uid")
+                || lower.equals("updatedby") || lower.equals("createdby") || lower.equals("actoruid")
+                || lower.equals("owneruid") || lower.equals("firebaseuid") || lower.equals("internaluid")
+                || lower.equals("debug") || lower.equals("stacktrace") || lower.equals("rawresponse");
     }
 
     private static boolean isReferenceKey(String key) {
@@ -273,6 +289,9 @@ public final class JsonView {
     /** One readable line for a value: dates, money, percentages, yes/no and small nested data. */
     private static String display(String key, Object v) {
         if (v == null || v == JSONObject.NULL) return "";
+        Object parsed = structured(v);
+        if (parsed instanceof JSONObject) return summarize((JSONObject) parsed);
+        if (parsed instanceof JSONArray) return ((JSONArray) parsed).length() + " items";
         if (v instanceof Boolean) return ((Boolean) v) ? "Yes" : "No";
         if (v instanceof JSONArray) {
             JSONArray array = (JSONArray) v;
@@ -313,6 +332,37 @@ public final class JsonView {
         }
         if (text.length() > 220) text = text.substring(0, 220) + "\u2026";
         return text;
+    }
+
+    private static Object structured(Object value) {
+        if (value instanceof JSONObject || value instanceof JSONArray) return value;
+        if (!(value instanceof String)) return value;
+        String text = ((String) value).trim();
+        if (text.length() < 2 || !((text.startsWith("{") && text.endsWith("}"))
+                || (text.startsWith("[") && text.endsWith("]")))) return value;
+        try {
+            if (text.startsWith("{")) return new JSONObject(text);
+            return new JSONArray(text);
+        } catch (Exception ignored) { return value; }
+    }
+
+    private static String summarize(JSONObject object) {
+        StringBuilder out = new StringBuilder();
+        Iterator<String> keys = object.keys();
+        int count = 0;
+        while (keys.hasNext() && count < 6) {
+            String key = keys.next();
+            if (hidden(key) || isReferenceKey(key)) continue;
+            Object value = object.opt(key);
+            if (value == null || value == JSONObject.NULL || value instanceof JSONObject || value instanceof JSONArray) continue;
+            String text = display(key, value);
+            if (text.isEmpty()) continue;
+            if (out.length() > 0) out.append(" · ");
+            out.append(label(key)).append(": ").append(text);
+            count++;
+        }
+        if (out.length() > 220) return out.substring(0, 217) + "...";
+        return out.length() == 0 ? "Details available" : out.toString();
     }
 
     private static String prettyDate(String value) {
