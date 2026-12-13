@@ -87,7 +87,7 @@ test("SMV ASTRO Shared Native JSON renderer hides internal audit and identity fi
   assert.ok(json.includes('lower.contains("firebase")'));
   assert.ok(json.includes('lower.contains("error")'));
   assert.ok(json.includes('lower.equals("metadata")'));
-  assert.ok(json.includes("JsonView.card"));
+  assert.ok(json.includes("public static LinearLayout card"));
   assert.ok(json.includes("private static String summarize(JSONObject object)"));
 });
 
