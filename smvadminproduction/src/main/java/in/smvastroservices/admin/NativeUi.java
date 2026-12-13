@@ -13,53 +13,53 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * SMV ADMIN design "Control Console": compact slate and crimson, square corners, condensed type, upper-case buttons.
+ * SMV ASTROLOGER design "Midnight Mystic": dark indigo night theme with amber accents and a centred header.
  * Same screens and behaviour as the other SMV apps; only the visual design differs.
  */
 public final class NativeUi {
-    public static final int INK = Color.parseColor("#1B2430");
-    public static final int MUTED = Color.parseColor("#5F6B7A");
-    public static final int ACCENT = Color.parseColor("#C62828");
+    public static final int INK = Color.parseColor("#F1ECFF");
+    public static final int MUTED = Color.parseColor("#A79FD0");
+    public static final int ACCENT = Color.parseColor("#FFC857");
 
-    private static final String FONT = "sans-serif-condensed";
-    private static final int PAGE_BG = Color.parseColor("#ECEFF3");
-    private static final int SURFACE = Color.parseColor("#FFFFFF");
-    private static final int SURFACE_STROKE = Color.parseColor("#C5CCD6");
-    private static final int FIELD_FILL = Color.parseColor("#FFFFFF");
-    private static final int FIELD_STROKE = Color.parseColor("#9AA5B1");
-    private static final int HINT = Color.parseColor("#7B8794");
-    private static final int HEADER_START = Color.parseColor("#1F2933");
-    private static final int HEADER_END = Color.parseColor("#323F4B");
-    private static final int HEADER_STROKE = Color.parseColor("#00000000");
-    private static final int HEADER_BRAND = Color.parseColor("#FF8A80");
-    private static final int HEADER_DETAIL = Color.parseColor("#CBD2D9");
-    private static final int HEADER_BAR = Color.parseColor("#E53935");
-    private static final int BUTTON_START = Color.parseColor("#1F2933");
-    private static final int BUTTON_END = Color.parseColor("#323F4B");
-    private static final int BUTTON_TEXT = Color.parseColor("#FFFFFF");
+    private static final String FONT = "sans-serif";
+    private static final int PAGE_BG = Color.parseColor("#120E2B");
+    private static final int SURFACE = Color.parseColor("#1E1745");
+    private static final int SURFACE_STROKE = Color.parseColor("#3B3180");
+    private static final int FIELD_FILL = Color.parseColor("#2A2158");
+    private static final int FIELD_STROKE = Color.parseColor("#5547B5");
+    private static final int HINT = Color.parseColor("#8F86C0");
+    private static final int HEADER_START = Color.parseColor("#3A2A86");
+    private static final int HEADER_END = Color.parseColor("#1B1442");
+    private static final int HEADER_STROKE = Color.parseColor("#99FFC857");
+    private static final int HEADER_BRAND = Color.parseColor("#FFC857");
+    private static final int HEADER_DETAIL = Color.parseColor("#CFC6F5");
+    private static final int HEADER_BAR = Color.parseColor("#FFC857");
+    private static final int BUTTON_START = Color.parseColor("#FFB300");
+    private static final int BUTTON_END = Color.parseColor("#FFD54F");
+    private static final int BUTTON_TEXT = Color.parseColor("#2B1B00");
     private static final int BUTTON_STROKE = Color.parseColor("#00000000");
-    private static final int STATUS_FILL = Color.parseColor("#FDECEA");
-    private static final int STATUS_STROKE = Color.parseColor("#F5B7B1");
-    private static final int STATUS_TEXT = Color.parseColor("#8E1B1B");
+    private static final int STATUS_FILL = Color.parseColor("#2D2360");
+    private static final int STATUS_STROKE = Color.parseColor("#5547B5");
+    private static final int STATUS_TEXT = Color.parseColor("#FFD98A");
 
-    private static final String BRAND_TEXT = "■  SMV ADMIN CONSOLE";
-    private static final boolean HEADER_CENTERED = false;
+    private static final String BRAND_TEXT = "☾  SMV ADMIN";
+    private static final boolean HEADER_CENTERED = true;
     private static final boolean HEADER_HAS_BAR = true;
-    private static final boolean BUTTON_CAPS = true;
-    private static final int HEADER_RADIUS_DP = 6;
-    private static final int HEADER_STROKE_DP = 0;
-    private static final int HEADER_PAD_V_DP = 18;
-    private static final int BUTTON_RADIUS_DP = 6;
+    private static final boolean BUTTON_CAPS = false;
+    private static final int HEADER_RADIUS_DP = 22;
+    private static final int HEADER_STROKE_DP = 1;
+    private static final int HEADER_PAD_V_DP = 24;
+    private static final int BUTTON_RADIUS_DP = 14;
     private static final int BUTTON_STROKE_DP = 0;
-    private static final int BUTTON_ELEVATION_DP = 1;
-    private static final int FIELD_RADIUS_DP = 6;
-    private static final int CARD_RADIUS_DP = 6;
+    private static final int BUTTON_ELEVATION_DP = 4;
+    private static final int FIELD_RADIUS_DP = 12;
+    private static final int CARD_RADIUS_DP = 16;
     private static final int CARD_STROKE_DP = 1;
-    private static final int PAGE_PAD_DP = 14;
-    private static final int TITLE_SP = 23;
+    private static final int PAGE_PAD_DP = 18;
+    private static final int TITLE_SP = 25;
     private static final int LABEL_SP = 13;
-    private static final int BODY_SP = 14;
-    private static final int BUTTON_SP = 14;
+    private static final int BODY_SP = 15;
+    private static final int BUTTON_SP = 15;
 
     private NativeUi() {}
 
@@ -75,7 +75,7 @@ public final class NativeUi {
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(header, 20), dp(header, HEADER_PAD_V_DP), dp(header, 20), dp(header, HEADER_PAD_V_DP));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{HEADER_START, HEADER_END});
         bg.setCornerRadius(dp(header, HEADER_RADIUS_DP));
         if (HEADER_STROKE_DP > 0) bg.setStroke(dp(header, HEADER_STROKE_DP), HEADER_STROKE);
@@ -200,6 +200,9 @@ public final class NativeUi {
         d.setStroke(dp(view, strokeDp), stroke);
         return d;
     }
+
+    public static int surfaceColor() { return SURFACE; }
+    public static int radiusDp() { return CARD_RADIUS_DP; }
 
     private static int dp(View view, float value) {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
