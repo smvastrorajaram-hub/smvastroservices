@@ -17,6 +17,7 @@ on:
     paths:
       - ".github/workflows/build-smv-customer-production-apk.yml"
       - "smvcustomerproduction/**"
+      - "smvroleslive/**"
       - "settings.gradle"
       - "test/standalone-role-apks.test.mjs"
 
