@@ -80,3 +80,27 @@ test("Website and Native directory receive the Start Session Count in a single l
   assert.match(server, /totalSessionCount,/);
   assert.match(customer, /Start Session Count: /);
 });
+
+test("Every SMV ASTRO Native Customer Birth Place box uses online-only searchable location suggestions", () => {
+  assert.match(customer, /EditText place = onlineLocationField\("Place of birth"\)/);
+  assert.match(customer, /private EditText onlineLocationField\(String label\)/);
+  assert.match(customer, /AutoCompleteTextView place = new AutoCompleteTextView/);
+  assert.match(customer, /place\.setThreshold\(2\)/);
+  assert.match(customer, /api\.getPublic\("\/api\/locations\/search\?q="/);
+  assert.match(customer, /Uri\.encode\(query\)/);
+  assert.match(customer, /"rows"/);
+  assert.match(customer, /place\.setOnItemClickListener/);
+  assert.match(customer, /place\.setTag\(Boolean\.TRUE\)/);
+  assert.match(customer, /Choose a valid Place of Birth from the online suggestions/);
+  assert.doesNotMatch(customer, /NativeOfflinePlaceSearch|NativeOfflinePlaceDatabase/);
+});
+
+test("Online location search is debounced, clears stale results and never accepts typed-only values", () => {
+  assert.match(customer, /handler\.postDelayed\(pendingSearch\[0\], 400L\)/);
+  assert.match(customer, /generation != requestGeneration\[0\]/);
+  assert.match(customer, /!query\.equals\(Kit\.text\(place\)\.trim\(\)\)/);
+  assert.match(customer, /if \(applyingSelection\[0\]\) return/);
+  assert.match(customer, /if \(!Boolean\.TRUE\.equals\(f\[3\]\.getTag\(\)\)/);
+  assert.equal((customer.match(/birthFields\(""\)/g)||[]).length, 3,
+    "Live Call/Chat, Book Call/Chat and Private Chat must reuse the same online Location field.");
+});
