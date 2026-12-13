@@ -225,7 +225,11 @@ export function registerLegacyDashboardReadRoutes({ app, firestore, identityServ
 
   app.get('/public/astrologers/:astrologerId/reviews', async (req, res) => {
     const astrologerId = String(req.params?.astrologerId || '').trim();
-    if (!astrologerId || astrologerId.length > 160 || /[\\/\\u0000-\\u001f]/.test(astrologerId)) {
+    const hasInvalidIdCharacter = astrologerId.includes('/') || Array.from(astrologerId).some(character => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127;
+    });
+    if (!astrologerId || astrologerId.length > 160 || hasInvalidIdCharacter) {
       return res.status(400).set('Cache-Control', 'no-store').json({ success: false, error: 'Astrologer ID is required.' });
     }
     try {
