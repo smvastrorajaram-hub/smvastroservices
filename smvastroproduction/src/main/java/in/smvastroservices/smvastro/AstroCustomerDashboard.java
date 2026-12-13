@@ -1080,6 +1080,8 @@ public final class AstroCustomerDashboard {
             String astrologerId = a.optString("id", "").trim();
             if (astrologerId.isEmpty()) astrologerId = a.optString("astrologerId", "").trim();
             if (astrologerId.isEmpty()) astrologerId = a.optString("uid", "").trim();
+            if (astrologerId.isEmpty()) astrologerId = a.optString("publicId", "").trim();
+            if (astrologerId.isEmpty()) astrologerId = a.optString("documentId", "").trim();
             if (astrologerId.isEmpty()) {
                 kit.say("The selected Astrologer ID is unavailable. Return to the Astrologer List and select the Astrologer again.");
                 return;
