@@ -131,6 +131,12 @@ test('CUSTOMER and ASTROLOGER premium adaptive icons use distinct jade-profile a
   assert.match(astrologerForeground, /#51D9CF/);
   assert.match(astrologerForeground, /M54,35 L60,48 L73,54/);
   assert.match(astrologerMonochrome, /android:strokeColor="#000000"/);
+  const customerLegacy = read('smvcustomerproduction/src/main/res/mipmap/smv_customer_launcher.xml');
+  const astrologerLegacy = read('smvastrologerproduction/src/main/res/mipmap/smv_astrologer_launcher.xml');
+  assert.match(customerLegacy, /#103B37/);
+  assert.match(customerLegacy, /#FF9E91/);
+  assert.match(astrologerLegacy, /#171A35/);
+  assert.match(astrologerLegacy, /#51D9CF/);
 
   assert.doesNotMatch(customerBackground + customerForeground + astrologerBackground + astrologerForeground,
     /#D8B979|#E8CC91|#FFE8AE|#F2C45A/,
