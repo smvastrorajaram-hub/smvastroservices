@@ -595,6 +595,10 @@ test("Settings renderer parses stringified JSON into cards and hides audit ident
   assert.ok(source.includes("private static Object structured(Object value)"));
   assert.ok(source.includes('lower.equals("updatedby")'));
   assert.ok(source.includes('lower.equals("createdby")'));
+  assert.ok(source.includes('lower.contains("firebase")'));
+  assert.ok(source.includes('lower.contains("error")'));
+  assert.ok(source.includes('lower.equals("metadata")'));
+  assert.ok(source.includes("|| hidden(key)"));
   assert.ok(source.includes("private static String summarize(JSONObject object)"));
   assert.ok(source.includes("Object rawValue = structured(o.opt(key))"));
   assert.ok(!source.includes('kit.addParagraph(box, clean(o.optString(key))'));
