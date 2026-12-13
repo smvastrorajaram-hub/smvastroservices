@@ -224,15 +224,29 @@ public final class AstroCustomerDashboard {
         kit.button("Back", this::show);
         kit.task("Loading astrologers...", () -> {
             JSONArray list = api.get("/public/astrologers").optJSONArray("astrologers");
+            String privateChatPrice = "";
+            try {
+                JSONObject settingsResponse = api.get("/private-chat/settings");
+                JSONObject settings = settingsResponse.optJSONObject("settings") != null
+                        ? settingsResponse.optJSONObject("settings") : settingsResponse;
+                privateChatPrice = settings.optString("price", "");
+            } catch (Exception priceError) {
+                android.util.Log.w("SMVNativeAstro", "Private Chat price is temporarily unavailable.");
+            }
+            final String displayedPrivateChatPrice = privateChatPrice;
             kit.ui(() -> {
-                if (list == null || list.length() == 0) { kit.note("No approved Astrologers are available."); kit.say(""); return; }
-                renderAstrologerBatch(list, 0);
+                if (list == null || list.length() == 0) {
+                    kit.note("No approved Astrologers are available.");
+                    kit.say("");
+                    return;
+                }
+                renderAstrologerBatch(list, 0, displayedPrivateChatPrice);
             });
         });
     }
 
-    // Build a limited number of cards at a time so large catalogues do not freeze the UI.
-    private void renderAstrologerBatch(JSONArray list, int start) {
+    // Show the complete public profile and all consultation choices in each card.
+    private void renderAstrologerBatch(JSONArray list, int start, String privateChatPrice) {
         int end = Math.min(start + 20, list.length());
         for (int i = start; i < end; i++) {
             JSONObject a = list.optJSONObject(i);
@@ -243,6 +257,7 @@ public final class AstroCustomerDashboard {
                     "id", "astrologerId", "publicId", "uid",
                     "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
                     "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
+                    "startedSessionCount", "totalSessionCount",
                     "languages", "spokenLanguages", "language",
                     "profileDescription", "bio", "about", "description",
                     "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
@@ -251,39 +266,20 @@ public final class AstroCustomerDashboard {
                     "chatPrice", "pricePerQuestion", "privateChatPrice");
             JsonView.fill(kit, astrologerCard, publicProfile);
             addStatusAndRatingRow(astrologerCard, a);
+            addSessionCountRow(astrologerCard, a);
             addLanguagesRow(astrologerCard, a);
+            addPriceBoxes(astrologerCard, a, privateChatPrice);
             addBioSection(astrologerCard, a);
-            kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
+            addConsultationActions(astrologerCard, a);
         }
-        if (end < list.length()) kit.buttonOnce("  Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
+        if (end < list.length()) {
+            kit.buttonOnce("  Load more (" + (list.length() - end) + ")",
+                    () -> renderAstrologerBatch(list, end, privateChatPrice));
+        }
         kit.say("");
     }
 
-    private void astrologerActions(JSONObject a) {
-        kit.begin(a.optString("name"));
-        kit.heading(a.optString("name"));
-
-        // Render the public details without raw IDs, duplicate availability flags,
-        // inline price rows or the quoted Bio decoration from JsonView.
-        JSONObject profile = AstroNativeProfileView.singleBiography(a);
-        removeProfileValues(profile,
-                "id", "astrologerId", "publicId", "uid",
-                "rating", "averageRating", "reviewCount", "ratingCount", "reviewsCount",
-                "availabilityStatus", "onlineStatus", "status", "manualAvailabilityStatus", "activeSessionCount",
-                "languages", "spokenLanguages", "language",
-                "profileDescription", "bio", "about", "description",
-                "liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled",
-                "callPricePerMinute", "pricePerMinute", "callRatePerMinute",
-                "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute",
-                "chatPrice", "pricePerQuestion", "privateChatPrice");
-        LinearLayout details = kit.recordBox();
-        JsonView.fill(kit, details, profile);
-        addStatusAndRatingRow(details, a);
-        addLanguagesRow(details, a);
-        addPriceBoxes(details, a);
-        addBioSection(details, a);
-
-        // All consultation choices stay inside this one profile box.
+    private void addConsultationActions(LinearLayout details, JSONObject a) {
         boolean online = "online".equalsIgnoreCase(a.optString("availabilityStatus", "offline"));
         boolean liveCallEnabled = online && a.optBoolean("liveCallEnabled", false);
         boolean liveChatEnabled = online && a.optBoolean("liveChatEnabled", false);
@@ -296,14 +292,11 @@ public final class AstroCustomerDashboard {
             kit.addParagraph(details, "Live Call / Live Chat: " +
                     ("busy".equalsIgnoreCase(state) ? "Busy" : "Offline"));
         }
-
         LinearLayout bookingActions = compactActionRow(details);
         addCompactActionButton(bookingActions, "Book Call / Chat", () -> bookForm(a));
         addCompactActionButton(bookingActions, "Private Chat", () -> privateForm(a));
-
         LinearLayout reviewActions = compactActionRow(details);
         addCompactActionButton(reviewActions, "Ratings & Reviews", () -> astrologerReviews(a));
-        kit.button("Back", this::astrologers);
     }
 
     /** Keep profile actions together instead of creating a tall stack of full-width boxes. */
@@ -354,7 +347,29 @@ public final class AstroCustomerDashboard {
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView statusBox = new TextView(kit.activity);
         statusBox.setText(status);
-        NativeUi.styleStatus(statusBox);
+        statusBox.setTextSize(13f);
+        statusBox.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        statusBox.setPadding(dp(13), dp(11), dp(13), dp(11));
+        int statusFill, statusStroke, statusText;
+        if ("online".equalsIgnoreCase(rawStatus)) {
+            statusFill = android.graphics.Color.rgb(218, 242, 222);
+            statusStroke = android.graphics.Color.rgb(67, 157, 83);
+            statusText = android.graphics.Color.rgb(26, 112, 46);
+        } else if ("busy".equalsIgnoreCase(rawStatus)) {
+            statusFill = android.graphics.Color.rgb(255, 237, 210);
+            statusStroke = android.graphics.Color.rgb(222, 139, 35);
+            statusText = android.graphics.Color.rgb(158, 83, 0);
+        } else {
+            statusFill = android.graphics.Color.rgb(255, 225, 225);
+            statusStroke = android.graphics.Color.rgb(202, 67, 67);
+            statusText = android.graphics.Color.rgb(157, 30, 30);
+        }
+        statusBox.setTextColor(statusText);
+        android.graphics.drawable.GradientDrawable statusBackground = new android.graphics.drawable.GradientDrawable();
+        statusBackground.setColor(statusFill);
+        statusBackground.setCornerRadius(dp(12));
+        statusBackground.setStroke(dp(1), statusStroke);
+        statusBox.setBackground(statusBackground);
         row.addView(statusBox, new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -386,6 +401,22 @@ public final class AstroCustomerDashboard {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         rowParams.topMargin = dp(8);
         parent.addView(row, rowParams);
+    }
+
+    /** Keep the label and total completed/started count on one horizontal line. */
+    private void addSessionCountRow(LinearLayout parent, JSONObject source) {
+        int count = Math.max(0, source.optInt("totalSessionCount",
+                source.optInt("startedSessionCount", 0)));
+        TextView row = new TextView(kit.activity);
+        row.setText("Start Session Count: " + count);
+        row.setTextColor(NativeUi.INK);
+        row.setTextSize(13f);
+        row.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(2), dp(6), dp(2), dp(6));
+        parent.addView(row, new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** Convert language arrays or delimited strings into the actual language names. */
@@ -460,15 +491,22 @@ public final class AstroCustomerDashboard {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** Shows live Call Price/min and Private Chat Price as two side-by-side boxes. */
-    private void addPriceBoxes(LinearLayout parent, JSONObject source) {
-        String callPrice = firstPrice(source, new String[]{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"}, "/min");
-        String privateChatPrice = firstPrice(source, new String[]{"chatPrice", "pricePerQuestion", "privateChatPrice"}, "");
+    /** Three equal-width prices, kept together in one horizontal row. */
+    private void addPriceBoxes(LinearLayout parent, JSONObject source, String privateChatPriceValue) {
+        String callPrice = firstPrice(source,
+                new String[]{"callPricePerMinute", "pricePerMinute", "callRatePerMinute"}, "/min");
+        String chatPrice = firstPrice(source,
+                new String[]{"chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute"}, "/min");
+        JSONObject privatePrice = new JSONObject();
+        try { privatePrice.put("privateChatPrice", privateChatPriceValue); } catch (Exception ignored) { }
+        String privateChatPrice = firstPrice(privatePrice, new String[]{"privateChatPrice"}, "");
+
         LinearLayout row = new LinearLayout(kit.activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         addPriceBox(row, "Call Price", callPrice);
-        addPriceBox(row, "Chat Price", privateChatPrice);
+        addPriceBox(row, "Chat Price", chatPrice);
+        addPriceBox(row, "Private Chat Price", privateChatPrice);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -480,21 +518,23 @@ public final class AstroCustomerDashboard {
         LinearLayout box = new LinearLayout(kit.activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(android.view.Gravity.CENTER);
-        box.setPadding(dp(8), dp(9), dp(8), dp(9));
+        box.setPadding(dp(4), dp(9), dp(4), dp(9));
+        box.setMinimumHeight(dp(66));
         box.setBackground(NativeUi.inputBackground(kit.activity));
         TextView title = new TextView(kit.activity);
         title.setText(label);
         title.setTextColor(NativeUi.MUTED);
-        title.setTextSize(12f);
+        title.setTextSize(10f);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         title.setGravity(android.view.Gravity.CENTER);
+        title.setMaxLines(2);
         box.addView(title, new LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView amount = new TextView(kit.activity);
         amount.setText(value);
         amount.setTextColor(NativeUi.INK);
-        amount.setTextSize(17f);
+        amount.setTextSize(14f);
         amount.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         amount.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams amountParams = new LinearLayout.LayoutParams(
@@ -504,7 +544,7 @@ public final class AstroCustomerDashboard {
         box.addView(amount, amountParams);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        params.setMargins(dp(3), 0, dp(3), 0);
+        params.setMargins(dp(2), 0, dp(2), 0);
         row.addView(box, params);
     }
 
@@ -539,7 +579,7 @@ public final class AstroCustomerDashboard {
         String astrologerId = astrologer.optString("id", astrologer.optString("astrologerId", "")).trim();
         kit.begin("Ratings & Reviews");
         kit.heading("Ratings & Reviews");
-        kit.button("Back", () -> astrologerActions(astrologer));
+        kit.button("Back", this::astrologers);
         if (astrologerId.isEmpty()) {
             kit.note("Astrologer profile ID is missing.");
             return;
@@ -557,14 +597,25 @@ public final class AstroCustomerDashboard {
                     if (rating > 0d) { total += Math.max(0d, Math.min(5d, rating)); rated++; }
                 }
             }
-            final double average = rated > 0 ? total / rated : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
-            final int count = rated;
+            final double average = rated > 0 ? total / rated
+                    : astrologer.optDouble("rating", astrologer.optDouble("averageRating", 0d));
+            final int count = rated > 0 ? rated
+                    : Math.max(0, response.optInt("reviewCount",
+                            astrologer.optInt("reviewCount", astrologer.optInt("ratingCount", 0))));
             kit.ui(() -> {
                 kit.heading("Overall Rating");
                 LinearLayout overallRating = kit.recordBox();
-                kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
+                if (average > 0d) {
+                    kit.addStars(overallRating, String.format(Locale.US, "%.1f", average), String.valueOf(count));
+                } else {
+                    kit.addStars(overallRating, "0.0", String.valueOf(count));
+                }
                 if (reviews == null || reviews.length() == 0) {
-                    kit.note("No approved reviews yet.");
+                    if (average > 0d || count > 0) {
+                        kit.note("Historical approved rating is included above. Individual review details are not available.");
+                    } else {
+                        kit.note("No approved reviews yet.");
+                    }
                 } else {
                     renderReviewBatch(reviews, 0);
                 }
@@ -719,7 +770,7 @@ public final class AstroCustomerDashboard {
                 else kit.ui(() -> { bookings(); kit.say("The astrologer is busy. Your Live booking request has been sent."); });
             });
         });
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
     }
 
     // ------------------------------------------------------------------ scheduled booking
@@ -745,7 +796,7 @@ public final class AstroCustomerDashboard {
             JSONObject r = api.post("/appointment-booking", body, 60000);
             kit.ui(() -> { bookings(); kit.say("Booking created. ID: " + r.optString("bookingId") + ". The Astrologer will review your request."); });
         }));
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
     }
 
     private void bookings() {
@@ -872,7 +923,7 @@ public final class AstroCustomerDashboard {
                 .put("requestId", UUID.randomUUID().toString().replace("-", "")), 90000);
             startPrivatePayment(order);
         }));
-        kit.button("Back", () -> astrologerActions(a));
+        kit.button("Back", this::astrologers);
         kit.quiet(() -> {
             JSONObject s = api.get("/private-chat/settings");
             JSONObject inner = s.optJSONObject("settings") != null ? s.optJSONObject("settings") : s;
