@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -106,7 +107,11 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
             checkout.setKeyID(options.getString("key"));
             options.remove("key");
             checkout.open(this, options);
-        } catch (Exception error) { paymentCallback = null; callback.onFailure(String.valueOf(error.getMessage())); }
+        } catch (Exception error) {
+            paymentCallback = null;
+            Log.w("SMVCustomerPayment", "Could not launch the payment checkout.", error);
+            callback.onFailure(UserMessages.payment(error.getMessage(), 0));
+        }
     }
     @Override public void onPaymentSuccess(String paymentId, PaymentData data) {
         Host.PaymentCallback cb = paymentCallback; paymentCallback = null;
@@ -114,7 +119,10 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     }
     @Override public void onPaymentError(int code, String description, PaymentData data) {
         Host.PaymentCallback cb = paymentCallback; paymentCallback = null;
-        if (cb != null) cb.onFailure(description == null || description.isEmpty() ? "Payment cancelled" : description);
+        if (cb != null) {
+            Log.i("SMVCustomerPayment", "Checkout did not complete (SDK code " + code + ").");
+            cb.onFailure(UserMessages.payment(description, code));
+        }
     }
 
 
@@ -688,9 +696,8 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
             worker.execute(() -> {
                 try { work.run(); }
                 catch (Exception error) {
-                    String messageText = error.getMessage() == null
-                            ? "Something went wrong. Please try again."
-                            : error.getMessage();
+                    Log.e("SMVCUSTOMERNative", "Background action failed.", error);
+                    String messageText = UserMessages.fromException(error);
                     ui(() -> setMessage(messageText));
                 }
             });
@@ -702,7 +709,19 @@ public final class NativeRoleActivity extends Activity implements Host, PaymentR
     private void ui(Runnable action) {
         if (activityDestroyed || action == null) return;
         runOnUiThread(() -> {
-            if (!activityDestroyed && !isFinishing() && !isDestroyed()) action.run();
+            if (activityDestroyed || isFinishing() || isDestroyed()) return;
+            try {
+                action.run();
+            } catch (RuntimeException | LinkageError error) {
+                Log.e("SMVCUSTOMERNative", "Native screen initialization failed.", error);
+                String safeMessage = "This screen could not be opened. Please tap Refresh Dashboard or reopen the app.";
+                try {
+                    if (kit != null) kit.say(safeMessage);
+                    else setMessage(safeMessage);
+                } catch (RuntimeException ignored) {
+                    try { setMessage(safeMessage); } catch (RuntimeException ignoredAgain) { }
+                }
+            }
         });
     }
     private String val(EditText field) { return field == null ? "" : field.getText().toString().trim(); }
