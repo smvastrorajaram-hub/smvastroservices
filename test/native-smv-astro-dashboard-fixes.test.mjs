@@ -97,6 +97,24 @@ test("Astrologer Details owns Live service toggles; status is automatic and Busy
   assert.doesNotMatch(home, /My Public Profile/);
 });
 
+test("Astrologer Details removes generated Reference fields and renders Bio without a vertical quote bar", () => {
+  const source = read(astrologerPath);
+  const start = source.indexOf("private void profileSummary()");
+  const end = source.indexOf("private void addAstrologerProfileRows", start);
+  assert.ok(start >= 0 && end > start);
+  const profile = source.slice(start, end);
+  assert.match(profile, /visibleProfile\.remove\("profileDescription"\)/);
+  assert.match(profile, /removeProfileReferenceFields\(visibleProfile\)/);
+  assert.match(profile, /addPlainBiography\(visibleBiography\)/);
+  const helperStart = source.indexOf("private static void removeProfileReferenceFields");
+  const helperEnd = source.indexOf("private void addAstrologerProfileRows", helperStart);
+  const helpers = source.slice(helperStart, helperEnd);
+  assert.match(helpers, /normalized\.endsWith\("id"\)/);
+  assert.match(helpers, /"reference"\.equals\(normalized\)/);
+  assert.match(helpers, /body\.setText\(value\)/);
+  assert.doesNotMatch(helpers, /kit\.addParagraph/);
+});
+
 test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
   const source = read(astrologerPath);
   const profileStart = source.indexOf("private void profileSummary()");
