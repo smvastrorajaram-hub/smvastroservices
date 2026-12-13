@@ -95,7 +95,7 @@ public final class NativeRoleActivity extends Activity implements Host {
     private void routeEvent(JSONObject event) {
         if (astrologerDash != null) astrologerDash.onEvent(event);
     }
-    @Override public void openCheckout(JSONObject options, Host.PaymentCallback callback) { callback.onFailure(" app- Razorpay payment ."); }
+    @Override public void openCheckout(JSONObject options, Host.PaymentCallback callback) { callback.onFailure("Payment checkout is not available from this screen."); }
 
 
     private void base(String subtitle) {
@@ -123,7 +123,7 @@ public final class NativeRoleActivity extends Activity implements Host {
         button("Forgot Password?", () -> sendPasswordReset());
         
         heading("   Astrologer Registration");
-        card("Astrologer Registration", "   ", () -> showAstrologerForm());
+        card("Astrologer Registration", "Submit your professional profile for Admin approval.", () -> showAstrologerForm());
         if (status != null && !status.isEmpty()) setMessage(status);
     }
 
@@ -627,7 +627,7 @@ public final class NativeRoleActivity extends Activity implements Host {
         setMessage(label);
         worker.execute(() -> {
             try { work.run(); }
-            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? " ." : error.getMessage())); }
+            catch (Exception error) { ui(() -> setMessage(error.getMessage() == null ? "Something went wrong. Please try again." : error.getMessage())); }
         });
     }
     private interface Work { void run() throws Exception; }
