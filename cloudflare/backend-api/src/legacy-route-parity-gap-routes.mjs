@@ -92,7 +92,7 @@ function newestActivity(item = {}) {
     timestampMillis(item.paidAt), timestampMillis(item.requestedAt)
   );
 }
-function publicAstrologerView(id, value = {}, reviewSummary = null) {
+function publicAstrologerView(id, value = {}, reviewSummary = null, lifetimeStartedCount = null) {
   const rawLanguages = value.languages ?? value.spokenLanguages ?? value.language ?? [];
   const languages = Array.isArray(rawLanguages)
     ? rawLanguages.map(item => String(item || '').trim()).filter(Boolean)
@@ -108,6 +108,10 @@ function publicAstrologerView(id, value = {}, reviewSummary = null) {
   const callEnabled = value.liveCallEnabled === true;
   const chatEnabled = value.liveChatEnabled === true;
   const availability = started > 0 ? 'busy' : (callEnabled || chatEnabled ? 'online' : 'offline');
+  const totalSessionCount = Number.isSafeInteger(Number(lifetimeStartedCount))
+    ? Math.max(0, Number(lifetimeStartedCount))
+    : (Number.isSafeInteger(Number(value.totalSessionCount))
+      ? Math.max(0, Number(value.totalSessionCount)) : 0);
   const summaryCount = Math.max(0, Number(reviewSummary?.reviewCount || 0));
   const summaryAverage = Number(reviewSummary?.averageRating);
   const storedRating = Number(value.rating ?? value.averageRating);
@@ -133,6 +137,7 @@ function publicAstrologerView(id, value = {}, reviewSummary = null) {
     availabilityStatus: availability,
     activeSessionCount: active,
     startedSessionCount: started,
+    totalSessionCount,
     liveCallEnabled: callEnabled,
     liveChatEnabled: chatEnabled,
     callPricePerMinute: callRate ?? null,
@@ -745,6 +750,17 @@ export function registerLegacyRouteParityGapRoutes({
       } catch (reviewError) {
         console.warn('[Public Astrologers] Rating summary is temporarily unavailable:', reviewError?.message || reviewError);
       }
+      let lifetimeSessionCounts = Object.create(null);
+      try {
+        if (liveService && typeof liveService.listStartedSessionCountsForAstrologers === 'function') {
+          lifetimeSessionCounts = await liveService.listStartedSessionCountsForAstrologers({
+            astrologerUids: rows.map(row => row.id)
+          });
+        }
+      } catch (sessionCountError) {
+        console.warn('[Public Astrologers] Lifetime started-session counts are temporarily unavailable:',
+          sessionCountError?.message || sessionCountError);
+      }
       const valid = [];
       for (let offset = 0; offset < rows.length; offset += 10) {
         const batch = rows.slice(offset, offset + 10);
@@ -755,7 +771,9 @@ export function registerLegacyRouteParityGapRoutes({
           const ratingSummary = summary
             ? { reviewCount: summary.reviewCount, averageRating: summary.total / summary.reviewCount }
             : null;
-          return publicAstrologerView(row.id, row.data || {}, ratingSummary);
+          const lifetimeCount = lifetimeSessionCounts[row.id] ??
+            (row.data || {}).totalSessionCount ?? null;
+          return publicAstrologerView(row.id, row.data || {}, ratingSummary, lifetimeCount);
         }));
         valid.push(...checked.filter(Boolean));
       }
