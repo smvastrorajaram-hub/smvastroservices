@@ -109,7 +109,8 @@ test("Astrologer Details removes generated Reference fields and renders Bio with
   const helperStart = source.indexOf("private static void removeProfileReferenceFields");
   const helperEnd = source.indexOf("private void addAstrologerProfileRows", helperStart);
   const helpers = source.slice(helperStart, helperEnd);
-  assert.match(helpers, /normalized\.endsWith\("id"\)/);
+  assert.match(helpers, /key\.endsWith\("Id"\)/);
+  assert.match(helpers, /normalized\.endsWith\("_id"\)/);
   assert.match(helpers, /"reference"\.equals\(normalized\)/);
   assert.match(helpers, /body\.setText\(value\)/);
   assert.doesNotMatch(helpers, /kit\.addParagraph/);
