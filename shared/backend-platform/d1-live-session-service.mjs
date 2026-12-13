@@ -1126,6 +1126,26 @@ export function createD1LiveSessionService({
       createdAt:iso(row.created_at_ms)}));
   }
 
+  async function listStartedSessionCountsForAstrologers({astrologerUids}={}) {
+    const ids=[...new Set((Array.isArray(astrologerUids)?astrologerUids:[])
+      .map(checkUid).filter(Boolean))].slice(0,200);
+    if(!ids.length) return Object.create(null);
+    const rows=await all(
+      `SELECT astrologer_uid,COUNT(*) AS total
+       FROM ${SESSION_TABLE}
+       WHERE astrologer_uid IN (${ids.map(()=>'?').join(',')})
+         AND started_at_ms IS NOT NULL AND started_at_ms>0
+       GROUP BY astrologer_uid`,
+      ids
+    );
+    const counts=Object.create(null);
+    for(const row of rows.results||[]) {
+      const uid=String(row.astrologer_uid||'');
+      if(uid) counts[uid]=safePaise(row.total);
+    }
+    return counts;
+  }
+
   async function listSessions({uid,role}={}) {
     const actor=checkUid(uid);
     if(!actor) throw liveError('LIVE_ROLE_REQUIRED','Live Session login is required.',403);
@@ -1177,6 +1197,7 @@ export function createD1LiveSessionService({
     createRequest,acceptBooking,acceptSession,rejectSession,readySession,endSession,setConnection,isApprovedAstrologer,
     rejectBooking,cancelBooking,sendMessage,listMessages,signal,listSignals,
     listSessions,listSessionStatus,listBookings,listCustomerBookings,getSessionForParticipant,listEndedSessionsForAppointments,processDeadline,expireBooking,
+    listStartedSessionCountsForAstrologers,
     getPricing,getCommission,saveSetting,getAstrologerAvailability,updateAstrologerAvailability
   });
 }
