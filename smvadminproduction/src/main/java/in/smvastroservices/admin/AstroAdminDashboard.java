@@ -466,13 +466,13 @@ public final class AstroAdminDashboard {
             });
         });
         if (!profile.optString("profileDescriptionPending").trim().isEmpty()) {
-            kit.button("APPROVE PENDING DESCRIPTION", () -> new AlertDialog.Builder(kit.activity)
+            kit.button("Approve Pending Description", () -> new AlertDialog.Builder(kit.activity)
                 .setTitle("Approve pending description?").setMessage(" pending description public profile- .")
                 .setNegativeButton("Cancel", null).setPositiveButton("APPROVE", (d,w) -> kit.task("Approving description…", () -> {
                     api.post("/admin/astrologer-profile-description", new JSONObject().put("astrologerId", id).put("action", "approve"));
                     kit.ui(() -> kit.say("Pending description approved."));
                 })).show());
-            kit.button("REJECT PENDING DESCRIPTION", () -> kit.task("Rejecting description…", () -> {
+            kit.button("Reject Pending Description", () -> kit.task("Rejecting description…", () -> {
                 api.post("/admin/astrologer-profile-description", new JSONObject().put("astrologerId", id).put("action", "reject"));
                 kit.ui(() -> kit.say("Pending description rejected."));
             }));
@@ -550,21 +550,21 @@ public final class AstroAdminDashboard {
             api.post("/admin/edit-question", new JSONObject().put("questionId", id).put("question", Kit.text(updatedQuestion)));
             kit.ui(() -> kit.say("Question updated."));
         }));
-        kit.button("APPROVE & ALLOCATE", () -> {
+        kit.button("Approve and Allocate", () -> {
             if (Kit.text(astrologerId).isEmpty()) { kit.say("Enter an approved Astrologer ID."); return; }
             kit.task("Question allocate …", () -> {
                 api.post("/admin/approve-question", new JSONObject().put("questionId", id).put("astrologerId", Kit.text(astrologerId)).put("commissionPercent", Kit.number(percent)));
                 kit.ui(() -> kit.say("Question approved & allocated."));
             });
         });
-        kit.button("REALLOCATE TO ANOTHER ASTROLOGER", () -> {
+        kit.button("Reallocate to Another Astrologer", () -> {
             if (Kit.text(astrologerId).isEmpty()) { kit.say("Enter the new Astrologer ID."); return; }
             kit.task("Question reallocate …", () -> {
                 api.post("/admin/reallocate-question", new JSONObject().put("questionId", id).put("astrologerId", Kit.text(astrologerId)).put("commissionPercent", Kit.number(percent)));
                 kit.ui(() -> kit.say("Question reallocated."));
             });
         });
-        kit.button("ADMIN TAKEOVER ANSWER", () -> {
+        kit.button("Admin Takeover Answer", () -> {
             String answer = Kit.text(adminAnswer);
             int words = answer.isEmpty() ? 0 : answer.split("\\s+").length;
             if (words < minWords) { kit.say("Enter at least " + minWords + " words. Current count: " + words); return; }
@@ -606,13 +606,13 @@ public final class AstroAdminDashboard {
         JsonView.card(kit, q);
         EditText astrologerId = kit.field("Approved Astrologer ID (for allocation/reallocation)", "Astrologer ID", false);
         EditText reason = kit.multiline("Reason (required for reject/refund)", "Enter reason");
-        kit.button("APPROVE QUESTION ALLOCATE", () -> kit.task("Question approve …", () -> {
+        kit.button("Approve and Allocate Question", () -> kit.task("Question approve …", () -> {
             JSONObject body = new JSONObject().put("questionId", id);
             if (!Kit.text(astrologerId).isEmpty()) body.put("astrologerId", Kit.text(astrologerId));
             api.post("/admin/private-chat/approve-question", body);
             kit.ui(() -> { kit.say("Private Chat question approved and allocated."); });
         }));
-        kit.button("REALLOCATE ASTROLOGER", () -> {
+        kit.button("Reallocate Astrologer", () -> {
             if (Kit.text(astrologerId).isEmpty()) { kit.say("Enter an Astrologer ID."); return; }
             kit.task("Reallocating…", () -> {
                 api.post("/admin/private-chat/reallocate", new JSONObject().put("questionId", id).put("astrologerId", Kit.text(astrologerId)));
@@ -625,7 +625,7 @@ public final class AstroAdminDashboard {
                 api.post("/admin/private-chat/approve-answer", new JSONObject().put("questionId", id));
                 kit.ui(() -> kit.say("Answer approved and released."));
             })).show());
-        kit.button("REJECT ANSWER & REFUND", () -> {
+        kit.button("Reject Answer and Refund", () -> {
             if (Kit.text(reason).isEmpty()) { kit.say("Enter a refund reason."); return; }
             new AlertDialog.Builder(kit.activity).setTitle("Reject answer and refund?")
                 .setMessage("Answer ; backend refund workflow .")
@@ -634,7 +634,7 @@ public final class AstroAdminDashboard {
                     kit.ui(() -> kit.say("Answer rejected. Refund request processed by backend."));
                 })).show();
         });
-        kit.button("REJECT QUESTION & REFUND", () -> {
+        kit.button("Reject Question and Refund", () -> {
             if (Kit.text(reason).isEmpty()) { kit.say("Enter a refund reason."); return; }
             new AlertDialog.Builder(kit.activity).setTitle("Reject question and refund?")
                 .setMessage("Paid Private Chat question  Customer refund workflow .")
@@ -643,7 +643,7 @@ public final class AstroAdminDashboard {
                     kit.ui(() -> kit.say("Question rejected. Refund status updated by backend."));
                 })).show();
         });
-        kit.button("RETRY REFUND", () -> new AlertDialog.Builder(kit.activity).setTitle("Retry refund?")
+        kit.button("Retry Refund", () -> new AlertDialog.Builder(kit.activity).setTitle("Retry refund?")
             .setMessage(" failed  refund request-  ?")
             .setNegativeButton("Cancel", null).setPositiveButton("RETRY", (d,w) -> kit.task("Refund retry…", () -> {
                 api.post("/admin/private-chat/retry-refund", new JSONObject().put("questionId", id), 90000);
@@ -670,7 +670,7 @@ public final class AstroAdminDashboard {
                 .put("advancedAnalysisPrice", Kit.number(advancedPrice))
                 .put("marriageMatchingEnabled", marriage.getSelectedItemPosition() == 1)
                 .put("marriageMatchingPrice", Kit.number(marriagePrice)));
-            kit.ui(() -> kit.say("Horoscope feature settings ."));
+            kit.ui(() -> kit.say("Horoscope feature settings saved."));
         }));
         kit.button("Back", this::show);
         kit.task("Horoscope settings …", () -> {
