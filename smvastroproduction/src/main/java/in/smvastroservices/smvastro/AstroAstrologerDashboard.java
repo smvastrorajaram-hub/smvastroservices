@@ -272,7 +272,6 @@ public final class AstroAstrologerDashboard {
         kit.card("Earnings & Withdrawals", "Earnings history and withdrawal requests.", this::earnings);
         kit.card("Payout Method", "Update bank or UPI payout details.", this::payout);
         kit.card("Qualification & Approval Status", "Qualification and approval status.", this::qualification);
-        kit.card("My Public Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
         kit.button("Refresh Dashboard", this::show);
         kit.button("Logout", () -> host.logout(""));
         scheduleScheduledBookingPoll();
