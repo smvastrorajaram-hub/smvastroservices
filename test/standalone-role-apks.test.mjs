@@ -601,3 +601,11 @@ test("This PR's Native APK build scope is limited to CUSTOMER, ASTROLOGER and AD
   assert.ok(!astroWorkflow.includes("pull_request:"));
   assert.ok(!astroWorkflow.includes("push:"));
 });
+
+
+test("Unrelated Storage and Service Worker regression is not part of Native role APK pull-request checks", () => {
+  const workflow = read(".github/workflows/storage-and-safe-sw-updates.yml");
+  assert.ok(!workflow.includes("pull_request:"));
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes("branches: [main]"));
+});
