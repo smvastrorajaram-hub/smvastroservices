@@ -29,6 +29,7 @@ public final class NativeRoleActivity extends Activity implements Host {
     private static final String AUTHZ = "https://smvastroservices.onrender.com/account/role";
     private static final int PICK_PHOTO = 41;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private volatile boolean activityDestroyed = false;
     private LinearLayout page;
     private TextView message, photoStatus;
     private EditText email, password, name, phone, specialization, experience, bio, languages,
@@ -59,6 +60,7 @@ public final class NativeRoleActivity extends Activity implements Host {
         }
     }
     @Override protected void onDestroy() {
+        activityDestroyed = true;
         leaveDashboards();
         if (events != null) events.stop();
         if (kit != null) kit.destroy();
@@ -589,7 +591,12 @@ public final class NativeRoleActivity extends Activity implements Host {
         });
     }
     private interface Work { void run() throws Exception; }
-    private void ui(Runnable action) { runOnUiThread(action); }
+    private void ui(Runnable action) {
+        if (activityDestroyed || action == null) return;
+        runOnUiThread(() -> {
+            if (!activityDestroyed && !isFinishing() && !isDestroyed()) action.run();
+        });
+    }
     private String val(EditText field) { return field == null ? "" : field.getText().toString().trim(); }
     private double num(EditText field) { try { return Double.parseDouble(val(field)); } catch (Exception ignored) { return 0; } }
 
