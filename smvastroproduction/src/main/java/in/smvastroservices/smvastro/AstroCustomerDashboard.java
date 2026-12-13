@@ -362,7 +362,7 @@ public final class AstroCustomerDashboard {
     }
 
     private EditText timePickerField(String label, String initialTime) {
-        EditText field = kit.field(label, "HH:MM:SS", false);
+        EditText field = kit.field(label, "", false);
         field.setFocusable(false);
         field.setClickable(true);
         if (initialTime != null && !initialTime.isEmpty()) {
