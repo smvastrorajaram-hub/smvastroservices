@@ -53,6 +53,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - app_key: astro
@@ -192,9 +193,21 @@ jobs:
 
       - name: Build signed Release APK
         if: ${{ steps.signing.outputs.signed_release == 'true' }}
+        shell: bash
         env:
           MODULE: ${{ matrix.module }}
-        run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleRelease"
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleRelease"; then
+              exit 0
+            fi
+            if (( attempt < 3 )); then
+              echo "Gradle dependency/build attempt $attempt failed; retrying after a short backoff."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
 
       - name: Verify APK signature and prepare artifact
         id: package
