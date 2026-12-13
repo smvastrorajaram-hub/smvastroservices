@@ -711,12 +711,12 @@ public final class AstroAdminDashboard {
                     String doc = w.optString("id", w.optString("withdrawalDocId", w.optString("withdrawalId")));
                     String status = w.optString("status").toLowerCase();
                     if (status.equals("requested") || status.equals("pending"))
-                        kit.button("Mark Processing", () -> act("/admin/withdrawal-mark-processing", doc));
+                        kit.boxButton(withdrawalBox, "Mark Processing", Kit.TONE_WARN, () -> act("/admin/withdrawal-mark-processing", doc));
                     if (!status.equals("paid") && !status.equals("rejected")) {
-                        kit.button("Mark PAID  ", () -> act("/admin/withdrawal-mark-paid", doc));
-                        kit.button("Reject ", () -> act("/admin/withdrawal-reject", doc));
+                        kit.boxButton(withdrawalBox, "Mark Paid", Kit.TONE_GOOD, () -> act("/admin/withdrawal-mark-paid", doc));
+                        kit.boxButton(withdrawalBox, "Reject", Kit.TONE_BAD, () -> act("/admin/withdrawal-reject", doc));
                     }
-                    kit.button("Show private payout details", () -> kit.task("Loading…", () -> {
+                    kit.boxButton(withdrawalBox, "Show Payout Details", Kit.TONE_NEUTRAL, () -> kit.task("Loading payout details...", () -> {
                         JSONObject p = api.get("/admin/withdrawal-payout/" + android.net.Uri.encode(doc));
                         kit.ui(() -> JsonView.card(kit, p));
                     }));
