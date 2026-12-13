@@ -527,3 +527,19 @@ test("Customer and Astrologer built-in launcher icons use premium in-APK vector 
   const adminManifest = read("smvadminproduction/src/main/AndroidManifest.xml");
   assert.ok(adminManifest.includes("@mipmap/smv_admin_launcher"));
 });
+
+
+test("Firebase native Google ID-token exchange uses the documented native request URI", () => {
+  for (const [module, pkg] of [
+    ["smvcustomerproduction","customer"],
+    ["smvastrologerproduction","astrologer"],
+    ["smvadminproduction","admin"]
+  ]) {
+    const source = read(module + "/src/main/java/in/smvastroservices/" + pkg + "/NativeRoleActivity.java");
+    assert.ok(source.includes('.put("requestUri", "http://localhost")'), pkg);
+    assert.ok(!source.includes('.put("requestUri", "https://smvastroservices.in/")'), pkg);
+    assert.ok(source.includes('signInWithIdp?key='), pkg);
+  }
+  const google = read("smvroleslive/src/main/java/in/smvastroservices/live/GoogleSignIn.java");
+  assert.ok(google.includes("error.getClass().getSimpleName()"));
+});
