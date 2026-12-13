@@ -439,7 +439,8 @@ test('Push registration hashes tokens and refuses tokens owned by another accoun
   const canonical=response();
   await app.handlers.get('POST /live/push/register')(request({token:'astro',body:{token:canonicalToken,platform:'native-android'}}),canonical);
   assert.equal(canonical.statusCode,200);
-  const canonicalSaved=firestore.calls.writes.find(w=>w.path==='smv_push_tokens/'+(await sha(canonicalToken)));
+  const canonicalId=await sha(canonicalToken);
+  const canonicalSaved=firestore.calls.writes.find(w=>w.path==='smv_push_tokens/'+canonicalId);
   assert.equal(canonicalSaved.data.platform,'native-android');
 
   const takenStore=fixture({docs:{['smv_push_tokens/'+(await sha('g'.repeat(48)))]:{exists:true,data:{uid:'someone-else'}}}});
