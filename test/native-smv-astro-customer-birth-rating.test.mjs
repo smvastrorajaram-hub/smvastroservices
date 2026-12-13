@@ -40,10 +40,11 @@ test("Render public Astrologer directory supplies approved-review average and co
   assert.match(route, /review\.approved === true \|\| String\(review\.status \|\| ""\)\.toLowerCase\(\) === "approved"/);
   assert.match(route, /averageRating:typeof rating==="number"\?rating:0,reviewCount,ratingCount:reviewCount/);
 });
-test("Consult an Astrologer list uses Native gold stars and displays review count", () => {
-  assert.ok(customer.includes('kit.addStars(astrologerCard, ratingLabel, String.valueOf(reviewCount))'));
-  assert.ok(customer.includes('a.optDouble("rating", Double.NaN)'));
-  assert.ok(customer.includes('a.optInt("reviewCount", a.optInt("ratingCount", 0))'));
+test("Consult an Astrologer list shows the rating beside the availability status", () => {
+  assert.ok(customer.includes('addStatusAndRatingRow(astrologerCard, a)'));
+  assert.ok(customer.includes('JsonView.starsText(average)'));
+  assert.ok(customer.includes('source.optDouble("rating", Double.NaN)'));
+  assert.ok(customer.includes('source.optInt("reviewCount", source.optInt("ratingCount", 0))'));
 });
 test("Native ASTRO user interface is English-only and Login/Register copy is provider-neutral", () => {
   assert.doesNotMatch(activity, /[\u0B80-\u0BFF]/);
