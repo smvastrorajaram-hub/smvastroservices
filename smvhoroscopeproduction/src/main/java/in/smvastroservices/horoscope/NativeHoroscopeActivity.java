@@ -344,6 +344,12 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         calculate.setEnabled(false);
+        lastInput = null;
+        lastResult = null;
+        lastGochara = null;
+        if (resultHost != null) resultHost.removeAllViews();
+        showReportActions();
+        output.setVisibility(View.GONE);
         status.setText(englishResult ? "Calculating the complete horoscope…" : "முழுமையான ஜாதகக் கணக்கீடு நடைபெறுகிறது…");
         try {
             JSONObject input = NativeInputParser.createInput(date.getText().toString(),
@@ -355,7 +361,6 @@ public final class NativeHoroscopeActivity extends Activity {
             Date now = new Date();
             input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
             input.put("dailyTime", new SimpleDateFormat("HH:mm:ss", Locale.US).format(now));
-            lastInput = new JSONObject(input.toString());
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 if (error != null) {
                     calculate.setEnabled(true);
@@ -364,6 +369,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     output.setText(rootMessage(error));
                     return;
                 }
+                lastInput = new JSONObject(input.toString());
                 lastResult = result;
                 lastGochara = null;
                 loadGochara(input, result);
