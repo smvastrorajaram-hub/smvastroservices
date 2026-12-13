@@ -12,7 +12,7 @@ on:
         description: "App version: v1.0, v1.1, etc. A major-only value such as v3 is normalized to v3.0"
         required: true
         type: string
-        default: "v8.1"
+        default: "v8.2"
       build_signed_release:
         description: "Build the permanent signed Release APK (requires all four repository Actions secrets)"
         required: true
@@ -141,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SMV_FIREBASE_ANDROID_APP_ID: ${{ vars.SMV_FIREBASE_ANDROID_APP_ID || '1:299081899217:android:09e43164cfdd015ba539f0' }}
-      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' && 'v8.1') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
+      SMV_ANDROID_VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version_name || (github.event_name == 'push' && github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213' && 'v8.2') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/android-launcher-mask-background-20261103' && 'v1.7') || vars.SMV_ANDROID_VERSION_NAME || 'v1.7' }}
       SMV_SIGNED_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/smv-astro-native-dashboards-pr850-20261213')) || github.event_name == 'pull_request' }}
     steps:
       - name: Checkout
@@ -158,6 +158,8 @@ jobs:
           test/android-permanent-release.test.mjs
           test/native-smv-astro-customer-dashboard.test.mjs
           test/native-smv-astro-dashboards-pr850.test.mjs
+          test/native-smv-astro-dashboard-fixes.test.mjs
+          cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
 
       - name: Normalize manually entered SMV ASTRO Android version
         if: ${{ github.event_name == 'workflow_dispatch' }}

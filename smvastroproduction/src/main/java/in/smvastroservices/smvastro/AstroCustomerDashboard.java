@@ -39,7 +39,7 @@ public final class AstroCustomerDashboard {
         kit.card("My Live Sessions", "Active and past Call/Chat sessions, receipts and reviews", this::sessions);
         kit.card("Live & Booked Call / Chat", "Pending live bookings and scheduled appointments", this::bookings);
         kit.card("Private Chat", "Paid questions and astrologer answers", this::privateQuestions);
-        kit.card("My Reviews", "Reviews you submitted", () -> generic("My Reviews", "/customer/reviews"));
+        kit.card("My Reviews", "Ratings and review messages you submitted", this::myReviews);
         kit.card("My Profile", "Name, verified email and account details", this::profile);
         kit.card("Session Receipts", "Completed Live Call Chat billing history", this::receipts);
         kit.button("Refresh Dashboard", this::show);
@@ -83,6 +83,56 @@ public final class AstroCustomerDashboard {
             JSONObject data = api.get(path);
             kit.ui(() -> { JsonView.object(kit, data, 0); kit.say(""); });
         });
+    }
+
+    private void myReviews() {
+        kit.begin("My Reviews");
+        kit.heading("My Reviews");
+        kit.button("Refresh", this::myReviews);
+        kit.button("Back", this::show);
+        kit.task("Loading your submitted reviews...", () -> {
+            JSONObject response = api.get("/customer/reviews");
+            JSONArray reviews = response.optJSONArray("reviews");
+            kit.ui(() -> {
+                if (reviews == null || reviews.length() == 0) {
+                    kit.note("நீங்கள் இதுவரை எந்த மதிப்புரையும் சமர்ப்பிக்கவில்லை.");
+                } else {
+                    renderCustomerReviewBatch(reviews, 0);
+                }
+                kit.say("");
+            });
+        });
+    }
+
+    private void renderCustomerReviewBatch(JSONArray reviews, int start) {
+        int end = Math.min(start + 20, reviews.length());
+        for (int i = start; i < end; i++) {
+            JSONObject review = reviews.optJSONObject(i);
+            if (review == null) continue;
+            String astrologerName = review.optString("astrologerName", "Astrologer").trim();
+            if (astrologerName.isEmpty()) astrologerName = "Astrologer";
+            String service = review.optString("sourceLabel", "").trim();
+            if (service.isEmpty()) service = Kit.readable(review.optString("sourceType", "Customer Review"));
+            double rating = review.optDouble("rating", 0d);
+            if (!Double.isFinite(rating)) rating = 0d;
+            rating = Math.max(0d, Math.min(5d, rating));
+            String reviewText = review.optString("review",
+                    review.optString("comment", review.optString("feedback", ""))).trim();
+            String rawStatus = review.optString("status", "").trim().toLowerCase(Locale.ROOT);
+            if (rawStatus.isEmpty()) rawStatus = review.optBoolean("approved") ? "approved" : "pending";
+            String status = "approved".equals(rawStatus) || review.optBoolean("approved")
+                    ? "Approved" : (rawStatus.contains("reject") ? "Rejected" : "Pending Admin Approval");
+
+            LinearLayout box = kit.recordBox();
+            kit.addTitleRow(box, astrologerName, service, "", false);
+            if (rating > 0d) kit.addStars(box, String.format(Locale.US, "%.1f", rating), "");
+            else kit.addParagraph(box, "Rating not available");
+            kit.addParagraph(box, reviewText.isEmpty() ? "Review text is not available for this record." : reviewText);
+            kit.addRow(box, "Status", status, null);
+        }
+        if (end < reviews.length()) {
+            kit.buttonOnce("Load more (" + (reviews.length() - end) + ")", () -> renderCustomerReviewBatch(reviews, end));
+        }
     }
 
     private void openRoom(JSONObject session) {
@@ -187,7 +237,7 @@ public final class AstroCustomerDashboard {
             if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
             String langs = langBuilder.toString();
             LinearLayout astrologerCard = kit.recordBox();
-            JsonView.fill(kit, astrologerCard, a);
+            JsonView.fill(kit, astrologerCard, AstroNativeProfileView.singleBiography(a));
             kit.boxButton(astrologerCard, "Open Profile", Kit.TONE_NEUTRAL, () -> astrologerActions(a));
 
         }
@@ -198,7 +248,7 @@ public final class AstroCustomerDashboard {
     private void astrologerActions(JSONObject a) {
         kit.begin(a.optString("name"));
         kit.heading(a.optString("name"));
-        JsonView.card(kit, a);
+        JsonView.card(kit, AstroNativeProfileView.singleBiography(a));
         kit.button("Live Call", () -> liveForm(a, "call"));
         kit.button("Live Chat", () -> liveForm(a, "chat"));
         kit.button("Book a Call or Chat", () -> bookForm(a));

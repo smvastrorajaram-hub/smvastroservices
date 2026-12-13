@@ -9,6 +9,9 @@ on:
       - "smvlive/**"
       - "test/native-smv-astro-customer-dashboard.test.mjs"
       - "test/native-smv-astro-dashboards-pr850.test.mjs"
+      - "test/native-smv-astro-dashboard-fixes.test.mjs"
+      - "cloudflare/backend-api/src/legacy-dashboard-read-routes.mjs"
+      - "cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs"
       - "test/android-permanent-release.test.mjs"
       - ".github/workflows/validate-smv-astro-native-dashboards-only.yml"
   workflow_dispatch:
@@ -36,6 +39,8 @@ jobs:
           test/android-permanent-release.test.mjs
           test/native-smv-astro-customer-dashboard.test.mjs
           test/native-smv-astro-dashboards-pr850.test.mjs
+          test/native-smv-astro-dashboard-fixes.test.mjs
+          cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
 
       - name: Java 17
         uses: actions/setup-java@v4

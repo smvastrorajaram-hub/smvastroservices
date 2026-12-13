@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const hostPath = "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java";
+const astrologerPath = "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java";
+const customerPath = "smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java";
+
+test("SMV ASTRO Native home exposes Google sign-in and exchanges the token with Firebase", () => {
+  const host = read(hostPath);
+  const home = host.slice(host.indexOf("private void showHome("), host.indexOf("private void showCustomerForm("));
+  assert.match(home, /googleButton\("Continue with Google/);
+  assert.match(home, /googleLogin\(\)/);
+  assert.match(host, /AstroNativeGoogleSignIn\.start\(this, BuildConfig\.SMV_GOOGLE_WEB_CLIENT_ID/);
+  assert.match(host, /signInWithIdp\?key=/);
+  assert.match(host, /api\.adoptAuth\(auth, authenticatedEmail\)/);
+  const helper = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroNativeGoogleSignIn.java");
+  assert.match(helper, /GetSignInWithGoogleOption/);
+  assert.match(helper, /GoogleIdTokenCredential/);
+  const gradle = read("smvastroproduction/build.gradle");
+  assert.match(gradle, /androidx\.credentials:credentials:1\.3\.0/);
+  assert.match(gradle, /googleid:1\.1\.1/);
+});
+
+test("SMV ASTRO Native buttons, cards and blank status area are compact", () => {
+  const ui = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java");
+  assert.match(ui, /setMinHeight\(dp\(button,44\)\)/);
+  assert.match(ui, /setMinHeight\(dp\(view,44\)\)/);
+  assert.match(ui, /styleGoogleButton/);
+  const host = read(hostPath);
+  assert.match(host, /view\.setMinHeight\(dp\(48\)\)/);
+  assert.match(host, /message\.setVisibility\(android\.view\.View\.GONE\)/);
+  assert.match(host, /message\.setVisibility\(value\.isEmpty\(\) \? android\.view\.View\.GONE : android\.view\.View\.VISIBLE\)/);
+});
+
+test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
+  const source = read(astrologerPath);
+  const profileStart = source.indexOf("private void profileSummary()");
+  const profileEnd = source.indexOf("// ------------------------------------------------------------------ availability", profileStart);
+  assert.ok(profileStart >= 0 && profileEnd > profileStart);
+  const profile = source.slice(profileStart, profileEnd);
+  assert.doesNotMatch(profile, /Approval & Quiz Status/);
+  assert.doesNotMatch(profile, /qualification-config/);
+  const qualificationStart = source.indexOf("private void qualification()");
+  const qualification = source.slice(qualificationStart, profileStart);
+  assert.match(qualification, /visible\.remove\("formUrl"\)/);
+  assert.match(qualification, /visible\.remove\("syncWebAppUrl"\)/);
+});
+
+test("Astrologer withdrawal screen uses ₹300 minimum", () => {
+  const source = read(astrologerPath);
+  assert.match(source, /numberField\("Withdrawal amount \(₹\) • Minimum ₹300", "300"\)/);
+  assert.match(source, /if \(v < 300\)/);
+});
+
+test("Customer My Reviews renders the submitted ratings and messages", () => {
+  const source = read(customerPath);
+  assert.match(source, /private void myReviews\(\)/);
+  assert.match(source, /api\.get\("\/customer\/reviews"\)/);
+  assert.match(source, /renderCustomerReviewBatch\(reviews, 0\)/);
+  assert.match(source, /optString\("review"/);
+  assert.match(source, /addStars\(box/);
+  assert.match(source, /addRow\(box, "Status", status, null\)/);
+  assert.doesNotMatch(source, /generic\("My Reviews", "\/customer\/reviews"\)/);
+});
+
+test("Customer Consult and Astrologer Public Profile render one normalized biography", () => {
+  const profile = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroNativeProfileView.java");
+  assert.match(profile, /first\(source, "profileDescription", "bio", "about", "description"\)/);
+  assert.match(profile, /"bio".equals\(key\)/);
+  assert.match(profile, /"about".equals\(key\)/);
+  assert.match(read(customerPath), /singleBiography\(a\)/);
+  assert.match(read(astrologerPath), /singleBiography\(mine\)/);
+});

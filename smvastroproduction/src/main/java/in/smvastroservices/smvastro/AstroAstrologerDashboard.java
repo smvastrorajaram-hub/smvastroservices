@@ -211,7 +211,7 @@ public final class AstroAstrologerDashboard {
         kit.card("Open Questions", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
         kit.card("Earnings & Withdrawals", "Earnings history and withdrawal requests.", this::earnings);
         kit.card("Payout Method", "Update bank or UPI payout details.", this::payout);
-        kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
+        kit.card("Qualification & Approval Status", "Qualification and approval status.", this::qualification);
         kit.card("My Public Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
         kit.button("Refresh Dashboard", this::show);
         kit.button("Logout", () -> host.logout(""));
@@ -229,14 +229,31 @@ public final class AstroAstrologerDashboard {
     }
 
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
+    private void qualification() {
+        kit.begin("Qualification & Approval Status");
+        kit.heading("Qualification & Approval Status");
+        kit.button("Refresh", this::qualification);
+        kit.button("Back", this::show);
+        kit.task("Loading qualification and approval status...", () -> {
+            JSONObject response = api.get("/astrologer/qualification-config");
+            JSONObject visible = new JSONObject(response.toString());
+            visible.remove("formUrl");
+            visible.remove("syncWebAppUrl");
+            kit.ui(() -> {
+                JsonView.object(kit, visible, 0);
+                kit.say("");
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ public profile only
     private void profileSummary() {
-        kit.begin("My Astrologer Profile");
-        kit.heading("Profile & Qualification");
-        kit.note("Public profile descriptions are managed under Admin permissions and approval.");
+        kit.begin("My Public Profile");
+        kit.heading("My Public Profile");
+        kit.note("Your approved public profile details.");
         kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
-        kit.task("Loading profile and qualification details...", () -> {
-            JSONObject qualification = api.get("/astrologer/qualification-config");
+        kit.task("Loading public profile...", () -> {
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
             JSONObject mine = null;
@@ -247,14 +264,11 @@ public final class AstroAstrologerDashboard {
                 String uid = candidate.optString("uid");
                 if (api.uid().equals(id) || api.uid().equals(uid)) { mine = candidate; break; }
             }
-            JSONObject profile = mine;
+            JSONObject profile = AstroNativeProfileView.singleBiography(mine);
+            boolean profileAvailable = mine != null;
             kit.ui(() -> {
-                kit.heading("Approval & Quiz Status");
-                JsonView.object(kit, qualification, 0);
-                if (profile != null) {
-                    kit.heading("Current Public Profile");
-                    JsonView.card(kit, profile);
-                } else kit.note("Your public profile is not listed. Qualification and approval details are shown above.");
+                if (profileAvailable) JsonView.card(kit, profile);
+                else kit.note("Your approved public profile is not currently visible.");
                 kit.say("");
             });
         });
@@ -456,10 +470,10 @@ public final class AstroAstrologerDashboard {
     private void earnings() {
         kit.begin("Earnings & Withdrawals");
         kit.heading("Earnings & Withdrawals");
-        EditText amount = kit.numberField("Withdrawal amount (₹)", "100");
+        EditText amount = kit.numberField("Withdrawal amount (₹) • Minimum ₹300", "300");
         kit.button("Request Withdrawal", () -> {
             double v = Kit.number(amount);
-            if (v <= 0) { kit.say("Enter an amount."); return; }
+            if (v < 300) { kit.say("Minimum withdrawal amount is ₹300."); return; }
             kit.task("Sending withdrawal request...", () -> {
                 JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) / 100d), 60000);
                 kit.ui(() -> { earnings(); kit.say("Withdrawal request received: " + r.optString("withdrawalId", r.optString("paymentId"))); });

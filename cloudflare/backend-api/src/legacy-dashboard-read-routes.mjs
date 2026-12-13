@@ -199,12 +199,24 @@ export function registerLegacyDashboardReadRoutes({ app, firestore, identityServ
         filters: [{ field: 'customerId', op: '==', value: safeUid(user) }],
         limit: 200
       });
-      const reviews = documents.map(document => ({
-        id: document.id,
-        questionId: String(document.data?.questionId || ''),
-        ...(document.data?.sessionId ? { sessionId: String(document.data.sessionId) } : {}),
-        ...(document.data?.sourceType ? { sourceType: String(document.data.sourceType) } : {})
-      })).filter(item => item.questionId);
+      const reviews = documents.map(document => {
+        const data = document.data || {};
+        const status = String(data.status || (data.approved === true ? 'approved' : 'pending')).trim().slice(0, 40);
+        const rawRating = Number(data.rating || 0);
+        return {
+          id: document.id,
+          questionId: String(data.questionId || ''),
+          ...(data.sessionId ? { sessionId: String(data.sessionId) } : {}),
+          sourceType: String(data.sourceType || '').slice(0, 40),
+          sourceLabel: String(data.sourceLabel || '').slice(0, 60),
+          astrologerName: String(data.astrologerName || 'Astrologer').slice(0, 100),
+          rating: Number.isFinite(rawRating) ? Math.max(0, Math.min(5, rawRating)) : 0,
+          review: String(data.review || data.comment || data.feedback || '').trim().slice(0, 4000),
+          status,
+          approved: data.approved === true || status.toLowerCase() === 'approved',
+          createdAt: data.createdAt || null
+        };
+      }).filter(item => item.questionId);
       return res.set('Cache-Control', 'no-store').json({ success: true, reviews });
     } catch (error) {
       return sendError(res, error, 'Unable to load customer review status.');

@@ -143,6 +143,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         NativeUi.addHeader(page, this, "SMV ASTRO", subtitle);
         message = new TextView(this);
         NativeUi.styleStatus(message);
+        message.setVisibility(android.view.View.GONE);
         page.addView(message, params());
         setContentView(scroll);
     }
@@ -153,6 +154,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         email = field("Email / மின்னஞ்சல்", "name@example.com", false);
         password = field("Password / கடவுச்சொல்", "Password", true);
         button("Login / உள்நுழை", () -> login());
+        googleButton("Continue with Google / Google மூலம் உள்நுழை", () -> googleLogin());
         button("Forgot Password / கடவுச்சொல் மறந்துவிட்டதா?", () -> sendPasswordReset());
         registrationCard("Customer Registration", 0xFF1769AA, () -> showCustomerForm());
         registrationCard("Astrologer Registration", 0xFF8E244D, () -> showAstrologerForm());
@@ -228,6 +230,44 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         });
     }
 
+    private void googleLogin() {
+        setMessage("Google கணக்கைத் தேர்வு செய்க...");
+        AstroNativeGoogleSignIn.start(this, BuildConfig.SMV_GOOGLE_WEB_CLIENT_ID,
+                new AstroNativeGoogleSignIn.Callback() {
+                    @Override public void onSuccess(String googleIdToken) {
+                        task("Google மூலம் உள்நுழைகிறது...", () -> {
+                            String postBody = "id_token=" + Uri.encode(googleIdToken) + "&providerId=google.com";
+                            JSONObject requestBody = new JSONObject()
+                                    .put("postBody", postBody)
+                                    .put("requestUri", "http://localhost")
+                                    .put("returnSecureToken", true)
+                                    .put("returnIdpCredential", true);
+                            JSONObject auth;
+                            try {
+                                auth = post(FIREBASE + "signInWithIdp?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
+                                        requestBody, null);
+                            } catch (Exception signInError) {
+                                String detail = String.valueOf(signInError.getMessage());
+                                boolean needsLink = detail.contains("EMAIL_EXISTS")
+                                        || detail.contains("FEDERATED_USER_ID_ALREADY_LINKED");
+                                String existingEmail = val(email);
+                                String existingPassword = val(password);
+                                if (!needsLink || existingEmail.isEmpty() || existingPassword.isEmpty()) {
+                                    if (needsLink) throw new Exception("இந்த Email-க்கு ஏற்கனவே account உள்ளது. Email மற்றும் Password உள்ளிட்டு Google மூலம் மீண்டும் உள்நுழைந்து link செய்யவும்.");
+                                    throw signInError;
+                                }
+                                JSONObject existing = post(FIREBASE + "signInWithPassword?key=" + BuildConfig.SMV_FIREBASE_API_KEY,
+                                        new JSONObject().put("email", existingEmail).put("password", existingPassword).put("returnSecureToken", true), null);
+                                requestBody.put("idToken", existing.getString("idToken"));
+                                auth = post(FIREBASE + "signInWithIdp?key=" + BuildConfig.SMV_FIREBASE_API_KEY, requestBody, null);
+                            }
+                            authorize(auth);
+                        });
+                    }
+                    @Override public void onError(String errorMessage) { setMessage(errorMessage); }
+                });
+    }
+
     private void sendPasswordReset() {
         String address = val(email).trim();
         if (address.isEmpty()) {
@@ -286,7 +326,9 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
 
     private void authorize(JSONObject auth) throws Exception {
         String token = auth.getString("idToken");
-        api.adoptAuth(auth, val(email));
+        String authenticatedEmail = auth.optString("email", "").trim();
+        if (authenticatedEmail.isEmpty()) authenticatedEmail = val(email);
+        api.adoptAuth(auth, authenticatedEmail);
         // Use the same Admin-SDK-backed role resolver as the SMV ASTRO website.
         // It also recognises existing legacy astrologer profiles without moving accounts.
         JSONObject result = get(AUTHZ, token);
@@ -789,20 +831,30 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         view.setAllCaps(false);
         view.setText(title);
         view.setTextColor(Color.WHITE);
-        view.setTextSize(16);
+        view.setTextSize(14);
         view.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         view.setGravity(android.view.Gravity.CENTER);
-        view.setMinHeight(dp(66));
-        view.setPadding(dp(16), dp(14), dp(16), dp(14));
+        view.setMinHeight(dp(48));
+        view.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable background = new GradientDrawable();
         background.setColor(fillColor);
-        background.setCornerRadius(dp(14));
-        background.setStroke(dp(2), 0xFFE7D7C4);
+        background.setCornerRadius(dp(12));
+        background.setStroke(dp(1), 0xFFE7D7C4);
         view.setBackground(background);
-        view.setElevation(dp(3));
+        view.setElevation(dp(1));
         view.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams lp = params();
         lp.topMargin = dp(10);
+        page.addView(view, lp);
+    }
+
+    private void googleButton(String label, Runnable action) {
+        Button view = new Button(this);
+        view.setText(label);
+        NativeUi.styleGoogleButton(view);
+        view.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = params();
+        lp.topMargin = dp(6);
         page.addView(view, lp);
     }
 
@@ -810,7 +862,7 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
         Button view = new Button(this); view.setAllCaps(false); view.setText(title + "\n" + detail);
         NativeUi.styleCard((TextView) view); view.setGravity(android.view.Gravity.CENTER_VERTICAL);
         view.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(9); page.addView(view, lp);
+        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(7); page.addView(view, lp);
     }
     private EditText field(String label, String hint, boolean secret) {
         TextView caption = new TextView(this); NativeUi.styleLabel(caption); caption.setText(label); page.addView(caption, params());
@@ -822,9 +874,14 @@ public final class NativeAstroDashboardActivity extends Activity implements Host
     private void button(String label, Runnable action) {
         Button view = new Button(this); view.setText(label); NativeUi.styleButton(view);
         view.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(8); page.addView(view, lp);
+        LinearLayout.LayoutParams lp = params(); lp.topMargin = dp(6); page.addView(view, lp);
     }
-    private void setMessage(String text) { if (message != null) message.setText(text); }
+    private void setMessage(String text) {
+        if (message == null) return;
+        String value = text == null ? "" : text.trim();
+        message.setText(value);
+        message.setVisibility(value.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+    }
     private LinearLayout.LayoutParams params() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
