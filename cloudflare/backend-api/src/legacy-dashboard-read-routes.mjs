@@ -225,19 +225,45 @@ export function registerLegacyDashboardReadRoutes({ app, firestore, identityServ
 
   app.get('/public/astrologers/:astrologerId/reviews', async (req, res) => {
     const astrologerId = String(req.params?.astrologerId || '').trim();
-    if (!astrologerId || astrologerId.length > 160 || /[\/\u0000-\u001f]/.test(astrologerId)) {
+    if (!astrologerId || astrologerId.length > 160 || /[\\/\\u0000-\\u001f]/.test(astrologerId)) {
       return res.status(400).set('Cache-Control', 'no-store').json({ success: false, error: 'Astrologer ID is required.' });
     }
     try {
       const documents = await firestore.runQuery({
         collectionPath: 'smv_reviews',
         filters: [{ field: 'astrologerId', op: '==', value: astrologerId }],
-        limit: 100
+        orderBy: [{ field: 'createdAt', direction: 'desc' }],
+        limit: 1000
       });
-      const reviews = documents.map(document => ({ id: document.id, ...(document.data || {}) }))
-        .filter(review => review.approved === true || String(review.status || '').toLowerCase() === 'approved');
+      const reviews = documents.map(document => {
+        const data = document.data || {};
+        const approved = data.approved === true || String(data.status || '').toLowerCase() === 'approved';
+        if (!approved) return null;
+        const rawRating = Number(data.rating || 0);
+        const rating = Number.isFinite(rawRating) ? Math.max(0, Math.min(5, rawRating)) : 0;
+        return {
+          id: document.id,
+          rating,
+          review: String(data.review || data.comment || data.feedback || '').trim().slice(0, 4000),
+          customerName: String(data.customerName || data.name || 'Verified Customer').slice(0, 100),
+          astrologerName: String(data.astrologerName || 'Astrologer').slice(0, 100),
+          sourceType: String(data.sourceType || '').slice(0, 40),
+          sourceLabel: String(data.sourceLabel || '').slice(0, 60),
+          createdAt: data.createdAt || null,
+          verified: data.verified === true
+        };
+      }).filter(Boolean);
+      const rated = reviews.filter(review => review.rating > 0);
+      const total = rated.reduce((sum, review) => sum + review.rating, 0);
       return res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
-        .json({ success: true, astrologerId, reviews });
+        .json({
+          success: true,
+          astrologerId,
+          reviewCount: reviews.length,
+          ratingCount: rated.length,
+          averageRating: rated.length ? total / rated.length : 0,
+          reviews
+        });
     } catch (error) {
       return sendError(res, error, 'Unable to load astrologer reviews.');
     }
