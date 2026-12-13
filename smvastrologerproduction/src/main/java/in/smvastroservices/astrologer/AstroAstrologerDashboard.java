@@ -230,8 +230,6 @@ public final class AstroAstrologerDashboard {
 
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
     private void profileSummary() {
-        kit.begin("My Astrologer Profile");
-        kit.heading("Pro    private void profileSummary() {
         kit.begin("Astrologer Details & Availability");
         kit.heading("Astrologer Details");
         kit.note("Your public profile, qualification status, service prices, ratings and availability.");
@@ -505,7 +503,8 @@ public final class AstroAstrologerDashboard {
     }
 
     // ------------------------------------------------------------------ bookings
-availability() {
+    // ------------------------------------------------------------------ availability
+    private void availability() {
         kit.begin("Availability");
         kit.heading("Availability");
         Spinner status = kit.choice("Status", "online", "busy", "offline");
