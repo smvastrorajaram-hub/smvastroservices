@@ -48,6 +48,39 @@ test("Native Google sign-in matches the gold action buttons and Astrologer Bio i
   assert.match(bioField, /setMinHeight\(dp\(124\)\)/);
 });
 
+test("Customer Astrologer profile actions are compact and Live modes respect public availability", () => {
+  const source = read(customerPath);
+  const start = source.indexOf("private void astrologerActions");
+  const end = source.indexOf("private static String ratingStars", start);
+  assert.ok(start >= 0 && end > start);
+  const screen = source.slice(start, end);
+  assert.match(screen, /"online"\.equalsIgnoreCase\(a\.optString\("availabilityStatus", "offline"\)\)/);
+  assert.match(screen, /online && a\.optBoolean\("liveCallEnabled", false\)/);
+  assert.match(screen, /online && a\.optBoolean\("liveChatEnabled", false\)/);
+  assert.match(screen, /compactActionRow\(details\)/);
+  assert.match(screen, /addCompactActionButton\(bookingActions, "Book Call \/ Chat"/);
+  assert.doesNotMatch(screen, /kit\.button\("Live Call"/);
+  assert.doesNotMatch(screen, /kit\.button\("Live Chat"/);
+});
+
+test("Astrologer Details owns Live service toggles; status is automatic and Busy is not selectable", () => {
+  const source = read(astrologerPath);
+  assert.match(source, /Astrologer Details & Availability/);
+  assert.match(source, /renderAvailabilityControls\(availability\)/);
+  const start = source.indexOf("private void renderAvailabilityControls");
+  const end = source.indexOf("// -------------------------", start);
+  assert.ok(start >= 0 && end > start);
+  const controls = source.slice(start, end);
+  assert.match(controls, /kit\.choice\("Live Call", "ON", "OFF"\)/);
+  assert.match(controls, /kit\.choice\("Live Chat", "ON", "OFF"\)/);
+  assert.doesNotMatch(controls, /kit\.choice\("Status"/);
+  assert.doesNotMatch(controls, /"busy", "offline"/);
+  assert.match(controls, /callEnabled \|\| chatEnabled \? "online" : "offline"/);
+  assert.match(controls, /"Busy \(automatic\)"/);
+  const home = source.slice(source.indexOf("public void show()"), source.indexOf("private void generic"));
+  assert.doesNotMatch(home, /Set Online, Busy or Offline/);
+});
+
 test("Astrologer Public Profile omits Approval and Quiz Status and hides both setup URLs in Qualification", () => {
   const source = read(astrologerPath);
   const profileStart = source.indexOf("private void profileSummary()");
