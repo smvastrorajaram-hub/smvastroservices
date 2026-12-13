@@ -263,7 +263,7 @@ public final class AstroAstrologerDashboard {
         kit.begin("Astrologer Dashboard");
         kit.heading("Astrologer Dashboard");
         kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
-        kit.card("Availability & Live Call/Chat ON-OFF", "Set Online, Busy or Offline and control Live Call and Live Chat.", this::availability);
+        kit.card("Astrologer Details & Availability", "View your public profile and turn Live Call / Live Chat on or off.", this::profileSummary);
         kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
         kit.card("Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
         kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
@@ -308,12 +308,12 @@ public final class AstroAstrologerDashboard {
 
     // ------------------------------------------------------------------ public profile only
     private void profileSummary() {
-        kit.begin("My Public Profile");
-        kit.heading("My Public Profile");
-        kit.note("Your approved public profile details.");
+        kit.begin("Astrologer Details & Availability");
+        kit.heading("Astrologer Details");
+        kit.note("Your approved public profile and Live Call / Live Chat settings.");
         kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
-        kit.task("Loading public profile...", () -> {
+        kit.task("Loading Astrologer details and availability...", () -> {
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
             JSONObject mine = null;
@@ -324,39 +324,70 @@ public final class AstroAstrologerDashboard {
                 String uid = candidate.optString("uid");
                 if (api.uid().equals(id) || api.uid().equals(uid)) { mine = candidate; break; }
             }
+            JSONObject availabilityResponse = api.get("/astrologer/availability");
+            JSONObject availability = availabilityResponse.optJSONObject("availability") != null
+                    ? availabilityResponse.optJSONObject("availability") : availabilityResponse;
             JSONObject profile = AstroNativeProfileView.singleBiography(mine);
             boolean profileAvailable = mine != null;
             kit.ui(() -> {
                 if (profileAvailable) JsonView.card(kit, profile);
                 else kit.note("Your approved public profile is not currently visible.");
+                renderAvailabilityControls(availability);
                 kit.say("");
             });
         });
     }
 
-    // ------------------------------------------------------------------ availability
-    private void availability() {
-        kit.begin("Availability");
-        kit.heading("Availability");
-        Spinner status = kit.choice("Status", "online", "busy", "offline");
+    /**
+     * Availability is derived from the service switches: either switch ON means Online;
+     * both OFF means Offline. Busy is display-only and is set automatically by active sessions.
+     */
+    private void renderAvailabilityControls(JSONObject initial) {
+        kit.heading("Live Call / Live Chat Availability");
         Spinner call = kit.choice("Live Call", "ON", "OFF");
         Spinner chat = kit.choice("Live Chat", "ON", "OFF");
-        kit.button("Save", () -> kit.task("Saving...", () -> {
-            api.post("/astrologer/availability", new JSONObject().put("availabilityStatus", Kit.selected(status))
-                .put("liveCallEnabled", "ON".equals(Kit.selected(call))).put("liveChatEnabled", "ON".equals(Kit.selected(chat))));
-            kit.ui(() -> kit.say("Saved."));
-        }));
-        kit.button("Back", this::show);
-        kit.quiet(() -> {
-            JSONObject a = api.get("/astrologer/availability");
-            JSONObject d = a.optJSONObject("availability") != null ? a.optJSONObject("availability") : a;
+        android.widget.TextView currentStatus = kit.note("Status: Loading...");
+        boolean[] hasActiveSession = { initial.optInt("activeSessionCount", 0) > 0 };
+        call.setSelection(initial.optBoolean("liveCallEnabled", false) ? 0 : 1);
+        chat.setSelection(initial.optBoolean("liveChatEnabled", false) ? 0 : 1);
+
+        Runnable updateStatusPreview = () -> {
+            boolean enabled = "ON".equals(Kit.selected(call)) || "ON".equals(Kit.selected(chat));
+            String label = hasActiveSession[0] ? "Busy (automatic)"
+                    : enabled ? "Online" : "Offline";
+            currentStatus.setText("Current Status: " + label);
+        };
+        android.widget.AdapterView.OnItemSelectedListener selectionChanged =
+                new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override public void onItemSelected(android.widget.AdapterView<?> parent,
+                            android.view.View view, int position, long id) {
+                        updateStatusPreview.run();
+                    }
+                    @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                        updateStatusPreview.run();
+                    }
+                };
+        call.setOnItemSelectedListener(selectionChanged);
+        chat.setOnItemSelectedListener(selectionChanged);
+        updateStatusPreview.run();
+
+        kit.button("Save Availability", () -> kit.task("Saving availability...", () -> {
+            boolean callEnabled = "ON".equals(Kit.selected(call));
+            boolean chatEnabled = "ON".equals(Kit.selected(chat));
+            String requestedStatus = callEnabled || chatEnabled ? "online" : "offline";
+            JSONObject saved = api.post("/astrologer/availability",
+                    new JSONObject().put("availabilityStatus", requestedStatus)
+                            .put("liveCallEnabled", callEnabled).put("liveChatEnabled", chatEnabled));
             kit.ui(() -> {
-                String s = d.optString("availabilityStatus", "offline");
-                status.setSelection("online".equals(s) ? 0 : "busy".equals(s) ? 1 : 2);
-                call.setSelection(d.optBoolean("liveCallEnabled") ? 0 : 1);
-                chat.setSelection(d.optBoolean("liveChatEnabled") ? 0 : 1);
+                hasActiveSession[0] = saved.optInt("activeSessionCount", 0) > 0;
+                String finalStatus = saved.optString("availabilityStatus",
+                        hasActiveSession[0] ? "busy" : requestedStatus);
+                currentStatus.setText("Current Status: " +
+                        ("busy".equalsIgnoreCase(finalStatus) ? "Busy (automatic)" :
+                                "online".equalsIgnoreCase(finalStatus) ? "Online" : "Offline"));
+                kit.say("Availability saved.");
             });
-        });
+        }));
     }
 
     // ------------------------------------------------------------------ bookings
