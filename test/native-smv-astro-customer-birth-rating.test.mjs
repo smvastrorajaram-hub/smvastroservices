@@ -33,7 +33,7 @@ test("Public Astrologer directory returns approved-review average and count", ()
 });
 test("Render public Astrologer directory supplies approved-review average and count to Native APK", () => {
   const start = server.indexOf('app.get("/public/astrologers"');
-  const end = server.indexOf("\\n});", start);
+  const end = server.indexOf("\n});", start);
   assert.ok(start >= 0 && end > start);
   const route = server.slice(start, end);
   assert.match(route, /smv_reviews"\)\.orderBy\("createdAt","desc"\)\.limit\(1000\)\.get\(\)/);
