@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const customer = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
+const astrologer = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java");
+const api = read("smvlive/src/main/java/in/smvastroservices/live/SmvApi.java");
 const publicRoute = read("cloudflare/backend-api/src/legacy-route-parity-gap-routes.mjs");
 const publicTest = read("cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs");
 const server = read("server.js");
@@ -85,26 +87,38 @@ test("Website and Native directory receive the Start Session Count in a single l
   assert.match(customer, /Start Session Count: /);
 });
 
-test("Every SMV ASTRO Native Customer Birth Place box uses online-only searchable location suggestions", () => {
+test("Every Native Customer Place of Birth field shows live online suggestions in an inline list and accepts manual entry", () => {
   assert.match(customer, /EditText place = onlineLocationField\("Place of birth"\)/);
   assert.match(customer, /private EditText onlineLocationField\(String label\)/);
   assert.match(customer, /AutoCompleteTextView place = new AutoCompleteTextView/);
   assert.match(customer, /place\.setThreshold\(2\)/);
   assert.match(customer, /api\.getPublic\("\/api\/locations\/search\?q="/);
   assert.match(customer, /Uri\.encode\(query\)/);
-  assert.match(customer, /"rows"/);
-  assert.match(customer, /place\.setOnItemClickListener/);
-  assert.match(customer, /place\.setTag\(Boolean\.TRUE\)/);
-  assert.match(customer, /Choose a valid Place of Birth from the online suggestions/);
+  assert.match(customer, /suggestionsList\.addView\(option, optionParams\)/);
+  assert.match(customer, /option\.setOnClickListener/);
+  assert.match(customer, /choosePlace\.accept\(suggestion\)/);
+  assert.match(customer, /Manual entry is accepted/);
+  assert.doesNotMatch(customer, /Choose a valid Place of Birth from the online suggestions/);
+  assert.doesNotMatch(customer, /!Boolean\.TRUE\.equals\(f\[3\]\.getTag\(\)\)/);
   assert.doesNotMatch(customer, /NativeOfflinePlaceSearch|NativeOfflinePlaceDatabase/);
 });
 
-test("Online location search is debounced, clears stale results and never accepts typed-only values", () => {
-  assert.match(customer, /handler\.postDelayed\(pendingSearch\[0\], 400L\)/);
+test("Online location search is debounced, ignores stale results, tries both backends and allows manual typing", () => {
+  assert.match(customer, /handler\.postDelayed\(pendingSearch\[0\], 350L\)/);
   assert.match(customer, /generation != requestGeneration\[0\]/);
   assert.match(customer, /!query\.equals\(Kit\.text\(place\)\.trim\(\)\)/);
   assert.match(customer, /if \(applyingSelection\[0\]\) return/);
-  assert.match(customer, /if \(!Boolean\.TRUE\.equals\(f\[3\]\.getTag\(\)\)/);
-  assert.equal((customer.match(/birthFields\(""\)/g)||[]).length, 3,
-    "Live Call/Chat, Book Call/Chat and Private Chat must reuse the same online Location field.");
+  assert.match(customer, /birthPlace\.length\(\) < 2/);
+  assert.match(api, /rawRequest\(CLOUDFLARE \+ path/);
+  assert.match(api, /rawRequest\(RENDER \+ path/);
+  assert.equal((customer.match(/birthFields\(""/g)||[]).length, 3,
+    "Live Call/Chat, Book Call/Chat and Private Chat reuse the shared searchable birth place field.");
+});
+
+test("Astrologer Details & Availability includes all public reviews and one-line session counts", () => {
+  assert.match(astrologer, /api\.get\("\/public\/astrologers\//);
+  assert.match(astrologer, /kit\.button\("Ratings & Reviews"/);
+  assert.match(astrologer, /renderPublicReviewBatch\(reviews, 0\)/);
+  assert.match(astrologer, /Started Session Count: " \+ started \+ "    Active Session Count: "/);
+  assert.match(astrologer, /Private Chat Price: " \+ privatePrice/);
 });
