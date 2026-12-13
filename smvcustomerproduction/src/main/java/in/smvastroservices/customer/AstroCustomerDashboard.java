@@ -185,7 +185,7 @@ public final class AstroCustomerDashboard {
                     + "\nCall ₹" + a.optString("callPricePerMinute", "-") + "/min • Chat ₹" + a.optString("chatPricePerMinute", "-") + "/min",
                 () -> astrologerActions(a));
         }
-        if (end < list.length()) kit.button("மேலும் ஜோதிடர்கள் / Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
+        if (end < list.length()) kit.buttonOnce("மேலும் ஜோதிடர்கள் / Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
         kit.say("");
     }
 
@@ -259,7 +259,7 @@ public final class AstroCustomerDashboard {
             kit.card(ratingStars(review.optDouble("rating", 0d)),
                 message.isEmpty() ? "Rating only" : message, () -> { });
         }
-        if (end < reviews.length()) kit.button("மேலும் மதிப்புரைகள் / Load more (" + (reviews.length() - end) + ")", () -> renderReviewBatch(reviews, end));
+        if (end < reviews.length()) kit.buttonOnce("மேலும் மதிப்புரைகள் / Load more (" + (reviews.length() - end) + ")", () -> renderReviewBatch(reviews, end));
     }
 
     // ------------------------------------------------------------------ live request
