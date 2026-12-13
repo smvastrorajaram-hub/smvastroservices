@@ -338,22 +338,28 @@ public final class AstroCustomerDashboard {
             JSONArray sched = scheduled;
             kit.ui(() -> {
                 if (live == null || live.length() == 0) kit.note("Live booking எதுவும் இல்லை.");
-                else for (int i = 0; i < live.length(); i++) {
-                    JSONObject b = live.optJSONObject(i);
-                    if (b == null) continue;
-                    kit.note("Astrologer: " + b.optString("astrologerName") + "\nMode: " + b.optString("mode") + " • " + b.optString("minutes") + " min\nStatus: "
-                        + b.optString("status") + "\nBooking ID: " + b.optString("id"));
-                    if ("pending".equalsIgnoreCase(b.optString("status")))
-                        kit.button("Cancel Booking / ரத்து செய்", () -> kit.task("Cancelling…", () -> {
-                            api.post("/live/bookings/" + android.net.Uri.encode(b.optString("id")) + "/cancel", new JSONObject());
-                            kit.ui(this::bookings);
-                        }));
-                }
+                else renderLiveBookingBatch(live, 0);
                 kit.heading("Scheduled Appointments / திட்டமிட்ட முன்பதிவுகள்");
                 JsonView.records(kit, sched, "Scheduled appointment எதுவும் இல்லை.", 20);
                 kit.say("");
             });
         });
+    }
+
+    private void renderLiveBookingBatch(JSONArray bookings, int start) {
+        int end = Math.min(start + 20, bookings.length());
+        for (int i = start; i < end; i++) {
+            JSONObject booking = bookings.optJSONObject(i);
+            if (booking == null) continue;
+            kit.note("Astrologer: " + booking.optString("astrologerName") + "\nMode: " + booking.optString("mode") + " • " + booking.optString("minutes") + " min\nStatus: "
+                + booking.optString("status") + "\nBooking ID: " + booking.optString("id"));
+            if ("pending".equalsIgnoreCase(booking.optString("status")))
+                kit.button("Cancel Booking / ரத்து செய்", () -> kit.task("Cancelling…", () -> {
+                    api.post("/live/bookings/" + android.net.Uri.encode(booking.optString("id")) + "/cancel", new JSONObject());
+                    kit.ui(this::bookings);
+                }));
+        }
+        if (end < bookings.length()) kit.buttonOnce("மேலும் Live Bookings / Load more (" + (bookings.length() - end) + ")", () -> renderLiveBookingBatch(bookings, end));
     }
 
     private void sessions() {
@@ -493,28 +499,34 @@ public final class AstroCustomerDashboard {
             JSONArray list = api.get("/customer/private-chat/questions").optJSONArray("questions");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) kit.note("கேள்விகள் எதுவும் இல்லை.");
-                else for (int i = 0; i < list.length(); i++) {
-                    JSONObject q = list.optJSONObject(i);
-                    if (q == null) continue;
-                    String status = q.optString("status");
-                    String answer = q.optString("answer", q.optString("astrologerAnswer"));
-                    kit.note("Question ID: " + q.optString("questionId", q.optString("id")) + "\nPayment ID: " + q.optString("customerPaymentId", q.optString("paymentId", "—"))
-                        + "\nAstrologer: " + q.optString("astrologerName", q.optString("requestedAstrologerName"))
-                        + "\nStatus: " + status + "\nQ: " + q.optString("question") + (answer.isEmpty() ? "" : "\n\nA: " + answer)
-                        + "\nSubmitted: " + q.optString("submittedAt", "—")
-                        + " · Paid: " + q.optString("paymentVerifiedAt", "—")
-                        + "\nAssigned: " + q.optString("astrologerAssignedAt", "—")
-                        + " · Answer: " + q.optString("answerSubmittedAt", "—")
-                        + "\nViewed: " + q.optString("customerAnswerViewedAt", "—")
-                        + " · Refund: " + q.optString("refundStatus", "—"));
-                    if (status.toLowerCase().contains("payment") && status.toLowerCase().contains("pending"))
-                        kit.button("RETRY PAYMENT / மீண்டும் செலுத்து", () -> kit.task("Order தயாராகிறது…", () -> {
-                            JSONObject order = api.post("/private-chat/retry-payment", new JSONObject().put("questionId", q.optString("questionId", q.optString("id"))), 90000);
-                            startPrivatePayment(order);
-                        }));
-                }
+                else renderPrivateQuestionBatch(list, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderPrivateQuestionBatch(JSONArray questions, int start) {
+        int end = Math.min(start + 20, questions.length());
+        for (int i = start; i < end; i++) {
+            JSONObject question = questions.optJSONObject(i);
+            if (question == null) continue;
+            String status = question.optString("status");
+            String answer = question.optString("answer", question.optString("astrologerAnswer"));
+            kit.note("Question ID: " + question.optString("questionId", question.optString("id")) + "\nPayment ID: " + question.optString("customerPaymentId", question.optString("paymentId", "—"))
+                + "\nAstrologer: " + question.optString("astrologerName", question.optString("requestedAstrologerName"))
+                + "\nStatus: " + status + "\nQ: " + question.optString("question") + (answer.isEmpty() ? "" : "\n\nA: " + answer)
+                + "\nSubmitted: " + question.optString("submittedAt", "—")
+                + " · Paid: " + question.optString("paymentVerifiedAt", "—")
+                + "\nAssigned: " + question.optString("astrologerAssignedAt", "—")
+                + " · Answer: " + question.optString("answerSubmittedAt", "—")
+                + "\nViewed: " + question.optString("customerAnswerViewedAt", "—")
+                + " · Refund: " + question.optString("refundStatus", "—"));
+            if (status.toLowerCase(Locale.ROOT).contains("payment") && status.toLowerCase(Locale.ROOT).contains("pending"))
+                kit.button("RETRY PAYMENT / மீண்டும் செலுத்து", () -> kit.task("Order தயாராகிறது…", () -> {
+                    JSONObject order = api.post("/private-chat/retry-payment", new JSONObject().put("questionId", question.optString("questionId", question.optString("id"))), 90000);
+                    startPrivatePayment(order);
+                }));
+        }
+        if (end < questions.length()) kit.buttonOnce("மேலும் கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderPrivateQuestionBatch(questions, end));
     }
 }
