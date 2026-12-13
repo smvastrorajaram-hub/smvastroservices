@@ -33,15 +33,15 @@ public final class AstroCustomerDashboard {
         leave();
         kit.begin("Customer Dashboard");
         kit.heading("Customer Dashboard");
-        TextView0 walletLine = new TextView0(kit.note("Wallet …"));
-        kit.card("Consult an Astrologer  ", "Live Call, Live Chat, Book Call/Chat, Private Chat", this::astrologers);
-        kit.card("My Wallet ", "Balance, Razorpay recharge, offers, transactions", this::wallet);
-        kit.card("My Live Sessions  ", "Active and past Call/Chat sessions, receipts and reviews", this::sessions);
-        kit.card("Live & Booked Call/Chat ", "Pending live bookings and scheduled appointments", this::bookings);
-        kit.card("Private Chat  ", "Paid questions and astrologer answers", this::privateQuestions);
-        kit.card("My Reviews ", "Reviews you submitted", () -> generic("My Reviews", "/customer/reviews"));
-        kit.card("My Profile & Email Verification ", "Name, verified email and account details", this::profile);
-        kit.card("Session Receipts ", "Completed Live Call Chat billing history", this::receipts);
+        TextView0 walletLine = new TextView0(kit.note("Loading wallet details..."));
+        kit.card("Consult an Astrologer", "Live Call, Live Chat, Book Call/Chat, Private Chat", this::astrologers);
+        kit.card("My Wallet", "Balance, Razorpay recharge, offers, transactions", this::wallet);
+        kit.card("My Live Sessions", "Active and past Call/Chat sessions, receipts and reviews", this::sessions);
+        kit.card("Live & Booked Call / Chat", "Pending live bookings and scheduled appointments", this::bookings);
+        kit.card("Private Chat", "Paid questions and astrologer answers", this::privateQuestions);
+        kit.card("My Reviews", "Reviews you submitted", () -> generic("My Reviews", "/customer/reviews"));
+        kit.card("My Profile", "Name, verified email and account details", this::profile);
+        kit.card("Session Receipts", "Completed Live Call Chat billing history", this::receipts);
         kit.button("Refresh Dashboard", this::show);
         kit.button("Logout", () -> host.logout(""));
         kit.quiet(() -> {
@@ -119,7 +119,7 @@ public final class AstroCustomerDashboard {
 
     private void recharge(double rupees) {
         if (rupees < 1) { kit.say("Minimum recharge amount is ₹1."); return; }
-        kit.task("Razorpay Checkout …", () -> {
+        kit.task("Opening payment checkout...", () -> {
             JSONObject order = api.post("/wallet/recharge/create-order",
                 new JSONObject().put("amount", Math.round(rupees * 100d) / 100d).put("idempotencyKey", UUID.randomUUID().toString()), 90000);
             if (order.optBoolean("alreadyPaid")) { kit.ui(() -> { wallet(); kit.say("This payment is already complete. Your wallet has been updated."); }); return; }
@@ -165,7 +165,7 @@ public final class AstroCustomerDashboard {
         kit.begin("Approved Astrologers");
         kit.heading("Approved Astrologers");
         kit.button("Back", this::show);
-        kit.task("Astrologers …", () -> {
+        kit.task("Loading astrologers...", () -> {
             JSONArray list = api.get("/public/astrologers").optJSONArray("astrologers");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) { kit.note("No approved Astrologers are available."); kit.say(""); return; }
@@ -219,7 +219,7 @@ public final class AstroCustomerDashboard {
     private void astrologerReviews(JSONObject astrologer) {
         String astrologerId = astrologer.optString("id", astrologer.optString("astrologerId", "")).trim();
         kit.begin("Ratings & Reviews");
-        kit.heading("Ratings & Reviews   ");
+        kit.heading("Ratings & Reviews");
         kit.button("Back", () -> astrologerActions(astrologer));
         if (astrologerId.isEmpty()) {
             kit.note("Astrologer profile ID is missing.");
@@ -395,7 +395,7 @@ public final class AstroCustomerDashboard {
     }
 
     private void bookings() {
-        kit.begin("Live & Booked Call/Chat");
+        kit.begin("Live & Booked Call / Chat");
         kit.heading("Live Bookings");
         kit.button("Back", this::show);
         kit.task("Loading bookings...", () -> {
@@ -489,7 +489,7 @@ public final class AstroCustomerDashboard {
 
     private void receiptDetail(String sessionId, JSONObject fallback) {
         kit.begin("Session Receipt");
-        kit.heading("Session Receipt  ");
+        kit.heading("Session Receipt");
         kit.button("Back", this::receipts);
         kit.task("Receipt  …", () -> {
             JSONObject result = api.get("/live/sessions/" + android.net.Uri.encode(sessionId));
