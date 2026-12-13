@@ -619,3 +619,38 @@ test('Private Chat Admin UI exposes legacy paid statuses and requires an approve
   assert.ok(ui.includes("path='/admin/private-chat/reject-answer'"));
 });
 
+test('Private Chat accepts flattened Native birth fields, clientRequestId and case-insensitive gender aliases',async()=>{
+  const state=setup();
+  const created=response();
+  await state.app.handlers.get('POST /private-chat/create-order')(
+    request({body:{
+      selectedAstrologerId:'astro-1',customerName:'Customer One',
+      birthDate:'02/01/1990',birthTime:'08:30:45',birthPlace:'  Perambalur  ',
+      gender:'female',questionText:'Please explain my career prospects.',
+      clientRequestId:'flat-native-request-1'
+    }}),created
+  );
+  assert.equal(created.statusCode,200);
+  const saved=state.firestore.documents.get('smv_questions/'+created.body.questionId);
+  assert.equal(saved.birthDate,'1990-01-02');
+  assert.equal(saved.birthTime,'08:30');
+  assert.equal(saved.birthPlace,'Perambalur');
+  assert.equal(saved.birthGender,'Female');
+  assert.equal(saved.birthDetails.birthGender,'Female');
+});
+
+test('Private Chat form validation identifies the exact missing field without echoing private values',async()=>{
+  const state=setup();
+  const result=response();
+  await state.app.handlers.get('POST /private-chat/create-order')(
+    request({body:{
+      astrologerId:'astro-1',customerName:'Customer One',
+      birthDetails:{birthDate:'1990-01-02',birthTime:'08:30',birthPlace:'Perambalur'},
+      question:'Please explain my career prospects.',requestId:'missing-gender-request'
+    }}),result
+  );
+  assert.equal(result.statusCode,400);
+  assert.equal(result.body.code,'PRIVATE_CHAT_FORM_INVALID');
+  assert.match(result.body.error,/Gender/);
+  assert.doesNotMatch(result.body.error,/Perambalur|Customer One|career prospects/i);
+});
