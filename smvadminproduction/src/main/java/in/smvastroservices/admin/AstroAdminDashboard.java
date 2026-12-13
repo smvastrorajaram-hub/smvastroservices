@@ -78,21 +78,27 @@ public final class AstroAdminDashboard {
             kit.ui(() -> {
                 if (rows == null || rows.length() == 0) { kit.note("Astrologer பதிவுகள் எதுவும் இல்லை."); kit.say(""); return; }
                 EditText reason = kit.field("Rejection reason (நிராகரிக்க மட்டும்)", "காரணம்", false);
-                for (int i = 0; i < rows.length(); i++) {
-                    JSONObject a = rows.optJSONObject(i);
-                    if (a == null) continue;
-                    String id = a.optString("id", a.optString("astrologerId"));
-                    kit.note(a.optString("name") + " • " + a.optString("status") + "\nID: " + id + "\n" + a.optString("specialization", a.optString("expertise")) + " • " + a.optString("experience") + " yrs");
-                    if (!"approved".equalsIgnoreCase(a.optString("status")))
-                        kit.button("Approve / அங்கீகரி", () -> review(id, true, ""));
-                    kit.button("Reject / நிராகரி", () -> {
-                        if (Kit.text(reason).isEmpty()) { kit.say("நிராகரிப்பு காரணத்தை உள்ளிடவும்."); return; }
-                        review(id, false, Kit.text(reason));
-                    });
-                }
+                renderApplicationBatch(rows, reason, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderApplicationBatch(JSONArray rows, EditText reason, int start) {
+        int end = Math.min(start + 20, rows.length());
+        for (int i = start; i < end; i++) {
+            JSONObject application = rows.optJSONObject(i);
+            if (application == null) continue;
+            String id = application.optString("id", application.optString("astrologerId"));
+            kit.note(application.optString("name") + " • " + application.optString("status") + "\nID: " + id + "\n" + application.optString("specialization", application.optString("expertise")) + " • " + application.optString("experience") + " yrs");
+            if (!"approved".equalsIgnoreCase(application.optString("status")))
+                kit.button("Approve / அங்கீகரி", () -> review(id, true, ""));
+            kit.button("Reject / நிராகரி", () -> {
+                if (Kit.text(reason).isEmpty()) { kit.say("நிராகரிப்பு காரணத்தை உள்ளிடவும்."); return; }
+                review(id, false, Kit.text(reason));
+            });
+        }
+        if (end < rows.length()) kit.button("மேலும் விண்ணப்பங்கள் / Load more (" + (rows.length() - end) + ")", () -> renderApplicationBatch(rows, reason, end));
     }
 
     private void review(String id, boolean approve, String reason) {
@@ -288,16 +294,22 @@ public final class AstroAdminDashboard {
                 }
                 kit.heading("Question Manager / கேள்வி மேலாளர்");
                 if (questions == null || questions.length() == 0) kit.note("கேள்விகள் இல்லை. Default 25 questions ஏற்றலாம் அல்லது புதிய கேள்வி சேர்க்கலாம்.");
-                else for (int i = 0; i < questions.length(); i++) {
-                    JSONObject q = questions.optJSONObject(i);
-                    if (q == null) continue;
-                    String title = q.optInt("order") + ". " + q.optString("questionEn", q.optString("questionTa"));
-                    String detail = q.optString("questionTa") + "\n" + (q.optBoolean("enabled", true) ? "Enabled" : "Disabled") + " · ID: " + q.optString("id");
-                    kit.card(title, detail, () -> quizQuestionForm(q));
-                }
+                else renderQualificationQuestionBatch(questions, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderQualificationQuestionBatch(JSONArray questions, int start) {
+        int end = Math.min(start + 20, questions.length());
+        for (int i = start; i < end; i++) {
+            JSONObject question = questions.optJSONObject(i);
+            if (question == null) continue;
+            String title = question.optInt("order") + ". " + question.optString("questionEn", question.optString("questionTa"));
+            String detail = question.optString("questionTa") + "\n" + (question.optBoolean("enabled", true) ? "Enabled" : "Disabled") + " · ID: " + question.optString("id");
+            kit.card(title, detail, () -> quizQuestionForm(question));
+        }
+        if (end < questions.length()) kit.button("மேலும் தேர்வு கேள்விகள் / Load more (" + (questions.length() - end) + ")", () -> renderQualificationQuestionBatch(questions, end));
     }
 
     private void saveAutoApproval(Spinner enabled, EditText pass, EditText form, EditText script, boolean rotate) {
@@ -389,16 +401,23 @@ public final class AstroAdminDashboard {
             JSONArray list = data.optJSONArray("astrologers");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) kit.note("Astrologer பதிவுகள் இல்லை.");
-                else for (int i = 0; i < list.length(); i++) {
-                    JSONObject a = list.optJSONObject(i); if (a == null) continue;
-                    String name = a.optString("name", "Astrologer");
-                    String id = a.optString("id", a.optString("uid"));
-                    kit.card(name + " • " + a.optString("status"), "ID: " + id + "\n" + a.optString("specialization", a.optString("expertise")) + " · " + a.optString("experience") + " yrs",
-                        () -> editAstrologerProfile(a));
-                }
+                else renderAstrologerProfileBatch(list, 0);
                 kit.say("");
             });
         });
+    }
+
+    private void renderAstrologerProfileBatch(JSONArray profiles, int start) {
+        int end = Math.min(start + 20, profiles.length());
+        for (int i = start; i < end; i++) {
+            JSONObject profile = profiles.optJSONObject(i);
+            if (profile == null) continue;
+            String name = profile.optString("name", "Astrologer");
+            String id = profile.optString("id", profile.optString("uid"));
+            kit.card(name + " • " + profile.optString("status"), "ID: " + id + "\n" + profile.optString("specialization", profile.optString("expertise")) + " · " + profile.optString("experience") + " yrs",
+                () -> editAstrologerProfile(profile));
+        }
+        if (end < profiles.length()) kit.button("மேலும் ஜோதிடர் சுயவிவரங்கள் / Load more (" + (profiles.length() - end) + ")", () -> renderAstrologerProfileBatch(profiles, end));
     }
 
     private void editAstrologerProfile(JSONObject profile) {
