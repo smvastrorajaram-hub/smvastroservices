@@ -497,7 +497,6 @@ public final class AstroCustomerDashboard {
             if (s == null) s = fallback;
             JSONObject receipt = s;
             kit.ui(() -> {
-                JsonView.card(kit, receipt);
                 kit.heading("Receipt Details");
                 JsonView.card(kit, receipt);
                 kit.say("");
