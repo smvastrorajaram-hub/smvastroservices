@@ -18,6 +18,17 @@ on:
       - "cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs"
       - "test/android-permanent-release.test.mjs"
       - ".github/workflows/validate-smv-astro-native-dashboards-only.yml"
+  pull_request:
+    paths:
+      - "smvastroproduction/**"
+      - "smvlive/**"
+      - "public/public-content.mjs"
+      - "cloudflare/backend-api/src/private-chat-routes.mjs"
+      - "cloudflare/backend-api/test/private-chat-routes.test.mjs"
+      - "test/native-role-dashboard-parity.test.mjs"
+      - "test/native-smv-astro-customer-dashboard.test.mjs"
+      - "test/native-smv-astro-dashboards-pr850.test.mjs"
+      - ".github/workflows/validate-smv-astro-native-dashboards-only.yml"
   workflow_dispatch:
 
 permissions:
@@ -46,6 +57,8 @@ jobs:
           test/native-smv-astro-dashboard-fixes.test.mjs
           test/native-smv-astro-webrtc-routing.test.mjs
           test/native-smv-astro-customer-birth-rating.test.mjs
+          test/native-role-dashboard-parity.test.mjs
+          cloudflare/backend-api/test/private-chat-routes.test.mjs
           cloudflare/backend-api/test/legacy-dashboard-read-routes.test.mjs
           cloudflare/backend-api/test/legacy-route-parity-gap-routes.test.mjs
 
