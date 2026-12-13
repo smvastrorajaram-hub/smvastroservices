@@ -193,9 +193,9 @@ public final class AstroAstrologerDashboard {
         if (id.isEmpty()) return;
         String mode = booking.optString("mode", "call").toUpperCase(java.util.Locale.US);
         String customer = booking.optString("customerName", "Customer");
-        kit.note("📞 Incoming " + mode + " Request\n" + customer + " • " + booking.optString("minutes") + " min • " + booking.optString("status"));
-        kit.button("Accept", () -> respondToLiveBooking(id, true));
-        kit.button("Reject", () -> respondToLiveBooking(id, false));
+        LinearLayout box = JsonView.card(kit, booking);
+        kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> respondToLiveBooking(id, true));
+        kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> respondToLiveBooking(id, false));
     }
 
     // ------------------------------------------------------------------ home
@@ -233,10 +233,10 @@ public final class AstroAstrologerDashboard {
     private void profileSummary() {
         kit.begin("My Astrologer Profile");
         kit.heading( "Profile & Qualification");
-        kit.note("Public description  Admin permission approval  .");
-        kit.button("Refresh Refresh", this::profileSummary);
+        kit.note("Public profile descriptions are managed under Admin permissions and approval.");
+        kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
-        kit.task("Profile  qualification loading...", () -> {
+        kit.task("Loading profile and qualification details...", () -> {
             JSONObject qualification = api.get("/astrologer/qualification-config");
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
@@ -255,7 +255,7 @@ public final class AstroAstrologerDashboard {
                 if (profile != null) {
                     kit.heading("Current Public Profile");
                     JsonView.card(kit, profile);
-                } else kit.note("Public profile   account- profile . Qualification approval   .");
+                } else kit.note("Your public profile is not listed. Qualification and approval details are shown above.");
                 kit.say("");
             });
         });
@@ -308,16 +308,15 @@ public final class AstroAstrologerDashboard {
             JSONObject booking = list.optJSONObject(i);
             if (booking == null) continue;
             String bid = android.net.Uri.encode(booking.optString("id"));
-            kit.note("Customer: " + booking.optString("customerName") + "\nMode: " + booking.optString("mode") + " • " + booking.optString("minutes") + " min\nStatus: " + booking.optString("status")
-                + "\nBooking ID: " + booking.optString("id"));
-            kit.button("Accept ", () -> kit.task("Accepting…", () -> {
+            LinearLayout box = JsonView.card(kit, booking);
+            kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> kit.task("Accepting...", () -> {
                 JSONObject response = api.post("/live/bookings/" + bid + "/accept", new JSONObject());
                 JSONObject session = response.optJSONObject("session");
-                kit.ui(() -> { if (session != null) openRoom(session); else pendingBookings(); });
+                kit.ui(() -> { stopRing(); if (session != null) openRoom(session); else pendingBookings(); });
             }));
-            kit.button("Reject ", () -> kit.task("Rejecting…", () -> {
+            kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> kit.task("Rejecting...", () -> {
                 api.post("/live/bookings/" + bid + "/reject", new JSONObject());
-                kit.ui(this::pendingBookings);
+                kit.ui(() -> { stopRing(); pendingBookings(); });
             }));
         }
         if (end < list.length()) kit.buttonOnce("Load more requests (" + (list.length() - end) + ")", () -> renderPendingBookingBatch(list, end));
@@ -365,7 +364,7 @@ public final class AstroAstrologerDashboard {
         kit.begin("My Live Sessions");
         kit.heading("My Live Sessions");
         kit.button("Back", this::show);
-        kit.task("Incoming requests  Live sessions loading...", () -> {
+        kit.task("Loading incoming requests and Live Sessions...", () -> {
             JSONArray incoming = api.get("/live/bookings/pending").optJSONArray("bookings");
             JSONArray list = api.get("/live/sessions").optJSONArray("sessions");
             kit.ui(() -> {
@@ -445,10 +444,10 @@ public final class AstroAstrologerDashboard {
         kit.button("Submit Answer", () -> {
             String text = Kit.text(answer);
             int words = text.isEmpty() ? 0 : text.split("\\s+").length;
-            if (min > 0 && words < min) { kit.say("At least " + min + " words . : " + words); return; }
+            if (min > 0 && words < min) { kit.say("Please enter at least " + min + " words. Current count: " + words); return; }
             kit.task("Answer Submitting...", () -> {
                 api.post("/submit-answer", new JSONObject().put("questionId", qid).put("answer", text), 90000);
-                kit.ui(() -> { privateQuestions(); kit.say("Answer Submit."); });
+                kit.ui(() -> { privateQuestions(); kit.say("Answer submitted."); });
             });
         });
         kit.button("Back", this::privateQuestions);
