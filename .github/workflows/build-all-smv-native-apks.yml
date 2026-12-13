@@ -1,8 +1,13 @@
-name: Build Three SMV Native Role Android APKs
+name: Build and bundle four SMV Native signed Android APKs
 
 on:
   workflow_dispatch:
     inputs:
+      astro_version_name:
+        description: "SMV ASTRO version (vMAJOR.MINOR)"
+        required: true
+        type: string
+        default: "v8.10"
       customer_version_name:
         description: "SMV CUSTOMER version (vMAJOR.MINOR)"
         required: true
@@ -20,13 +25,18 @@ on:
         default: "v1.0"
 
   push:
-    branches: [main]
+    branches: [main, fix/native-astro-duplicate-profile-fields-20261214]
     paths:
       - "gradle.properties"
       - "build.gradle"
       - "settings.gradle"
       - "smvroleslive/**"
+      - "smvastroproduction/**"
       - "smvcustomerproduction/**"
+      - "cloudflare/backend-api/src/private-chat-routes.mjs"
+      - "cloudflare/backend-api/test/private-chat-routes.test.mjs"
+      - "test/native-role-dashboard-parity.test.mjs"
+      - "test/android-launcher-icon.test.mjs"
       - "smvastrologerproduction/**"
       - "smvadminproduction/**"
       - "test/standalone-role-apks.test.mjs"
@@ -44,6 +54,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - app_key: astro
+            display_name: ASTRO
+            module: smvastroproduction
+            default_version: "v8.10"
+            version_input: astro_version_name
+            version_variable: SMV_ANDROID_VERSION_NAME
+            keystore_base64_secret: SMV_ANDROID_KEYSTORE_BASE64
+            keystore_password_secret: SMV_ANDROID_KEYSTORE_PASSWORD
+            key_alias_secret: SMV_ANDROID_KEY_ALIAS
+            key_password_secret: SMV_ANDROID_KEY_PASSWORD
+            keystore_path_env: SMV_ANDROID_KEYSTORE_PATH
+            keystore_password_env: SMV_ANDROID_KEYSTORE_PASSWORD
+            key_alias_env: SMV_ANDROID_KEY_ALIAS
+            key_password_env: SMV_ANDROID_KEY_PASSWORD
           - app_key: customer
             display_name: CUSTOMER
             module: smvcustomerproduction
@@ -97,8 +121,13 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify native app role boundaries
-        run: node --test test/standalone-role-apks.test.mjs
+      - name: Verify dashboard parity, Private Chat birth details, role boundaries and Native icons
+        run: >-
+          node --test
+          test/standalone-role-apks.test.mjs
+          test/native-role-dashboard-parity.test.mjs
+          test/android-launcher-icon.test.mjs
+          cloudflare/backend-api/test/private-chat-routes.test.mjs
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -140,15 +169,9 @@ jobs:
               present=$((present + 1))
             fi
           done
-          if (( present != 0 && present != 4 )); then
-            echo "::error::The $APP_KEY signing secrets are only partially configured."
+          if (( present != 4 )); then
+            echo "::error::All four permanent signing secrets must be configured for the $APP_KEY app. A debug APK is not accepted in this four-app signed release."
             exit 1
-          fi
-          if (( present == 0 )); then
-            echo "signed_release=false" >> "$GITHUB_OUTPUT"
-            echo "variant=debug" >> "$GITHUB_OUTPUT"
-            echo "::warning::No permanent $APP_KEY key is configured; building an installable debug-signed APK."
-            exit 0
           fi
           set +x
           umask 077
@@ -172,12 +195,6 @@ jobs:
           MODULE: ${{ matrix.module }}
         run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleRelease"
 
-      - name: Build installable Debug APK
-        if: ${{ steps.signing.outputs.signed_release == 'false' }}
-        env:
-          MODULE: ${{ matrix.module }}
-        run: gradle --no-daemon -PsmvVersionName="$SMV_ANDROID_VERSION_NAME" ":$MODULE:assembleDebug"
-
       - name: Verify APK signature and prepare artifact
         id: package
         shell: bash
@@ -196,7 +213,9 @@ jobs:
             grep -Fqi "Signer #1 certificate SHA-256 digest: 7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401" <<< "$cert_output"
           fi
           size_bytes=$(stat -c '%s' "$apk")
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          release_apk="$RUNNER_TEMP/SMV-$DISPLAY_NAME-ANDROID.apk"
+          cp "$apk" "$release_apk"
+          echo "apk_path=$release_apk" >> "$GITHUB_OUTPUT"
           echo "artifact_name=SMV-$DISPLAY_NAME-NATIVE-ANDROID-$VARIANT-APK" >> "$GITHUB_OUTPUT"
           {
             echo "## SMV $DISPLAY_NAME Android APK"
@@ -220,3 +239,71 @@ jobs:
         env:
           APP_KEY: ${{ matrix.app_key }}
         run: rm -f "$RUNNER_TEMP/$APP_KEY-release.p12"
+
+  bundle:
+    name: Bundle and publish the four signed Native APKs
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all four signed APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: SMV-*-NATIVE-ANDROID-RELEASE-APK
+          path: ${{ runner.temp }}/smv-native-four-apps
+          merge-multiple: true
+
+      - name: Verify all four role APKs and create a single ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/smv-native-four-apps"
+          for file in SMV-ASTRO-ANDROID.apk SMV-CUSTOMER-ANDROID.apk SMV-ASTROLOGER-ANDROID.apk SMV-ADMIN-ANDROID.apk; do
+            test -s "$bundle/$file"
+          done
+          test "$(find "$bundle" -maxdepth 1 -type f -name 'SMV-*-ANDROID.apk' | wc -l)" -eq 4
+          zip -j "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip" \
+            "$bundle/SMV-ASTRO-ANDROID.apk" \
+            "$bundle/SMV-CUSTOMER-ANDROID.apk" \
+            "$bundle/SMV-ASTROLOGER-ANDROID.apk" \
+            "$bundle/SMV-ADMIN-ANDROID.apk"
+          sha256sum "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip" > "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256"
+          {
+            echo "## Four signed SMV Native Android APKs"
+            echo
+            echo "- SMV ASTRO"
+            echo "- SMV CUSTOMER"
+            echo "- SMV ASTROLOGER"
+            echo "- SMV ADMIN"
+            echo
+            echo "All four permanent signing signatures were verified before packaging."
+            echo
+            echo "SHA-256:"
+            cat "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload four-app ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-NATIVE-ANDROID-FOUR-SIGNED-APKS
+          path: |
+            ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip
+            ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish four signed APKs and merged ZIP to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: smv-native-android-four-apps-run-${{ github.run_number }}
+          name: SMV Native Android — Four Signed Apps
+          files: |
+            ${{ runner.temp }}/smv-native-four-apps/SMV-ASTRO-ANDROID.apk
+            ${{ runner.temp }}/smv-native-four-apps/SMV-CUSTOMER-ANDROID.apk
+            ${{ runner.temp }}/smv-native-four-apps/SMV-ASTROLOGER-ANDROID.apk
+            ${{ runner.temp }}/smv-native-four-apps/SMV-ADMIN-ANDROID.apk
+            ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip
+            ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256
+          draft: false
+          prerelease: false
