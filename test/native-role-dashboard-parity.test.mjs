@@ -35,7 +35,7 @@ test("SMV CUSTOMER Private Chat sends normalized ISO date and HH:MM birth time a
   assert.match(customer, /backendTime\(f\[2\]\)/);
   assert.match(customer, /birthPlace.length\(\) < 2/);
   assert.match(customer, /onlineLocationField\("Place of birth"\)/);
-  assert.match(customer, /Complete your date of birth/);
+  assert.match(customer, /Enter a valid date in DD\\/MM\\/YYYY format/);
 });
 
 test("SMV ASTROLOGER Native includes Astrologer Details & Availability, Bio, prices, ratings and automatic availability", () => {
