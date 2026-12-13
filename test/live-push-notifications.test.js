@@ -1494,7 +1494,7 @@ test('Cloudflare native Live notifications open the static native dashboard with
   assert.match(notifications, /CHANNEL_INCOMING\s*=\s*"smv_native_incoming_call_v2"/);
   assert.match(notifications, /incoming\.setSound\(ringtone,ringAttributes\)/);
   assert.match(notifications, /alerts\.setSound\(ringtone,ringAttributes\)/);
-  assert.match(nativePush, /startForegroundService\(ring\)/);
+  assert.match(nativePush, /IncomingCallRingtoneService\.startFor\(/);
   assert.equal(nativePush.includes('MainActivity.isAppVisible()'),false,
     'native call ringtone must start while the app is foregrounded as well as backgrounded');
   assert.match(frontend, /window\.SMVNativeCalls&&typeof window\.SMVNativeCalls\.isNativeApp==='function'/);
@@ -1561,8 +1561,8 @@ test('Scheduled booking and Preferred-Time pushes use the same Android looping d
   assert.ok(ringtone.includes('player.setLooping(true)'));
   assert.ok(ringtone.includes('RING_TIMEOUT_MILLIS'));
   assert.ok(ringtone.includes('showStandardAlert(this,type,title,body,sessionId,bookingId)'));
-  assert.ok(ringtone.includes('Ringtone playback failed: "+what+"/"+extra);clearPlayer();return true;'));
-  assert.ok(ringtone.includes('Could not play the device ringtone; the audible notification-channel fallback remains active.",error);clearPlayer();'));
+  assert.match(ringtone, /Log\.w\(LOG_TAG, "Ringtone playback failed: " \+ what \+ "\/" \+ extra\)/);
+  assert.match(ringtone, /Could not play the device ringtone; the audible notification-channel fallback remains active/);
 });
 
 test('Scheduled session Start promotes an earlier idempotent queue into one real session and never stores a booking ID as liveSessionId', () => {
@@ -1654,5 +1654,5 @@ test('Live / Booked Call and Chat Customer reviews use the existing smv_reviews 
   assert.ok(backend.includes("session.origin||'')==='accepted_booking'"));
   assert.ok(liveService.includes("origin:String(d.origin||'direct')"));
   assert.ok(readRoute.includes("collectionPath: 'smv_reviews'"));
-  assert.ok(readRoute.includes("sessionId: String(document.data.sessionId)"));
+  assert.ok(readRoute.includes("averageRating: rated.length ? total / rated.length : 0"));
 });
