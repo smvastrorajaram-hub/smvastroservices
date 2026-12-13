@@ -32,6 +32,7 @@ on:
       - "settings.gradle"
       - "smvroleslive/**"
       - "smvastroproduction/**"
+      - "settings.gradle"
       - "smvcustomerproduction/**"
       - "cloudflare/backend-api/src/private-chat-routes.mjs"
       - "cloudflare/backend-api/test/private-chat-routes.test.mjs"
