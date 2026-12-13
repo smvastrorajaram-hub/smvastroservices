@@ -165,21 +165,28 @@ public final class AstroCustomerDashboard {
             JSONArray list = api.get("/public/astrologers").optJSONArray("astrologers");
             kit.ui(() -> {
                 if (list == null || list.length() == 0) { kit.note("தற்போது ஜோதிடர்கள் இல்லை."); kit.say(""); return; }
-                for (int i = 0; i < list.length(); i++) {
-                    JSONObject a = list.optJSONObject(i);
-                    if (a == null) continue;
-                    StringBuilder langBuilder = new StringBuilder();
-                    JSONArray langArray = a.optJSONArray("languages");
-                    if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
-                    String langs = langBuilder.toString();
-                    kit.card(a.optString("name") + "  • " + a.optString("availabilityStatus", "offline").toUpperCase(),
-                        a.optString("expertise") + " • " + a.optString("experience") + " yrs\n" + ratingStars(a.optDouble("rating", a.optDouble("averageRating", 0d))) + "\n" + langs
-                            + "\nCall ₹" + a.optString("callPricePerMinute", "-") + "/min • Chat ₹" + a.optString("chatPricePerMinute", "-") + "/min",
-                        () -> astrologerActions(a));
-                }
-                kit.say("");
+                renderAstrologerBatch(list, 0);
             });
         });
+    }
+
+    // Build a limited number of cards at a time so large catalogues do not freeze the UI.
+    private void renderAstrologerBatch(JSONArray list, int start) {
+        int end = Math.min(start + 20, list.length());
+        for (int i = start; i < end; i++) {
+            JSONObject a = list.optJSONObject(i);
+            if (a == null) continue;
+            StringBuilder langBuilder = new StringBuilder();
+            JSONArray langArray = a.optJSONArray("languages");
+            if (langArray != null) for (int k = 0; k < langArray.length(); k++) { if (k > 0) langBuilder.append(", "); langBuilder.append(langArray.optString(k)); }
+            String langs = langBuilder.toString();
+            kit.card(a.optString("name") + "  • " + a.optString("availabilityStatus", "offline").toUpperCase(),
+                a.optString("expertise") + " • " + a.optString("experience") + " yrs\n" + ratingStars(a.optDouble("rating", a.optDouble("averageRating", 0d))) + "\n" + langs
+                    + "\nCall ₹" + a.optString("callPricePerMinute", "-") + "/min • Chat ₹" + a.optString("chatPricePerMinute", "-") + "/min",
+                () -> astrologerActions(a));
+        }
+        if (end < list.length()) kit.button("மேலும் ஜோதிடர்கள் / Load more (" + (list.length() - end) + ")", () -> renderAstrologerBatch(list, end));
+        kit.say("");
     }
 
     private void astrologerActions(JSONObject a) {
@@ -236,17 +243,23 @@ public final class AstroCustomerDashboard {
                 if (reviews == null || reviews.length() == 0) {
                     kit.note("இன்னும் approved reviews இல்லை.");
                 } else {
-                    for (int i = 0; i < reviews.length(); i++) {
-                        JSONObject review = reviews.optJSONObject(i);
-                        if (review == null) continue;
-                        String message = review.optString("review", review.optString("message", "")).trim();
-                        kit.card(ratingStars(review.optDouble("rating", 0d)),
-                            message.isEmpty() ? "Rating only" : message, () -> { });
-                    }
+                    renderReviewBatch(reviews, 0);
                 }
                 kit.say("");
             });
         });
+    }
+
+    private void renderReviewBatch(JSONArray reviews, int start) {
+        int end = Math.min(start + 20, reviews.length());
+        for (int i = start; i < end; i++) {
+            JSONObject review = reviews.optJSONObject(i);
+            if (review == null) continue;
+            String message = review.optString("review", review.optString("message", "")).trim();
+            kit.card(ratingStars(review.optDouble("rating", 0d)),
+                message.isEmpty() ? "Rating only" : message, () -> { });
+        }
+        if (end < reviews.length()) kit.button("மேலும் மதிப்புரைகள் / Load more (" + (reviews.length() - end) + ")", () -> renderReviewBatch(reviews, end));
     }
 
     // ------------------------------------------------------------------ live request
