@@ -217,6 +217,7 @@ test('SMV ASTRO Production app package and native ringing stay separate from the
 test('native Android device tokens remain Astrologer-owned and the backend sends ring-stop signals on session decisions', () => {
   const service = read('live-session-service.js');
   const frontend = read('public/smvastro.mjs');
+  assert.match(service, /requestedPlatform === 'android-native' \? 'native-android' : requestedPlatform/);
   assert.match(service, /\['web', 'native-android'\]\.includes\(platform\)/);
   assert.match(service, /uid: auth\.user\.uid, token, platform/);
   assert.match(service, /type: 'stop_ringing'/);
