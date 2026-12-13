@@ -91,7 +91,8 @@ public final class AstroAdminDashboard {
             JSONObject application = rows.optJSONObject(i);
             if (application == null) continue;
             String id = application.optString("id", application.optString("astrologerId"));
-            LinearLayout box = JsonView.card(kit, application);
+            JSONObject visibleApplication = AstroNativeProfileView.singleBiography(application);
+            LinearLayout box = JsonView.card(kit, visibleApplication);
             String status = application.optString("status", "pending").trim().toLowerCase(java.util.Locale.US);
             if (!"approved".equals(status)) {
                 kit.boxButton(box, "Approve", Kit.TONE_GOOD, () -> review(id, true, ""));
