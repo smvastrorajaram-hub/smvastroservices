@@ -97,6 +97,33 @@ public final class AstroAstrologerDashboard {
         room.show();
     }
 
+    private static boolean isInFlight(String state) {
+        return "ringing".equals(state) || "preparing".equals(state) || "connecting".equals(state) || "active".equals(state);
+    }
+
+    private void respondToLiveBooking(String bookingId, boolean accept) {
+        String encodedId = android.net.Uri.encode(bookingId);
+        kit.task(accept ? "Accepting incoming request…" : "Rejecting incoming request…", () -> {
+            JSONObject result = api.post("/live/bookings/" + encodedId + (accept ? "/accept" : "/reject"), new JSONObject());
+            JSONObject session = result.optJSONObject("session");
+            kit.ui(() -> {
+                stopRing();
+                if (accept && session != null) openRoom(session);
+                else sessions();
+            });
+        });
+    }
+
+    private void showIncomingBooking(JSONObject booking) {
+        String id = booking.optString("id").trim();
+        if (id.isEmpty()) return;
+        String mode = booking.optString("mode", "call").toUpperCase(java.util.Locale.US);
+        String customer = booking.optString("customerName", "Customer");
+        kit.card("📞 Incoming " + mode + " Request", customer + " • " + booking.optString("minutes") + " min • " + booking.optString("status"), () -> { });
+        kit.button("ACCEPT / ஏற்கவும்", () -> respondToLiveBooking(id, true));
+        kit.button("REJECT / நிராகரிக்கவும்", () -> respondToLiveBooking(id, false));
+    }
+
     // ------------------------------------------------------------------ home
     public void show() {
         leave();
