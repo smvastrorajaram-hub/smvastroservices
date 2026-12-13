@@ -26,6 +26,8 @@ on:
       - feature/smv-astro-native-dashboards-pr850-20261213
     paths:
       - ".github/workflows/build-smv-astro-production-apk.yml"
+      - "test/native-smv-astro-webrtc-routing.test.mjs"
+      # One-time v8.3 signed verification rerun after updating Native-only test expectations.
       # Keep the one-time SMV ASTRO Native v8.2 release verification tied to this branch workflow.
 permissions:
   contents: read

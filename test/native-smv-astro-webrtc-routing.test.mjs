@@ -34,8 +34,8 @@ test("Native incoming notification preserves the request ID and routes into Astr
 });
 
 test("Live and scheduled booking requests show the matching Accept / Reject / Start controls", () => {
-  assert.match(astrologer, /"live.booking.pending".equals(type)/);
-  assert.match(astrologer, /showIncomingLiveBooking(booking)/);
+  assert.ok(astrologer.includes('"live.booking.pending".equals(type)'));
+  assert.ok(astrologer.includes('showIncomingLiveBooking(booking)'));
   assert.match(astrologer, /kit\.boxButton\(box, "Accept"/);
   assert.match(astrologer, /kit\.boxButton\(box, "Reject"/);
   assert.match(astrologer, /private void showIncomingScheduledBooking\(JSONObject booking\)/);
