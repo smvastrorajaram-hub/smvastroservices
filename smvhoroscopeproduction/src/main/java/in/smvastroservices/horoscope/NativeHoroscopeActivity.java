@@ -361,6 +361,7 @@ public final class NativeHoroscopeActivity extends Activity {
             Date now = new Date();
             input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
             input.put("dailyTime", new SimpleDateFormat("HH:mm:ss", Locale.US).format(now));
+            final JSONObject inputSnapshot = new JSONObject(input.toString());
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
                 if (error != null) {
                     calculate.setEnabled(true);
@@ -369,7 +370,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     output.setText(rootMessage(error));
                     return;
                 }
-                lastInput = new JSONObject(input.toString());
+                lastInput = inputSnapshot;
                 lastResult = result;
                 lastGochara = null;
                 loadGochara(input, result);
