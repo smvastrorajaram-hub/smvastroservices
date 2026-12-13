@@ -41,6 +41,7 @@ on:
       - "smvadminproduction/**"
       - "test/standalone-role-apks.test.mjs"
       - ".github/workflows/build-all-smv-native-apks.yml"
+      - ".github/workflows/build-smv-astro-production-apk.yml"
 
 permissions:
   contents: read
