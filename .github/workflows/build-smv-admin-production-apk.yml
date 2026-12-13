@@ -51,6 +51,15 @@ jobs:
       - name: Build native debug APK for pull-request verification
         if: ${{ github.event_name == 'pull_request' }}
         run: gradle --no-daemon :smvadminproduction:assembleDebug
+
+      - name: Upload installable debug APK for preview testing
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-ADMIN-NATIVE-DEBUG-APK
+          path: smvadminproduction/build/outputs/apk/debug/smvadminproduction-debug.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate dedicated signing secrets
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release }}
         shell: bash
