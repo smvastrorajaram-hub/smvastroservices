@@ -30,6 +30,8 @@ on:
       - "test/native-smv-astro-webrtc-routing.test.mjs"
       - "smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeUi.java"
       - "test/native-smv-astro-dashboard-fixes.test.mjs"
+      - "test/android-permanent-release.test.mjs"
+      - "test/native-smv-astro-dashboards-pr850.test.mjs"
       # Build the signed v8.4 SMV ASTRO APK from the Native dashboard fix branch.
 permissions:
   contents: read
