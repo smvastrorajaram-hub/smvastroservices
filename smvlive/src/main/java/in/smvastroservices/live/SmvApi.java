@@ -165,7 +165,22 @@ public final class SmvApi {
     public JSONObject post(String path, JSONObject body) throws Exception { return call(path, "POST", body == null ? new JSONObject() : body, 60000); }
     public JSONObject post(String path, JSONObject body, int timeoutMs) throws Exception { return call(path, "POST", body == null ? new JSONObject() : body, timeoutMs); }
     /** Public endpoint: no Authorization header. */
-    public JSONObject getPublic(String path) throws Exception { return rawRequest(backendFor(path) + path, "GET", null, null, 30000); }
+    public JSONObject getPublic(String path) throws Exception {
+        if (path != null && path.startsWith("/api/locations/")) {
+            Exception cloudflareError;
+            try { return rawRequest(CLOUDFLARE + path, "GET", null, null, 30000); }
+            catch (Exception error) { cloudflareError = error; }
+            try { return rawRequest(RENDER + path, "GET", null, null, 30000); }
+            catch (Exception renderError) {
+                String first = cloudflareError == null ? "unavailable" : String.valueOf(cloudflareError.getMessage());
+                String second = String.valueOf(renderError.getMessage());
+                int status = renderError instanceof ApiException ? ((ApiException) renderError).status : 503;
+                throw new ApiException("Online Location search failed on both providers. Cloudflare: "
+                        + first + " Render: " + second, status, "LOCATION_PROVIDER_UNAVAILABLE");
+            }
+        }
+        return rawRequest(backendFor(path) + path, "GET", null, null, 30000);
+    }
 
     public JSONObject call(String path, String method, JSONObject body, int timeoutMs) throws Exception {
         if (path == null || !path.startsWith("/") || path.startsWith("//")) throw new ApiException("Invalid API path.", 400, "BAD_PATH");
