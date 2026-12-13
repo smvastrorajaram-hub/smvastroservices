@@ -1,0 +1,118 @@
+name: Publish Three Signed SMV Native Role APK Releases
+
+on:
+  workflow_run:
+    workflows:
+      - Build Three SMV Native Role Android APKs
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    name: Publish SMV ${{ matrix.display_name }} Signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - display_name: CUSTOMER
+            artifact_name: SMV-CUSTOMER-NATIVE-ANDROID-release-APK
+            apk_name: smvcustomerproduction-release.apk
+            module: smvcustomerproduction
+            expected_package: in.smvastroservices.customer
+            tag_prefix: smv-customer-apk
+          - display_name: ASTROLOGER
+            artifact_name: SMV-ASTROLOGER-NATIVE-ANDROID-release-APK
+            apk_name: smvastrologerproduction-release.apk
+            module: smvastrologerproduction
+            expected_package: in.smvastroservices.astrologer
+            tag_prefix: smv-astrologer-apk
+          - display_name: ADMIN
+            artifact_name: SMV-ADMIN-NATIVE-ANDROID-release-APK
+            apk_name: smvadminproduction-release.apk
+            module: smvadminproduction
+            expected_package: in.smvastroservices.admin
+            tag_prefix: smv-admin-apk
+
+    steps:
+      - name: Download the matching signed APK artifact from the completed build run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: release-apk
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Java 17 and Android build tools for APK verification
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android 36 build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Verify package identity and signed APK; prepare a unique release tag
+        id: apk
+        shell: bash
+        env:
+          APK_NAME: ${{ matrix.apk_name }}
+          EXPECTED_PACKAGE: ${{ matrix.expected_package }}
+          TAG_PREFIX: ${{ matrix.tag_prefix }}
+          SOURCE_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+        run: |
+          set -euo pipefail
+          apk="release-apk/$APK_NAME"
+          test -s "$apk"
+
+          package="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          version_name="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+
+          if [[ "$package" != "$EXPECTED_PACKAGE" ]]; then
+            echo "::error::APK package mismatch. Expected $EXPECTED_PACKAGE; found $package"
+            exit 1
+          fi
+          if [[ ! "$version_name" =~ ^v[1-9][0-9]*\\.[0-9]{1,3}$ ]]; then
+            echo "::error::Unexpected APK version name: $version_name"
+            exit 1
+          fi
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" > signature.txt
+          grep -F "Signer #1 certificate SHA-256 digest:" signature.txt
+
+          tag="$TAG_PREFIX-$version_name-run-$SOURCE_RUN_NUMBER"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Verified $package $version_name signed APK."
+
+      - name: Publish this app as its own GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.apk.outputs.tag }}
+          name: SMV ${{ matrix.display_name }} ${{ steps.apk.outputs.version_name }} signed Android APK
+          body: |
+            Permanent signed Android Release APK for SMV ${{ matrix.display_name }}.
+
+            Source build: ${{ github.event.workflow_run.html_url }}
+            Source commit: ${{ github.event.workflow_run.head_sha }}
+
+            Package: ${{ matrix.expected_package }}
+            Version: ${{ steps.apk.outputs.version_name }}
+
+            APK signature and package identity were verified before publication.
+          files: release-apk/${{ matrix.apk_name }}
+          draft: false
+          prerelease: false
+          overwrite_files: true
