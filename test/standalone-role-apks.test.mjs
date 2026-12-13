@@ -290,6 +290,8 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start)"));
     assert.ok(source.includes("private void renderReviewBatch(JSONArray reviews, int start)"));
     assert.ok(source.includes("Math.min(start + 20"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 2);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
   }
   const astrologerPaths = [
     "smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java",
@@ -300,6 +302,8 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("renderPendingBookingBatch(list, 0)"));
     assert.ok(source.includes("renderIncomingBookingBatch(incoming, 0)"));
     assert.ok(source.includes("renderPrivateQuestionBatch(list, 0)"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 3);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
   }
   const adminPaths = [
     "smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java",
@@ -310,5 +314,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
     assert.ok(source.includes("renderApplicationBatch(rows, reason, 0)"));
     assert.ok(source.includes("renderQualificationQuestionBatch(questions, 0)"));
     assert.ok(source.includes("renderAstrologerProfileBatch(list, 0)"));
+    assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 3);
+    assert.ok(!/kit\.button\("மேலும்[^\n]*Load more/.test(source));
   }
 });
