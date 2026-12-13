@@ -58,7 +58,7 @@ public final class JsonView {
         while (keys.hasNext()) {
             String key = keys.next();
             Object raw = data.opt(key);
-            if (raw == null || raw == JSONObject.NULL || "success".equals(key) || "ok".equals(key)) continue;
+            if (raw == null || raw == JSONObject.NULL || "success".equals(key) || "ok".equals(key) || hidden(key)) continue;
             Object value = structured(raw);
             if (value instanceof JSONArray || value instanceof JSONObject) {
                 complex.add(key);
@@ -238,7 +238,9 @@ public final class JsonView {
                 || lower.contains("password") || lower.contains("webhook") || lower.equals("uid")
                 || lower.equals("updatedby") || lower.equals("createdby") || lower.equals("actoruid")
                 || lower.equals("owneruid") || lower.equals("firebaseuid") || lower.equals("internaluid")
-                || lower.equals("debug") || lower.equals("stacktrace") || lower.equals("rawresponse");
+                || lower.equals("debug") || lower.equals("stacktrace") || lower.equals("rawresponse")
+                || lower.contains("firebase") || lower.contains("error") || lower.equals("metadata")
+                || lower.equals("payload") || lower.equals("raw");
     }
 
     private static boolean isReferenceKey(String key) {
