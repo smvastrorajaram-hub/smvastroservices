@@ -267,6 +267,9 @@ test("Native Activity teardown releases dashboards before workers and guards lat
     const destroy = source.slice(destroyStart, destroyEnd);
     assert.ok(destroy.includes("leaveDashboards();"), path);
     assert.ok(destroy.indexOf("leaveDashboards();") < destroy.indexOf("worker.shutdownNow()"), path);
+    assert.ok(destroy.includes("activityDestroyed = true;"), path);
+    assert.ok(source.includes("if (activityDestroyed || action == null) return;"), path);
+    assert.ok(source.includes("!activityDestroyed && !isFinishing() && !isDestroyed()"), path);
     const requestStart = source.indexOf("private JSONObject request(String address");
     const requestEnd = source.indexOf("private void task(String label", requestStart);
     const request = source.slice(requestStart, requestEnd);
