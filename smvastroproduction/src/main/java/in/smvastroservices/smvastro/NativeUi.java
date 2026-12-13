@@ -33,7 +33,7 @@ public final class NativeUi {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 
         TextView brand = new TextView(context);
-        brand.setText("✦  SMV ASTRO");
+        brand.setText("SRI MADURAI VEERAIAH ASTRO");
         brand.setTextColor(Color.rgb(220, 190, 125));
         brand.setTextSize(12);
         brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
