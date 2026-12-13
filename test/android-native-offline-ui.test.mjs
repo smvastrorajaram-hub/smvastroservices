@@ -589,8 +589,9 @@ test('Native HOROSCOPE packages all India places and the worldwide GeoNames plac
 test('SMV HOROSCOPE saves completed native reports by native name and reopens them in the native report UI', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const calculation = activity.slice(activity.indexOf('runtime.calculate(input)'), activity.indexOf('private void loadGochara'));
-  assert.ok(calculation.indexOf('return;') < calculation.indexOf('lastInput = new JSONObject(input.toString())'),
+  assert.ok(calculation.indexOf('return;') < calculation.indexOf('lastInput = inputSnapshot'),
     'Only a successful calculation may become the active saved-report input.');
+  assert.ok(activity.includes('final JSONObject inputSnapshot = new JSONObject(input.toString());'));
   assert.ok(activity.includes('lastInput = null;' + String.fromCharCode(10) + '        lastResult = null;'));
   assert.match(activity, /new File\(getFilesDir\(\), "saved-horoscopes"\)/);
   assert.match(activity, /record\.put\("nativeName", nativeName\)/);
