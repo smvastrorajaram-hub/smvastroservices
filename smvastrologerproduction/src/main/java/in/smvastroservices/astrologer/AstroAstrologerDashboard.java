@@ -12,6 +12,9 @@ import android.os.Looper;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
+import android.widget.LinearLayout;
+import java.util.HashSet;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -24,12 +27,20 @@ public final class AstroAstrologerDashboard {
     private Ringtone ringtone;
     private final Handler ringHandler = new Handler(Looper.getMainLooper());
     private final Runnable ringTimeout = this::stopRing;
+    private final Handler scheduledPollHandler = new Handler(Looper.getMainLooper());
+    private final Runnable scheduledPoll = this::pollScheduledBookings;
+    private final Set<String> seenScheduledBookings = new HashSet<>();
+    private boolean scheduledPollPrimed = false;
     private final java.util.Set<String> knownScheduledAppointmentIds = new java.util.HashSet<>();
     private volatile boolean scheduledAppointmentBaselineReady = false;
 
     public AstroAstrologerDashboard(Host host) { this.host = host; this.kit = host.kit(); this.api = host.api(); }
 
-    public void leave() { stopRing(); if (room != null) { room.stop(); room = null; } }
+    public void leave() {
+        scheduledPollHandler.removeCallbacks(scheduledPoll);
+        stopRing();
+        if (room != null) { room.stop(); room = null; }
+    }
 
     // ------------------------------------------------------------------ SSE events
     public void onEvent(JSONObject ev) {
@@ -71,6 +82,48 @@ public final class AstroAstrologerDashboard {
                 openRoom(session);
             }
         }
+    }
+
+    /**
+     * Scheduled Book Call / Book Chat requests do not create a Live Session immediately.
+     * Poll the authorised appointments endpoint while this Native dashboard is active so
+     * a newly-created booking uses the same device ringtone as a live incoming request.
+     */
+    private void scheduleScheduledBookingPoll() {
+        scheduledPollHandler.removeCallbacks(scheduledPoll);
+        scheduledPollHandler.post(scheduledPoll);
+    }
+
+    private void pollScheduledBookings() {
+        if (kit.activity.isFinishing() || kit.activity.isDestroyed()) return;
+        scheduledPollHandler.removeCallbacks(scheduledPoll);
+        scheduledPollHandler.postDelayed(scheduledPoll, 10_000L);
+        kit.quiet(() -> {
+            JSONArray appointments = api.get("/astrologer/appointments").optJSONArray("appointments");
+            if (appointments == null) return;
+            kit.ui(() -> {
+                boolean freshPending = false;
+                for (int i = 0; i < appointments.length(); i++) {
+                    JSONObject booking = appointments.optJSONObject(i);
+                    if (booking == null) continue;
+                    String id = booking.optString("id", booking.optString("appointmentId")).trim();
+                    if (id.isEmpty()) continue;
+                    boolean fresh = seenScheduledBookings.add(id);
+                    String bookingStatus = booking.optString("bookingStatus", "").trim().toLowerCase(java.util.Locale.US);
+                    String status = booking.optString("status", "").trim().toLowerCase(java.util.Locale.US);
+                    boolean requested = "requested".equals(bookingStatus) || "new".equals(status);
+                    if (scheduledPollPrimed && fresh && requested) freshPending = true;
+                }
+                if (!scheduledPollPrimed) {
+                    scheduledPollPrimed = true;
+                    return;
+                }
+                if (freshPending) {
+                    startRing();
+                    kit.say("New scheduled Book Call / Book Chat request. Open Scheduled Appointments.");
+                }
+            });
+        });
     }
 
     private void startRing() {
@@ -162,7 +215,7 @@ public final class AstroAstrologerDashboard {
         kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
         kit.card("My Public Profile", "Public profile, rates, languages and qualification details", this::profileSummary);
         kit.button("Refresh Dashboard", this::show);
-        kit.button("Logout Logout", () -> host.logout("  ."));
+        kit.button("Logout", () -> host.logout(""));\n        scheduleScheduledBookingPoll();
         primeScheduledAppointmentBaseline();
     }
 
