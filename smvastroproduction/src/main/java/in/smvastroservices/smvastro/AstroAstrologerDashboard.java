@@ -398,7 +398,7 @@ public final class AstroAstrologerDashboard {
     private void addPlainBiography(String biography) {
         String value = biography == null ? "" : biography.trim();
         if (value.isEmpty()) return;
-        kit.note("Bio");
+        kit.heading("Bio");
         TextView body = new TextView(kit.activity);
         body.setText(value);
         body.setTextColor(NativeUi.INK);
@@ -425,11 +425,12 @@ public final class AstroAstrologerDashboard {
         kit.page.addView(counts, kit.params());
 
         String callPrice = firstProfilePrice(profile, "callPricePerMinute", "pricePerMinute", "callRatePerMinute");
+        String chatPrice = firstProfilePrice(profile, "chatPricePerMinute", "liveChatPricePerMinute", "chatRatePerMinute");
         String privatePrice = firstProfilePrice(privateSettings, "price");
         if ("Not set".equals(privatePrice)) {
             privatePrice = firstProfilePrice(profile, "chatPrice", "pricePerQuestion", "privateChatPrice");
         }
-        kit.note("Call Price: " + callPrice + "     Private Chat Price: " + privatePrice);
+        kit.note("Call Price: " + callPrice + "\\nChat Price: " + chatPrice + "\\nPrivate Chat Price: " + privatePrice);
     }
 
     private static String profileLanguages(JSONObject profile) {
