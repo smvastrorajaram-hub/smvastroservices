@@ -467,3 +467,63 @@ test("Astrologer device ringtone covers both immediate Live and scheduled Book C
   assert.ok(source.includes('startRing();'));
   assert.ok(source.includes("scheduledPollHandler.removeCallbacks(scheduledPoll)"));
 });
+
+
+test("Native sign-in displays Email above Google and normalizes Firebase credential errors", () => {
+  for (const [module, pkg] of [
+    ["smvcustomerproduction","customer"],
+    ["smvastrologerproduction","astrologer"],
+    ["smvadminproduction","admin"]
+  ]) {
+    const source = read(module + "/src/main/java/in/smvastroservices/" + pkg + "/NativeRoleActivity.java");
+    const start = source.indexOf("private void showHome(String status)");
+    const end = source.indexOf("\n    private void ", start + 10);
+    const home = source.slice(start, end);
+    assert.ok(home.indexOf('button("Sign in with Email"') < home.indexOf('button("Sign in with Google"'), pkg);
+    assert.ok(source.includes("friendlyHttpError(JSONObject payload, int httpCode)"), pkg);
+    assert.ok(source.includes('case "INVALID_LOGIN_CREDENTIALS":'), pkg);
+    assert.ok(source.includes("Email or password is incorrect."), pkg);
+    assert.ok(!source.includes('json.optString("error", json.optString("message"'), pkg);
+    assert.ok(source.includes("RejectedExecutionException"), pkg);
+  }
+});
+
+test("Google button uses the explicit Credential Manager Sign-in-with-Google option", () => {
+  const source = read("smvroleslive/src/main/java/in/smvastroservices/live/GoogleSignIn.java");
+  assert.ok(source.includes("GetSignInWithGoogleOption"));
+  assert.ok(source.includes("new GetSignInWithGoogleOption.Builder(webClientId).build()"));
+  assert.ok(!source.includes("new GetGoogleIdOption.Builder"));
+  assert.ok(source.includes("!activity.isFinishing() && !activity.isDestroyed()"));
+  assert.ok(source.includes("Log.w(TAG"));
+});
+
+test("Admin role mismatch remains server-authorized and explains Customer role without granting access", () => {
+  const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/NativeRoleActivity.java");
+  assert.ok(admin.includes('get(AUTHZ, token)'));
+  assert.ok(admin.includes('if ("admin".equals(role)) openDashboard("admin"'));
+  assert.ok(admin.includes("This account has Customer access, not Admin access."));
+  assert.ok(!admin.includes('if ("customer".equals(role)) openDashboard("admin"'));
+});
+
+test("Customer and Astrologer built-in launcher icons use premium in-APK vector resources", () => {
+  const resources = [
+    ["smvcustomerproduction","smv_customer_launcher"],
+    ["smvastrologerproduction","smv_astrologer_launcher"]
+  ];
+  for (const [module, icon] of resources) {
+    const manifest = read(module + "/src/main/AndroidManifest.xml");
+    const adaptive = read(module + "/src/main/res/mipmap-anydpi-v26/" + icon + ".xml");
+    const foreground = read(module + "/src/main/res/drawable/" + icon + "_foreground.xml");
+    const background = read(module + "/src/main/res/drawable/" + icon + "_background.xml");
+    const legacy = read(module + "/src/main/res/mipmap/" + icon + ".xml");
+    assert.ok(manifest.includes('@mipmap/' + icon));
+    assert.ok(adaptive.includes('@drawable/' + icon + '_foreground'));
+    assert.ok(adaptive.includes('@drawable/' + icon + '_background'));
+    assert.ok(foreground.includes('android:strokeColor='));
+    assert.ok(background.includes('android:fillColor='));
+    assert.ok(legacy.includes('android:pathData='));
+    assert.ok(!foreground.includes('data:image/'));
+  }
+  const adminManifest = read("smvadminproduction/src/main/AndroidManifest.xml");
+  assert.ok(adminManifest.includes("@mipmap/smv_admin_launcher"));
+});
