@@ -236,7 +236,6 @@ export function registerLegacyDashboardReadRoutes({ app, firestore, identityServ
       const documents = await firestore.runQuery({
         collectionPath: 'smv_reviews',
         filters: [{ field: 'astrologerId', op: '==', value: astrologerId }],
-        orderBy: [{ field: 'createdAt', direction: 'desc' }],
         limit: 1000
       });
       const reviews = documents.map(document => {
