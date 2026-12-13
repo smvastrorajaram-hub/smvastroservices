@@ -203,7 +203,7 @@ test("Astrologer incoming bookings and active sessions are grouped at the top of
     const sessions = source.slice(start, end);
     assert.ok(start >= 0 && end > start, path);
     assert.ok(sessions.indexOf("/live/bookings/pending") < sessions.indexOf("/live/sessions"));
-    assert.ok(sessions.indexOf("Incoming Call / Chat Requests") < sessions.indexOf("Active & Recent Live Sessions"));
+    assert.ok(sessions.indexOf("Incoming Call/Chat Requests") < sessions.indexOf("Active & Recent Live Sessions"));
     assert.match(sessions, /isInFlight\(session\.optString\("state"\)\)/);
     assert.match(source, /private static boolean isInFlight\(String state\)/);
     assert.match(source, /private void showIncomingBooking\(JSONObject booking\)/);
