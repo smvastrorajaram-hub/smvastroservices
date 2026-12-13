@@ -333,8 +333,8 @@ public final class AstroCustomerDashboard {
     private EditText[] birthFields(String nameDefault) {
         EditText name = kit.field("Customer name", "Your name", false);
         name.setText(nameDefault);
-        EditText date = datePickerField("Date of birth", "1990-01-31");
-        EditText time = timePickerField("Time of birth (24-hour)", "06:30:00");
+        EditText date = datePickerField("Date of birth", "");
+        EditText time = timePickerField("Time of birth (24-hour)", "");
         EditText place = kit.field("Place of birth", "City, State, Country", false);
         return new EditText[]{name, date, time, place};
     }
@@ -373,8 +373,8 @@ public final class AstroCustomerDashboard {
         kit.begin("Book a Call or Chat with " + a.optString("name"));
         kit.heading("Book a Call or Chat");
         Spinner type = kit.choice("Consultation type", "Call Consultation", "Chat Consultation");
-        EditText date = datePickerField("Preferred date", "2026-12-20");
-        EditText time = timePickerField("Preferred time (24-hour)", "18:30:00");
+        EditText date = datePickerField("Preferred date", "");
+        EditText time = timePickerField("Preferred time (24-hour)", "");
         EditText minutes = kit.numberField("Minutes ", "5");
         minutes.setText("5");
         EditText mobile = kit.field("Mobile ", "+91", false);
