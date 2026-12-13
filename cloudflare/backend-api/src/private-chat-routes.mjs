@@ -75,6 +75,23 @@ function validBirthDate(value,now){
   return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date&&date<=new Date(Number(now())).toISOString().slice(0,10);
 }
 
+// Older Android releases sent DD/MM/YYYY and HH:MM:SS while newer Native
+// forms use the canonical ISO date and HH:MM required by Private Chat.
+function normalizePrivateBirthDate(value,now){
+  const raw=String(value||'').trim();
+  let iso=raw;
+  if(/^\d{2}\/\d{2}\/\d{4}$/.test(raw)){
+    iso=raw.slice(6,10)+'-'+raw.slice(3,5)+'-'+raw.slice(0,2);
+  }
+  return validBirthDate(iso,now)?iso:'';
+}
+
+function normalizePrivateBirthTime(value){
+  const raw=String(value||'').trim();
+  if(!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(raw))return '';
+  return raw.slice(0,5);
+}
+
 export function registerPrivateChatRoutes({
   app,firestore,identityService,razorpay,razorpayKeyId,
   paymentDetails,recordQuestionPayment,refundPrivateChatQuestion,cryptoImpl=globalThis.crypto,now=Date.now
@@ -246,14 +263,15 @@ export function registerPrivateChatRoutes({
       const astrologerId=safeId(req.body?.astrologerId,160);
       const customerName=String(req.body?.customerName||'').trim();
       const birth=req.body?.birthDetails||{};
-      const birthTime=String(birth.birthTime||'').trim();
+      const birthDate=normalizePrivateBirthDate(birth.birthDate,now);
+      const birthTime=normalizePrivateBirthTime(birth.birthTime);
       const birthPlace=String(birth.birthPlace||'').trim();
       const gender=String(birth.birthGender||'').trim();
       const questionText=String(req.body?.question||'').trim();
       const requestId=safeId(req.body?.requestId,100);
       if(!astrologerId||customerName.length<2||customerName.length>120||
-         !validBirthDate(birth.birthDate,now)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(birthTime)||
-         !birthPlace||birthPlace.length>200||!gender||!['Male','Female','Other'].includes(gender)||
+         !birthDate||!birthTime||birthPlace.length<2||birthPlace.length>200||
+         !gender||!['Male','Female','Other'].includes(gender)||
          !questionText||questionText.length>10000||!requestId){
         throw apiError('PRIVATE_CHAT_FORM_INVALID','Complete your name, date/time/place of birth and question before continuing.',400);
       }
@@ -300,10 +318,10 @@ export function registerPrivateChatRoutes({
               commissionPercent,commissionRate:commissionPercent,adminCommissionPercent,
               astrologerCommissionAmount:astroAmount,adminCommissionAmount:adminAmount,
               answerMinWords,birthDetails:{
-                name:customerName,birthDate:String(birth.birthDate),birthTime,birthPlace,
+                name:customerName,birthDate,birthTime,birthPlace,
                 birthGender:gender,timezone:'Asia/Kolkata',utcOffsetMinutes:330
               },
-              birthDate:String(birth.birthDate),birthTime,birthPlace,birthGender:gender,
+              birthDate,birthTime,birthPlace,birthGender:gender,
               status:'awaiting_payment',paymentStatus:'pending',allocationStatus:'awaiting_payment',
               clientRequestId:requestId,questionSubmittedAt:FirestoreFieldValue.serverTimestamp(),createdAt:FirestoreFieldValue.serverTimestamp(),
               updatedAt:FirestoreFieldValue.serverTimestamp()
