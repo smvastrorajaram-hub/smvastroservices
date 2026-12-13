@@ -2,12 +2,17 @@ package in.smvastroservices.astrologer;
 
 import in.smvastroservices.live.*;
 
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
-import android.widget.TextView;
+import android.widget.LinearLayout;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
@@ -19,7 +24,9 @@ public final class AstroAstrologerDashboard {
     private final Kit kit;
     private final SmvApi api;
     private LiveRoom room;
-    private String activeRingSessionId = "", activeRingBookingId = "";
+    private Ringtone ringtone;
+    private final Handler ringHandler = new Handler(Looper.getMainLooper());
+    private final Runnable ringTimeout = this::stopRing;
     private final Handler scheduledPollHandler = new Handler(Looper.getMainLooper());
     private final Runnable scheduledPoll = this::pollScheduledBookings;
     private final Set<String> seenScheduledBookings = new HashSet<>();
@@ -31,56 +38,6 @@ public final class AstroAstrologerDashboard {
         scheduledPollHandler.removeCallbacks(scheduledPoll);
         stopRing();
         if (room != null) { room.stop(); room = null; }
-    }
-
-    // Open an incoming request from a notification or the full-screen ring UI.
-    public void openIncomingRequest(String type, String mode, String sessionId, String bookingId) {
-        String safeType = type == null ? "" : type.trim();
-        String safeSessionId = sessionId == null ? "" : sessionId.trim();
-        String safeBookingId = bookingId == null ? "" : bookingId.trim();
-        kit.task("Opening incoming Astrologer request...", () -> {
-            if (!safeSessionId.isEmpty()) {
-                JSONObject response = api.get("/live/sessions/" + android.net.Uri.encode(safeSessionId));
-                JSONObject incoming = response.optJSONObject("session");
-                if (incoming == null) throw new Exception("Live request is no longer available. Refresh My Live Sessions.");
-                kit.ui(() -> openRoom(incoming));
-                return;
-            }
-            if (safeBookingId.isEmpty()) throw new Exception("Incoming request ID is missing.");
-            if ("live_booking".equals(safeType)) {
-                JSONArray list = api.get("/live/bookings/pending").optJSONArray("bookings");
-                JSONObject match = findById(list, safeBookingId, "id", "bookingId");
-                if (match == null) {
-                    kit.ui(() -> { pendingBookings(); kit.say("This Live Booking may already be handled. Pending requests have been refreshed."); });
-                } else {
-                    kit.ui(() -> showIncomingLiveBooking(match));
-                }
-                return;
-            }
-            JSONArray list = api.get("/astrologer/appointments").optJSONArray("appointments");
-            JSONObject match = findById(list, safeBookingId, "id", "appointmentId", "bookingId");
-            if (match == null) {
-                kit.ui(() -> { appointments(); kit.say("This Scheduled Booking may already be handled. Appointments have been refreshed."); });
-            } else {
-                kit.ui(() -> showIncomingScheduledBooking(match));
-            }
-        });
-    }
-
-    private static JSONObject findById(JSONArray list, String id, String... keys) {
-        if (list == null || id == null || id.trim().isEmpty()) return null;
-        for (int i = 0; i < list.length(); i++) {
-            JSONObject item = list.optJSONObject(i);
-            if (item == null) continue;
-            for (String key : keys) if (id.equals(item.optString(key, "").trim())) return item;
-        }
-        return null;
-    }
-
-    private static String bookingMode(JSONObject booking) {
-        String value = booking == null ? "" : booking.optString("mode",
-                booking.optString("bookingKind", booking.optString("type", "")));
-        return value.toLowerCase(java.util.Locale.US).contains("chat") ? "chat" : "call";
     }
 
     // ------------------------------------------------------------------ SSE events
@@ -99,17 +56,15 @@ public final class AstroAstrologerDashboard {
         }
         JSONObject session = ev.optJSONObject("session");
 
-        // Immediate Live Call / Chat bookings get a visible Accept / Reject surface.
+        // A booking event carries a booking object, not a session object. Keep it visible
+        // in the Live Sessions screen and do not let an already-open room swallow it.
         if ("live.booking.pending".equals(type)) {
             JSONObject booking = ev.optJSONObject("booking");
             if (booking != null && api.uid().equals(booking.optString("astrologerUid"))) {
-                String mode = bookingMode(booking);
-                String id = booking.optString("id", booking.optString("bookingId")).trim();
-                startRing("live_booking", mode, "", id,
-                        "New Live " + mode.toUpperCase(java.util.Locale.US) + " Booking",
-                        booking.optString("customerName", "Customer") + " is waiting for your response.");
-                if (room == null) showIncomingLiveBooking(booking);
-                else kit.say("A new Live " + mode.toUpperCase(java.util.Locale.US) + " Booking has arrived. Open Pending Live Bookings after the current session ends.");
+                startRing();
+                if (room == null) sessions();
+                else kit.say("Incoming " + booking.optString("mode", "Call/Chat").toUpperCase(java.util.Locale.US)
+                    + " request. Open it from My Live Sessions after the current session ends.");
             }
         }
 
@@ -122,10 +77,7 @@ public final class AstroAstrologerDashboard {
         if (session != null && ("live.session.request".equals(type) || "live.session.updated".equals(type)) && !ev.optBoolean("replayed")) {
             String state = session.optString("state");
             if ("ringing".equals(state) && api.uid().equals(session.optString("astrologerUid"))) {
-                String mode = bookingMode(session);
-                startRing("live_request", mode, session.optString("id"), "",
-                        "Incoming Live " + mode.toUpperCase(java.util.Locale.US),
-                        session.optString("customerName", "Customer") + " is calling you.");
+                startRing();
                 openRoom(session);
             } else if (isInFlight(state) && api.uid().equals(session.optString("astrologerUid"))) {
                 openRoom(session);
@@ -151,7 +103,7 @@ public final class AstroAstrologerDashboard {
             JSONArray appointments = api.get("/astrologer/appointments").optJSONArray("appointments");
             if (appointments == null) return;
             kit.ui(() -> {
-                JSONObject freshPending = null;
+                boolean freshPending = false;
                 for (int i = 0; i < appointments.length(); i++) {
                     JSONObject booking = appointments.optJSONObject(i);
                     if (booking == null) continue;
@@ -161,33 +113,45 @@ public final class AstroAstrologerDashboard {
                     String bookingStatus = booking.optString("bookingStatus", "").trim().toLowerCase(java.util.Locale.US);
                     String status = booking.optString("status", "").trim().toLowerCase(java.util.Locale.US);
                     boolean requested = "requested".equals(bookingStatus) || "new".equals(status);
-                    if (scheduledPollPrimed && fresh && requested && freshPending == null) freshPending = booking;
+                    if (scheduledPollPrimed && fresh && requested) freshPending = true;
                 }
                 if (!scheduledPollPrimed) scheduledPollPrimed = true;
-                if (freshPending != null && room == null) {
-                    String id = freshPending.optString("id", freshPending.optString("appointmentId"));
-                    String mode = bookingMode(freshPending);
-                    startRing("scheduled_booking", mode, "", id,
-                            "New Scheduled " + mode.toUpperCase(java.util.Locale.US) + " Booking",
-                            freshPending.optString("customerName", freshPending.optString("name", "Customer")) + " requested a booking.");
-                    showIncomingScheduledBooking(freshPending);
+                if (freshPending) {
+                    startRing();
+                    kit.say("New scheduled Book Call / Book Chat request. Open Scheduled Appointments.");
                 }
             });
         });
     }
 
-    private void startRing(String type, String mode, String sessionId, String bookingId, String title, String body) {
-        activeRingSessionId = sessionId == null ? "" : sessionId;
-        activeRingBookingId = bookingId == null ? "" : bookingId;
-        IncomingCallRingtoneService.startFor(kit.activity, type, mode, activeRingSessionId,
-                activeRingBookingId, title, body,
-                "smv-native-" + (activeRingSessionId.isEmpty() ? activeRingBookingId : activeRingSessionId));
+    private void startRing() {
+        try {
+            if (ringtone != null && ringtone.isPlaying()) return;
+            Uri uri = RingtoneManager.getActualDefaultRingtoneUri(kit.activity, RingtoneManager.TYPE_RINGTONE);
+            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (uri == null) return;
+            ringtone = RingtoneManager.getRingtone(kit.activity, uri);
+            if (ringtone == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                ringtone.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) ringtone.setLooping(true);
+            ringtone.play();
+            ringHandler.removeCallbacks(ringTimeout);
+            ringHandler.postDelayed(ringTimeout, 120_000L);
+        } catch (Exception error) {
+            stopRing();
+            android.util.Log.w("SMVAstrologerRing", "Could not play the device ringtone.", error);
+        }
     }
 
     private void stopRing() {
-        IncomingCallRingtoneService.stopFor(kit.activity, activeRingSessionId, activeRingBookingId);
-        activeRingSessionId = "";
-        activeRingBookingId = "";
+        ringHandler.removeCallbacks(ringTimeout);
+        try { if (ringtone != null) ringtone.stop(); } catch (Exception ignored) { }
+        ringtone = null;
     }
 
     private void openRoom(JSONObject session) {
@@ -224,37 +188,13 @@ public final class AstroAstrologerDashboard {
     }
 
     private void showIncomingBooking(JSONObject booking) {
-        String id = booking.optString("id", booking.optString("bookingId")).trim();
+        String id = booking.optString("id").trim();
         if (id.isEmpty()) return;
+        String mode = booking.optString("mode", "call").toUpperCase(java.util.Locale.US);
+        String customer = booking.optString("customerName", "Customer");
         LinearLayout box = JsonView.card(kit, booking);
         kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> respondToLiveBooking(id, true));
         kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> respondToLiveBooking(id, false));
-    }
-
-    private void showIncomingLiveBooking(JSONObject booking) {
-        kit.begin("Incoming Live Call / Chat Request");
-        kit.heading("Incoming Live " + bookingMode(booking).toUpperCase(java.util.Locale.US) + " Booking");
-        showIncomingBooking(booking);
-        kit.button("Back to Dashboard", this::show);
-    }
-
-    private void showIncomingScheduledBooking(JSONObject booking) {
-        String id = booking.optString("id", booking.optString("appointmentId")).trim();
-        kit.begin("Scheduled Call / Chat Request");
-        kit.heading("Scheduled " + bookingMode(booking).toUpperCase(java.util.Locale.US) + " Request");
-        LinearLayout box = JsonView.card(kit, booking);
-        String status = booking.optString("bookingStatus", "requested").trim().toLowerCase(java.util.Locale.US);
-        if ("requested".equals(status) || "new".equals(booking.optString("status", "").trim().toLowerCase(java.util.Locale.US))) {
-            String encoded = android.net.Uri.encode(id);
-            kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> respondAppointment(encoded, "accept"));
-            kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> respondAppointment(encoded, "reject"));
-        } else if ("accepted".equals(status)) {
-            String encoded = android.net.Uri.encode(id);
-            kit.boxButton(box, "Start Now", Kit.TONE_GOOD, () -> startScheduledAppointment(encoded));
-        } else {
-            kit.addRow(box, "Booking Status", Kit.readable(status), null);
-        }
-        kit.button("Back to Appointments", this::appointments);
     }
 
     // ------------------------------------------------------------------ home
@@ -262,7 +202,8 @@ public final class AstroAstrologerDashboard {
         leave();
         kit.begin("Astrologer Dashboard");
         kit.heading("Astrologer Dashboard");
-        kit.card("Astrologer Details & Availability", "View your public profile, ratings, reviews and service availability.", this::profileSummary);
+        kit.note("Live events are connected. Incoming Call/Chat requests open this screen automatically.");
+        kit.card("Astrologer Details & Availability", "Public Bio, Expertise, Experience, prices, ratings and Live Call/Chat availability.", this::profileSummary);
         kit.card("Pending Live Bookings", "Accept or reject customer requests.", this::pendingBookings);
         kit.card("Scheduled Appointments", "Accept, reject or start when the appointment time arrives.", this::appointments);
         kit.card("My Live Sessions", "Active and completed sessions.", this::sessions);
@@ -270,7 +211,8 @@ public final class AstroAstrologerDashboard {
         kit.card("Open Questions", "Questions available for your response.", () -> generic("Open Questions", "/astrologer/open-questions"));
         kit.card("Earnings & Withdrawals", "Earnings history and withdrawal requests.", this::earnings);
         kit.card("Payout Method", "Update bank or UPI payout details.", this::payout);
-        kit.card("Qualification & Approval Status", "Qualification and approval status.", this::qualification);
+        kit.card("Qualification & Approval Status", "Qualification and approval status.", () -> generic("Qualification", "/astrologer/qualification-config"));
+
         kit.button("Refresh Dashboard", this::show);
         kit.button("Logout", () -> host.logout(""));
         scheduleScheduledBookingPoll();
@@ -287,31 +229,16 @@ public final class AstroAstrologerDashboard {
     }
 
     // ------------------------------------------------------------------ profile summary (read-only; description changes remain Admin-controlled)
-    private void qualification() {
-        kit.begin("Qualification & Approval Status");
-        kit.heading("Qualification & Approval Status");
-        kit.button("Refresh", this::qualification);
-        kit.button("Back", this::show);
-        kit.task("Loading qualification and approval status...", () -> {
-            JSONObject response = api.get("/astrologer/qualification-config");
-            JSONObject visible = new JSONObject(response.toString());
-            visible.remove("formUrl");
-            visible.remove("syncWebAppUrl");
-            kit.ui(() -> {
-                JsonView.object(kit, visible, 0);
-                kit.say("");
-            });
-        });
-    }
-
-    // ------------------------------------------------------------------ public profile only
     private void profileSummary() {
+        kit.begin("My Astrologer Profile");
+        kit.heading("Pro    private void profileSummary() {
         kit.begin("Astrologer Details & Availability");
         kit.heading("Astrologer Details");
-        kit.note("Your approved public profile, service prices, ratings and availability.");
+        kit.note("Your public profile, qualification status, service prices, ratings and availability.");
         kit.button("Refresh", this::profileSummary);
         kit.button("Back", this::show);
         kit.task("Loading Astrologer details, reviews and availability...", () -> {
+            JSONObject qualification = api.get("/astrologer/qualification-config");
             JSONObject catalog = api.get("/public/astrologers");
             JSONArray list = catalog.optJSONArray("astrologers");
             JSONObject mine = null;
@@ -355,6 +282,8 @@ public final class AstroAstrologerDashboard {
             boolean profileAvailable = mine != null;
             JSONObject profileSource = mine;
             kit.ui(() -> {
+                kit.heading("Qualification & Approval Status");
+                JsonView.object(kit, qualification, 0);
                 if (profileAvailable) {
                     for (String key : new String[]{"id", "astrologerId", "uid", "rating", "averageRating",
                             "reviewCount", "ratingCount", "reviewsCount", "languages", "spokenLanguages", "language",
@@ -576,6 +505,31 @@ public final class AstroAstrologerDashboard {
     }
 
     // ------------------------------------------------------------------ bookings
+availability() {
+        kit.begin("Availability");
+        kit.heading("Availability");
+        Spinner status = kit.choice("Status", "online", "busy", "offline");
+        Spinner call = kit.choice("Live Call", "ON", "OFF");
+        Spinner chat = kit.choice("Live Chat", "ON", "OFF");
+        kit.button("Save", () -> kit.task("Saving...", () -> {
+            api.post("/astrologer/availability", new JSONObject().put("availabilityStatus", Kit.selected(status))
+                .put("liveCallEnabled", "ON".equals(Kit.selected(call))).put("liveChatEnabled", "ON".equals(Kit.selected(chat))));
+            kit.ui(() -> kit.say("Saved."));
+        }));
+        kit.button("Back", this::show);
+        kit.quiet(() -> {
+            JSONObject a = api.get("/astrologer/availability");
+            JSONObject d = a.optJSONObject("availability") != null ? a.optJSONObject("availability") : a;
+            kit.ui(() -> {
+                String s = d.optString("availabilityStatus", "offline");
+                status.setSelection("online".equals(s) ? 0 : "busy".equals(s) ? 1 : 2);
+                call.setSelection(d.optBoolean("liveCallEnabled") ? 0 : 1);
+                chat.setSelection(d.optBoolean("liveChatEnabled") ? 0 : 1);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ bookings
     private void pendingBookings() {
         kit.begin("Pending Live Bookings");
         kit.heading("Pending Live Bookings");
@@ -630,22 +584,14 @@ public final class AstroAstrologerDashboard {
                         kit.boxButton(box, "Accept", Kit.TONE_GOOD, () -> respondAppointment(enc, "accept"));
                         kit.boxButton(box, "Reject", Kit.TONE_BAD, () -> respondAppointment(enc, "reject"));
                     } else if ("accepted".equals(bookingStatus)) {
-                        kit.boxButton(box, "Start Now", Kit.TONE_GOOD, () -> startScheduledAppointment(enc));
+                        kit.boxButton(box, "Start Now", Kit.TONE_GOOD, () -> kit.task("Starting session...", () -> {
+                            JSONObject r = api.post("/live/scheduled-appointments/" + enc + "/start", new JSONObject(), 90000);
+                            JSONObject s = r.optJSONObject("session");
+                            kit.ui(() -> { stopRing(); if (s != null) openRoom(s); else kit.say("Session started."); });
+                        }));
                     }
                 }
                 kit.say("");
-            });
-        });
-    }
-
-    private void startScheduledAppointment(String encodedId) {
-        kit.task("Starting scheduled session...", () -> {
-            JSONObject response = api.post("/live/scheduled-appointments/" + encodedId + "/start", new JSONObject(), 90000);
-            JSONObject session = response.optJSONObject("session");
-            kit.ui(() -> {
-                stopRing();
-                if (session != null) openRoom(session);
-                else kit.say("Session started. Refresh the dashboard.");
             });
         });
     }
@@ -754,10 +700,10 @@ public final class AstroAstrologerDashboard {
     private void earnings() {
         kit.begin("Earnings & Withdrawals");
         kit.heading("Earnings & Withdrawals");
-        EditText amount = kit.numberField("Withdrawal amount (₹) • Minimum ₹300", "300");
+        EditText amount = kit.numberField("Withdrawal amount (₹)", "100");
         kit.button("Request Withdrawal", () -> {
             double v = Kit.number(amount);
-            if (v < 300) { kit.say("Minimum withdrawal amount is ₹300."); return; }
+            if (v <= 0) { kit.say("Enter an amount."); return; }
             kit.task("Sending withdrawal request...", () -> {
                 JSONObject r = api.post("/astrologer/withdrawal-request", new JSONObject().put("amount", Math.round(v * 100d) / 100d), 60000);
                 kit.ui(() -> { earnings(); kit.say("Withdrawal request received: " + r.optString("withdrawalId", r.optString("paymentId"))); });
