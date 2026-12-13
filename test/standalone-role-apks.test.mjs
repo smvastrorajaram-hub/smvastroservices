@@ -165,7 +165,7 @@ test("all native role apps and SMV HOROSCOPE use the website's Admin-SDK-backed 
 test("Customer Native Ratings & Reviews use photo cards and accessible gold star rows", () => {
   const customerPath = "smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java";
   const customer = read(customerPath);
-  assert.match(customer, /JsonView\.fill\(kit, astrologerCard, a\)/);
+  assert.match(customer, /JsonView\.fill\(kit, astrologerCard, publicProfile\)/);
   assert.match(customer, /kit\.addStars\(overallRating/);
   assert.match(customer, /kit\.addStars\(reviewBox/);
   assert.match(customer, /review\.optString\("review"/);
@@ -278,7 +278,7 @@ test("Large Customer, Astrologer and Admin lists render in bounded batches", () 
   ];
   for (const path of customerPaths) {
     const source = read(path);
-    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start)"));
+    assert.ok(source.includes("private void renderAstrologerBatch(JSONArray list, int start, String privateChatPrice)"));
     assert.ok(source.includes("private void renderReviewBatch(JSONArray reviews, int start)"));
     assert.ok(source.includes("Math.min(start + 20"));
     assert.ok((source.match(/kit\.buttonOnce\(/g) || []).length >= 2);
@@ -414,7 +414,7 @@ test("Customer birth and booking date/time use native pickers with requested dis
   assert.ok(source.includes("new DatePickerDialog"));
   assert.ok(source.includes("new TimePickerDialog"));
   assert.ok(source.includes('"DD/MM/YYYY"'));
-  assert.ok(source.includes('"HH:MM:SS"'));
+  assert.ok(source.includes('"HH:MM"'));
   assert.ok(source.includes("backendDate(f[1])"));
   assert.ok(source.includes("backendTime(f[2])"));
 });
@@ -585,16 +585,19 @@ test("Settings renderer parses stringified JSON into cards and hides audit ident
 });
 
 
-test("This PR's Native APK build scope is limited to CUSTOMER, ASTROLOGER and ADMIN", () => {
+test("The four-app Native signed release workflow builds and bundles ASTRO, CUSTOMER, ASTROLOGER and ADMIN", () => {
   const aggregate = read(".github/workflows/build-all-smv-native-apks.yml");
-  assert.ok(aggregate.includes("Build Three SMV Native Role Android APKs"));
+  assert.ok(aggregate.includes("Build and bundle four SMV Native signed Android APKs"));
   assert.ok(!aggregate.includes("pull_request:"));
-  assert.ok(!aggregate.includes("smvastroproduction"));
+  assert.ok(aggregate.includes("smvastroproduction"));
   assert.ok(!aggregate.includes("smvlive/**"));
-  assert.ok(!aggregate.includes("app_key: astro\\n"));
-  for (const module of ["smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
+  assert.ok(aggregate.includes("app_key: astro\\n"));
+  for (const module of ["smvastroproduction","smvcustomerproduction","smvastrologerproduction","smvadminproduction"]) {
     assert.ok(aggregate.includes("module: " + module));
   }
+  assert.ok(aggregate.includes("All four permanent signing secrets must be configured"));
+  assert.ok(aggregate.includes("SMV-NATIVE-ANDROID-FOUR-APPS.zip"));
+  assert.ok(aggregate.includes("needs: build"));
 
   const astroWorkflow = read(".github/workflows/build-smv-astro-production-apk.yml");
   assert.ok(astroWorkflow.includes("workflow_dispatch:"));
