@@ -121,3 +121,43 @@ test("Customer Consult and Astrologer Public Profile render one normalized biogr
   assert.match(read(customerPath), /singleBiography\(a\)/);
   assert.match(read(astrologerPath), /singleBiography\(mine\)/);
 });
+
+test("Customer Astrologer cards show real languages, status and rating together without IDs or Bio quote bar", () => {
+  const source = read(customerPath);
+  const listStart = source.indexOf("private void renderAstrologerBatch");
+  const listEnd = source.indexOf("private void astrologerActions", listStart);
+  const list = source.slice(listStart, listEnd);
+  assert.match(list, /"languages", "spokenLanguages", "language"/);
+  assert.match(list, /addStatusAndRatingRow\(astrologerCard, a\)/);
+  assert.match(list, /addLanguagesRow\(astrologerCard, a\)/);
+  assert.match(list, /addBioSection\(astrologerCard, a\)/);
+  assert.match(source, /private static String languagesText\(JSONObject source\)/);
+  assert.match(source, /values\.optString\(i, ""\)/);
+  assert.match(source, /private void addStatusAndRatingRow/);
+  assert.match(source, /JsonView\.starsText\(average\)/);
+  assert.match(source, /body\.setText\(bio\)/);
+  assert.doesNotMatch(source, /kit\.addParagraph\(.*bio/);
+});
+
+test("Customer Open Profile replaces price rows with Call and Private Chat price boxes and hides Reference/Live enabled rows", () => {
+  const source = read(customerPath);
+  const start = source.indexOf("private void astrologerActions");
+  const end = source.indexOf("private LinearLayout compactActionRow", start);
+  const profile = source.slice(start, end);
+  assert.match(profile, /"id", "astrologerId", "publicId", "uid"/);
+  assert.match(profile, /"liveCallEnabled", "liveChatEnabled", "callEnabled", "chatEnabled"/);
+  assert.match(profile, /"callPricePerMinute", "pricePerMinute", "callRatePerMinute"/);
+  assert.match(profile, /"chatPrice", "pricePerQuestion", "privateChatPrice"/);
+  assert.match(profile, /addStatusAndRatingRow\(details, a\)/);
+  assert.match(profile, /addPriceBoxes\(details, a\)/);
+  assert.match(profile, /addBioSection\(details, a\)/);
+  assert.doesNotMatch(profile, /JsonView\.card\(kit, AstroNativeProfileView\.singleBiography\(a\)\)/);
+  const helperStart = source.indexOf("private void addPriceBoxes");
+  const helperEnd = source.indexOf("private static String ratingStars", helperStart);
+  const helpers = source.slice(helperStart, helperEnd);
+  assert.match(helpers, /"Call Price"/);
+  assert.match(helpers, /"Chat Price"/);
+  assert.match(helpers, /"chatPrice", "pricePerQuestion", "privateChatPrice"/);
+  assert.match(helpers, /"/min"/);
+  assert.match(helpers, /private void addPriceBox/);
+});
