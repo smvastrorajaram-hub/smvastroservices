@@ -121,7 +121,7 @@ public final class NativeUi {
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(box, 12), dp(box, 10), dp(box, 12), dp(box, 10));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(SURFACE);
+        background.setColor(Color.parseColor("#FFF0CC"));
         background.setCornerRadius(dp(box, CARD_RADIUS_DP));
         background.setStroke(dp(box, 1), BORDER_GOLD);
         box.setBackground(background);
@@ -183,7 +183,8 @@ public final class NativeUi {
     public static void styleSpinner(Spinner spinner) {
         spinner.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         spinner.setPadding(dp(spinner, 12), dp(spinner, 10), dp(spinner, 12), dp(spinner, 10));
-        spinner.setBackground(inputBackground(spinner.getContext()));
+        spinner.setBackgroundTintList(android.content.res.ColorStateList.valueOf(FIELD_STROKE));
+        spinner.setPopupBackgroundDrawable(inputBackground(spinner.getContext()));
         spinner.setMinimumHeight(dp(spinner, 48));
     }
 
