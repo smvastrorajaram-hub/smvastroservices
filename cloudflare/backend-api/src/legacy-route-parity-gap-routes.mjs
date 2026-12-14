@@ -715,6 +715,36 @@ export function registerLegacyRouteParityGapRoutes({
   // 5. Public approved Astrologers; Firebase Auth email verification is checked
   // through the IAM-protected projects.accounts:lookup endpoint.
   let publicAstrologersCache = { expiresAt: 0, items: null };
+  // The directory-wide scan covers only the newest 1,000 review rows (and skips rows without
+  // createdAt). Astrologers missing from it get one targeted approved-review aggregation so the
+  // Native APK never shows "No ratings yet" for an Astrologer that has approved reviews.
+  async function loadAstrologerReviewSummary(astrologerId) {
+    try {
+      const id = String(astrologerId || '').trim();
+      if (!id) return null;
+      const rows = await firestore.runQuery({
+        collectionPath: 'smv_reviews',
+        filters: [{ field: 'astrologerId', op: '==', value: id }],
+        limit: 500
+      });
+      let total = 0;
+      let reviewCount = 0;
+      for (const row of rows) {
+        const review = row.data || {};
+        if (String(review.astrologerId || '').trim() !== id) continue;
+        const approved = review.approved === true || String(review.status || '').toLowerCase() === 'approved';
+        const ratingValue = Number(review.rating || 0);
+        if (!approved || !Number.isFinite(ratingValue) || ratingValue <= 0) continue;
+        total += Math.max(0, Math.min(5, ratingValue));
+        reviewCount += 1;
+      }
+      return reviewCount > 0 ? { total, reviewCount } : null;
+    } catch (error) {
+      console.warn('[Public Astrologers] Targeted rating summary is temporarily unavailable:', error?.message || error);
+      return null;
+    }
+  }
+
   app.get('/public/astrologers', async (_req, res) => {
     try {
       const now = Date.now();
@@ -769,7 +799,8 @@ export function registerLegacyRouteParityGapRoutes({
         const checked = await Promise.all(batch.map(async row => {
           const account = await authAdmin.lookupByUid(row.id);
           if (!account || account.disabled || account.emailVerified !== true) return null;
-          const summary = reviewSummaries.get(row.id);
+          let summary = reviewSummaries.get(row.id);
+          if (!summary) summary = await loadAstrologerReviewSummary(row.id);
           const ratingSummary = summary
             ? { reviewCount: summary.reviewCount, averageRating: summary.total / summary.reviewCount }
             : null;
