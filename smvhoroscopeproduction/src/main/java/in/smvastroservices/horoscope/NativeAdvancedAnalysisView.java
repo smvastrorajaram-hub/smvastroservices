@@ -536,13 +536,24 @@ final class NativeAdvancedAnalysisView {
         if("rudra".equals(detail)) {
             JSONObject out=new JSONObject();
             if(longevity!=null)safePut(out,"rudraTrisulaMaheshwara",longevity.opt("specialIndicators"));
-            if(longevity!=null)safePut(out,"dasaTiming",longevity.opt("dasaTiming"));
+            if(longevity!=null)safePut(out,"dasaWindows",dasaWindows(longevity.optJSONObject("dasaTiming")));
             if(phase!=null)safePut(out,"niryaanaShoolaDasa",phase.opt("niryaanaShoola"));
             return out;
         }
         JSONObject out=new JSONObject();
         if(v5!=null)safePut(out,"sodhyaPinda",v5.opt("sodhyaPinda"));
         if(pvr!=null)safePut(out,"eventTiming",pvr.opt("sodhyaPindaEventTiming"));
+        return out;
+    }
+
+    private JSONObject dasaWindows(JSONObject timing) {
+        JSONObject out=new JSONObject();
+        if(timing==null)return out;
+        JSONObject niryaana=timing.optJSONObject("niryaanaShoola");
+        JSONObject shoola=timing.optJSONObject("shoola");
+        if(niryaana!=null)safePut(out,"niryaanaShoolaPeriods",niryaana.opt("periods"));
+        if(shoola!=null)safePut(out,"shoolaPeriods",shoola.opt("periods"));
+        // Deliberately omit combined longevity category, age-band labels and lifespan values.
         return out;
     }
 
