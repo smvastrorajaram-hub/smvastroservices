@@ -50,7 +50,7 @@ import java.util.concurrent.Executors;
  */
 final class NativeMarriageMatchingView {
     private static final String LOCATION_BACKEND="https://smvastroservices.astroservices.workers.dev";
-    private static final int HOME=0,INPUT=1,RESULTS=2,BASIC=3,DEEP_MENU=4,DEEP_DETAIL=5,YEAR_MENU=6,YEAR_DETAIL=7;
+    private static final int HOME=0,INPUT=1,RESULTS=2,BASIC=3,DEEP_MENU=4,DEEP_DETAIL=5,YEAR_MENU=6,YEAR_DETAIL=7,PERSON_MENU=8,PERSON_DETAIL=9;
 
     private static final class Page {
         final int kind;
@@ -197,6 +197,8 @@ final class NativeMarriageMatchingView {
         else if(page.kind==DEEP_DETAIL)renderDeepDetail(page.key);
         else if(page.kind==YEAR_MENU)renderYearMenu();
         else if(page.kind==YEAR_DETAIL)renderYearDetail(page.key);
+        else if(page.kind==PERSON_MENU)renderPersonMenu(page.key);
+        else if(page.kind==PERSON_DETAIL)renderPersonDetail(page.key);
     }
 
     private void setTitle(String ta,String en){pageTitle.setText(t(ta,en));}
@@ -478,14 +480,14 @@ final class NativeMarriageMatchingView {
         setTitle("Deep Marriage Matching","Deep Marriage Matching");
         JSONObject deep=matchingResult.optJSONObject("deep");
         if(deep!=null)addMessage(deep.optString("summary"));
-        addSelector(t("மணமகள் – ஆழமான ஜாதக ஆதாரம்","Bride – Deep Chart Evidence"),
-                t("ஏழாம் பாவம், D9, செவ்வாய், கிரக பலம், குடும்பம், குழந்தைகள் மற்றும் பலன்கள்",
-                        "Seventh house, D9, Mars, planetary strength, family, children and predictions"),
-                ()->push(DEEP_DETAIL,"bride"));
-        addSelector(t("மணமகன் – ஆழமான ஜாதக ஆதாரம்","Groom – Deep Chart Evidence"),
-                t("ஏழாம் பாவம், D9, செவ்வாய், கிரக பலம், குடும்பம், குழந்தைகள் மற்றும் பலன்கள்",
-                        "Seventh house, D9, Mars, planetary strength, family, children and predictions"),
-                ()->push(DEEP_DETAIL,"groom"));
+        addSelector(t("மணமகள் – ஆழமான ஆய்வு","Bride – Deep Analysis"),
+                t("முதலில் ஒரு ஜாதகப் பகுதி அல்லது வாழ்க்கைப் பலனைத் தேர்ந்தெடுக்கவும்",
+                        "Choose one chart-evidence section or life-prediction domain"),
+                ()->push(PERSON_MENU,"bride"));
+        addSelector(t("மணமகன் – ஆழமான ஆய்வு","Groom – Deep Analysis"),
+                t("முதலில் ஒரு ஜாதகப் பகுதி அல்லது வாழ்க்கைப் பலனைத் தேர்ந்தெடுக்கவும்",
+                        "Choose one chart-evidence section or life-prediction domain"),
+                ()->push(PERSON_MENU,"groom"));
         addSelector(t("இரு ஜாதகங்களின் கூட்டு உறவு ஆய்வு","Combined Relationship Analysis"),
                 t("முக்கிய உறவு காரணிகள் மற்றும் பரஸ்பர ஒத்திசைவு","Key relationship factors and mutual compatibility"),
                 ()->push(DEEP_DETAIL,"overview"));
@@ -495,57 +497,98 @@ final class NativeMarriageMatchingView {
     }
 
     private void renderDeepDetail(String key) {
-        if("overview".equals(key)) {
-            setTitle("கூட்டு உறவு ஆய்வு","Combined Relationship Analysis");
-            JSONObject deep=matchingResult.optJSONObject("deep");
-            if(deep!=null) {
-                addMessage(deep.optString("summary"));
-                renderTable(deep.optJSONArray("overview"));
-            }
-            return;
+        setTitle("கூட்டு உறவு ஆய்வு","Combined Relationship Analysis");
+        JSONObject deep=matchingResult.optJSONObject("deep");
+        if(deep!=null) {
+            addMessage(deep.optString("summary"));
+            renderTable(deep.optJSONArray("overview"));
         }
-        String person="bride".equals(key)?"bride":"groom";
+    }
+
+    private void renderPersonMenu(String person) {
         boolean bride="bride".equals(person);
         setTitle(bride?"மணமகள் ஆழமான ஆய்வு":"மணமகன் ஆழமான ஆய்வு",
                 bride?"Bride – Deep Analysis":"Groom – Deep Analysis");
         JSONObject deep=matchingResult.optJSONObject("deep");
-        JSONObject p=deep==null?null:deep.optJSONObject(person);
-        if(p!=null) {
-            addKeyValue(body,p.optString("star")+" • "+p.optString("moonSign"),
+        JSONObject chartEvidence=deep==null?null:deep.optJSONObject(person);
+        if(chartEvidence!=null) {
+            addKeyValue(chartEvidence.optString("star")+" • "+chartEvidence.optString("moonSign"),
                     t("ஜன்ம நட்சத்திரம் / சந்திர ராசி","Birth Star / Moon Sign"));
-            renderTable(p.optJSONArray("items"));
+        }
+        addSelector(t("ஜாதக ஆதாரங்கள்","Natal Chart Evidence"),
+                t("ஏழாம் பாவம், நவாம்சம், செவ்வாய், கிரக பலம் மற்றும் உறவு காரணிகள்",
+                        "Seventh house, Navamsa, Mars, planetary strength and relationship factors"),
+                ()->push(PERSON_DETAIL,person+"|evidence"));
+
+        JSONObject predictions=matchingResult.optJSONObject("predictions");
+        JSONObject domains=predictions==null?null:predictions.optJSONObject(person);
+        if(domains==null||domains.length()==0) {
+            addMessage(t("தொடர்புடைய 15 ஆண்டு வாழ்க்கைப் பலன் தரவு கிடைக்கவில்லை.",
+                    "No related 15-year life-prediction data is available."));
+            return;
+        }
+        Iterator<String> keys=domains.keys();
+        while(keys.hasNext()) {
+            String area=keys.next();
+            JSONObject report=domains.optJSONObject(area);
+            if(report==null)continue;
+            String title=report.optString("title",area);
+            addSelector(title,t("இந்த ஒரு பகுதியின் 15 ஆண்டு பலன் விவரம்",
+                            "View the 15-year reading for this domain only"),
+                    ()->push(PERSON_DETAIL,person+"|"+area));
+        }
+    }
+
+    private void renderPersonDetail(String key) {
+        int separator=key.indexOf('|');
+        if(separator<0) {
+            addMessage(t("தேர்ந்தெடுத்த பகுதி அடையாளம் செல்லாது.","The selected section key is invalid."));
+            return;
+        }
+        String person=key.substring(0,separator);
+        String section=key.substring(separator+1);
+        boolean bride="bride".equals(person);
+        if("evidence".equals(section)) {
+            setTitle(bride?"மணமகள் ஜாதக ஆதாரம்":"மணமகன் ஜாதக ஆதாரம்",
+                    bride?"Bride – Natal Evidence":"Groom – Natal Evidence");
+            JSONObject deep=matchingResult.optJSONObject("deep");
+            JSONObject chartEvidence=deep==null?null:deep.optJSONObject(person);
+            if(chartEvidence==null) {
+                addMessage(t("ஜாதக ஆதாரம் கிடைக்கவில்லை.","Natal chart evidence is unavailable."));
+                return;
+            }
+            addKeyValue(chartEvidence.optString("star")+" • "+chartEvidence.optString("moonSign"),
+                    t("ஜன்ம நட்சத்திரம் / சந்திர ராசி","Birth Star / Moon Sign"));
+            renderTable(chartEvidence.optJSONArray("items"));
+            return;
         }
         JSONObject predictions=matchingResult.optJSONObject("predictions");
         JSONObject domains=predictions==null?null:predictions.optJSONObject(person);
-        if(domains!=null) {
-            addMessage(t("15 ஆண்டு வாழ்க்கைப் பலன்கள் – தொடர்புடைய பகுதிகள் மட்டும்",
-                    "15-year life predictions – relevant areas only"));
-            Iterator<String> keys=domains.keys();
-            while(keys.hasNext()) {
-                String area=keys.next();
-                JSONObject report=domains.optJSONObject(area);
-                if(report==null)continue;
-                TextView heading=label(report.optString("title",area),15,true);
-                heading.setTextColor(Color.parseColor("#8E1B2E"));
-                LinearLayout.LayoutParams lp=matchWrap();lp.topMargin=NativeUi.dpValue(context,9);
-                body.addView(heading,lp);
-                JSONArray sections=report.optJSONArray("sections");
-                for(int i=0;sections!=null&&i<sections.length();i++) {
-                    JSONObject section=sections.optJSONObject(i);
-                    if(section==null)continue;
-                    TextView sub=label(section.optString("title"),13,true);
-                    body.addView(sub,matchWrap());
-                    JSONArray paragraphs=section.optJSONArray("paragraphs");
-                    for(int j=0;paragraphs!=null&&j<paragraphs.length();j++) {
-                        TextView para=label(paragraphs.optString(j),13,false);
-                        para.setLineSpacing(NativeUi.dpValue(context,2),1.08f);
-                        body.addView(para,matchWrap());
-                    }
-                }
+        JSONObject report=domains==null?null:domains.optJSONObject(section);
+        if(report==null) {
+            addMessage(t("இந்த வாழ்க்கைப் பகுதியின் கணக்கீட்டு விவரம் கிடைக்கவில்லை.",
+                    "The selected life-domain report is unavailable."));
+            return;
+        }
+        String title=report.optString("title",section);
+        setTitle(title,title);
+        addKeyValue(report.optString("band"),t("பலன் வலிமை","Support level"));
+        JSONArray sections=report.optJSONArray("sections");
+        for(int i=0;sections!=null&&i<sections.length();i++) {
+            JSONObject item=sections.optJSONObject(i);
+            if(item==null)continue;
+            TextView heading=label(item.optString("title"),15,true);
+            heading.setTextColor(Color.parseColor("#8E1B2E"));
+            LinearLayout.LayoutParams lp=matchWrap();
+            lp.topMargin=NativeUi.dpValue(context,9);
+            body.addView(heading,lp);
+            JSONArray paragraphs=item.optJSONArray("paragraphs");
+            for(int j=0;paragraphs!=null&&j<paragraphs.length();j++) {
+                TextView paragraph=label(paragraphs.optString(j),13,false);
+                paragraph.setLineSpacing(NativeUi.dpValue(context,2),1.08f);
+                body.addView(paragraph,matchWrap());
             }
         }
-        JSONObject timeline=matchingResult.optJSONObject("timeline");
-        if(timeline==null)addMessage(t("15 ஆண்டு கால அட்டவணை கிடைக்கவில்லை: ","15-year timeline unavailable: ")+matchingResult.optString("timelineError"));
     }
 
     private void renderYearMenu() {
