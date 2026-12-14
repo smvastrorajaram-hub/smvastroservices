@@ -54,6 +54,21 @@ function nakshatraIndex(chart){
  if(!valid(moon?.longitude))throw new Error('Moon longitude is missing for one or both charts; matching was not calculated.');
  return Math.floor(norm(moon.longitude)/(360/27));
 }
+
+function selectedMoonChart(selection){
+ const rasiIndex=Number(selection?.rasiIndex),starIndex=Number(selection?.starIndex),pada=Number(selection?.pada);
+ if(!Number.isInteger(rasiIndex)||rasiIndex<0||rasiIndex>11)throw new Error('Select a valid Rasi for both partners.');
+ if(!Number.isInteger(starIndex)||starIndex<0||starIndex>26)throw new Error('Select a valid birth star for both partners.');
+ if(!Number.isInteger(pada)||pada<1||pada>4)throw new Error('Select a valid Nakshatra Pada for both partners.');
+ const longitude=norm(starIndex*(360/27)+(pada-.5)*(10/3));
+ if(signOf(longitude)!==rasiIndex)throw new Error('The selected Nakshatra Pada does not fall within the selected Rasi.');
+ return {planets:[{name:P.Moon,longitude,pada}]};
+}
+export function buildBasicMarriagePorutham(brideSelection,groomSelection,options={}){
+ const english=options.language==='en';
+ return porutham(selectedMoonChart(brideSelection),selectedMoonChart(groomSelection),english);
+}
+
 function porutham(bride,groom,english){
  const bi=nakshatraIndex(bride),gi=nakshatraIndex(groom),d=((gi-bi+27)%27)+1;
  const br=signOf(planet(bride,P.Moon).longitude),gr=signOf(planet(groom,P.Moon).longitude),rd=((gr-br+12)%12)+1;
