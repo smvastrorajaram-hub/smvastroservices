@@ -260,9 +260,17 @@ function shashtiamsaDesignation(lon){
 function buildVargas(chart,lang){
   const ds=[1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60];
   const names={1:'Rasi',2:'Hora',3:'Drekkana',4:'Chaturthamsa',7:'Saptamsa',9:'Navamsa',10:'Dasamsa',12:'Dwadasamsa',16:'Shodasamsa',20:'Vimsamsa',24:'Chaturvimsamsa',27:'Bhamsa',30:'Trimsamsa',40:'Khavedamsa',45:'Akshavedamsa',60:'Shashtiamsa'};
-  return ds.map(d=>({
+  return ds.map(d=>{
+    const lagnaLongitude=vargaLongitude(Number(chart?.lagna?.longitude||0),d);
+    const lagnaNakshatra=nakshatraInfoFromLongitude(lagnaLongitude,lang);
+    return {
     division:`D-${d}`,
     name:names[d],
+    lagnaLongitude,
+    lagnaRasi:signName(vargaSign(Number(chart?.lagna?.longitude||0),d),lang),
+    lagnaDegree:dms(lagnaLongitude),
+    lagnaNakshatra:lagnaNakshatra.nakshatra,
+    lagnaPada:lagnaNakshatra.pada,
     planets:(chart.planets||[]).map(p=>{
       const vLon=vargaLongitude(p.longitude,d);
       const nk=nakshatraInfoFromLongitude(vLon,lang);
@@ -280,7 +288,8 @@ function buildVargas(chart,lang){
         ...(d===60?{shashtiamsa:shashtiamsaDesignation(p.longitude)}:{})
       };
     })
-  }));
+  };
+  });
 }
 function ashtakavarga(chart,lang){const pm=planetMap(chart),refs=[...P7,'லக்கினம்'];const refLon=Object.fromEntries(P7.map(x=>[x,Number(pm[x]?.longitude??0)]));refLon['லக்கினம்']=Number(chart?.lagna?.longitude??0);const rows=[];for(const target of P7){const table=BAV_TABLES[target]||[];const bindus=Array(12).fill(0),prastara=Array.from({length:12},()=>Array(8).fill(0));for(let h=1;h<=12;h++)for(let j=0;j<8;j++)if(table[h-1]?.[j]){const sign=norm(rasi(refLon[refs[j]])+h-1);bindus[sign]++;prastara[sign][j]=1;}const total=bindus.reduce((a,b)=>a+b,0);rows.push({planet:target,sign:signName(rasi(pm[target]?.longitude??0),lang),bindus,total,classification:bindus.map(v=>v>=5?'favorable':v===4?'neutral':'unfavorable'),referencePositions:refs.map(s=>({source:s,rasi:signName(rasi(refLon[s]),lang)})),prastara});}const sarva=Array.from({length:12},(_,i)=>rows.reduce((n,x)=>n+x.bindus[i],0)),totals=Object.fromEntries(rows.map(x=>[x.planet,x.total])),expected={சூரியன்:48,சந்திரன்:49,செவ்வாய்:39,புதன்:54,குரு:56,சுக்கிரன்:52,சனி:39},checks=Object.fromEntries(Object.entries(expected).map(([p,e])=>[p,{expected:e,actual:totals[p],ok:totals[p]===e}])),savTotal=sarva.reduce((a,b)=>a+b,0),kL=['சனி','குரு','செவ்வாய்','சூரியன்','சுக்கிரன்','புதன்','சந்திரன்','லக்கினம்'];const kakshyas=(chart.planets||[]).filter(Boolean).map(p=>{const idx=Math.min(7,Math.floor(degIn(p.longitude||0)/3.75)),sign=rasi(p.longitude||0),row=rows.find(x=>x.planet===p.name),contributorIndex=refs.indexOf(kL[idx]);return {planet:p.name,rasi:signName(sign,lang),degree:degIn(p.longitude||0),kakshyaIndex:idx+1,lord:lang==='en'?(LORD_EN[kL[idx]]||kL[idx]):kL[idx],hasRekha:contributorIndex>=0&&!!row?.prastara?.[sign]?.[contributorIndex]};});return {bhinna:rows,sarva,sarvaTotal:savTotal,planetTotals:totals,referencePoints:refs,validation:{expectedBavTotals:expected,checks,expectedSavTotal:337,actualSavTotal:savTotal,ok:savTotal===337,note:'Textbook Tables 19-26 validation: BAV 5-8 favorable, 4 neutral, 0-3 unfavorable; SAV 30+ is a strong sign in the supplied examples.'},kakshya:{lords:kL,items:kakshyas},method:'Phase 3 classical Ashtakavarga using supplied textbook Tables 19-26 plus BAV/SAV and Kakshya diagnostics.'};}
 // V337 Book Table 35: odd signs ascend Bala→Mrita; even signs reverse.
