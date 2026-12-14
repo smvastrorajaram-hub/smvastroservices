@@ -878,9 +878,22 @@ final class HoroscopeAdvancedReport {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(scroll, matchWrap());
 
+        addSubTitle(card, title("ஆதார நூல்கள் மற்றும் பயன்படுத்திய முறை", "Sources & selected method"));
+        List<String[]> sourceRows = new ArrayList<>();
+        sourceRows.add(new String[]{title("BPHS அத்தியாயம் 3, சுலோகம் 55", "BPHS Ch.3, v.55"),
+                title("ஏழு பாரம்பரிய கிரகங்களின் இயற்கை உறவுகள்", "Natural relations of the seven classical grahas")});
+        sourceRows.add(new String[]{title("BPHS அத்தியாயம் 3, சுலோகங்கள் 56–58", "BPHS Ch.3, vv.56–58"),
+                title("தற்காலிக மற்றும் பஞ்சதா உறவுக் கணக்கீடு", "Temporary and Panchadha calculation rules")});
+        sourceRows.add(new String[]{title("R. Santhanam — BPHS Ch.3 குறிப்பு", "R. Santhanam — BPHS Ch.3 note"),
+                title("ராகு, கேதுவுக்கான தனித்தனி இயற்கை உறவுகள்", "Separate natural-relationship rows for Rahu and Ketu")});
+        sourceRows.add(new String[]{title("Om Swami — Astrology Camp, பக்கம் 24", "Om Swami — Astrology Camp, p.24"),
+                title("ஏழு கிரகங்கள் ராகு/கேதுவை நோக்கும் திசை உறவுகள்", "Directional classical-graha-to-node relationships")});
+        sourceRows.add(new String[]{title("Phaladeepika II.35", "Phaladeepika II.35"),
+                title("ராகு–கேது பரஸ்பர உறவுக்கு பயன்படுத்திய 'மீதியவை பகை' விதி", "The 'remaining grahas are enemies' rule used for Rahu–Ketu")});
+        addTable(card, sourceRows);
         unavailableInside(card, title(
-                "BPHS அத்தியாயம் 3, சுலோகங்கள் 55–58 மற்றும் Santhanam விளக்கக் குறிப்பின்படி அமைக்கப்பட்டது. ராகு/கேது வரிசைகளின் இயற்கை உறவுகள் சேர்க்கப்பட்டுள்ளன. ஏழு பாரம்பரிய கிரகங்கள் → ராகு/கேது எதிர்திசை இயற்கை உறவும், ராகு ↔ கேது இயற்கை உறவும் அந்தக் குறிப்பில் குறிப்பிடப்படவில்லை; ஆகவே அவற்றை நட்பு/சமம்/பகை என ஊகிக்கவில்லை. தற்காலிக உறவு ஒன்பது கிரகங்களுக்கும் கணக்கிடப்படுகிறது.",
-                "Method: BPHS Chapter 3, verses 55–58, with the Santhanam commentary for the Rahu/Ketu rows. Natural relations are supplied for Rahu/Ketu as the row planet. The reverse classical-graha → node relations and Rahu ↔ Ketu natural relation are not specified in that note, so they are not guessed. Temporary relations are calculated for all nine grahas."));
+                "குறிப்பு: இயற்கை உறவு எப்போதும் இருதிசையிலும் ஒன்றாக இருக்க வேண்டியதில்லை. Phaladeepika II.35-ல் இரு நிழல் கிரகங்களுக்கும் ஒரே மாற்று வரிசை கூறப்பட்டுள்ளது: புதன், சனி, சுக்கிரன் நட்பு; செவ்வாய் சமம்; சூரியன், சந்திரன், குரு மற்றும் மற்ற நிழல் கிரகம் பகை. Frawley விளக்கத்தில் சில மரபுகள் ராகுவுக்கு சனி போன்ற, கேதுவுக்கு செவ்வாய் போன்ற உறவுகளைப் பயன்படுத்துகின்றன. இம்மாற்று முறைகள் கலக்கப்படாமல், மேலே பட்டியலிட்ட ஆதாரங்களின் அடிப்படையில் தேர்ந்தெடுக்கப்பட்ட திசைமுறை அட்டவணை காட்டப்படுகிறது. தற்காலிக உறவும் பஞ்சதா உறவும் ஒவ்வொரு ஜாதகத்தின் உண்மையான கிரக இருப்பிடத்திலிருந்து ஒன்பது கிரகங்களுக்கும் கணக்கிடப்படுகின்றன.",
+                "Note: Natural friendship is not necessarily reciprocal. Phaladeepika II.35 gives an alternative common node scheme: Mercury, Saturn and Venus are friends of both nodes; Mars is neutral; Sun, Moon, Jupiter and the other node are enemies. Frawley's discussion also records the alternative of assigning Saturn-like relations to Rahu and Mars-like relations to Ketu. These alternatives are kept separate; the displayed directional matrix follows the source-combination listed above. Temporary and Panchadha relations are calculated from the actual positions of all nine grahas."));
     }
 
     private void addMatrixCell(TableRow row, String value, boolean header, boolean rowHeader) {
@@ -909,11 +922,11 @@ final class HoroscopeAdvancedReport {
                 case "friend": return "Fr";
                 case "enemy": return "En";
                 case "neutral": return "Ne";
-                case "adhimitra": return "Ami";
-                case "mitra": return "Mit";
+                case "adhimitra": return "AdMi";
+                case "mitra": return "Mi";
                 case "sama": return "Sam";
-                case "satru": return "Sat";
-                case "adhisatru": return "Asa";
+                case "satru": return "En";
+                case "adhisatru": return "AdEn";
                 default: return raw;
             }
         }
@@ -921,11 +934,11 @@ final class HoroscopeAdvancedReport {
             case "friend": return "நட்";
             case "enemy": return "பகை";
             case "neutral": return "சம";
-            case "adhimitra": return "அதி";
-            case "mitra": return "மித்";
+            case "adhimitra": return "அதி-நட்";
+            case "mitra": return "நட்";
             case "sama": return "சம";
-            case "satru": return "சத்ரு";
-            case "adhisatru": return "அதிச";
+            case "satru": return "பகை";
+            case "adhisatru": return "அதி-பகை";
             default: return raw;
         }
     }
