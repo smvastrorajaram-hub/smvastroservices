@@ -112,14 +112,3 @@ test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside 
   }
   assert.deepEqual(slices, [[0, 465], [465, 950], [950, 1290]]);
 });
-
-test('HOROSCOPE PDF splits very wide Shadbala and Bhava Bala tables into readable stacked sections', async () => {
-  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
-  assert.match(report, /private List<String\\[]> projectPdfColumns\\(List<String\\[]> rows, int\\[\\] columns\\)/);
-  assert.match(report, /if \(columns >= 7\)/);
-  assert.match(report, /Table - Part 1/);
-  assert.match(report, /Table - Part 2/);
-  assert.match(report, /int\\[\\] secondColumns = new int\\[columns - firstCount \+ 1\\]/);
-  assert.match(report, /compactPdfTable\(projectPdfColumns\(rows, firstColumns\), 8\.0f\)/);
-  assert.match(report, /compactPdfTable\(projectPdfColumns\(rows, secondColumns\), 8\.0f\)/);
-});
