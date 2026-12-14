@@ -112,13 +112,16 @@ function publicAstrologerView(id, value = {}, reviewSummary = null, lifetimeStar
     ? Math.max(0, Number(lifetimeStartedCount))
     : (Number.isSafeInteger(Number(value.totalSessionCount))
       ? Math.max(0, Number(value.totalSessionCount)) : 0);
-  const summaryCount = Math.max(0, Number(reviewSummary?.reviewCount || 0));
-  const storedCount = Math.max(0, Number(value.reviewCount ?? value.ratingCount ?? value.reviewsCount ?? 0));
+  const rawSummaryCount = Number(reviewSummary?.reviewCount || 0);
+  const summaryCount = Number.isSafeInteger(rawSummaryCount) && rawSummaryCount > 0 ? rawSummaryCount : 0;
+  const storedCount = [value.reviewCount, value.ratingCount, value.reviewsCount]
+    .map(Number).find(count => Number.isSafeInteger(count) && count > 0) || 0;
   const reviewCount = summaryCount > 0 ? summaryCount : storedCount;
   const summaryAverage = Number(reviewSummary?.averageRating);
-  const storedRating = Number(value.rating ?? value.averageRating);
-  const rating = summaryCount > 0 && Number.isFinite(summaryAverage)
-    ? summaryAverage
+  const storedRating = [value.rating, value.averageRating]
+    .map(Number).find(candidate => Number.isFinite(candidate) && candidate > 0);
+  const rating = summaryCount > 0 && Number.isFinite(summaryAverage) && summaryAverage > 0
+    ? Math.max(0, Math.min(5, summaryAverage))
     : (Number.isFinite(storedRating) ? Math.max(0, Math.min(5, storedRating)) : 'New');
   return {
     id,
@@ -725,7 +728,7 @@ export function registerLegacyRouteParityGapRoutes({
       const rows = await firestore.runQuery({
         collectionPath: 'smv_reviews',
         filters: [{ field: 'astrologerId', op: '==', value: id }],
-        limit: 500
+        limit: 1000
       });
       let total = 0;
       let reviewCount = 0;

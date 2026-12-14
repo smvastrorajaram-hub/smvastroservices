@@ -50,6 +50,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -66,7 +67,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView rootScroll;
     private LinearLayout savedReportsHost;
     private LinearLayout reportActions;
-    private Button saveReportButton, downloadPdfButton;
+    private LinearLayout saveReportButton;
+    private Button downloadPdfButton;
     private EditText name, date, time, latitude, longitude, timezone;
     private EditText locationSearch;
     private TextView locationStatus, utcStatus;
@@ -313,28 +315,42 @@ public final class NativeHoroscopeActivity extends Activity {
         reportActions = new LinearLayout(this);
         reportActions.setOrientation(LinearLayout.HORIZONTAL);
         reportActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        saveReportButton = new Button(this);
-        saveReportButton.setText("பெயரில் சேமி\nSave");
-        NativeUi.styleButton(saveReportButton);
-        saveReportButton.setTextSize(14);
-        saveReportButton.setMaxLines(2);
+        // One Save action box: the Tamil instruction is above the English action label.
+        saveReportButton = new LinearLayout(this);
+        saveReportButton.setOrientation(LinearLayout.VERTICAL);
         saveReportButton.setGravity(android.view.Gravity.CENTER);
-        saveReportButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        saveReportButton.setClickable(true);
+        saveReportButton.setFocusable(true);
+        saveReportButton.setContentDescription("சேமிக்க / Save");
+        NativeUi.styleActionBox(saveReportButton);
+        TextView saveTitle = text("சேமிக்க", 12, true);
+        saveTitle.setTextColor(Color.parseColor("#FFF1C9"));
+        saveTitle.setGravity(android.view.Gravity.CENTER);
+        saveTitle.setIncludeFontPadding(false);
+        TextView saveLabel = text("Save", 14, true);
+        saveLabel.setTextColor(Color.parseColor("#FFF1C9"));
+        saveLabel.setGravity(android.view.Gravity.CENTER);
+        saveLabel.setIncludeFontPadding(false);
+        saveReportButton.addView(saveTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        saveReportButton.addView(saveLabel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         saveReportButton.setEnabled(false);
+        saveReportButton.setAlpha(0.55f);
         downloadPdfButton = new Button(this);
         downloadPdfButton.setText("பதிவிறக்கு\nDownload");
         NativeUi.styleButton(downloadPdfButton);
         downloadPdfButton.setTextSize(14);
         downloadPdfButton.setMaxLines(2);
         downloadPdfButton.setGravity(android.view.Gravity.CENTER);
-        downloadPdfButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4));
         downloadPdfButton.setEnabled(false);
         LinearLayout.LayoutParams saveActionParams =
-                new LinearLayout.LayoutParams(0, dp(72), 1f);
-        saveActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+                new LinearLayout.LayoutParams(0, dp(60), 1f);
+        saveActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
         LinearLayout.LayoutParams pdfActionParams =
-                new LinearLayout.LayoutParams(0, dp(72), 1f);
-        pdfActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+                new LinearLayout.LayoutParams(0, dp(60), 1f);
+        pdfActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
         reportActions.addView(saveReportButton, saveActionParams);
         reportActions.addView(downloadPdfButton, pdfActionParams);
         reportActions.setVisibility(View.GONE);
@@ -438,7 +454,10 @@ public final class NativeHoroscopeActivity extends Activity {
     private void showReportActions() {
         boolean available = lastResult != null && lastInput != null;
         if (reportActions != null) reportActions.setVisibility(available ? View.VISIBLE : View.GONE);
-        if (saveReportButton != null) saveReportButton.setEnabled(available);
+        if (saveReportButton != null) {
+            saveReportButton.setEnabled(available);
+            saveReportButton.setAlpha(available ? 1f : 0.55f);
+        }
         if (downloadPdfButton != null) downloadPdfButton.setEnabled(available);
     }
 
@@ -463,7 +482,7 @@ public final class NativeHoroscopeActivity extends Activity {
         File[] files = directory.listFiles(file ->
                 file.isFile() && file.getName().endsWith(".json"));
         if (files == null || files.length == 0) {
-            TextView empty = text("இன்னும் ஜாதகம் சேமிக்கப்படவில்லை. கணக்கீட்டிற்குப் பிறகு பெயரில் சேமிக்கலாம்.",
+            TextView empty = text("இன்னும் ஜாதகம் சேமிக்கப்படவில்லை. கணக்கீட்டிற்குப் பிறகு சேமிக்கக்கலாம்.",
                     13, false);
             NativeUi.styleStatus(empty);
             savedReportsHost.addView(empty, params());
@@ -489,10 +508,26 @@ public final class NativeHoroscopeActivity extends Activity {
                 title.setTextColor(NativeUi.INK);
                 TextView subtitle = text(detail, 12, false);
                 subtitle.setTextColor(NativeUi.MUTED);
-                row.addView(title, params());
+                LinearLayout titleRow = new LinearLayout(this);
+                titleRow.setOrientation(LinearLayout.HORIZONTAL);
+                titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                titleRow.addView(title, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                Button deleteButton = new Button(this);
+                deleteButton.setText("நீக்கு\nDelete");
+                NativeUi.styleButton(deleteButton);
+                deleteButton.setTextSize(10);
+                deleteButton.setMaxLines(2);
+                deleteButton.setGravity(android.view.Gravity.CENTER);
+                deleteButton.setMinHeight(dp(38));
+                deleteButton.setPadding(dp(3), dp(2), dp(3), dp(2));
+                deleteButton.setContentDescription("Delete saved Horoscope " + savedName);
+                titleRow.addView(deleteButton, new LinearLayout.LayoutParams(dp(78), dp(42)));
+                row.addView(titleRow, params());
                 row.addView(subtitle, params());
-                row.setContentDescription(savedName + ", " + detail);
+                row.setContentDescription(savedName + ", " + detail + ". Tap to open.");
                 row.setOnClickListener(view -> openSavedHoroscope(savedFile));
+                deleteButton.setOnClickListener(view -> confirmDeleteSavedHoroscope(savedFile, savedName));
                 LinearLayout.LayoutParams rowParams = params();
                 rowParams.bottomMargin = dp(6);
                 savedReportsHost.addView(row, rowParams);
@@ -505,6 +540,33 @@ public final class NativeHoroscopeActivity extends Activity {
             TextView empty = text("சேமித்த ஜாதகங்களைத் திறக்க முடியவில்லை.", 13, false);
             NativeUi.styleStatus(empty);
             savedReportsHost.addView(empty, params());
+        }
+    }
+
+    private void confirmDeleteSavedHoroscope(File savedFile, String savedName) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("சேமித்த ஜாதகத்தை நீக்கவா? / Delete saved Horoscope?")
+                .setMessage(savedName + " — இந்தச் சேமித்த ஜாதகத்தை நிரந்தரமாக நீக்க வேண்டுமா?")
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("நீக்கு / Delete", (dialog, which) ->
+                        deleteSavedHoroscope(savedFile, savedName))
+                .show();
+    }
+
+    private void deleteSavedHoroscope(File savedFile, String savedName) {
+        try {
+            File directory = savedHoroscopeDirectory().getCanonicalFile();
+            File target = savedFile.getCanonicalFile();
+            if (!target.isFile() || !target.getName().endsWith(".json")
+                    || !directory.equals(target.getParentFile())) {
+                throw new IOException("Saved Horoscope file is invalid.");
+            }
+            if (!target.delete()) throw new IOException("Saved Horoscope could not be deleted.");
+            renderSavedHoroscopes();
+            Toast.makeText(this, savedName + " — ஜாதகம் நீக்கப்பட்டது.", Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "ஜாதகத்தை நீக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
         }
     }
 
@@ -646,7 +708,7 @@ public final class NativeHoroscopeActivity extends Activity {
         HoroscopeReport exportReport = new HoroscopeReport(this, exportHost);
         // Export mode opens every Mahadasha, Bhukti and Antaram level.
         exportReport.render(lastResult, lastGochara, englishResult, chartStyle,
-                selectedPlace, name.getText().toString(), true);
+                selectedPlace, name.getText().toString(), true, true);
         exportHost.measure(
                 View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -654,6 +716,68 @@ public final class NativeHoroscopeActivity extends Activity {
         if (measuredHeight <= 0) throw new IOException("Horoscope report content could not be measured.");
         exportHost.layout(0, 0, sourceWidth, measuredHeight);
         return exportHost;
+    }
+
+    /** Collect safe boundaries without permitting a break through a horizontal row of cells. */
+    private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries) {
+        collectPdfSafeBoundaries(view, absoluteTop, boundaries, false);
+    }
+
+    private void collectPdfSafeBoundaries(View view, int absoluteTop,
+                                          TreeSet<Integer> boundaries, boolean insideHorizontalRow) {
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        boolean horizontal = view instanceof LinearLayout
+                && ((LinearLayout) view).getOrientation() == LinearLayout.HORIZONTAL;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            int childTop = absoluteTop + child.getTop();
+            if (child instanceof ViewGroup) {
+                collectPdfSafeBoundaries(child, childTop, boundaries,
+                        insideHorizontalRow || horizontal);
+            }
+            // Under a vertical parent every child ends at a complete content block.
+            // Under a horizontal parent the whole row is kept indivisible.
+            if (!insideHorizontalRow && !horizontal) {
+                int childBottom = childTop + child.getHeight();
+                if (childBottom > 0) boundaries.add(childBottom);
+            }
+        }
+        // A horizontal row is one indivisible block: break only after all of its cells finish.
+        int bottom = absoluteTop + view.getHeight();
+        if (!insideHorizontalRow && bottom > 0) boundaries.add(bottom);
+    }
+
+    /**
+     * Pack the report into A4 slices at real layout boundaries. A page ends after a complete
+     * table row, grid row or section whenever possible, never halfway through a row or heading.
+     */
+    private List<int[]> buildPdfPageSlices(View report, int sourceHeight, float sourcePageHeight) throws IOException {
+        TreeSet<Integer> boundaries = new TreeSet<>();
+        boundaries.add(0);
+        boundaries.add(sourceHeight);
+        collectPdfSafeBoundaries(report, 0, boundaries);
+
+        List<int[]> slices = new ArrayList<>();
+        int sourceTop = 0;
+        while (sourceTop < sourceHeight) {
+            int maxBottom = (int) Math.min(sourceHeight,
+                    Math.floor(sourceTop + sourcePageHeight));
+            Integer sourceBottom = boundaries.floor(maxBottom);
+            if (sourceBottom == null || sourceBottom <= sourceTop) {
+                sourceBottom = boundaries.higher(sourceTop);
+            }
+            if (sourceBottom == null || sourceBottom <= sourceTop || sourceBottom > sourceHeight) {
+                sourceBottom = Math.min(sourceHeight, Math.max(sourceTop + 1, maxBottom));
+            }
+            if (sourceBottom <= sourceTop) {
+                throw new IOException("PDF page layout could not advance past source pixel " + sourceTop + ".");
+            }
+            slices.add(new int[]{sourceTop, sourceBottom});
+            sourceTop = sourceBottom;
+            if (slices.size() > MAX_NATIVE_PDF_PAGES) break;
+        }
+        return slices;
     }
 
     private boolean hasVisiblePdfContent(Bitmap bitmap) {
@@ -687,9 +811,8 @@ public final class NativeHoroscopeActivity extends Activity {
         float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
         float scale = contentWidth / sourceWidth;
         float sourcePageHeight = contentHeight / scale;
-        int pageCount = (int) Math.ceil(sourceHeight / sourcePageHeight);
-        // A last slice that only holds a few pixels of bottom padding is not a page of its own.
-        if (pageCount > 1 && sourceHeight - (pageCount - 1) * sourcePageHeight < 16f) pageCount--;
+        List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight);
+        int pageCount = pageSlices.size();
         if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
             throw new IOException("Horoscope PDF contains " + pageCount
                     + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
@@ -707,16 +830,15 @@ public final class NativeHoroscopeActivity extends Activity {
                 try {
                     Canvas raster = new Canvas(pageBitmap);
                     raster.drawColor(Color.WHITE);
-                    float sourceTop = index * sourcePageHeight;
+                    int sourceTop = pageSlices.get(index)[0];
+                    int sourceBottom = pageSlices.get(index)[1];
+                    float sliceHeight = sourceBottom - sourceTop;
                     raster.save();
                     raster.translate(PDF_MARGIN, PDF_MARGIN);
                     raster.scale(scale, scale);
-                    // clipRect() is interpreted in the CURRENT coordinate system and then stored in
-                    // device space. Clip the fixed output window (0..sourcePageHeight in scaled page
-                    // coordinates) BEFORE sliding the report up by sourceTop. Clipping after the
-                    // translate moved the window to y = -sourceTop (above the bitmap) for page 2 and
-                    // later, so only page 1 was ever drawn and every other page rendered blank.
-                    raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight);
+                    // Clip the fixed output window before translating the report. Page ends are
+                    // selected at complete row / grid / section boundaries, not at arbitrary slices.
+                    raster.clipRect(0f, 0f, sourceWidth, sliceHeight);
                     raster.translate(0f, -sourceTop);
                     exportHost.draw(raster);
                     raster.restore();

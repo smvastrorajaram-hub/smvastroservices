@@ -31,6 +31,7 @@ final class HoroscopeReport {
     private final Context context;
     private final LinearLayout host;
     private boolean en;
+    private boolean pdfLayout;
 
     HoroscopeReport(Context context, LinearLayout host) {
         this.context = context;
@@ -42,12 +43,18 @@ final class HoroscopeReport {
 
     void render(JSONObject result, JSONObject gochara, boolean english, HoroscopeChartView.Style style,
                 String place, String nativeName) {
-        render(result, gochara, english, style, place, nativeName, false);
+        render(result, gochara, english, style, place, nativeName, false, false);
     }
 
     void render(JSONObject result, JSONObject gochara, boolean english, HoroscopeChartView.Style style,
                 String place, String nativeName, boolean expandAllDashaLevels) {
+        render(result, gochara, english, style, place, nativeName, expandAllDashaLevels, false);
+    }
+
+    void render(JSONObject result, JSONObject gochara, boolean english, HoroscopeChartView.Style style,
+                String place, String nativeName, boolean expandAllDashaLevels, boolean pdfLayout) {
         en = english;
+        this.pdfLayout = pdfLayout;
         host.removeAllViews();
         JSONObject chart = result == null ? null : result.optJSONObject("chart");
         if (chart == null) {
@@ -406,6 +413,10 @@ final class HoroscopeReport {
     private void vimshottari(JSONObject dashas, boolean expandAllLevels) {
         JSONArray periods = dashas == null ? null : dashas.optJSONArray("periods");
         if (periods == null || periods.length() == 0) return;
+        if (pdfLayout) {
+            vimshottariPdf(dashas, periods);
+            return;
+        }
         LinearLayout card = NativeUi.addSectionCard(host, context, t("📅 விம்சோத்தரி தசை", "📅 Vimshottari Dasha"));
         note(card, t("ஜென்ம நட்சத்திர அடிப்படையிலான தொடக்க மகா தசை இருப்பு: ", "Initial Mahadasha balance based on the Moon’s birth Nakshatra: ")
                 + HoroscopeText.number(dashas.optDouble("balanceYears"), 5) + t(" ஆண்டுகள்", " years"));
@@ -442,6 +453,131 @@ final class HoroscopeReport {
             bar.setOnClickListener(v -> children.setVisibility(children.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
             fillBhuktis(children, p, today, expandAllLevels);
         }
+    }
+
+    /** PDF-only Dasha layout: one Mahadasha per section with its nine Bhukti tables in a 3 x 3 grid. */
+    private void vimshottariPdf(JSONObject dashas, JSONArray periods) {
+        LinearLayout intro = NativeUi.addSectionCard(host, context,
+                t("📅 விம்சோத்தரி தசை", "📅 Vimshottari Dasha"));
+        note(intro, t("ஜென்ம நட்சத்திர அடிப்படையிலான தொடக்க மகா தசை இருப்பு: ",
+                "Initial Mahadasha balance based on the Moon’s birth Nakshatra: ")
+                + HoroscopeText.number(dashas.optDouble("balanceYears"), 5)
+                + t(" ஆண்டுகள்", " years"));
+
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        JSONObject[] md = current(periods, today);
+        if (md[0] != null) {
+            JSONArray bhuktis = md[0].optJSONArray("antardashas");
+            JSONObject[] bh = current(bhuktis, today);
+            JSONObject[] an = bh[0] == null ? new JSONObject[2]
+                    : current(bh[0].optJSONArray("pratyantars"), today);
+            List<String[]> rows = new ArrayList<>();
+            rows.add(new String[]{t("மகா தசை", "Mahadasha"), period(md[0])});
+            if (bh[0] != null) rows.add(new String[]{t("புக்தி", "Bhukti"),
+                    period(bh[0]) + (bh[1] != null ? "\n→ " + t("அடுத்து: ", "Next: ") + period(bh[1]) : "")});
+            if (an[0] != null) rows.add(new String[]{t("அந்தரம்", "Antara"),
+                    period(an[0]) + (an[1] != null ? "\n→ " + t("அடுத்து: ", "Next: ") + period(an[1]) : "")});
+            subTitle(intro, t("தற்போதைய / அடுத்த தசை", "Current / Next Dasha"));
+            keyValue(intro, rows);
+        }
+        note(intro, t("ஒவ்வொரு மகா தசையிலும் 9 புக்தி அட்டவணைகள்; ஒவ்வொரு புக்தியிலும் அந்தரங்களின் தொடக்கம் மற்றும் முடிவு தேதிகள் கொடுக்கப்பட்டுள்ளன.",
+                "Each Mahadasha contains its Bhukti tables; every Antaram start and end date is listed."));
+
+        for (int i = 0; i < periods.length(); i++) {
+            JSONObject mahadasha = periods.optJSONObject(i);
+            if (mahadasha == null) continue;
+            String mahaTitle = w(mahadasha.optString("lord")) + "  "
+                    + fullDate(mahadasha.optString("start")) + " → "
+                    + fullDate(mahadasha.optString("end"));
+            LinearLayout mahaCard = NativeUi.addSectionCard(host, context, "");
+            centered(mahaCard, mahaTitle, 13, true);
+
+            JSONArray bhuktis = mahadasha.optJSONArray("antardashas");
+            LinearLayout grid = new LinearLayout(context);
+            grid.setOrientation(LinearLayout.VERTICAL);
+            for (int j = 0; bhuktis != null && j < bhuktis.length(); j += 3) {
+                LinearLayout gridRow = new LinearLayout(context);
+                gridRow.setOrientation(LinearLayout.HORIZONTAL);
+                for (int col = 0; col < 3; col++) {
+                    int index = j + col;
+                    if (bhuktis != null && index < bhuktis.length()) {
+                        JSONObject bhukti = bhuktis.optJSONObject(index);
+                        View tile = bhuktiPdfTile(bhukti, today);
+                        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                        int margin = NativeUi.dpValue(context, 2);
+                        tileParams.setMargins(margin, margin, margin, margin);
+                        gridRow.addView(tile, tileParams);
+                    } else {
+                        View empty = new View(context);
+                        gridRow.addView(empty, new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    }
+                }
+                grid.addView(gridRow, matchWrap());
+            }
+            mahaCard.addView(grid, matchWrap());
+        }
+    }
+
+    private View bhuktiPdfTile(JSONObject bhukti, String today) {
+        if (bhukti == null) return new View(context);
+        LinearLayout tile = new LinearLayout(context);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(NativeUi.dpValue(context, 2), NativeUi.dpValue(context, 2),
+                NativeUi.dpValue(context, 2), NativeUi.dpValue(context, 2));
+        tile.setBackground(NativeUi.inputBackground(context));
+
+        TextView title = new TextView(context);
+        title.setText(w(bhukti.optString("lord")) + "\n"
+                + shortDate(bhukti.optString("start")) + " – " + shortDate(bhukti.optString("end")));
+        title.setTextColor(NativeUi.INK);
+        title.setTextSize(7.3f);
+        title.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        title.setGravity(Gravity.CENTER);
+        title.setIncludeFontPadding(false);
+        title.setPadding(0, NativeUi.dpValue(context, 1), 0, NativeUi.dpValue(context, 2));
+        tile.addView(title, matchWrap());
+
+        JSONArray antaras = bhukti.optJSONArray("pratyantars");
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{t("அந்தரம்", "Antaram"), t("தொடக்கம்", "Start"), t("முடிவு", "End")});
+        for (int i = 0; antaras != null && i < antaras.length(); i++) {
+            JSONObject antara = antaras.optJSONObject(i);
+            if (antara == null) continue;
+            rows.add(new String[]{
+                    w(antara.optString("lord")) + (isActive(antara, today) ? " ●" : ""),
+                    shortDate(antara.optString("start")),
+                    shortDate(antara.optString("end"))
+            });
+        }
+        TableLayout table = new TableLayout(context);
+        table.setStretchAllColumns(true);
+        for (int c = 0; c < 3; c++) {
+            table.setColumnStretchable(c, true);
+            table.setColumnShrinkable(c, true);
+        }
+        for (int r = 0; r < rows.size(); r++) {
+            TableRow tableRow = new TableRow(context);
+            for (String value : rows.get(r)) {
+                TextView cell = NativeUi.compactTableCell(context, value, r == 0, 5.4f);
+                tableRow.addView(cell, new TableRow.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            table.addView(tableRow);
+        }
+        tile.addView(table, matchWrap());
+        return tile;
+    }
+
+    private String fullDate(String iso) {
+        int[] d = ymd(iso);
+        return d == null ? iso : String.format(Locale.US, "%02d/%02d/%04d", d[2], d[1], d[0]);
+    }
+
+    private String shortDate(String iso) {
+        int[] d = ymd(iso);
+        return d == null ? iso : String.format(Locale.US, "%02d/%02d/%04d", d[2], d[1], d[0]);
     }
 
     private void fillBhuktis(LinearLayout container, JSONObject md, String today, boolean expandAllLevels) {
@@ -636,21 +772,57 @@ final class HoroscopeReport {
 
     private void keyValue(LinearLayout card, List<String[]> rows) {
         TableLayout table = new TableLayout(context);
-        table.setStretchAllColumns(false);
+        table.setStretchAllColumns(pdfLayout);
         table.setColumnStretchable(1, true);
         table.setColumnShrinkable(1, true);
+        if (pdfLayout) {
+            table.setColumnStretchable(0, true);
+            table.setColumnShrinkable(0, true);
+        }
         for (String[] row : rows) {
             TableRow tr = new TableRow(context);
-            TextView key = NativeUi.tableCell(context, row[0], false);
-            key.setTypeface(Typeface.create("serif", Typeface.BOLD));
-            tr.addView(key, cellParams());
-            tr.addView(NativeUi.tableCell(context, row[1], false), cellParams());
+            if (pdfLayout) {
+                tr.addView(NativeUi.compactTableCell(context, row[0], false, 8.1f),
+                        new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.42f));
+                tr.addView(NativeUi.compactTableCell(context, row[1], false, 8.1f),
+                        new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.58f));
+            } else {
+                TextView key = NativeUi.tableCell(context, row[0], false);
+                key.setTypeface(Typeface.create("serif", Typeface.BOLD));
+                tr.addView(key, cellParams());
+                tr.addView(NativeUi.tableCell(context, row[1], false), cellParams());
+            }
             table.addView(tr);
         }
         card.addView(table, matchWrap());
     }
 
+    private TableLayout compactPdfTable(List<String[]> rows, float textSize) {
+        TableLayout table = new TableLayout(context);
+        table.setStretchAllColumns(true);
+        int columns = rows.isEmpty() ? 0 : rows.get(0).length;
+        for (int c = 0; c < columns; c++) {
+            table.setColumnStretchable(c, true);
+            table.setColumnShrinkable(c, true);
+        }
+        for (int r = 0; r < rows.size(); r++) {
+            TableRow tr = new TableRow(context);
+            for (String value : rows.get(r)) {
+                tr.addView(NativeUi.compactTableCell(context, value, r == 0, textSize),
+                        new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            table.addView(tr);
+        }
+        return table;
+    }
+
     private void table(LinearLayout card, List<String[]> rows) {
+        if (pdfLayout) {
+            int columns = rows.isEmpty() ? 0 : rows.get(0).length;
+            float textSize = columns >= 9 ? 6.4f : columns >= 6 ? 7.0f : columns >= 4 ? 7.6f : 8.0f;
+            card.addView(compactPdfTable(rows, textSize), matchWrap());
+            return;
+        }
         HorizontalScrollView scroll = new HorizontalScrollView(context);
         scroll.setHorizontalScrollBarEnabled(true);
         TableLayout table = new TableLayout(context);
@@ -669,6 +841,10 @@ final class HoroscopeReport {
      * centres the wrap-content table without stretching the columns.
      */
     private void centeredTable(LinearLayout card, List<String[]> rows) {
+        if (pdfLayout) {
+            card.addView(compactPdfTable(rows, 6.5f), matchWrap());
+            return;
+        }
         HorizontalScrollView scroll = new HorizontalScrollView(context);
         scroll.setHorizontalScrollBarEnabled(true);
         scroll.setFillViewport(true);

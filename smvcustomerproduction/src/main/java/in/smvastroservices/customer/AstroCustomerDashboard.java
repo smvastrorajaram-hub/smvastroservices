@@ -383,7 +383,9 @@ public final class AstroCustomerDashboard {
 
         double average = source.optDouble("rating", Double.NaN);
         if (!Double.isFinite(average) || average <= 0d) average = source.optDouble("averageRating", Double.NaN);
-        int reviewCount = Math.max(0, source.optInt("reviewCount", source.optInt("ratingCount", 0)));
+        int reviewCount = Math.max(0, source.optInt("reviewCount", 0));
+        if (reviewCount == 0) reviewCount = Math.max(0, source.optInt("ratingCount", 0));
+        if (reviewCount == 0) reviewCount = Math.max(0, source.optInt("reviewsCount", 0));
         String ratingText;
         if (Double.isFinite(average) && average > 0d) {
             average = Math.max(0d, Math.min(5d, average));
@@ -639,7 +641,7 @@ public final class AstroCustomerDashboard {
             String message = review.optString("review", review.optString("message", "")).trim();
             LinearLayout reviewBox = kit.recordBox();
             kit.addStars(reviewBox, String.format(Locale.US, "%.1f", review.optDouble("rating", 0d)), "");
-            kit.addParagraph(reviewBox, message.isEmpty() ? "Rating only" : message);
+            kit.addPlainParagraph(reviewBox, message.isEmpty() ? "Rating only" : message);
         }
         if (end < reviews.length()) kit.buttonOnce("  Load more (" + (reviews.length() - end) + ")", () -> renderReviewBatch(reviews, end));
     }

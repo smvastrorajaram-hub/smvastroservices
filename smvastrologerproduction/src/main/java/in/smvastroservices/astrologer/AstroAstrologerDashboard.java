@@ -448,7 +448,7 @@ public final class AstroAstrologerDashboard {
                     review.optString("comment", review.optString("feedback", ""))).trim();
             String customer = review.optString("customerName", "Verified Customer").trim();
             if (!customer.isEmpty()) kit.note("Customer: " + customer);
-            kit.addParagraph(box, text.isEmpty() ? "Rating only" : text);
+            kit.addPlainParagraph(box, text.isEmpty() ? "Rating only" : text);
         }
         if (end < reviews.length()) kit.buttonOnce("Load more reviews (" + (reviews.length() - end) + ")",
                 () -> renderPublicReviewBatch(reviews, end));
