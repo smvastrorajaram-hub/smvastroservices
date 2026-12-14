@@ -242,8 +242,8 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(genderCaption);
         LinearLayout genderRow = choiceRow();
         genderRow.setWeightSum(2f);
-        genderMale = choice(genderRow, "ஆண்\\nMale", () -> setGender("M"));
-        genderFemale = choice(genderRow, "பெண்\\nFemale", () -> setGender("F"));
+        genderMale = choice(genderRow, "ஆண்\nMale", () -> setGender("M"));
+        genderFemale = choice(genderRow, "பெண்\nFemale", () -> setGender("F"));
 
         TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
         NativeUi.styleLabel(languageCaption);
@@ -257,9 +257,9 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(styleCaption);
         LinearLayout styleRow = choiceRow();
         styleRow.setWeightSum(3f);
-        styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
-        styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
-        styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
+        styleNorth = choice(styleRow, "வட\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleSouth = choice(styleRow, "தென்\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
         refreshChoices();
 
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "");
@@ -432,15 +432,15 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
         NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(home, "அடிப்படை ஜாதகம்\\nBasic Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "ஜாதக பலன்கள்\\nHoroscope Results", () -> navigateTo(SCREEN_HOROSCOPE));
+        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
+        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
+        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> navigateTo(SCREEN_HOROSCOPE));
 
         NativeUi.addGap(home, this, 14);
         NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility",
+        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
-        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility",
+        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
                 () -> openMarriageMethods(true));
         return scroll;
     }
@@ -487,9 +487,9 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleLabel(mode);
         body.addView(mode);
         NativeUi.addGap(body, this, 8);
-        addHomeAction(body, "ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra",
+        addHomeAction(body, "ராசி மற்றும் நட்சத்திரம்\nRasi & Nakshatra",
                 () -> openMarriageRasiInput());
-        addHomeAction(body, "பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place",
+        addHomeAction(body, "பிறந்த தேதி, நேரம், இடம்\nBirth Date, Time & Place",
                 () -> openMarriageBirthInput());
         return scroll;
     }
@@ -505,7 +505,7 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addCreamTitleBox(body,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
-        TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\\n"
+        TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\n"
                 + "Select a Rasi to see its matching Nakshatras.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
@@ -563,7 +563,7 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addCreamTitleBox(body,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
-        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\\n"
+        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
                 + "Enter birth details separately for both people.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
