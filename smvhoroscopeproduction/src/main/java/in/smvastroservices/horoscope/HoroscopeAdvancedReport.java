@@ -860,20 +860,10 @@ final class HoroscopeAdvancedReport {
                     String temporary = data == null ? null : data.optString("temporary", null);
                     String compound = data == null ? null : data.optString("compound", null);
 
-                    // Natural and Panchadha node relationships are not emitted by the
-                    // current calculation payload. Their cells stay explicit rather
-                    // than inventing values; the temporary relationship is derived
-                    // from the same six-house rule used by the seven classical planets.
-                    if (temporary == null || temporary.isEmpty()) {
-                        Integer fromSign = signs.get(from);
-                        Integer toSign = signs.get(to);
-                        if (fromSign != null && toSign != null) {
-                            int house = Math.floorMod(toSign - fromSign, 12) + 1;
-                            boolean friend = house == 2 || house == 3 || house == 4
-                                    || house == 10 || house == 11 || house == 12;
-                            temporary = friend ? "friend" : "enemy";
-                        }
-                    }
+                    // All nine-graha temporary and available Panchadha values are
+                    // provided by the shared website calculation function. Null natural
+                    // values are intentional where BPHS/Santhanam gives no directional
+                    // relationship; never turn an unspecified value into Neutral.
                     cell = relationCell(natural, temporary, compound);
                 }
                 addMatrixCell(row, cell, false, false);
@@ -889,8 +879,8 @@ final class HoroscopeAdvancedReport {
         card.addView(scroll, matchWrap());
 
         unavailableInside(card, title(
-                "குறிப்பு: ராகு–கேதுவிற்கான இயற்கை மற்றும் பஞ்சதா உறவுகள் இந்தக் கணக்கீட்டுத் தரவில் வழங்கப்படவில்லை; அவற்றை ஊகமாக நிரப்பவில்லை. தற்காலிக உறவு மட்டும் கிரக இருப்பிடத்திலிருந்து காட்டப்படுகிறது.",
-                "Note: Natural and Panchadha relationships for Rahu/Ketu are not supplied by this calculation payload and are not guessed. Their temporary relationship is shown from the planetary positions."));
+                "BPHS அத்தியாயம் 3, சுலோகங்கள் 55–58 மற்றும் Santhanam விளக்கக் குறிப்பின்படி அமைக்கப்பட்டது. ராகு/கேது வரிசைகளின் இயற்கை உறவுகள் சேர்க்கப்பட்டுள்ளன. ஏழு பாரம்பரிய கிரகங்கள் → ராகு/கேது எதிர்திசை இயற்கை உறவும், ராகு ↔ கேது இயற்கை உறவும் அந்தக் குறிப்பில் குறிப்பிடப்படவில்லை; ஆகவே அவற்றை நட்பு/சமம்/பகை என ஊகிக்கவில்லை. தற்காலிக உறவு ஒன்பது கிரகங்களுக்கும் கணக்கிடப்படுகிறது.",
+                "Method: BPHS Chapter 3, verses 55–58, with the Santhanam commentary for the Rahu/Ketu rows. Natural relations are supplied for Rahu/Ketu as the row planet. The reverse classical-graha → node relations and Rahu ↔ Ketu natural relation are not specified in that note, so they are not guessed. Temporary relations are calculated for all nine grahas."));
     }
 
     private void addMatrixCell(TableRow row, String value, boolean header, boolean rowHeader) {
