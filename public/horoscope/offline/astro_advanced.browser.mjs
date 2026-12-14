@@ -978,42 +978,45 @@ function phase2StrengthAndJaimini(chart,lang,calculatedVargas=null){const y=p2Yo
 // compound/Panchadha relationship. The supplied book defines temporary friends as the
 // 2nd, 3rd, 4th, 10th, 11th and 12th signs from a planet; all others are temporary
 // enemies, then combines this with the natural relationship using Table 8.
+// Source-based, directional Naisargika Maitri matrix.
+// 7 classical graha rows: BPHS Ch.3 v.55 / Phaladeepika II.21-22.
+// Rahu and Ketu rows: R. Santhanam's BPHS Ch.3 commentary note.
+// Classical -> node columns: Om Swami Astrology Camp handout, p.24.
+// Rahu <-> Ketu: Phaladeepika II.35 ("the rest are enemies").
+// These relationships are directional; do not force the reverse cell to match.
 const NAT_REL={
- 'சூரியன்':{'சந்திரன்':'friend','செவ்வாய்':'friend','குரு':'friend','புதன்':'neutral','சுக்கிரன்':'enemy','சனி':'enemy'},
- 'சந்திரன்':{'சூரியன்':'friend','புதன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சுக்கிரன்':'neutral','சனி':'neutral'},
- 'செவ்வாய்':{'சூரியன்':'friend','சந்திரன்':'friend','குரு':'friend','சுக்கிரன்':'neutral','சனி':'neutral','புதன்':'enemy'},
- 'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy'},
- 'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy'},
- 'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy'},
- 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy'},
- 'ராகு':nodeNaturalRelationships('ராகு'),
- 'கேது':nodeNaturalRelationships('கேது')
+ 'சூரியன்':{'சந்திரன்':'friend','செவ்வாய்':'friend','குரு':'friend','புதன்':'neutral','சுக்கிரன்':'enemy','சனி':'enemy','ராகு':'enemy','கேது':'enemy'},
+ 'சந்திரன்':{'சூரியன்':'friend','புதன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சுக்கிரன்':'neutral','சனி':'neutral','ராகு':'neutral','கேது':'neutral'},
+ 'செவ்வாய்':{'சூரியன்':'friend','சந்திரன்':'friend','குரு':'friend','சுக்கிரன்':'neutral','சனி':'neutral','புதன்':'enemy','ராகு':'enemy','கேது':'neutral'},
+ 'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy','ராகு':'friend','கேது':'neutral'},
+ 'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy','ராகு':'enemy','கேது':'neutral'},
+ 'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','ராகு':'friend','கேது':'friend'},
+ 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','ராகு':'friend','கேது':'friend'},
+ 'ராகு':{'சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','புதன்':'neutral','குரு':'friend','சுக்கிரன்':'friend','சனி':'friend','கேது':'enemy'},
+ 'கேது':{'சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'friend','புதன்':'neutral','குரு':'neutral','சுக்கிரன்':'friend','சனி':'friend','ராகு':'enemy'}
 };
 const REL_EN={friend:'Friend',neutral:'Neutral',enemy:'Enemy',adhimitra:'Adhimitra',mitra:'Mitra',sama:'Sama',satru:'Satru',adhisatru:'Adhisatru'};
 const REL_TA={friend:'நட்பு',neutral:'சமம்',enemy:'பகை',adhimitra:'அதிமித்திரம்',mitra:'மித்திரம்',sama:'சமம்',satru:'சத்ரு',adhisatru:'அதிசத்ரு'};
 function planetRelations(chart,lang='ta'){
  const pm=planetMap(chart), rows=[];
- // Nine grahas, in the canonical SMV report order.
+ // Canonical nine-graha sequence. Include every directional pair in the matrix.
  const names=ALL.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
  const tempFriends=[2,3,4,10,11,12];
  for(const a of names){
    const sa=rasi(pm[a].longitude);
-   for(const b of names){ if(a===b) continue;
+   for(const b of names){
+     if(a===b) continue;
      const sb=rasi(pm[b].longitude);
      const house=norm(sb-sa+1);
      const temp=tempFriends.includes(house)?'friend':'enemy';
-     // The seven classical rows follow BPHS Ch.3 v.55. Rahu/Ketu rows use
-     // only the directional node list in Santhanam's commentary. Reverse
-     // classical-to-node entries and node-to-node natural entries are not
-     // specified there, so keep them null instead of inventing neutrality.
-     const natural=NAT_REL[a]?.[b] ?? null;
-     let compound=null;
+     const natural=NAT_REL[a]?.[b] || 'neutral';
+     let compound;
      if(natural==='friend'&&temp==='friend')compound='adhimitra';
      else if(natural==='friend'&&temp==='enemy')compound='sama';
      else if(natural==='neutral'&&temp==='friend')compound='mitra';
      else if(natural==='neutral'&&temp==='enemy')compound='satru';
      else if(natural==='enemy'&&temp==='friend')compound='sama';
-     else if(natural==='enemy'&&temp==='enemy')compound='adhisatru';
+     else compound='adhisatru';
      rows.push({from:a,to:b,temporary:temp,natural,compound,houseFrom:house});
    }
  }
@@ -1021,7 +1024,13 @@ function planetRelations(chart,lang='ta'){
    planets:names,
    rows,
    matrixSize:9,
-   method:'BPHS Chapter 3, verses 55–58; Rahu/Ketu natural rows use the R. Santhanam commentary convention. Unspecified reverse/node-node natural relations are left null.'
+   method:'Directional source-composite: BPHS Ch.3 vv.55–58 / Phaladeepika II.21–23 for the seven classical grahas; R. Santhanam BPHS Ch.3 commentary for Rahu/Ketu rows; Om Swami Astrology Camp handout p.24 for classical-graha-to-node columns; Phaladeepika II.35 for the Rahu-Ketu pair. The sources differ; directional relations are preserved, not mirrored.',
+   alternatives:{
+     phaladeepikaNodes:'Rahu and Ketu: Mercury, Saturn and Venus are friends; Mars is neutral; Sun, Moon, Jupiter and the other node are enemies (Phaladeepika II.35).',
+     santhanamRahu:'Rahu: Jupiter, Venus and Saturn are friends; Mercury is neutral; Sun, Moon and Mars are enemies (BPHS-Santhanam Ch.3 commentary).',
+     santhanamKetu:'Ketu: Mars, Venus and Saturn are friends; Mercury and Jupiter are neutral; Sun and Moon are enemies (BPHS-Santhanam Ch.3 commentary).',
+     behaviourAnalogy:'Some lineages assign Saturn-like relationships to Rahu and Mars-like relationships to Ketu; this is a separate convention, not mixed into the selected matrix.'
+   }
  };
 }
 function bookRemedies(chart,lang='ta'){
