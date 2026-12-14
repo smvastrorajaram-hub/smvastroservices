@@ -718,21 +718,33 @@ public final class NativeHoroscopeActivity extends Activity {
         return exportHost;
     }
 
-    /** Collect layout boundaries after complete ViewGroups (TableRows, grid rows and sections). */
+    /** Collect safe boundaries without permitting a break through a horizontal row of cells. */
     private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries) {
+        collectPdfSafeBoundaries(view, absoluteTop, boundaries, false);
+    }
+
+    private void collectPdfSafeBoundaries(View view, int absoluteTop,
+                                          TreeSet<Integer> boundaries, boolean insideHorizontalRow) {
         if (!(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
+        boolean horizontal = view instanceof LinearLayout
+                && ((LinearLayout) view).getOrientation() == LinearLayout.HORIZONTAL;
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             int childTop = absoluteTop + child.getTop();
             if (child instanceof ViewGroup) {
-                collectPdfSafeBoundaries(child, childTop, boundaries);
-                int childBottom = childTop + child.getHeight();
-                if (childBottom > 0) boundaries.add(childBottom);
+                collectPdfSafeBoundaries(child, childTop, boundaries,
+                        insideHorizontalRow || horizontal);
+                // A child is an independent break point only when its parent stacks children vertically.
+                if (!insideHorizontalRow && !horizontal) {
+                    int childBottom = childTop + child.getHeight();
+                    if (childBottom > 0) boundaries.add(childBottom);
+                }
             }
         }
+        // A horizontal row is one indivisible block: break only after all of its cells finish.
         int bottom = absoluteTop + view.getHeight();
-        if (bottom > 0) boundaries.add(bottom);
+        if (!insideHorizontalRow && bottom > 0) boundaries.add(bottom);
     }
 
     /**
