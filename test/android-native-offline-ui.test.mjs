@@ -387,6 +387,25 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
 });
 
+test('SMV HOROSCOPE selects Basic, Advanced and Prediction report tiers independently', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const home = activity.slice(activity.indexOf('private ScrollView buildHomeScreen()'),
+    activity.indexOf('private void addHomeAction'));
+  assert.match(home, /openHoroscopeTier\(0\)/);
+  assert.match(home, /openHoroscopeTier\(1\)/);
+  assert.match(home, /openHoroscopeTier\(2\)/);
+  assert.match(activity, /private void openHoroscopeTier\(int tier\)/);
+  assert.match(activity, /record\.put\("horoscopeTier", selectedHoroscopeTier\)/);
+  assert.match(activity, /record\.optInt\("horoscopeTier", 0\)/);
+  assert.match(activity, /report\.setReportTier\(selectedHoroscopeTier\)/);
+  assert.match(activity, /exportReport\.setReportTier\(selectedHoroscopeTier\)/);
+  assert.match(report, /void setReportTier\(int tier\)/);
+  assert.match(report, /if \(reportTier >= 1\)/);
+  assert.match(report, /if \(reportTier >= 2\)/);
+  assert.match(report, /43-domain life Prediction Engine is not yet connected/);
+});
+
 test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/Prediction directly to birth details', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
