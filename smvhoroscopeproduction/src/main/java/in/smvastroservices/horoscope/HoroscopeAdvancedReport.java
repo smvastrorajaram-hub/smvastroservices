@@ -860,10 +860,9 @@ final class HoroscopeAdvancedReport {
                     String temporary = data == null ? null : data.optString("temporary", null);
                     String compound = data == null ? null : data.optString("compound", null);
 
-                    // All nine-graha temporary and available Panchadha values are
-                    // provided by the shared website calculation function. Null natural
-                    // values are intentional where BPHS/Santhanam gives no directional
-                    // relationship; never turn an unspecified value into Neutral.
+                    // The source-composite website function provides every directional
+                    // pair. The reverse cell is intentionally read separately because
+                    // natural graha relationships are not necessarily reciprocal.
                     cell = relationCell(natural, temporary, compound);
                 }
                 addMatrixCell(row, cell, false, false);
