@@ -245,7 +245,6 @@ public final class NativeHoroscopeActivity extends Activity {
             if (rootScroll != null) rootScroll.smoothScrollTo(0, 0);
         });
         heading("அடிப்படை ஜாதகம் / Basic Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 19);
-        heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20);
         NativeUi.addGap(page, this, 8);
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
 
@@ -549,8 +548,9 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void openMarriageMatching() {
-        if (lastResult == null || lastInput == null || runtime == null || rootFrame == null) {
-            Toast.makeText(this, "முதலில் முழு ஜாதகத்தைக் கணக்கிடவும்.", Toast.LENGTH_LONG).show();
+        if (runtime == null || rootFrame == null) {
+            Toast.makeText(this, "கணக்கீட்டு இயந்திரம் தயாராகிறது. மீண்டும் முயற்சிக்கவும்.",
+                    Toast.LENGTH_LONG).show();
             return;
         }
         if (marriageMatchingView != null) return;
