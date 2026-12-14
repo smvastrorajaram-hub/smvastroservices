@@ -303,6 +303,32 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
+        // Full-screen Advanced Analysis and Marriage Matching entry points.
+        analysisActions = new LinearLayout(this);
+        analysisActions.setOrientation(LinearLayout.HORIZONTAL);
+        analysisActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        advancedAnalysisButton = new Button(this);
+        advancedAnalysisButton.setText("மேம்பட்ட பகுப்பாய்வு\nAdvanced Analysis");
+        NativeUi.styleButton(advancedAnalysisButton);
+        advancedAnalysisButton.setTextSize(12);
+        advancedAnalysisButton.setMaxLines(2);
+        advancedAnalysisButton.setGravity(android.view.Gravity.CENTER);
+        advancedAnalysisButton.setPadding(dp(4), dp(4), dp(4), dp(4));
+        marriageMatchingButton = new Button(this);
+        marriageMatchingButton.setText("திருமணப் பொருத்தம்\nMarriage Matching");
+        NativeUi.styleButton(marriageMatchingButton);
+        marriageMatchingButton.setTextSize(12);
+        marriageMatchingButton.setMaxLines(2);
+        marriageMatchingButton.setGravity(android.view.Gravity.CENTER);
+        marriageMatchingButton.setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams advancedParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
+        advancedParams.setMargins(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams marriageParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
+        marriageParams.setMargins(dp(4), dp(4), dp(4), dp(4));
+        analysisActions.addView(advancedAnalysisButton, advancedParams);
+        analysisActions.addView(marriageMatchingButton, marriageParams);
+        analysisActions.setVisibility(View.GONE);
+        page.addView(analysisActions, params());
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
@@ -365,32 +391,6 @@ public final class NativeHoroscopeActivity extends Activity {
         reportActions.setVisibility(View.GONE);
         page.addView(reportActions, params());
 
-        // Full-screen Advanced Analysis and Marriage Matching entry points.
-        analysisActions = new LinearLayout(this);
-        analysisActions.setOrientation(LinearLayout.HORIZONTAL);
-        analysisActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        advancedAnalysisButton = new Button(this);
-        advancedAnalysisButton.setText("மேம்பட்ட பகுப்பாய்வு\\nAdvanced Analysis");
-        NativeUi.styleButton(advancedAnalysisButton);
-        advancedAnalysisButton.setTextSize(12);
-        advancedAnalysisButton.setMaxLines(2);
-        advancedAnalysisButton.setGravity(android.view.Gravity.CENTER);
-        advancedAnalysisButton.setPadding(dp(4), dp(4), dp(4), dp(4));
-        marriageMatchingButton = new Button(this);
-        marriageMatchingButton.setText("திருமணப் பொருத்தம்\\nMarriage Matching");
-        NativeUi.styleButton(marriageMatchingButton);
-        marriageMatchingButton.setTextSize(12);
-        marriageMatchingButton.setMaxLines(2);
-        marriageMatchingButton.setGravity(android.view.Gravity.CENTER);
-        marriageMatchingButton.setPadding(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout.LayoutParams advancedParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
-        advancedParams.setMargins(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout.LayoutParams marriageParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
-        marriageParams.setMargins(dp(4), dp(4), dp(4), dp(4));
-        analysisActions.addView(advancedAnalysisButton, advancedParams);
-        analysisActions.addView(marriageMatchingButton, marriageParams);
-        analysisActions.setVisibility(View.GONE);
-        page.addView(analysisActions, params());
 
         NativeUi.addGap(page, this, 10);
         heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes", NativeUi.BRIGHT_BOLD_GOLD, 18);
