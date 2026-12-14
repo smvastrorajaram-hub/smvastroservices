@@ -498,7 +498,7 @@ public final class NativeHoroscopeActivity extends Activity {
             return;
         }
         if (advancedAnalysisView != null) return;
-        advancedAnalysisView = new NativeAdvancedAnalysisView(this, rootFrame, lastResult,
+        advancedAnalysisView = new NativeAdvancedAnalysisView(this, rootFrame, lastResult, lastGochara,
                 englishResult, chartStyle, (areaId, callback) -> {
                     try {
                         JSONObject request = new JSONObject();
